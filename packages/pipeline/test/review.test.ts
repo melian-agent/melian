@@ -57,10 +57,17 @@ import {
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// The deciding code's version, which a test moves to stand for a build whose adjudication code differs.
-const code = vi.hoisted(() => ({ version: "recorded", packages: "installed", identified: true }));
+// The adjudication code's version, which a test moves to stand for a build whose adjudication code differs, and each
+// other producer's, which a test moves to stand for a build whose code for that producer differs.
+const code = vi.hoisted(() => ({
+	version: "recorded",
+	others: {} as Record<string, string>,
+	packages: "installed",
+	identified: true,
+}));
 vi.mock("../src/code-version.ts", () => ({
-	codeVersion: () => code.version,
+	codeVersion: (producer: string) =>
+		producer === "adjudication" ? code.version : (code.others[producer] ?? "recorded"),
 	melianInstall: () => ({ digest: code.packages, identified: code.identified, outside: [], entries: [] }),
 }));
 
@@ -348,6 +355,7 @@ describe("reviewChangeset", () => {
 			]);
 		afterEach(() => {
 			code.version = "recorded";
+			code.others = {};
 			code.packages = "installed";
 			code.identified = true;
 		});
@@ -389,6 +397,18 @@ describe("reviewChangeset", () => {
 			expect(await adjudication()).not.toBe(decided);
 			expect(fake.provider.state.callCount).toBe(calls);
 			expect(repeat.verdict.fingerprint()).toBe(first.verdict.fingerprint());
+		});
+
+		it("asks the lenses again when the build's lens code differs, under a key that holds it", async () => {
+			script();
+			await reviewed();
+			const calls = fake.provider.state.callCount;
+			code.others = { lens: "changed" };
+			script();
+
+			await reviewed();
+
+			expect(fake.provider.state.callCount).toBeGreaterThan(calls);
 		});
 
 		it.each<["version" | "packages", string]>([

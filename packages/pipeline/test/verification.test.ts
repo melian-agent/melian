@@ -60,6 +60,13 @@ import { claimKey, VerificationWavesDocument } from "../src/verification-waves.t
 import { baseAndHead, gitIn } from "./fixtures/repo.ts";
 import { crashFinding, crashRepository } from "./fixtures/review-scenario.ts";
 
+// The verifier code's version, which a test moves to stand for a build whose verifier code differs.
+const build = vi.hoisted(() => ({ verifier: "recorded" }));
+vi.mock("../src/code-version.ts", () => ({
+	codeVersion: (producer: string) => (producer === "verifier" ? build.verifier : "recorded"),
+	melianInstall: () => ({ digest: "installed", identified: true, outside: [], entries: [] }),
+}));
+
 let repo: string;
 let harness: Harness;
 let storage: ReturnType<typeof createMemoryStorage>;
@@ -88,6 +95,7 @@ afterEach(async () => {
 	await harness.close(context);
 	vi.restoreAllMocks();
 	rmSync(repo, { recursive: true, force: true });
+	build.verifier = "recorded";
 });
 
 async function review(
@@ -1305,6 +1313,13 @@ describe("the verifier", () => {
 		const root = await harness.root(context);
 		const index = await harness.snapshot(ReviewIndex, root.id, context);
 		expect(index?.reviews[Revision.key(changeset.revision)]?.verification).toBeDefined();
+	});
+	it("asks the verifier again when the build's verifier code differs", async () => {
+		const requests = scripts();
+		await review();
+		build.verifier = "changed";
+		await review();
+		expect(requests[verifierMarker]).toHaveLength(4);
 	});
 	it("builds the verifier route of a repeat review without running a named credential's command", async () => {
 		scripts();

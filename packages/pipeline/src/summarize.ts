@@ -14,6 +14,7 @@ import {
 	type Walkthrough,
 } from "@melian-agent/core";
 import { type ReviewOrigin, type StoredVerdictState, VerdictDocument } from "./adjudication.ts";
+import { codeVersion, melianInstall } from "./code-version.ts";
 import {
 	backgroundContext,
 	type Context,
@@ -349,8 +350,9 @@ export type WalkthroughRequestInput = {
 
 /**
  * A walkthrough's request, keyed by what its summariser is asked: the revision, the prompt rendered under a fixed
- * nonce, the model and thinking, the paths it may summarise, and the instructions and tool it is given. The task reads
- * `unkeyed.nonce`, the prompt under the review's own nonce.
+ * nonce, the model and thinking, the paths it may summarise, the instructions and tool it is given, and the version of
+ * Melian's code that asks the summariser and stores its answer, with the installed packages beneath it and whether Melian
+ * could identify them. The task reads `unkeyed.nonce`, the prompt under the review's own nonce.
  */
 export function walkthroughRequest(
 	input: WalkthroughRequestInput,
@@ -366,6 +368,9 @@ export function walkthroughRequest(
 			paths: input.paths,
 			instructions,
 			tool: { name, description, parameters },
+			code: codeVersion("walkthrough"),
+			packages: melianInstall().digest,
+			identified: melianInstall().identified,
 		}),
 		{ nonce: input.prompt(input.nonce) },
 	);
@@ -466,7 +471,10 @@ export async function summarizeReview(options: {
 		const known = index?.tasks[revision];
 		const record = known === undefined ? undefined : await harness.getTask(known as TaskId, context);
 		// A task marked for abort, as the harness's open marks every live walkthrough, ends aborted whatever it asks.
+		// A request keyed by an install Melian cannot identify stands for no other request's live task.
+		const reusable = melianInstall().identified;
 		const onRoute =
+			reusable &&
 			record !== undefined &&
 			!record.abortRequested &&
 			asks(record.input as unknown as SummaryInput, request.key, wanted);
@@ -505,6 +513,7 @@ export async function summarizeReview(options: {
 				return undefined;
 			const previous = known === undefined ? undefined : await tx.task(known as TaskId);
 			const onRoute =
+				reusable &&
 				previous !== undefined &&
 				!previous.abortRequested &&
 				asks(previous.input as unknown as SummaryInput, request.key, wanted);

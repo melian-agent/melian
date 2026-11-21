@@ -6,6 +6,7 @@ import type {
 	StoredVerificationState,
 } from "@melian-agent/core";
 import { KeyedRequest, type RecordJson, Revision, requestJson } from "@melian-agent/core";
+import { codeVersion, melianInstall } from "./code-version.ts";
 import { clearVerifications, FindingsDocument, sightingIn, sightingVerification } from "./findings.ts";
 import {
 	type Context,
@@ -612,12 +613,19 @@ function verifierText(): unknown {
 	};
 }
 
+// The build a verdict was judged under: Melian's code that asks the verifier and handles its verdicts, and its install.
+const judgedBy = () => ({
+	code: codeVersion("verifier"),
+	packages: melianInstall().digest,
+	identified: melianInstall().identified,
+});
+
 /**
- * What a wave's outcome was judged under beyond its candidate: the verifier's version and the fixed text it is given. No
- * probe reruns: a wave never starts for a level that probes.
+ * What a wave's outcome was judged under beyond its candidate: the verifier's version, the fixed text it is given and
+ * the build that judged it. No probe reruns: a wave never starts for a level that probes.
  */
 export function waveIdentity(version: string): RecordJson {
-	return requestJson({ version, text: verifierText(), reruns: {} });
+	return requestJson({ version, text: verifierText(), ...judgedBy(), reruns: {} });
 }
 
 /** The version a wave records and is compared under, so a wave stands only while the verifier's text is unchanged too. */
@@ -630,7 +638,9 @@ export function waveVersion(version: string): string {
  * nonce, which is drawn afresh on every review, and the outcomes it reuses. It holds each candidate by its identity, the
  * fixed text the verifier is given beyond its version, `judges`, the own judgement of a probe of each lens whose claims
  * carry probe evidence, `cuts`, the probe evidence each candidate cut to fit is shown, or why it is asked nothing, and
- * `reruns`, the probe reruns this review read, which the verifier is shown.
+ * `reruns`, the probe reruns this review read, which the verifier is shown. It holds the version of Melian's code that
+ * asks the verifier and handles its verdicts, with the installed packages beneath it and whether Melian could identify
+ * them.
  */
 export function verificationRequest(
 	{
@@ -663,6 +673,7 @@ export function verificationRequest(
 			revision,
 			candidates: candidates.map(candidateIdentity),
 			text: verifierText(),
+			...judgedBy(),
 			...(judged.length === 0
 				? {}
 				: { judges: Object.fromEntries(judged.map((lens) => [lens, evidenceWordingOf(lens).judge])) }),

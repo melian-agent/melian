@@ -36,6 +36,13 @@ import {
 } from "../src/summarize.ts";
 import { baseAndHead, isolatedGitEnv } from "./fixtures/repo.ts";
 
+// The walkthrough code's version and whether the install is identified, which a test moves to stand for another build.
+const build = vi.hoisted(() => ({ walkthrough: "recorded", identified: true }));
+vi.mock("../src/code-version.ts", () => ({
+	codeVersion: (producer: string) => (producer === "walkthrough" ? build.walkthrough : "recorded"),
+	melianInstall: () => ({ digest: "installed", identified: build.identified, outside: [], entries: [] }),
+}));
+
 let repo: string;
 let harness: Harness;
 const fake = () => createFakeModels({ models: [{ id: "scripted" }, { id: "other" }] });
@@ -71,6 +78,8 @@ afterEach(async () => {
 	vi.restoreAllMocks();
 	vi.unstubAllEnvs();
 	rmSync(repo, { recursive: true, force: true });
+	build.walkthrough = "recorded";
+	build.identified = true;
 });
 async function stored() {
 	return harness.snapshot(VerdictDocument, (await harness.root(context)).id, context);
@@ -1360,22 +1369,65 @@ describe("walkthrough summaries", () => {
 			const root = await harness.root(context);
 			expect((await harness.snapshot(SummaryIndex, root.id, context))?.tasks[revision]).not.toBe(stale);
 		});
-		it("attaches to a pending task whose request key matches", async () => {
-			const revision = Revision.key(changeset.revision);
+		const keyNow = async () => {
 			const read = await WalkthroughPrompt.read(changeset);
-			const { key } = walkthroughRequest({
-				revision,
+			return walkthroughRequest({
+				revision: Revision.key(changeset.revision),
 				prompt: (nonce) => read.render(nonce),
 				model: models.ref("scripted"),
 				paths: ["src/a.ts"],
 				nonce: "x".repeat(24),
-			});
-			const pending = await seedKeyed(key);
+			}).key;
+		};
+		it("attaches to a pending task whose request key matches", async () => {
+			const revision = Revision.key(changeset.revision);
+			const pending = await seedKeyed(await keyNow());
 			scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
 			const doc = await summarize();
 			expect(written(doc, revision)?.summary).toBe("Changes a value.");
 			const root = await harness.root(context);
 			expect((await harness.snapshot(SummaryIndex, root.id, context))?.tasks[revision]).toBe(pending);
+		});
+		it("replaces a pending task keyed under another build's walkthrough code", async () => {
+			const revision = Revision.key(changeset.revision);
+			build.walkthrough = "older";
+			const stale = await seedKeyed(await keyNow());
+			build.walkthrough = "recorded";
+			scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
+			const doc = await summarize();
+			expect(written(doc, revision)?.summary).toBe("Changes a value.");
+			const root = await harness.root(context);
+			expect((await harness.snapshot(SummaryIndex, root.id, context))?.tasks[revision]).not.toBe(stale);
+		});
+		it("replaces a pending task whose key matches on an install Melian cannot identify", async () => {
+			const revision = Revision.key(changeset.revision);
+			build.identified = false;
+			const pending = await seedKeyed(await keyNow());
+			scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
+			const doc = await summarize();
+			expect(written(doc, revision)?.summary).toBe("Changes a value.");
+			const root = await harness.root(context);
+			const index = await harness.snapshot(SummaryIndex, root.id, context);
+			expect(index?.tasks[revision]).not.toBe(pending);
+			expect((await harness.getTask(pending as TaskId, context))?.state).toMatchObject({
+				status: "terminal",
+				outcome: { status: "aborted" },
+			});
+		});
+		it("creates its own task when one keyed alike appears after the read, on an install Melian cannot identify", async () => {
+			const revision = Revision.key(changeset.revision);
+			build.identified = false;
+			const key = await keyNow();
+			let pending: number | undefined;
+			scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
+			await summarize({
+				unlockModels: async () => {
+					pending = await seedKeyed(key);
+				},
+			});
+			const root = await harness.root(context);
+			expect(pending).toBeDefined();
+			expect((await harness.snapshot(SummaryIndex, root.id, context))?.tasks[revision]).not.toBe(pending);
 		});
 	});
 });

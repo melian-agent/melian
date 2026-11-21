@@ -2415,6 +2415,8 @@ async function triage(
 	const { inputCut } = asked.request;
 	const set = request.questionSet.name;
 	const { key } = asked;
+	// A request keyed by an install Melian cannot identify stands for no other request's decision.
+	const reusable = asked.request.identified;
 	const input: DecisionTaskInput = {
 		root: root.id,
 		revision,
@@ -2432,7 +2434,8 @@ async function triage(
 		// without asking a model, and a rerun asks again after one that recorded none.
 		const entry = (await harness.snapshot(DecisionDocument, root.id, context))?.decisions[revision]?.[set];
 		const record = entry === undefined ? undefined : await harness.getTask(entry.task as TaskId, context);
-		const attaches = entry?.key === key && !(rerun && entry.decision === undefined) && finished(record, undecided);
+		const attaches =
+			reusable && entry?.key === key && !(rerun && entry.decision === undefined) && finished(record, undecided);
 		if (attaches) attachesTo = entry.task;
 		else await unlockModels(providers);
 	}
@@ -2442,7 +2445,7 @@ async function triage(
 		const known = document.decisions[revision]?.[set];
 		// A rerun asks again after any decision that did not complete: one that failed, and one a crash left undecided.
 		const retry = rerun && known?.decision === undefined;
-		const attach = known?.key === key && !retry && (await attachable(tx, known.task, undecided));
+		const attach = reusable && known?.key === key && !retry && (await attachable(tx, known.task, undecided));
 		if (attachesTo !== undefined && !(attach && known.task === attachesTo)) return undefined;
 		const index = await tx.doc(ReviewIndex, root.id);
 		const previous = index.reviews[revision];

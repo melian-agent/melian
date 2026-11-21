@@ -62,6 +62,13 @@ import { VerificationWaves, VerificationWavesDocument } from "../src/verificatio
 import { gitIn, isolatedGitEnv, lines, writeFiles } from "./fixtures/repo.ts";
 import { crashFinding, crashRepository } from "./fixtures/review-scenario.ts";
 
+// The triage code's version and whether the install is identified, which a test moves to stand for another build.
+const build = vi.hoisted(() => ({ triage: "recorded", identified: true }));
+vi.mock("../src/code-version.ts", () => ({
+	codeVersion: (producer: string) => (producer === "triage" ? build.triage : "recorded"),
+	melianInstall: () => ({ digest: "installed", identified: build.identified, outside: [], entries: [] }),
+}));
+
 const correctness = "You are the correctness reviewer";
 const fallback = "You answer typed questions about a code change";
 
@@ -91,6 +98,8 @@ afterEach(async () => {
 	reviewHarness = undefined;
 	vi.unstubAllEnvs();
 	rmSync(repo, { recursive: true, force: true });
+	build.triage = "recorded";
+	build.identified = true;
 });
 
 // Opens a review harness holding `decider`'s decision extension, or none.
@@ -1004,6 +1013,30 @@ describe("triage", () => {
 
 			expect(asked.calls).toBe(2);
 			expect(lensRecord(changed)).toMatchObject({ level: "quick" });
+		});
+
+		it("asks again when the build's triage code differs", async () => {
+			const decider = flaky(0);
+			await open(decider);
+			scriptConversations(fake, [{ match: correctness, replies: [done, done] }]);
+			await review({ decider });
+			build.triage = "changed";
+
+			await review({ decider });
+
+			expect(decider.calls).toBe(2);
+		});
+
+		it("asks again on an install Melian cannot identify, though the key is the same", async () => {
+			build.identified = false;
+			const decider = flaky(0);
+			await open(decider);
+			scriptConversations(fake, [{ match: correctness, replies: [done, done] }]);
+			await review({ decider });
+
+			await review({ decider });
+
+			expect(decider.calls).toBe(2);
 		});
 
 		it("asks a changed question again rather than attach", async () => {
