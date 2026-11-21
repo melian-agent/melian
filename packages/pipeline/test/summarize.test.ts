@@ -23,6 +23,7 @@ import {
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VerdictDocument } from "../src/adjudication.ts";
+import { builtBy } from "../src/built-by.ts";
 import type { TaskId } from "../src/harness.ts";
 import {
 	exportedWalkthrough,
@@ -111,6 +112,7 @@ describe("walkthrough summaries", () => {
 			const task = await tx.createTask(
 				SummaryTask,
 				{
+					...builtBy("walkthrough"),
 					root: root.id,
 					revision,
 					prompt: "Summarise the change.",
@@ -246,6 +248,7 @@ describe("walkthrough summaries", () => {
 					const task = await tx.createTask(
 						SummaryTask,
 						{
+							...builtBy("walkthrough"),
 							root: root.id,
 							revision,
 							prompt: "Summarise the change.",
@@ -715,6 +718,7 @@ describe("walkthrough summaries", () => {
 			const task = await tx.createTask(
 				SummaryTask,
 				{
+					...builtBy("walkthrough"),
 					root: root.id,
 					revision,
 					prompt: "Summarise the change.",
@@ -793,7 +797,7 @@ describe("walkthrough summaries", () => {
 		await harness.close(context);
 		const failure = defineTask<unknown, { phase: "fail" }, string>({
 			name: "melian.summarize",
-			version: 2,
+			version: 3,
 			initial: () => ({ phase: "fail" }),
 			phases: {
 				fail: async (_task, runtime, context) => {
@@ -830,7 +834,7 @@ describe("walkthrough summaries", () => {
 		const started: TaskId[] = [];
 		const failure = defineTask<unknown, { phase: "spawn" }, string>({
 			name: "melian.summarize",
-			version: 2,
+			version: 3,
 			initial: () => ({ phase: "spawn" }),
 			phases: {
 				spawn: async (_task, runtime, context) => {
@@ -1182,6 +1186,7 @@ describe("walkthrough summaries", () => {
 				const task = await tx.createTask(
 					SummaryTask,
 					{
+						...builtBy("walkthrough"),
 						root: root.id,
 						revision,
 						prompt: "Summarise the change.",
@@ -1232,6 +1237,7 @@ describe("walkthrough summaries", () => {
 				const task = await tx.createTask(
 					SummaryTask,
 					{
+						...builtBy("walkthrough"),
 						root: root.id,
 						revision,
 						prompt: "Summarise the change.",
@@ -1262,6 +1268,7 @@ describe("walkthrough summaries", () => {
 				const task = await tx.createTask(
 					SummaryTask,
 					{
+						...builtBy("walkthrough"),
 						root: root.id,
 						revision,
 						prompt: "Summarise the change.",
@@ -1295,6 +1302,7 @@ describe("walkthrough summaries", () => {
 				const task = await tx.createTask(
 					SummaryTask,
 					{
+						...builtBy("walkthrough"),
 						root: root.id,
 						revision,
 						prompt: "Summarise the change.",
@@ -1324,6 +1332,7 @@ describe("walkthrough summaries", () => {
 				const task = await tx.createTask(
 					SummaryTask,
 					{
+						...builtBy("walkthrough"),
 						root: root.id,
 						revision,
 						prompt: "Summarise the change.",
@@ -1347,6 +1356,7 @@ describe("walkthrough summaries", () => {
 				const task = await tx.createTask(
 					SummaryTask,
 					{
+						...builtBy("walkthrough"),
 						root: root.id,
 						revision,
 						prompt: "Summarise the change.",
@@ -1576,12 +1586,13 @@ describe("the walkthrough a round exports", () => {
 	const exported = async () => exportedWalkthrough(harness, (await harness.root(context)).id, revision(), context);
 	const scripted = () => `${models.ref("scripted").provider}/scripted@`;
 	// Names a new task on the scripted route in the summary index, as a later review would.
-	async function indexed(input: { key?: string } = { key: "f".repeat(64) }) {
+	async function indexed(input: { key?: string; code?: string } = { key: "f".repeat(64) }) {
 		const root = await harness.root(context);
 		return root.commit(async (tx) => {
 			const task = await tx.createTask(
 				SummaryTask,
 				{
+					...builtBy("walkthrough"),
 					root: root.id,
 					revision: revision(),
 					prompt: "Summarise the change.",
@@ -1610,6 +1621,15 @@ describe("the walkthrough a round exports", () => {
 			route: scripted(),
 			walkthrough: doc!.routedWalkthroughs![revision()]![scripted()],
 		});
+	});
+
+	it("is none, asking no model, from a task the index names that another build's walkthrough code created", async () => {
+		scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
+		const calls = models.provider.state.callCount;
+		const task = await indexed({ key: "f".repeat(64), code: "another build" });
+		expect((await harness.waitForTask(task, context)).state.outcome).toEqual({ status: "aborted" });
+		expect(models.provider.state.callCount).toBe(calls);
+		expect(await exported()).toBeUndefined();
 	});
 
 	it("is none when the summariser recorded no walkthrough", async () => {

@@ -67,6 +67,7 @@ import {
 	readVerdict,
 	VerdictDocument,
 } from "./adjudication.ts";
+import { type BuiltBy, builtBy, builtHere } from "./built-by.ts";
 import { CallerContext, type CoverageSource } from "./callers.ts";
 import { blindCallers, callersWithLegacyCaveat, lightTriage } from "./caveats.ts";
 import { ChangeLenses } from "./change-lenses.ts";
@@ -266,8 +267,9 @@ interface StoredCallers {
 }
 
 // `escalateAt` is absent from a task an older Melian created, which escalates nothing. `reused` names, by each first
-// run's key, the lenses this task copies from the completed task it replaced, which it never asks again.
-interface StoredLensTaskInput {
+// run's key, the lenses this task copies from the completed task it replaced, which it never asks again. `code` and
+// `packages` name the build that created the task, which alone runs it.
+interface StoredLensTaskInput extends BuiltBy {
 	readonly root: ConversationId;
 	readonly revision: ReviewState;
 	readonly lenses: readonly LensRun[];
@@ -283,11 +285,13 @@ class LensTaskInput {
 	readonly escalateAt?: Severity;
 	readonly callers?: StoredCallers;
 	readonly reused?: Record<string, LensCopy<LensResult[string]>>;
+	readonly built: BuiltBy;
 
 	constructor(
 		root: ConversationId,
 		revision: ReviewState,
 		lenses: readonly LensRun[],
+		built: BuiltBy,
 		escalateAt?: Severity,
 		callers?: StoredCallers,
 		reused?: Record<string, LensCopy<LensResult[string]>>,
@@ -295,6 +299,7 @@ class LensTaskInput {
 		this.root = root;
 		this.revision = revision;
 		this.lenses = lenses;
+		this.built = built;
 		if (escalateAt !== undefined) this.escalateAt = escalateAt;
 		if (callers !== undefined) this.callers = callers;
 		if (reused !== undefined && Object.keys(reused).length > 0) this.reused = reused;
@@ -310,6 +315,7 @@ class LensTaskInput {
 			stored.root,
 			stored.revision,
 			lenses,
+			{ code: stored.code, packages: stored.packages },
 			stored.escalateAt,
 			callers,
 			stored.reused,
@@ -321,6 +327,8 @@ class LensTaskInput {
 			root: this.root,
 			revision: this.revision,
 			lenses: this.lenses,
+			...(this.built.code === undefined ? {} : { code: this.built.code }),
+			...(this.built.packages === undefined ? {} : { packages: this.built.packages }),
 			...(this.escalateAt === undefined ? {} : { escalateAt: this.escalateAt }),
 			...(this.callers === undefined ? {} : { callers: this.callers }),
 			...(this.reused === undefined ? {} : { reused: this.reused }),
@@ -621,8 +629,10 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 	// prober's conversation in the checkpoint under `<key>/prober` and what it did in the outcome's `probing`; an older
 	// task's runs probe nothing. Version 7 keys each run by its request and lets the input name the lenses it copies, in
 	// `reused`, with each copied outcome naming the task that asked it and each copy that task's nonce; an older task's
-	// runs have no request key, so no later task copies them, and it copies none.
-	version: 7,
+	// runs have no request key, so no later task copies them, and it copies none. Version 8 names the build that created
+	// the task, in `code` and `packages`; an older input names none, so it ends aborted rather than run under another
+	// build's key.
+	version: 8,
 	initial: () => ({ phase: "spawn" }),
 	migrate: (input, checkpoint, from) => ({
 		input: LensTaskInput.upgrade(input, from),
@@ -640,6 +650,11 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 			}, context);
 		},
 		review: async (task, runtime, context) => {
+			// A task another build created ends aborted, so a review on this build asks again under its own key.
+			if (!builtHere("lens", task.input)) {
+				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
+				return;
+			}
 			const started = task.state.checkpoint as ReviewCheckpoint;
 			const { input } = task;
 			const rule = input.escalateAt === undefined ? undefined : new EscalationRule(input.escalateAt);
@@ -1981,6 +1996,7 @@ async function runLenses(
 			input.root,
 			input.revision,
 			input.lenses,
+			builtBy("lens"),
 			input.escalateAt,
 			callers,
 			reused,
@@ -2424,6 +2440,7 @@ async function triage(
 		decider: { name: decider.name, ...(decider.version === undefined ? {} : { version: decider.version }) },
 		request: structuredClone(request) as DecisionTaskInput["request"],
 		...(inputCut ? { inputCut: true } : {}),
+		...builtBy("triage"),
 	};
 	// The finished decision the read below found to attach to without unlocking. The commit acts on that alone: any
 	// other outcome writes nothing, and the commit runs again with the decider's providers unlocked, since another
@@ -3517,7 +3534,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					const done = Promise.resolve(request.lensesStarted!()).catch(() => undefined);
 					walkthrough = { at, done };
 				};
-	const lensInput = new LensTaskInput(root, state, lenses, escalateAt, callersInput).toJSON();
+	const lensInput = new LensTaskInput(root, state, lenses, builtBy("lens"), escalateAt, callersInput).toJSON();
 	// A run keyed by an install Melian cannot identify stands for no other run, nor any other run for it.
 	const listed = lister === undefined ? undefined : await lister;
 	const reusable =

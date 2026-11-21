@@ -411,6 +411,28 @@ describe("reviewChangeset", () => {
 			expect(fake.provider.state.callCount).toBeGreaterThan(calls);
 		});
 
+		it("ends aborted, asking no model, a lens task another build's lens code created", async () => {
+			script();
+			await reviewed();
+			const root = await harness.root(context);
+			const entry = (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[reviewedRevision()]!;
+			const stored = (await harness.getTask(entry.task as TaskId, context))!.input as Record<string, unknown>;
+			const [lensTask] = (lensExtension.tasks ?? []).filter((task) => task.definition.name === "melian.lenses");
+			script();
+			const calls = fake.provider.state.callCount;
+
+			const id = await root.commit(
+				(tx) =>
+					tx.createTask(lensTask as never, { ...stored, code: "another build" } as never, {
+						ownership: { kind: "conversation" },
+					}),
+				context,
+			);
+
+			expect((await harness.waitForTask(id as TaskId, context)).state.outcome).toEqual({ status: "aborted" });
+			expect(fake.provider.state.callCount).toBe(calls);
+		});
+
 		it.each<["version" | "packages", string]>([
 			["version", "code"],
 			["packages", "packages"],

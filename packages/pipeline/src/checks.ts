@@ -26,6 +26,7 @@ import {
 	staticFindings,
 	type ToolLog,
 } from "@melian-agent/core";
+import { builtBy, builtHere } from "./built-by.ts";
 import { type CheckRequestInput, checkRequest, checkReusable, maxKeyedPolicyBytes } from "./check-request.ts";
 import { melianInstall } from "./code-version.ts";
 import { replaceCheckFindings } from "./findings.ts";
@@ -166,6 +167,9 @@ interface CheckInput {
 	// The run's whole request key, which the check stamps on its sightings. Absent in an input an earlier build stored,
 	// whose sightings then carry no stamp.
 	readonly request?: string;
+	// The build that created the run, which alone runs it. Absent in an input an earlier build stored.
+	readonly code?: string;
+	readonly packages?: string;
 }
 
 type Outcome =
@@ -407,9 +411,11 @@ function ownsMutation(input: CheckInput, owners: Readonly<Record<string, string>
 function checkTask(environment: NodeJS.ProcessEnv) {
 	return defineTask<CheckInput, { phase: "run"; legacyTiming?: true }, CheckRunRecord>({
 		name: "melian.check",
-		version: 5,
-		// Version 5 adds `request`, so a build that would write the sightings without their stamp refuses the task. Version
-		// 4 added `lang`. A version-3 or later task already records its timing start.
+		version: 6,
+		// Version 6 names the build that created the run, in `code` and `packages`; an older input names none, so it ends
+		// aborted rather than record under another build's key. Version 5 adds `request`, so a build that would write the
+		// sightings without their stamp refuses the task. Version 4 added `lang`. A version-3 or later task already records
+		// its timing start.
 		migrate: (input, checkpoint, from) => ({
 			input: input as unknown as CheckInput,
 			checkpoint:
@@ -419,6 +425,14 @@ function checkTask(environment: NodeJS.ProcessEnv) {
 		phases: {
 			run: async (task, runtime, context) => {
 				const timing = await TaskTiming.start(runtime, task.state.checkpoint.legacyTiming, context);
+				// A task another build created ends aborted, so a review on this build runs it again under its own key.
+				if (!builtHere("checks", task.input)) {
+					await runtime.commit(async (tx) => {
+						await timing.end(tx);
+						return { status: "terminal", outcome: { status: "aborted" } };
+					}, context);
+					return;
+				}
 				const { check, changeset, run } = task.input;
 				await terminateMutation(
 					runtime,
@@ -546,6 +560,9 @@ interface ChecksInput {
 	readonly lang?: string | null;
 	// The run's whole request key, which `identity` holds only a prefix of. Absent in an input an earlier build stored.
 	readonly request?: string;
+	// The build that created the run, which alone runs it. Absent in an input an earlier build stored.
+	readonly code?: string;
+	readonly packages?: string;
 	// A rerun runs only `checks`, and keeps the earlier run's records for the rest.
 	readonly rerun?: { readonly checks: readonly string[]; readonly kept: Readonly<Record<string, CheckRunRecord>> };
 }
@@ -561,16 +578,22 @@ function skippedReason(check: string): string | undefined {
 // A tier's checks on one revision: one child task per deterministic check, waited on together.
 const ChecksTask = defineTask<ChecksInput, ChecksState, CheckRunRecord[]>({
 	name: "melian.checks",
-	// Version 4 adds `request`, so a build that would create check tasks without it refuses the task. Version 3 added
-	// `lang`.
-	version: 4,
+	// Version 5 names the build that created the run, in `code` and `packages`; an older input names none, so it ends
+	// aborted rather than record under another build's key. Version 4 adds `request`, so a build that would create check
+	// tasks without it refuses the task. Version 3 added `lang`.
+	version: 5,
 	migrate: (input, checkpoint, from) => {
-		if (from !== 2 && from !== 3) throw new Error(`melian.checks cannot resume a version-${from} task`);
+		if (from < 2 || from > 4) throw new Error(`melian.checks cannot resume a version-${from} task`);
 		return { input: input as unknown as ChecksInput, checkpoint: checkpoint as unknown as ChecksState };
 	},
 	initial: () => ({ phase: "start" }),
 	phases: {
 		start: async (task, runtime, context) => {
+			// A task another build created ends aborted, so a review on this build runs it again under its own key.
+			if (!builtHere("checks", task.input)) {
+				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
+				return;
+			}
 			const { changeset, config, source, tier, rerun, writer, cold, lang, request } = task.input;
 			const run = identityKey({ ...task.input.identity, task: runtime.taskId });
 			let checks: string[];
@@ -608,6 +631,8 @@ const ChecksTask = defineTask<ChecksInput, ChecksState, CheckRunRecord[]>({
 								authority: identityKey({ ...task.input.identity, task: runtime.taskId }),
 								...(lang === undefined ? {} : { lang }),
 								...(request === undefined ? {} : { request }),
+								...(task.input.code === undefined ? {} : { code: task.input.code }),
+								...(task.input.packages === undefined ? {} : { packages: task.input.packages }),
 							},
 							{ ownership: { kind: "task", taskId: runtime.taskId } },
 						);
@@ -637,6 +662,11 @@ const ChecksTask = defineTask<ChecksInput, ChecksState, CheckRunRecord[]>({
 			}, context);
 		},
 		collect: async (task, runtime, context) => {
+			// A task another build created ends aborted, so a review on this build runs it again under its own key.
+			if (!builtHere("checks", task.input)) {
+				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
+				return;
+			}
 			const { checks, tasks } = task.state.checkpoint;
 			const names = Object.keys(tasks);
 			const outcomes = await runtime.outcomes(
@@ -825,6 +855,7 @@ export async function runChecks(harness: Harness, input: RunChecksInput, context
 		...(input.cold === true ? { cold: true } : {}),
 		lang,
 		request,
+		...builtBy("checks"),
 	};
 	// An unknown tier fails the checks task with its own error, so it is not this call's to report.
 	let knownTier = true;

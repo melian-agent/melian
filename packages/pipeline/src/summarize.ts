@@ -14,6 +14,7 @@ import {
 	type Walkthrough,
 } from "@melian-agent/core";
 import { type ReviewOrigin, type StoredVerdictState, VerdictDocument } from "./adjudication.ts";
+import { builtBy, builtHere } from "./built-by.ts";
 import { codeVersion, melianInstall } from "./code-version.ts";
 import {
 	backgroundContext,
@@ -101,6 +102,9 @@ type SummaryInput = {
 	paths?: string[];
 	/** The request's key; a task an older Melian created has none. */
 	key?: string;
+	// The build that created the task, which alone runs it. Absent from a task an older Melian created.
+	code?: string;
+	packages?: string;
 };
 
 // A task an older Melian created carries no key and attaches by its route alone, as it did then: only a live task is
@@ -178,7 +182,9 @@ export async function exportedWalkthrough(
 }
 export const SummaryTask = defineTask<SummaryInput, SummaryCheckpoint, string>({
 	name: "melian.summarize",
-	version: 2,
+	// Version 3 names the build that created the task, in `code` and `packages`; an older input names none, so it ends
+	// aborted rather than run under another build's key.
+	version: 3,
 	migrate: (input, checkpoint) => ({
 		input: input as unknown as SummaryInput,
 		checkpoint: checkpoint as SummaryCheckpoint,
@@ -200,6 +206,11 @@ export const SummaryTask = defineTask<SummaryInput, SummaryCheckpoint, string>({
 			}, context);
 		},
 		summarize: async (task, runtime, context) => {
+			// A task another build created ends aborted, so a review on this build asks again under its own key.
+			if (!builtHere("walkthrough", task.input)) {
+				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
+				return;
+			}
 			const checkpoint = task.state.checkpoint as { phase: "summarize"; child: ConversationId };
 			const child = (await runtime.conversation(checkpoint.child, context))!;
 			const settled = await (
@@ -546,6 +557,7 @@ export async function summarizeReview(options: {
 					...(thinking === undefined ? {} : { thinking }),
 					paths: changeset.revision.files.map(({ path }) => path),
 					key: request.key,
+					...builtBy("walkthrough"),
 				},
 				{ ownership: { kind: "conversation" } },
 			);

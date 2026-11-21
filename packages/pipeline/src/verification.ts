@@ -6,6 +6,7 @@ import type {
 	StoredVerificationState,
 } from "@melian-agent/core";
 import { KeyedRequest, type RecordJson, Revision, requestJson } from "@melian-agent/core";
+import { builtBy, builtHere } from "./built-by.ts";
 import { codeVersion, melianInstall } from "./code-version.ts";
 import { clearVerifications, FindingsDocument, sightingIn, sightingVerification } from "./findings.ts";
 import {
@@ -95,6 +96,9 @@ export type VerificationInput = {
 	// Outcomes an earlier wave reached for candidates it verified with the same claims, by key; this task copies them
 	// rather than ask again. Absent from a task an older Melian stored.
 	reused?: Record<string, Outcome>;
+	// The build that created the task, which alone runs it. Absent from a task an older Melian stored.
+	code?: string;
+	packages?: string;
 };
 type Checkpoint =
 	| { phase: "spawn" }
@@ -125,7 +129,9 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 	// build that knows version 3 alone refuses a task whose verifier must hold probes to their reruns. Both fields are
 	// optional, so a version 2 or 3 task reads unchanged. Version 5 names each shown dismissal's record, so a request keys
 	// another host's dismissal; the field is optional, so a version 4 task reads unchanged and attaches to nothing new.
-	version: 5,
+	// Version 6 names the build that created the task, in `code` and `packages`; an older input names none, so it ends
+	// aborted rather than run under another build's key.
+	version: 6,
 	migrate: (input, checkpoint) => ({
 		input: input as unknown as VerificationInput,
 		checkpoint: checkpoint as Checkpoint,
@@ -220,6 +226,11 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 			}, context);
 		},
 		verify: async (task, runtime, context) => {
+			// A task another build created ends aborted, so a review on this build asks again under its own key.
+			if (!builtHere("verifier", task.input)) {
+				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
+				return;
+			}
 			const started = task.state.checkpoint as Extract<Checkpoint, { phase: "verify" }>;
 			const result: VerificationResult = { ...task.input.reused };
 			const run = async (candidate: VerificationCandidate): Promise<Outcome> => {
@@ -424,7 +435,11 @@ export async function startVerification(
 				wave.candidates = wave.candidates.filter((candidate) => candidate.claims.every((claim) => kept.has(claim)));
 			waves.waves = finished;
 		}
-		const created = await tx.createTask(VerificationTask, input, { ownership: { kind: "conversation" } });
+		const created = await tx.createTask(
+			VerificationTask,
+			{ ...input, ...builtBy("verifier") },
+			{ ownership: { kind: "conversation" } },
+		);
 		const { adjudication: __, ...entry } = known ?? { lenses: [...selection] };
 		index.reviews[Revision.key(input.revision)] = {
 			...entry,
@@ -736,7 +751,7 @@ export async function startWave(
 		await clearVerifications(tx, input.root, revision, (claim) => claims.has(claim));
 		const created = await tx.createTask(
 			VerificationTask,
-			{ ...input, candidates: fresh },
+			{ ...input, candidates: fresh, ...builtBy("verifier") },
 			{ ownership: { kind: "conversation" } },
 		);
 		entry.waves.push({

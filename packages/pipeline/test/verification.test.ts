@@ -43,6 +43,7 @@ import {
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdjudicationTask, readDecision, readVerdict } from "../src/adjudication.ts";
+import { builtBy } from "../src/built-by.ts";
 import { clearSightings } from "../src/findings.ts";
 import { LensDocument, lensReadTools, reviewFiles } from "../src/lens-tools.ts";
 import { hasCredentials } from "../src/models.ts";
@@ -2586,6 +2587,7 @@ describe("verification ownership and budgets", () => {
 		const result = await review();
 		const root = await harness.root(context);
 		return {
+			...builtBy("verifier"),
 			root: root.id,
 			version: verifierVersion,
 			revision: {
@@ -3413,6 +3415,29 @@ describe("verification ownership and budgets", () => {
 		expect(reportResults[0]).toMatchObject({ isError: true });
 		expect(textOf(reportResults[0]!)).toContain("the verifier budget ended");
 		expect((await readFindings(harness, root.id, revision, context))[0]!.properties.verification).toBeUndefined();
+	});
+	it("ends aborted, asking no model, a task the index names that another build's verifier code created", async () => {
+		const stored = await input();
+		scriptConversations(fake, [
+			{
+				match: verifierMarker,
+				replies: [(messages: Parameters<typeof systemPromptOf>[0]) => scriptVerifier(messages)],
+			},
+		]);
+		const calls = fake.provider.state.callCount;
+		const root = await harness.root(context);
+		const id = await root.commit(async (tx) => {
+			const created = await tx.createTask(
+				VerificationTask,
+				{ ...stored, code: "another build" },
+				{ ownership: { kind: "conversation" } },
+			);
+			const entry = (await tx.doc(ReviewIndex, root.id)).reviews[Revision.key(changeset.revision)]!;
+			entry.verification = { task: created, input: "another build" };
+			return created;
+		}, context);
+		expect((await harness.waitForTask(id, context)).state.outcome).toEqual({ status: "aborted" });
+		expect(fake.provider.state.callCount).toBe(calls);
 	});
 	it("ends a candidate when its read budget ends", async () => {
 		const stored = await input();
