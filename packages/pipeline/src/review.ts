@@ -1087,6 +1087,11 @@ export interface ReviewHarnessOptions {
 	readonly environment?: NodeJS.ProcessEnv;
 	/** The decider triage asks, installed as `decisionExtension`; without it, every lens runs at its default level. */
 	readonly decider?: Decider;
+	/**
+	 * Every provider `decider` may ask, which {@link ReviewHarness.resumedProviders} names for a live decision task this
+	 * decider runs. Without it, a decision task names the provider of the model its decider's name ends with.
+	 */
+	readonly deciderProviders?: readonly string[];
 	/** The sandbox probes run under, sandbox-runtime when absent; a test passes its own. */
 	readonly probeSandbox?: ProbeSandbox;
 }
@@ -1103,11 +1108,18 @@ export class ReviewHarness {
 	readonly checksAvailable: boolean;
 	/** The sandbox its probes run under, when it is not sandbox-runtime. */
 	readonly probeSandbox: ProbeSandbox | undefined;
+	readonly #decider: { readonly name: string; readonly providers: readonly string[] } | undefined;
 
-	private constructor(harness: Harness, checksAvailable: boolean, probeSandbox: ProbeSandbox | undefined) {
+	private constructor(
+		harness: Harness,
+		checksAvailable: boolean,
+		probeSandbox: ProbeSandbox | undefined,
+		decider: { readonly name: string; readonly providers: readonly string[] } | undefined,
+	) {
 		this.harness = harness;
 		this.checksAvailable = checksAvailable;
 		this.probeSandbox = probeSandbox;
+		this.#decider = decider;
 	}
 
 	/**
@@ -1145,7 +1157,11 @@ export class ReviewHarness {
 		// would resume one on the old route. The summariser creates its own task.
 		for (const { record } of (await harness.inspect(context)).tasks)
 			if (record.kind === SummaryTask.definition.name) await harness.abortTask(record.id, context);
-		return new ReviewHarness(harness, checkout !== undefined, probeSandbox);
+		const asks =
+			decider === undefined || options.deciderProviders === undefined
+				? undefined
+				: { name: decider.name, providers: options.deciderProviders };
+		return new ReviewHarness(harness, checkout !== undefined, probeSandbox, asks);
 	}
 
 	/**
@@ -1192,6 +1208,8 @@ export class ReviewHarness {
 			}
 			if (record.kind === decisionTaskName) {
 				const { name } = deciderOf(record.input as unknown as DecisionTaskInput);
+				// The task asks this harness's decider only when it names it, and then may reach any model of its route.
+				if (name === this.#decider?.name) return this.#decider.providers;
 				return /^llm-fallback:([^/]+)\//.exec(name)?.slice(1) ?? [];
 			}
 			return [];

@@ -472,6 +472,39 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 		expect(await reopened.resumedProviders(context)).toEqual(["triage-provider"]);
 	});
 
+	it.each([
+		["the decider this harness runs", "llm-fallback:triage-provider/model", ["triage-provider", "triage-fallback"]],
+		["another decider", "llm-fallback:other-provider/model", ["other-provider"]],
+	])("names every provider of the route for a live decision task %s will run", async (_label, named, expected) => {
+		const fake = createFakeModels();
+		const decider: Decider = {
+			name: "llm-fallback:triage-provider/model",
+			calibrated: false,
+			decide: async () => ({ answers: [] }),
+		};
+		const reopened = await ReviewHarness.open(createMemoryStorage(), fake.review, {
+			retry: false,
+			decider,
+			deciderProviders: ["triage-provider", "triage-fallback"],
+		});
+		harness = reopened.harness;
+		const root = await harness.root(context);
+		await root.commit(async (tx) => {
+			await tx.createTask(
+				decisionTask(decider),
+				{
+					root: root.id,
+					revision: "r",
+					key: "0".repeat(64),
+					decider: { name: named },
+					request: { questionSet: { name: "triage", version: "1" }, state: "", questions: [] },
+				},
+				{ ownership: { kind: "conversation" } },
+			);
+		}, context);
+		expect(await reopened.resumedProviders(context)).toEqual(expected);
+	});
+
 	it("unlocks no provider for a decider whose name only contains the fallback's prefix", async () => {
 		const decider: Decider = {
 			name: "x-llm-fallback:triage-provider/model",

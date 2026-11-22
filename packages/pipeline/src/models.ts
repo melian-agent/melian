@@ -132,6 +132,8 @@ export async function unlockCredentials(models: ReviewModels, providers: readonl
  */
 export class RouteTextModel implements TextModel {
 	readonly name: string;
+	/** The providers of the route's models, each once, in route order: every provider a request may reach. */
+	readonly providers: readonly string[];
 	readonly #models: Models;
 	readonly #route: readonly Model<Api>[];
 	readonly #thinking: ModelRoute["thinking"];
@@ -141,6 +143,7 @@ export class RouteTextModel implements TextModel {
 		this.#route = route;
 		this.#thinking = thinking;
 		this.name = this.#nameOf(route[0]!);
+		this.providers = [...new Set(route.map(({ provider }) => provider))];
 	}
 
 	/** The models of `route` that `models` knows and holds credentials for, in order, or `undefined` when there is none. */

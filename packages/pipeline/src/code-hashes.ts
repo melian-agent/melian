@@ -174,7 +174,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
-	"packages/pipeline/src/models.ts": "7123f26d536badac2429f64213a2397472a32147f62a5fee0324e89c9854b4ba",
+	"packages/pipeline/src/models.ts": "e0404c374321e3d78e5b984a81386b15dae72a25f543c564dc0dfed5421c1ead",
 
 	"packages/pipeline/src/mutant-listing.ts": "ca5b3845bab4f5d22359cecbfef214c5453a9b5a090505d01b0ed02d42747335",
 
