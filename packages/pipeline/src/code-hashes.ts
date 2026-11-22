@@ -228,7 +228,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "4a2702c5621c0ed45eabfc06f8248a0aa50cc6eaf0f870880d18b58de31471c2",
 
-	"packages/pipeline/src/review.ts": "ba70133f3626307c1a20971ed7304ec3f6165a381310a0f714a12598a5e82464",
+	"packages/pipeline/src/review.ts": "18603b6d96a671345da348369e6718d2e0dbf41b699de8cbca75b98ecc6baa91",
 
 	"packages/pipeline/src/rounds.ts": "a24ef036f397590349fa64ea6a43a3b1a4018916dd942f78362bda23f36f7819",
 
@@ -259,7 +259,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/verification-waves.ts": "740c08b81e6f8702862577142c05ab655f0e151c42f996eec530296bbbabb881",
 
-	"packages/pipeline/src/verification.ts": "0754b228efc51109c4348ca4973cf04e0cb71f82940babc35832bd7ff6f28319",
+	"packages/pipeline/src/verification.ts": "87340b74322b69286876286a4c70d885971ab5397067b163b02643c15fb4347b",
 };
 
 export const producerModules: Readonly<Record<string, readonly string[]>> = {

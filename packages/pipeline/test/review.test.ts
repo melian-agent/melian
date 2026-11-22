@@ -2663,17 +2663,7 @@ describe("reviewChangeset", () => {
 		});
 	});
 
-	it("holds a lens task an older Melian created, whose budget is a number, to that findings budget", async () => {
-		const requests = scriptConversations(fake, [
-			{
-				match: correctness,
-				replies: [
-					call("report_finding", nullDeref),
-					call("report_finding", { ...nullDeref, line: 6, endLine: 7 }),
-					fauxAssistantMessage("Done."),
-				],
-			},
-		]);
+	it("ends aborted a lens task an older Melian created, whose budget is a number, asking no model", async () => {
 		const [lensTask] = (lensExtension.tasks ?? []).filter((task) => task.definition.name === "melian.lenses");
 		const [lens] = lenses.filter((each) => each.name === "correctness");
 		const root = await harness.root(context);
@@ -2703,9 +2693,12 @@ describe("reviewChangeset", () => {
 			context,
 		);
 
-		await harness.waitForTask(taskId, context);
+		const settled = await harness.waitForTask(taskId as TaskId<Record<string, { status: string }>>, context);
 
-		expect(toolResults(requests[correctness]![2]!).at(-1)).toContain("budget reached");
+		// It names no build, so it asks no model and records nothing; the next review creates its own task.
+		expect(settled.state.outcome).toEqual({ status: "aborted" });
+		expect(settled.input).toEqual(input);
+		expect(fake.provider.state.callCount).toBe(0);
 	});
 
 	it("refuses a lens whose band holds no level on a tier with a model, or none with credentials", async () => {
