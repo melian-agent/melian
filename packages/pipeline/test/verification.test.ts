@@ -1301,7 +1301,7 @@ describe("the verifier", () => {
 		}, context);
 		const requests = scripts();
 		const result = await review(false, undefined, true);
-		expect((await root.commit((tx) => tx.task(older), context))!.version).toBe(7);
+		expect((await root.commit((tx) => tx.task(older), context))!.version).toBe(8);
 		expect(requests[verifierMarker]).toHaveLength(2);
 		expect(result.findings[0]!.properties.verification?.verdict).toBe("confirmed");
 		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
@@ -3438,6 +3438,36 @@ describe("verification ownership and budgets", () => {
 		}, context);
 		expect((await harness.waitForTask(id, context)).state.outcome).toEqual({ status: "aborted" });
 		expect(fake.provider.state.callCount).toBe(calls);
+	});
+	it("ends aborted, asking no model, a task that spawned under one build and resumed on another", async () => {
+		const stored = await input();
+		scriptConversations(fake, [
+			{
+				match: verifierMarker,
+				replies: [(messages: Parameters<typeof systemPromptOf>[0]) => scriptVerifier(messages)],
+			},
+		]);
+		const calls = fake.provider.state.callCount;
+		// The spawn phase reads the build once, then the verify phase reads another.
+		let reads = 0;
+		Object.defineProperty(build, "verifier", {
+			get: () => (reads++ === 0 ? "recorded" : "changed"),
+			configurable: true,
+		});
+		try {
+			const root = await harness.root(context);
+			const id = await root.commit(async (tx) => {
+				const created = await tx.createTask(VerificationTask, stored, { ownership: { kind: "conversation" } });
+				const entry = (await tx.doc(ReviewIndex, root.id)).reviews[Revision.key(changeset.revision)]!;
+				entry.verification = { task: created, input: "moved" };
+				return created;
+			}, context);
+			expect((await harness.waitForTask(id, context)).state.outcome).toEqual({ status: "aborted" });
+			expect(reads).toBe(2);
+			expect(fake.provider.state.callCount).toBe(calls);
+		} finally {
+			Object.defineProperty(build, "verifier", { value: "recorded", writable: true, configurable: true });
+		}
 	});
 	it("ends a candidate when its read budget ends", async () => {
 		const stored = await input();

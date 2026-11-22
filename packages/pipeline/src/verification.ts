@@ -139,6 +139,11 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 	initial: () => ({ phase: "spawn" }),
 	phases: {
 		spawn: async (task, runtime, context) => {
+			// Before the index's check, so a task another build created ends aborted whether or not the index names it.
+			if (!builtHere("verifier", task.input)) {
+				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
+				return;
+			}
 			await runtime.commit(async (tx) => {
 				if (
 					!VerificationWaves.owns(
@@ -226,7 +231,7 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 			}, context);
 		},
 		verify: async (task, runtime, context) => {
-			// A task another build created ends aborted, so a review on this build asks again under its own key.
+			// A task that spawned under one build and resumed on another ends aborted here.
 			if (!builtHere("verifier", task.input)) {
 				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
 				return;
