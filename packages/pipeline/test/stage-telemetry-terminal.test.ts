@@ -18,6 +18,7 @@ import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { pullRequestState } from "../../github/test/fixtures/scenario.ts";
+import { builtBy } from "../src/built-by.ts";
 import { ChecksDocument } from "../src/checks.ts";
 import { codeVersion, melianInstall } from "../src/code-version.ts";
 import { DecisionDocument, decisionExtension } from "../src/decisions.ts";
@@ -76,6 +77,8 @@ it.each([
 		input.code = codeVersion("adjudication");
 		input.packages = melianInstall().digest;
 	}
+	// This build's, so the task reaches the end its mode names rather than end aborted for naming no build.
+	if (kind === "melian.decision") Object.assign(input, builtBy("triage"));
 	const fake = createFakeModels();
 	const storage = createMemoryStorage();
 	const registry = createReviewRegistry();
@@ -118,7 +121,7 @@ it.each([
 	});
 	const token = defineTask<JsonObject, { phase: string }, null>({
 		name: kind,
-		version: { "melian.check": 3, "melian.decision": 2, "melian.adjudication": 4, "melian.publish": 5 }[kind]!,
+		version: { "melian.check": 3, "melian.decision": 3, "melian.adjudication": 4, "melian.publish": 5 }[kind]!,
 		initial: () => ({ phase: recorded.state.checkpoint.phase }),
 		phases: {
 			run: async () => {

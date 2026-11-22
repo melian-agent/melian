@@ -2496,7 +2496,7 @@ describe("reviews recorded before levels joined the keys", () => {
 
 		const upgraded = migrate(input, checkpoint, 1);
 
-		expect(definition.version).toBe(7);
+		expect(definition.version).toBe(8);
 		expect(upgraded.input).toMatchObject({
 			root: input.root,
 			revision: input.revision,
@@ -2511,7 +2511,7 @@ describe("reviews recorded before levels joined the keys", () => {
 	});
 
 	it.each([1, 2])(
-		"resumes a lens task an older Melian created, at version %i, under the current definition",
+		"reads a lens task an older Melian created, at version %i, under the current definition, and ends it aborted",
 		async (version) => {
 			const path = join(dir, "review.sqlite");
 			// The definition as an older Melian registered it; only its name and version reach storage.
@@ -2556,8 +2556,6 @@ describe("reviews recorded before levels joined the keys", () => {
 				context,
 			);
 			await legacy.close(context);
-			scriptConversations(fake, [{ match: correctness, replies: [call("report_finding", crashFinding), done] }]);
-
 			const current = await openHarness(await openSqliteStorage(path), {
 				models: fake.models,
 				registry: createReviewRegistry(),
@@ -2566,39 +2564,17 @@ describe("reviews recorded before levels joined the keys", () => {
 			try {
 				current.resume();
 				const settled = await current.waitForTask(taskId as TaskId<Record<string, { status: string }>>, context);
-				expect(settled.state.outcome).toMatchObject({
-					status: "completed",
-					result: { [key]: { status: "done" } },
-				});
-				if (version === 2) {
+				// It names no build, so it asks no model and records nothing; the next review creates its own task.
+				expect(settled.state.outcome).toEqual({ status: "aborted" });
+				if (version === 1) {
+					expect(settled.input).toMatchObject({ root: input.root, revision: input.revision });
+					expect(settled.input).not.toHaveProperty("lenses.0.level");
+				} else {
 					expect(settled.input).toEqual(input);
 					expect(settled.input).not.toHaveProperty("lenses.0.standards");
 				}
-				const findings = await readFindings(current, root.id, Revision.key({ base, head }), context);
-				expect(findings.map((finding) => finding.properties.source)).toEqual([
-					{ check: "lens.correctness", version: `${lens.version}${version === 1 ? "" : "@careful"}` },
-				]);
-				// A version 1 task's finding names the bare lens version, and each record that names its source exports.
-				const [finding] = findings.map((each) => each.toJSON());
-				const { id, source } = finding!.properties;
-				const records = ReviewRecords.of("c".repeat(64), { base, head });
-				const verdict = { verdict: "confirmed", reason: "It runs", executor: "llm", model: "fake/heavy" } as const;
-				const claims = [{ id, source, verification: { ...verdict, version: "0123456789abcdef" } }];
-				expect(() => records.verification("f".repeat(64), { claims, dismissals: [], outcomes: [] })).not.toThrow();
-				const producers = [{ ...source, ids: [id] }];
-				const facts = { checks: [], records: [], filled: [], allowSkip: [], producers, resolutionPolicy: null };
-				expect(() => records.account(facts)).not.toThrow();
-				const dismissal = {
-					finding: id,
-					by: "writer",
-					reason: "fine",
-					at: "2026-11-19T00:00:00.000Z",
-					severity: "P2" as const,
-					sighting: { revision: Revision.key({ base, head }), finding: finding! },
-					rounds: [],
-					trigger: { hash: "a".repeat(64), proof: [] },
-				};
-				expect(() => records.made(dismissal, [])).not.toThrow();
+				expect(fake.provider.state.callCount).toBe(0);
+				expect(await readFindings(current, root.id, Revision.key({ base, head }), context)).toEqual([]);
 			} finally {
 				await current.close(context);
 			}
