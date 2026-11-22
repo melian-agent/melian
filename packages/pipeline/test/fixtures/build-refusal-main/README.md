@@ -1,0 +1,7 @@
+# Tasks main left pending before they recorded their build
+
+`pending.sqlite` was written by main at `9ffc8330d`, using its own code with fake models. No stored field was assembled by hand. Main reviewed a changeset with its checks, triage, the correctness lens, the verifier and the walkthrough. The capture then copied the store and created, with main's own task definitions, one pending task of each kind from the input main had stored for its completed task. The harness that created them installed no extension, so they stayed pending, as after a crash before their first phase. `recorded.json` names each completed task and each pending copy, with the version main gave it: `melian.checks` 4, `melian.check` 5, `melian.decision` 2, `melian.lenses` 7, `melian.verification` 5 and `melian.summarize` 2. `repo.bundle` holds the review's commits.
+
+`capture.test.ts.txt` reproduces the capture. Copy it to `packages/pipeline/test/capture-build.test.ts` in a tree extracted with `git archive 9ffc8330d`, with its own `npm ci --ignore-scripts`, and run it under Node 22 with `CAPTURE_OUT` set to an absolute output directory. It imports only that tree's code and dependencies. It ends in `.txt` so this repository's Vitest, tsc and Biome leave it alone.
+
+`build-refusal-reopen.test.ts` resumes each pending task under the current code and checks that it ends aborted without a model call, and that the review harness unlocks no provider for them.
