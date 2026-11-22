@@ -187,6 +187,8 @@ export async function exportedWalkthrough(
 	if (walkthrough === undefined || walkthrough !== publishedWalkthrough(state, revision)) return undefined;
 	return { key: input.key, route, walkthrough };
 }
+const handover =
+	"The model before you failed, and you take over. Write the walkthrough your instructions and the input above ask for, and record it.";
 export const SummaryTask = defineTask<SummaryInput, SummaryCheckpoint, string>({
 	name: "melian.summarize",
 	version: 2,
@@ -219,9 +221,9 @@ export const SummaryTask = defineTask<SummaryInput, SummaryCheckpoint, string>({
 			// A model that refuses moves the walkthrough along its route, by the rule a lens follows.
 			for (;;) {
 				const requestId = attempt === 0 ? "walkthrough" : `walkthrough:${attempt}`;
-				settled = await (
-					await child.submit({ type: "input", content: task.input.prompt, requestId }, context)
-				).wait(context);
+				// The conversation still holds the prompt the model before failed on, so the next model gets a line, not a copy.
+				const content = attempt === 0 ? task.input.prompt : handover;
+				settled = await (await child.submit({ type: "input", content, requestId }, context)).wait(context);
 				const reason = typeof settled.detail === "string" ? settled.detail : (settled.reason ?? "");
 				const failover =
 					settled.status !== "done" &&

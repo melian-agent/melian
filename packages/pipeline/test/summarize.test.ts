@@ -476,6 +476,28 @@ describe("walkthrough summaries", () => {
 			expect(await answered()).toEqual({ model: name("other"), refused: [name("scripted")] });
 			expect(JSON.stringify(doc)).not.toContain(message);
 		});
+		it("hands the next model the prompt once, with a line saying the model before it failed", async () => {
+			const seen: unknown[][] = [];
+			scriptConversations(models, [
+				{
+					match: "You write Melian's walkthrough",
+					replies: [failed(limit), success()].map((reply) => (messages: readonly unknown[]) => {
+						seen.push([...messages]);
+						return reply;
+					}),
+				},
+			]);
+			await summarize({ config: onRoute() });
+			const inputs = (messages: unknown[]) =>
+				messages
+					.filter((message) => (message as { role: string }).role === "user")
+					.map((message) => JSON.stringify((message as { content: unknown }).content));
+			const [prompt] = inputs(seen[0]!);
+			expect(inputs(seen[0]!)).toHaveLength(1);
+			const handed = inputs(seen[1]!);
+			expect(handed.filter((input) => input === prompt)).toHaveLength(1);
+			expect(handed.at(-1)).toContain("The model before you failed");
+		});
 		it("records only the answering model when the first model answers", async () => {
 			const used = routed([success()]);
 			await summarize({ config: onRoute() });
