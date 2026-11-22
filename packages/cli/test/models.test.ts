@@ -441,11 +441,16 @@ describe("Triage", () => {
 		expect(triage.reviewOptions().triageProviders).toEqual([]);
 	});
 
+	it("unlocks no provider for a model reference with nothing before its slash", async () => {
+		const { triage } = await opened({ scripted: false, decide: async () => ({ decider, model: "/x/y" }) });
+		expect(triage.reviewOptions().triageProviders).toEqual([]);
+	});
+
 	it("says why triage did not run to the review, and gives the harness no decider", async () => {
 		const { triage } = await opened({ scripted: false, decide: async () => ({ skipped: "no model" }) });
 
-		expect(triage.harnessOptions()).toEqual({});
-		expect(triage.reviewOptions()).toEqual({
+		expect(triage.harnessOptions()).toStrictEqual({});
+		expect(triage.reviewOptions()).toStrictEqual({
 			triageSkipped: "no model",
 			triageProviders: [],
 			unlockModels: expect.any(Function),
