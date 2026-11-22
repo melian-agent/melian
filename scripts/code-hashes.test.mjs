@@ -30,6 +30,12 @@ describe("the recorded code hashes", () => {
 		const found = differences({ moduleHashes, producerModules }, computeRecord());
 		expect(found, `run \`npm run code-hashes\` to record:\n${found.join("\n")}`).toEqual([]);
 	});
+
+	it("keeps a miss's evidence and the telemetry it reads out of the adjudication's reach", { timeout: 60_000 }, () => {
+		const reached = reachedModules(committed.adjudication);
+		for (const module of ["evidence.ts", "telemetry.ts"])
+			expect(reached).not.toContain(`packages/pipeline/src/${module}`);
+	});
 });
 
 describe("the check over a scratch repository", () => {
