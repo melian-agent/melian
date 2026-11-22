@@ -56,7 +56,6 @@ import { DecisionDocument, decisionExtension } from "../src/decisions.ts";
 import { EnclosingFunctions } from "../src/enclosing-functions.ts";
 import { LensDocument } from "../src/lens-tools.ts";
 import { ReviewIndex } from "../src/review-index.ts";
-import { ReviewRecords } from "../src/review-records.ts";
 import { VerificationTask } from "../src/verification.ts";
 import { VerificationWaves, VerificationWavesDocument } from "../src/verification-waves.ts";
 import { gitIn, isolatedGitEnv, lines, writeFiles } from "./fixtures/repo.ts";
