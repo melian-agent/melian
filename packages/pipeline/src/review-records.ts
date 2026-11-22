@@ -417,8 +417,9 @@ export class ReviewRecords {
 	 * The record of a dismissal `melian dismiss` has just made, written once, keyed by the finding's ID; it carries no
 	 * revision, by rule 5, and names the head of its own sighting. `listing` holds the records the writer's store holds
 	 * as the dismissal is made: the record names every round of the changeset there as its frontier, and supersedes each
-	 * dismissal of its finding that stands there. The record `listing` already holds for this dismissal is returned as
-	 * it is, so a dismissal made again writes nothing new.
+	 * dismissal of its finding that stands there. The record `listing` already holds for this dismissal with this
+	 * frontier is returned as it is, so a replay writes nothing new; a dismissal made again after a round writes a new
+	 * record, which supersedes the old one.
 	 */
 	made(facts: DismissalFacts, listing: readonly RecordEnvelope[], proof?: StaticProof): SharedRecord {
 		const frontier = listing
@@ -426,7 +427,9 @@ export class ReviewRecords {
 			.map((each) => SharedRecord.parseEnvelope(each).id);
 		const envelope = this.#dismissalEnvelope({ ...facts, frontier }, proof);
 		const copy = this.#heldCopy(envelope, listing);
-		if (copy !== undefined) return copy;
+		// A copy at another frontier is the same dismissal made before a round since, which this one supersedes.
+		if (copy !== undefined && ReviewRecords.#frontier(copy.toJSON()) === ReviewRecords.#frontier(envelope))
+			return copy;
 		const own = SharedRecord.parse(envelope, reviewPayloads).id;
 		// Only a record in the same slot supersedes, as `RecordSet` rules, so an edge from any other is no replacement.
 		const slot = listing.filter(
@@ -441,17 +444,26 @@ export class ReviewRecords {
 		return SharedRecord.parse({ ...envelope, supersedes: [...new Set(standing)].sort() }, reviewPayloads);
 	}
 
-	// A record in `held` that is this dismissal, whatever its writer's listing let it supersede or name as its frontier.
+	// The record in `held` that is this dismissal and that no copy of it there supersedes, whatever its writer's listing
+	// let it supersede or name as its frontier: of a dismissal made again, the latest.
 	#heldCopy(envelope: RecordEnvelope, held: readonly RecordEnvelope[]): SharedRecord | undefined {
 		const own = ReviewRecords.#bare(envelope);
-		const copy = held.find(
-			(each) =>
-				each.kind === "dismissal" &&
-				each.changeset === this.changeset &&
-				each.key === envelope.key &&
-				ReviewRecords.#bare(each) === own,
-		);
-		return copy === undefined ? undefined : SharedRecord.parse(copy, reviewPayloads);
+		const copies = held
+			.filter(
+				(each) =>
+					each.kind === "dismissal" &&
+					each.changeset === this.changeset &&
+					each.key === envelope.key &&
+					ReviewRecords.#bare(each) === own,
+			)
+			.map((each) => SharedRecord.parse(each, reviewPayloads));
+		const replaced = new Set(copies.flatMap((each) => each.supersedes));
+		return copies.find((each) => !replaced.has(each.id));
+	}
+
+	// A dismissal record's frontier as one sorted key, so two listings of the same rounds in another order agree.
+	static #frontier(envelope: RecordEnvelope): string {
+		return JSON.stringify([...((envelope.payload as { frontier?: string[] }).frontier ?? [])].sort());
 	}
 
 	// The ID of a dismissal record with no `supersedes` and no frontier: what two records of one dismissal share.

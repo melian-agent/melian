@@ -86,6 +86,12 @@ export type RecordedRoundContents = {
 	 * Its finding reads as live, as for a dismissal that no longer holds.
 	 */
 	readonly unjudged: readonly UnjudgedDismissal[];
+	/**
+	 * The finding of each dismissal made at the revision a gate pools at that the round's own sighting reopens, when the
+	 * round reviewed another revision of that head, in record ID order. A dismissal at the pooled revision carries that
+	 * revision's trigger, so no such dismissal answers the round's sighting; only a new head does.
+	 */
+	readonly reopened: readonly string[];
 };
 
 /** A shared dismissal no reader can judge, since a round of its changeset names what the store does not hold. */
@@ -129,9 +135,14 @@ type Pieces =
 type Decided = Exclude<Pieces, { readonly refused: string }>;
 
 // A dismissal record with every sighting of its finding in the rounds since it, all at the revision it was made at, or
-// the round since it that reviewed another revision and so ended it.
+// the round since it that reviewed another revision and so ended it. `elsewhere` marks one made at the revision a gate
+// pools at, read by a round of another revision of that head.
 type PendingDismissal =
-	| { readonly dismissal: SharedDismissalRecord; readonly sightings: readonly StoredFinding[] }
+	| {
+			readonly dismissal: SharedDismissalRecord;
+			readonly sightings: readonly StoredFinding[];
+			readonly elsewhere: boolean;
+	  }
 	| { readonly ended: EndedDismissal }
 	| { readonly unjudged: UnjudgedDismissal };
 
@@ -155,9 +166,16 @@ export class RecordedRound {
 
 	/**
 	 * The round `id` among `records`, each checked by its kind's payload check. `counts` says whose records count, as
-	 * `RecordSet.of` requires. A set that fails its checks reads as not reviewed rather than throwing.
+	 * `RecordSet.of` requires. A set that fails its checks reads as not reviewed rather than throwing. `pooledAt` is the
+	 * revision a gate pools the rounds of one head at: a dismissal made there holds in every round of that head, as the
+	 * gate reads them, and only a round of another head ends it.
 	 */
-	static of(records: Iterable<RecordEnvelope>, id: string, counts: (record: SharedRecord) => boolean): RecordedRound {
+	static of(
+		records: Iterable<RecordEnvelope>,
+		id: string,
+		counts: (record: SharedRecord) => boolean,
+		options: { readonly pooledAt?: string } = {},
+	): RecordedRound {
 		let set: RecordSet;
 		try {
 			set = RecordSet.of(records, { counts, payloads: reviewPayloads });
@@ -165,7 +183,7 @@ export class RecordedRound {
 			if (!(error instanceof RecordError)) throw error;
 			return new RecordedRound(id, { refused: `its records fail their checks: ${error.message}` });
 		}
-		return new RecordedRound(id, piecesOf(set, id));
+		return new RecordedRound(id, piecesOf(set, id, options.pooledAt));
 	}
 
 	/** Why the records cannot stand for the round, or `undefined` when they can. */
@@ -188,11 +206,21 @@ export class RecordedRound {
 		const dismissals: SharedDismissalRecord[] = [];
 		const ended: EndedDismissal[] = [];
 		const unjudged: UnjudgedDismissal[] = [];
+		const reopened: string[] = [];
 		for (const pending of pieces.dismissals)
 			if ("ended" in pending) ended.push(pending.ended);
 			else if ("unjudged" in pending) unjudged.push(pending.unjudged);
 			else if (sharedDismissalHolds(pending.dismissal, pending.sightings, hunks)) dismissals.push(pending.dismissal);
-		return { revision: asked, sightings: pieces.sightings, hunks, dismissals, ended, unjudged };
+			else if (
+				pending.elsewhere &&
+				!sharedDismissalHolds(
+					pending.dismissal,
+					pieces.sightings.filter(({ properties }) => properties.id === pending.dismissal.finding),
+					hunks,
+				)
+			)
+				reopened.push(pending.dismissal.finding);
+		return { revision: asked, sightings: pieces.sightings, hunks, dismissals, ended, unjudged, reopened };
 	}
 
 	/** The verdict the round's records decide under `context`, as the review's adjudication would decide it. */
@@ -341,7 +369,7 @@ function notReviewed(id: string, reason: string, context: RecordedRoundContext):
 	}).adjudicate();
 }
 
-function piecesOf(set: RecordSet, id: string): Pieces {
+function piecesOf(set: RecordSet, id: string, pooledAt: string | undefined): Pieces {
 	const round = set.records().find((record) => record.id === id && record.kind === "round");
 	if (round === undefined) return { refused: "is not among the records, or does not count" };
 	// Slots and supersession go by a dismissal's key and reopening reads its sighting, so a record whose two name other
@@ -410,7 +438,7 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 		sightings,
 		claims,
 		asked,
-		dismissals: dismissalsOf(set, round),
+		dismissals: dismissalsOf(set, round, pooledAt),
 	};
 }
 
@@ -420,8 +448,9 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 // another revision ends it, as a push does, whatever that round sighted, so no host's memory of another revision is
 // needed. A dismissal whose rounds since cannot be known counts for nothing, which leaves its finding live, and so does
 // one whose record names no frontier: no record written before the field held one, and no shared store holds such a
-// record yet.
-function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
+// record yet. A dismissal made at `pooledAt` is read as the gate pools it: only a round of another head ends it, and
+// `round`'s own sightings test it when `round` reviewed another revision of that head.
+function dismissalsOf(set: RecordSet, round: SharedRecord, pooledAt: string | undefined): PendingDismissal[] {
 	return set
 		.unsuperseded()
 		.filter((record) => record.kind === "dismissal" && record.changeset === round.changeset)
@@ -431,8 +460,11 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 			const since = roundsSince(set, round, frontier);
 			const { id, key, supersedes } = record;
 			if ("unknown" in since) return [{ unjudged: { finding: key, record: id, round: since.unknown } }];
+			const pooled = pooledAt !== undefined && sighting.revision === pooledAt;
 			// A round always names its revision, as the record's own check requires.
-			const moved = [round, ...since].find((each) => each.revision !== sighting.revision);
+			const moved = [round, ...since].find((each) =>
+				pooled ? headOf(each.revision!) !== headOf(pooledAt) : each.revision !== sighting.revision,
+			);
 			if (moved !== undefined)
 				return [
 					{
@@ -449,10 +481,12 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 				at,
 				trigger,
 			};
-			const sightings = since
+			const elsewhere = pooled && round.revision !== pooledAt;
+			const tested = elsewhere && !since.includes(round) ? [round, ...since] : since;
+			const sightings = tested
 				.flatMap((each) => sightingsOf(set, each))
 				.filter(({ properties }) => properties.id === key);
-			return [{ dismissal, sightings }];
+			return [{ dismissal, sightings, elsewhere }];
 		});
 }
 
@@ -479,6 +513,11 @@ function roundsSince(
 		(each) => set.missing(each).length > 0 || !each.manifest()!.before.every((id) => held.has(id) || rounds.has(id)),
 	);
 	return unknown === undefined ? tested : { unknown: unknown.id };
+}
+
+// A key that does not parse is a head of its own, so it matches no other.
+function headOf(key: string): string {
+	return Revision.parseKey(key)?.head ?? key;
 }
 
 // The proving hunks of a revision that changes `files`, as a lens cites them.

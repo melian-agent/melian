@@ -90,9 +90,8 @@ export {
 	type SupersededPublication,
 } from "./publish.ts";
 export {
-	type AskedAgain,
 	type GateRound,
-	type HeldElsewhere,
+	type HeldLive,
 	RecordGate,
 	type RecordGateContext,
 } from "./record-gate.ts";

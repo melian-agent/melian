@@ -810,6 +810,7 @@ describe("what a round's records hold", () => {
 			],
 			ended: [],
 			unjudged: [],
+			reopened: [],
 		});
 		expect((contents as RecordedRoundContents).hunks).toHaveLength(1);
 		expect(seen.revision).toBe(Revision.key(reviewed.changeset.revision));

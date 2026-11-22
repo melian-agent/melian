@@ -160,8 +160,30 @@ describe("ReviewRecords", () => {
 		const held = records().made(facts, []);
 		const round = ReviewRecords.of(changeset, { base, head: "e".repeat(40) }).round([], undefined, [], []);
 		const listing = [held.toJSON(), round.toJSON()];
-		expect(records().made(facts, listing).toJSON()).toEqual(held.toJSON());
 		expect(records().dismissal(facts, listing).toJSON()).toEqual(held.toJSON());
+	});
+
+	it("writes a dismissal made again after a round as a new record naming that round, which supersedes the first", () => {
+		const sighting = finding("lens.security", "0123456789ab@careful", "one");
+		const facts: DismissalFacts = {
+			finding: sighting.properties.id,
+			by: "maintainer",
+			reason: "Accepted",
+			at: "2026-11-15T00:00:00.000Z",
+			severity: "P1",
+			sighting: { revision: `${base}..${head}`, finding: sighting },
+			rounds: [],
+			trigger: { hash: "a".repeat(64), proof: [] },
+		};
+		const held = records().made(facts, []);
+		const round = ReviewRecords.of(changeset, { base, head: "e".repeat(40) }).round([], undefined, [], []);
+		const again = records().made(facts, [held.toJSON(), round.toJSON()]);
+		const listing = [held.toJSON(), round.toJSON(), again.toJSON()];
+
+		expect([(again.payload as { frontier: string[] }).frontier, again.supersedes]).toEqual([[round.id], [held.id]]);
+		expect(records().made(facts, listing).toJSON()).toEqual(again.toJSON());
+		expect(records().dismissal(facts, listing).toJSON()).toEqual(again.toJSON());
+		expect(records().dismissal(facts, [again.toJSON(), held.toJSON()]).toJSON()).toEqual(again.toJSON());
 	});
 
 	it("gives no dismissal identity for a finding whose state froze no dismissed sighting", () => {

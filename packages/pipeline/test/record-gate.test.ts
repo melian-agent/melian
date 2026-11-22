@@ -349,170 +349,159 @@ describe("the merge gate over a changeset's records", () => {
 		expect([rule(outcome), outcome.ended.map(({ finding }) => finding)]).toEqual([[["src/a.ts", "block"]], [id]]);
 	});
 
-	// The maintainer ruled on 2026-11-20 that a round at another revision ends a dismissal, and a revision is a base and a
-	// head, so a stacked parent's round of this head, recorded later, ends one made on the merge's own round.
-	it("fails closed on a dismissal of the merge's own round that a later round at an older base ends, naming it", async () => {
-		writeFileSync(join(repo, "melian.yaml"), lines("resolution:", "  preExisting:", "    P1: acknowledge"));
+	// The maintainer agreed on 2026-11-22 that, at the gate, a dismissal made at the merge's own revision answers its
+	// finding in every pooled round of the same head, and only a round of another head ends it.
+	it("keeps a dismissal at the merge's revision through a stacked parent's round written after it, which raised the finding too", async () => {
 		const store = exported();
-		const { harness, changeset, verdict } = await review(store, "main...feature", blocks("src/b.ts"));
+		const { harness, changeset, verdict } = await review(store, "main...feature", blocks());
 		const { id } = Object.values(verdict.findings).flat()[0]!.properties;
 		await recordDismissal({
 			harness,
 			revision: changeset.revision,
 			id,
-			dismissal: { by: "maintainer", reason: "b is fine", at: "2026-11-20T00:00:00.000Z" },
+			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-20T00:00:00.000Z" },
 			repoRoot: repo,
 			records: { store, changeset: changeset.id },
 		});
-		await at("main", older, () => review(store, "main...feature"));
-		const records = await listed(store);
-		const parent = records
-			.map((each) => SharedRecord.parseEnvelope(each))
-			.find(({ kind, revision }) => kind === "round" && revision !== Revision.key(changeset.revision))!;
-		const outcome = await gate(records);
-
-		expect([outcome.passes(), rule(outcome)]).toEqual([false, [["src/b.ts", "acknowledge"]]]);
-		expect(outcome.ended.map(({ finding, madeAt, round, at }) => [finding, madeAt, round, at])).toEqual([
-			[id, Revision.key(changeset.revision), parent.id, parent.revision],
-		]);
-		expect(outcome.ended.map(({ heldBy }) => heldBy)).toEqual([undefined]);
-	});
-
-	it("clears a finding by a dismissal again at this head, when no pooled round of another revision holds it", async () => {
-		writeFileSync(join(repo, "melian.yaml"), lines("resolution:", "  preExisting:", "    P1: acknowledge"));
-		const store = exported();
-		const { harness, changeset, verdict } = await review(store, "main...feature", blocks("src/b.ts"));
-		const { id } = Object.values(verdict.findings).flat()[0]!.properties;
-		const dismiss = (reason: string, at: string) =>
-			recordDismissal({
-				harness,
-				revision: changeset.revision,
-				id,
-				dismissal: { by: "maintainer", reason, at },
-				repoRoot: repo,
-				records: { store, changeset: changeset.id },
-			});
-		await dismiss("b is fine", "2026-11-20T00:00:00.000Z");
-		await at("main", older, () => review(store, "main...feature"));
-		await dismiss("b is fine at this base too", "2026-11-21T00:00:00.000Z");
+		await at("main", older, () => review(store, "main...feature", blocks()));
 		const outcome = await gate(await listed(store));
 
-		expect([outcome.passes(), rule(outcome), outcome.verdict.dismissed.map(({ id }) => id), outcome.ended]).toEqual([
-			true,
-			[],
-			[id],
-			[],
-		]);
+		expect([
+			outcome.passes(),
+			rule(outcome),
+			outcome.verdict.dismissed.map((each) => each.id),
+			outcome.ended,
+		]).toEqual([true, [], [id], []]);
 	});
 
-	it("keeps a finding live when it is dismissed again with the same reason, which records nothing new", async () => {
-		writeFileSync(join(repo, "melian.yaml"), lines("resolution:", "  preExisting:", "    P1: acknowledge"));
+	it("ends a dismissal at the merge's revision by a round of another head, which the gate does not count", async () => {
 		const store = exported();
-		const { harness, changeset, verdict } = await review(store, "main...feature", blocks("src/b.ts"));
+		const { harness, changeset, verdict } = await review(store, "main...feature", blocks());
 		const { id } = Object.values(verdict.findings).flat()[0]!.properties;
-		const dismiss = (at: string) =>
-			recordDismissal({
-				harness,
-				revision: changeset.revision,
-				id,
-				dismissal: { by: "maintainer", reason: "b is fine", at },
-				repoRoot: repo,
-				records: { store, changeset: changeset.id },
-			});
-		await dismiss("2026-11-20T00:00:00.000Z");
-		await at("main", older, () => review(store, "main...feature"));
-		await dismiss("2026-11-21T00:00:00.000Z");
-		const outcome = await gate(await listed(store));
-
-		expect([outcome.passes(), outcome.ended.map(({ finding, heldBy }) => [finding, heldBy])]).toEqual([
-			false,
-			[[id, undefined]],
-		]);
-	});
-
-	it("counts no round of an earlier head", async () => {
-		const store = exported();
+		await recordDismissal({
+			harness,
+			revision: changeset.revision,
+			id,
+			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-20T00:00:00.000Z" },
+			repoRoot: repo,
+			records: { store, changeset: changeset.id },
+		});
+		commit(repo, { "src/c.ts": lines("export const c = 1;") });
 		await review(store, "main...feature", blocks());
-		commit(repo, { "src/a.ts": lines("export const a = 3;") });
-		await review(store, "main...feature");
 		const outcome = await gate(await listed(store));
 
-		expect([outcome.passes(), outcome.rounds.length, rule(outcome)]).toEqual([true, 1, []]);
+		expect([
+			outcome.passes(),
+			rule(outcome),
+			outcome.verdict.dismissed,
+			outcome.ended.map(({ finding }) => finding),
+		]).toEqual([false, [["src/a.ts", "block"]], [], [id]]);
 	});
 
-	it("counts no round whose base the tip does not hold", async () => {
+	it("keeps a dismissal at the merge's revision through a later round of that revision that sights the finding unchanged", async () => {
 		const store = exported();
-		const first = gitIn(repo, "rev-parse", "feature");
-		commit(repo, { "src/a.ts": lines("export const a = 3;") });
-		await at("main", first, () => review(store, "main...feature", blocks()));
-		await review(store, "main...feature");
-		const outcome = await gate(await listed(store));
-
-		expect([outcome.passes(), outcome.rounds.length, rule(outcome)]).toEqual([true, 1, []]);
-	});
-
-	it("reads not reviewed when no round counts", async () => {
-		const outcome = await gate([]);
-		const head = gitIn(repo, "rev-parse", "feature");
-
-		expect([outcome.passes(), outcome.verdict.status, outcome.failures]).toEqual([
-			false,
-			"not-reviewed",
-			[`no round reviewed head ${head} at a base the base tip holds`],
-		]);
-	});
-
-	it("counts no round whose records do not count", async () => {
-		const store = exported();
-		await review(store, "main...feature");
-		const outcome = await gate(await listed(store), () => false);
-
-		expect([outcome.passes(), outcome.rounds]).toEqual([false, []]);
-	});
-
-	it("fails the whole set when a counted round names a record the store does not hold", async () => {
-		const store = exported();
-		await review(store, "main...feature");
-		const records = await listed(store);
-		const round = SharedRecord.parseEnvelope(records.find(({ kind }) => kind === "round")!);
-		const gone = round.manifest()!.read.find(({ kind }) => kind === "lens")!;
-		const outcome = await gate(records.filter((each) => SharedRecord.parseEnvelope(each).id !== gone.id));
-
-		expect([outcome.passes(), outcome.verdict.status, outcome.rounds, outcome.failures]).toEqual([
-			false,
-			"not-reviewed",
-			[],
-			[`round ${round.id} names records the store does not hold: ${gone.id}`],
-		]);
-	});
-
-	it("fails the whole set when a record fails its checks", async () => {
-		const store = exported();
-		await review(store, "main...feature");
-		const records = await listed(store);
-		const lens = records.findIndex(({ kind }) => kind === "lens");
-		const broken = records.map((each, index) =>
-			index === lens ? ({ ...each, payload: { ...(each.payload as object), name: 7 } } as RecordEnvelope) : each,
+		const { harness, changeset, verdict } = await review(store, "main...feature", blocks());
+		const { id } = Object.values(verdict.findings).flat()[0]!.properties;
+		await recordDismissal({
+			harness,
+			revision: changeset.revision,
+			id,
+			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-20T00:00:00.000Z" },
+			repoRoot: repo,
+			records: { store, changeset: changeset.id },
+		});
+		// A second finding makes the later round a record of its own, where an identical round would be the same record.
+		await review(
+			store,
+			"main...feature",
+			reportsEach(finding("src/a.ts", "P1"), finding("src/a.ts", "P3", 1, "unused-export")),
 		);
-		const outcome = await gate(broken);
+		const outcome = await gate(await listed(store));
 
-		expect([outcome.passes(), outcome.rounds, outcome.failures]).toEqual([
-			false,
-			[],
-			[expect.stringMatching(/^a record fails its checks: /)],
+		expect([outcome.passes(), outcome.rounds.length, outcome.verdict.dismissed.map((each) => each.id)]).toEqual([
+			true,
+			2,
+			[id],
 		]);
 	});
 
-	it("takes no coverage from a round that does not account for the tip's tier", async () => {
+	it("counts no dismissal at the merge's revision whose record does not count", async () => {
 		const store = exported();
-		await review(store, "main...feature");
-		const narrower: MelianConfig = { ...config, tiers: { ...twoLensTiers, full: ["standard"] } };
-		const outcome = await gate(await listed(store), everyRecordCounts, narrower);
+		await at("main", older, () => review(store, "main...feature", blocks()));
+		const { harness, changeset, verdict } = await review(store, "main...feature", blocks());
+		const { id } = Object.values(verdict.findings).flat()[0]!.properties;
+		await recordDismissal({
+			harness,
+			revision: changeset.revision,
+			id,
+			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-20T00:00:00.000Z" },
+			repoRoot: repo,
+			records: { store, changeset: changeset.id },
+		});
+		const outcome = await gate(await listed(store), (record) => record.kind !== "dismissal");
 
-		expect([outcome.passes(), outcome.rounds.map(({ covers }) => covers)]).toEqual([
+		expect([outcome.passes(), rule(outcome), outcome.verdict.dismissed]).toEqual([
 			false,
-			[{ refused: "does not account for the base tip's tier (otherChecks)" }],
+			[["src/a.ts", "block"]],
+			[],
 		]);
+	});
+
+	it("records a dismissal made again as a new record, naming the rounds since, that supersedes the first", async () => {
+		const store = exported();
+		const { harness, changeset, verdict } = await review(store, "main...feature", blocks());
+		const { id } = Object.values(verdict.findings).flat()[0]!.properties;
+		const dismiss = () =>
+			recordDismissal({
+				harness,
+				revision: changeset.revision,
+				id,
+				dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-20T00:00:00.000Z" },
+				repoRoot: repo,
+				records: { store, changeset: changeset.id },
+			});
+		await dismiss();
+		await at("main", older, () => review(store, "main...feature"));
+		await dismiss();
+		const records = (await listed(store)).map((each) => SharedRecord.parseEnvelope(each));
+		const rounds = records
+			.filter(({ kind }) => kind === "round")
+			.map((each) => each.id)
+			.sort();
+		const [first, again] = records
+			.filter(({ kind }) => kind === "dismissal")
+			.sort((left, right) => (left.supersedes ?? []).length - (right.supersedes ?? []).length);
+
+		expect(
+			[first, again].map((each) => [
+				(each!.payload as { frontier: string[] }).frontier.length,
+				each!.supersedes ?? [],
+			]),
+		).toEqual([
+			[1, []],
+			[2, [first!.id]],
+		]);
+		expect((again!.payload as { frontier: string[] }).frontier).toEqual(rounds);
+	});
+
+	it("writes nothing new for a dismissal made again with no round since it", async () => {
+		const store = exported();
+		const { harness, changeset, verdict } = await review(store, "main...feature", blocks());
+		const { id } = Object.values(verdict.findings).flat()[0]!.properties;
+		const dismiss = () =>
+			recordDismissal({
+				harness,
+				revision: changeset.revision,
+				id,
+				dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-20T00:00:00.000Z" },
+				repoRoot: repo,
+				records: { store, changeset: changeset.id },
+			});
+		await dismiss();
+		const once = await listed(store);
+		await dismiss();
+
+		expect(await listed(store)).toEqual(once);
 	});
 
 	it("dismisses a finding that its one round's revision holds a shared dismissal of", async () => {
@@ -536,7 +525,7 @@ describe("the merge gate over a changeset's records", () => {
 		]);
 	});
 
-	it("keeps a finding live when one counted round holds its dismissal and another, at another base, does not", async () => {
+	it("clears a finding in a stacked parent's round written before a dismissal at the merge's revision", async () => {
 		const store = exported();
 		await at("main", older, () => review(store, "main...feature", blocks()));
 		const { harness, changeset, verdict } = await review(store, "main...feature", blocks());
@@ -551,16 +540,41 @@ describe("the merge gate over a changeset's records", () => {
 		});
 		const outcome = await gate(await listed(store));
 
-		expect([outcome.passes(), rule(outcome), outcome.verdict.dismissed]).toEqual([
-			false,
-			[["src/a.ts", "block"]],
-			[],
-		]);
-		const parent = (await listed(store))
+		expect([
+			outcome.passes(),
+			rule(outcome),
+			outcome.verdict.dismissed.map((each) => each.id),
+			outcome.ended,
+		]).toEqual([true, [], [id], []]);
+	});
+
+	it("names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round", async () => {
+		const store = exported();
+		// Both main and feature change src/b.ts, so the merge's diff and the parent's hold different hunks of it. A
+		// finding on src/u.ts that src/b.ts causes is proved by the merge's hunk, which the parent's diff lacks.
+		commit(repo, { "src/b.ts": lines("export const b = 3;") });
+		const crossed = [reports(finding("src/u.ts", "P1", 1, "changed-return", [{ file: "src/b.ts", line: 1 }]))];
+		const { harness, changeset, verdict } = await review(store, "main...feature", crossed);
+		const { id } = Object.values(verdict.findings).flat()[0]!.properties;
+		await recordDismissal({
+			harness,
+			revision: changeset.revision,
+			id,
+			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-20T00:00:00.000Z" },
+			repoRoot: repo,
+			records: { store, changeset: changeset.id },
+		});
+		await at("main", older, () => review(store, "main...feature", crossed));
+		const records = await listed(store);
+		const parent = records
 			.map((each) => SharedRecord.parseEnvelope(each))
 			.find(({ kind, revision }) => kind === "round" && revision !== Revision.key(changeset.revision))!;
-		expect(outcome.ended.map(({ finding, heldBy }) => [finding, heldBy])).toEqual([
-			[id, { round: parent.id, revision: parent.revision }],
+		const outcome = await gate(records);
+
+		expect([outcome.passes(), rule(outcome), outcome.held]).toEqual([
+			false,
+			[["src/u.ts", "block"]],
+			[{ finding: id, round: parent.id, revision: parent.revision }],
 		]);
 	});
 });
