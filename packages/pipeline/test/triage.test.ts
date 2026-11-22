@@ -2263,7 +2263,7 @@ describe("the LLM fallback", () => {
 	describe("on a route whose first model refuses", () => {
 		const limit = "You have hit your ChatGPT usage limit (plus plan). Try again in ~5 min.";
 		const filtered = "The model refused to complete the request";
-		const noTriage = "triage answered on no model, so every lens ran at its default level";
+		const noTriage = "triage gave no decision, so every lens ran at its default level";
 		const failed = (errorMessage: string) => fauxAssistantMessage("", { stopReason: "error", errorMessage });
 		const answer = call("answer", {
 			answers: [{ question: "correctness", probabilities: [{ option: "deep", probability: 1 }] }],
@@ -2327,7 +2327,20 @@ describe("the LLM fallback", () => {
 			expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "careful", caveats: [noTriage] });
 		});
 
-		it("says in the verdict that triage answered on no model when every model refuses", async () => {
+		it("says triage gave no decision when a fallback answers with an option the question lacks", async () => {
+			const unknown = call("answer", {
+				answers: [{ question: "correctness", probabilities: [{ option: "deepest", probability: 1 }] }],
+			});
+			const { reached, stored, reviewed } = await triageOn([() => failed(limit), () => unknown]);
+
+			expect(reached).toEqual(["light", "medium"]);
+			expect(stored!.decision).toBeUndefined();
+			expect(stored!.failure).toEqual(expect.any(String));
+			expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "careful", caveats: [noTriage] });
+			expect(reviewed.verdict.render(new Rendering())).toContain(`\n\nReach: ${noTriage}.\n\n`);
+		});
+
+		it("says in the verdict that triage gave no decision when every model refuses", async () => {
 			const { reached, stored, reviewed } = await triageOn([() => failed(limit), () => failed(filtered)]);
 
 			expect(reached).toEqual(["light", "medium"]);

@@ -2,7 +2,7 @@
 
 Amends: [A content filter's refusal fails over to the tier's next model](2026-11-20-content-filter-refusal-fails-over.md), "Triage and the walkthrough take the first model of their route with credentials and fail over on no failure", which no longer holds
 
-Status: the brief of [issue #636](https://github.com/melian-agent/melian/issues/636), which a writer labelled ready. The coordinator's answer of 2026-11-22 on that issue's approach, the key and the stored shape is an answer on approach, not a ruling.
+Status: the brief of [issue #636](https://github.com/melian-agent/melian/issues/636), which a writer labelled ready. The coordinator's answer of 2026-11-22 on that issue's approach, the key and the stored shape, [recorded on the issue](https://github.com/melian-agent/melian/issues/636#issuecomment-7074451847), is an answer on approach, not a ruling.
 
 ## Problem
 
@@ -15,7 +15,7 @@ Example: on 2026-11-21 a host round on [pull request #532](https://github.com/me
 Triage and the walkthrough move along their route by the rule a lens follows, `isFailoverError` in `packages/pipeline/src/harness.ts`: a transient failure, a failed login, a usage limit, or a content filter's refusal. Any other failure, and an aborted request, stops there as before.
 
 - Triage's `RouteTextModel` holds every model of the route with credentials, in order, and keeps the route's head as its name. The decision records the model that answered as `model`, and each model that refused before it, with its reason cut to 200 characters, as `refused`. A route whose every model refused fails with a reason that names each.
-- A review in which triage answered on no model carries the caveat `triage answered on no model, so every lens ran at its default level`. The terminal verdict prints every caveat as a `Reach:` line, as a publication already did, so a reader sees it without the lens notes.
+- A review in which triage gave no decision carries the caveat `triage gave no decision, so every lens ran at its default level`: every model refused, or the one that answered gave an answer triage could not use. The terminal verdict prints every caveat as a `Reach:` line, as a publication already did, so a reader sees it without the lens notes. A shared record keeps only the caveats its payload names, and this one is not yet among them, so a shared record says Melian withheld the text. Naming it changes the shared payload, which a follow-up does.
 - The walkthrough's task holds the route's credentialed models after the first as `fallbacks`, and counts the models asked in its checkpoint's `attempt`. Its conversation records the model that answered and the models that refused, by name alone, since the walkthrough is published and a provider's message is not. The host unlocks every provider the route may use, once.
 
 The decision task's key and the walkthrough's request key are unchanged: each names the route's head, and the model that answered is the answer's, not the request's. [The identity guideline](../guidelines/identity.md) rows say so.
@@ -26,6 +26,6 @@ No stored shape takes a new version. An older build reads a decision's `refused`
 
 A decision or walkthrough a fallback answered while the head was at its limit is reused once the head is back. Asking the head again would cost another light-model call per review for an answer the route already accepts.
 
-A triage record keeps each refusal's reason, so a reader tells a limit from a filter's refusal, where a lens records only a filter's refusal. A walkthrough records no reason at all.
+A triage decision in the host's store keeps each refusal's reason, held to a fixed length, where a lens records only a filter's refusal. Melian prints none of these reasons, and a shared record holds none of them. A walkthrough records no reason at all.
 
 The `melian round` workflow's comment does not print caveats, so it does not show this one; its verdict copy keeps no caveat field.
