@@ -3439,6 +3439,20 @@ describe("verification ownership and budgets", () => {
 		expect((await harness.waitForTask(id, context)).state.outcome).toEqual({ status: "aborted" });
 		expect(fake.provider.state.callCount).toBe(calls);
 	});
+	it("ends aborted, not completed empty, a task the index does not name that another build's verifier code created", async () => {
+		const stored = await input();
+		const root = await harness.root(context);
+		const id = await root.commit(
+			(tx) =>
+				tx.createTask(
+					VerificationTask,
+					{ ...stored, code: "another build" },
+					{ ownership: { kind: "conversation" } },
+				),
+			context,
+		);
+		expect((await harness.waitForTask(id, context)).state.outcome).toEqual({ status: "aborted" });
+	});
 	it("ends aborted, asking no model, a task that spawned under one build and resumed on another", async () => {
 		const stored = await input();
 		scriptConversations(fake, [
