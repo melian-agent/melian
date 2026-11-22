@@ -778,6 +778,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/line-map.ts",
 
+		"packages/core/src/miss-cause.ts",
+
 		"packages/core/src/models.ts",
 
 		"packages/core/src/mutation-inventory.ts",
@@ -1038,6 +1040,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/line-map.ts",
 
+		"packages/core/src/miss-cause.ts",
+
 		"packages/core/src/models.ts",
 
 		"packages/core/src/mutation-inventory.ts",
@@ -1275,6 +1279,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/lens.ts",
 
 		"packages/core/src/line-map.ts",
+
+		"packages/core/src/miss-cause.ts",
 
 		"packages/core/src/models.ts",
 
@@ -1535,6 +1541,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/lens.ts",
 
 		"packages/core/src/line-map.ts",
+
+		"packages/core/src/miss-cause.ts",
 
 		"packages/core/src/models.ts",
 
