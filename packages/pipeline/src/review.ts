@@ -1145,6 +1145,7 @@ export class ReviewHarness {
 	async resumedProviders(context: Context = backgroundContext): Promise<string[]> {
 		const { tasks } = await this.harness.inspect(context);
 		const providers = tasks.flatMap(({ record }) => {
+			if (!resumesHere(record)) return [];
 			const checkpoint = (record.state as { checkpoint?: unknown }).checkpoint;
 			if (record.kind === LensTask.definition.name) {
 				const input = record.input as unknown as StoredLensTaskInput;
@@ -1191,15 +1192,24 @@ export class ReviewHarness {
 	/** Whether a live task may ask a model when the harness resumes. */
 	async resumesModels(context: Context = backgroundContext): Promise<boolean> {
 		const { tasks } = await this.harness.inspect(context);
-		return tasks.some(({ record }) =>
-			[LensTask.definition.name, VerificationTask.definition.name, decisionTaskName].includes(record.kind),
-		);
+		return tasks.some(({ record }) => resumesHere(record));
 	}
 
 	/** Closes the harness and its storage. Idempotent. */
 	close(context: Context = backgroundContext): Promise<void> {
 		return this.harness.close(context);
 	}
+}
+
+// A model task resumes only on the build that created it; any other ends aborted before it asks a model, so its route
+// unlocks no credential.
+function resumesHere(record: { kind: string; input: unknown }): boolean {
+	const producer = {
+		[LensTask.definition.name]: "lens",
+		[VerificationTask.definition.name]: "verifier",
+		[decisionTaskName]: "triage",
+	}[record.kind];
+	return producer !== undefined && builtHere(producer, record.input as BuiltBy);
 }
 
 /** Opens a {@link ReviewHarness} over `storage`, as {@link ReviewHarness.open} does. */
