@@ -22,6 +22,7 @@ export type ReadableDependency = {
 	readonly repoRoot: string;
 	readonly commit: string;
 	readonly vouched: boolean;
+	readonly headRegistry?: true;
 };
 
 /** Why a dependency read was refused, with whether a later review could succeed where this one failed. */
@@ -47,7 +48,7 @@ export function dependencyKey(pin: DependencyPin): string {
 export class DependencyReads {
 	readonly #sources: readonly DependencySource[];
 	readonly #pins = new GraphMemo<Dependencies>(4);
-	readonly #fetched = new GraphMemo<{ repoRoot: string; commit: string; vouched: boolean }>(64);
+	readonly #fetched = new GraphMemo<{ repoRoot: string; commit: string; vouched: boolean; headRegistry?: true }>(64);
 
 	constructor(sources: readonly DependencySource[]) {
 		this.#sources = sources;
@@ -98,7 +99,9 @@ function describe(pin: DependencyPin): string {
 export function dependencyHeading(dependency: ReadableDependency, nonce: string): string[] {
 	const vouch = dependency.vouched
 		? ""
-		: "; the head's lockfile records no strong hash for it, so nothing vouches that this is the published package";
+		: dependency.headRegistry
+			? "; the head's own configuration chose the registry it came from, so nothing vouches that this is the published package"
+			: "; the head's lockfile records no strong hash for it, so nothing vouches that this is the published package";
 	return [
 		quoteUntrusted("dependency", describe(dependency.pin), nonce),
 		`[The dependency quoted above, as the head's lockfile pins it${vouch}]`,

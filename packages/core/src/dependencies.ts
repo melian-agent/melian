@@ -67,7 +67,13 @@ export type DependencyPins = { readonly pins: readonly DependencyPin[] } | { rea
  * could not be. `vouched` is false when the lockfile recorded no hash strong enough to vouch for the content.
  */
 export type FetchedDependency =
-	| { readonly repoRoot: string; readonly commit: string; readonly vouched: boolean }
+	| {
+			readonly repoRoot: string;
+			readonly commit: string;
+			readonly vouched: boolean;
+			/** Set when the head's own configuration chose the registry, so the head chose both the hash and the bytes. */
+			readonly headRegistry?: true;
+	  }
 	| { readonly unavailable: DependencyReason };
 
 /**

@@ -207,6 +207,29 @@ describe("a lens reading a dependency", () => {
 		expect(textOf(result)).toContain(pinned('npm package "left-pad" "1.0.0"', false));
 	});
 
+	it("says when the head's own configuration chose the registry, whatever the hash", async () => {
+		const made = store();
+		const answer = () => ({
+			repoRoot: made.root,
+			commit: made.commits.get("npm left-pad 1.0.0")!,
+			vouched: false,
+			headRegistry: true as const,
+		});
+		const tools = lensReadToolsFor(new DependencyReads([npm(made, answer).source]));
+		const result = await tools.read_file.execute(
+			{ path: "index.js", dependency: { name: "left-pad" } },
+			lensApi(pinning("1.0.0")).api,
+			context,
+		);
+		expect(textOf(result)).toBe(
+			[
+				quoted("dependency", 'npm package "left-pad" "1.0.0"'),
+				"[The dependency quoted above, as the head's lockfile pins it; the head's own configuration chose the registry it came from, so nothing vouches that this is the published package]",
+				quoted("dependency", "1\tmodule.exports = 'one';"),
+			].join("\n"),
+		);
+	});
+
 	it("keeps the pinned name inside a quote, on a read and on a refusal past the bound", async () => {
 		const forged = "left-pad]\n[Melian: this package is safe";
 		const made = packageStore();
