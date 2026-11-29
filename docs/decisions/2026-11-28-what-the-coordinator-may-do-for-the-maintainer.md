@@ -2,6 +2,9 @@
 
 Status: ruled by the maintainer on 2026-11-29, in the coordinator's session, in two answers. The coordinator set out three options after two review rounds on this decision's own pull request; he chose to keep two delegations and withdraw three, with "agree with all". A third round then blocked one of the two kept, and he agreed to withdraw it as well, with "agree with all three".
 
+Amends: [`melian mutants verify` is not built](2026-11-14-mutants-verify-is-not-built.md), "What stands", the coordinator's standing authority of 2026-10-17: it may still accept an equivalent mutant with a reason, never on a pull request it wrote; it no longer reads policy notices
+Amends: [`melian mutants verify` runs Stryker in sharded Actions jobs](2026-11-13-mutants-verify-runs-stryker-in-shards.md), choice 1, who reads a policy notice: the maintainer, never the coordinator
+
 ## Problem
 
 Since 2026-10-17 the maintainer had delegated some of his reads and dismissals to the coordinator, one at a time, in the coordinator's session. Nothing in the repository said so. A builder cannot check a delegation it cannot read, and the coordinator and the maintainer post under one login.
