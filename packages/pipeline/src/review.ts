@@ -2226,7 +2226,7 @@ export async function startAdjudication<Built = undefined>(
 			deciding.checks = [...deciding.checks, { ...measured.failure } as AdjudicationTaskInput["checks"][number]];
 		const trimmed = new Set(measured?.trimmed);
 		deciding.checks = deciding.checks.map((check) =>
-			check.status === "ran" && trimmed.has(check.name)
+			(check.status === "ran" || check.status === "provisional") && trimmed.has(check.name)
 				? {
 						...check,
 						reason: check.reason === undefined ? sharedCopyTrimmed : `${check.reason}; ${sharedCopyTrimmed}`,

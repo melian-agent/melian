@@ -349,6 +349,34 @@ describe("the adjudication commit's measure", () => {
 		]);
 	});
 
+	it("notes a provisional check whose shared copy was trimmed, which the verdict prints under Provisional", async () => {
+		const { input } = await verified();
+		const checks: typeof input.checks = [
+			{ name: "guardrails", status: "ran" },
+			{ name: "static.mutation", status: "provisional", reason: "Reused an earlier head's results." },
+		];
+		const started = await startAdjudication(
+			harness,
+			{ ...input, checks },
+			[],
+			undefined,
+			undefined,
+			false,
+			undefined,
+			context,
+			() => ({ built: "measured", trimmed: ["static.mutation"] }),
+		);
+		const task = await harness.getTask(started!.task, context);
+		expect((task!.input as unknown as typeof input).checks).toEqual([
+			{ name: "guardrails", status: "ran" },
+			{
+				name: "static.mutation",
+				status: "provisional",
+				reason: `Reused an earlier head's results.; ${sharedCopyTrimmed}`,
+			},
+		]);
+	});
+
 	it("adjudicates the checks it is given when it measures nothing", async () => {
 		const { input } = await verified();
 		const started = await startAdjudication(harness, input, [], undefined, undefined, false, undefined, context);
