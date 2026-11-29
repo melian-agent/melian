@@ -1139,8 +1139,11 @@ describe("the melian round workflow", () => {
 		const { run } = workflow.jobs.size.steps.find((step) => step.name === "Read melian/state's size");
 		const dir = mkdtempSync(join(tmpdir(), "round-workflow-"));
 		try {
-			// A fake node prints what the test names, as `melian records size --json` would.
-			writeFileSync(join(dir, "node"), '#!/bin/sh\nprintf "%s" "$PRINT"\n');
+			// A fake node records how it was run, then prints what the test names, as `melian records size --json` would.
+			writeFileSync(
+				join(dir, "node"),
+				'#!/bin/sh\nprintf "%s\\n" "$@" "$MELIAN_STATE_DIR" "$XDG_CONFIG_HOME" > "$RUNNER_TEMP/ran"\nprintf "%s" "$PRINT"\n',
+			);
 			chmodSync(join(dir, "node"), 0o755);
 			const output = join(dir, "output");
 			const step = (print) => {
@@ -1159,6 +1162,15 @@ describe("the melian round workflow", () => {
 			};
 			const counts = JSON.stringify({ entries: 1, recordBytes: 2, listingBytes: 3 });
 			expect(step(counts)).toEqual([0, "", `counts=${counts}\n`]);
+			expect(readFileSync(join(dir, "ran"), "utf8").split("\n")).toEqual([
+				"packages/cli/bin/melian.js",
+				"records",
+				"size",
+				"--json",
+				join(dir, "state"),
+				join(dir, "config"),
+				"",
+			]);
 			expect(step('{"listingPastLimit":true}')).toEqual([0, "", 'counts={"listingPastLimit":true}\n']);
 			const at = `{"entries":${"1".repeat(200 - 45)},"recordBytes":2,"listingBytes":3}`;
 			expect(at.length).toBe(200);
