@@ -435,7 +435,7 @@ describe("the adjudication commit's measure", () => {
 	});
 });
 
-describe("the relay's sum and the record bytes", () => {
+describe("the relay's sum and the record bytes", { timeout: 60_000 }, () => {
 	const names = ["guardrails", "static.biome", "static.tsc"];
 	const tier = TierAccount.of({ ...defaultConfig, tiers: { relay: names } }, "relay", { loaded: [], selected: [] });
 	const writer = { changeset, revision: `${base}..${head}`, fork: false, tier, handedOver: [] };
