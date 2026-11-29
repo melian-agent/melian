@@ -1,6 +1,16 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import {
 	createServer as createPlainServer,
 	type IncomingHttpHeaders,
@@ -243,16 +253,18 @@ describe("the npm source", () => {
 		});
 	});
 
-	it("answers a registry error when it cannot make its store", async () => {
+	it("answers a registry error when it cannot make its store, and leaves no store it began", async () => {
 		const root = scratch();
-		// A folder where git keeps the store's configuration file makes git init fail, leaving a folder git can run in.
-		writeFiles(root, { "dependencies/npm.git/config/x": "" });
+		// A dangling link where the store goes reads as no store, and the new store cannot be renamed over it.
+		mkdirSync(join(root, "dependencies"));
+		symlinkSync(join(root, "missing"), join(root, "dependencies", "npm.git"));
 		const bytes = files({ "index.js": "pad\n" });
 		const served = await registry({ "left-pad@1.0.0": bytes });
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
 		expect(await new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head)).toEqual({
 			unavailable: "registryError",
 		});
+		expect(readdirSync(join(root, "dependencies", "scratch"))).toEqual([]);
 	});
 
 	it("refuses a package that does not match the lockfile's hash, and stores nothing", async () => {
@@ -433,6 +445,21 @@ describe("the npm source", () => {
 		expect(existsSync(join(store, "hooks"))).toBe(false);
 		expect(existsSync(join(store, "info", "attributes"))).toBe(false);
 		expect(readdirSync(join(root, "dependencies", "scratch"))).toEqual([]);
+	});
+});
+
+describe("the npm source's store", () => {
+	it("serves every one of many fetches that start at once on a new store", async () => {
+		const names = Array.from({ length: 24 }, (_, index) => `p${index}`);
+		const packages = Object.fromEntries(names.map((name) => [`${name}@1.0.0`, files({ "index.js": `${name}\n` })]));
+		const served = await registry(packages);
+		const at = head({ ".npmrc": `registry=${served.url}\n` });
+		const source = new NpmSource(scratch(), user());
+		const fetched = await Promise.all(
+			names.map((name) => source.fetch(pin(name, "1.0.0", packages[`${name}@1.0.0`]), at.repoRoot, at.head)),
+		);
+		expect(fetched.filter((one) => "unavailable" in one)).toEqual([]);
+		expect(fetched.map((one) => show(one, "index.js"))).toEqual(names.map((name) => `${name}\n`.trim()));
 	});
 });
 

@@ -1,5 +1,6 @@
 import { createHash, getHashes } from "node:crypto";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import {
@@ -103,9 +104,8 @@ export class NpmSource implements DependencySource {
 		// pacote would check the registry's own hash alongside the lockfile's, so Melian checks the lockfile's itself.
 		const vouched = integrity !== undefined && vouchingAlgorithms.has(integrity.pickAlgorithm());
 		const store = join(this.#root, "npm.git");
-		await mkdir(this.#root, { recursive: true });
-		await gitIn(this.#root, ["init", "--quiet", "--bare", "--template=", store]);
 		await mkdir(join(this.#root, "scratch"), { recursive: true });
+		await createStore(this.#root, store);
 		const scratch = await mkdtemp(join(this.#root, "scratch", "fetch-"));
 		try {
 			const options = {
@@ -348,6 +348,21 @@ async function importFiles(store: string, ref: string, files: readonly PackageFi
 	const commit = await git(store, ["rev-parse", "--verify", `${ref}^{commit}`]);
 	if (commit.code !== 0) throw new Error(`git rev-parse failed: ${commit.stderr}`);
 	return commit.stdout.trim();
+}
+
+// `git init` on an existing store rewrites its config under a lock a concurrent fetch can hold, so a new store is made
+// aside and renamed into place, which fails onto a store another fetch has made.
+async function createStore(root: string, store: string): Promise<void> {
+	if (existsSync(store)) return;
+	const fresh = await mkdtemp(join(root, "scratch", "store-"));
+	try {
+		await gitIn(root, ["init", "--quiet", "--bare", "--template=", fresh]);
+		await rename(fresh, store).catch((error: unknown) => {
+			if (!existsSync(store)) throw error;
+		});
+	} finally {
+		await rm(fresh, { recursive: true, force: true });
+	}
 }
 
 async function gitIn(cwd: string, args: readonly string[]): Promise<void> {
