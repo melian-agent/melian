@@ -686,6 +686,53 @@ it("asks a planned lens route's and verifier route's fallbacks at the levels the
 	}
 });
 
+it("asks a verifier that borrows a lens route with no plan at the verifier's level, never a lens fallback's own", async () => {
+	const repo = crashRepository();
+	const fake = createFakeModels({ models: [{ id: "routed" }, { id: "spare" }] });
+	const asked = new Set<string>();
+	let reported = false;
+	fake.provider.setResponses(
+		Array.from({ length: 12 }, () => (request, options, _state, model) => {
+			const verifying = systemPromptOf(request.messages).includes("Melian adversarial verifier");
+			asked.add(`${verifying ? "verifier" : "lens"} ${model.id} ${options?.reasoning}`);
+			if (model.id === "routed")
+				return fauxAssistantMessage("", { stopReason: "error", errorMessage: "Rate limit exceeded" });
+			if (verifying) return scriptVerifier(request.messages);
+			if (reported) return fauxAssistantMessage("Done.");
+			reported = true;
+			return fauxAssistantMessage(fauxToolCall("report_finding", crashFinding), { stopReason: "toolUse" });
+		}),
+	);
+	const opened = await openReviewHarness(createMemoryStorage(), fake.review, { retry: false });
+	try {
+		await reviewChangeset({
+			harness: opened,
+			changeset: await Changeset.resolve(repo, "main...feature"),
+			lenses: await Lens.builtins(),
+			standards: [],
+			models: fake.review,
+			checks: [],
+			config: {
+				...defaultConfig,
+				tiers: { full: ["lens.correctness"] },
+				models: {
+					heavy: { model: "faux/routed", thinking: "low", fallbacks: [{ model: "faux/spare", thinking: "high" }] },
+					verifier: { thinking: "medium" },
+				},
+			},
+		});
+		expect([...asked].sort()).toEqual([
+			"lens routed low",
+			"lens spare high",
+			"verifier routed medium",
+			"verifier spare medium",
+		]);
+	} finally {
+		await opened.close();
+		rmSync(repo, { recursive: true, force: true });
+	}
+});
+
 it("asks a fallback promoted past a first model no credential reaches at its own level, and a later bare one at the route's", async () => {
 	const repo = crashRepository();
 	const fake = createFakeModels({
