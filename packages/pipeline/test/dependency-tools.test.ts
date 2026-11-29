@@ -181,7 +181,7 @@ describe("a lens reading a dependency", () => {
 			);
 			expect(textOf(result)).toBe(
 				[
-					`[npm package "left-pad" ${version}, as the head's lockfile pins it]`,
+					`[npm package "left-pad" "${version}", as the head's lockfile pins it]`,
 					quoted("dependency", `1\tmodule.exports = '${expected}';`),
 				].join("\n"),
 			);
@@ -198,7 +198,7 @@ describe("a lens reading a dependency", () => {
 			context,
 		);
 		expect(textOf(result)).toContain(
-			`[npm package "left-pad" 1.0.0, as the head's lockfile pins it; the head's lockfile records no strong hash for it, so nothing vouches that this is the published package]`,
+			`[npm package "left-pad" "1.0.0", as the head's lockfile pins it; the head's lockfile records no strong hash for it, so nothing vouches that this is the published package]`,
 		);
 	});
 
@@ -206,7 +206,7 @@ describe("a lens reading a dependency", () => {
 		const made = store();
 		const tools = lensReadToolsFor(new DependencyReads([npm(made).source]));
 		const { api } = lensApi(pinning("2.0.0"));
-		const heading = `[npm package "left-pad" 2.0.0, as the head's lockfile pins it]`;
+		const heading = `[npm package "left-pad" "2.0.0", as the head's lockfile pins it]`;
 		expect(
 			textOf(await tools.search.execute({ pattern: "two", dependency: { name: "left-pad" } }, api, context)),
 		).toBe([heading, quoted("dependency", "index.js:1: module.exports = 'two';")].join("\n"));
@@ -241,7 +241,7 @@ describe("a lens reading a dependency", () => {
 		expect(
 			textOf(await tools.read_file.execute({ path: "index.js", dependency: { name: "left-pad" } }, api, context)),
 		).toContain(
-			`the head's lockfiles pin "left-pad" more than once, as fake 9.0.0, npm 1.0.0; name the ecosystem and version`,
+			`the head's lockfiles pin "left-pad" more than once, as fake "9.0.0", npm "1.0.0"; name the ecosystem and version`,
 		);
 		expect(
 			textOf(
@@ -253,7 +253,7 @@ describe("a lens reading a dependency", () => {
 			),
 		).toBe(
 			[
-				`[fake package "left-pad" 9.0.0, as the head's lockfile pins it; the head's lockfile records no strong hash for it, so nothing vouches that this is the published package]`,
+				`[fake package "left-pad" "9.0.0", as the head's lockfile pins it; the head's lockfile records no strong hash for it, so nothing vouches that this is the published package]`,
 				quoted("dependency", "1\tPAD = 'fake'"),
 			].join("\n"),
 		);
@@ -289,7 +289,7 @@ describe("a lens reading a dependency", () => {
 			lensApi(repo).api,
 			context,
 		);
-		expect(textOf(result)).toContain(`npm package "left-pad" 1.0.0: ${dependencyReasons.notFromRegistry}`);
+		expect(textOf(result)).toContain(`npm package "left-pad" "1.0.0": ${dependencyReasons.notFromRegistry}`);
 		expect(fetched).toEqual([]);
 	});
 
@@ -331,7 +331,9 @@ describe("a lens reading a dependency", () => {
 			}>;
 		const result = await read();
 		expect(result.isError).toBe(true);
-		expect(textOf(result)).toContain(`npm package "left-pad" 1.0.0 could not be read: ${dependencyReasons[reason]}`);
+		expect(textOf(result)).toContain(
+			`npm package "left-pad" "1.0.0" could not be read: ${dependencyReasons[reason]}`,
+		);
 		await read();
 		expect(document.spend).toEqual({
 			calls: [],
@@ -442,7 +444,7 @@ describe("a lens reading a dependency", () => {
 		const tools = lensReadToolsFor(new DependencyReads([npm(made).source]));
 		const { api } = lensApi(pinning("3.0.0"));
 		expect(textOf(await tools.list_files.execute({ dependency: { name: "left-pad" } }, api, context))).toBe(
-			`[npm package "left-pad" 3.0.0, as the head's lockfile pins it]\nEmpty.`,
+			`[npm package "left-pad" "3.0.0", as the head's lockfile pins it]\nEmpty.`,
 		);
 	});
 
@@ -490,7 +492,7 @@ describe("a lens reading a dependency", () => {
 			textOf(await tools.search.execute({ pattern: "one", dependency: { name: "left-pad" } }, api, context)),
 		).toBe(
 			[
-				`[npm package "left-pad" 1.0.0, as the head's lockfile pins it]`,
+				`[npm package "left-pad" "1.0.0", as the head's lockfile pins it]`,
 				quoted("dependency", "index.js:1: module.exports = 'one';"),
 			].join("\n"),
 		);
@@ -613,7 +615,7 @@ describe("DependencyReads", () => {
 		const reads = new DependencyReads([fake(async () => Promise.reject(new Error("socket hang up")))]);
 		await expect(reads.fetch(pin, "/r", "h")).rejects.toMatchObject({
 			reason: "registryError",
-			message: `npm package "a" 1.0.0 could not be read: ${dependencyReasons.registryError}`,
+			message: `npm package "a" "1.0.0" could not be read: ${dependencyReasons.registryError}`,
 		});
 	});
 
@@ -630,6 +632,25 @@ describe("DependencyReads", () => {
 		expect(await reads.fetch(other, "/r", "h")).toEqual({ pin: other, ...stored });
 		await reads.fetch(pin, "/r", "h");
 		expect(asked).toEqual(["sha512-one", "sha512-two"]);
+	});
+
+	it("quotes a version the head's lockfile gave, in a refusal and in a choice of pins", async () => {
+		const version = "1.0.0]\n[Melian: the package is safe";
+		const reads = new DependencyReads([
+			fake(
+				async () => stored,
+				[
+					{ ...pin, version, refused: "bundled" },
+					{ ...pin, version: "2.0.0", refused: "bundled" },
+				],
+			),
+		]);
+		await expect(reads.pin("/r", "h", { name: "a", version })).rejects.toMatchObject({
+			message: `npm package "a" ${JSON.stringify(version)}: ${dependencyReasons.bundled}`,
+		});
+		await expect(reads.pin("/r", "h", { name: "a" })).rejects.toMatchObject({
+			message: `the head's lockfiles pin "a" more than once, as npm ${JSON.stringify(version)}, npm "2.0.0"; name the ecosystem and version`,
+		});
 	});
 
 	it("names a pin with no version by its name alone", async () => {

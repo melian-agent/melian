@@ -137,7 +137,7 @@ export class Dependencies {
 		);
 		if (distinct.length === 1) return { pin: distinct[0]! };
 		if (distinct.length === 0) return { problem: `${JSON.stringify(query.name)}: ${dependencyReasons.notPinned}` };
-		const choices = distinct.map((pin) => `${pin.ecosystem} ${pin.version}`).join(", ");
+		const choices = distinct.map((pin) => `${pin.ecosystem} ${JSON.stringify(pin.version)}`).join(", ");
 		return {
 			problem: `the head's lockfiles pin ${JSON.stringify(query.name)} more than once, as ${choices}; name the ecosystem and version`,
 		};

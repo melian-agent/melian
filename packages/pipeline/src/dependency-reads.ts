@@ -90,7 +90,7 @@ function unread(pin: DependencyPin, reason: DependencyReason): DependencyRefusal
 }
 
 function describe(pin: DependencyPin): string {
-	return `${pin.ecosystem} package ${JSON.stringify(pin.name)}${pin.version === "" ? "" : ` ${pin.version}`}`;
+	return `${pin.ecosystem} package ${JSON.stringify(pin.name)}${pin.version === "" ? "" : ` ${JSON.stringify(pin.version)}`}`;
 }
 
 /** The line a dependency read's result opens with: which package, and whether the head's lockfile vouched for it. */

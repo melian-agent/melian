@@ -202,7 +202,7 @@ describe("Dependencies", () => {
 	it("tells apart a name two ecosystems both pin, by ecosystem", async () => {
 		const dependencies = await Dependencies.read("/r", "h", [source("npm", [npmYaml]), source("pypi", [pyYaml])]);
 		expect(dependencies.find({ name: "yaml" })).toEqual({
-			problem: `the head's lockfiles pin "yaml" more than once, as npm 2.8.1, pypi 6.0.2; name the ecosystem and version`,
+			problem: `the head's lockfiles pin "yaml" more than once, as npm "2.8.1", pypi "6.0.2"; name the ecosystem and version`,
 		});
 		expect(dependencies.find({ name: "yaml", ecosystem: "pypi" })).toEqual({ pin: pyYaml });
 		expect(dependencies.find({ name: "yaml", ecosystem: "npm" })).toEqual({ pin: npmYaml });
@@ -212,7 +212,7 @@ describe("Dependencies", () => {
 		const old = { ...npmYaml, version: "1.10.2" };
 		const dependencies = await Dependencies.read("/r", "h", [source("npm", [npmYaml, old, npmYaml])]);
 		expect(dependencies.find({ name: "yaml" })).toEqual({
-			problem: `the head's lockfiles pin "yaml" more than once, as npm 1.10.2, npm 2.8.1; name the ecosystem and version`,
+			problem: `the head's lockfiles pin "yaml" more than once, as npm "1.10.2", npm "2.8.1"; name the ecosystem and version`,
 		});
 		expect(dependencies.find({ name: "yaml", version: "1.10.2" })).toEqual({ pin: old });
 		const once = await Dependencies.read("/r", "h", [source("npm", [npmYaml, npmYaml])]);
@@ -261,7 +261,7 @@ describe("Dependencies", () => {
 		const pinned = { ...pyYaml, version: npmYaml.version };
 		const dependencies = await Dependencies.read("/r", "h", [source("npm", [npmYaml]), source("pypi", [pinned])]);
 		expect(dependencies.find({ name: "yaml" })).toEqual({
-			problem: `the head's lockfiles pin "yaml" more than once, as npm 2.8.1, pypi 2.8.1; name the ecosystem and version`,
+			problem: `the head's lockfiles pin "yaml" more than once, as npm "2.8.1", pypi "2.8.1"; name the ecosystem and version`,
 		});
 	});
 
