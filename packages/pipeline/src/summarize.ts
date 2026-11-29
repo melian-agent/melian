@@ -14,6 +14,8 @@ import {
 	type Walkthrough,
 } from "@melian-agent/core";
 import { type ReviewOrigin, type StoredVerdictState, VerdictDocument } from "./adjudication.ts";
+import { builtBy, builtHere } from "./built-by.ts";
+import { codeVersion, melianInstall } from "./code-version.ts";
 import {
 	backgroundContext,
 	type Context,
@@ -110,6 +112,9 @@ type SummaryInput = {
 	paths?: string[];
 	/** The request's key; a task an older Melian created has none. */
 	key?: string;
+	// The build that created the task, which alone runs it. Absent from a task an older Melian created.
+	code?: string;
+	packages?: string;
 };
 
 // A task an older Melian created carries no key and attaches by its route alone, as it did then: only a live task is
@@ -191,7 +196,9 @@ const handover =
 	"The model before you failed, and you take over. Write the walkthrough your instructions and the input above ask for, and record it.";
 export const SummaryTask = defineTask<SummaryInput, SummaryCheckpoint, string>({
 	name: "melian.summarize",
-	version: 2,
+	// Version 3 names the build that created the task, in `code` and `packages`; an older input names none, so it ends
+	// aborted rather than run under another build's key.
+	version: 3,
 	migrate: (input, checkpoint) => ({
 		input: input as unknown as SummaryInput,
 		checkpoint: checkpoint as SummaryCheckpoint,
@@ -213,6 +220,11 @@ export const SummaryTask = defineTask<SummaryInput, SummaryCheckpoint, string>({
 			}, context);
 		},
 		summarize: async (task, runtime, context) => {
+			// A task another build created ends aborted, so a review on this build asks again under its own key.
+			if (!builtHere("walkthrough", task.input)) {
+				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
+				return;
+			}
 			const checkpoint = task.state.checkpoint as { phase: "summarize"; child: ConversationId; attempt?: number };
 			const child = (await runtime.conversation(checkpoint.child, context))!;
 			const route = [task.input.model, ...(task.input.fallbacks ?? [])];
@@ -389,8 +401,9 @@ export type WalkthroughRequestInput = {
 
 /**
  * A walkthrough's request, keyed by what its summariser is asked: the revision, the prompt rendered under a fixed
- * nonce, the model and thinking, the paths it may summarise, and the instructions and tool it is given. The task reads
- * `unkeyed.nonce`, the prompt under the review's own nonce.
+ * nonce, the model and thinking, the paths it may summarise, the instructions and tool it is given, and the version of
+ * Melian's code that asks the summariser and stores its answer, with the installed packages beneath it and whether Melian
+ * could identify them. The task reads `unkeyed.nonce`, the prompt under the review's own nonce.
  */
 export function walkthroughRequest(
 	input: WalkthroughRequestInput,
@@ -406,6 +419,9 @@ export function walkthroughRequest(
 			paths: input.paths,
 			instructions,
 			tool: { name, description, parameters },
+			code: codeVersion("walkthrough"),
+			packages: melianInstall().digest,
+			identified: melianInstall().identified,
 		}),
 		{ nonce: input.prompt(input.nonce) },
 	);
@@ -506,7 +522,10 @@ export async function summarizeReview(options: {
 		const known = index?.tasks[revision];
 		const record = known === undefined ? undefined : await harness.getTask(known as TaskId, context);
 		// A task marked for abort, as the harness's open marks every live walkthrough, ends aborted whatever it asks.
+		// A request keyed by an install Melian cannot identify stands for no other request's live task.
+		const reusable = melianInstall().identified;
 		const onRoute =
+			reusable &&
 			record !== undefined &&
 			!record.abortRequested &&
 			asks(record.input as unknown as SummaryInput, request.key, wanted);
@@ -545,6 +564,7 @@ export async function summarizeReview(options: {
 				return undefined;
 			const previous = known === undefined ? undefined : await tx.task(known as TaskId);
 			const onRoute =
+				reusable &&
 				previous !== undefined &&
 				!previous.abortRequested &&
 				asks(previous.input as unknown as SummaryInput, request.key, wanted);
@@ -578,6 +598,7 @@ export async function summarizeReview(options: {
 					...(thinking === undefined ? {} : { thinking }),
 					paths: changeset.revision.files.map(({ path }) => path),
 					key: request.key,
+					...builtBy("walkthrough"),
 				},
 				{ ownership: { kind: "conversation" } },
 			);

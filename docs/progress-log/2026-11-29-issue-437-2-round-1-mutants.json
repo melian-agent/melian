@@ -1,0 +1,214 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "4983b7fa5dfbaccb7f6f8f962ef549d833f07b29",
+		"head": "35c3584aedf1c3de17a0491f5d70ac609435df1d"
+	},
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "699b038a2ae5c4b93c7c931c3bc812dac0354a60bddc869a73b767216eafcd77",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 441,
+			"column": 8,
+			"endLine": 441,
+			"endColumn": 40,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "builtHere(\"checks\", task.input)",
+			"status": "generated",
+			"id": "0209ea0e5e6ba9146f885cf35aeae5313503a31790c3413918cf8e4d6f4e78bf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/checks.test.ts",
+					"path": [
+						"runChecks",
+						"ends aborted, recording nothing, a check task another build's check code created"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 441,
+			"column": 8,
+			"endLine": 441,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "eb39bfabaa51e3ad5888db8e69603dfd2790035e6a9e3bc3c00a83013a8a0bc4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/checks.test.ts",
+					"path": [
+						"runChecks",
+						"preserves guardrail notes about binary files it cannot scan"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 441,
+			"column": 8,
+			"endLine": 441,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "db3480ec67ef25388c03e893284e90576e47bde11414fe8c34da4247177b4fcb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/checks.test.ts",
+					"path": [
+						"runChecks",
+						"ends aborted, recording nothing, a check task another build's check code created"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 441,
+			"column": 19,
+			"endLine": 441,
+			"endColumn": 27,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e3f281beb96bef6395c0cd86526fbfeedd06f5d671b568ed4e41f75ea407fcbc"
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 441,
+			"column": 42,
+			"endLine": 447,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "47fcc62994cb97a798430d82bddeb4815b617468e73d43357661a38fbe262d8e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/checks.test.ts",
+					"path": [
+						"runChecks",
+						"ends aborted, recording nothing, a check task another build's check code created"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 442,
+			"column": 40,
+			"endLine": 445,
+			"endColumn": 6,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d8469adca37f6d5f583bbcacf373fafb3ba9fde8fdbda522e7b8dcd8f0a0c78c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/checks.test.ts",
+					"path": [
+						"runChecks",
+						"ends aborted, recording nothing, a check task another build's check code created"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 444,
+			"column": 13,
+			"endLine": 444,
+			"endColumn": 67,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "fe787909aa98a24e578b48344b0ce67d8ed8233591ddbc52e8a1797d95aac71d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/checks.test.ts",
+					"path": [
+						"runChecks",
+						"ends aborted, recording nothing, a check task another build's check code created"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 444,
+			"column": 23,
+			"endLine": 444,
+			"endColumn": 33,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5c5bf6a954940e70cb17f0564104bc7e47783d737e54070534b6dd81937f4b37"
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 444,
+			"column": 44,
+			"endLine": 444,
+			"endColumn": 65,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f80b79d451d8428bb845b34fe26f507ac6cd99916a6726e27c0dda36b8948929",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/checks.test.ts",
+					"path": [
+						"runChecks",
+						"ends aborted, recording nothing, a check task another build's check code created"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 444,
+			"column": 54,
+			"endLine": 444,
+			"endColumn": 63,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f18b97140c665381b433a94e01067b5455037384c3a0f3aad0b3312ffdb4c845"
+		}
+	],
+	"total": 10,
+	"omitted": 0,
+	"unmutated": []
+}

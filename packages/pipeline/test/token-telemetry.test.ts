@@ -25,6 +25,7 @@ import {
 	textOf,
 } from "@melian-agent/pipeline/testing";
 import { expect, it, vi } from "vitest";
+import { builtBy } from "../src/built-by.ts";
 import { DecisionDocument, decisionExtension, decisionTask } from "../src/decisions.ts";
 import { ModelAttemptsDocument } from "../src/token-usage.ts";
 
@@ -46,6 +47,7 @@ async function decide(
 	storage: Storage,
 	stop: "toolUse" | "error" | "aborted" | "prose" | "invalid" | "throw" = "toolUse",
 	identity?: { provider: string; model: string },
+	code?: string,
 ) {
 	const commits = vi.spyOn(storage, "commit");
 	const fake = createFakeModels({ models: [{ id: "triage" }] });
@@ -118,6 +120,8 @@ async function decide(
 				revision,
 				key: JSON.stringify({ decider: decider.name }),
 				request,
+				...builtBy("triage"),
+				...(code === undefined ? {} : { code }),
 			},
 			{ ownership: { kind: "conversation" } },
 		);
@@ -156,6 +160,16 @@ it.each(["toolUse", "error", "aborted", "prose", "invalid"] as const)(
 		}
 	},
 );
+
+it("ends aborted, asking no model, a decision task another build's triage code created", async () => {
+	const { harness, calls, id } = await decide(createMemoryStorage(), "toolUse", undefined, "another build");
+	try {
+		expect((await harness.waitForTask(id, context)).state.outcome).toEqual({ status: "aborted" });
+		expect(calls["You answer typed questions"]).toEqual([]);
+	} finally {
+		await harness.close(context);
+	}
+});
 
 it("reopens a settled decision without another model call or usage write", async () => {
 	const dir = realpathSync(mkdtempSync(join(tmpdir(), "melian-token-telemetry-")));
@@ -226,7 +240,13 @@ it.each([
 				const id = await root.commit(async (tx) => {
 					const id = await tx.createTask(
 						decisionTask(decider),
-						{ root: root.id, revision, key: JSON.stringify({ decider: decider.name }), request },
+						{
+							root: root.id,
+							revision,
+							key: JSON.stringify({ decider: decider.name }),
+							request,
+							...builtBy("triage"),
+						},
 						{ ownership: { kind: "conversation" } },
 					);
 					(await tx.doc(DecisionDocument, root.id)).decisions[revision] = { triage: { task: id, key: "test" } };

@@ -20,6 +20,7 @@ import { DecisionFiles, decisionIndexWarning } from "@melian-agent/decisions";
 import { createGitHubProvider, parseGitHubRemote, resolveGitHubToken } from "@melian-agent/github";
 import {
 	createReviewModels,
+	melianInstall,
 	Probe,
 	piAuthPath,
 	providersWithCredentials,
@@ -120,6 +121,7 @@ async function secretsCheck(cwd: string, env: NodeJS.ProcessEnv): Promise<{ chec
 
 // The review plan doctor would resolve now: each tier's model, credential, and file, each lens's levels, and every
 // warning, such as a tier a stage's lenses run on that no file routes, which would stop a review before that lens ran.
+// The plan reads the preference files, and a pull request's review never does, so each one doctor read is named.
 async function planChecks(cwd: string, env: NodeJS.ProcessEnv, secrets: LoadedSecrets): Promise<Check[]> {
 	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
 	if (root === undefined) return [];
@@ -145,6 +147,21 @@ async function planChecks(cwd: string, env: NodeJS.ProcessEnv, secrets: LoadedSe
 			},
 			...(refusal === undefined ? [] : [{ name: "decisions", state: "fail", detail: refusal } satisfies Check]),
 			...plan.lines().map(({ state, text }): Check => ({ name: "plan", state, detail: text })),
+			...loaded.preferences.flatMap(({ file, keys }): Check[] => {
+				// Every review renders with `output` from the preference files, through `terminalEmoji` in commands.ts.
+				const ignored = keys.filter((key) => key.split(".")[0] !== "output");
+				return ignored.length === 0
+					? []
+					: [
+							{
+								name: "plan",
+								state: "warn",
+								detail: visibleText(
+									`${file} sets ${ignored.join(", ")}, which a pull request's review ignores: it reads its policy and lenses from its base`,
+								),
+							},
+						];
+			}),
 		];
 	} catch (error) {
 		return [{ name: "plan", state: "warn", detail: error instanceof Error ? error.message : String(error) }];
@@ -215,6 +232,31 @@ async function staticCheck(cwd: string): Promise<Check | undefined> {
 		state: sources.some((source) => source.from === "missing") ? "warn" : "ok",
 		detail: sources.map((source) => `${source.tool} from ${where[source.from]}`).join(", "),
 	};
+}
+
+// A package Melian runs that a link takes out of its install, as `npm link` does, or a layout other than npm's, such as
+// Yarn's Plug'n'Play, leaves the install unidentified: the review still runs, and reuses no run.
+function packagesCheck(): Check {
+	let install: ReturnType<typeof melianInstall>;
+	try {
+		install = melianInstall();
+	} catch (error) {
+		return { name: "packages", state: "fail", detail: visibleText((error as Error).message) };
+	}
+	const { outside, unrecognised } = install;
+	const reasons = [
+		...(outside.length === 0
+			? []
+			: [`${visibleText(outside.join(", "))} ${outside.length === 1 ? "links" : "link"} outside Melian's install`]),
+		...(unrecognised.length === 0
+			? []
+			: [
+					`${visibleText(unrecognised.join(", "))} ${unrecognised.length === 1 ? "is" : "are"} not laid out as npm lays out an install`,
+				]),
+	];
+	return reasons.length === 0
+		? { name: "packages", state: "ok", detail: "nothing in Melian's install links outside it" }
+		: { name: "packages", state: "warn", detail: `${reasons.join("; ")}, so no review reuses a run` };
 }
 
 // Mutation testing runs only the checkout's own Stryker: Melian carries none, and without one the check records a skip
@@ -606,12 +648,19 @@ function sweepNotes(sweep: Sweep): string[] {
 // Runs an empty probe, so the line says whether one runs here, not only whether the parts are installed.
 async function probeCheck(): Promise<Check> {
 	const availability = await Probe.availability();
-	return availability.available
-		? { name: "probes", state: "ok", detail: "run under sandbox-runtime" }
+	if (!availability.available)
+		return {
+			name: "probes",
+			state: "warn",
+			detail: `cannot run here, so every probe is refused: ${visibleText(availability.reason)}`,
+		};
+	const git = await Probe.gitAvailability();
+	return git.available
+		? { name: "probes", state: "ok", detail: "run under sandbox-runtime, git included" }
 		: {
 				name: "probes",
 				state: "warn",
-				detail: `cannot run here, so every probe is refused: ${visibleText(availability.reason)}`,
+				detail: `run under sandbox-runtime, but git cannot run in one, so a probe that calls it fails: ${visibleText(git.reason)}`,
 			};
 }
 
@@ -651,6 +700,7 @@ export async function doctor(io: Io, options: { readonly fetch?: typeof globalTh
 			await recordStoreCheck(io.cwd, io.env),
 			await levelsCheck(io.cwd, io.env),
 			await staticCheck(io.cwd),
+			packagesCheck(),
 			await mutationCheck(io.cwd, io.env),
 			await probeCheck(),
 			await standardsCheck(io.cwd),
