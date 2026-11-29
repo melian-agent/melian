@@ -527,6 +527,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 2
         run: |
+          export LC_ALL=C
           export MELIAN_STATE_DIR="$RUNNER_TEMP/state" XDG_CONFIG_HOME="$RUNNER_TEMP/config"
           node packages/cli/bin/melian.js records size --json > "$RUNNER_TEMP/size.json"
           counts=$(cat "$RUNNER_TEMP/size.json")

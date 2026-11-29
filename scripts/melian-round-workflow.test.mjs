@@ -1146,7 +1146,7 @@ describe("the melian round workflow", () => {
 			);
 			chmodSync(join(dir, "node"), 0o755);
 			const output = join(dir, "output");
-			const step = (print) => {
+			const step = (print, locale = {}) => {
 				writeFileSync(output, "");
 				const ran = spawnSync("bash", ["-e", "-c", run], {
 					encoding: "utf8",
@@ -1156,6 +1156,7 @@ describe("the melian round workflow", () => {
 						RUNNER_TEMP: dir,
 						GITHUB_OUTPUT: output,
 						PRINT: print,
+						...locale,
 					},
 				});
 				return [ran.status, ran.stdout, readFileSync(output, "utf8")];
@@ -1192,6 +1193,12 @@ describe("the melian round workflow", () => {
 			])
 				expect([hostile, ...step(hostile)]).toEqual([hostile, 1, ...refused.slice(1)]);
 			expect(existsSync(join(dir, "pwned"))).toBe(false);
+			// A locale that collates lets `A-Za-z` match letters past ASCII, and counts characters, not bytes, so the step reads
+			// under C; where the host has no such locale, the line above holds it.
+			const collating = { LC_ALL: "en_US.UTF-8", ...(process.env.LOCPATH ? { LOCPATH: process.env.LOCPATH } : {}) };
+			expect(run.split("\n")[0]).toBe("export LC_ALL=C");
+			for (const hostile of ['{"note":"\u00e9"}', '{"note":"\uff41"}', `{"entries":${"\u00e9".repeat(100)}}`])
+				expect([hostile, ...step(hostile, collating)]).toEqual([hostile, 1, ...refused.slice(1)]);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
