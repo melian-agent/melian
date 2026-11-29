@@ -413,6 +413,13 @@ describe("a round read back from its records", () => {
 		});
 	});
 
+	it("reads back no findings budget on a lens whose run failed before it finished", async () => {
+		const reviewed = await review(exported(), { contracts: [broken] });
+		const contracts = (await read(reviewed)).notRun.find(({ name }) => name === "lens.contracts");
+		expect(contracts).toMatchObject({ status: "failed" });
+		expect(contracts).not.toHaveProperty("capped");
+	});
+
 	it("never passes a round once any record it names loses what it decided", async () => {
 		const reviewed = await review(exported());
 		expect(reviewed.verdict.status).toBe("findings");
