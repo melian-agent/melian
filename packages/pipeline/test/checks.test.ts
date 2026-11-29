@@ -19,7 +19,6 @@ import {
 	createMemoryStorage,
 	createNodeExecutionEnv,
 	createReviewRegistry,
-	type defineTask,
 	type Harness,
 	openHarness,
 	readCheckRecords,
@@ -30,9 +29,12 @@ import {
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as builtByModule from "../src/built-by.ts";
+import { builtBy } from "../src/built-by.ts";
 import { CheckSources, ChecksDocument } from "../src/checks.ts";
 import * as codeVersion from "../src/code-version.ts";
 import { findingsVersion } from "../src/findings.ts";
+import { createRegistry, defineExtension, defineTask, type TaskId } from "../src/harness.ts";
 import * as staticRunner from "../src/static.ts";
 import { ToolProvisioning } from "../src/tool-provisioning.ts";
 import { fakeMutationProcesses } from "./fixtures/mutation-process.ts";
@@ -212,6 +214,7 @@ describe("runChecks", () => {
 				tx.createTask(
 					check,
 					{
+						...builtBy("checks"),
 						check: "guardrails",
 						run: "direct",
 						authority: "direct",
@@ -228,6 +231,119 @@ describe("runChecks", () => {
 			status: "completed",
 			result: { name: "guardrails", status: "ran" },
 		});
+	});
+
+	it("ends aborted, recording nothing, a check task another build's check code created", async () => {
+		const base = commit(repo, { "a.ts": "export const a = 0;\n" });
+		const head = commit(repo, { "a.ts": "export const a = 1;\n" });
+		const { harness, root, registry } = await open();
+		const check = registry.snapshot().task("melian.check") as ReturnType<
+			typeof defineTask<unknown, { phase: "run" }, unknown>
+		>;
+		const changeset = await Changeset.resolve(repo, `${base}..${head}`);
+		const task = await root.commit(
+			(tx) =>
+				tx.createTask(
+					check,
+					{
+						...builtBy("checks"),
+						code: "another build",
+						check: "guardrails",
+						run: "direct",
+						authority: "direct",
+						changeset: changeset.toJSON(),
+						config: defaultConfig,
+						source: { kind: "revision", commit: base },
+					},
+					{ ownership: { kind: "conversation" } },
+				),
+			context,
+		);
+		expect((await harness.waitForTask(task, context)).state.outcome).toEqual({ status: "aborted" });
+		expect(await harness.snapshot(ChecksDocument, root.id, context)).toBeUndefined();
+	});
+
+	it("ends aborted at its start, writing no run, a checks task another build created", async () => {
+		const base = commit(repo, { "melian.yaml": lines("tiers:", "  fast: [guardrails]") });
+		const head = commit(repo, { "a.ts": "export const a = 1;\n" });
+		const { harness, root } = await checks(base, head, "fast");
+		const before = (await harness.snapshot(ChecksDocument, root.id, context))!;
+		const stored = (await harness.getTask(Object.values(before.tasks)[0] as TaskId, context))!;
+		const checksTask = checksExtension.tasks!.find((task) => task.definition.name === "melian.checks")!;
+		const task = await root.commit(
+			(tx) =>
+				tx.createTask(checksTask as never, { ...(stored.input as object), code: "another build" } as never, {
+					ownership: { kind: "conversation" },
+				}),
+			context,
+		);
+		expect((await harness.waitForTask(task, context)).state.outcome).toEqual({ status: "aborted" });
+		expect((await harness.snapshot(ChecksDocument, root.id, context))!.runs).toEqual(before.runs);
+	});
+
+	it("runs again under its own key once another build ended the key's task aborted", async () => {
+		const base = commit(repo, { "melian.yaml": lines("tiers:", "  fast: [guardrails]") });
+		const head = commit(repo, { "a.ts": "export const a = 1;\n" });
+		const { harness, root } = await open();
+		const changeset = await Changeset.resolve(repo, `${base}..${head}`);
+		const source: RepositorySource = { kind: "revision", commit: base };
+		const { config } = await loadConfig(repo, source, "");
+		const input = { rootConversationId: root.id, changeset, config, source, tier: "fast" };
+		vi.spyOn(builtByModule, "builtHere").mockReturnValueOnce(false);
+		await expect(runChecks(harness, input, context)).rejects.toThrow("the fast checks ended aborted");
+		const aborted = Object.values((await harness.snapshot(ChecksDocument, root.id, context))!.tasks)[0];
+		const run = await runChecks(harness, input, context);
+		expect(run.identity.task).not.toBe(aborted);
+		expect(run.records).toMatchObject([{ name: "guardrails", status: "ran" }]);
+	});
+
+	it("ends aborted at its collect, recording no failed check, a checks task whose build changed while it waited", async () => {
+		const base = commit(repo, { "melian.yaml": lines("tiers:", "  fast: [guardrails]") });
+		const head = commit(repo, { "a.ts": "export const a = 1;\n" });
+		const first = await checks(base, head, "fast");
+		const before = (await first.harness.snapshot(ChecksDocument, first.root.id, context))!;
+		const stored = (await first.harness.getTask(Object.values(before.tasks)[0] as TaskId, context))!;
+		const install = codeVersion.melianInstall();
+		let digest = install.digest;
+		vi.spyOn(codeVersion, "melianInstall").mockImplementation(
+			() => ({ ...install, digest }) as unknown as ReturnType<typeof codeVersion.melianInstall>,
+		);
+		const checksTask = checksExtension.tasks!.find((task) => task.definition.name === "melian.checks")!;
+		// A check that completes after the build moves, so only the parent's collect can see another build.
+		const moving = defineTask<unknown, { phase: "run" }, unknown>({
+			name: "melian.check",
+			version: 6,
+			initial: () => ({ phase: "run" }),
+			phases: {
+				run: async (_task, runtime, ctx) => {
+					digest = "next install";
+					await runtime.commit(
+						() => ({
+							status: "terminal",
+							outcome: { status: "completed", result: { name: "guardrails", status: "ran" } },
+						}),
+						ctx,
+					);
+				},
+			},
+			abort: async (_task, runtime, ctx) => {
+				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), ctx);
+			},
+		});
+		const registry = createRegistry();
+		registry.install(defineExtension({ name: "melian.checks", tasks: [checksTask, moving] }));
+		const harness = await openHarness(createMemoryStorage(), {
+			models: first.fake.models,
+			registry,
+			env: () => createNodeExecutionEnv(repo),
+		});
+		opened.push(harness);
+		const root = await harness.root(context, { agent: { model: first.fake.ref() } });
+		const task = await root.commit(
+			(tx) => tx.createTask(checksTask as never, stored.input as never, { ownership: { kind: "conversation" } }),
+			context,
+		);
+		expect((await harness.waitForTask(task, context)).state.outcome).toEqual({ status: "aborted" });
 	});
 
 	it("reports exactly what the head introduced, marks what the base had as pre-existing, and drops what it resolved", {

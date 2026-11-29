@@ -23,7 +23,11 @@ type Recorded = {
 };
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as Recorded;
-const fixtures = [read("./fixtures/verification-v4-main/v4.json"), read("./fixtures/verification-v5-481/v5.json")];
+const fixtures = [
+	read("./fixtures/verification-v4-main/v4.json"),
+	read("./fixtures/verification-v5-481/v5.json"),
+	read("./fixtures/verification-v6-main/v6.json"),
+];
 
 const older = (recorded: Recorded, version: number) =>
 	defineTask<JsonObject, { phase: string } & JsonObject, null>({
@@ -42,7 +46,7 @@ const older = (recorded: Recorded, version: number) =>
 
 async function scenario(recorded: Recorded, run: (input: JsonObject, revision: string, file: string) => Promise<void>) {
 	const repo = crashRepository();
-	const directory = realpathSync(mkdtempSync(join(tmpdir(), "melian-verification-v5-")));
+	const directory = realpathSync(mkdtempSync(join(tmpdir(), "melian-verification-v7-")));
 	try {
 		const changeset = await Changeset.resolve(repo, "main...feature");
 		const old = recorded.task.input.revision as { base: string; head: string };
@@ -62,8 +66,9 @@ async function scenario(recorded: Recorded, run: (input: JsonObject, revision: s
 it.each([
 	[4, fixtures[0]!],
 	[5, fixtures[1]!],
+	[6, fixtures[2]!],
 ])(
-	"reopens a recorded version-%i verification task under version 6, its bare fallback at the candidate's level",
+	"reopens a recorded version-%i verification task under version 7 with its input intact, and ends it aborted since this build did not create it",
 	async (version, recorded) => {
 		expect(recorded.task).toMatchObject({ kind: "melian.verification", version });
 		await scenario(recorded, async (input, revision, file) => {
@@ -101,14 +106,11 @@ it.each([
 				second.resume();
 				await second.waitForTask(id, context);
 				expect(await second.getTask(id, context)).toMatchObject({
-					version: 6,
+					version: 7,
 					input,
-					state: { status: "terminal", outcome: { status: "completed" } },
+					state: { status: "terminal", outcome: { status: "aborted" } },
 				});
-				expect(asked).toEqual([
-					["judge-unavailable", "low"],
-					["judge", "low"],
-				]);
+				expect(asked).toEqual([]);
 			} finally {
 				await second.close(context);
 			}
@@ -116,8 +118,8 @@ it.each([
 	},
 );
 
-it("leaves a version-6 verification task to a build that knows version 5", async () => {
-	const recorded = fixtures[1]!;
+it("leaves a version-7 verification task to a build that knows version 6", async () => {
+	const recorded = fixtures[2]!;
 	await scenario(recorded, async (input, _revision, file) => {
 		const fake = createFakeModels();
 		const first = await openHarness(await openSqliteStorage(file), {
@@ -134,7 +136,7 @@ it("leaves a version-6 verification task to a build that knows version 5", async
 		);
 		await first.close(context);
 		const registry = createRegistry();
-		registry.install(defineExtension({ name: "melian.verification", tasks: [older(recorded, 5)] }));
+		registry.install(defineExtension({ name: "melian.verification", tasks: [older(recorded, 6)] }));
 		const second = await openHarness(await openSqliteStorage(file), { models: fake.models, registry });
 		try {
 			const states = (await second.inspect(context)).tasks

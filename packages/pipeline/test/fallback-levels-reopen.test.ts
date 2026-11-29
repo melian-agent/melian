@@ -26,9 +26,9 @@ const recorded = (version: number) =>
 		readFileSync(new URL(`./fixtures/fallback-levels-previous/v${version}.json`, import.meta.url), "utf8"),
 	) as Recorded;
 
-// Each version's own code stored a route whose entries name no level, so its fallback runs at the run's, as it did.
-it.each([7, 8])(
-	"reopens a version %s lens task under version 9, its bare fallback at the run's level",
+// Each version's own code stored a route whose entries name no level; this build created none of them, so none runs.
+it.each([7, 8, 9])(
+	"reopens a version %s lens task under version 10 with its input intact, and ends it aborted since this build did not create it",
 	async (from) => {
 		const previous = recorded(from).task;
 		expect(previous.version).toBe(from);
@@ -89,14 +89,11 @@ it.each([7, 8])(
 				await second.waitForTask(id, context);
 				const migrated = await second.getTask(id, context);
 				expect(migrated).toMatchObject({
-					version: 9,
+					version: 10,
 					input,
-					state: { status: "terminal", outcome: { status: "completed" } },
+					state: { status: "terminal", outcome: { status: "aborted" } },
 				});
-				expect(asked).toEqual([
-					["unavailable", "low"],
-					["finder", "low"],
-				]);
+				expect(asked).toEqual([]);
 			} finally {
 				await second.close(context);
 			}

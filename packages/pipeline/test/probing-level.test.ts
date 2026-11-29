@@ -582,14 +582,10 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		const asked = requests[prober]!;
 		expect(lastResults(requests[planner]![1]!)).toContain("recorded a plan of 2 attacks");
 		expect(asked).toHaveLength(3);
-		expect(textOf(asked[2]!.at(-1)!)).toContain(
-			"Attack 2 has no finding on a probe that failed, nor a probe that passed or a skip",
-		);
+		expect(textOf(asked[2]!.at(-1)!)).toContain("Attack 2 has no probe that showed anything, nor a skip");
 		const record = verdict.notRun.find(({ name }) => name === "lens.trust-boundary")!;
 		expect(record.status).toBe("ended");
-		expect(record.reason).toContain(
-			"its prober left attack 2 with no finding on a probe that failed, nor a probe that passed or a skip",
-		);
+		expect(record.reason).toContain("its prober left attack 2 with no probe that showed anything, nor a skip");
 		expect(verdict.status).toBe("not-reviewed");
 	});
 
@@ -693,13 +689,9 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		});
 		const ended = record((await run).verdict);
 		expect(ended).toMatchObject({ status: "ended", level: "deep" });
-		expect(ended.reason).toContain(
-			"its prober left attack 1 with no finding on a probe that failed, nor a probe that passed or a skip",
-		);
+		expect(ended.reason).toContain("its prober left attack 1 with no probe that showed anything, nor a skip");
 		const asked = requests[prober]!;
-		expect(textOf(asked.at(-1)!.at(-1)!)).toContain(
-			"Attack 1 has no finding on a probe that failed, nor a probe that passed or a skip",
-		);
+		expect(textOf(asked.at(-1)!.at(-1)!)).toContain("Attack 1 has no probe that showed anything, nor a skip");
 	});
 
 	// The maintainer's ruling of 2026-11-17: a probe that failed showed its attack's defect, so only a finding resting on
@@ -716,13 +708,13 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		const { verdict } = await run;
 		const ended = record(verdict);
 		expect(ended).toMatchObject({ status: "ended", level: "deep" });
-		expect(ended.reason).toContain(
-			"its prober left attack 1 with no finding on a probe that failed, nor a probe that passed or a skip",
+		expect(ended.reason).toMatch(
+			/^its prober left probe p[0-9]+ of attack 1 unanswered: it failed, and the prober neither reported a finding on it nor closed it; /,
 		);
 		const asked = requests[prober]!;
 		expect(asked).toHaveLength(3);
-		expect(textOf(asked[2]!.at(-1)!)).toContain(
-			"Attack 1 has no finding on a probe that failed, nor a probe that passed or a skip.",
+		expect(textOf(asked[2]!.at(-1)!)).toMatch(
+			/^Probe p[0-9]+ of attack 1 failed, and you neither reported a finding on it nor closed it\.\n/,
 		);
 		expect(verdict.counted()).toEqual([]);
 		expect(verdict.status).toBe("not-reviewed");
@@ -742,6 +734,124 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		const { verdict } = await run;
 		expect(record(verdict)).toMatchObject({ status: "ended" });
 		expect(verdict.status).toBe("not-reviewed");
+	});
+
+	// Issue #660: a prober that fixed a broken probe and ran one that passed was told the attack had no passing probe.
+	it("names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record", async () => {
+		const ids: string[] = [];
+		const { run, requests } = await review({
+			planner: plan,
+			prober: [
+				call("run_probe", { attack: 1, script: failing }),
+				(messages) => {
+					ids.push(probeOf(messages));
+					return call("run_probe", { attack: 1, script: passing });
+				},
+				(messages) => {
+					ids.push(probeOf(messages));
+					return fauxAssistantMessage("Reported 0 findings.");
+				},
+				fauxAssistantMessage("Reported 0 findings."),
+			],
+		});
+		const { verdict } = await run;
+		const [failed, passed] = ids;
+		const asked = requests[prober]!;
+		expect(asked).toHaveLength(4);
+		expect(textOf(asked[3]!.at(-1)!)).toBe(
+			[
+				`Probe ${failed} of attack 1 failed, and you neither reported a finding on it nor closed it. Probe ${passed} of that attack passed, which does not answer the probe that failed.`,
+				"Answer each probe that failed: report the defect it showed with report_finding, passing its ID; or, if it failed only because you wrote it wrongly, close it with skip_attack, naming it as probe, with the reason it never exercised the attack.",
+				"Then answer with one line saying how many findings you reported.",
+			].join("\n"),
+		);
+		const ended = record(verdict);
+		expect(ended).toMatchObject({ status: "ended", level: "deep" });
+		expect(ended.reason).toMatch(
+			new RegExp(
+				`^its prober left probe ${failed} of attack 1 unanswered: it failed, and the prober neither reported a finding on it nor closed it, though probe ${passed} of that attack passed; it planned`,
+			),
+		);
+		expect(verdict.status).toBe("not-reviewed");
+	});
+
+	it("names each failed probe left open, and each attack no probe answered, in one reminder and the record", async () => {
+		const ids: string[] = [];
+		const { run, requests } = await review({
+			planner: [call("record_plan", { attacks: [attack, attack, attack, attack] }), plan[1]!],
+			prober: [
+				call("run_probe", { attack: 1, script: failing }),
+				(messages) => {
+					ids.push(probeOf(messages));
+					return call("run_probe", { attack: 2, script: failing });
+				},
+				(messages) => {
+					ids.push(probeOf(messages));
+					return call("run_probe", { attack: 2, script: passing });
+				},
+				(messages) => {
+					ids.push(probeOf(messages));
+					return call("run_probe", { attack: 2, script: failing });
+				},
+				(messages) => {
+					ids.push(probeOf(messages));
+					return fauxAssistantMessage("Reported 0 findings.");
+				},
+				fauxAssistantMessage("Reported 0 findings."),
+			],
+		});
+		const { verdict } = await run;
+		const [one, two, passed, three] = ids;
+		const asked = requests[prober]!;
+		expect(asked).toHaveLength(6);
+		expect(textOf(asked[5]!.at(-1)!)).toBe(
+			[
+				`Probe ${one} of attack 1 failed, and you neither reported a finding on it nor closed it.`,
+				`Probe ${two} of attack 2 failed, and you neither reported a finding on it nor closed it. Probe ${passed} of that attack passed, which does not answer the probe that failed.`,
+				`Probe ${three} of attack 2 failed, and you neither reported a finding on it nor closed it. Probe ${passed} of that attack passed, which does not answer the probe that failed.`,
+				"Answer each probe that failed: report the defect it showed with report_finding, passing its ID; or, if it failed only because you wrote it wrongly, close it with skip_attack, naming it as probe, with the reason it never exercised the attack.",
+				"Attacks 3, 4 have no probe that showed anything, nor a skip. Run a probe for each with run_probe, or record it skipped with skip_attack and the reason.",
+				"Then answer with one line saying how many findings you reported.",
+			].join("\n"),
+		);
+		const left = (probe: string, attack: number) =>
+			`its prober left probe ${probe} of attack ${attack} unanswered: it failed, and the prober neither reported a finding on it nor closed it`;
+		expect(record(verdict).reason).toMatch(
+			new RegExp(
+				`^${[
+					left(one!, 1),
+					`${left(two!, 2)}, though probe ${passed} of that attack passed`,
+					`${left(three!, 2)}, though probe ${passed} of that attack passed`,
+					"its prober left attacks 3, 4 with no probe that showed anything, nor a skip",
+				].join("; ")}; it planned`,
+			),
+		);
+	});
+
+	it("names the last probe of the attack that passed, not a later one of another attack, nor one that failed or showed nothing", async () => {
+		const ids: string[] = [];
+		const after = (next: Parameters<typeof call>[1]) => (messages: Parameters<typeof lastResults>[0]) => {
+			ids.push(probeOf(messages));
+			return call("run_probe", next);
+		};
+		const { run } = await review({
+			planner: [call("record_plan", { attacks: [attack, attack] }), plan[1]!],
+			prober: [
+				call("run_probe", { attack: 1, script: passing }),
+				after({ attack: 1, script: failing }),
+				after({ attack: 1, script: passing }),
+				after({ attack: 1, script: failing }),
+				after({ attack: 1, script: 'process.kill(process.pid, "SIGKILL");\n' }),
+				after({ attack: 2, script: passing }),
+				fauxAssistantMessage("Reported 0 findings."),
+				fauxAssistantMessage("Reported 0 findings."),
+			],
+		});
+		const { verdict } = await run;
+		const [, failed, passed, again] = ids;
+		const left = (probe: string) =>
+			`its prober left probe ${probe} of attack 1 unanswered: it failed, and the prober neither reported a finding on it nor closed it, though probe ${passed} of that attack passed`;
+		expect(record(verdict).reason).toMatch(new RegExp(`^${left(failed!)}; ${left(again!)}; it planned`));
 	});
 
 	// The maintainer's ruling of 2026-11-18: a probe that failed because the prober wrote it wrongly showed no defect, so
@@ -794,7 +904,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		});
 		const { verdict } = await run;
 		expect(record(verdict)).toMatchObject({ status: "ended" });
-		expect(record(verdict).reason).toMatch(/^its prober left attack 1 with no finding on a probe that failed/);
+		expect(record(verdict).reason).toMatch(/^its prober left probe p[0-9]+ of attack 1 unanswered: it failed/);
 		expect(verdict.status).toBe("not-reviewed");
 	});
 
@@ -841,8 +951,8 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(asked[5]).toMatch(/Validation failed[\s\S]*reason/);
 		expect(asked[6]).toContain("no probe p999 ran in this conversation");
 		expect(record(verdict)).toMatchObject({ status: "ended" });
-		expect(record(verdict).reason).toContain("its prober left attack 2 with no finding");
-		expect(record(verdict).reason).not.toContain("closed");
+		expect(record(verdict).reason).toMatch(/its prober left probe p[0-9]+ of attack 2 unanswered/);
+		expect(record(verdict).reason).not.toContain("and closed attack");
 	});
 
 	it("says both that its findings budget ran out and which failed attack it left with no finding", async () => {
@@ -868,7 +978,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		const ended = record((await run).verdict);
 		expect(ended.status).toBe("ended");
 		expect(ended.reason).toContain("its findings budget of 1 ran out");
-		expect(ended.reason).toContain("its prober left attack 2 with no finding on a probe that failed");
+		expect(ended.reason).toMatch(/; its prober left probe p[0-9]+ of attack 2 unanswered: it failed/);
 	});
 
 	it("counts an attack whose probe failed as answered once the reminded prober reports a finding on it", async () => {
@@ -2203,7 +2313,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			writer: { trusted: true, by: "reviewer" } as const,
 			trustWriters: true,
 			read: [],
-			host: probingHost(unconfinedSandbox()),
+			host: await probingHost(unconfinedSandbox()),
 		};
 		// New probes it would run, or only the probe whose rerun already stands, which leaves the prune alone to decide.
 		const probes =
@@ -2260,7 +2370,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			writer: { trusted: true, by: "reviewer" } as const,
 			trustWriters: true,
 			read: [],
-			host: probingHost(unconfinedSandbox()),
+			host: await probingHost(unconfinedSandbox()),
 		};
 		// A second review sharing the lens task starts its own rerun task once the first's has ended, over the runs it stored.
 		const task = await root.commit(async (tx) => {
@@ -2306,7 +2416,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			writer: { trusted: true, by: "reviewer" } as const,
 			trustWriters: true,
 			read: [],
-			host: probingHost(unconfinedSandbox()),
+			host: await probingHost(unconfinedSandbox()),
 		};
 		let taken: Promise<void> | undefined;
 		during = () => {
@@ -2831,9 +2941,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		);
 		const ended = record((await probed.run).verdict);
 		expect(probed.requests[prober]).toHaveLength(2);
-		expect(ended.reason).toContain(
-			"its prober left attack 2 with no finding on a probe that failed, nor a probe that passed or a skip",
-		);
+		expect(ended.reason).toContain("its prober left attack 2 with no probe that showed anything, nor a skip");
 		expect(ended.budgetEnded).toMatchObject({ budget: "tools", limit: 1 });
 	});
 
@@ -2843,9 +2951,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			prober: [fauxAssistantMessage("Done."), fauxAssistantMessage("Still done.")],
 		});
 		const ended = record((await run).verdict);
-		expect(ended.reason).toContain(
-			"its prober left attacks 1, 2 with no finding on a probe that failed, nor a probe that passed or a skip",
-		);
+		expect(ended.reason).toContain("its prober left attacks 1, 2 with no probe that showed anything, nor a skip");
 		expect(ended).not.toHaveProperty("budgetEnded");
 	});
 
@@ -3959,6 +4065,95 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(lastResults(requests[prober]![1]!)).toContain("BUILT");
 	});
 
+	it.each([
+		[
+			"runs a probe under the base policy's probe.conditions, and keys them",
+			"probe:\n  conditions: [dev, '@scope/source']\n",
+			["dev", "@scope/source"],
+		],
+		[
+			"keys no conditions where the base policy names none, as before they could be set",
+			"probe:\n  conditions: []\n",
+			undefined,
+		],
+	])("%s", async (_, policy, conditions) => {
+		withBasePolicy(policy);
+		const flags =
+			'console.log(JSON.stringify((process.env.NODE_OPTIONS ?? "").split(" ").filter((arg) => arg.startsWith("--conditions="))));\n';
+		const { run, requests } = await review(
+			{
+				planner: plan,
+				prober: [call("run_probe", { attack: 1, script: flags }), fauxAssistantMessage("Reported 0 findings.")],
+			},
+			{},
+		);
+		await run;
+		const given = (conditions ?? []).map((condition) => `--conditions=${condition}`);
+		expect(lastResults(requests[prober]![1]!)).toContain(JSON.stringify(given));
+		const reviewer = harness!.harness;
+		const root = await reviewer.root(backgroundContext);
+		const index = (await reviewer.snapshot(ReviewIndex, root.id, backgroundContext))!.reviews;
+		const lensTask = await reviewer.getTask(Object.values(index)[0]!.task as TaskId, backgroundContext);
+		const { lenses } = lensTask!.input as unknown as {
+			lenses: readonly { probe?: { environment: Probing.ProbingEnvironment } }[];
+		};
+		const environment = lenses.find((each) => each.probe !== undefined)!.probe!.environment;
+		expect(environment.read).toEqual(["node_modules"]);
+		expect("conditions" in environment).toBe(conditions !== undefined);
+		expect(environment.conditions).toEqual(conditions);
+	});
+
+	it("probes again when the host's git lookup changes its kind, and never when only its paths change", async () => {
+		type Git = Awaited<ReturnType<NonNullable<ProbeSandbox["git"]>>>;
+		let git: Git = { unavailable: "no developer tools" };
+		const sandbox: ProbeSandbox = { ...unconfinedSandbox(), git: async () => git };
+		const fake = createFakeModels();
+		const version = "git version 2.39.5 (Apple Git-154)";
+		const planned = async (next: Git) => {
+			git = next;
+			const { run, requests } = await review({ planner: plan, prober: probing(failing) }, { fake, sandbox });
+			await run;
+			return requests[planner]?.length ?? 0;
+		};
+		const host = async () => {
+			const reviewer = harness!.harness;
+			const root = await reviewer.root(backgroundContext);
+			const reviews = Object.values((await reviewer.snapshot(ReviewIndex, root.id, backgroundContext))!.reviews);
+			const lensTask = await reviewer.getTask(reviews.at(-1)!.task as TaskId, backgroundContext);
+			const { lenses } = lensTask!.input as unknown as {
+				lenses: readonly { probe?: { environment: Probing.ProbingEnvironment } }[];
+			};
+			return lenses.find((each) => each.probe !== undefined)!.probe!.environment.host;
+		};
+		expect(await planned({ unavailable: "no developer tools" })).toBe(2);
+		// A host whose git is unavailable keys the five fields the code before git kinds wrote, so its runs still match.
+		expect(Object.keys(await host()).sort()).toEqual(["arch", "node", "platform", "sandbox", "sandboxVersion"]);
+		expect(await planned({ unavailable: "git before 2.42" })).toBe(0);
+		expect(await planned({ reads: [] })).toBe(0);
+		expect(await planned({ program: "/a/usr/bin/git", version, reads: ["/a/usr/bin/git"] })).toBe(2);
+		expect(await host()).toMatchObject({ git: "linked", gitVersion: version });
+		expect(await planned({ program: "/b/usr/bin/git", version, reads: ["/b/usr/bin/git", "/b/share"] })).toBe(0);
+		expect(await planned({ program: "/a/usr/bin/git", version, reads: ["/a/usr/bin/git"], noSystem: true })).toBe(2);
+		expect(await host()).toMatchObject({ git: "linked-no-system", gitVersion: version });
+	});
+
+	it("probes again when only the version of the host's git changes", async () => {
+		type Git = Awaited<ReturnType<NonNullable<ProbeSandbox["git"]>>>;
+		let git: Git = { unavailable: "no developer tools" };
+		const sandbox: ProbeSandbox = { ...unconfinedSandbox(), git: async () => git };
+		const fake = createFakeModels();
+		const planned = async (next: Git) => {
+			git = next;
+			const { run, requests } = await review({ planner: plan, prober: probing(failing) }, { fake, sandbox });
+			await run;
+			return requests[planner]?.length ?? 0;
+		};
+		const at = (version: string): Git => ({ program: "/a/usr/bin/git", version, reads: ["/a/usr/bin/git"] });
+		expect(await planned(at("git version 2.39.5 (Apple Git-154)"))).toBe(2);
+		expect(await planned(at("git version 2.39.5 (Apple Git-154)"))).toBe(0);
+		expect(await planned(at("git version 2.50.1 (Apple Git-155)"))).toBe(2);
+	});
+
 	it("keeps only the reruns the revision's current claims rest on, however often a failed prober is run again", async () => {
 		const fake = createFakeModels();
 		const reported = () => probing(failing).slice(0, 2);
@@ -4659,11 +4854,7 @@ describe("the turns a lens run is sent", () => {
 		expect(sent).toContain(probingWording.carriedHeading);
 		expect(sent.some((line) => line.startsWith("The attack plan for this change follows"))).toBe(true);
 		expect(sent).toContain(probingWordingOf("trust-boundary").recordPlan);
-		expect(
-			sent.some((line) =>
-				line.startsWith("Attack 2 has no finding on a probe that failed, nor a probe that passed or a skip"),
-			),
-		).toBe(true);
+		expect(sent.some((line) => line.startsWith("Attack 2 has no probe that showed anything, nor a skip"))).toBe(true);
 		expect(sent.filter((line) => !keyed.has(line) && !templates.some((each) => each.test(line)))).toEqual([]);
 	});
 });
@@ -4732,7 +4923,8 @@ async function probingTurns(options: NonNullable<Parameters<typeof review>[1]>, 
 // The golden was written by main's code at 512c8ae2, before lenses had probing wording of their own, and rewritten
 // by its test for issue #511, whose wording names where the checkout is, the stand-in rule and the cause file. Issue #493
 // changed the prober's sentence on probes that show nothing and its reminder, by the maintainer's rulings of 2026-11-16
-// and 2026-11-17. Any other change to what the trust-boundary lens's planner and prober are shown fails it.
+// and 2026-11-17. Issue #660 changed the reminder to name each failed probe left open, by the maintainer's ruling of
+// 2026-11-28. Any other change to what the trust-boundary lens's planner and prober are shown fails it.
 describe("the trust-boundary lens's probing turns", () => {
 	it("are what the golden records, byte for byte, through an escalation, a plan and both reminders", async () => {
 		const shown = await probingTurns(escalating(createFakeModels()), prober);

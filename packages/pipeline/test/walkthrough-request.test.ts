@@ -1,5 +1,6 @@
 import { keyCoverage } from "@melian-agent/core/testing";
 import { describe, expect, it } from "vitest";
+import { codeVersion, melianInstall } from "../src/code-version.ts";
 import { type WalkthroughRequestInput, walkthroughRequest } from "../src/summarize.ts";
 
 const sample: WalkthroughRequestInput = {
@@ -31,6 +32,15 @@ describe("walkthroughRequest", () => {
 				description: "Record the change summary and finish.",
 				parameters: expect.objectContaining({ type: "object" }),
 			},
+		});
+	});
+
+	it("keys the walkthrough code, Melian's install and whether Melian could identify it", () => {
+		const { code, packages, identified } = walkthroughRequest(sample).request as { [key: string]: unknown };
+		expect({ code, packages, identified }).toEqual({
+			code: codeVersion("walkthrough"),
+			packages: melianInstall().digest,
+			identified: melianInstall().identified,
 		});
 	});
 

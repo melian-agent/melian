@@ -45,6 +45,7 @@ import {
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdjudicationTask, readDecision, readVerdict } from "../src/adjudication.ts";
+import { builtBy } from "../src/built-by.ts";
 import { clearSightings } from "../src/findings.ts";
 import { LensDocument, lensReadTools, reviewFiles } from "../src/lens-tools.ts";
 import { hasCredentials } from "../src/models.ts";
@@ -54,6 +55,7 @@ import {
 	candidateKey,
 	startVerification,
 	type VerificationInput,
+	type VerificationResult,
 	VerificationTask,
 	waveVersion,
 } from "../src/verification.ts";
@@ -61,6 +63,13 @@ import { verifierInstructions, verifierMarker, verifierVersion } from "../src/ve
 import { claimKey, VerificationWavesDocument } from "../src/verification-waves.ts";
 import { baseAndHead, gitIn } from "./fixtures/repo.ts";
 import { crashFinding, crashRepository } from "./fixtures/review-scenario.ts";
+
+// The verifier code's version and whether the install is identified, which a test moves to stand for another build.
+const build = vi.hoisted(() => ({ verifier: "recorded", identified: true }));
+vi.mock("../src/code-version.ts", () => ({
+	codeVersion: (producer: string) => (producer === "verifier" ? build.verifier : "recorded"),
+	melianInstall: () => ({ digest: "installed", identified: build.identified, outside: [], entries: [] }),
+}));
 
 let repo: string;
 let harness: Harness;
@@ -90,6 +99,8 @@ afterEach(async () => {
 	await harness.close(context);
 	vi.restoreAllMocks();
 	rmSync(repo, { recursive: true, force: true });
+	build.verifier = "recorded";
+	build.identified = true;
 });
 
 async function review(
@@ -947,6 +958,7 @@ describe("the verifier", () => {
 				model: `${fake.ref("judge").provider}/judge`,
 				correction: "Use the guarded value.",
 			});
+			expect(Object.hasOwn(result.findings[0]!.properties.verification!, "evidence")).toBe(verdict === "refuted");
 			expect(result.findings[0]!.properties.confidence).toBeUndefined();
 			expect(result.verdict.refuted?.length ?? 0).toBe(verdict === "refuted" ? 1 : 0);
 			expect(result.verdict.attention()).toHaveLength(verdict === "refuted" ? 0 : 1);
@@ -1420,7 +1432,7 @@ describe("the verifier", () => {
 		}, context);
 		const requests = scripts();
 		const result = await review(false, undefined, true);
-		expect((await root.commit((tx) => tx.task(older), context))!.version).toBe(9);
+		expect((await root.commit((tx) => tx.task(older), context))!.version).toBe(10);
 		expect(requests[verifierMarker]).toHaveLength(2);
 		expect(result.findings[0]!.properties.verification?.verdict).toBe("confirmed");
 		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
@@ -1433,6 +1445,13 @@ describe("the verifier", () => {
 		const root = await harness.root(context);
 		const index = await harness.snapshot(ReviewIndex, root.id, context);
 		expect(index?.reviews[Revision.key(changeset.revision)]?.verification).toBeDefined();
+	});
+	it("asks the verifier again when the build's verifier code differs", async () => {
+		const requests = scripts();
+		await review();
+		build.verifier = "changed";
+		await review();
+		expect(requests[verifierMarker]).toHaveLength(4);
 	});
 	it("builds the verifier route of a repeat review without running a named credential's command", async () => {
 		scripts();
@@ -2136,6 +2155,11 @@ describe("lowering a severity through report_verdict", () => {
 	}
 	const resultOf = (requests: ReturnType<typeof judging>) =>
 		textOf(requests.at(-1)!.findLast((message) => message.role === "toolResult")!);
+	const resultsOf = (requests: ReturnType<typeof judging>) =>
+		requests
+			.at(-1)!
+			.filter((message) => message.role === "toolResult")
+			.map((message) => textOf(message));
 	const narrow = { severity: "P2", reason: "The only caller checks for a manager first." };
 	const cited = [{ file: "src/user.ts", line: 6, role: "context" as const }];
 
@@ -2183,6 +2207,22 @@ describe("lowering a severity through report_verdict", () => {
 		expect(resultOf(requests)).toContain(
 			"recorded verdict for c1\nlowering refused, and the claim stands at P1: a lowering needs evidence locations at the head naming the code that narrows the failure. No further lowering of this claim will be taken at this verdict.\n",
 		);
+	});
+
+	// The maintainer's ruling of 2026-11-29 on pull request #658: a lowering refused for want of evidence gets no second try.
+	it("refuses a later equal report that brings the evidence a refused lowering lacked", async () => {
+		const requests = reporting([
+			{ reason: "First try.", lower: narrow },
+			{ reason: "Traced it; the caller narrows it.", evidence: cited, lower: narrow },
+		]);
+		const { findings } = await review();
+		expect(findings[0]!.properties.severity).toBe("P1");
+		expect(findings[0]!.properties.verification?.reason).toBe("First try.");
+		expect(findings[0]!.properties.verification).not.toHaveProperty("lowered");
+		expect(resultsOf(requests)).toEqual([
+			expect.stringContaining("recorded verdict for c1\nlowering refused, and the claim stands at P1"),
+			expect.stringContaining("this claim is already judged confirmed, and a later report of it"),
+		]);
 	});
 
 	it.each([
@@ -2285,16 +2325,37 @@ describe("lowering a severity through report_verdict", () => {
 		])[verifierMarker]!;
 	}
 
-	it("says where the claim stands when a refused lowering follows one a stronger report already made", async () => {
+	it("refuses a weaker later report, and keeps the first report's lowering", async () => {
 		const requests = reporting([
 			{ evidence: cited, lower: narrow },
 			{ verdict: "plausible", evidence: cited, lower: { severity: "P3", reason: "Narrower still." } },
 		]);
 		const { findings } = await review();
 		expect(findings[0]!.properties).toMatchObject({ severity: "P2", originalSeverity: "P1" });
+		expect(findings[0]!.properties.verification?.verdict).toBe("confirmed");
 		expect(resultOf(requests)).toContain(
-			"recorded verdict for c1\nlowering refused, and the claim stands at P2: a lowering is one step, P1 to P2 or P2 to P3; P1 to P3 is not. No further lowering of this claim will be taken at this verdict.\n",
+			"this claim is already judged confirmed, lowered P1 to P2, and a later report of it is taken only at a stronger verdict or for a different sameness answer it lacks, so the first report stands with its reason",
 		);
+		expect(resultOf(requests)).not.toContain("recorded verdict");
+	});
+
+	it("lets a stronger later verdict replace the first report whole, its lowering included", async () => {
+		const requests = reporting([
+			{ verdict: "plausible", reason: "Needs a run.", evidence: cited, lower: narrow },
+			{ reason: "Traced it to the crash." },
+		]);
+		const { findings } = await review();
+		expect(findings[0]!.properties.severity).toBe("P1");
+		expect(findings[0]!.properties.originalSeverity).toBeUndefined();
+		expect(findings[0]!.properties.verification).toMatchObject({
+			verdict: "confirmed",
+			reason: "Traced it to the crash.",
+		});
+		expect(findings[0]!.properties.verification).not.toHaveProperty("lowered");
+		expect(resultsOf(requests)).toEqual([
+			expect.stringMatching(/^recorded verdict for c1\nlowered P1 to P2\n/),
+			expect.stringMatching(/^recorded verdict for c1\n<untrusted-/),
+		]);
 	});
 
 	it("shows the verifier the severity each lens reported, on the label line Melian writes for every claim", async () => {
@@ -2375,14 +2436,42 @@ describe("lowering a severity through report_verdict", () => {
 		expect(findings[0]!.properties).toMatchObject({ severity: "P1", cause: "introduced" });
 	});
 
-	it("says a lowering was not kept when an equal report already holds the claim at the lens's severity", async () => {
+	it("refuses a lowering that an equal later report asks for, so the claim stays at the lens's severity", async () => {
 		const requests = reporting([{}, { evidence: cited, lower: narrow }]);
 		const { findings } = await review();
 		expect(findings[0]!.properties.severity).toBe("P1");
+		expect(findings[0]!.properties.verification).not.toHaveProperty("lowered");
 		expect(resultOf(requests)).toContain(
-			"recorded verdict for c1\nlowering not kept, and the claim stands at P1: the stored report of this claim holds it there\n",
+			"this claim is already judged confirmed, and a later report of it is taken only at a stronger verdict or for a different sameness answer it lacks, so the first report stands with its reason",
 		);
 		expect(resultOf(requests)).not.toContain("lowered P1 to P2");
+	});
+
+	// Issue #657: on pull request #597 a verifier's second call for one claim stored "Duplicate placeholder".
+	it("keeps a claim's first reason when the verifier reports the claim again at the same verdict", async () => {
+		const requests = reporting([
+			{ reason: "Traced the null through both callers." },
+			{ reason: "Duplicate placeholder; see the lowered report." },
+		]);
+		const { findings } = await review();
+		expect(findings[0]!.properties.verification?.reason).toBe("Traced the null through both callers.");
+		expect(resultsOf(requests)).toEqual([
+			expect.stringMatching(/^recorded verdict for c1\n/),
+			expect.stringContaining("this claim is already judged confirmed, and a later report of it"),
+		]);
+	});
+
+	it("keeps a claim's first lowering when the verifier reports the claim again unlowered at the same verdict", async () => {
+		reporting([
+			{ reason: "Traced it; the caller narrows it.", evidence: cited, lower: narrow },
+			{ reason: "Duplicate placeholder; see the lowered report." },
+		]);
+		const { findings } = await review();
+		expect(findings[0]!.properties).toMatchObject({ severity: "P2", originalSeverity: "P1" });
+		expect(findings[0]!.properties.verification).toMatchObject({
+			reason: "Traced it; the caller narrows it.",
+			lowered: { from: "P1", to: "P2", reason: narrow.reason },
+		});
 	});
 
 	it("reads the table in force at the finding's own path for the fence, not the root's", async () => {
@@ -2699,6 +2788,7 @@ describe("verification ownership and budgets", () => {
 		const result = await review();
 		const root = await harness.root(context);
 		return {
+			...builtBy("verifier"),
 			root: root.id,
 			version: verifierVersion,
 			revision: {
@@ -3011,6 +3101,58 @@ describe("verification ownership and budgets", () => {
 		} finally {
 			release.resolve();
 			await harness.waitForTask(first, context);
+		}
+	});
+	it("verifies again on an install Melian cannot identify, though a finished task holds the same key", async () => {
+		const stored = await input();
+		stored.version = "v1";
+		stored.candidates[0]!.budget.tools = 20;
+		const revision = Revision.key(changeset.revision);
+		const selection = (await harness.snapshot(ReviewIndex, stored.root, context))!.reviews[revision]!.lenses;
+		scripts("refuted");
+		build.identified = false;
+		const first = (await startVerification(harness, stored, selection, false, context))!;
+		await harness.waitForTask(first, context);
+		const unlock = vi.fn(async (_providers: readonly string[]) => {});
+		const again = (await startVerification(harness, stored, selection, false, context, undefined, unlock))!;
+		expect(again).not.toBe(first);
+		expect(unlock.mock.calls).toEqual([[["faux"]]]);
+		await harness.waitForTask(again, context);
+	});
+	it("verifies again on an install Melian cannot identify, though a live task holds the same key", async () => {
+		const stored = await input();
+		stored.version = "v1";
+		stored.candidates[0]!.budget.tools = 20;
+		const revision = Revision.key(changeset.revision);
+		const selection = (await harness.snapshot(ReviewIndex, stored.root, context))!.reviews[revision]!.lenses;
+		const release = Promise.withResolvers<void>();
+		scriptConversations(fake, [
+			{
+				match: verifierMarker,
+				replies: [
+					async (messages) => {
+						await release.promise;
+						return scriptVerifier(messages);
+					},
+					...Array.from(
+						{ length: 4 },
+						() => (messages: Parameters<typeof systemPromptOf>[0]) => scriptVerifier(messages),
+					),
+				],
+			},
+		]);
+		build.identified = false;
+		const first = (await startVerification(harness, stored, selection, false, context))!;
+		const unlock = vi.fn(async (_providers: readonly string[]) => {});
+		let second: TaskId<VerificationResult> | undefined;
+		try {
+			second = await startVerification(harness, stored, selection, false, context, undefined, unlock);
+			expect(second).not.toBe(first);
+			expect(unlock.mock.calls).toEqual([[["faux"]]]);
+		} finally {
+			release.resolve();
+			await harness.waitForTask(first, context);
+			if (second !== undefined) await harness.waitForTask(second, context);
 		}
 	});
 	it("unlocks the candidates' routes when it read a task to attach to and another verification meanwhile replaced it", async () => {
@@ -3526,6 +3668,73 @@ describe("verification ownership and budgets", () => {
 		expect(reportResults[0]).toMatchObject({ isError: true });
 		expect(textOf(reportResults[0]!)).toContain("the verifier budget ended");
 		expect((await readFindings(harness, root.id, revision, context))[0]!.properties.verification).toBeUndefined();
+	});
+	it("ends aborted, asking no model, a task the index names that another build's verifier code created", async () => {
+		const stored = await input();
+		scriptConversations(fake, [
+			{
+				match: verifierMarker,
+				replies: [(messages: Parameters<typeof systemPromptOf>[0]) => scriptVerifier(messages)],
+			},
+		]);
+		const calls = fake.provider.state.callCount;
+		const root = await harness.root(context);
+		const id = await root.commit(async (tx) => {
+			const created = await tx.createTask(
+				VerificationTask,
+				{ ...stored, code: "another build" },
+				{ ownership: { kind: "conversation" } },
+			);
+			const entry = (await tx.doc(ReviewIndex, root.id)).reviews[Revision.key(changeset.revision)]!;
+			entry.verification = { task: created, input: "another build" };
+			return created;
+		}, context);
+		expect((await harness.waitForTask(id, context)).state.outcome).toEqual({ status: "aborted" });
+		expect(fake.provider.state.callCount).toBe(calls);
+	});
+	it("ends aborted, not completed empty, a task the index does not name that another build's verifier code created", async () => {
+		const stored = await input();
+		const root = await harness.root(context);
+		const id = await root.commit(
+			(tx) =>
+				tx.createTask(
+					VerificationTask,
+					{ ...stored, code: "another build" },
+					{ ownership: { kind: "conversation" } },
+				),
+			context,
+		);
+		expect((await harness.waitForTask(id, context)).state.outcome).toEqual({ status: "aborted" });
+	});
+	it("ends aborted, asking no model, a task that spawned under one build and resumed on another", async () => {
+		const stored = await input();
+		scriptConversations(fake, [
+			{
+				match: verifierMarker,
+				replies: [(messages: Parameters<typeof systemPromptOf>[0]) => scriptVerifier(messages)],
+			},
+		]);
+		const calls = fake.provider.state.callCount;
+		// The spawn phase reads the build once, then the verify phase reads another.
+		let reads = 0;
+		Object.defineProperty(build, "verifier", {
+			get: () => (reads++ === 0 ? "recorded" : "changed"),
+			configurable: true,
+		});
+		try {
+			const root = await harness.root(context);
+			const id = await root.commit(async (tx) => {
+				const created = await tx.createTask(VerificationTask, stored, { ownership: { kind: "conversation" } });
+				const entry = (await tx.doc(ReviewIndex, root.id)).reviews[Revision.key(changeset.revision)]!;
+				entry.verification = { task: created, input: "moved" };
+				return created;
+			}, context);
+			expect((await harness.waitForTask(id, context)).state.outcome).toEqual({ status: "aborted" });
+			expect(reads).toBe(2);
+			expect(fake.provider.state.callCount).toBe(calls);
+		} finally {
+			Object.defineProperty(build, "verifier", { value: "recorded", writable: true, configurable: true });
+		}
 	});
 	it("ends a candidate when its read budget ends", async () => {
 		const stored = await input();

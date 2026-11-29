@@ -1,0 +1,517 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "a3f14d2780e641cbe099e8706109dc75fde3e182",
+		"head": "9c97df8b76cfe1ab39f00f7fc8375b66367492b8"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/lens-tools.ts",
+		"packages/pipeline/src/findings.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "699b038a2ae5c4b93c7c931c3bc812dac0354a60bddc869a73b767216eafcd77",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 121,
+			"column": 38,
+			"endLine": 121,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2f91e7c3b3ec4148f63a669ca035941cf619057ad9b61656b070311f51e3c46e"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 165,
+			"column": 38,
+			"endLine": 165,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "781392b42c069a820285782cc135b9bef50c3f2a40c51d22b9cbf7049698139d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 177,
+			"column": 40,
+			"endLine": 177,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0cc4680e302b8312963696b39f941fb8b602dce5b655c4c46decd0c708360293"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1074,
+			"column": 5,
+			"endLine": 1074,
+			"endColumn": 54,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "60c402e37e016d04e4b2bf12088d467180f8f327165f92f911eddb960af27c3d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"lowered sightings",
+						"takes a later different sameness answer over a stored same, at an equal verdict, and never takes it back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1074,
+			"column": 5,
+			"endLine": 1074,
+			"endColumn": 54,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1d1cd8ffc6e77722e6fb4ebb6e6129a5e8f52a5dbe6b9e5dd80bf4fa051b30e5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"lowered sightings",
+						"takes a later different sameness answer over a stored same, at an equal verdict, and never takes it back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1074,
+			"column": 5,
+			"endLine": 1074,
+			"endColumn": 54,
+			"mutatorName": "EqualityOperator",
+			"replacement": "JSON.stringify(previous) !== JSON.stringify(kept)",
+			"status": "generated",
+			"id": "7a969f37639d376231915641e86f437ef4c4d163ca0fd9b82d51d586774e84a0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"lowered sightings",
+						"takes a later different sameness answer over a stored same, at an equal verdict, and never takes it back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1331,
+			"column": 88,
+			"endLine": 1342,
+			"endColumn": 5,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "566eea111d9eff9c62f2f4d9c5c277298c30521bcb495f39cb48a17c20f2b108",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"stores confirmed beside the sighting without writing confidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1334,
+			"column": 9,
+			"endLine": 1334,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ce111c78942ec112f4da309a23c46a9c9ca4ca401fd787f331293e35cccee37e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"stores confirmed beside the sighting without writing confidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1334,
+			"column": 9,
+			"endLine": 1334,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "bfa03f8fe1e76b4c489b1957ebafeed5e64292b20c18b372366f1c175b6e4f5c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1334,
+			"column": 9,
+			"endLine": 1334,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "args.correction !== undefined",
+			"status": "generated",
+			"id": "97549f65d390243f4ee9ea115a61d0ea6a8276078a2866690306bfc327a83585",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"stores confirmed beside the sighting without writing confidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1334,
+			"column": 46,
+			"endLine": 1334,
+			"endColumn": 77,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e4cc79eeb1a5208c6d7469246459884cd2ab59a90b1c8adf777b2998b6fd05de",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"stores confirmed beside the sighting without writing confidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1335,
+			"column": 14,
+			"endLine": 1335,
+			"endColumn": 33,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3614333c29188646a6b84e8a9093e2fa3035dee87e505ed596021da33ad810ec",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1336,
+			"column": 9,
+			"endLine": 1336,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2e62c37a1fbad1a8093b0547ec77f1a7619e9d1664474047b071c8ff8a999d5d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1336,
+			"column": 9,
+			"endLine": 1336,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c81f4609bd575078ff9428e2523c40e77bccde1fa67639e235873a26fcfb9f4b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"stores confirmed beside the sighting without writing confidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1336,
+			"column": 9,
+			"endLine": 1336,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "evidence.length !== 0",
+			"status": "generated",
+			"id": "6bffbd2c95b3a8fb9a997c43995fdd5f9c0358a0dde08a16ab4d92c523b2b7d3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"stores confirmed beside the sighting without writing confidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1336,
+			"column": 38,
+			"endLine": 1336,
+			"endColumn": 50,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "498c0e8c7fa487afa0a9350dcd3f656b52645a69b998fa92bbbcd905ef2843ee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1337,
+			"column": 18,
+			"endLine": 1337,
+			"endColumn": 103,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "bfe7fef5e2653d3378500b5f6598134549dc5c4cee68b1ea5825daa8f596144e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1337,
+			"column": 29,
+			"endLine": 1337,
+			"endColumn": 101,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "81a5642b879f5850122dc0b336f0ea3817bbd05067210c83756c51fa4b14607f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1338,
+			"column": 9,
+			"endLine": 1338,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1d50032db7e0e40502cee754ba45dcd988d9bce79986d0b1d139f4a9b0bc1fc3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement.test.ts",
+					"path": [
+						"a dismissal carrying to a restatement",
+						"dismisses a restatement the verifier judges the same, under the root's reason and never its dismisser"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1338,
+			"column": 9,
+			"endLine": 1338,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "36f36e71fa54b1f6ca4e4352bbe9cb150072bd9be168df201c3159a419635bdc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1338,
+			"column": 9,
+			"endLine": 1338,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "listed.length !== 0",
+			"status": "generated",
+			"id": "876b96f5d1f6cffd4c1e54344d6e842c8121d9763871e758d39076aaa56466bd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement.test.ts",
+					"path": [
+						"a dismissal carrying to a restatement",
+						"dismisses a restatement the verifier judges the same, under the root's reason and never its dismisser"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1338,
+			"column": 36,
+			"endLine": 1338,
+			"endColumn": 68,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "daba487cb51c753c9ba14a86abce30f1b70b64c8836223eb38f569f0070d7c82",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement.test.ts",
+					"path": [
+						"a dismissal carrying to a restatement",
+						"dismisses a restatement the verifier judges the same, under the root's reason and never its dismisser"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1338,
+			"column": 47,
+			"endLine": 1338,
+			"endColumn": 66,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f9c27e0dd90df19f329d1063a3a88e9e0acf5d99cae791e0eaa5d77ee4004bb9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement.test.ts",
+					"path": [
+						"a dismissal carrying to a restatement",
+						"dismisses a restatement the verifier judges the same, under the root's reason and never its dismisser"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1339,
+			"column": 15,
+			"endLine": 1339,
+			"endColumn": 20,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "901bdda21bda1755e31d1e37fb6f952d334c99c47dadb9327eb4f413fb37dd04"
+		}
+	],
+	"total": 24,
+	"omitted": 0,
+	"unmutated": []
+}
