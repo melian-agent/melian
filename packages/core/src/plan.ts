@@ -785,7 +785,9 @@ export class ReviewPlan {
 					? [this.judge(name, level)]
 					: ran.map(({ scope, model }) => this.judge(name, level, model, scope));
 			const refusal = judged.find((each) => each.refusal !== undefined)?.refusal;
-			const lineage = judged.find((each) => each.lineage !== undefined)?.lineage;
+			const found = judged.find((each) => each.lineage !== undefined)?.lineage;
+			// No model answered a check that never ran, so its lineage names no level one answered at.
+			const lineage = ran.length > 0 || found === undefined ? found : withoutAnswer(found);
 			const marked = lineage === undefined ? record : { ...record, lineage };
 			if (refusal === undefined || record.status === "failed" || ran.length === 0) return marked;
 			return { ...marked, status: "failed", reason: refusal };
@@ -1126,4 +1128,8 @@ export class ReviewPlan {
 				: { lensRoutes: this.lensRoutes.map((route) => structuredClone(route)) }),
 		};
 	}
+}
+
+function withoutAnswer({ answeredAt: _, ...lineage }: CheckLineage): CheckLineage {
+	return lineage;
 }

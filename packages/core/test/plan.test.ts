@@ -1697,6 +1697,21 @@ describe("a lens route", () => {
 			});
 		});
 
+		it("marks a lens that failed before any model answered without the level a model answers at", () => {
+			const resolved = plan(guarded, openaiOnly, { lensRoutePreferences: ownMedium });
+			const failed = {
+				name: "lens.correctness",
+				status: "failed" as const,
+				level: "careful" as const,
+				reason: "probes",
+			};
+			const [record] = resolved.mark([failed]);
+			expect(record?.lineage).toBeDefined();
+			expect(record?.lineage).not.toHaveProperty("answeredAt");
+			const ran = new Map([["correctness", [{ scope: "", level: "careful" as const, model: gpt }]]]);
+			expect(resolved.mark([{ ...failed, status: "ran" }], ran)[0]?.lineage).toMatchObject({ answeredAt: "medium" });
+		});
+
 		it("accepts a stored run on a model the route no longer holds when its level matches", () => {
 			const resolved = plan(guarded, both, { lensRoutePreferences: ownMedium });
 			expect(resolved.judge("correctness", "quick", mini)).toEqual({});
