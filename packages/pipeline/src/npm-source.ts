@@ -175,7 +175,8 @@ async function npmOptions(
 	await mkdir(project);
 	await writeFile(join(project, "package.json"), "{}\n");
 	const tree = await treeNpmrc(repoRoot, head);
-	if (tree !== undefined) await writeFile(join(project, ".npmrc"), ini.stringify(allowedNpmrc(tree)));
+	// It may hold a login, so only the user may read it.
+	if (tree !== undefined) await writeFile(join(project, ".npmrc"), ini.stringify(allowedNpmrc(tree)), { mode: 0o600 });
 	try {
 		const config = new NpmConfig({
 			...npmDefinitions,

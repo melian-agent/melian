@@ -8,6 +8,7 @@ import {
 	readFileSync,
 	realpathSync,
 	rmSync,
+	statSync,
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
@@ -564,6 +565,22 @@ describe("the npm source's configuration", () => {
 		const environment = { ...user(), REGISTRY_TOKEN: "secret" };
 		await new NpmSource(scratch(), environment).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
 		expect(served.asked.map(({ headers }) => headers.authorization)).toContain("Bearer secret");
+	});
+
+	it("keeps the login it copies from the head's .npmrc readable by the user alone while it fetches", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const root = scratch();
+		const modes: number[] = [];
+		const served = await registry({ "left-pad@1.0.0": bytes }, "https", () => {
+			const fetches = join(root, "dependencies", "scratch");
+			const fetching = join(fetches, readdirSync(fetches).find((name) => name.startsWith("fetch-"))!);
+			modes.push(statSync(fetching).mode & 0o777, statSync(join(fetching, "project", ".npmrc")).mode & 0o777);
+			return false;
+		});
+		const host = served.url.replace(/^https:/, "");
+		const at = head({ ".npmrc": `registry=${served.url}\n${host}:_authToken=secret\n` });
+		await new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+		expect(modes.slice(0, 2)).toEqual([0o700, 0o600]);
 	});
 
 	it("ignores a user or global configuration path the head names", async () => {
