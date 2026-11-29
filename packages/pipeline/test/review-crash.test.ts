@@ -36,6 +36,7 @@ import {
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VerdictDocument } from "../src/adjudication.ts";
+import { builtBy } from "../src/built-by.ts";
 import { CallerContext } from "../src/callers.ts";
 import { DecisionDocument, decisionExtension, decisionTask } from "../src/decisions.ts";
 import { EnclosingFunctions } from "../src/enclosing-functions.ts";
@@ -439,6 +440,7 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 					revision: "r",
 					key: JSON.stringify({ decider: decider.name }),
 					request: { questionSet: { name: "triage", version: "1" }, state: "", questions: [] },
+					...builtBy("triage"),
 				},
 				{ ownership: { kind: "conversation" } },
 			);
@@ -465,11 +467,43 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 					key: "0".repeat(64),
 					decider: { name: decider.name },
 					request: { questionSet: { name: "triage", version: "1" }, state: "", questions: [] },
+					...builtBy("triage"),
 				},
 				{ ownership: { kind: "conversation" } },
 			);
 		}, context);
 		expect(await reopened.resumedProviders(context)).toEqual(["triage-provider"]);
+	});
+
+	it("unlocks no provider for a live fallback decider's task another build created", async () => {
+		const decider: Decider = {
+			name: "llm-fallback:triage-provider/model",
+			calibrated: false,
+			decide: async () => ({ answers: [] }),
+		};
+		const reopened = await ReviewHarness.open(createMemoryStorage(), createFakeModels().review, {
+			retry: false,
+			decider,
+		});
+		harness = reopened.harness;
+		const root = await harness.root(context);
+		await root.commit(async (tx) => {
+			await tx.createTask(
+				decisionTask(decider),
+				{
+					root: root.id,
+					revision: "r",
+					key: "0".repeat(64),
+					decider: { name: decider.name },
+					request: { questionSet: { name: "triage", version: "1" }, state: "", questions: [] },
+					...builtBy("triage"),
+					code: "another build",
+				},
+				{ ownership: { kind: "conversation" } },
+			);
+		}, context);
+		expect(await reopened.resumedProviders(context)).toEqual([]);
+		expect(await reopened.resumesModels(context)).toBe(false);
 	});
 
 	it("unlocks no provider for a decider whose name only contains the fallback's prefix", async () => {
@@ -493,6 +527,7 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 					key: "0".repeat(64),
 					decider: { name: decider.name },
 					request: { questionSet: { name: "triage", version: "1" }, state: "", questions: [] },
+					...builtBy("triage"),
 				},
 				{ ownership: { kind: "conversation" } },
 			);
@@ -518,6 +553,7 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 						revision: "r",
 						key: JSON.stringify({ decider: decider.name }),
 						request: { questionSet: { name: "triage", version: "1" }, state: "", questions: [] },
+						...builtBy("triage"),
 					},
 					{ ownership: { kind: "conversation" } },
 				),
@@ -556,7 +592,10 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 				initial: () => checkpoint,
 			} as never) as unknown as typeof SummaryTask;
 			await root.commit(async (tx) => {
-				await tx.createTask(stored, { root: root.id, ...input } as never, { ownership: { kind: "conversation" } });
+				const built = builtBy(kind === "melian.lenses" ? "lens" : "verifier");
+				await tx.createTask(stored, { root: root.id, ...built, ...input } as never, {
+					ownership: { kind: "conversation" },
+				});
 			}, context);
 			expect(fake.provider.state.callCount).toBe(0);
 			return (await reopened.resumedProviders(context)).sort();
@@ -614,7 +653,14 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 			(tx) =>
 				tx.createTask(
 					SummaryTask,
-					{ root: root.id, revision: "r", prompt: "p", model: fake.ref("light"), paths: [] },
+					{
+						root: root.id,
+						revision: "r",
+						prompt: "p",
+						model: fake.ref("light"),
+						paths: [],
+						...builtBy("walkthrough"),
+					},
 					{ ownership: { kind: "conversation" } },
 				),
 			context,
@@ -623,6 +669,10 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 
 		const reopened = await ReviewHarness.open(await openSqliteStorage(database), fake.review, { retry: false });
 		harness = reopened.harness;
+		// A task left live would ask the light model this reply.
+		scriptConversations(fake, [
+			{ match: "You write Melian's walkthrough", replies: [fauxAssistantMessage("A walkthrough.")] },
+		]);
 		expect(await reopened.resumesModels(context)).toBe(false);
 		expect(await reopened.resumedProviders(context)).toEqual([]);
 		harness.resume();

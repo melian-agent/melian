@@ -23,13 +23,12 @@ const recorded = JSON.parse(
 	tasks: { kind: string; version: number; input: JsonObject; initial: { phase: string } & JsonObject }[];
 };
 
-// Main's verification input carries its wave's judgement in `reused`, so it asks no model again.
 it.each([
-	["melian.lenses", 5, 8, true],
-	["melian.verification", 3, 5, false],
+	["melian.lenses", 5, 9],
+	["melian.verification", 3, 6],
 ] as const)(
-	"reopens main's %s task from version %s under version %s, with no probing invented",
-	async (kind, from, to, asks) => {
+	"reopens main's %s task from version %s under version %s, with no probing invented, and ends it aborted since no build created it",
+	async (kind, from, to) => {
 		const previous = recorded.tasks.find((task) => task.kind === kind)!;
 		expect(previous.version).toBe(from);
 		const repo = crashRepository();
@@ -96,10 +95,10 @@ it.each([
 				expect(migrated).toMatchObject({
 					version: to,
 					input,
-					state: { status: "terminal", outcome: { status: "completed" } },
+					state: { status: "terminal", outcome: { status: "aborted" } },
 				});
 				expect(JSON.stringify(migrated!.input)).not.toContain('"probe"');
-				expect(asked > 0).toBe(asks);
+				expect(asked).toBe(0);
 			} finally {
 				await second.close(context);
 			}

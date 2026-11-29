@@ -1,6 +1,7 @@
-import { KeyedRequest, type LensProbingWording, lensProbingWording } from "@melian-agent/core";
+import { KeyedRequest, type LensProbingWording, lensProbingWording, type RecordJson } from "@melian-agent/core";
 import { keyCoverage } from "@melian-agent/core/testing";
 import { describe, expect, it } from "vitest";
+import { codeVersion, melianInstall } from "../src/code-version.ts";
 import { type ClaimProbe, evidenceWordingOf, probeClaimKey } from "../src/probing.ts";
 import {
 	candidateKey,
@@ -161,14 +162,22 @@ describe("verificationRequest", () => {
 
 // Written by main's code at 512c8ae2, before lenses had probing wording of their own: a verification with no claim
 // that rests on a probe is asked under the key, and the verifier's version, it had then. Issue #488 moved the key once,
-// by adding the fresh failover wording. A candidate with a dismissed root now keys that root's dismissal record, so only
-// a candidate with none keeps the key main's code gives it. Issue #493 changed the shared evidence wording on purpose,
-// for a probe that ended with no record of how and one that exited 125, so these values moved again.
+// by adding the fresh failover wording, and issue #437 once more, by adding the build that judges it. A candidate with a
+// dismissed root now keys that root's dismissal record, so only a candidate with none keeps, less the build, the key
+// main's code gives it. Issue #493 changed the shared evidence wording on purpose, for a probe that ended with no record
+// of how and one that exited 125, so these values moved again.
 describe("a verification no probe evidence reaches", () => {
-	it("keeps the key and the verifier's version main gave it", () => {
+	it("keeps, less the build, the key and the verifier's version main gave it", () => {
 		const { dismissed: _dismissed, dismissals: _dismissals, ...undismissed } = candidate;
 		expect(verifierVersion).toBe("c458134278f8c3ab");
-		expect(verificationRequest({ ...sample, candidates: [undismissed] }).key).toBe(
+		const { code, packages, identified, ...rest } = verificationRequest({ ...sample, candidates: [undismissed] })
+			.request as { [key: string]: RecordJson };
+		expect({ code, packages, identified }).toEqual({
+			code: codeVersion("verifier"),
+			packages: melianInstall().digest,
+			identified: melianInstall().identified,
+		});
+		expect(KeyedRequest.of("verification", rest).key).toBe(
 			"10da900fd92bda541f31b48cd6f7fedc5810f76874018ba2d7c7c8b7d750ac2d",
 		);
 	});

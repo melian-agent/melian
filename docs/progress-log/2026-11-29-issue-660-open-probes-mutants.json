@@ -1,0 +1,2791 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "51e49898cacf0aa472442b740a464863cc91e7a0",
+		"head": "69153288aeab4509e0d1b7b6bf914807646383a5"
+	},
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "699b038a2ae5c4b93c7c931c3bc812dac0354a60bddc869a73b767216eafcd77",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 219,
+			"column": 37,
+			"endLine": 219,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ca622cbb826aa32220dd5834ca3f8781e81fc8c9c3c0f20ec8a6a0d9eefe71ab"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 235,
+			"column": 36,
+			"endLine": 235,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ca312ed67c5e5bb50738943526d99100ad3265cc9588f8068b5c404f098465cc"
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 39,
+			"column": 18,
+			"endLine": 39,
+			"endColumn": 116,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c69318ba3201b98f12275d314d9a9979e5b1025543ad334b9dfa73a8c09278fc"
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 41,
+			"column": 2,
+			"endLine": 41,
+			"endColumn": 183,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2df342547ef833545a49726ae19a1088cb6caa6f5b9fe193b8826e01941758a1"
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 43,
+			"column": 2,
+			"endLine": 43,
+			"endColumn": 245,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "171b129fdd579431cbe2b8a6777ecd536587ef5d54b5e4e50617baf3471c5272"
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 45,
+			"column": 2,
+			"endLine": 45,
+			"endColumn": 156,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0225a43843fcb1d15ecdab40bda141235cfe49c67e1b4bc823d6fc7bacffb0db"
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 47,
+			"column": 2,
+			"endLine": 47,
+			"endColumn": 160,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "75d5a4f3e016ebe480f7cb473d8e169c06d1f69464f2eab21afe3868564900ea"
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 48,
+			"column": 16,
+			"endLine": 48,
+			"endColumn": 82,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4eae8b7853b9dab1a0162c8b6811975e3852c8dccbad3f86e8cab90372ac4d56"
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 520,
+			"column": 25,
+			"endLine": 523,
+			"endColumn": 69,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "33cee0c8c87dd11417149207b7303147672862864438bdaed2461f9006a05d15",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 521,
+			"column": 2,
+			"endLine": 521,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "598d4b07cd346e9b636cfb029d9c6f70657ce1d0ce52aa458e37084c5c2c9a61",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 521,
+			"column": 2,
+			"endLine": 521,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "da8b7d3e7e7d9560ec1695386146d9e868d8551db93f2e78ef978d00f5fbbf8e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 521,
+			"column": 2,
+			"endLine": 521,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "passed !== undefined",
+			"status": "generated",
+			"id": "16e6d151b7b9e6e5f556811fd4edbd1eb56f8c707f3aac37d54ed649a3ce4b62",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 522,
+			"column": 42,
+			"endLine": 522,
+			"endColumn": 59,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a8ea53757f69fcc4250287f6d001a7910b3ce513592f980d6729ca541e629df2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 523,
+			"column": 43,
+			"endLine": 523,
+			"endColumn": 68,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "42a5cdbe048b24fd794766e1966ba1c1bed0ee21fcc5db7c739483693809fff0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 526,
+			"column": 2,
+			"endLine": 526,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "179dd434464064b1357609f4ed1fde00b0675db786fe651b844edfa7598eff23",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 526,
+			"column": 2,
+			"endLine": 526,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "552d3ecc61204b5fa293cfe97ab1534b6820271e3d49f624fea3aafe9fccdeb1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 526,
+			"column": 2,
+			"endLine": 526,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "unprobed.length !== 0",
+			"status": "generated",
+			"id": "f41850688e2163f839ea080fbccbf0feebace046fd4af33b926dbe7060b99951",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 527,
+			"column": 5,
+			"endLine": 527,
+			"endColumn": 7,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "2949032d0343d69fcf395eead72eea88ca38e9ea844d9d1dd1f57591000dff00",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 528,
+			"column": 5,
+			"endLine": 532,
+			"endColumn": 5,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "3a58bd551b955a83eacf3bbef681c2dacfa49ff1aa5fd77725967325540e59b8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 529,
+			"column": 10,
+			"endLine": 529,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "194f1ecabcd65f39dab3a54c6c3e4aba7f122c15ef6470c690a426a182937d77",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 529,
+			"column": 10,
+			"endLine": 529,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c714fd43ccd40fcda4c6fa19335d35704c3767015c4ae3135edfc9e7aa42dc37",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 529,
+			"column": 10,
+			"endLine": 529,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "unprobed.length !== 1",
+			"status": "generated",
+			"id": "7f2f801a18e4d270d1a45462693fc224384bd57f5708e644404c2f5bc5d9e14f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 529,
+			"column": 92,
+			"endLine": 531,
+			"endColumn": 6,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6465cfb5c487d72cfd7a83d7a7242e8f176ad2657c9a428a60cdd92af33298b8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 530,
+			"column": 29,
+			"endLine": 530,
+			"endColumn": 33,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d67223c729decf7b4652887974eb34ebb7bdd28a564c4c93a14592c79384465e"
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 533,
+			"column": 8,
+			"endLine": 538,
+			"endColumn": 2,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "ee91f6aea8eb27cfa68f5c98331c6e2ade121c555632d9aef7c2a19bcb224da2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 535,
+			"column": 6,
+			"endLine": 535,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "714e8948854591c2b312cec1a99e709ab92222c014334d5cb13768daf7fcbb5e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 535,
+			"column": 6,
+			"endLine": 535,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c5ac3e3d6337dec6bf75a886f596bd48cf1a42b300474f3aa281289129676bbe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 535,
+			"column": 6,
+			"endLine": 535,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "left.length !== 0",
+			"status": "generated",
+			"id": "3aba6d9034839c05f39f480179c540c8fe803720b981196ef57a1fc3b3237a88",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 535,
+			"column": 26,
+			"endLine": 535,
+			"endColumn": 28,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "9dba4a23c97caea8c6bd59ab046d0128315ca396f8e233da12cb4e1e396e20de",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 535,
+			"column": 31,
+			"endLine": 535,
+			"endColumn": 64,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "6157d43de19f7df076a4aa8ef4b00875bd183bf70c07d25732ca68e04a1508d7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the plan as a prober and a verifier read it",
+						"names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 538,
+			"column": 8,
+			"endLine": 538,
+			"endColumn": 12,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ab2d8bc85abcecaac1439ecee4163fdf57a581d5b0ae4b8bc8ba87255c0ee49d"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 777,
+			"column": 34,
+			"endLine": 777,
+			"endColumn": 52,
+			"mutatorName": "LogicalOperator",
+			"replacement": "state.probes && {}",
+			"status": "generated",
+			"id": "af7ab40d3de1e8f3c4e5d8107a15e59364af76c18d00836635f2ef0a70473fa9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 779,
+			"column": 62,
+			"endLine": 787,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c14426ebbc7a16bb8644a7b24434ae627ead37d8f6f0d3048f2c38665a666a8c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 780,
+			"column": 9,
+			"endLine": 780,
+			"endColumn": 101,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7758e6f6744a324ff81b9632362a2af704a3bc9b98462c565fca6b1098e6192f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 780,
+			"column": 9,
+			"endLine": 780,
+			"endColumn": 101,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "881748adabadd3896431cde465df6e4ffa0107523a35569a6951a24b5ea730f7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts only the skipped attacks no probe answered, beside another the prober probed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 780,
+			"column": 9,
+			"endLine": 780,
+			"endColumn": 101,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(!probeFailed(probe.result) || state.closed?.[id] !== undefined) && reported.has(probe.attack)",
+			"status": "generated",
+			"id": "e4561803793d77c70c660727eb8ac6876153556807a4d5bb4b8b2a17f8ef336c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts only the skipped attacks no probe answered, beside another the prober probed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 780,
+			"column": 9,
+			"endLine": 780,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a3b57bc298c2b53897f8e4bae18ccf84bad8af93269b5a1830776c708a11e836",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts only the skipped attacks no probe answered, beside another the prober probed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 780,
+			"column": 9,
+			"endLine": 780,
+			"endColumn": 71,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!probeFailed(probe.result) && state.closed?.[id] !== undefined",
+			"status": "generated",
+			"id": "4977777c0a5934769875e3e5632f1e98002df6692b8b504f6d6321092a00c647",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts only the skipped attacks no probe answered, beside another the prober probed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 780,
+			"column": 9,
+			"endLine": 780,
+			"endColumn": 35,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "probeFailed(probe.result)",
+			"status": "generated",
+			"id": "0135410200bc506b8e485bb76375b8169101c88894dfe8489947ca1679c611f7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts only the skipped attacks no probe answered, beside another the prober probed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 780,
+			"column": 39,
+			"endLine": 780,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "74655dca05da4a29fe49e6103921031afd5dedc3469423a505dc18b7eb912c68",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"closes an attack whose probe failed on its own syntax error with a skip naming that probe, and shows why"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 780,
+			"column": 39,
+			"endLine": 780,
+			"endColumn": 71,
+			"mutatorName": "EqualityOperator",
+			"replacement": "state.closed?.[id] === undefined",
+			"status": "generated",
+			"id": "a3a7e495ae44af0c76956c193bad60099712a7ad30cb7195330b951d002c5976",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 780,
+			"column": 39,
+			"endLine": 780,
+			"endColumn": 57,
+			"mutatorName": "OptionalChaining",
+			"replacement": "state.closed[id]",
+			"status": "generated",
+			"id": "dfbfa8b9554786f36b669703546f25db967e7b031e519bcff42331845e803155",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 781,
+			"column": 13,
+			"endLine": 781,
+			"endColumn": 15,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "6dadb9f4d5113ea48fca318e8747e97a048707b1c044aedafea69ded45cf1ed0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 782,
+			"column": 20,
+			"endLine": 785,
+			"endColumn": 11,
+			"mutatorName": "OptionalChaining",
+			"replacement": "probes.findLast(([, other]) => other.attack === probe.attack && probeConclusive(other.result) && !probeFailed(other.result))[0]",
+			"status": "generated",
+			"id": "b9318b5d9b9646359d8f0b7e9d099cb67540a315b9ea8b8863fd2f9b05fb79fc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 783,
+			"column": 6,
+			"endLine": 784,
+			"endColumn": 99,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "eaf79366192b4a4e1049d0efc0c0bdc953d47593bffffccf3f6a316f56e86088",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 784,
+			"column": 7,
+			"endLine": 784,
+			"endColumn": 99,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3fd25b3f2a4d0fd063cfa92d8c2356a82c34ae3856eb4424e55a73da7f242acf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 784,
+			"column": 7,
+			"endLine": 784,
+			"endColumn": 99,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "63e916bc43d909da97040053d47159931f4b59a9eff876f99c366fb768f9669d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 784,
+			"column": 7,
+			"endLine": 784,
+			"endColumn": 99,
+			"mutatorName": "LogicalOperator",
+			"replacement": "other.attack === probe.attack && probeConclusive(other.result) || !probeFailed(other.result)",
+			"status": "generated",
+			"id": "409d7f7b05ee14bf6dc72c6836321f9f349e14dbb97a757e9248fa4bb8216248",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 784,
+			"column": 7,
+			"endLine": 784,
+			"endColumn": 69,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e5489c2c17fcaa0489466324f021226377d68301218c76a59f664a10aeb42281",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names each failed probe left open, and each attack no probe answered, in one reminder and the record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 784,
+			"column": 7,
+			"endLine": 784,
+			"endColumn": 69,
+			"mutatorName": "LogicalOperator",
+			"replacement": "other.attack === probe.attack || probeConclusive(other.result)",
+			"status": "generated",
+			"id": "a2e8522e71a0aa95c41a4e86b1ebffbe11c203caa0b0df3ed2245ebcc633cdb7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 784,
+			"column": 7,
+			"endLine": 784,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7378599bf85b8742dfc7979e50da34cb4b293e655020d96ab3237e79648f7cfd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names each failed probe left open, and each attack no probe answered, in one reminder and the record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 784,
+			"column": 7,
+			"endLine": 784,
+			"endColumn": 36,
+			"mutatorName": "EqualityOperator",
+			"replacement": "other.attack !== probe.attack",
+			"status": "generated",
+			"id": "226e6ffcd80727a44c81cfe21422bd2b5d18c4a438d9e0f00a0a6566cc49b826",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 784,
+			"column": 73,
+			"endLine": 784,
+			"endColumn": 99,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "probeFailed(other.result)",
+			"status": "generated",
+			"id": "3ad804fe278c77c2b599a27d975db8f08f971608c307526723b1b77f5a796d3f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 786,
+			"column": 12,
+			"endLine": 786,
+			"endColumn": 94,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "e1bbf57184c9455febaf601aafe4f65056128616b6a109f45c7323053951d6e6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 786,
+			"column": 13,
+			"endLine": 786,
+			"endColumn": 93,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "517af442ffcd08cbfec172c937d12aed8e7a625ef98a7c5ef8c79875fc5ae9e5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 786,
+			"column": 52,
+			"endLine": 786,
+			"endColumn": 72,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "970f70415242c21cecd6d422b837587992221da3abda44a5d611de5b4c8394c8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 786,
+			"column": 52,
+			"endLine": 786,
+			"endColumn": 72,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4f1d279bbdf625f8ecb7ebc409d119e7a802d30cf3c3ea583a740fcacbf120b8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 786,
+			"column": 52,
+			"endLine": 786,
+			"endColumn": 72,
+			"mutatorName": "EqualityOperator",
+			"replacement": "passed !== undefined",
+			"status": "generated",
+			"id": "82a8c78d960391e490a8280f03b5f0a2ffa3449d10fbca3f127d0b7c9303c701",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 786,
+			"column": 80,
+			"endLine": 786,
+			"endColumn": 90,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4257143ec9adc967257b9807a379b1d77f477243c257ddb7d135deb81b224dfa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 788,
+			"column": 36,
+			"endLine": 788,
+			"endColumn": 57,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "bd9e660f1ae059edcb8383a099ad1c21c84bb8a3b13f62634c7ae59f8704111a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 790,
+			"column": 5,
+			"endLine": 790,
+			"endColumn": 64,
+			"mutatorName": "MethodExpression",
+			"replacement": "probes",
+			"status": "generated",
+			"id": "31912e96b6520870cf5dbd6dc68a56c59b82c6ac780c2b96956e4534bd46a821",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose only probe showed nothing unanswered, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 790,
+			"column": 19,
+			"endLine": 790,
+			"endColumn": 63,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "1e69d6ee756d82a7066fc0343edd276f5cfcb8f636ca3bdaf3f67687a8d71a55",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 790,
+			"column": 69,
+			"endLine": 790,
+			"endColumn": 96,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c238792e3eb891dd60168b7d6950e85bdb63239314c165bf5dab26136731b10e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 792,
+			"column": 11,
+			"endLine": 798,
+			"endColumn": 5,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b187e48f8db6d397c52af7aa189e2aba42a34dfaab67a5e2d2ad12e00ad2bdc0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 793,
+			"column": 14,
+			"endLine": 796,
+			"endColumn": 6,
+			"mutatorName": "MethodExpression",
+			"replacement": "Array.from({\n  length: attacks\n}, (_, index) => index + 1)",
+			"status": "generated",
+			"id": "d9790828b9a14b4bb4b130ac18a26c7ec30090f7e0382525550756a20eb2e4d8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 793,
+			"column": 25,
+			"endLine": 793,
+			"endColumn": 44,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "86b010e74feb352fdc069042d9c1afdb68d3f29e02e7542ec9ee1f507dca6a3f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 793,
+			"column": 46,
+			"endLine": 793,
+			"endColumn": 69,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c5927e2b6ea7191bcf953699ef77ba711fd2942401f115b5c143a28423d42aba",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 793,
+			"column": 60,
+			"endLine": 793,
+			"endColumn": 69,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "index - 1",
+			"status": "generated",
+			"id": "767ec09d5dcc17c0d557c3ab2aa6dfa622705f10e828b03bb980b84de66ac6d9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 794,
+			"column": 6,
+			"endLine": 795,
+			"endColumn": 97,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "75aa8876ef4519f751c180da4d5c466fd1348ca701ea829ce22e5c43fd7e1c3b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 795,
+			"column": 7,
+			"endLine": 795,
+			"endColumn": 97,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f3789a7f7ebbbeb2318af0ccf3a6e209103e961b19dbe2ecca71170b15975d82",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 795,
+			"column": 7,
+			"endLine": 795,
+			"endColumn": 97,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d765b5c5a5e4697e5052526762dd102a428813a23e51a50e578b087c8f57a720",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 795,
+			"column": 7,
+			"endLine": 795,
+			"endColumn": 97,
+			"mutatorName": "LogicalOperator",
+			"replacement": "failed.has(attack) && !probed.has(attack) && state.skips?.[String(attack)] === undefined",
+			"status": "generated",
+			"id": "b2bce49c2539d4e15b71b77d033dfaf032c41b99d99c2a7bd9c5f07412c3a705",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 795,
+			"column": 30,
+			"endLine": 795,
+			"endColumn": 96,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fc4ba85cbf2e3d50f96b365c850ae633b934cb444a15ee66be2288167a0e123a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 795,
+			"column": 30,
+			"endLine": 795,
+			"endColumn": 96,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!probed.has(attack) || state.skips?.[String(attack)] === undefined",
+			"status": "generated",
+			"id": "fbd56405c0d4f44c63be7d1218212e895e73dd6b0c591bd7ab91b5f002792ff8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 795,
+			"column": 30,
+			"endLine": 795,
+			"endColumn": 49,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "probed.has(attack)",
+			"status": "generated",
+			"id": "73dafcccade41b3beff492d927223004532f540a43fcc78a896b794aece7cdfa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 795,
+			"column": 53,
+			"endLine": 795,
+			"endColumn": 96,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ab77f771afc89c6cea2d290798367ebc0840ee6da77d6528df628b638361fc46",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts an attack the prober skipped with its reason as answered"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 795,
+			"column": 53,
+			"endLine": 795,
+			"endColumn": 96,
+			"mutatorName": "EqualityOperator",
+			"replacement": "state.skips?.[String(attack)] !== undefined",
+			"status": "generated",
+			"id": "8a7e2b86b052a4e3f782cb7259522e6e8d818be560c46ebe04cb902604ec5515",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 795,
+			"column": 53,
+			"endLine": 795,
+			"endColumn": 82,
+			"mutatorName": "OptionalChaining",
+			"replacement": "state.skips[String(attack)]",
+			"status": "generated",
+			"id": "9a669469db0fcf2700d3cdadd496a68f21de800f6f4496dec26eeb559cd48314",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 840,
+			"column": 8,
+			"endLine": 840,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7a2336c110b9a2cf7decec378d10d5f6f3d46e55fd4204292d104b2919641f78",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 840,
+			"column": 8,
+			"endLine": 840,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c1f3da6b1ac56ea67d249879e1c646554e0d6595af6d1df8b6cfe5ec030105f8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"runs no prober for an empty plan"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 840,
+			"column": 8,
+			"endLine": 840,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "plan.length !== 0",
+			"status": "generated",
+			"id": "1ad1aa2205978ab71a309f82dc2f41ca8f8475ba24ecae8021ad65ba2dc50b8b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 841,
+			"column": 12,
+			"endLine": 841,
+			"endColumn": 93,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4b01e21958b5784a9064cf569602d9c836938299b830ec5005679ac7d299ba18",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"runs no prober for an empty plan"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 841,
+			"column": 63,
+			"endLine": 841,
+			"endColumn": 65,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "6351d4ceb79f6845d6120a4ee1594761da574688e8eb5b6d06dc7f7430fdc358",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "an empty plan's outcome records no attack, and probingNote, the one reader of skipped, returns before it reads skipped when attacks is 0"
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 841,
+			"column": 79,
+			"endLine": 841,
+			"endColumn": 81,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "579647ea4bc677e0ac745f239a83e0f43c2ada4f0599bdafbeb1a8d943298e2e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"runs no prober for an empty plan"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 841,
+			"column": 89,
+			"endLine": 841,
+			"endColumn": 91,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "92cbb837d0c6c564aeec4d2cedd23ddaafe5256852f105f7a2556b442ba38405",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "only lensRecord reads left, and only when unanswered is not empty, which an empty plan's outcome never is"
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 857,
+			"column": 6,
+			"endLine": 857,
+			"endColumn": 88,
+			"mutatorName": "MethodExpression",
+			"replacement": "open.attacks",
+			"status": "generated",
+			"id": "7445a373f064f57d063a52608a782ace1f56bfb68a5cbf20897af5ba4f92b9b5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 857,
+			"column": 26,
+			"endLine": 857,
+			"endColumn": 87,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e9de49a3eca707c083bdc2f0948420ff193249599dc079c20c8dd4134d7455a9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 857,
+			"column": 38,
+			"endLine": 857,
+			"endColumn": 87,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "open.left.some(each => each.attack === attack)",
+			"status": "generated",
+			"id": "8e167fb433a93c3965772fa879a165fac16d796bef7bd16b894c26119905842f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 857,
+			"column": 39,
+			"endLine": 857,
+			"endColumn": 87,
+			"mutatorName": "MethodExpression",
+			"replacement": "open.left.every(each => each.attack === attack)",
+			"status": "generated",
+			"id": "d09c1e7f7889b7b606edd9524231237878ce33b7d5cf20600e072a55e3e702f2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 857,
+			"column": 54,
+			"endLine": 857,
+			"endColumn": 86,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e6720fa2d792f29d4f2a4fd4906e10fce47300d7e0ae7bd89bb6bd1c67b7e049",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 857,
+			"column": 64,
+			"endLine": 857,
+			"endColumn": 86,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ead3035312dd8b77cd3c2ce89841f0dce6a477e401839907205b8bc5ebfac9bd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names each failed probe left open, and each attack no probe answered, in one reminder and the record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 857,
+			"column": 64,
+			"endLine": 857,
+			"endColumn": 86,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b5fc60f4639f38542594557a138434525b81b8b21031bd36536b9ba207ae1258",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 857,
+			"column": 64,
+			"endLine": 857,
+			"endColumn": 86,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.attack !== attack",
+			"status": "generated",
+			"id": "7c4124e099419b892d7e6b2e1b2c2eb231b8d86ed827ba80c1e5f2ce90ec07e3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 861,
+			"column": 5,
+			"endLine": 861,
+			"endColumn": 92,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1c7140c598f2c5c7536fdd2424a0074355272c3419fa4ed4350001031f2d14a3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts an attack the prober skipped with its reason as answered"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 861,
+			"column": 5,
+			"endLine": 861,
+			"endColumn": 92,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4bb0d4b53254ee64ebb686d8de71267335b1ae44b0315a23a9130bb240f5d6f8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 861,
+			"column": 5,
+			"endLine": 861,
+			"endColumn": 92,
+			"mutatorName": "LogicalOperator",
+			"replacement": "open.attacks.length > 0 || (await budgetEnded(runtime, prober!, context)) === undefined",
+			"status": "generated",
+			"id": "b2c681e19ec66000e2b5feb68f2fbc4812a39f4c3d5329cb652c086f3f993f8c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts an attack the prober skipped with its reason as answered"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 861,
+			"column": 5,
+			"endLine": 861,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "488b930de09c7987eb4fe82a103ee276e15a8eda3e7f677f2ddad53bd7e577f6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts an attack the prober skipped with its reason as answered"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 861,
+			"column": 5,
+			"endLine": 861,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "open.attacks.length >= 0",
+			"status": "generated",
+			"id": "eaf461cc0f997d9937b961066646816d2ad327a9cf99c9f7e59cd73f54a22d61",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts an attack the prober skipped with its reason as answered"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 861,
+			"column": 5,
+			"endLine": 861,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "open.attacks.length <= 0",
+			"status": "generated",
+			"id": "f1b2f2ccb28a401feaf59926574b8cc4842ae3bb3eac04aaf65d70ea31009481",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 861,
+			"column": 32,
+			"endLine": 861,
+			"endColumn": 92,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "90bb9a590920b3c413fd22e5015233a860fc61c6f0ce015422192d7c9858473f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds no planner and no prober whose budget ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 861,
+			"column": 32,
+			"endLine": 861,
+			"endColumn": 92,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(await budgetEnded(runtime, prober!, context)) !== undefined",
+			"status": "generated",
+			"id": "d5448b59f6c71c1b798d0b9dd537d90f9749b6e8271820abb1139cf99574b64f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2320,
+			"column": 85,
+			"endLine": 2334,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0613800e526376fadd363f2e9076a2633895926102cd59d1696f12baf279b587",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2322,
+			"column": 2,
+			"endLine": 2323,
+			"endColumn": 219,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "96378b4efda880e6e3d1e7249a1843cf6a098e89e4e08c7eb45756b081780de8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2323,
+			"column": 3,
+			"endLine": 2323,
+			"endColumn": 219,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b115dec5170a966075799b286dac25c43681660120d9fee1985d950f79addef5"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2323,
+			"column": 141,
+			"endLine": 2323,
+			"endColumn": 161,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f8476dadc0c219a640c4e5598a4027768a5e7d4bf4fd65aafb30ac66d54b4fca",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2323,
+			"column": 141,
+			"endLine": 2323,
+			"endColumn": 161,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7b2be24ce4b4b742f8e167734ac81007c904ce69c0b179377593b4b6ddbe8571",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2323,
+			"column": 141,
+			"endLine": 2323,
+			"endColumn": 161,
+			"mutatorName": "EqualityOperator",
+			"replacement": "passed !== undefined",
+			"status": "generated",
+			"id": "f268716236ff3c91a35fdacd9336f746fd13c4349334515006f904b86612bb4d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"leaves an attack whose probe failed unanswered until a finding rests on it, and asks the prober for it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2323,
+			"column": 164,
+			"endLine": 2323,
+			"endColumn": 166,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1d7053282fc3b9c00e1abcdaef8f110a5ab10b6db374c1f41d1c195379b9075a"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2323,
+			"column": 169,
+			"endLine": 2323,
+			"endColumn": 217,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ea819a7f9ec78759caf7429c29ded8010918fc29a191691b82e25d245f94ac95"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2325,
+			"column": 18,
+			"endLine": 2325,
+			"endColumn": 87,
+			"mutatorName": "MethodExpression",
+			"replacement": "open",
+			"status": "generated",
+			"id": "fc41b734d54647c4b1063e1ff426df549ba99f68d3e519f309bce35daa3a699f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2325,
+			"column": 30,
+			"endLine": 2325,
+			"endColumn": 86,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "850b15af8defd7b68b4e2b61edaf0155a22408e886d03e6dd65b7a087abbcf67",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2325,
+			"column": 42,
+			"endLine": 2325,
+			"endColumn": 86,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "left.some(each => each.attack === attack)",
+			"status": "generated",
+			"id": "bfbd5140bffb8073148a1899a576224261a4172372c7d4b9502d052c689ac511",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2325,
+			"column": 43,
+			"endLine": 2325,
+			"endColumn": 86,
+			"mutatorName": "MethodExpression",
+			"replacement": "left.every(each => each.attack === attack)",
+			"status": "generated",
+			"id": "fdc49623919159df52f257fb8a6ad72b62573ed05ad3ea6bea935dbd0420939b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2325,
+			"column": 53,
+			"endLine": 2325,
+			"endColumn": 85,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "95c3d6f31432428fca670076f5d9f0dfea11aac7127c32e4f3539ef630dd111f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2325,
+			"column": 63,
+			"endLine": 2325,
+			"endColumn": 85,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "11a3f8f0ea95941ef92d66f082b8f17fe8ea2ef80baae47e7a919042d24cb711",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names each failed probe left open, and each attack no probe answered, in one reminder and the record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2325,
+			"column": 63,
+			"endLine": 2325,
+			"endColumn": 85,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a8f7125554bcf42fa3cf4608b7adedd7c1c735cc2ab59ced78108c0b9fb3e8fe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2325,
+			"column": 63,
+			"endLine": 2325,
+			"endColumn": 85,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.attack !== attack",
+			"status": "generated",
+			"id": "6ec05a6271eaa10e76d788c33b0c1d2faa18df22131dfb071ef391bc02e5c2ab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2326,
+			"column": 8,
+			"endLine": 2333,
+			"endColumn": 2,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "74dffaa8ec571e2147e701b4785c1daed495d67f83166615d9a0a42fb9fc8b76",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2328,
+			"column": 6,
+			"endLine": 2328,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "97f19b22e53915386db4fb8bb33b496da3d29ebc85f230e12e6a304eef55d418",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2328,
+			"column": 6,
+			"endLine": 2328,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "01ab8f7e0e549af3d8c0896578e423a1d6828d984aea0dd82673e469bc20239c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2328,
+			"column": 6,
+			"endLine": 2328,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "unprobed.length !== 0",
+			"status": "generated",
+			"id": "9058e70edc7f21867240b8d095be50406809bdb6e8dcf46884382675e7bcbec9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2329,
+			"column": 5,
+			"endLine": 2329,
+			"endColumn": 7,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "2b035ec2d110beac44749e8915a76b0de64554a547b3536463d4ea4d016a5c92",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2330,
+			"column": 5,
+			"endLine": 2332,
+			"endColumn": 5,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "98e341af42ed9fb133f6586aefb4edae32b1372d3aef9d15a8cccf96cb81de93",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2331,
+			"column": 5,
+			"endLine": 2331,
+			"endColumn": 140,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "918baee76a8cb4afec83beafb956a2c2b6df00533a2167728f877f56ebe8186a"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2331,
+			"column": 24,
+			"endLine": 2331,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2a076ee4f4ed5d3a732be8076668adb06eceeffa12b86b24abba804c8e984f7f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names each failed probe left open, and each attack no probe answered, in one reminder and the record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2331,
+			"column": 24,
+			"endLine": 2331,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4cf30fbeb8ca8152039aecccc23752f7016a19888abb7ba1c12264172bbc569e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2331,
+			"column": 24,
+			"endLine": 2331,
+			"endColumn": 45,
+			"mutatorName": "EqualityOperator",
+			"replacement": "unprobed.length !== 1",
+			"status": "generated",
+			"id": "40a123e0f31798e792d946ab3aa5039cdbf6272db26f0ab5004654e194e229b2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a prober once of each attack it left unanswered, and records a lens that still leaves one as ended"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2331,
+			"column": 48,
+			"endLine": 2331,
+			"endColumn": 56,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f19a0aaf3f000f3ddc0bcee1d0d2ba929515fd2f272c11ba83a8ec8af4773098"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2331,
+			"column": 59,
+			"endLine": 2331,
+			"endColumn": 68,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ef8f1b1d2851d532eaf0e00c5d838043c5bd94216e876e9f658f3759c57b8b3b"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2331,
+			"column": 86,
+			"endLine": 2331,
+			"endColumn": 90,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f3c0a82a48cb7afab1c730a0e0b50fe2db44b7242feb04759b58b36c8cdb3c7e"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2333,
+			"column": 8,
+			"endLine": 2333,
+			"endColumn": 12,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8337a68928da128abaad9bdc37c4ca6e4d6920552f90b7ec6240c3cbf5a9fb72"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2368,
+			"column": 37,
+			"endLine": 2368,
+			"endColumn": 56,
+			"mutatorName": "LogicalOperator",
+			"replacement": "probing?.left && []",
+			"status": "generated",
+			"id": "e2e3e1abdf20397f4c753501f198a631df65f7abce81be910d43df25fb89fc5d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/run-stands.test.ts",
+					"path": [
+						"runStands",
+						"never lets a run stand whose prober left an attack unanswered"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2368,
+			"column": 37,
+			"endLine": 2368,
+			"endColumn": 50,
+			"mutatorName": "OptionalChaining",
+			"replacement": "probing.left",
+			"status": "generated",
+			"id": "532478af9462373ff6f975b7c75e8efd9fcc864bcc0580b306ee3f0afb177a52",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "open is not empty only when probing is defined, since open is probing?.unanswered ?? []"
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2368,
+			"column": 54,
+			"endLine": 2368,
+			"endColumn": 56,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "6d3db62447fb57481603f86fafab51e90a805fdf67bc12ae8842d08d990a8b32",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "only an outcome stored before left existed lacks it, and such an outcome reaches only runStands, which reads its record's status and never this reason"
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		}
+	],
+	"total": 134,
+	"omitted": 0,
+	"unmutated": []
+}

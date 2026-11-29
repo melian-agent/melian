@@ -1,6 +1,7 @@
 import { triageQuestionSet } from "@melian-agent/core";
 import { keyCoverage } from "@melian-agent/core/testing";
 import { describe, expect, it } from "vitest";
+import { codeVersion, melianInstall } from "../src/code-version.ts";
 import { triageRequest } from "../src/triage-request.ts";
 
 type Sample = {
@@ -58,6 +59,9 @@ describe("triageRequest", () => {
 			questions: sample.questions,
 			state: asked.unkeyed.nonce.state.replaceAll(sample.nonce, fixed),
 			inputCut: false,
+			code: codeVersion("triage"),
+			packages: melianInstall().digest,
+			identified: melianInstall().identified,
 		});
 		expect(asked.producer).toBe("triage");
 	});

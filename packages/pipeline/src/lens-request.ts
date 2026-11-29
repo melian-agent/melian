@@ -1,5 +1,5 @@
 import { KeyedRequest, type LensToolName, type RecordJson, requestJson, type Severity } from "@melian-agent/core";
-import { melianInstall } from "./code-version.ts";
+import { codeVersion, melianInstall } from "./code-version.ts";
 import {
 	injectionPolicySection,
 	lensListedTools,
@@ -78,6 +78,7 @@ type ToolSpec = {
 
 type LensRequestBody = {
 	run: RecordJson;
+	code: string;
 	packages: string;
 	identified: boolean;
 	policy: { section: string; text: string };
@@ -104,15 +105,15 @@ const specOf = ({ name, description, parameters, outputLimits, argumentBytes }: 
 });
 
 /**
- * A lens run's request, keyed by what its conversations are shown: the run under a fixed nonce, the installed packages
- * beneath Pi Durable and pi-ai, which render and send it, the injection policy that renders ahead of its instructions with
- * the name of the section that tags it, each tool its planner and prober are offered by name, description and
- * schema, both wordings a failover may send, the revision's base and head, `escalateAt`, the escalation by its next run's
- * key, the probing wording of its own lens for a run that probes and the shared lines for one that escalates, the
- * standards it quotes as their source gave them, and, for a run offered `list_mutants`, the instrumenter that answers
- * it. Best-effort context stays out, as rule 5 of the shared record decision says: the caller section, and the Enola
- * graph its tools read. The lens task reads `unkeyed.bestEffort`, the run under the review's own nonce with its caller
- * section.
+ * A lens run's request, keyed by what its conversations are shown: the run under a fixed nonce, the version of Melian's
+ * code that runs it and handles its answers, the installed packages beneath Pi Durable and pi-ai, which render and send
+ * it, the injection policy that renders ahead of its instructions with the name of the section that tags it, each tool
+ * its planner and prober are offered by name, description and schema, both wordings a failover may send, the revision's
+ * base and head, `escalateAt`, the escalation by its next run's key, the probing wording of its own lens for a run that
+ * probes and the shared lines for one that escalates, the standards it quotes as their source gave them, and, for a run
+ * offered `list_mutants`, the instrumenter that answers it. Best-effort context stays out, as rule 5 of the shared
+ * record decision says: the caller section, and the Enola graph its tools read. The lens task reads
+ * `unkeyed.bestEffort`, the run under the review's own nonce with its caller section.
  */
 export function lensRequest<Run extends LensRequestRun>(
 	input: LensRequestInput<Run>,
@@ -126,6 +127,7 @@ export function lensRequest<Run extends LensRequestRun>(
 		"lens",
 		{
 			run: requestJson(keyed),
+			code: codeVersion("lens"),
 			packages: melianInstall().digest,
 			identified: melianInstall().identified,
 			policy: { section: injectionPolicySection.key, text: injectionPolicy(identityNonce) },

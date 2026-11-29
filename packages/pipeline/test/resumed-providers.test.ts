@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
+import { builtBy } from "../src/built-by.ts";
 import { backgroundContext as context, createRegistry, openHarness, openSqliteStorage } from "../src/harness.ts";
 import { ReviewHarness } from "../src/review.ts";
 import { ReviewIndex } from "../src/review-index.ts";
@@ -30,6 +31,7 @@ it("names a verification task's providers when a crash left it before its spawn 
 			revision: { repoRoot: directory, nonce: "a".repeat(24), base: "b", head: "h", files: [] },
 			version: "v",
 			candidates: [{ key: "k", route: [judge] }],
+			...builtBy("verifier"),
 		} as never;
 		const task = await tx.createTask(VerificationTask, input, { ownership: { kind: "conversation" } });
 		(await tx.doc(ReviewIndex, root.id)).reviews["b..h"] = { lenses: [], verification: { task, input: "{}" } };
