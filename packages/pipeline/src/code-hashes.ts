@@ -26,7 +26,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/decider.ts": "5aaa0bbfb9a044e360ccc94d920adaab7448710a8481a7a4ec84e33579802ce2",
 
-	"packages/core/src/dependencies.ts": "55ef6fc165ebcc5159f70a43e1dbb3f17164e8fdaf47ef46596c198ccaa01237",
+	"packages/core/src/dependencies.ts": "b35ef11073c667f100e5365b42a029437e2f1065c3051fc18e45eee46cf4da8d",
 
 	"packages/core/src/diff.ts": "ab5040f505ee8aead0760d463f00dc9e4fb440663528b23f4f8ec631cc06b296",
 
@@ -168,7 +168,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/decisions.ts": "f2f405b1f34f48f0c143f13e9b9646ded3695b75d9301f6347cbf3b72f30214b",
 
-	"packages/pipeline/src/dependency-reads.ts": "57ce928dde055c441cbce5bdc41f08afdb0b2a6d168ee058388311cdae2d45ed",
+	"packages/pipeline/src/dependency-reads.ts": "6bc51c85bff296efef8bb1d3b8ca2817229cd26a01a47480040296e79e6ce947",
 
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 
@@ -213,6 +213,8 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 	"packages/pipeline/src/mutation-stderr.ts": "3ea27614dfa8deb7fd045dceb83f97b14d916a36fb59c5a6b00ef2d66d058f6b",
 
 	"packages/pipeline/src/mutation-vitest.ts": "7a6be8ecf9901249038d3d4cdbd0e05ea58991a6e268287ab742077a686c9591",
+
+	"packages/pipeline/src/npm-source.ts": "b92695c681ad0a66c8f49e5a13a875ee3ae3b9cff31f43b51042da9dc8291028",
 
 	"packages/pipeline/src/probe-git.ts": "a5b7d1a249b9a9f44593dcff15e375f6dc428f7fab385aa20b0ff0aae11b4226",
 
@@ -948,6 +950,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/mutation-vitest.ts",
 
+		"packages/pipeline/src/npm-source.ts",
+
 		"packages/pipeline/src/probe-git.ts",
 
 		"packages/pipeline/src/probe-process.ts",
@@ -1461,6 +1465,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/mutation-stderr.ts",
 
 		"packages/pipeline/src/mutation-vitest.ts",
+
+		"packages/pipeline/src/npm-source.ts",
 
 		"packages/pipeline/src/probe-git.ts",
 
