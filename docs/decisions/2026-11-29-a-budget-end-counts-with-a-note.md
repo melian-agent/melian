@@ -50,7 +50,13 @@ One function, `openAttacks` in `packages/pipeline/src/review.ts`, implements thi
 | Left open after the findings budget ran out, the prober's budget unspent | `ended` | the findings budget, and the attack, as the row above | no |
 | Left open after the planner's budget ended, the prober's budget unspent | `ended` | the planner's budget, and the attack, as the row above | no |
 
-The first row's reuse cell waits on the maintainer. Until he rules, `runStands` reuses such a run, since its record reads `ran`. The prober's own budget end is stored on the lens task's probing outcome as `budgetEnded`. An outcome an earlier build stored has none, so its open attack ends the lens, which fails closed.
+The first row's reuse cell waits on the maintainer. Until the maintainer rules, `runStands` reuses such a run, since its record reads `ran`. The prober's own budget end is stored on the lens task's probing outcome as `budgetEnded`. An outcome an earlier build stored has none, so its open attack ends the lens, which fails closed.
+
+### The lens record
+
+A shared lens record carries the attacks its prober never reached, so a reader of `melian/state` rebuilds the verdict the review printed. Lens payload version 2 adds `unreached` to the lens's check: the attack numbers, or `null` for none. Problem: version 1 had no such field, so a round read back from its records lost the stopped-short note's attacks, and a version 1 reader's strict schema refuses any field it does not know. Solution: the writer writes version 2, and today's reader reads version 1 under the old schema, whose check has no `unreached`. `test/fixtures/lens-payload-v1/` holds records main's build wrote at `90c90a143`, and `review-records-main.test.ts` reads them back and stands their round.
+
+An older build refuses a version 2 lens record: its schema allows only `v: 1`. A record store's `list` checks envelopes alone, so such a build still lists `melian/state`. `RecordedRound.refusal` then refuses each round that names a version 2 lens record, with "its records fail their checks", so that build never stands on such a round, and its relay refuses a batch that holds one. Before this change merges, every Actions round runs main's build and writes version 1, so nothing on `melian/state` changes. After it merges, Actions rounds write version 2 and read both. Only a host or branch still on an older build meets a version 2 record, and it fails closed. [Pull request #536](https://github.com/melian-agent/melian/pull/536) takes version 3.
 
 ## `budget.ended`
 

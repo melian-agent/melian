@@ -223,7 +223,13 @@ const decidedFields = {
 
 // The check record a run decided, with `null` where the record leaves a field out. A reader takes it as the run's
 // result, so a record that must hold one and does not reads as not reviewed.
-const decidedCheckSchema = Type.Object({ ...decidedFields, status: literals(["ran", "ended", "failed"]) }, strict);
+const decidedStatus = literals(["ran", "ended", "failed"]);
+const decidedCheckSchema = Type.Object({ ...decidedFields, status: decidedStatus }, strict);
+// A lens's decided check, which also names the attacks its prober's own budget stopped it reaching.
+const lensCheckSchema = Type.Object(
+	{ ...decidedFields, status: decidedStatus, unreached: nullable(Type.Array(Type.Integer({ minimum: 1 }))) },
+	strict,
+);
 
 const trigger = Type.Union([
 	Type.Object({ kind: Type.Literal("severity"), severity: severitySchema }, strict),
@@ -263,11 +269,11 @@ export const lensOutcomeSchema = Type.Union([
  * A lens record's payload: the lens, its version and level, whether the run probed, its outcome, the findings it
  * reported, its delivery evidence, `null` until Melian works delivery evidence out, and the check record the review
  * decided for the run that stands for the lens, `null` in a record exported as the lens ended, before the review
- * decided.
+ * decided. Version 2's check names the attacks its prober's own budget stopped it reaching, `null` when there were none.
  */
 export const lensPayloadSchema = Type.Object(
 	{
-		v,
+		v: Type.Literal(2),
 		name: text,
 		version: Type.String({ pattern: lensVersion.source }),
 		level,
@@ -275,8 +281,14 @@ export const lensPayloadSchema = Type.Object(
 		outcome: lensOutcomeSchema,
 		sightings,
 		delivery: Type.Null(),
-		check: nullable(decidedCheckSchema),
+		check: nullable(lensCheckSchema),
 	},
+	strict,
+);
+
+/** A lens record's payload at version 1, which main wrote before a lens's check named the attacks it never reached. */
+export const legacyLensPayloadSchema = Type.Object(
+	{ ...lensPayloadSchema.properties, v, check: nullable(decidedCheckSchema) },
 	strict,
 );
 
@@ -435,6 +447,7 @@ export const legacyAccountPayloadSchema = Type.Object({ v, ...accountFields }, s
 
 export type CheckPayload = Static<typeof checkPayloadSchema>;
 export type LensPayload = Static<typeof lensPayloadSchema>;
+export type LegacyLensPayload = Static<typeof legacyLensPayloadSchema>;
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;
 export type WalkthroughPayload = Static<typeof walkthroughPayloadSchema>;
 export type TriagePayload = Static<typeof triagePayloadSchema>;
@@ -531,9 +544,10 @@ export const reviewPayloads: PayloadChecks = {
 		return sightingsOf(sightings, result.name, "version" in result ? (result.version ?? undefined) : undefined);
 	},
 	lens: (payload) => {
-		const refused = shape(lensPayloadSchema, payload);
+		const legacy = typeof payload === "object" && payload !== null && "v" in payload && payload.v === 1;
+		const refused = shape(legacy ? legacyLensPayloadSchema : lensPayloadSchema, payload);
 		if (refused !== undefined) return refused;
-		const { name, version, level, sightings, check } = payload as LensPayload;
+		const { name, version, level, sightings, check } = payload as LensPayload | LegacyLensPayload;
 		if (check !== null && (check.name !== `lens.${name}` || check.version !== version || check.level !== level))
 			return "holds the check of another lens, version or level than its own";
 		return sightingsOf(sightings, `lens.${name}`, `${version}@${level}`);

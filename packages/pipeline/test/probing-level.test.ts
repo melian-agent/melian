@@ -619,6 +619,34 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expectSharedVerdict(read.toJSON(), verdict.toJSON());
 	});
 
+	it("reads back from its records the attacks a prober its budget stopped never reached", async () => {
+		withBasePolicy("lenses:\n  trust-boundary:\n    level:\n      floor: deep\n");
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const policy = { kind: "revision", commit: gitIn(repo, "rev-parse", "main") } as const;
+		const { run, changeset, config } = await review(
+			{
+				planner: [call("record_plan", { attacks: [attack, attack] }), fauxAssistantMessage("Planned 2 attacks.")],
+				prober: [
+					fauxAssistantMessage(
+						[1, 2].map((each) => fauxToolCall("run_probe", { attack: each, script: passing })),
+						{ stopReason: "toolUse" },
+					),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ lens: probingWith({}, { tools: 1 }), records, policy },
+		);
+		const { verdict } = await run;
+		expect(record(verdict)).toMatchObject({ status: "ran", unreached: [2] });
+		const stored = await records.list(changeset.id);
+		const round = SharedRecord.parseEnvelope(stored.filter(({ kind }) => kind === "round").at(-1)!).id;
+		const recorded = RecordedRound.of(stored, round, () => true);
+		expect(recorded.refusal()).toBeUndefined();
+		const read = await recorded.verdict({ revision: changeset.revision, config, repoRoot: repo, policy });
+		expect(read.ran?.find(({ name }) => name === "lens.trust-boundary")).toMatchObject({ unreached: [2] });
+		expectSharedVerdict(read.toJSON(), verdict.toJSON());
+	});
+
 	it.each([
 		[
 			"the prober's, after it ran a probe that failed",

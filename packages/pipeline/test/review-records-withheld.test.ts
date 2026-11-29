@@ -29,6 +29,9 @@ const decided = (record: CheckRecord) => ({
 	...record,
 });
 
+// A lens record's check names the attacks its prober never reached; a check record's result has no such field.
+const lensDecided = (record: CheckRecord) => ({ ...decided(record), unreached: null });
+
 const sighting = (version: string | undefined, check = "static.biome"): StoredFinding =>
 	Finding.create({
 		rule: "lint/style",
@@ -343,7 +346,7 @@ describe("an exported record keeps what Melian defines", () => {
 		const record = records.lens(run, { status: "unanswered", reason: token }, [], check);
 		expect(payload(record).outcome).toEqual({ status: "unanswered", reason: withheld });
 		expect(payload(record).check).toEqual(
-			decided({
+			lensDecided({
 				name: "lens.correctness",
 				version: "0123456789ab",
 				level: "careful",
@@ -391,7 +394,7 @@ describe("an exported record keeps what Melian defines", () => {
 			level: "careful",
 		});
 		expect(payload(record).check).toEqual(
-			decided({ name: "lens.correctness", status: "ran", version: "0123456789ab", level: "careful" }),
+			lensDecided({ name: "lens.correctness", status: "ran", version: "0123456789ab", level: "careful" }),
 		);
 	});
 });
