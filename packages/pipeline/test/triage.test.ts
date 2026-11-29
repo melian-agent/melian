@@ -2085,6 +2085,38 @@ describe("escalation", () => {
 		});
 	});
 
+	it("counts both findings a quick lens reported when a budget ended it, and says they count", async () => {
+		const decider = choosing("quick");
+		await open(decider);
+		const tight = lenses.map((lens) => {
+			if (lens.name !== "correctness") return lens;
+			const settings = lens.level("quick");
+			return Lens.from({
+				...lens.toJSON(),
+				levels: { ...lens.levels, quick: { ...settings, budget: { ...settings.budget, tools: 2 } } },
+			});
+		});
+		const minor = call("report_finding", { ...crashFinding, severity: "P2" });
+		const other = call("report_finding", { ...crashFinding, rule: "wrong-result", severity: "P2" });
+		const reads = fauxAssistantMessage(
+			[
+				fauxToolCall("read_file", { path: "src/user.ts" }),
+				fauxToolCall("read_file", { path: "src/user.ts", startLine: 5 }),
+			],
+			{ stopReason: "toolUse" },
+		);
+		scriptConversations(fake, [{ match: correctness, replies: [minor, other, reads, done, done] }]);
+
+		const reviewed = await review({ decider, lenses: tight });
+
+		expect(lensRecord(reviewed)).toMatchObject({
+			status: "ran",
+			level: "careful",
+			reason:
+				"escalated from quick to careful: at quick its tools budget ended it before it finished; 2 findings quick carried, which careful neither restated nor refuted, still count as quick reported them",
+		});
+	});
+
 	it("counts a lens a budget ended at quick as run, with the capped escalation noted, when its ceiling is quick", async () => {
 		const decider = choosing("quick");
 		await open(decider);
