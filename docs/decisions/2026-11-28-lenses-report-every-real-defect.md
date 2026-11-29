@@ -1,6 +1,8 @@
 # Lenses report every real defect they meet, on a severity scale
 
-Amends: [Restore the lens-boundaries clauses that partial supersessions retired](2026-11-08-restore-lens-boundaries-clauses.md), what a hand-off tells the lens to do
+Amends: [Restore the lens-boundaries clauses that partial supersessions retired](2026-11-08-restore-lens-boundaries-clauses.md), the clause "A lens hands a defect to a neighbour in the files the neighbour reviews among its own, and keeps it in the rest": a lens now reports a neighbour's defect it meets, and a hand-off names the neighbour's focus
+Amends: [Restore the lens-boundaries clauses that partial supersessions retired](2026-11-08-restore-lens-boundaries-clauses.md), the clause that `conventions` "reports nothing when the repository has no standards": it still reports no standards finding then, but the review adds `melian/other-defect` to its rules, so it can report a real defect it meets
+Amends: [A deleted guard stays with correctness](2026-10-05-deleted-guard-stays-with-correctness.md), the clause that "`correctness`'s hand-off to `removed-behaviour` leaves it a deleted rethrow or error branch": `correctness` reports one it meets, and the hand-off names it as `removed-behaviour`'s focus
 
 That decision restates the hand-off clauses of [the per-file hand-offs decision](2026-10-05-per-file-hand-offs.md) and [the boundaries decision](2026-10-04-lens-backlog-boundaries.md), which are no longer active themselves.
 
