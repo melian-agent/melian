@@ -13,6 +13,7 @@ import {
 	Revision,
 	reviewPayloads,
 	SharedRecord,
+	sharedCopyTrimmed,
 	TierAccount,
 } from "@melian-agent/core";
 import {
@@ -237,6 +238,12 @@ describe("a review that names a record store", () => {
 		)!.payload as { sightings: { ruleId: string }[] };
 		expect(contractsRun.sightings.map(({ ruleId }) => ruleId)).toEqual(["changed-return"]);
 		expect(stored.every((record) => record.changeset === changeset.id)).toBe(true);
+	});
+
+	it("notes no check whose shared copy keeps every finding as trimmed", async () => {
+		const { verdict } = await review(new MemoryRecordStore({ payloads: reviewPayloads }));
+		expect(verdict.ran?.map(({ name }) => name)).toEqual(expect.arrayContaining(["guardrails", "static.biome"]));
+		expect(verdict.ran?.filter(({ reason }) => reason?.includes(sharedCopyTrimmed))).toEqual([]);
 	});
 
 	it("exports a batch the relay takes whole, under the tier the review read", async () => {
