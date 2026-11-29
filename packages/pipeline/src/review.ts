@@ -67,6 +67,7 @@ import {
 	readVerdict,
 	VerdictDocument,
 } from "./adjudication.ts";
+import { type BuiltBy, builtBy, builtHere } from "./built-by.ts";
 import { CallerContext, type CoverageSource } from "./callers.ts";
 import { blindCallers, callersWithLegacyCaveat, lightTriage } from "./caveats.ts";
 import { ChangeLenses } from "./change-lenses.ts";
@@ -159,6 +160,7 @@ import {
 	carriedFindings,
 	type EarlierFinding,
 	headRefusal,
+	type OpenProbe,
 	ProbeReruns,
 	type ProbesTried,
 	ProbingDocument,
@@ -267,8 +269,9 @@ interface StoredCallers {
 }
 
 // `escalateAt` is absent from a task an older Melian created, which escalates nothing. `reused` names, by each first
-// run's key, the lenses this task copies from the completed task it replaced, which it never asks again.
-interface StoredLensTaskInput {
+// run's key, the lenses this task copies from the completed task it replaced, which it never asks again. `code` and
+// `packages` name the build that created the task, which alone runs it.
+interface StoredLensTaskInput extends BuiltBy {
 	readonly root: ConversationId;
 	readonly revision: ReviewState;
 	readonly lenses: readonly LensRun[];
@@ -284,11 +287,13 @@ class LensTaskInput {
 	readonly escalateAt?: Severity;
 	readonly callers?: StoredCallers;
 	readonly reused?: Record<string, LensCopy<LensResult[string]>>;
+	readonly built: BuiltBy;
 
 	constructor(
 		root: ConversationId,
 		revision: ReviewState,
 		lenses: readonly LensRun[],
+		built: BuiltBy,
 		escalateAt?: Severity,
 		callers?: StoredCallers,
 		reused?: Record<string, LensCopy<LensResult[string]>>,
@@ -296,6 +301,7 @@ class LensTaskInput {
 		this.root = root;
 		this.revision = revision;
 		this.lenses = lenses;
+		this.built = built;
 		if (escalateAt !== undefined) this.escalateAt = escalateAt;
 		if (callers !== undefined) this.callers = callers;
 		if (reused !== undefined && Object.keys(reused).length > 0) this.reused = reused;
@@ -311,6 +317,7 @@ class LensTaskInput {
 			stored.root,
 			stored.revision,
 			lenses,
+			{ code: stored.code, packages: stored.packages },
 			stored.escalateAt,
 			callers,
 			stored.reused,
@@ -322,6 +329,8 @@ class LensTaskInput {
 			root: this.root,
 			revision: this.revision,
 			lenses: this.lenses,
+			...(this.built.code === undefined ? {} : { code: this.built.code }),
+			...(this.built.packages === undefined ? {} : { packages: this.built.packages }),
 			...(this.escalateAt === undefined ? {} : { escalateAt: this.escalateAt }),
 			...(this.callers === undefined ? {} : { callers: this.callers }),
 			...(this.reused === undefined ? {} : { reused: this.reused }),
@@ -428,6 +437,8 @@ type ProbingOutcome = {
 	readonly milliseconds: number;
 	readonly skipped: number | readonly number[];
 	readonly unanswered: readonly number[];
+	// Absent from an earlier build's outcome, which only `runStands` reads, since request keys hold the build's lens code.
+	readonly left?: readonly OpenProbe[];
 	readonly closed?: readonly { readonly attack: number; readonly probe: string; readonly reason: string }[];
 };
 
@@ -627,8 +638,9 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 	// runs have no request key, so no later task copies them, and it copies none. Version 8 answers an attack only with a
 	// skip or a probe that showed something, or, once a probe of it failed, with a finding on such a probe, and lists the
 	// skipped attacks in the outcome's `probing.skipped`, which an older task stored as a count; an older task's input and
-	// checkpoint are unchanged.
-	version: 8,
+	// checkpoint are unchanged. Version 9 names the build that created the task, in `code` and `packages`; an older input
+	// names none, so it ends aborted rather than run under another build's key.
+	version: 9,
 	initial: () => ({ phase: "spawn" }),
 	migrate: (input, checkpoint, from) => ({
 		input: LensTaskInput.upgrade(input, from),
@@ -646,6 +658,11 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 			}, context);
 		},
 		review: async (task, runtime, context) => {
+			// A task another build created ends aborted, so a review on this build asks again under its own key.
+			if (!builtHere("lens", task.input)) {
+				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
+				return;
+			}
 			const started = task.state.checkpoint as ReviewCheckpoint;
 			const { input } = task;
 			const rule = input.escalateAt === undefined ? undefined : new EscalationRule(input.escalateAt);
@@ -747,26 +764,36 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				if (reminded.status !== "unanswered") return reminded;
 				return { ...reminded, reason: `${which} did not finish: ${reminded.reason}` };
 			};
-			// The attack numbers the prober left unanswered. A probe that failed showed its attack's defect, so only a finding
-			// resting on one answers that attack, or closing every failed probe of it as one that never exercised it; otherwise
-			// a probe that showed anything, or a skip, does.
-			const unanswered = async (prober: ConversationId, attacks: number): Promise<number[]> => {
+			// What the prober left unanswered: every open attack's number, and each failed probe behind one. A probe that failed
+			// showed its attack's defect, so only a finding resting on one answers that attack, or closing every failed probe of
+			// it as one that never exercised it; otherwise a probe that showed anything, or a skip, does.
+			const unanswered = async (
+				prober: ConversationId,
+				attacks: number,
+			): Promise<{ attacks: number[]; left: OpenProbe[] }> => {
 				const state = (await runtime.snapshot(ProbingDocument, prober, context)) ?? {};
-				const probes = Object.values(state.probes ?? {});
-				const attacksOf = (keep: (probe: (typeof probes)[number]) => boolean) =>
-					new Set(probes.filter(keep).map((probe) => probe.attack));
-				const failed = new Set(
-					Object.entries(state.probes ?? {})
-						.filter(([id, probe]) => probeFailed(probe.result) && state.closed?.[id] === undefined)
-						.map(([, probe]) => probe.attack),
-				);
-				const probed = attacksOf((probe) => probeConclusive(probe.result));
+				const probes = Object.entries(state.probes ?? {});
 				const reported = new Set(state.answered);
-				return Array.from({ length: attacks }, (_, index) => index + 1).filter((attack) =>
-					failed.has(attack)
-						? !reported.has(attack)
-						: !probed.has(attack) && state.skips?.[String(attack)] === undefined,
+				const left = probes.flatMap(([id, probe]): OpenProbe[] => {
+					if (!probeFailed(probe.result) || state.closed?.[id] !== undefined || reported.has(probe.attack))
+						return [];
+					const passed = probes.findLast(
+						([, other]) =>
+							other.attack === probe.attack && probeConclusive(other.result) && !probeFailed(other.result),
+					)?.[0];
+					return [{ probe: id, attack: probe.attack, ...(passed === undefined ? {} : { passed }) }];
+				});
+				const failed = new Set(left.map((each) => each.attack));
+				const probed = new Set(
+					probes.filter(([, probe]) => probeConclusive(probe.result)).map(([, probe]) => probe.attack),
 				);
+				return {
+					attacks: Array.from({ length: attacks }, (_, index) => index + 1).filter(
+						(attack) =>
+							failed.has(attack) || (!probed.has(attack) && state.skips?.[String(attack)] === undefined),
+					),
+					left,
+				};
 			};
 			// A probing run after its planner finished: the plan it recorded, then the prober's answer to it.
 			// `carried` lists the findings a quick run carried, which the prober may refute with a probe that passes.
@@ -808,7 +835,8 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 						};
 					}, context);
 				}
-				if (plan.length === 0) return { attacks: 0, probes: 0, milliseconds: 0, skipped: [], unanswered: [] };
+				if (plan.length === 0)
+					return { attacks: 0, probes: 0, milliseconds: 0, skipped: [], unanswered: [], left: [] };
 				const plain = renderPlan(plan, input.revision.nonce);
 				let answered = await converse(
 					key,
@@ -822,10 +850,13 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					key,
 					lens.probe!.route,
 					prober!,
-					answerPrompt(open),
+					answerPrompt(
+						open.left,
+						open.attacks.filter((attack) => !open.left.some((each) => each.attack === attack)),
+					),
 					`lens:${key}:answer`,
 					"the prober's reminder",
-					open.length > 0 && (await budgetEnded(runtime, prober!, context)) === undefined,
+					open.attacks.length > 0 && (await budgetEnded(runtime, prober!, context)) === undefined,
 					answered,
 				);
 				if (answered.status !== "done") return answered;
@@ -845,7 +876,8 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 						.filter(
 							(attack) => !probes.some((probe) => probe.attack === attack && probeConclusive(probe.result)),
 						),
-					unanswered: open,
+					unanswered: open.attacks,
+					left: open.left,
 					// skip_attack closes only a probe it read from this document, so every closed ID names a stored probe.
 					closed: Object.entries(state.closed ?? {}).map(([id, reason]) => ({
 						attack: state.probes![id]!.attack,
@@ -1157,6 +1189,7 @@ export class ReviewHarness {
 	async resumedProviders(context: Context = backgroundContext): Promise<string[]> {
 		const { tasks } = await this.harness.inspect(context);
 		const providers = tasks.flatMap(({ record }) => {
+			if (!resumesHere(record)) return [];
 			const checkpoint = (record.state as { checkpoint?: unknown }).checkpoint;
 			if (record.kind === LensTask.definition.name) {
 				const input = record.input as unknown as StoredLensTaskInput;
@@ -1203,15 +1236,24 @@ export class ReviewHarness {
 	/** Whether a live task may ask a model when the harness resumes. */
 	async resumesModels(context: Context = backgroundContext): Promise<boolean> {
 		const { tasks } = await this.harness.inspect(context);
-		return tasks.some(({ record }) =>
-			[LensTask.definition.name, VerificationTask.definition.name, decisionTaskName].includes(record.kind),
-		);
+		return tasks.some(({ record }) => resumesHere(record));
 	}
 
 	/** Closes the harness and its storage. Idempotent. */
 	close(context: Context = backgroundContext): Promise<void> {
 		return this.harness.close(context);
 	}
+}
+
+// A model task resumes only on the build that created it; any other ends aborted before it asks a model, so its route
+// unlocks no credential.
+function resumesHere(record: { kind: string; input: unknown }): boolean {
+	const producer = {
+		[LensTask.definition.name]: "lens",
+		[VerificationTask.definition.name]: "verifier",
+		[decisionTaskName]: "triage",
+	}[record.kind];
+	return producer !== undefined && builtHere(producer, record.input as BuiltBy);
 }
 
 /** Opens a {@link ReviewHarness} over `storage`, as {@link ReviewHarness.open} does. */
@@ -2014,6 +2056,7 @@ async function runLenses(
 			input.root,
 			input.revision,
 			input.lenses,
+			builtBy("lens"),
 			input.escalateAt,
 			callers,
 			reused,
@@ -2270,6 +2313,24 @@ export function probingNote(probing: ProbingOutcome): string {
 	return `it planned ${plural(probing.attacks, "attack")} and ran ${plural(probing.probes, "probe")} in ${time} s${skipped}${closed}`;
 }
 
+// Why a probing run's open attacks are open: each failed probe the prober left, with a probe of its attack that passed,
+// then the attacks no probe showed anything for.
+function unansweredNote(open: readonly number[], left: readonly OpenProbe[]): string {
+	const probes = left.map(
+		({ probe, attack, passed }) =>
+			`its prober left probe ${probe} of attack ${attack} unanswered: it failed, and the prober neither reported a finding on it nor closed it${passed === undefined ? "" : `, though probe ${passed} of that attack passed`}`,
+	);
+	const unprobed = open.filter((attack) => !left.some((each) => each.attack === attack));
+	return [
+		...probes,
+		...(unprobed.length === 0
+			? []
+			: [
+					`its prober left ${unprobed.length === 1 ? "attack" : "attacks"} ${unprobed.join(", ")} with no probe that showed anything, nor a skip`,
+				]),
+	].join("; ");
+}
+
 function lensRecord(
 	lens: LensRun,
 	outcome: LensOutcome | undefined,
@@ -2302,8 +2363,7 @@ function lensRecord(
 					? `its findings budget of ${outcome.capped} ran out, so defects may be unreported`
 					: `its findings budget of ${outcome.capped} ran out while ${handedBy.map((name) => `\`${name}\``).join(", ")} could have handed it defects, so one may be unreported`;
 		if (open.length > 0) {
-			const attacks = `${open.length === 1 ? "attack" : "attacks"} ${open.join(", ")}`;
-			const left = `its prober left ${attacks} with no finding on a probe that failed, nor a probe that passed or a skip`;
+			const left = unansweredNote(open, probing?.left ?? []);
 			return {
 				name,
 				status: "ended",
@@ -2463,6 +2523,8 @@ async function triage(
 	const { inputCut } = asked.request;
 	const set = request.questionSet.name;
 	const { key } = asked;
+	// A request keyed by an install Melian cannot identify stands for no other request's decision.
+	const reusable = asked.request.identified;
 	const input: DecisionTaskInput = {
 		root: root.id,
 		revision,
@@ -2470,6 +2532,7 @@ async function triage(
 		decider: { name: decider.name, ...(decider.version === undefined ? {} : { version: decider.version }) },
 		request: structuredClone(request) as DecisionTaskInput["request"],
 		...(inputCut ? { inputCut: true } : {}),
+		...builtBy("triage"),
 	};
 	// The finished decision the read below found to attach to without unlocking. The commit acts on that alone: any
 	// other outcome writes nothing, and the commit runs again with the decider's providers unlocked, since another
@@ -2480,7 +2543,8 @@ async function triage(
 		// without asking a model, and a rerun asks again after one that recorded none.
 		const entry = (await harness.snapshot(DecisionDocument, root.id, context))?.decisions[revision]?.[set];
 		const record = entry === undefined ? undefined : await harness.getTask(entry.task as TaskId, context);
-		const attaches = entry?.key === key && !(rerun && entry.decision === undefined) && finished(record, undecided);
+		const attaches =
+			reusable && entry?.key === key && !(rerun && entry.decision === undefined) && finished(record, undecided);
 		if (attaches) attachesTo = entry.task;
 		else await unlockModels(providers);
 	}
@@ -2490,7 +2554,7 @@ async function triage(
 		const known = document.decisions[revision]?.[set];
 		// A rerun asks again after any decision that did not complete: one that failed, and one a crash left undecided.
 		const retry = rerun && known?.decision === undefined;
-		const attach = known?.key === key && !retry && (await attachable(tx, known.task, undecided));
+		const attach = reusable && known?.key === key && !retry && (await attachable(tx, known.task, undecided));
 		if (attachesTo !== undefined && !(attach && known.task === attachesTo)) return undefined;
 		const index = await tx.doc(ReviewIndex, root.id);
 		const previous = index.reviews[revision];
@@ -3563,7 +3627,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					const done = Promise.resolve(request.lensesStarted!()).catch(() => undefined);
 					walkthrough = { at, done };
 				};
-	const lensInput = new LensTaskInput(root, state, lenses, escalateAt, callersInput).toJSON();
+	const lensInput = new LensTaskInput(root, state, lenses, builtBy("lens"), escalateAt, callersInput).toJSON();
 	// A run keyed by an install Melian cannot identify stands for no other run, nor any other run for it.
 	const listed = lister === undefined ? undefined : await lister;
 	const reusable =

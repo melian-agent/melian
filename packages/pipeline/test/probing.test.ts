@@ -37,6 +37,7 @@ import {
 	proberInstructions,
 	probingHost,
 	probingLimits,
+	probingWording,
 	probingWordingOf,
 	renderEarlierFindings,
 	renderPlan,
@@ -425,12 +426,34 @@ describe("the plan as a prober and a verifier read it", () => {
 		expect(renderPlan([attack], "n0nce")).toContain("follows, 1 attack.");
 	});
 
-	it("names the attacks a prober left unanswered", () => {
-		expect(answerPrompt([2])).toMatch(
-			/^Attack 2 has no finding on a probe that failed, nor a probe that passed or a skip\./,
+	it("names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed", () => {
+		const answer = probingWording.unansweredProbes;
+		const end = probingWording.unansweredEnd;
+		expect(answerPrompt([], [2])).toBe(
+			`Attack 2 has no probe that showed anything, nor a skip. Run a probe for it with run_probe, or record it skipped with skip_attack and the reason.\n${end}`,
 		);
-		expect(answerPrompt([1, 3])).toMatch(
-			/^Attacks 1, 3 have no finding on a probe that failed, nor a probe that passed or a skip\./,
+		expect(answerPrompt([], [1, 3])).toBe(
+			`Attacks 1, 3 have no probe that showed anything, nor a skip. Run a probe for each with run_probe, or record it skipped with skip_attack and the reason.\n${end}`,
+		);
+		expect(answerPrompt([{ probe: "p4", attack: 1 }], [])).toBe(
+			`Probe p4 of attack 1 failed, and you neither reported a finding on it nor closed it.\n${answer}\n${end}`,
+		);
+		expect(
+			answerPrompt(
+				[
+					{ probe: "p4", attack: 1, passed: "p9" },
+					{ probe: "p5", attack: 2 },
+				],
+				[3],
+			),
+		).toBe(
+			[
+				"Probe p4 of attack 1 failed, and you neither reported a finding on it nor closed it. Probe p9 of that attack passed, which does not answer the probe that failed.",
+				"Probe p5 of attack 2 failed, and you neither reported a finding on it nor closed it.",
+				answer,
+				"Attack 3 has no probe that showed anything, nor a skip. Run a probe for it with run_probe, or record it skipped with skip_attack and the reason.",
+				end,
+			].join("\n"),
 		);
 	});
 
