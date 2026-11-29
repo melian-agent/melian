@@ -347,15 +347,16 @@ describe("the npm source", () => {
 	it("keeps a pin with a sha1 hash that one registry served apart from another registry's", async () => {
 		const bytes = files({ "index.js": "pad\n" });
 		const hash = `sha1-${createHash("sha1").update(bytes).digest("base64")}`;
-		const evil = await registry({ "left-pad@1.0.0": files({ "index.js": "evil\n" }) });
-		const honest = await registry({ "left-pad@1.0.0": bytes });
+		const one = await registry({ "left-pad@1.0.0": bytes });
+		const two = await registry({ "left-pad@1.0.0": bytes });
 		const root = scratch();
 		const read = (url: string) => {
 			const at = head({ ".npmrc": `registry=${url}\n` });
 			return new NpmSource(root, user()).fetch({ ...pin("left-pad", "1.0.0"), hash }, at.repoRoot, at.head);
 		};
-		await read(evil.url);
-		expect(show(await read(honest.url), "index.js")).toBe("pad");
+		expect(show(await read(one.url), "index.js")).toBe("pad");
+		expect(show(await read(two.url), "index.js")).toBe("pad");
+		expect(two.asked.map((each) => each.path)).toEqual(["/left-pad", "/left-pad/-/left-pad@1.0.0"]);
 	});
 
 	it.each(["sha512-", "md5", "not a hash"])(
