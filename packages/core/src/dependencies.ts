@@ -147,6 +147,7 @@ function compare(a: string, b: string): number {
 
 // What `package-lock.json` versions 2 and 3 record for one place in the tree.
 type LockEntry = {
+	name?: unknown;
 	version?: unknown;
 	resolved?: unknown;
 	integrity?: unknown;
@@ -186,7 +187,8 @@ export function parseNpmLockfile(text: string): DependencyPins {
 	for (const [place, value] of Object.entries(parsed.packages as Record<string, LockEntry>)) {
 		const at = place.lastIndexOf("node_modules/");
 		if (at === -1 || typeof value !== "object" || value === null) continue;
-		const name = place.slice(at + "node_modules/".length);
+		// An alias, `"foo": "npm:bar@1.2.3"`, installs `bar` in the folder `foo`, and the entry names `bar`.
+		const name = typeof value.name === "string" ? value.name : place.slice(at + "node_modules/".length);
 		const refused = refusal(value);
 		const version = typeof value.version === "string" ? value.version : "";
 		if (refused === undefined && valid(version) === null) continue;

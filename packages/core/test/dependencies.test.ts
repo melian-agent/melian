@@ -105,6 +105,22 @@ describe("the npm lockfile", () => {
 		).toEqual({ pins: [] });
 	});
 
+	it("pins an alias by the package it installs, which the entry names, not the folder it is installed in", () => {
+		expect(
+			parseNpmLockfile(
+				lockfile(3, {
+					"node_modules/foo": { name: "bar", version: "1.2.3", integrity: "sha512-bar" },
+					"node_modules/plain": { name: 5, version: "1.0.0" },
+				}),
+			),
+		).toEqual({
+			pins: [
+				{ ecosystem: "npm", name: "bar", version: "1.2.3", hash: "sha512-bar" },
+				{ ecosystem: "npm", name: "plain", version: "1.0.0" },
+			],
+		});
+	});
+
 	it("keeps a hash only when it is text, and marks no refusal on a pin it serves", () => {
 		expect(parseNpmLockfile(lockfile(3, { "node_modules/a": { version: "1.0.0", integrity: 5 } }))).toStrictEqual({
 			pins: [{ ecosystem: "npm", name: "a", version: "1.0.0" }],
