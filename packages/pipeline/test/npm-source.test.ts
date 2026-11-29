@@ -448,6 +448,41 @@ describe("the npm source", () => {
 		expect(elsewhere.asked).toEqual([]);
 	});
 
+	it("refuses a tarball the registry names by anything but a string, though it reads as a URL", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await serve((request, response, base) => {
+			if (request.url?.includes("/-/")) {
+				response.writeHead(200).end(bytes);
+				return;
+			}
+			const tarball = [`${base}/left-pad/-/left-pad-1.0.0.tgz`];
+			response.writeHead(200, { "content-type": "application/json" }).end(
+				JSON.stringify({
+					name: "left-pad",
+					"dist-tags": {},
+					versions: { "1.0.0": { name: "left-pad", version: "1.0.0", dist: { tarball, integrity: sri(bytes) } } },
+				}),
+			);
+		});
+		const at = head({ ".npmrc": `registry=${served}\n` });
+		expect(
+			await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head),
+		).toEqual({ unavailable: "registryError" });
+	});
+
+	it("stores a pin with no hash once for a registry however many slashes end its URL", async () => {
+		const served = await registry({ "left-pad@1.0.0": files({ "index.js": "pad\n" }) });
+		const root = scratch();
+		const read = (url: string) => {
+			const at = head({ ".npmrc": `registry=${url}\n` });
+			return new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head);
+		};
+		expect(show(await read(served.url), "index.js")).toBe("pad");
+		const asked = served.asked.length;
+		expect(show(await read(`${served.url}//`), "index.js")).toBe("pad");
+		expect(served.asked.length).toBe(asked);
+	});
+
 	it("stores a package's git and npm configuration files as files, and none reaches the store's own", async () => {
 		const bytes = files({
 			".gitattributes": "* filter=evil\n",

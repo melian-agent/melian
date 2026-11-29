@@ -172,7 +172,8 @@ async function tarballUrl(pin: DependencyPin, registry: string, options: Record<
 		(await collect((await npmFetch(path, { ...options, headers: { accept: packumentType } })).body)).toString(),
 	) as { versions?: Record<string, { dist?: { tarball?: unknown } }> };
 	const tarball = packument.versions?.[pin.version]?.dist?.tarball;
-	if (typeof tarball !== "string" || !URL.canParse(tarball)) throw new Refused("registryError");
+	// A string `URL` cannot parse throws, which reads as a registry error too.
+	if (typeof tarball !== "string") throw new Refused("registryError");
 	if (new URL(tarball).origin !== new URL(registry).origin) throw new Refused("registryError");
 	return tarball;
 }
