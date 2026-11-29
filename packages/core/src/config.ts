@@ -7,7 +7,7 @@ import { type Document, isMap, isScalar, parseDocument } from "yaml";
 import { ConfigError, type ConfigErrorCode } from "./errors.ts";
 import { anchorGlob, directoriesUpToRoot, globShapeProblem, melianPaths, repoPath } from "./paths.ts";
 import { compileGlob, compilePattern, Refused } from "./pattern.ts";
-import { visibleText } from "./render.ts";
+import { messageContinuation, visibleText } from "./render.ts";
 import { openSource, type RepositorySource, SourceError, type SourceReader } from "./source.ts";
 
 const strict = { additionalProperties: false } as const;
@@ -656,9 +656,12 @@ export function configError(
 	options: { key?: string; cause?: unknown } = {},
 ): ConfigError {
 	// A message quotes keys, globs and model names from the file, which a change under review may carry. The YAML
-	// parser's own message spans lines, with a caret under the column it names, so its breaks alone are kept.
-	const lines = `${site.where}: ${detail}`;
-	const message = code === "invalidYaml" ? lines.split("\n").map(visibleText).join("\n") : visibleText(lines);
+	// parser's own message spans lines, with a caret under the column it names, so its breaks are kept, each further
+	// line behind a margin that quoted text cannot reach.
+	const message =
+		code === "invalidYaml"
+			? `${visibleText(site.where)}: ${detail.split("\n").map(visibleText).join(`\n${messageContinuation}`)}`
+			: visibleText(`${site.where}: ${detail}`);
 	return new ConfigError(code, site.file, message, options);
 }
 
