@@ -2006,7 +2006,40 @@ describe("escalation", () => {
 			version: lenses.find(({ name }) => name === "correctness")!.version,
 			status: "ran",
 			level: "careful",
-			reason: "escalated from quick to careful: at quick its tools budget ended it before it reported anything",
+			reason: "escalated from quick to careful: at quick its tools budget ended it before it finished",
+		});
+		expect(reviewed.verdict.status).toBe("passed");
+	});
+
+	it("runs a lens again when a budget ended it at quick after it reported a finding below escalateAt", async () => {
+		const decider = choosing("quick");
+		await open(decider);
+		const tight = lenses.map((lens) => {
+			if (lens.name !== "correctness") return lens;
+			const settings = lens.level("quick");
+			return Lens.from({
+				...lens.toJSON(),
+				levels: { ...lens.levels, quick: { ...settings, budget: { ...settings.budget, tools: 1 } } },
+			});
+		});
+		const minor = call("report_finding", { ...crashFinding, severity: "P2" });
+		const reads = fauxAssistantMessage(
+			[
+				fauxToolCall("read_file", { path: "src/user.ts" }),
+				fauxToolCall("read_file", { path: "src/user.ts", startLine: 5 }),
+			],
+			{ stopReason: "toolUse" },
+		);
+		scriptConversations(fake, [{ match: correctness, replies: [minor, reads, done, done] }]);
+
+		const reviewed = await review({ decider, lenses: tight });
+
+		expect(lensRecord(reviewed)).toEqual({
+			name: "lens.correctness",
+			version: lenses.find(({ name }) => name === "correctness")!.version,
+			status: "ran",
+			level: "careful",
+			reason: "escalated from quick to careful: at quick its tools budget ended it before it finished",
 		});
 		expect(reviewed.verdict.status).toBe("passed");
 	});
@@ -2037,8 +2070,7 @@ describe("escalation", () => {
 		expect(lensRecord(reviewed)).toMatchObject({ status: "ended", level: "quick" });
 		expect(reviewed.verdict.status).toBe("not-reviewed");
 		// The note goes on the ended record too, and renders after the budget's description, never in its place.
-		const capping =
-			"escalation capped at quick, its ceiling: at quick its tools budget ended it before it reported anything";
+		const capping = "escalation capped at quick, its ceiling: at quick its tools budget ended it before it finished";
 		expect(lensRecord(reviewed)!.reason).toBe(`${capping}; ${lightly}`);
 		expect(reviewed.verdict.render(new Rendering())).toMatch(
 			new RegExp(`lens\\.correctness {2}ended at quick: its tool call budget of 1 ran out .*; ${capping}`),
