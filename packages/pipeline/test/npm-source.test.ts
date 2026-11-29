@@ -225,6 +225,7 @@ describe("the npm source", () => {
 		["a URL", "left-pad", "https://example.com/a.tgz"],
 		["an alias", "left-pad", "npm:other@1.0.0"],
 		["a name that is not a package name", "../left-pad", "1.0.0"],
+		["a name npm cannot read", "left pad", "1.0.0"],
 	])("refuses %s before asking the registry", async (_, name, version) => {
 		const served = await registry({});
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
@@ -232,6 +233,94 @@ describe("the npm source", () => {
 			unavailable: "notFromRegistry",
 		});
 		expect(served.asked).toEqual([]);
+	});
+
+	it("reads the pins of the head's lockfile", async () => {
+		const at = head({
+			"package-lock.json": JSON.stringify({
+				lockfileVersion: 3,
+				packages: { "": {}, "node_modules/left-pad": { version: "1.0.0" } },
+			}),
+		});
+		expect(await new NpmSource(scratch(), user()).pins(at.repoRoot, at.head)).toMatchObject({
+			pins: [{ ecosystem: "npm", name: "left-pad", version: "1.0.0" }],
+		});
+	});
+
+	it("keeps two hashes of one version apart, and serves the one the pin names", async () => {
+		const one = files({ "index.js": "one\n" });
+		const two = files({ "index.js": "two\n" });
+		const first = await registry({ "left-pad@1.0.0": one });
+		const second = await registry({ "left-pad@1.0.0": two });
+		const root = scratch();
+		const read = async (served: Registry, bytes: Buffer) => {
+			const at = head({ ".npmrc": `registry=${served.url}\n` });
+			return new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+		};
+		expect(show(await read(first, one), "index.js")).toBe("one");
+		expect(show(await read(second, two), "index.js")).toBe("two");
+	});
+
+	it("retries a registry that fails once", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		let failed = false;
+		const flaky = createServer((request, response) => {
+			if (!failed) {
+				failed = true;
+				response.writeHead(503).end();
+				return;
+			}
+			const forward = new URL(request.url ?? "/", served.url);
+			fetch(forward).then(async (answer) => {
+				const body = Buffer.from(await answer.arrayBuffer());
+				const text = body.toString("utf8").replaceAll(served.url.slice(0, -1), flakyUrl.slice(0, -1));
+				const type = answer.headers.get("content-type") ?? "application/octet-stream";
+				response.writeHead(answer.status, { "content-type": type }).end(type.includes("json") ? text : body);
+			});
+		});
+		servers.push(flaky);
+		await new Promise<void>((done) => flaky.listen(0, "127.0.0.1", done));
+		const flakyUrl = `http://127.0.0.1:${(flaky.address() as AddressInfo).port}/`;
+		const at = head({ ".npmrc": `registry=${flakyUrl}\n` });
+		const fetched = await new NpmSource(scratch(), user()).fetch(
+			pin("left-pad", "1.0.0", bytes),
+			at.repoRoot,
+			at.head,
+		);
+		expect(show(fetched, "index.js")).toBe("pad");
+	});
+
+	it("answers that the registry could not be reached when it cuts a tarball short", async () => {
+		const bytes = files({ "index.js": "x".repeat(200_000) });
+		const cut = createServer((request, response) => {
+			const base = `http://127.0.0.1:${(cut.address() as AddressInfo).port}`;
+			if (request.url?.includes("/-/")) {
+				response.writeHead(200, { "content-length": String(bytes.length) });
+				response.write(bytes.subarray(0, 100));
+				setTimeout(() => request.socket.destroy(), 50);
+				return;
+			}
+			response.writeHead(200, { "content-type": "application/json" }).end(
+				JSON.stringify({
+					name: "left-pad",
+					"dist-tags": {},
+					versions: {
+						"1.0.0": {
+							name: "left-pad",
+							version: "1.0.0",
+							dist: { tarball: `${base}/left-pad/-/left-pad-1.0.0.tgz`, integrity: sri(bytes) },
+						},
+					},
+				}),
+			);
+		});
+		servers.push(cut);
+		await new Promise<void>((done) => cut.listen(0, "127.0.0.1", done));
+		const at = head({ ".npmrc": `registry=http://127.0.0.1:${(cut.address() as AddressInfo).port}/\n` });
+		expect(
+			await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head),
+		).toEqual({ unavailable: "unreachable" });
 	});
 
 	it("stores a package's git and npm configuration files as files, and none reaches the store's own", async () => {
@@ -287,6 +376,12 @@ describe("the npm source's configuration", () => {
 		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
 		"@${SCOPE}:registry=http://r/",
 		"[section]\nregistry=http://r/",
+		"registry",
+		"registry2=http://r/",
+		"@acme:registryx=http://r/",
+		"a@acme:registry=http://r/",
+		"//r/:_authTokenX=abc",
+		"x//r/:_authToken=abc",
 	])("ignores %j in the head's .npmrc", (line) => {
 		expect(allowedNpmrc(`${line}\n`)).toEqual({});
 	});
@@ -358,6 +453,13 @@ describe("the npm source's configuration", () => {
 		expect(environment).toEqual(before);
 	});
 
+	it("refuses a head whose .npmrc is a folder", async () => {
+		const at = head({ ".npmrc/inner": "registry=http://r/\n" });
+		expect(await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual({
+			unavailable: "unreadableConfig",
+		});
+	});
+
 	it("refuses a head whose .npmrc is past its bound", async () => {
 		const at = head({ ".npmrc": `registry=http://r/\n${"#".repeat(1024 * 1024)}\n` });
 		expect(await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual({
@@ -403,6 +505,36 @@ describe("the npm source's archive check", () => {
 		expect(await fetchArchive(archive([{ path: "package/index.js", body: "ok\n" }, entry]))).toEqual({
 			unavailable: "unsafeArchive",
 		});
+	});
+
+	it("serves a package's folder entries, and refuses a folder that is also a file", async () => {
+		const folders = archive([
+			{ path: "package/", type: "Directory" },
+			{ path: "package/lib/", type: "Directory" },
+			{ path: "package/lib/a.js", body: "a\n" },
+		]);
+		const fetched = await fetchArchive(folders);
+		const { repoRoot, commit } = fetched as { repoRoot: string; commit: string };
+		expect(gitIn(repoRoot, "ls-tree", "-r", "--name-only", commit)).toBe("lib/a.js");
+		const clash = archive([
+			{ path: "package/x", body: "file\n" },
+			{ path: "package/x/", type: "Directory" },
+		]);
+		expect(await fetchArchive(clash)).toEqual({ unavailable: "unsafeArchive" });
+	});
+
+	it("refuses an archive whose header fails its checksum", async () => {
+		const tar = Buffer.from(
+			execFileSync("gzip", ["-dc"], { input: archive([{ path: "package/a.js", body: "a\n" }]) }),
+		);
+		// The checksum is six octal digits from byte 148; the last of them moves it by one.
+		tar[153] = tar[153] === 0x37 ? 0x36 : tar[153]! + 1;
+		expect(await fetchArchive(gzipSync(tar))).toEqual({ unavailable: "unsafeArchive" });
+	});
+
+	it("refuses an archive that inflates past the most a package may hold", async () => {
+		const bomb = gzipSync(Buffer.alloc(maxPackageBytes + maxPackageFiles * 2048 + 1), { level: 9 });
+		expect(await fetchArchive(bomb)).toEqual({ unavailable: "tooLarge" });
 	});
 
 	it("refuses a package holding a file and a folder of the same name, and an archive that is not one", async () => {
