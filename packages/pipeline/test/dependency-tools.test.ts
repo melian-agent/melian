@@ -389,12 +389,12 @@ describe("a lens reading a dependency", () => {
 				context,
 			);
 			expect(textOf(read)).toContain("dependencies cannot be read here: npm: ");
-			expect(reading.document.spend?.unread).toEqual(unread);
+			expect(reading.document.spend).toEqual(unread === undefined ? undefined : { calls: [], unread });
 			const listing = lensApi(pinning("1.0.0"));
 			expect(textOf(await tools.list_files.execute({ dependencies: true }, listing.api, context))).toContain(
 				"dependencies cannot be read here: npm: ",
 			);
-			expect(listing.document.spend?.unread).toEqual(unread);
+			expect(listing.document.spend).toEqual(unread === undefined ? undefined : { calls: [], unread });
 		},
 	);
 

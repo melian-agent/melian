@@ -289,9 +289,20 @@ describe("Dependencies", () => {
 			reason: "lockfileUnreadByGit",
 		});
 		for (const error of [new RevisionError("binary", "a binary file"), new Error("broken")])
-			expect((await Dependencies.read("/r", "h", failing(error))).find({ name: "yaml" })).toEqual({
+			expect((await Dependencies.read("/r", "h", failing(error))).find({ name: "yaml" })).toStrictEqual({
 				problem: `dependencies cannot be read here: npm: ${dependencyReasons.unreadableLockfile}`,
 			});
+	});
+
+	it("answers no reason of the host's when git could not read one lockfile and another gives pins", async () => {
+		const gitFailed = async () => Promise.reject(new RevisionError("gitFailed", "git cat-file failed"));
+		const alone = await Dependencies.read("/r", "h", [{ ...source("npm", undefined), pins: gitFailed }]);
+		expect(alone.transient()).toBe("lockfileUnreadByGit");
+		const beside = await Dependencies.read("/r", "h", [
+			{ ...source("npm", undefined), pins: gitFailed },
+			source("pypi", [pyYaml]),
+		]);
+		expect(beside.transient()).toBeUndefined();
 	});
 
 	it("reads pins when one ecosystem's lockfile is unreadable and another's gives some", async () => {
