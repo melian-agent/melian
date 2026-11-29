@@ -425,14 +425,6 @@ function checkTask(environment: NodeJS.ProcessEnv) {
 		phases: {
 			run: async (task, runtime, context) => {
 				const timing = await TaskTiming.start(runtime, task.state.checkpoint.legacyTiming, context);
-				// A task another build created ends aborted, so a review on this build runs it again under its own key.
-				if (!builtHere("checks", task.input)) {
-					await runtime.commit(async (tx) => {
-						await timing.end(tx);
-						return { status: "terminal", outcome: { status: "aborted" } };
-					}, context);
-					return;
-				}
 				const { check, changeset, run } = task.input;
 				await terminateMutation(
 					runtime,
@@ -444,6 +436,15 @@ function checkTask(environment: NodeJS.ProcessEnv) {
 				await runtime.commit(async (tx) => {
 					delete (await tx.doc(MutationProcesses, runtime.conversationId)).trees[String(runtime.taskId)];
 				}, context);
+				// A task another build created ends aborted, once any tree it left is ended, so a review on this build runs it
+				// again under its own key.
+				if (!builtHere("checks", task.input)) {
+					await runtime.commit(async (tx) => {
+						await timing.end(tx);
+						return { status: "terminal", outcome: { status: "aborted" } };
+					}, context);
+					return;
+				}
 				const current = await runtime.snapshot(ChecksDocument, runtime.conversationId, context);
 				if (!ownsMutation(task.input, current?.owners)) {
 					await runtime.commit(async (tx) => {
