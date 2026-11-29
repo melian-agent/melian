@@ -1,6 +1,6 @@
 import { createHash, getHashes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import {
@@ -24,6 +24,7 @@ import npa from "npm-package-arg";
 import npmFetch, { type Body } from "npm-registry-fetch";
 import ssri, { type Integrity } from "ssri";
 import { Parser, type ReadEntry } from "tar";
+import { CacheScratch } from "./cache-scratch.ts";
 
 /** The most a package's files may hold, unpacked, and the most its archive may hold, packed. */
 export const maxPackageBytes = 32 * 1024 * 1024;
@@ -82,6 +83,8 @@ class Refused extends Error {
 export class NpmSource implements DependencySource {
 	readonly ecosystem = npmEcosystem;
 	readonly #root: string;
+	readonly #state: string;
+	#scratch?: Promise<CacheScratch>;
 	readonly #environment: NodeJS.ProcessEnv;
 	readonly #tree: TreeConfiguration;
 	readonly #cacheBytes: number;
@@ -96,6 +99,7 @@ export class NpmSource implements DependencySource {
 		options: { readonly tree?: TreeConfiguration; readonly cacheBytes?: number } = {},
 	) {
 		this.#root = join(root, "dependencies");
+		this.#state = root;
 		this.#environment = environment;
 		this.#tree = options.tree ?? "sanitised";
 		this.#cacheBytes = Math.min(options.cacheBytes ?? maxDependencyCacheBytes, maxDependencyCacheBytes);
@@ -119,8 +123,10 @@ export class NpmSource implements DependencySource {
 		const strong = integrity !== undefined && vouchingAlgorithms.has(integrity.pickAlgorithm());
 		const store = join(this.#root, "npm.git");
 		await mkdir(join(this.#root, "scratch"), { recursive: true });
-		await createStore(this.#root, store);
-		const scratch = await mkdtemp(join(this.#root, "scratch", "fetch-"));
+		this.#scratch ??= CacheScratch.open(this.#state);
+		const scratches = await this.#scratch;
+		await createStore(this.#root, store, scratches);
+		const scratch = await scratches.directory(join(this.#root, "scratch"), "fetch");
 		try {
 			const text = await treeNpmrc(repoRoot, head);
 			const written = text === undefined || this.#tree === "asWritten" ? text : ini.stringify(allowedNpmrc(text));
@@ -413,9 +419,9 @@ async function importFiles(store: string, ref: string, files: readonly PackageFi
 
 // `git init` on an existing store rewrites its config under a lock a concurrent fetch can hold, so a new store is made
 // aside and renamed into place, which fails onto a store another fetch has made.
-async function createStore(root: string, store: string): Promise<void> {
+async function createStore(root: string, store: string, scratches: CacheScratch): Promise<void> {
 	if (existsSync(store)) return;
-	const fresh = await mkdtemp(join(root, "scratch", "store-"));
+	const fresh = await scratches.directory(join(root, "scratch"), "fetch");
 	try {
 		await gitIn(root, ["init", "--quiet", "--bare", "--template=", fresh]);
 		await rename(fresh, store).catch((error: unknown) => {

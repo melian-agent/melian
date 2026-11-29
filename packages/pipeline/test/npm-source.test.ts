@@ -1,5 +1,6 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { once } from "node:events";
 import {
 	existsSync,
 	mkdirSync,
@@ -192,6 +193,35 @@ describe("the npm source", () => {
 			expect.stringMatching(/^100644 blob \w+\tindex\.js$/),
 			expect.stringMatching(/^100644 blob \w+\tlib\/a\.js$/),
 		]);
+	});
+
+	it("removes what a killed fetch left in its scratch, keeps a live fetch's, and names its own by its pid", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const root = scratch();
+		const folder = join(root, "dependencies", "scratch");
+		const during: string[] = [];
+		const served = await registry({ "left-pad@1.0.0": bytes }, "https", () => {
+			during.push(...readdirSync(folder));
+			return false;
+		});
+		const at = head();
+		const child = spawn(process.execPath, ["-e", ""], { stdio: "ignore" });
+		await once(child, "exit");
+		const dead = join(folder, `.fetch-${child.pid}-left`);
+		const live = join(folder, `.fetch-${process.pid}-live`);
+		for (const directory of [dead, live]) mkdirSync(directory, { recursive: true });
+		writeFileSync(join(dead, ".npmrc"), "//registry.example/:_authToken=secret\n");
+		const fetched = await new NpmSource(root, user(`registry=${served.url}\n`)).fetch(
+			pin("left-pad", "1.0.0", bytes),
+			at.repoRoot,
+			at.head,
+		);
+		expect(fetched).toMatchObject({ vouched: true });
+		expect(existsSync(dead)).toBe(false);
+		expect(existsSync(live)).toBe(true);
+		const own = new Set(during.filter((name) => name !== `.fetch-${process.pid}-live`));
+		expect(own.size).toBe(1);
+		for (const name of own) expect(name).toMatch(new RegExp(`^\\.fetch-${process.pid}-`));
 	});
 
 	it.each(["sanitised", "asWritten"] as const)(
@@ -696,7 +726,10 @@ describe("the npm source's configuration", () => {
 		const modes: number[] = [];
 		const served = await registry({ "left-pad@1.0.0": bytes }, "https", () => {
 			const fetches = join(root, "dependencies", "scratch");
-			const fetching = join(fetches, readdirSync(fetches).find((name) => name.startsWith("fetch-"))!);
+			const fetching = join(
+				fetches,
+				readdirSync(fetches).find((name) => name.startsWith(`.fetch-${process.pid}-`))!,
+			);
 			modes.push(statSync(fetching).mode & 0o777, statSync(join(fetching, "project", ".npmrc")).mode & 0o777);
 			return false;
 		});
