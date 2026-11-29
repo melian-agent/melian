@@ -242,4 +242,53 @@ describe("a guardrails record still past the limit after trimming", { timeout: 9
 		const local = await readFindings(harness, root.id, Revision.key(changeset.revision), context);
 		expect(local.filter((finding) => finding.properties.source.check === "guardrails")).toHaveLength(packages);
 	});
+
+	it("with no record store, decides from the whole local findings and notes no trimmed copy", async () => {
+		const registry = createReviewRegistry();
+		registry.install(checksExtension);
+		const alone = await openHarness(createMemoryStorage(), {
+			models: createFakeModels().models,
+			registry,
+			env: () => createNodeExecutionEnv(repo),
+			settings: { retry: { enabled: false } },
+		});
+		try {
+			const changeset = await Changeset.resolve(repo, "HEAD~1..HEAD");
+			const source: RepositorySource = { kind: "revision", commit: changeset.revision.base };
+			const { config } = await loadConfig(repo, source, "");
+			const root = await alone.root(context);
+			const run = await runChecks(
+				alone,
+				{ rootConversationId: root.id, changeset, config, source, tier: "fast" },
+				context,
+			);
+			const { verdict } = (await reviewChangeset({
+				harness: alone,
+				changeset,
+				config,
+				lenses: [],
+				standards: [],
+				models: createFakeModels().review,
+				checkRun: run,
+				tier: "fast",
+			})) as never as {
+				verdict: {
+					status: string;
+					blocking: boolean;
+					notRun?: readonly { name: string }[];
+					ran?: readonly { name: string; reason?: string }[];
+				};
+			};
+			expect(verdict.status).toBe("findings");
+			expect(verdict.blocking).toBe(true);
+			expect(verdict.notRun ?? []).toEqual([]);
+			expect(verdict.ran?.map(({ name, reason }) => ({ name, reason }))).toEqual([
+				{ name: "guardrails", reason: undefined },
+			]);
+			const local = await readFindings(alone, root.id, Revision.key(changeset.revision), context);
+			expect(local.filter((finding) => finding.properties.source.check === "guardrails")).toHaveLength(packages);
+		} finally {
+			await alone.close(context);
+		}
+	});
 });
