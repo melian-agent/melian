@@ -61,11 +61,11 @@ import { claimKey, VerificationWavesDocument } from "../src/verification-waves.t
 import { baseAndHead, gitIn } from "./fixtures/repo.ts";
 import { crashFinding, crashRepository } from "./fixtures/review-scenario.ts";
 
-// The verifier code's version, which a test moves to stand for a build whose verifier code differs.
-const build = vi.hoisted(() => ({ verifier: "recorded" }));
+// The verifier code's version and whether the install is identified, which a test moves to stand for another build.
+const build = vi.hoisted(() => ({ verifier: "recorded", identified: true }));
 vi.mock("../src/code-version.ts", () => ({
 	codeVersion: (producer: string) => (producer === "verifier" ? build.verifier : "recorded"),
-	melianInstall: () => ({ digest: "installed", identified: true, outside: [], entries: [] }),
+	melianInstall: () => ({ digest: "installed", identified: build.identified, outside: [], entries: [] }),
 }));
 
 let repo: string;
@@ -97,6 +97,7 @@ afterEach(async () => {
 	vi.restoreAllMocks();
 	rmSync(repo, { recursive: true, force: true });
 	build.verifier = "recorded";
+	build.identified = true;
 });
 
 async function review(
@@ -2900,6 +2901,55 @@ describe("verification ownership and budgets", () => {
 		} finally {
 			release.resolve();
 			await harness.waitForTask(first, context);
+		}
+	});
+	it("verifies again on an install Melian cannot identify, though a finished task holds the same key", async () => {
+		const stored = await input();
+		stored.version = "v1";
+		stored.candidates[0]!.budget.tools = 20;
+		const revision = Revision.key(changeset.revision);
+		const selection = (await harness.snapshot(ReviewIndex, stored.root, context))!.reviews[revision]!.lenses;
+		scripts("refuted");
+		build.identified = false;
+		const first = (await startVerification(harness, stored, selection, false, context))!;
+		await harness.waitForTask(first, context);
+		const unlock = vi.fn(async (_providers: readonly string[]) => {});
+		const again = (await startVerification(harness, stored, selection, false, context, undefined, unlock))!;
+		expect(again).not.toBe(first);
+		expect(unlock.mock.calls).toEqual([[["faux"]]]);
+		await harness.waitForTask(again, context);
+	});
+	it("verifies again on an install Melian cannot identify, though a live task holds the same key", async () => {
+		const stored = await input();
+		stored.version = "v1";
+		stored.candidates[0]!.budget.tools = 20;
+		const revision = Revision.key(changeset.revision);
+		const selection = (await harness.snapshot(ReviewIndex, stored.root, context))!.reviews[revision]!.lenses;
+		const release = Promise.withResolvers<void>();
+		scriptConversations(fake, [
+			{
+				match: verifierMarker,
+				replies: [
+					async (messages) => {
+						await release.promise;
+						return scriptVerifier(messages);
+					},
+					...Array.from({ length: 4 }, () => (messages: Parameters<typeof systemPromptOf>[0]) => scriptVerifier(messages)),
+				],
+			},
+		]);
+		build.identified = false;
+		const first = (await startVerification(harness, stored, selection, false, context))!;
+		const unlock = vi.fn(async (_providers: readonly string[]) => {});
+		let second: TaskId<VerificationResult> | undefined;
+		try {
+			second = await startVerification(harness, stored, selection, false, context, undefined, unlock);
+			expect(second).not.toBe(first);
+			expect(unlock.mock.calls).toEqual([[["faux"]]]);
+		} finally {
+			release.resolve();
+			await harness.waitForTask(first, context);
+			if (second !== undefined) await harness.waitForTask(second, context);
 		}
 	});
 	it("unlocks the candidates' routes when it read a task to attach to and another verification meanwhile replaced it", async () => {

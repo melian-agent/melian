@@ -404,7 +404,9 @@ export async function startVerification(
 				return result?.status !== "done" || refused(result.model);
 			});
 		if (attachesTo !== undefined && previous?.task !== attachesTo) return unlockFirst;
-		if (previous?.input === key) {
+		// A request keyed by an install Melian cannot identify stands for no other request's task, live or finished; a read
+		// above that planned to attach then unlocks first.
+		if (melianInstall().identified && previous?.input === key) {
 			if (failed && !rerun && input.candidates.every((candidate) => results![candidate.key] !== undefined))
 				return previous.task as TaskId<VerificationResult>;
 			if (record !== undefined && (record.state.status !== "terminal" || (results !== undefined && !failed)))
