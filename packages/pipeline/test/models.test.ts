@@ -184,6 +184,28 @@ describe("a route of several models", () => {
 		expect(reached).toEqual(["a"]);
 	});
 
+	it("never moves past a refusal once the caller has cancelled", async () => {
+		const fake = createFakeModels({ models: [{ id: "a" }, { id: "b" }] });
+		const controller = new AbortController();
+		const reached: string[] = [];
+		// The faux provider reports a cancelled request as aborted, so a stub returns the refusal a provider may send instead.
+		const complete = vi.spyOn(fake.models, "complete").mockImplementation(async (model) => {
+			reached.push(model.id);
+			controller.abort();
+			return model.id === "a" ? failed(limit) : answered;
+		});
+		try {
+			const model = (await RouteTextModel.create(fake.review, [fake.ref("a"), fake.ref("b")]))!;
+
+			await expect(model.answer(request, controller.signal)).rejects.toThrow(
+				`${fake.ref("a").provider}/a failed: ${limit}`,
+			);
+			expect(reached).toEqual(["a"]);
+		} finally {
+			complete.mockRestore();
+		}
+	});
+
 	it("stops where a later model fails in a way that moves nothing", async () => {
 		const { model, reached, name } = await route([failed(limit), failed("400 invalid_request_error"), answered]);
 
