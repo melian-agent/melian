@@ -1,5 +1,6 @@
 import * as childProcess from "node:child_process";
 import { ChildProcess, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { chmodSync } from "node:fs";
 import * as nodeFs from "node:fs/promises";
 import { access, chmod, mkdir, mkdtemp, readdir, readFile, rm, symlink } from "node:fs/promises";
@@ -8,9 +9,12 @@ import { tmpdir } from "node:os";
 import * as nodePath from "node:path";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
+import * as nodeUrl from "node:url";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as core from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { melianInstall } from "../src/code-version.ts";
+import { Install } from "../src/installed-packages.ts";
 import {
 	ancestorInstalls,
 	inside,
@@ -22,7 +26,7 @@ import { commit, createRepository, gitIn, removeRepository, writeFiles } from ".
 
 vi.mock("node:module", async (original) => {
 	const actual = await original<typeof nodeModule>();
-	return { ...actual, createRequire: vi.fn(actual.createRequire) };
+	return { ...actual, createRequire: vi.fn(actual.createRequire), findPackageJSON: vi.fn(actual.findPackageJSON) };
 });
 vi.mock("node:child_process", async (original) => {
 	const actual = await original<typeof childProcess>();
@@ -35,6 +39,10 @@ vi.mock("node:fs/promises", async (original) => {
 vi.mock("node:path", async (original) => {
 	const actual = await original<typeof nodePath>();
 	return { ...actual, relative: vi.fn(actual.relative) };
+});
+vi.mock("node:url", async (original) => {
+	const actual = await original<typeof nodeUrl>();
+	return { ...actual, fileURLToPath: vi.fn(actual.fileURLToPath) };
 });
 vi.mock("@melian-agent/core", async (original) => {
 	const actual = await original<typeof core>();
@@ -100,6 +108,7 @@ afterEach(() => {
 	vi.mocked(childProcess.execFile).mockReset();
 	vi.mocked(childProcess.spawnSync).mockReset();
 	vi.mocked(nodePath.relative).mockReset();
+	vi.mocked(nodeUrl.fileURLToPath).mockReset();
 	vi.mocked(nodeFs.realpath).mockReset();
 	vi.mocked(nodeFs.writeFile).mockReset();
 	vi.mocked(nodeFs.rm).mockReset();
@@ -1706,6 +1715,26 @@ describe("mutation enumeration", { timeout: 60_000 }, () => {
 		const installed = await TypeScriptMutationAdapter.open(repo);
 		expect(installed.source).toBe("checkout");
 		expect(installed.identity).toEqual({ ...fallback.identity, source: "checkout" });
+		const manifest = await readFile(join(repo, "node_modules/@stryker-mutator/instrumenter/package.json"));
+		expect(installed.install().entries).toEqual([
+			[
+				"node_modules/@stryker-mutator/instrumenter",
+				"manifest",
+				createHash("sha256").update(manifest).digest("hex"),
+			],
+		]);
+		expect(fallback.install().digest).toBe(melianInstall().digest);
+		// The checkout's install holds three directories: node_modules, the scope and the instrumenter.
+		const read = Install.read.bind(Install);
+		let bound = 3;
+		const bounded = vi
+			.spyOn(Install, "read")
+			.mockImplementation((from, _limit, ...rest) => read(from, bound, ...rest));
+		expect(installed.install().identified).toBe(true);
+		bound = 2;
+		const past = installed.install();
+		expect([past.identified, past.unrecognised[0]]).toEqual([false, "."]);
+		bounded.mockRestore();
 		gitIn(repo, "add", "-f", "node_modules/.keep");
 		gitIn(repo, "commit", "-qm", "tracked install");
 		expect((await TypeScriptMutationAdapter.open(repo)).source).toBe("melian");
@@ -2027,10 +2056,19 @@ import {writeFileSync} from 'node:fs'; writeFileSync(${JSON.stringify(marker)}, 
 		}
 	});
 	it("rejects a fallback entry inside a reviewed tree even when its manifest is outside it", async () => {
-		const external = await mkdtemp(join(process.cwd(), "node_modules/melian-review-"));
+		// Melian's own install must hold the entry, and a fixture written into the checkout's node_modules changes the key
+		// every other test process reads from it, so Melian is placed in a scratch tree for this test.
+		const melian = await mkdtemp(join(tmpdir(), "melian-install-"));
+		const external = join(melian, "node_modules", "melian-review");
+		const actual = vi.mocked(nodeUrl.fileURLToPath).getMockImplementation()!;
+		vi.mocked(nodeUrl.fileURLToPath).mockImplementation((url, options) =>
+			String(url).endsWith("/src/mutation-enumeration.ts")
+				? join(melian, "src", "mutation-enumeration.ts")
+				: actual(url, options),
+		);
 		try {
 			const nested = join(external, "repo");
-			await mkdir(nested);
+			await mkdir(nested, { recursive: true });
 			gitIn(nested, "init", "-q");
 			writeFiles(external, {
 				"package.json": JSON.stringify({
@@ -2056,7 +2094,7 @@ import {writeFileSync} from 'node:fs'; writeFileSync(${JSON.stringify(marker)}, 
 			vi.mocked(nodeModule.createRequire).mockReturnValue(require);
 			await expect(TypeScriptMutationAdapter.open(nested)).rejects.toMatchObject({ code: "instrumenter" });
 		} finally {
-			await rm(external, { recursive: true, force: true });
+			await rm(melian, { recursive: true, force: true });
 		}
 	});
 	it("ends a missing-manifest walk at the filesystem root", { timeout: 5000 }, async () => {

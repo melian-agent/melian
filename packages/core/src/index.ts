@@ -98,6 +98,7 @@ export {
 	type PreExistingCap,
 	parseResolution,
 	preExistingCapSchema,
+	probeConditions,
 	type RequiredFileRule,
 	type Resolution,
 	type ResolutionEntry,
@@ -460,6 +461,7 @@ export {
 	gitOutput,
 	gitOutputBytes,
 	stderrLimit,
+	withoutGitVariables,
 	withoutReplacements,
 } from "./git.ts";
 export {
@@ -484,6 +486,13 @@ export {
 export { type HostFacts, hostFacts } from "./host.ts";
 export { Lease, LeaseError, type LeaseHolder, type StoredLease } from "./lease.ts";
 export { LineMap, type LineMapSides, type LineSpan } from "./line-map.ts";
+export {
+	type MissCauseName,
+	type MissCauseRecord,
+	type MissCauseRun,
+	type MissCauseSighting,
+	missCauses,
+} from "./miss-cause.ts";
 export {
 	type MutationReportInput,
 	type MutationSkipCause,

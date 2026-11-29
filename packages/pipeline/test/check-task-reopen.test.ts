@@ -40,7 +40,7 @@ afterEach(async () => {
 	vi.unstubAllEnvs();
 });
 
-it("reopens a version-1 check with its input intact and no invented timing start", async () => {
+it("reopens a version-1 check with its input intact, and ends it aborted since no build created it", async () => {
 	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
 	const policy =
 		"tiers:\n  fast: [guardrails]\nguardrails:\n  forbidden-patterns:\n    rules:\n      todo: { pattern: TODO, message: Finish the TODO }\n";
@@ -82,19 +82,12 @@ it("reopens a version-1 check with its input intact and no invented timing start
 	const storage = await openSqliteStorage(path);
 	const second = await openHarness(storage, { models: fake.models, registry });
 	opened.push(second);
-	expect((await second.waitForTask(id, context)).state.outcome).toEqual({
-		status: "completed",
-		result: { name: "guardrails", status: "ran", findings: 1, notes: [] },
-	});
+	expect((await second.waitForTask(id, context)).state.outcome).toEqual({ status: "aborted" });
 	const task = (await storage.task(id, context))!;
-	expect(task.version).toBe(5);
+	expect(task.version).toBe(6);
 	expect(task.input).toEqual(input);
-	expect((await second.snapshot(ChecksDocument, root.id, context))!.runs[input.run]).toEqual({
-		guardrails: { name: "guardrails", status: "ran", findings: 1, notes: [] },
-	});
-	const findings = await readFindings(second, root.id, Revision.key(changeset.revision), context);
-	expect(findings).toHaveLength(1);
-	expect(findings[0]!.ruleId).toBe("guardrail/forbidden-patterns");
+	expect((await second.snapshot(ChecksDocument, root.id, context))?.runs[input.run]).toBeUndefined();
+	expect(await readFindings(second, root.id, Revision.key(changeset.revision), context)).toEqual([]);
 	const timing = await second.snapshot(TimingDocument, root.id, String(id), context);
 	expect(timing).toEqual({ legacy: true, endedAt: expect.any(Number) });
 	expect(fake.provider.state.callCount).toBe(0);

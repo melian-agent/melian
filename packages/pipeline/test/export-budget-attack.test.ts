@@ -459,16 +459,20 @@ describe("the relay's sum and the record bytes", () => {
 		});
 		const before = ["e".repeat(64)];
 		const small = [guardrailsOf(1)];
-		expect(records().batch(small, told, before)).toEqual([...small, told, records().round(small, told, [], before)]);
-		expect(records().batch(small, undefined, before)).toEqual([
+		expect(records().batch(small, told, before, [])).toEqual([
+			...small,
+			told,
+			records().round(small, told, [], before),
+		]);
+		expect(records().batch(small, undefined, before, [])).toEqual([
 			...small,
 			records().round(small, undefined, [], before),
 		]);
 		const statics = [staticOf("static.biome", 3000), staticOf("static.tsc", 3000)];
 		const unfilled = [guardrailsOf(1), ...statics];
-		const pad = 1 + relayLimits.bytes - sum(records().batch(unfilled, undefined, before));
+		const pad = 1 + relayLimits.bytes - sum(records().batch(unfilled, undefined, before, []));
 		const filled = [guardrailsOf(pad), ...statics];
-		const batch = records().batch(filled, told, before);
+		const batch = records().batch(filled, told, before, []);
 		expect(batch).toEqual([...filled, records().round(filled, undefined, [], before)]);
 		expect(sum(batch)).toBe(relayLimits.bytes);
 	});
