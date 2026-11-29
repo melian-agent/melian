@@ -474,7 +474,7 @@ export class ReviewPlan {
 					reason: thinkingChanged
 						? `${at}.acceptOverridden is false, and ${base.thinkingOverride!.by} sets thinking ${effective?.thinking ?? "unset"}; committed policy wants ${policy.thinking ?? "unset"}`
 						: accept.includes(chosen[0]!)
-							? `${at}.acceptOverridden is false, and ${by} runs ${chosen[0]} at thinking ${runs.get(chosen[0]!) ?? "unset"}; committed policy wants ${wanted(chosen[0]!) ?? "unset"}`
+							? `${at}.acceptOverridden is false, and ${by} runs ${visibleText(chosen[0]!)} at thinking ${runs.get(chosen[0]!) ?? "unset"}; committed policy wants ${wanted(chosen[0]!) ?? "unset"}`
 							: `${at}.acceptOverridden is false, and ${by ?? "its route"} puts it on ${chosen[0]}, which ${at}.accept does not list`,
 				};
 			}
@@ -748,7 +748,7 @@ export class ReviewPlan {
 				? lineage?.thinking !== undefined
 					? `${at}.acceptOverridden is false, and ${lineage.thinking.by} sets thinking ${lineage.thinking.level}; committed policy wants ${lineage.thinking.wanted}`
 					: lineage?.outside !== true && relevelled
-						? `${at}.acceptOverridden is false, and ${by} runs ${model} at thinking ${planned.models.find((each) => each.model === model)?.thinking ?? planned.thinking ?? "unset"}; committed policy wants ${policy.models.find((each) => each.model === model)?.thinking ?? policy.thinkingOverride?.wanted ?? policy.thinking ?? "unset"}`
+						? `${at}.acceptOverridden is false, and ${by} runs ${visibleText(model)} at thinking ${planned.models.find((each) => each.model === model)?.thinking ?? planned.thinking ?? "unset"}; committed policy wants ${policy.models.find((each) => each.model === model)?.thinking ?? policy.thinkingOverride?.wanted ?? policy.thinking ?? "unset"}`
 						: why
 				: undefined);
 		return { ...(refusal === undefined ? {} : { refusal }), ...(lineage === undefined ? {} : { lineage }) };

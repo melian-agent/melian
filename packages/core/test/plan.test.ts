@@ -1315,6 +1315,34 @@ describe("a retiered lens under a guarded tier whose fallback names a level", ()
 		expect(resolved.judge("correctness", "careful").refusal).toMatch(/at thinking high; committed policy wants low$/);
 	});
 
+	it("writes a control character in the fallback's name as a visible escape in each refusal", () => {
+		const id = "claude-opus\u001b]8;;x\u0007\u202e";
+		const hostile = `anthropic/${id}`;
+		const options = { catalog: [...catalog, model("anthropic", id, "Hostile", 4, 20)] };
+		const guarded: ModelRoute = {
+			model: gpt,
+			thinking: "low",
+			fallbacks: [{ model: hostile, thinking: "medium" }],
+			accept: [gpt, hostile],
+			acceptOverridden: false,
+		};
+		const levelled: ModelRoute = { ...guarded, fallbacks: [{ model: hostile, thinking: "high" }] };
+		const refusals = [
+			plan({ heavy: guarded }, { anthropic: "test" }, { ...options, preferences: { heavy: levelled } }).refusal(
+				"heavy",
+			),
+			plan(
+				{ heavy: guarded, light: { model: gpt, thinking: "low", fallbacks: [hostile] } },
+				{ anthropic: "test" },
+				{ ...options, retier: { correctness: "light" } },
+			).judge("correctness", "careful").refusal,
+		];
+		for (const refusal of refusals) {
+			expect(refusal).toContain(String.raw`claude-opus\u001b]8;;x\u0007\u202e at thinking`);
+			expect(refusal).not.toMatch(/[\u001b\u0007\u202e]/);
+		}
+	});
+
 	it("runs a tier at the same level that gives the guarded fallback its committed level", () => {
 		const resolved = plan(
 			{ heavy, light: { model: gpt, thinking: "low", fallbacks: [{ model: opus, thinking: "medium" }] } },
