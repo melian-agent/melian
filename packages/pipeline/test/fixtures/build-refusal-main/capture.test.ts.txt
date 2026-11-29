@@ -1,5 +1,6 @@
-// Copy this file to packages/pipeline/test/ in the 9ffc8330d source tree, and run it there with CAPTURE_OUT set to an
-// absolute output directory: `CAPTURE_OUT=<dir> npx vitest run packages/pipeline/test/capture-build.test.ts`. It
+// Copy this file to packages/pipeline/test/ in main's source tree, and run it there with CAPTURE_OUT set to an
+// absolute output directory and CAPTURE_COMMIT to main's commit:
+// `CAPTURE_OUT=<dir> CAPTURE_COMMIT=<commit> npx vitest run packages/pipeline/test/capture-build.test.ts`. It
 // reviews a changeset with main's own code and fake models: checks, triage, a lens, the verifier and the walkthrough,
 // into reviewed.sqlite. It then copies the store to pending.sqlite and creates there, with main's own task definitions
 // and a harness that installs no extension, one pending task of each kind from the input main stored for it, as after a
@@ -37,8 +38,9 @@ import { gitIn } from "./fixtures/repo.ts";
 import { crashFinding, crashRepository } from "./fixtures/review-scenario.ts";
 
 const out = process.env.CAPTURE_OUT;
+const commit = process.env.CAPTURE_COMMIT;
 
-it.runIf(out !== undefined)("captures a review and one pending task of each kind", { timeout: 120_000 }, async () => {
+it.runIf(out !== undefined && commit !== undefined)("captures a review and one pending task of each kind", { timeout: 120_000 }, async () => {
 	const dir = out as string;
 	const repo = crashRepository();
 	const fake = createFakeModels({ models: [{ id: "finder" }, { id: "judge" }] });
@@ -182,6 +184,6 @@ it.runIf(out !== undefined)("captures a review and one pending task of each kind
 	await reader.close(context);
 	writeFileSync(
 		join(dir, "recorded.json"),
-		`${JSON.stringify({ commit: "9ffc8330d", changeset: changeset.id, verdict: reviewed.verdict.status, completed, pending }, null, 2)}\n`,
+		`${JSON.stringify({ commit, changeset: changeset.id, verdict: reviewed.verdict.status, completed, pending }, null, 2)}\n`,
 	);
 });
