@@ -20,7 +20,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/comparison.ts": "1dce550182fa4e796ceab922817e24ef9c4f4c20823896ca10dd1e72e6116a7b",
 
-	"packages/core/src/config.ts": "15554d31b92210171bee21b45ba4236e6ab85ab229ed219ed320f77317f791df",
+	"packages/core/src/config.ts": "1ddf6edf000c0086276cee4398e2b86a75a7102a2c7340296fd68bf2670fda21",
 
 	"packages/core/src/coverage-artifacts.ts": "e917782d458832146c703ef0e8c35ce8b9eb3fb17d033721fdc28a5ab512aa4a",
 
@@ -76,7 +76,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pattern.ts": "71f8a503d7ee9b25beed602d7c832a0fc26dcc0ca4159d1173a2008422d6f122",
 
-	"packages/core/src/plan.ts": "61b067822cff29ff13b71e07b2521e15d7efceb9940dae86c467ccec66349c65",
+	"packages/core/src/plan.ts": "dca4cb516ea708692fa819422371c80d9ba3b96afd65ba8bcd1df5e1d4ae5a4b",
 
 	"packages/core/src/probing-wording.ts": "8b8c5cd3f990a1a0000817e8c4562572c6964e7eb049295bed89d28decf540ea",
 
