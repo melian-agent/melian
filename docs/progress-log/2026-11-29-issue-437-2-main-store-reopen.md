@@ -1,4 +1,4 @@
-# Issue 437 part 2: main's store re-recorded at lens version 8
+# [Issue 437](https://github.com/melian-agent/melian/issues/437) part 2: main's store re-recorded at lens version 8
 
 [Issue #437](https://github.com/melian-agent/melian/issues/437), [pull request #667](https://github.com/melian-agent/melian/pull/667). The review of record's R2 asked whether the reopen test's store meets the rule that every version bump ships a reopen test from a store the old version's own code wrote.
 

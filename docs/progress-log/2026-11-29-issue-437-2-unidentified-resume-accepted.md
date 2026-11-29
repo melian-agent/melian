@@ -1,3 +1,3 @@
-# Issue 437 part 2: the resume gap on an unidentified install is accepted
+# [Issue 437](https://github.com/melian-agent/melian/issues/437) part 2: the resume gap on an unidentified install is accepted
 
 [Issue #437](https://github.com/melian-agent/melian/issues/437), [pull request #667](https://github.com/melian-agent/melian/pull/667). On an install Melian cannot identify, two installs can share a digest, so one can resume a task the other created. The maintainer ruled on 2026-11-29, in the coordinator's session, to accept that gap rather than build a per-process token, a refusal of such installs, or an in-memory registry. The build decision's "What it leaves out" and the check row of the identity guideline now say so. No code changed.
