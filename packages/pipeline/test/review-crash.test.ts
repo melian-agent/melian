@@ -653,7 +653,14 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 			(tx) =>
 				tx.createTask(
 					SummaryTask,
-					{ root: root.id, revision: "r", prompt: "p", model: fake.ref("light"), paths: [] },
+					{
+						root: root.id,
+						revision: "r",
+						prompt: "p",
+						model: fake.ref("light"),
+						paths: [],
+						...builtBy("walkthrough"),
+					},
 					{ ownership: { kind: "conversation" } },
 				),
 			context,
@@ -662,6 +669,10 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 
 		const reopened = await ReviewHarness.open(await openSqliteStorage(database), fake.review, { retry: false });
 		harness = reopened.harness;
+		// A task left live would ask the light model this reply.
+		scriptConversations(fake, [
+			{ match: "You write Melian's walkthrough", replies: [fauxAssistantMessage("A walkthrough.")] },
+		]);
 		expect(await reopened.resumesModels(context)).toBe(false);
 		expect(await reopened.resumedProviders(context)).toEqual([]);
 		harness.resume();
