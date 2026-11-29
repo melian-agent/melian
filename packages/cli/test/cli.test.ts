@@ -974,6 +974,49 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		expect(review.stdout).toMatch(/^Verdict: findings\n/);
 	});
 
+	it("lets a lens list the dependencies the head's npm lockfile pins", async () => {
+		const golden = goldens["correctness-null-deref"]!;
+		const steps = golden.script.correctness as readonly pipelineTesting.LensScriptStep[];
+		const listing = { name: "list_files", arguments: { dependencies: true }, expectToolResult: "npm left-pad 1.0.0" };
+		const { repo, env } = goldenCheckout(golden, { ...golden.script, correctness: [{ calls: [listing] }, ...steps] });
+		writeFileSync(
+			join(repo, "package-lock.json"),
+			JSON.stringify({
+				lockfileVersion: 3,
+				packages: {
+					"": { name: "app" },
+					"node_modules/left-pad": {
+						version: "1.0.0",
+						resolved: "https://registry.npmjs.org/left-pad/-/left-pad-1.0.0.tgz",
+						integrity: "sha512-abc",
+					},
+				},
+			}),
+		);
+		git(repo, "add", "package-lock.json");
+		git(repo, "commit", "--quiet", "-m", "pin left-pad");
+		const mismatches: string[] = [];
+		const real = pipelineTesting.scriptLenses;
+		vi.spyOn(pipelineTesting, "scriptLenses").mockImplementation((fake, lenses, script) =>
+			real(fake, lenses, script, mismatches),
+		);
+
+		const result = await reviewIn(
+			{
+				cwd: repo,
+				env: { ...process.env, ...gitEnv, XDG_CONFIG_HOME: noUserFiles, ...env },
+				color: false,
+				stdout: () => {},
+				stderr: () => {},
+			},
+			"main",
+			{ rerun: false },
+		);
+
+		expect(result).toBe(1);
+		expect(mismatches).toEqual([]);
+	});
+
 	it("exits 2 when a lens does not finish, naming it", () => {
 		const golden = goldens["correctness-null-deref"]!;
 		const { repo, env } = goldenCheckout(golden, { correctness: golden.script.correctness });
