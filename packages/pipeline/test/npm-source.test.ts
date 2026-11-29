@@ -487,8 +487,7 @@ describe("the npm source's configuration", () => {
 	it.each([
 		["registry", "registry=https://r/", { registry: "https://r/" }],
 		["a scope's registry", "@acme:registry=https://r/", { "@acme:registry": "https://r/" }],
-		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
-		["a token", "//r/:_authToken=${TOKEN}", { "//r/:_authToken": "${TOKEN}" }],
+		["a token", "//r/:_authToken=abc", { "//r/:_authToken": "abc" }],
 		["a basic login", "//r/:_auth=abc", { "//r/:_auth": "abc" }],
 		["a user name", "//r/:username=me", { "//r/:username": "me" }],
 		["a password", "//r/:_password=cGFzcw==", { "//r/:_password": "cGFzcw==" }],
@@ -516,6 +515,16 @@ describe("the npm source's configuration", () => {
 		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
 		"@${SCOPE}:registry=https://r/",
 		"[section]\nregistry=https://r/",
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
+		"//r/:_authToken=${TOKEN}",
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
+		"//r/:_authToken=${TOKEN?}",
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm reads the name even when the reference is escaped.
+		"//r/:_authToken=\\${TOKEN}",
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
+		"registry=https://${HOST}/",
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
+		"//${HOST}/:_authToken=abc",
 		"registry",
 		"registry2=https://r/",
 		"@acme:registryx=https://r/",
@@ -576,13 +585,12 @@ describe("the npm source's configuration", () => {
 		expect(show(fetched, "index.js")).toBe("scoped");
 	});
 
-	it("sends a login the head's .npmrc names, with the variable it names, to that registry", async () => {
+	it("sends a login the head's .npmrc names to that registry", async () => {
 		const bytes = files({ "index.js": "pad\n" });
 		const served = await registry({ "left-pad@1.0.0": bytes });
 		const host = served.url.replace(/^https:/, "");
-		const at = head({ ".npmrc": `registry=${served.url}\n${host}:_authToken=\${REGISTRY_TOKEN}\n` });
-		const environment = { ...user(), REGISTRY_TOKEN: "secret" };
-		await new NpmSource(scratch(), environment).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+		const at = head({ ".npmrc": `registry=${served.url}\n${host}:_authToken=secret\n` });
+		await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
 		expect(served.asked.map(({ headers }) => headers.authorization)).toContain("Bearer secret");
 	});
 
@@ -669,6 +677,65 @@ describe("the npm source's configuration", () => {
 		expect(await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual({
 			unavailable: "unreadableConfig",
 		});
+	});
+});
+
+// By the maintainer's ruling of 2026-11-30, a head the reviewer vouches for gets its .npmrc as written.
+describe("the npm source's configuration for a head as written and sanitised", () => {
+	const modes = [
+		["as written", "asWritten", true],
+		["sanitised", "sanitised", false],
+	] as const;
+
+	it.each(modes)("applies a registry line over https %s", async (_, tree) => {
+		const bytes = files({ "index.js": "pad\n" });
+		const users = await registry({ "left-pad@1.0.0": bytes });
+		const heads = await registry({ "left-pad@1.0.0": bytes });
+		const at = head({ ".npmrc": `registry=${heads.url}\n` });
+		const source = new NpmSource(scratch(), user(`registry=${users.url}\n`), { tree });
+		expect(show(await source.fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head), "index.js")).toBe("pad");
+		expect([users.asked.length, heads.asked.length > 0]).toEqual([0, true]);
+	});
+
+	it.each(modes)("applies a line of another key %s only when written", async (_, tree, applies) => {
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const at = head({ ".npmrc": `registry=${served.url}\nuser-agent=from-the-head\n` });
+		await new NpmSource(scratch(), user(), { tree }).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+		expect(served.asked.map(({ headers }) => headers["user-agent"] === "from-the-head")).toEqual([applies, applies]);
+	});
+
+	it.each(modes)("applies a line that reads a variable %s only when written", async (_, tree, applies) => {
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const host = served.url.replace(/^https:/, "");
+		const at = head({ ".npmrc": `registry=${served.url}\n${host}:_authToken=\${REGISTRY_TOKEN}\n` });
+		const environment = { ...user(), REGISTRY_TOKEN: "secret" };
+		await new NpmSource(scratch(), environment, { tree }).fetch(
+			pin("left-pad", "1.0.0", bytes),
+			at.repoRoot,
+			at.head,
+		);
+		const sent = applies ? "Bearer secret" : undefined;
+		expect(served.asked.map(({ headers }) => headers.authorization)).toEqual([sent, sent]);
+	});
+
+	it.each(modes)("applies a registry line over plain http %s only when written", async (_, tree, applies) => {
+		const bytes = files({ "index.js": "pad\n" });
+		const plain = await registry({ "left-pad@1.0.0": bytes }, "http");
+		const users = await registry({ "left-pad@1.0.0": bytes });
+		const at = head({ ".npmrc": `registry=${plain.url}\n` });
+		const source = new NpmSource(scratch(), user(`registry=${users.url}\n`), { tree });
+		expect(show(await source.fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head), "index.js")).toBe("pad");
+		expect([plain.asked.length, users.asked.length]).toEqual(applies ? [2, 0] : [0, 2]);
+	});
+
+	it("sanitises a head's .npmrc when no mode is given", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const at = head({ ".npmrc": `registry=${served.url}\nuser-agent=from-the-head\n` });
+		await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+		expect(served.asked.map(({ headers }) => headers["user-agent"] === "from-the-head")).toEqual([false, false]);
 	});
 });
 
@@ -863,7 +930,11 @@ describe("the npm source's archive check", () => {
 		const served = await registry({ "left-pad@2.0.0": second });
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
 		const bounded = (bytes: number) =>
-			new NpmSource(root, user(), bytes).fetch(pin("left-pad", "2.0.0", second), at.repoRoot, at.head);
+			new NpmSource(root, user(), { cacheBytes: bytes }).fetch(
+				pin("left-pad", "2.0.0", second),
+				at.repoRoot,
+				at.head,
+			);
 		expect(await bounded(used + body.length - 1)).toEqual({ unavailable: "cacheFull" });
 		expect(await bounded(used + body.length)).toMatchObject({ vouched: true });
 	});

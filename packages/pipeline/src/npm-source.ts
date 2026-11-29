@@ -14,9 +14,11 @@ import {
 	RevisionError,
 	readNpmLockfile,
 	readRevisionFile,
+	type TreeConfiguration,
 } from "@melian-agent/core";
 import NpmConfig from "@npmcli/config";
 import npmDefinitions from "@npmcli/config/lib/definitions/index.js";
+import envReplace from "@npmcli/config/lib/env-replace.js";
 import ini from "ini";
 import npa from "npm-package-arg";
 import npmFetch, { type Body } from "npm-registry-fetch";
@@ -41,9 +43,8 @@ const packumentType = "application/vnd.npm.install-v1+json; q=1.0, application/j
 // A header and its padding per entry, with room for a long name's extended header.
 const archiveOverhead = maxPackageFiles * 2048;
 
-// By the maintainer's ruling of 2026-11-29: from the head's `.npmrc`, only the lines that choose a registry, and the
-// logins sent to one, apply. The user's own configuration applies in full. Each pattern is anchored on literal text, so
-// a `${VAR}` npm replaces in a key cannot turn it into another setting.
+// By the maintainer's rulings of 2026-11-29 and 2026-11-30: from a sanitised `.npmrc`, only the lines that choose a
+// registry, and the logins sent to one, apply. Each pattern is anchored on literal text.
 const registryKeys = [/^registry$/, /^@[^:/${}]+:registry$/];
 const loginKeys = [/^\/\/.+\/:(?:_authToken|_auth|username|_password)$/];
 
@@ -80,13 +81,22 @@ export class NpmSource implements DependencySource {
 	readonly ecosystem = npmEcosystem;
 	readonly #root: string;
 	readonly #environment: NodeJS.ProcessEnv;
+	readonly #tree: TreeConfiguration;
 	readonly #cacheBytes: number;
 
-	/** `cacheBytes` bounds the store below {@link maxDependencyCacheBytes}, as a test of the bound needs. */
-	constructor(root: string, environment: NodeJS.ProcessEnv = process.env, cacheBytes = maxDependencyCacheBytes) {
+	/**
+	 * `tree` says how the head's `.npmrc` applies, sanitised unless the caller vouches for the head. `cacheBytes` bounds
+	 * the store below {@link maxDependencyCacheBytes}, as a test of the bound needs.
+	 */
+	constructor(
+		root: string,
+		environment: NodeJS.ProcessEnv = process.env,
+		options: { readonly tree?: TreeConfiguration; readonly cacheBytes?: number } = {},
+	) {
 		this.#root = join(root, "dependencies");
 		this.#environment = environment;
-		this.#cacheBytes = Math.min(cacheBytes, maxDependencyCacheBytes);
+		this.#tree = options.tree ?? "sanitised";
+		this.#cacheBytes = Math.min(options.cacheBytes ?? maxDependencyCacheBytes, maxDependencyCacheBytes);
 	}
 
 	pins(repoRoot: string, head: string): Promise<DependencyPins | undefined> {
@@ -111,7 +121,7 @@ export class NpmSource implements DependencySource {
 		const scratch = await mkdtemp(join(this.#root, "scratch", "fetch-"));
 		try {
 			const options = {
-				...(await npmOptions(repoRoot, head, scratch, this.#environment)),
+				...(await npmOptions(repoRoot, head, scratch, this.#environment, this.#tree)),
 				// Set after the loaded configuration, so neither the user's nor the head's can change them.
 				cache: join(scratch, "cache"),
 				ignoreScripts: true,
@@ -173,19 +183,21 @@ function readableHash(hash: string): Integrity {
 	return parsed;
 }
 
-// npm's own loader reads the configuration, from a folder Melian writes that holds only the tree's allowed lines.
+// npm's own loader reads the configuration, from a folder Melian writes that holds the tree's `.npmrc` as `tree` says.
 async function npmOptions(
 	repoRoot: string,
 	head: string,
 	scratch: string,
 	environment: NodeJS.ProcessEnv,
+	tree: TreeConfiguration,
 ): Promise<Record<string, unknown>> {
 	const project = join(scratch, "project");
 	await mkdir(project);
 	await writeFile(join(project, "package.json"), "{}\n");
-	const tree = await treeNpmrc(repoRoot, head);
+	const text = await treeNpmrc(repoRoot, head);
+	const written = text === undefined || tree === "asWritten" ? text : ini.stringify(allowedNpmrc(text));
 	// It may hold a login, so only the user may read it.
-	if (tree !== undefined) await writeFile(join(project, ".npmrc"), ini.stringify(allowedNpmrc(tree)), { mode: 0o600 });
+	if (written !== undefined) await writeFile(join(project, ".npmrc"), written, { mode: 0o600 });
 	try {
 		const config = new NpmConfig({
 			...npmDefinitions,
@@ -218,19 +230,37 @@ async function treeNpmrc(repoRoot: string, head: string): Promise<string | undef
 }
 
 /**
- * The settings of a head's `.npmrc` that Melian applies: the registries it chooses over https, and the logins sent to
- * them. npm picks a login by host alone, so a registry over plain http would get the user's login for that host.
+ * The settings of a sanitised `.npmrc` that Melian applies: the registries it chooses over https, and the logins sent to
+ * them, when neither reads the environment. npm picks a login by host alone, so a registry over plain http would get the
+ * user's login for that host, and a variable would send the host's own value to a host the head chose.
  */
 export function allowedNpmrc(text: string): Record<string, unknown> {
 	return Object.fromEntries(
 		Object.entries(ini.parse(text)).filter(
 			([key, value]) =>
 				typeof value === "string" &&
+				!readsEnvironment(key) &&
+				!readsEnvironment(value) &&
 				(registryKeys.some((pattern) => pattern.test(key))
 					? value.startsWith("https://")
 					: loginKeys.some((pattern) => pattern.test(key))),
 		),
 	);
+}
+
+// Asks npm's own expansion, with an environment that records each name it is asked for, escaped references included.
+function readsEnvironment(text: string): boolean {
+	let read = false;
+	envReplace(
+		text,
+		new Proxy({} as NodeJS.ProcessEnv, {
+			get: () => {
+				read = true;
+				return undefined;
+			},
+		}),
+	);
+	return read;
 }
 
 // A response body, read whole up to the most a package may hold.

@@ -69,6 +69,14 @@ export type FetchedDependency =
 	| { readonly unavailable: DependencyReason };
 
 /**
+ * How an adapter applies the package manager's configuration the head's tree holds. `asWritten` applies it as the tree
+ * states it, every setting and every variable it reads, and is only for a head the reviewer vouches for. `sanitised`
+ * applies only the settings that choose a registry served over https and the logins sent to one, and drops any setting
+ * that reads the environment. The user's own configuration applies in full in both, and neither runs a package's code.
+ */
+export type TreeConfiguration = "asWritten" | "sanitised";
+
+/**
  * The port an ecosystem's adapter implements. `pins` reads the head's lockfile from git and answers `undefined` when the
  * head holds no lockfile of this ecosystem. `fetch` fetches one pin of that head, verified, without installing it or
  * running any of its code, and answers a reason, never a throw, when it cannot. It takes the head because the head's own

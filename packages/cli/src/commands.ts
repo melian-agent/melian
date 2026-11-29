@@ -325,7 +325,12 @@ export async function review(
 		retry,
 		checkout: repoRoot,
 		environment: io.env,
-		dependencySources: [new NpmSource(await stateDirectory(repoRoot, io.env), io.env)],
+		// Only a head the reviewer vouches for gets its own package configuration as written; a writer's head is sanitised.
+		dependencySources: [
+			new NpmSource(await stateDirectory(repoRoot, io.env), io.env, {
+				tree: writer.trusted && writer.by === "reviewer" ? "asWritten" : "sanitised",
+			}),
+		],
 		...triage.harnessOptions(),
 	});
 	const { harness } = reviewHarness;

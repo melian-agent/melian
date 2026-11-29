@@ -487,7 +487,7 @@ Solution: a lens level's `probe` makes it run as two conversations. Each role re
 
 Built for npm in milestone 2.
 
-A lens that reads a dependency gets the package's files as text, quoted as untrusted, and nothing of the package runs. Only a registry tarball is fetched, since npm's git and folder fetchers run a package's `prepare` script. The archive is checked whole before anything is stored, and the files go into a bare git repository with no hooks. The user's npm configuration applies in full; from the head's `.npmrc`, only registry and login lines do. That lets a head name a registry and have an environment value sent to it as the login, a risk the maintainer accepted on 2026-11-29. [The decision](decisions/2026-11-29-a-lens-reads-a-dependency-the-head-pins.md) says what limits it.
+A lens that reads a dependency gets the package's files as text, quoted as untrusted, and nothing of the package runs. Only a registry tarball is fetched, since npm's git and folder fetchers run a package's `prepare` script. The archive is checked whole before anything is stored, and the files go into a bare git repository with no hooks. The user's npm configuration applies in full. The head's `.npmrc` applies as written only for a head the reviewer vouches for with `--trust-head`, by the maintainer's ruling of 2026-11-30. For every other head only registry lines over https and their logins apply, and a line that reads an environment variable is dropped, so a head cannot have a host's value sent to a registry it names. [The decision](decisions/2026-11-29-a-lens-reads-a-dependency-the-head-pins.md) says why.
 
 ## Interaction model
 

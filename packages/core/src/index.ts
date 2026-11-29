@@ -149,6 +149,7 @@ export {
 	npmEcosystem,
 	parseNpmLockfile,
 	readNpmLockfile,
+	type TreeConfiguration,
 	transientDependencyReasons,
 } from "./dependencies.ts";
 export type { ChangedFile, FileKind, FileStatus, Hunk } from "./diff.ts";

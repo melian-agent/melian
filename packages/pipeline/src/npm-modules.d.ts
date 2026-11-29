@@ -55,6 +55,11 @@ declare module "@npmcli/config/lib/definitions/index.js" {
 	export default definitions;
 }
 
+declare module "@npmcli/config/lib/env-replace.js" {
+	function envReplace(text: string, environment: NodeJS.ProcessEnv): string;
+	export default envReplace;
+}
+
 declare module "ini" {
 	const ini: { parse(text: string): Record<string, unknown>; stringify(value: Record<string, unknown>): string };
 	export default ini;
