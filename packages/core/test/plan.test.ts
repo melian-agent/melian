@@ -1284,13 +1284,13 @@ it("explains a retiered lens's model refusal when neither tier sets thinking", (
 });
 
 describe("a retiered lens under a guarded tier whose fallback names a level", () => {
-	const heavy = {
+	const heavy: ModelRoute = {
 		model: gpt,
 		thinking: "low",
 		fallbacks: [{ model: opus, thinking: "medium" }],
 		accept: [gpt, opus],
 		acceptOverridden: false,
-	} as const;
+	};
 
 	it("refuses a tier at the same level that runs the guarded fallback at another level than its committed entry", () => {
 		const resolved = plan(
