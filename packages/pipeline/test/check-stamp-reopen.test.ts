@@ -154,32 +154,27 @@ describe("a check task main stored before its input carried the run's key", { ti
 		const second = await open(await openSqliteStorage(path), { checks: true, repo });
 		const done = await second.harness.waitForTask(id as TaskId, context);
 		const findings = await second.harness.snapshot(FindingsDocument, second.root.id, context);
-		return { second, done, findings, version: (await second.harness.getTask(id as TaskId, context))?.version };
+		const stored = await second.harness.getTask(id as TaskId, context);
+		expect(stored?.input).toEqual(input);
+		return { second, done, findings, version: stored?.version };
 	}
 
-	it("runs its check under today's version, and leaves its sightings without a stamp", async () => {
+	it("reads its input under today's version, and ends aborted with no sighting, since no build created it", async () => {
 		expect(task("melian.check").version).toBe(4);
 		const { done, findings, version } = await resume("melian.check", "run");
 
-		expect(done.state.outcome).toMatchObject({
-			status: "completed",
-			result: { name: "static.biome", status: "ran" },
-		});
-		expect(version).toBe(5);
-		expect(Object.keys(findings?.items ?? {})).toHaveLength(1);
-		expect(stampOf(findings, `${base}..${head}`, "static.biome")).toBeUndefined();
+		expect(done.state.outcome).toEqual({ status: "aborted" });
+		expect(version).toBe(6);
+		expect(Object.keys(findings?.items ?? {})).toEqual([]);
 	});
 
-	it("runs a tier under today's version, whose checks leave their sightings without a stamp", async () => {
+	it("reads a tier under today's version, and ends it aborted with no sighting, since no build created it", async () => {
 		expect(task("melian.checks").version).toBe(3);
 		const { done, findings, version } = await resume("melian.checks", "start");
 
-		expect(done.state.outcome).toMatchObject({
-			status: "completed",
-			result: [{ name: "static.biome", status: "ran" }],
-		});
-		expect(version).toBe(4);
-		expect(Object.keys(findings?.items ?? {})).toHaveLength(1);
+		expect(done.state.outcome).toEqual({ status: "aborted" });
+		expect(version).toBe(5);
+		expect(Object.keys(findings?.items ?? {})).toEqual([]);
 		expect(findings?.checkRuns).toBeUndefined();
 	});
 });

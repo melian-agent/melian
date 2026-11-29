@@ -1,4 +1,6 @@
+import { KeyedRequest, type RecordJson } from "@melian-agent/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { codeVersion, melianInstall } from "../src/code-version.ts";
 import type * as Probing from "../src/probing.ts";
 import { probeEvidenceBudget, probeEvidenceCutWording } from "../src/probing.ts";
 import { verificationRequest } from "../src/verification.ts";
@@ -28,16 +30,28 @@ const fitting = cutCandidate("lens.trust-boundary@1@deep", "1123456789abcdef", "
 const cut = cutCandidate("lens.trust-boundary@1@careful", "2123456789abcdef", "s".repeat(probeEvidenceBudget + 1));
 const keyOf = (...candidates: ReturnType<typeof cutCandidate>[]) =>
 	verificationRequest(cutRequest(candidates), cutReruns(candidates));
+// The key a request has without the build that judges it, which issue #437 added to every verification key.
+const builtBy = {
+	code: codeVersion("verifier"),
+	packages: melianInstall().digest,
+	identified: melianInstall().identified,
+};
+const keyWithoutBuild = (...candidates: ReturnType<typeof cutCandidate>[]) => {
+	const { code, packages, identified, ...rest } = keyOf(...candidates).request as { [key: string]: RecordJson };
+	expect({ code, packages, identified }).toEqual(builtBy);
+	return KeyedRequest.of("verification", rest).key;
+};
 
 describe("verificationRequest's cut of probe evidence", () => {
 	// Issue #357: keys main computed at 10cc833a, before cuts, for these requests, moved once by issue #488's fresh
 	// failover wording. Issue #493 then changed the shared evidence wording on purpose, for a probe that ended with no
-	// record of how and one that exited 125, so a verification stored before it is asked once more. A request whose
-	// evidence fits also holds the sandbox release its probe environment names.
-	it("keys a request with no probe evidence, and one whose evidence fits with the sandbox release its probe environment names", () => {
-		expect(keyOf(plain).key).toBe("3f01e24f95e84cde75341e3d471f821dc1442535b1ec274c2e40470dd29c2896");
-		expect(keyOf(fitting).key).toBe("86fe77ab08a202b726da977f2f0ab18fed29979ed762dede4f168e059f47a823");
-		expect(keyOf(plain, fitting).key).toBe("baf89bdaf9e322e3126f1566863445ac31ffa60b476cc0c6e15d379e11d0dd5c");
+	// record of how and one that exited 125, so a verification stored before it is asked once more. Issue #437 moved each
+	// once more by adding the build, and issue #655 by changing the verifier's instructions. Less the build, each keys as
+	// issue #655's code did before issue #437's build entered the key.
+	it("keys a request with no probe evidence as main did before cuts, and one whose evidence fits with the sandbox release its probe environment names", () => {
+		expect(keyWithoutBuild(plain)).toBe("3f01e24f95e84cde75341e3d471f821dc1442535b1ec274c2e40470dd29c2896");
+		expect(keyWithoutBuild(fitting)).toBe("86fe77ab08a202b726da977f2f0ab18fed29979ed762dede4f168e059f47a823");
+		expect(keyWithoutBuild(plain, fitting)).toBe("baf89bdaf9e322e3126f1566863445ac31ffa60b476cc0c6e15d379e11d0dd5c");
 		expect(keyOf(plain, fitting).request).not.toHaveProperty("cuts");
 	});
 

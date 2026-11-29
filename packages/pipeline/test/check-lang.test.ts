@@ -127,7 +127,7 @@ describe("the LANG a check's tools run with", { timeout: 120_000 }, () => {
 		expect(new Set(seen)).toEqual(new Set([undefined]));
 	});
 
-	it("is the process's for a check main stored before its input carried one", async () => {
+	it("is never read for a check main stored before its input carried one, which ends aborted", async () => {
 		const directory = realpathSync(mkdtempSync(join(tmpdir(), "melian-check-lang-")));
 		directories.push(directory);
 		const path = join(directory, "state.sqlite");
@@ -175,20 +175,18 @@ describe("the LANG a check's tools run with", { timeout: 120_000 }, () => {
 			env: () => env,
 		});
 		opened.push(second);
-		expect((await second.waitForTask(id, context)).state.outcome).toMatchObject({
-			status: "completed",
-			result: { name: "static.biome", status: "ran" },
-		});
-		expect(seen.length).toBeGreaterThan(1);
-		expect(new Set(seen)).toEqual(new Set(["C.UTF-8"]));
-		expect((await second.getTask(id, context))?.version).toBe(5);
+		expect((await second.waitForTask(id, context)).state.outcome).toEqual({ status: "aborted" });
+		expect(seen).toEqual([]);
+		const task = await second.getTask(id, context);
+		expect(task?.version).toBe(6);
+		expect(task?.input).toEqual(input);
 		expect(await second.snapshot(TimingDocument, root.id, String(id), context)).toEqual({
 			startedAt: expect.any(Number),
 			endedAt: expect.any(Number),
 		});
 	});
 
-	it("is the process's for a tier main stored before its input carried one", async () => {
+	it("is never read for a tier main stored before its input carried one, which ends aborted", async () => {
 		const directory = realpathSync(mkdtempSync(join(tmpdir(), "melian-check-lang-")));
 		directories.push(directory);
 		const path = join(directory, "state.sqlite");
@@ -236,13 +234,11 @@ describe("the LANG a check's tools run with", { timeout: 120_000 }, () => {
 			env: () => env,
 		});
 		opened.push(second);
-		expect((await second.waitForTask(id, context)).state.outcome).toMatchObject({
-			status: "completed",
-			result: [{ name: "static.biome", status: "ran" }],
-		});
-		expect((await second.getTask(id, context))?.version).toBe(4);
-		expect(seen.length).toBeGreaterThan(1);
-		expect(new Set(seen)).toEqual(new Set(["C.UTF-8"]));
+		expect((await second.waitForTask(id, context)).state.outcome).toEqual({ status: "aborted" });
+		const task = await second.getTask(id, context);
+		expect(task?.version).toBe(5);
+		expect(task?.input).toEqual(input);
+		expect(seen).toEqual([]);
 	});
 
 	it("leaves a tier from before version 2 refused, as it was", () => {

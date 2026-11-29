@@ -1,5 +1,6 @@
 import { appendFileSync, writeFileSync } from "node:fs";
 import { FallbackDecider } from "@melian-agent/decisions";
+import { builtBy } from "../../src/built-by.ts";
 import { DecisionDocument, decisionExtension, decisionTask } from "../../src/decisions.ts";
 import {
 	backgroundContext as context,
@@ -82,6 +83,7 @@ const id =
 				state: "change",
 				questions: [{ id: "lens", text: "level?", options: ["careful"] }],
 			},
+			...builtBy("triage"),
 		};
 		const id = await tx.createTask(decisionTask(decider), input, { ownership: { kind: "conversation" } });
 		(await tx.doc(DecisionDocument, root.id)).decisions[revision] = { triage: { task: id, key: input.key } };
