@@ -690,7 +690,7 @@ describe("the merge gate over a changeset's records", () => {
 		// The round at main's old tip sights the finding as the dismissal holds it, and a second finding whose trigger
 		// is src/a.ts's hunk.
 		await at("main", middle, () =>
-			review(store, "main...feature", reportsEach(crossed, finding("src/a.ts", "P3", 1, "x"))),
+			review(store, "main...feature", reportsEach(crossed, finding("src/a.ts", "P1"))),
 		);
 		await at("main", older, () => review(store, "main...feature", [reports(crossed)]));
 		const records = await listed(store);
