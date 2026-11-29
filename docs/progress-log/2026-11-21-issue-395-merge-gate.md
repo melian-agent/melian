@@ -84,3 +84,31 @@ Writing the test that the command still works found a second trap. The same dism
 - The decision said a stacked parent's round ends a dismissal made on the merge's own round "when it is written later". That is true only of the merge's own round's reading. The parent's round ends the dismissal of its own copy whatever the order. The decision now says both.
 
 Their mutants are in `2026-11-22-issue-395-merge-gate-held-mutants.json`, over `74cf1117e...6bdc989a8`, run at 6bdc989a8. Each ran against its named test alone, after that test passed unmutated. Of 32, 30 were killed and 2 are equivalent, each with its reason in the inventory. 28 fell to tests this pass adds or changes. One of them, the remedy for a round that is not sound at the merge's own revision, survived the first run; 8e195cd2d adds its case to the CLI test, and it fails there. Of the 2 killed by older tests, one, in the verdict of a set that cannot decide, was run by hand against the test that fails such a set.
+
+
+## A dismissal at the merge's revision answers every pooled round
+
+The maintainer ruled on 2026-11-22, in [this comment](https://github.com/melian-agent/melian/pull/638#issuecomment-7074033927), that a dismissal made at the merge's own revision answers its finding in every pooled round of the same head, and that a dismissal made again counts as made again. [The amending decision](../decisions/2026-11-22-a-dismissal-at-the-merges-revision-answers-every-pooled-round.md) records it. The coordinator asked for the attacking cases as unit tests before the code, and confirmed on 2026-11-22 that only a new head ends such a dismissal, a stacked parent's round written after it included.
+
+The cases, and what each must be:
+
+- A dismissal at the merge's revision clears the finding in a parent's round of the same head, written after it or before it. Both failed at 00a8610a1 and pass now.
+- It does not clear the finding once a round of another head is written. That held at 00a8610a1 and still does.
+- A dismissal at a parent's revision clears nothing at the gate. "names a dismissal once, though two counted rounds read it as ended by the same round" holds that, unchanged.
+- A dismissal whose record does not count clears nothing. That held and still does.
+- A dismissal made again after a round writes a new record whose frontier names the round, and supersedes the first. It failed at 00a8610a1, where `ReviewRecords.made` returned the stored record whatever its frontier. One made again with no round since still writes nothing.
+- A later round of the merge's revision that sights the finding unchanged keeps the dismissal. That held at 00a8610a1 and still does.
+- A parent's round whose proving hunk differs from the merge's holds the finding live against the dismissal. The gate lists it in `held` and prints no dismiss command there. That failed at 00a8610a1, which had no such list.
+
+The red run at 00a8610a1 had nine failures across `record-gate.test.ts`, `recorded-round.test.ts` and `gate.test.ts`, each for the reason its case names, and one more in `review-records.test.ts`. All pass at f58e67cd3.
+
+`RecordedRound.of` reads the pooled rule only when the gate names the revision it pools at, so a host's reading of its own round is unchanged. `ReviewRecords.dismissal` and `dismissalIdentity` still find the stored record whatever its frontier, now the copy no other copy supersedes. The earlier test that `made` returned the stored record after a round kept its title and its `dismissal` assertion; its `made` assertion moved to a new test of the ruled behaviour.
+
+The first mutant pass over f58e67cd3 left survivors that showed two gaps, which 93c635563 closes:
+
+- The gate kept only the first round that held each finding live, so a second parent round that held it went unnamed. `held` now lists every such round. The test failed first with `expected [ [ '18ecdcf16fbdb5d2', …(1) ] ] to deeply equal [ [ '18ecdcf16fbdb5d2', …(1) ], …(1) ]`.
+- A dismissal made again over a stored record of it that names no frontier, which no reader applies, returned that record. It now writes a new record that supersedes it. The test failed first with `expected [ undefined, [] ] to deeply equal [ [], …(1) ]`.
+
+Both pass at 93c635563, 87 of 87 in their files. 4b5e7de87 makes the test that a parent round's other finding reopens nothing report that finding at P1: a round keeps no P3, so the finding never reached the round's sightings, and a gate that tested the dismissal against every sighting still passed it.
+
+Their mutants are in `2026-11-22-issue-395-merge-gate-pooled-mutants.json`, over `00a8610a1...4b5e7de87`, run at 93c635563, and the three that name the test 4b5e7de87 changes rerun at 4b5e7de87. Each ran against its named test alone, after that test passed unmutated. Of 86, 76 were killed, 61 of them by tests these commits add, and 10 are equivalent, each with its reason in the inventory. Six of the equivalents rest on one fact: a round at the dismissal's own revision sees the hunks it was made against, so its sightings always hold it.

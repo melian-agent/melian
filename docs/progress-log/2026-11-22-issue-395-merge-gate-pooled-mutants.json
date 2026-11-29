@@ -1,0 +1,2005 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "00a8610a10a51109c6fc764a301b8e09ad2466d3",
+		"head": "4b5e7de8772fd8a5e1d5941e0b6c97040b78f62a"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/record-gate.ts",
+		"packages/pipeline/src/recorded-round.ts",
+		"packages/pipeline/src/review-records.ts",
+		"packages/cli/src/gate.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "6cbefebedd4847ccbec473193b98eff7aa6373d4bad44f6e562e23e2c45904e1",
+	"mutants": [
+		{
+			"file": "packages/cli/src/gate.ts",
+			"line": 80,
+			"column": 7,
+			"endLine": 80,
+			"endColumn": 336,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9dc95fe59706b95fd2dd3919d08a39677929c68f3cd0bd15e5c016ca6c695026"
+		},
+		{
+			"file": "packages/cli/src/gate.ts",
+			"line": 84,
+			"column": 17,
+			"endLine": 85,
+			"endColumn": 104,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "a52e6391289ae8bb6cce22f01af026ce1d0b29dc6d5ead7b555a3eebd074ec23",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/gate.test.ts",
+					"path": [
+						"melian gate",
+						"names each dismissal a round ended or cannot judge, and the command that dismisses it again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/gate.ts",
+			"line": 85,
+			"column": 10,
+			"endLine": 85,
+			"endColumn": 18,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6856280d7baee3d7081e5acb9da21ee69222931bf81475d99a2c46468c70e2e1"
+		},
+		{
+			"file": "packages/cli/src/gate.ts",
+			"line": 85,
+			"column": 20,
+			"endLine": 85,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7c897c88aff0755eefcdcd48e90251decec8429465bd56ed78cb954135d4ede1"
+		},
+		{
+			"file": "packages/cli/src/gate.ts",
+			"line": 85,
+			"column": 50,
+			"endLine": 85,
+			"endColumn": 60,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a92d44dad2709036437051149fee27ab5b3c39f5f366219a1222cd9c0811af40"
+		},
+		{
+			"file": "packages/cli/src/gate.ts",
+			"line": 85,
+			"column": 62,
+			"endLine": 85,
+			"endColumn": 70,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0e4fb67c9a1e9e6b7aba861950f6c1ac8fbdc87210d9b02390839967f208b659"
+		},
+		{
+			"file": "packages/cli/src/gate.ts",
+			"line": 85,
+			"column": 72,
+			"endLine": 85,
+			"endColumn": 83,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "97c1415af66d284006cbb8a4c1ed860262095d6c943d226ef1c93db7ca0f4b25"
+		},
+		{
+			"file": "packages/cli/src/gate.ts",
+			"line": 85,
+			"column": 85,
+			"endLine": 85,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "642f88b32d878bef120afda040509982802bf854a8ab4c5656726444fc69878a"
+		},
+		{
+			"file": "packages/cli/src/gate.ts",
+			"line": 88,
+			"column": 3,
+			"endLine": 88,
+			"endColumn": 434,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8dfa2ce157124311bc07d6cbbccda8573a83d16101bbc819ca1199038975a355"
+		},
+		{
+			"file": "packages/cli/src/gate.ts",
+			"line": 92,
+			"column": 3,
+			"endLine": 92,
+			"endColumn": 266,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a2973992ce55d3997dde0fc0d2c34916ac9cc4710a024f4ea7647a950939f086"
+		},
+		{
+			"file": "packages/cli/src/gate.ts",
+			"line": 96,
+			"column": 3,
+			"endLine": 96,
+			"endColumn": 346,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "644573b109e50850c9de2aaaf44ef0863881af32c5c6d0de7ff4a8c41c4e6f3c"
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 140,
+			"column": 31,
+			"endLine": 140,
+			"endColumn": 33,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "fc1cd2c2b377c4e93e1452e5b33f53d13563e5d8f4d1c0cdcd771a7b4a28894d",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "`once` keeps only entries whose `finding` the verdict holds live, and a string has no `finding`, so the seeded entry never reaches `held`."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 146,
+			"column": 68,
+			"endLine": 146,
+			"endColumn": 86,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "cee0f9e5f8f2010638bde2afb04f2488f7e4e6e7c830cfb10de9a40889edb1a5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 165,
+			"column": 17,
+			"endLine": 165,
+			"endColumn": 68,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "aa3877bec6181af12bea56144f36e5ef36a2d669720d89a76fbf5f82f0608ec9",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 165,
+			"column": 43,
+			"endLine": 165,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a5adf3f711b573c30f134daa2c0a0fe4257c5d935646f4188be3e8aa9c75062f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"drops a finding of a counted round in a file the merge's diff leaves alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 165,
+			"column": 43,
+			"endLine": 165,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "df212b5694801cca79dd37e47c7f7c68efff3872d293a3b48fad71cac0b649da",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names no ended dismissal of a finding the gate's verdict reads as dismissed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 165,
+			"column": 43,
+			"endLine": 165,
+			"endColumn": 66,
+			"mutatorName": "EqualityOperator",
+			"replacement": "round.revision !== gate",
+			"status": "generated",
+			"id": "4678f3347a17bf031ff7fc0830605bd80819317abea2aa08bdcd968502a1f82d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"drops a finding of a counted round in a file the merge's diff leaves alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 171,
+			"column": 19,
+			"endLine": 171,
+			"endColumn": 74,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "69a6695fe5494ad54eb4b1c15b380efc0abef23b963ff7623b4a4d7cb07ad4d7",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 202,
+			"column": 65,
+			"endLine": 202,
+			"endColumn": 102,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "3261682fcc4138f00050a892ebbf77cb4e70dc42be781d584cd99d0749a24b8b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/gate.test.ts",
+					"path": [
+						"melian gate",
+						"prints every command it suggests so that a shell passes each argument whole, and escapes what the store wrote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 209,
+			"column": 4,
+			"endLine": 209,
+			"endColumn": 54,
+			"mutatorName": "MethodExpression",
+			"replacement": "entries",
+			"status": "generated",
+			"id": "88ef9899effeb66e9e57446daea980753207ce434af32e3c4495f4e2ecc51ff0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names no dismissal of a stacked parent's finding outside the merge's diff"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 209,
+			"column": 19,
+			"endLine": 209,
+			"endColumn": 53,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9c930b58ad59563836eedae340d55f4a3a71f60bdb01c4b651e945f1b417d24b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 209,
+			"column": 59,
+			"endLine": 209,
+			"endColumn": 97,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "a7b0abd7e52eda4aece4fa5fefe0019c59fd2af4657c5e47dc743f8b624b863a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 209,
+			"column": 69,
+			"endLine": 209,
+			"endColumn": 97,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "3826af301be3817bdc66a35b4e7b77a4f571da90e009932f89126acb4c8e24ed",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 212,
+			"column": 24,
+			"endLine": 219,
+			"endColumn": 3,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f86457a6dc689a0fb5967cef8ef553d5b0144b7d157d95f69557b36a1f41bb61",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 224,
+			"column": 31,
+			"endLine": 224,
+			"endColumn": 33,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "33d704298b30a12d0b724ba21f86aee3db63981ae68eec4059e0c8ddaa7a457b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"holds no finding against a dismissal when it fails the whole set"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 224,
+			"column": 35,
+			"endLine": 224,
+			"endColumn": 37,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "08f20711084755fad852c786ca0e52ec5592786b068b70b45577d190e392f15e",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "With no verdict to merge, `#merged` reads its paths only to test a finding's file, and there is none, so the path list is never read."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-gate.ts",
+			"line": 228,
+			"column": 9,
+			"endLine": 228,
+			"endColumn": 11,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "701bcff106bdd0cba01a1e0aca9b6f06103add81e14db816c7fffb3e56698677",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"holds no finding against a dismissal when it fails the whole set"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 209,
+			"column": 29,
+			"endLine": 209,
+			"endColumn": 31,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "2a96471f2d42fcf1ab258144e16ba8eff7c6ef6744f1a2854f73fefa01f38945",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"what a round's records hold",
+						"hands over the round's revision, its sightings, the revision's proving hunks and each dismissal record whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 215,
+			"column": 4,
+			"endLine": 220,
+			"endColumn": 5,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cd8bbf45e706569a0cf37338ccbd797e8fbf18bcec343b9ce7bb77b44b9f9d40",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 215,
+			"column": 4,
+			"endLine": 220,
+			"endColumn": 5,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a1d874e0fbe9fb539aa9291e42396c3aa5ececca55ec903a67ea7cd22831ba52",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 215,
+			"column": 4,
+			"endLine": 220,
+			"endColumn": 5,
+			"mutatorName": "LogicalOperator",
+			"replacement": "pending.elsewhere || !sharedDismissalHolds(pending.dismissal, pieces.sightings.filter(({\n  properties\n}) => properties.id === pending.dismissal.finding), hunks)",
+			"status": "generated",
+			"id": "c5606588708fa0693b3772a0d9c79dd2e5e36a76eca80f36032a29795ed4b64d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names only the stacked parent's round whose own sighting reopens a dismissal at the merge's revision, not one whose other finding sights other code"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 216,
+			"column": 4,
+			"endLine": 220,
+			"endColumn": 5,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "sharedDismissalHolds(pending.dismissal, pieces.sightings.filter(({\n  properties\n}) => properties.id === pending.dismissal.finding), hunks)",
+			"status": "generated",
+			"id": "132284af4d9a39aa17c270ed89a449bd666f0082fac4b2e86c213707fd037633",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 218,
+			"column": 5,
+			"endLine": 218,
+			"endColumn": 93,
+			"mutatorName": "MethodExpression",
+			"replacement": "pieces.sightings",
+			"status": "generated",
+			"id": "e715b042713756f9336262b25448ca580e4a6311ba1c9f013b7a8c872df10285",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names only the stacked parent's round whose own sighting reopens a dismissal at the merge's revision, not one whose other finding sights other code"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 218,
+			"column": 29,
+			"endLine": 218,
+			"endColumn": 92,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "2f1ab961cb6b6f959862c6494ad277dfd6d0e0459dad95fa20ada259f6b919f0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 218,
+			"column": 49,
+			"endLine": 218,
+			"endColumn": 92,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ea6e7213647048b0a79a6a362ccb186c1c1aed1af7a7e8bb160b4a029a6a0ebc",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names only the stacked parent's round whose own sighting reopens a dismissal at the merge's revision, not one whose other finding sights other code"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 218,
+			"column": 49,
+			"endLine": 218,
+			"endColumn": 92,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "222a22e11842001ebbeb689e3a498accb14675fb23b2525f8e4b3e860f17f331",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 218,
+			"column": 49,
+			"endLine": 218,
+			"endColumn": 92,
+			"mutatorName": "EqualityOperator",
+			"replacement": "properties.id !== pending.dismissal.finding",
+			"status": "generated",
+			"id": "199573fe41b9359e1f072e0ab174776d02df6200ac88bae82692c606b32078bb",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 222,
+			"column": 4,
+			"endLine": 222,
+			"endColumn": 45,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "f9725773dee3857b413419b23e852770f70daaf0e3c3802b68a5649d892af4e2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 223,
+			"column": 9,
+			"endLine": 223,
+			"endColumn": 103,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "03e82d621b909dfc9b3a87773716041429c04fe1f339b778484daf5003b5380e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 463,
+			"column": 18,
+			"endLine": 463,
+			"endColumn": 74,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c19b41e57c3d339114c7a6e7f1efc8a730024d31755945546fb98306bcd49c3b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"ends a dismissal at the merge's revision by a round of another head, which the gate does not count"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 463,
+			"column": 18,
+			"endLine": 463,
+			"endColumn": 74,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5c4b13c3dc4bda89bff771d22824a15962c394e3b58e3a95c3292b769fbef47e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 463,
+			"column": 18,
+			"endLine": 463,
+			"endColumn": 74,
+			"mutatorName": "LogicalOperator",
+			"replacement": "pooledAt !== undefined || sighting.revision === pooledAt",
+			"status": "generated",
+			"id": "630f35f4060aa9a50e81973aefc9c729e759423f98cbd5fdab687044d4def97f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"ends a dismissal at the merge's revision by a round of another head, which the gate does not count"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 463,
+			"column": 18,
+			"endLine": 463,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fe014bc66e06ccb6d314040feb7cf0e7644ddb103ff7c162102abc8a07d2ca9a",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A dismissal's sighting always names its revision, a string, so `sighting.revision === pooledAt` is already false when `pooledAt` is undefined."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 463,
+			"column": 18,
+			"endLine": 463,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "pooledAt === undefined",
+			"status": "generated",
+			"id": "5eccbfa7d08693ea22e9f28a7f32159daf25716310bf96858821c432a313b053",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 463,
+			"column": 44,
+			"endLine": 463,
+			"endColumn": 74,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "682c1a64029e6675bde4f26f09c3979a0d51977209cee1defcc6a313b9c85a70",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"ends a dismissal at the merge's revision by a round of another head, which the gate does not count"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 463,
+			"column": 44,
+			"endLine": 463,
+			"endColumn": 74,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sighting.revision !== pooledAt",
+			"status": "generated",
+			"id": "6e8c1b6f705d1da9f2f4d56bd774b4198a1bcebce59905cda310be1c82fc3362",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 465,
+			"column": 17,
+			"endLine": 465,
+			"endColumn": 34,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "22e3254c39f40a913f08b73bba67f122589921429826f060b348526b6aa3bb1f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"ends a dismissal at the merge's revision by a round of another head, which the gate does not count"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 465,
+			"column": 40,
+			"endLine": 466,
+			"endColumn": 94,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "32af6c46335ff747587dafbe72fd7aad7a3564073380d21c9f696c83db68b838",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"ends a dismissal at the merge's revision by a round of another head, which the gate does not count"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 466,
+			"column": 13,
+			"endLine": 466,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "27961b13f2bd4405d431315811d060a8a1fb1ffd4c53f5e0b06c59ee6663529f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 466,
+			"column": 13,
+			"endLine": 466,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5b539e35db64942946b82930849b687814584aa272608ac0d9ed18c3ea89c1b1",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"ends a dismissal at the merge's revision by a round of another head written after it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 466,
+			"column": 13,
+			"endLine": 466,
+			"endColumn": 56,
+			"mutatorName": "EqualityOperator",
+			"replacement": "headOf(each.revision!) === headOf(pooledAt)",
+			"status": "generated",
+			"id": "b05c39063bbac05625e5bba092efc1155d0b6fbc5b4a3e9248334559ae8a65ac",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 466,
+			"column": 59,
+			"endLine": 466,
+			"endColumn": 94,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "04b6498eff412fd2868ac2b112d135c45cc8aa77351a7f97bbefd96cbd047361",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a dismissal once, though two counted rounds read it as ended by the same round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 466,
+			"column": 59,
+			"endLine": 466,
+			"endColumn": 94,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "bec22868644121d939afbc45a8a03b4125e5097fb292b445054007e7d95f012b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"ends a dismissal at the merge's revision by a round of another head, which the gate does not count"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 466,
+			"column": 59,
+			"endLine": 466,
+			"endColumn": 94,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.revision === sighting.revision",
+			"status": "generated",
+			"id": "72e2ac119faef5853a5ee60072f6e86b3b49c5a338137bc1b9cb5c8fdcc26e19",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"ends a dismissal at the merge's revision by a round of another head, which the gate does not count"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 484,
+			"column": 21,
+			"endLine": 484,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a8657b0a8030e4498962b7cfc0de5d96b8c46ebd635eee80e7ad1f8a12f7f549",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A round at the dismissal's own revision sees the hunks the dismissal was made against, so its sightings always hold the dismissal; the mutant only adds or tests such a round, which changes nothing."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 484,
+			"column": 21,
+			"endLine": 484,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f5cd9f0dc869dc4827730586040855168bad9cb8cacc5560e96efa61208b91e7",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 484,
+			"column": 21,
+			"endLine": 484,
+			"endColumn": 58,
+			"mutatorName": "LogicalOperator",
+			"replacement": "pooled || round.revision !== pooledAt",
+			"status": "generated",
+			"id": "d278c3e8f3a04e21ac68a7d25843bb6d8fb66dd0902516734f0cd53e7fa51d3b",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A round at the dismissal's own revision sees the hunks the dismissal was made against, so its sightings always hold the dismissal; the mutant only adds or tests such a round, which changes nothing."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 484,
+			"column": 31,
+			"endLine": 484,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c2429d8f47c4ec31857ee7d3269dbf5b7354b40dd77ce0ccd06b23ac02ef1d8c",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A round at the dismissal's own revision sees the hunks the dismissal was made against, so its sightings always hold the dismissal; the mutant only adds or tests such a round, which changes nothing."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 484,
+			"column": 31,
+			"endLine": 484,
+			"endColumn": 58,
+			"mutatorName": "EqualityOperator",
+			"replacement": "round.revision === pooledAt",
+			"status": "generated",
+			"id": "d46d10d60ff5356570df983f0370ecbe3a157c1b03f9501c18d287aa2abaec5d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 485,
+			"column": 18,
+			"endLine": 485,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d8e46c51f78feeeb062eb4978026711e9c0683ad1c113b0f56b53ac97b84f295",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A round at the dismissal's own revision sees the hunks the dismissal was made against, so its sightings always hold the dismissal; the mutant only adds or tests such a round, which changes nothing."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 485,
+			"column": 18,
+			"endLine": 485,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "04a975aae4ce5c3cd7c43548b5d72d5370ffda6ffce0cd8489196bfc0eb0b601",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round written before a dismissal at the merge's revision holds live"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 485,
+			"column": 18,
+			"endLine": 485,
+			"endColumn": 53,
+			"mutatorName": "LogicalOperator",
+			"replacement": "elsewhere || !since.includes(round)",
+			"status": "generated",
+			"id": "e76b74219cd3edb4f9f67ae50317ff033629803a8f8c3ff0111b8e30984f6eae",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A round at the dismissal's own revision sees the hunks the dismissal was made against, so its sightings always hold the dismissal; the mutant only adds or tests such a round, which changes nothing."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 485,
+			"column": 31,
+			"endLine": 485,
+			"endColumn": 53,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "since.includes(round)",
+			"status": "generated",
+			"id": "d727e5be330f7541d585326f276781b50dd7c7f3fe4e315392a97bc558083ffa",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round written before a dismissal at the merge's revision holds live"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 485,
+			"column": 56,
+			"endLine": 485,
+			"endColumn": 73,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "4792cdf7f9eacb25fccfc87f2f54055b4cec9bedc3ea80bab4f333fe9c3f44d8",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round written before a dismissal at the merge's revision holds live"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 489,
+			"column": 10,
+			"endLine": 489,
+			"endColumn": 47,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "ebe7ca91829c7f6cc2996f8423b1e2739f1da0c4656d609c24c35669361ae3f2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 489,
+			"column": 11,
+			"endLine": 489,
+			"endColumn": 46,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f48a4490745cde19d5bc69363e36ba2f60242d84f78ec7fa2a700b12fbaa5fd9",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 519,
+			"column": 37,
+			"endLine": 521,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4299fc6709bd97f6d20ad6876e292f637d4bacfc95d50bd9e7d67a27fb928669",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"ends a dismissal at the merge's revision by a round of another head written after it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 431,
+			"column": 6,
+			"endLine": 431,
+			"endColumn": 104,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "398461d5d2019208940274841dc3b58269173d1910f2432744a39f492f6b576d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 431,
+			"column": 6,
+			"endLine": 431,
+			"endColumn": 104,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "79b00de37c4af43b05966a74812bf6409aa9d7322e9c2dda47d1e60342d824b4",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes a dismissal made again after a round as a new record naming that round, which supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 431,
+			"column": 6,
+			"endLine": 431,
+			"endColumn": 104,
+			"mutatorName": "LogicalOperator",
+			"replacement": "copy !== undefined || ReviewRecords.#frontier(copy.toJSON()) === ReviewRecords.#frontier(envelope)",
+			"status": "generated",
+			"id": "5aaece36bcb2fd04638c9fc1939fd565fb2f158c5bcb6359a71a4c16d739067c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 431,
+			"column": 6,
+			"endLine": 431,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1ab5dab1cc47c2b0a8da340393c67557213798393db8783ad3347fd7b7d52f85",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 431,
+			"column": 6,
+			"endLine": 431,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "copy === undefined",
+			"status": "generated",
+			"id": "a1daef81d7ac63a4d1b18227eaa7fdce6ff197f323bb3977917465b10cc9eadb",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"names a finding a stacked parent's round holds live where a dismissal at the merge's revision does not hold, and its round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 431,
+			"column": 28,
+			"endLine": 431,
+			"endColumn": 104,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a093b961e3050b55cc599712e69d22604e03ed3e8fcb9df0a279b00f0e212846",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"records a dismissal made again as a new record, naming the rounds since, that supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 431,
+			"column": 28,
+			"endLine": 431,
+			"endColumn": 104,
+			"mutatorName": "EqualityOperator",
+			"replacement": "ReviewRecords.#frontier(copy.toJSON()) !== ReviewRecords.#frontier(envelope)",
+			"status": "generated",
+			"id": "9a14ddfb7fd4049bb02553fd8631570e4d5ced9254167bdb431915262ae56b9a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"records a dismissal made again as a new record, naming the rounds since, that supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 451,
+			"column": 17,
+			"endLine": 458,
+			"endColumn": 4,
+			"mutatorName": "MethodExpression",
+			"replacement": "held",
+			"status": "generated",
+			"id": "50c4d519f9798b771b38f34e1faf6ee5051d7589c371ef143214557e81305554",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes a dismissal made again after a round as a new record naming that round, which supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 453,
+			"column": 4,
+			"endLine": 457,
+			"endColumn": 38,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0f048146455924c39d2465c242e619c4e2bfda61eafff249d08e1ef66f14bcb4",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes a dismissal made again after a round as a new record naming that round, which supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 454,
+			"column": 5,
+			"endLine": 457,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "91c78c5e1e0572332bf8311b39be05a211c0c31ec99a96bb64f741a64c62450e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes a dismissal made again after a round as a new record naming that round, which supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 454,
+			"column": 5,
+			"endLine": 457,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e5566486db98f0e1d291d2f625bc76499c4d85c6c3232d408718b69808973ebc",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes a dismissal made again after a round as a new record naming that round, which supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 454,
+			"column": 5,
+			"endLine": 457,
+			"endColumn": 38,
+			"mutatorName": "LogicalOperator",
+			"replacement": "each.kind === \"dismissal\" && each.changeset === this.changeset && each.key === envelope.key || ReviewRecords.#bare(each) === own",
+			"status": "generated",
+			"id": "0c5b8e3838fcea0723ffcb3b4ee46499307a7bbc68e62fadd03c3841e0654e3a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement.test.ts",
+					"path": [
+						"a dismissal carrying to a restatement",
+						"names the record of a root dismissed again with the store, which supersedes another host's dismissal it held"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 454,
+			"column": 5,
+			"endLine": 456,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8db373fa0f2ed813dd040ddc04902acf19f428730f252968a3be7411ed49ea5d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"what a dismissal supersedes",
+						"supersedes nothing, and keeps its key, for a listing with no other dismissal of its finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 454,
+			"column": 5,
+			"endLine": 456,
+			"endColumn": 30,
+			"mutatorName": "LogicalOperator",
+			"replacement": "each.kind === \"dismissal\" && each.changeset === this.changeset || each.key === envelope.key",
+			"status": "generated",
+			"id": "9c02524518d299b25e0ec57b6330156beed4ede3382303a9b9dc365c1ca74640",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement.test.ts",
+					"path": [
+						"a dismissal carrying to a restatement",
+						"names the record of a root dismissed again with the store, which supersedes another host's dismissal it held"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 454,
+			"column": 5,
+			"endLine": 455,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cd2cf87cf9681e686fae14fe0be091ff5d8decb4181566b7606016d135e8b672",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"what a dismissal supersedes",
+						"supersedes nothing, and keeps its key, for a listing with no other dismissal of its finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 454,
+			"column": 5,
+			"endLine": 455,
+			"endColumn": 38,
+			"mutatorName": "LogicalOperator",
+			"replacement": "each.kind === \"dismissal\" || each.changeset === this.changeset",
+			"status": "generated",
+			"id": "1e8c4e7b64fb748cce076011ed60b97d372ff472634261d2149dd2ad935dce29",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement.test.ts",
+					"path": [
+						"a dismissal carrying to a restatement",
+						"names the record of a root dismissed again with the store, which supersedes another host's dismissal it held"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 454,
+			"column": 5,
+			"endLine": 454,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "efa3a3bbde5a02472aa14da016423ee2d8e1ba6cad8a8e69b75c6300c936760b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"what a dismissal supersedes",
+						"supersedes nothing, and keeps its key, for a listing with no other dismissal of its finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 454,
+			"column": 5,
+			"endLine": 454,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.kind !== \"dismissal\"",
+			"status": "generated",
+			"id": "e9e41829f8be764f8c7579c0a0faac0a0f31b54e1ae066ee1d842929c5b788da",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes a dismissal made again after a round as a new record naming that round, which supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 454,
+			"column": 19,
+			"endLine": 454,
+			"endColumn": 30,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b8b9a6e7f30fcd5de924aa912174bed859f705119c4aa9365e705f2f9e23e60a"
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 455,
+			"column": 5,
+			"endLine": 455,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1d6378e9478dfb301c529ac348196743234e705fc67712abd0c0f8dbad4a7c28",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "`#bare` hashes the whole envelope but its frontier and `supersedes`, changeset included, so a held record with the same bare ID already has this changeset."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 455,
+			"column": 5,
+			"endLine": 455,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.changeset !== this.changeset",
+			"status": "generated",
+			"id": "d5fa79d59b830f07783346b31d4f083628874ff6fd8c8bc0de6ebd6c26560161",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes a dismissal made again after a round as a new record naming that round, which supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 456,
+			"column": 5,
+			"endLine": 456,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2c6d7b054548cc950f6e57f0031b39052af8377fb45896fd4003e87e0c305195",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "`#bare` hashes the whole envelope but its frontier and `supersedes`, key included, so a held record with the same bare ID already has this key."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 456,
+			"column": 5,
+			"endLine": 456,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.key !== envelope.key",
+			"status": "generated",
+			"id": "e1a723ec447c7b07f852886a92515e1aaf56111f1fac09c8b482cf7e3224eb9c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes a dismissal made again after a round as a new record naming that round, which supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 457,
+			"column": 5,
+			"endLine": 457,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cbac1b0114d35904cc59c96d1e49d4a6a298ca03a4909f5f15a4a085d319a4fe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement.test.ts",
+					"path": [
+						"a dismissal carrying to a restatement",
+						"names the record of a root dismissed again with the store, which supersedes another host's dismissal it held"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 457,
+			"column": 5,
+			"endLine": 457,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "ReviewRecords.#bare(each) !== own",
+			"status": "generated",
+			"id": "491a0b9029fb0203c52acb3a12d1177d0c29386baa1aac2219f6bfd69524997d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes a dismissal made again after a round as a new record naming that round, which supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 459,
+			"column": 8,
+			"endLine": 459,
+			"endColumn": 58,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3dcca43109631159859425de29722554a26bff8309f4485b6104d0241963ba1d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"records a dismissal made again as a new record, naming the rounds since, that supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 460,
+			"column": 42,
+			"endLine": 460,
+			"endColumn": 67,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "b1414d325079980f30ef169d745d4fb9b1db91841967fc0a6c3d5fc50d0b902c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes a dismissal made again after a round as a new record naming that round, which supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 461,
+			"column": 21,
+			"endLine": 461,
+			"endColumn": 53,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "fa595d0c5a0ae8b9146253c079d6764a677fd1ce046d5df11331cf9ef0c120b5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes a dismissal made again after a round as a new record naming that round, which supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 461,
+			"column": 31,
+			"endLine": 461,
+			"endColumn": 53,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "replaced.has(each.id)",
+			"status": "generated",
+			"id": "fdf4a059543056de6908ea61ddf743a69be7c3282dcc5d9c32028beb77234c52",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes a dismissal made again after a round as a new record naming that round, which supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 467,
+			"column": 24,
+			"endLine": 467,
+			"endColumn": 86,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(envelope.payload as {\n  frontier?: string[];\n}).frontier && null",
+			"status": "generated",
+			"id": "cc49fc223e8ab5aee9bfe2c8d71d8cbf88d71f24be5c1f0cfd0dd96b23e5d2da",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-gate.test.ts",
+					"path": [
+						"the merge gate over a changeset's records",
+						"records a dismissal made again as a new record, naming the rounds since, that supersedes the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 97,
+	"omitted": 0,
+	"unmutated": []
+}
