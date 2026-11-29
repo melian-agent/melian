@@ -35,7 +35,7 @@ Nothing is installed, and no lifecycle, build or prepare script runs, for any he
 ### Configuration, option B, as ruled
 
 - The user's configuration applies in full: registries, mirrors, proxies, TLS settings and logins.
-- From the head's `.npmrc`, only registry lines (`registry=`, `@scope:registry=`) and the logins for one (`//host/:_authToken=`, `_auth`, `username`, `_password`) apply. Proxy, TLS, certificate, cache, configuration-path, prefix and script lines are ignored, as is an unscoped login. The adapter filters the file with `ini`, the parser npm uses, against anchored patterns. It writes what passes into a scratch project folder that npm's loader reads. The head therefore cannot name another user or global configuration file.
+- From the head's `.npmrc`, only registry lines (`registry=`, `@scope:registry=`) and the logins for one (`//host/:_authToken=`, `_auth`, `username`, `_password`) apply. A registry line applies only when its URL starts with `https://`. npm picks a login by host alone, so a head's `registry=http://host/` would get the user's own login for that host and send it unencrypted; the coordinator recommended this rule, which is the maintainer's to confirm. Proxy, TLS, certificate, cache, configuration-path, prefix and script lines are ignored, as is an unscoped login. The adapter filters the file with `ini`, the parser npm uses, against anchored patterns. It writes what passes into a scratch project folder that npm's loader reads. The head therefore cannot name another user or global configuration file.
 - A head's `.npmrc` larger than 1 MiB reads as `unreadableConfig`.
 - The proxy pacote's agent uses comes from the environment, read once when the agent's module loads, so it is always the host's.
 

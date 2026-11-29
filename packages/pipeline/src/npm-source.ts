@@ -40,7 +40,8 @@ const archiveOverhead = maxPackageFiles * 2048;
 // By the maintainer's ruling of 2026-11-29: from the head's `.npmrc`, only the lines that choose a registry, and the
 // logins sent to one, apply. The user's own configuration applies in full. Each pattern is anchored on literal text, so
 // a `${VAR}` npm replaces in a key cannot turn it into another setting.
-const treeKeys = [/^registry$/, /^@[^:/${}]+:registry$/, /^\/\/.+\/:(?:_authToken|_auth|username|_password)$/];
+const registryKeys = [/^registry$/, /^@[^:/${}]+:registry$/];
+const loginKeys = [/^\/\/.+\/:(?:_authToken|_auth|username|_password)$/];
 
 // sha1 and md5 can be forged, so a lockfile hash in either is checked but vouches for nothing.
 const vouchingAlgorithms = new Set(["sha256", "sha384", "sha512"]);
@@ -206,11 +207,18 @@ async function treeNpmrc(repoRoot: string, head: string): Promise<string | undef
 	}
 }
 
-/** The settings of a head's `.npmrc` that Melian applies: the registries it chooses, and the logins sent to them. */
+/**
+ * The settings of a head's `.npmrc` that Melian applies: the registries it chooses over https, and the logins sent to
+ * them. npm picks a login by host alone, so a registry over plain http would get the user's login for that host.
+ */
 export function allowedNpmrc(text: string): Record<string, unknown> {
 	return Object.fromEntries(
 		Object.entries(ini.parse(text)).filter(
-			([key, value]) => typeof value === "string" && treeKeys.some((pattern) => pattern.test(key)),
+			([key, value]) =>
+				typeof value === "string" &&
+				(registryKeys.some((pattern) => pattern.test(key))
+					? value.startsWith("https://")
+					: loginKeys.some((pattern) => pattern.test(key))),
 		),
 	);
 }

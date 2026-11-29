@@ -1,7 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
+import {
+	createServer as createPlainServer,
+	type IncomingHttpHeaders,
+	type IncomingMessage,
+	type Server,
+	type ServerResponse,
+} from "node:http";
+import { createServer as createTlsServer } from "node:https";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,12 +16,35 @@ import { gzipSync, zstdCompressSync } from "node:zlib";
 import type { DependencyPin } from "@melian-agent/core";
 import { maxPackageBytes, maxPackageFiles, NpmSource } from "@melian-agent/pipeline";
 import { Header, type types } from "tar";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { allowedNpmrc } from "../src/npm-source.ts";
 import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
 
 const roots: string[] = [];
 const servers: Server[] = [];
+
+// A certificate for loopback, made for this run, so a test registry serves https as the head's .npmrc requires.
+const tls = (() => {
+	const dir = mkdtempSync(join(tmpdir(), "melian-npm-tls-"));
+	const [keyfile, cafile] = [join(dir, "key.pem"), join(dir, "cert.pem")];
+	execFileSync(
+		"openssl",
+		["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "1"].concat([
+			"-keyout",
+			keyfile,
+			"-out",
+			cafile,
+			"-subj",
+			"/CN=127.0.0.1",
+			"-addext",
+			"subjectAltName=IP:127.0.0.1",
+		]),
+		{ stdio: "ignore" },
+	);
+	return { dir, cafile, key: readFileSync(keyfile), cert: readFileSync(cafile) };
+})();
+
+afterAll(() => rmSync(tls.dir, { recursive: true, force: true }));
 
 afterEach(async () => {
 	for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
@@ -57,13 +87,31 @@ const files = (contents: Record<string, string>) =>
 const sri = (bytes: Buffer) => `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
 
 type Registry = { url: string; asked: { path: string; headers: IncomingHttpHeaders }[] };
+type Handler = (request: IncomingMessage, response: ServerResponse, base: string) => void;
 
-// A registry on loopback serving each `name@version` tarball it holds, and recording every request.
-async function registry(packages: Record<string, Buffer>): Promise<Registry> {
+// A server on loopback, over https unless a test needs plain http, answering with `handler`.
+async function serve(handler: Handler, scheme: "http" | "https" = "https"): Promise<string> {
+	let base = "";
+	const listener = (request: IncomingMessage, response: ServerResponse) => handler(request, response, base);
+	const server =
+		scheme === "https" ? createTlsServer({ key: tls.key, cert: tls.cert }, listener) : createPlainServer(listener);
+	servers.push(server);
+	await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+	base = `${scheme}://127.0.0.1:${(server.address() as AddressInfo).port}`;
+	return `${base}/`;
+}
+
+// A registry serving each `name@version` tarball it holds, recording every request; `first` may answer one itself.
+async function registry(
+	packages: Record<string, Buffer>,
+	scheme: "http" | "https" = "https",
+	first?: (response: ServerResponse) => boolean,
+): Promise<Registry> {
 	const asked: Registry["asked"] = [];
-	const server = createServer((request, response) => {
+	const url = await serve((request, response, base) => {
 		const path = decodeURIComponent(request.url ?? "");
 		asked.push({ path, headers: request.headers });
+		if (first?.(response)) return;
 		const tarball = /^\/(.+)\/-\/(.+)$/.exec(path);
 		if (tarball) {
 			const bytes = packages[tarball[2]!];
@@ -76,7 +124,6 @@ async function registry(packages: Record<string, Buffer>): Promise<Registry> {
 			response.writeHead(404, { "content-type": "application/json" }).end("{}");
 			return;
 		}
-		const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 		const manifest = Object.fromEntries(
 			versions.map(([key, bytes]) => {
 				const version = key.slice(name.length + 1);
@@ -86,10 +133,8 @@ async function registry(packages: Record<string, Buffer>): Promise<Registry> {
 		response
 			.writeHead(200, { "content-type": "application/json" })
 			.end(JSON.stringify({ name, "dist-tags": {}, versions: manifest }));
-	});
-	servers.push(server);
-	await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-	return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`, asked };
+	}, scheme);
+	return { url, asked };
 }
 
 // A head whose root holds `files`, committed, with git isolated from the developer's configuration.
@@ -102,10 +147,11 @@ function head(files: Record<string, string> = {}): { repoRoot: string; head: str
 	return { repoRoot, head: gitIn(repoRoot, "rev-parse", "HEAD") };
 }
 
-// The user's environment: a home of its own, holding `npmrc` as the user's `.npmrc`, and nothing else of the host's.
+// The user's environment: a home of its own, holding `npmrc` as the user's `.npmrc` after trusting the test registries,
+// and nothing else of the host's.
 function user(npmrc = ""): NodeJS.ProcessEnv {
 	const home = scratch();
-	writeFileSync(join(home, ".npmrc"), npmrc);
+	writeFileSync(join(home, ".npmrc"), `cafile=${tls.cafile}\n${npmrc}`);
 	return { HOME: home, PATH: process.env.PATH, ...isolatedGitEnv };
 }
 
@@ -162,7 +208,7 @@ describe("the npm source", () => {
 			at.head,
 		);
 		const asked = served.asked.length;
-		const elsewhere = head({ ".npmrc": "registry=http://127.0.0.1:9/\n" });
+		const elsewhere = head({ ".npmrc": "registry=https://127.0.0.1:9/\n" });
 		const again = await new NpmSource(root, user()).fetch(
 			pin("left-pad", "1.0.0", bytes),
 			elsewhere.repoRoot,
@@ -173,7 +219,7 @@ describe("the npm source", () => {
 	});
 
 	it("answers that the registry could not be reached when nothing listens, at once", async () => {
-		const at = head({ ".npmrc": "registry=http://127.0.0.1:9/\n" });
+		const at = head({ ".npmrc": "registry=https://127.0.0.1:9/\n" });
 		const started = Date.now();
 		expect(await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual({
 			unavailable: "unreachable",
@@ -326,24 +372,13 @@ describe("the npm source", () => {
 		const bytes = files({ "index.js": "pad\n" });
 		const served = await registry({ "left-pad@1.0.0": bytes });
 		let failed = false;
-		const flaky = createServer((request, response) => {
-			if (!failed) {
-				failed = true;
-				response.writeHead(503).end();
-				return;
-			}
-			const forward = new URL(request.url ?? "/", served.url);
-			fetch(forward).then(async (answer) => {
-				const body = Buffer.from(await answer.arrayBuffer());
-				const text = body.toString("utf8").replaceAll(served.url.slice(0, -1), flakyUrl.slice(0, -1));
-				const type = answer.headers.get("content-type") ?? "application/octet-stream";
-				response.writeHead(answer.status, { "content-type": type }).end(type.includes("json") ? text : body);
-			});
+		const flaky = await registry({ "left-pad@1.0.0": bytes }, "https", (response) => {
+			if (failed) return false;
+			failed = true;
+			response.writeHead(503).end();
+			return true;
 		});
-		servers.push(flaky);
-		await new Promise<void>((done) => flaky.listen(0, "127.0.0.1", done));
-		const flakyUrl = `http://127.0.0.1:${(flaky.address() as AddressInfo).port}/`;
-		const at = head({ ".npmrc": `registry=${flakyUrl}\n` });
+		const at = head({ ".npmrc": `registry=${flaky.url}\n` });
 		const fetched = await new NpmSource(scratch(), user()).fetch(
 			pin("left-pad", "1.0.0", bytes),
 			at.repoRoot,
@@ -354,8 +389,7 @@ describe("the npm source", () => {
 
 	it("answers that the registry could not be reached when it cuts a tarball short", async () => {
 		const bytes = files({ "index.js": "x".repeat(200_000) });
-		const cut = createServer((request, response) => {
-			const base = `http://127.0.0.1:${(cut.address() as AddressInfo).port}`;
+		const cut = await serve((request, response, base) => {
 			if (request.url?.includes("/-/")) {
 				response.writeHead(200, { "content-length": String(bytes.length) });
 				response.write(bytes.subarray(0, 100));
@@ -376,9 +410,7 @@ describe("the npm source", () => {
 				}),
 			);
 		});
-		servers.push(cut);
-		await new Promise<void>((done) => cut.listen(0, "127.0.0.1", done));
-		const at = head({ ".npmrc": `registry=http://127.0.0.1:${(cut.address() as AddressInfo).port}/\n` });
+		const at = head({ ".npmrc": `registry=${cut}\n` });
 		expect(
 			await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head),
 		).toEqual({ unavailable: "unreachable" });
@@ -406,8 +438,8 @@ describe("the npm source", () => {
 
 describe("the npm source's configuration", () => {
 	it.each([
-		["registry", "registry=http://r/", { registry: "http://r/" }],
-		["a scope's registry", "@acme:registry=http://r/", { "@acme:registry": "http://r/" }],
+		["registry", "registry=https://r/", { registry: "https://r/" }],
+		["a scope's registry", "@acme:registry=https://r/", { "@acme:registry": "https://r/" }],
 		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
 		["a token", "//r/:_authToken=${TOKEN}", { "//r/:_authToken": "${TOKEN}" }],
 		["a basic login", "//r/:_auth=abc", { "//r/:_auth": "abc" }],
@@ -435,13 +467,16 @@ describe("the npm source's configuration", () => {
 		"ignore-scripts=false",
 		"_authToken=abc",
 		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
-		"@${SCOPE}:registry=http://r/",
-		"[section]\nregistry=http://r/",
+		"@${SCOPE}:registry=https://r/",
+		"[section]\nregistry=https://r/",
 		"registry",
-		"registry2=http://r/",
-		"@acme:registryx=http://r/",
-		"a@acme:registry=http://r/",
+		"registry2=https://r/",
+		"@acme:registryx=https://r/",
+		"a@acme:registry=https://r/",
 		"//r/:_authTokenX=abc",
+		"registry=http://r/",
+		"@acme:registry=http://r/",
+		"registry=HTTPS://r/",
 		"x//r/:_authToken=abc",
 	])("ignores %j in the head's .npmrc", (line) => {
 		expect(allowedNpmrc(`${line}\n`)).toEqual({});
@@ -464,10 +499,28 @@ describe("the npm source's configuration", () => {
 		expect(users.asked.length).toBeGreaterThan(0);
 	});
 
+	it.each([
+		["registry", "left-pad"],
+		["@acme:registry", "@acme/pad"],
+	])("ignores a %s the head's .npmrc names over plain http, so no login reaches it unencrypted", async (key, name) => {
+		const bytes = files({ "index.js": "pad\n" });
+		const plain = await registry({ [`${name}@1.0.0`]: bytes }, "http");
+		const users = await registry({ [`${name}@1.0.0`]: bytes });
+		const environment = user(`registry=${users.url}\n${plain.url.replace(/^http:/, "")}:_authToken=secret\n`);
+		const at = head({ ".npmrc": `${key}=${plain.url}\n` });
+		const fetched = await new NpmSource(scratch(), environment).fetch(
+			pin(name, "1.0.0", bytes),
+			at.repoRoot,
+			at.head,
+		);
+		expect(show(fetched, "index.js")).toBe("pad");
+		expect([plain.asked, users.asked.length > 0]).toEqual([[], true]);
+	});
+
 	it("takes a scope's registry from the head's .npmrc", async () => {
 		const bytes = files({ "index.js": "scoped\n" });
 		const scoped = await registry({ "@acme/pad@1.0.0": bytes });
-		const at = head({ ".npmrc": `registry=http://127.0.0.1:9/\n@acme:registry=${scoped.url}\n` });
+		const at = head({ ".npmrc": `registry=https://127.0.0.1:9/\n@acme:registry=${scoped.url}\n` });
 		const fetched = await new NpmSource(scratch(), user()).fetch(
 			pin("@acme/pad", "1.0.0", bytes),
 			at.repoRoot,
@@ -479,7 +532,7 @@ describe("the npm source's configuration", () => {
 	it("sends a login the head's .npmrc names, with the variable it names, to that registry", async () => {
 		const bytes = files({ "index.js": "pad\n" });
 		const served = await registry({ "left-pad@1.0.0": bytes });
-		const host = served.url.replace(/^http:/, "");
+		const host = served.url.replace(/^https:/, "");
 		const at = head({ ".npmrc": `registry=${served.url}\n${host}:_authToken=\${REGISTRY_TOKEN}\n` });
 		const environment = { ...user(), REGISTRY_TOKEN: "secret" };
 		await new NpmSource(scratch(), environment).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
@@ -530,7 +583,7 @@ describe("the npm source's configuration", () => {
 		const workspace = scratch();
 		writeFiles(workspace, {
 			"package.json": JSON.stringify({ name: "root", workspaces: ["**"] }),
-			".npmrc": "registry=http://127.0.0.1:9/\n",
+			".npmrc": "registry=https://127.0.0.1:9/\n",
 		});
 		const at = head();
 		const fetched = await new NpmSource(join(workspace, "state"), user(`registry=${served.url}\n`)).fetch(
