@@ -731,8 +731,7 @@ export class ReviewPlan {
 		const left = model === undefined ? undefined : ReviewPlan.leaving(policy, model, by, planned);
 		const lineage: CheckLineage | undefined =
 			left === undefined || moved === undefined ? left : { ...left, by: planned.by ?? "melian.yaml", moved };
-		const relevelled =
-			route !== undefined && !own && model !== undefined && ReviewPlan.relevelled(policy, planned, model);
+		const relevelled = moved !== undefined && model !== undefined && ReviewPlan.relevelled(policy, planned, model);
 		const outside =
 			policy.acceptOverridden === false &&
 			(lineage?.outside === true || lineage?.thinking !== undefined || relevelled);

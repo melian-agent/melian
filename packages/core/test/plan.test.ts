@@ -1283,6 +1283,48 @@ it("explains a retiered lens's model refusal when neither tier sets thinking", (
 	);
 });
 
+describe("a retiered lens under a guarded tier whose fallback names a level", () => {
+	const heavy = {
+		model: gpt,
+		thinking: "low",
+		fallbacks: [{ model: opus, thinking: "medium" }],
+		accept: [gpt, opus],
+		acceptOverridden: false,
+	} as const;
+
+	it("refuses a tier at the same level that runs the guarded fallback at another level than its committed entry", () => {
+		const resolved = plan(
+			{ heavy, light: { model: gpt, thinking: "low", fallbacks: [opus] } },
+			{ anthropic: "test" },
+			{ retier: { correctness: "light" } },
+		);
+		expect(resolved.judge("correctness", "careful").refusal).toMatch(
+			/^models\.heavy\.acceptOverridden is false, and .* runs anthropic\/claude-opus-5-5 at thinking low; committed policy wants medium$/,
+		);
+	});
+
+	it("refuses a tier at the same level whose fallback names a level above the one its committed route runs it at", () => {
+		const resolved = plan(
+			{
+				heavy: { ...heavy, fallbacks: [opus] },
+				light: { model: gpt, thinking: "low", fallbacks: [{ model: opus, thinking: "high" }] },
+			},
+			{ anthropic: "test" },
+			{ retier: { correctness: "light" } },
+		);
+		expect(resolved.judge("correctness", "careful").refusal).toMatch(/at thinking high; committed policy wants low$/);
+	});
+
+	it("runs a tier at the same level that gives the guarded fallback its committed level", () => {
+		const resolved = plan(
+			{ heavy, light: { model: gpt, thinking: "low", fallbacks: [{ model: opus, thinking: "medium" }] } },
+			{ anthropic: "test" },
+			{ retier: { correctness: "light" } },
+		);
+		expect(resolved.judge("correctness", "careful").refusal).toBeUndefined();
+	});
+});
+
 describe("a tier's refusal", () => {
 	it("refuses only a tier policy fails, or a verifier without credentials", () => {
 		const resolved = plan(
