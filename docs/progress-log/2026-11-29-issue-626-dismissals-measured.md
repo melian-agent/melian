@@ -1,0 +1,9 @@
+# Issue #626: a round's dismissal records are measured
+
+Melian's round on 209a144a5, on [pull request #677](https://github.com/melian-agent/melian/pull/677), found that no test fails if the adjudication commit's measure leaves a round's dismissal records out of `recorder.batch`. Every `batch` and `unrecordable` call in `packages/pipeline/test/export-budget-attack.test.ts` passed no dismissals, and a dismissal record is never fitted, so a long dismissal reason makes a long record.
+
+A new test in that file, "exports a round's dismissal records after its round and counts them toward the batch and each record's limit", gives `ReviewRecords.batch` a dismissal record. It asserts the batch ends with the dismissal after the round. It builds a dismissal that brings the batch to exactly 8 MiB, which records, and one a byte longer, which `unrecordable` refuses with the relay's reason. A dismissal past the store's 4 MiB limit is refused as `recordTooLarge`, beside a batch without it that records.
+
+The test passes unmutated. With `batch`'s fallback return in `packages/pipeline/src/review-records.ts` changed to drop `...dismissals`, it fails on the batch's `toEqual`.
+
+The review-level test the finding asked for cannot be built, because the mutant it names is equivalent. Changing the measure at `review.ts` 4108 to pass `[]` for dismissals leaves `export-budget-attack.test.ts` and `recorded-round.test.ts` green, 135 of 135. `roundRecords` takes each dismissal record from `dismissalOf`, which returns the copy the review's listing `held` already holds, or throws `madeWithoutStore`. It then keeps only a record whose ID `held` lacks, so `measured.dismissals` is always empty. A probe that logged each dismissal `roundRecords` saw in `recorded-round.test.ts` found 80, every one already stored. The batch at line 4182 receives the same empty list.

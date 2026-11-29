@@ -528,6 +528,51 @@ describe("the relay's sum and the record bytes", { timeout: 60_000 }, () => {
 		);
 	}, 60_000);
 
+	// A dismissal record holds its reason and sighting whole: nothing fits it.
+	const dismissalOf = (pad: number) => {
+		const finding = guardrail(0, "pad");
+		return records().made(
+			{
+				finding: finding.id,
+				by: "maintainer",
+				reason: `Meant. ${"r".repeat(pad)}`,
+				at: "2026-11-16T00:00:00.000Z",
+				severity: "P1",
+				sighting: { revision: `${base}..${head}`, finding: finding.toJSON() },
+				rounds: [],
+				trigger: { hash: snippetHash("blob:0"), proof: [] },
+			},
+			[],
+		);
+	};
+
+	it("exports a round's dismissal records after its round and counts them toward the batch and each record's limit", () => {
+		const before = ["e".repeat(64)];
+		const small = [guardrailsOf(1)];
+		const dismissal = dismissalOf(1);
+		expect(records().batch(small, undefined, before, [dismissal])).toEqual([
+			...small,
+			records().round(small, undefined, [], before),
+			dismissal,
+		]);
+		const statics = [staticOf("static.biome", 3000), staticOf("static.tsc", 3000)];
+		const read = [guardrailsOf(1), ...statics];
+		const room = relayLimits.bytes - sum(records().batch(read, undefined, before, []));
+		const step = bytes(dismissalOf(2)) - bytes(dismissalOf(1));
+		const fits = dismissalOf(1 + (room - bytes(dismissalOf(1))) / step);
+		expect(sum(records().batch(read, undefined, before, [fits]))).toBe(relayLimits.bytes);
+		expect(records().unrecordable(records().batch(read, undefined, before, [fits]))).toBeUndefined();
+		const past = dismissalOf(2 + (room - bytes(dismissalOf(1))) / step);
+		expect(records().unrecordable(records().batch(read, undefined, before, []))).toBeUndefined();
+		expect(records().unrecordable(records().batch(read, undefined, before, [past]))).toBe(
+			`The round's records come to ${relayLimits.bytes + 1} bytes, past the relay's 8 MiB batch of ${relayLimits.bytes} bytes, so Melian records no round.`,
+		);
+		const large = dismissalOf(recordLimit);
+		expect(bytes(large)).toBeGreaterThan(recordLimit);
+		expect(records().unrecordable(records().batch(small, undefined, before, []))).toBeUndefined();
+		expect(records().unrecordable(records().batch(small, undefined, before, [large]))).toBe(recordTooLarge);
+	});
+
 	it("records a record of exactly the store's limit and refuses one a byte past", () => {
 		const step = bytes(guardrailsOf(2)) - bytes(guardrailsOf(1));
 		const pad = 1 + (recordLimit - bytes(guardrailsOf(1))) / step;
