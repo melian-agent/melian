@@ -53,6 +53,7 @@ import {
 	candidateKey,
 	startVerification,
 	type VerificationInput,
+	type VerificationResult,
 	VerificationTask,
 	waveVersion,
 } from "../src/verification.ts";
@@ -2934,7 +2935,10 @@ describe("verification ownership and budgets", () => {
 						await release.promise;
 						return scriptVerifier(messages);
 					},
-					...Array.from({ length: 4 }, () => (messages: Parameters<typeof systemPromptOf>[0]) => scriptVerifier(messages)),
+					...Array.from(
+						{ length: 4 },
+						() => (messages: Parameters<typeof systemPromptOf>[0]) => scriptVerifier(messages),
+					),
 				],
 			},
 		]);
