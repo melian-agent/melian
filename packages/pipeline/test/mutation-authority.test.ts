@@ -30,7 +30,7 @@ import { commit, createRepository, fakeTool, lines, removeRepository, writeFiles
 import { emptyVitestInstall } from "./fixtures/vitest-listing.ts";
 
 // A check input the test names as another build's, as an older or newer Melian's task would read here.
-const builds = vi.hoisted(() => ({ other: (_input: object) => false }));
+const builds = vi.hoisted(() => ({ other: (_input: object): boolean => false }));
 vi.mock("../src/built-by.ts", async (importOriginal) => {
 	const actual: { builtHere: (producer: string, built: object) => boolean } = await importOriginal();
 	return {
