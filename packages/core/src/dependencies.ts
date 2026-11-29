@@ -54,6 +54,8 @@ export type DependencyPin = {
 	readonly name: string;
 	readonly version: string;
 	readonly hash?: string;
+	/** Where the lockfile records the package was fetched from, when it records a URL. */
+	readonly resolved?: string;
 	readonly refused?: DependencyReason;
 };
 
@@ -230,6 +232,7 @@ export function parseNpmLockfile(text: string): DependencyPins {
 			name,
 			version,
 			...(typeof value.integrity === "string" ? { hash: value.integrity } : {}),
+			...(refused === undefined && typeof value.resolved === "string" ? { resolved: value.resolved } : {}),
 			...(refused === undefined ? {} : { refused }),
 		});
 	}

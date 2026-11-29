@@ -48,7 +48,13 @@ describe("the npm lockfile", () => {
 			),
 		).toEqual({
 			pins: [
-				{ ecosystem: "npm", name: "@earendil-works/pi-ai", version: "0.70.1", hash: "sha512-abc" },
+				{
+					ecosystem: "npm",
+					name: "@earendil-works/pi-ai",
+					version: "0.70.1",
+					hash: "sha512-abc",
+					resolved: piAi.resolved,
+				},
 				{ ecosystem: "npm", name: "semver", version: "6.3.1", hash: "sha512-old" },
 				{ ecosystem: "npm", name: "nohash", version: "1.0.0" },
 			],
@@ -88,7 +94,12 @@ describe("the npm lockfile", () => {
 				{ ecosystem: "npm", name: "not-text", version: "1.0.0", refused: "notFromRegistry" },
 				{ ecosystem: "npm", name: "local", version: "", refused: "inRepository" },
 				{ ecosystem: "npm", name: "inner", version: "2.0.0", refused: "bundled" },
-				{ ecosystem: "npm", name: "plain", version: "1.0.0" },
+				{
+					ecosystem: "npm",
+					name: "plain",
+					version: "1.0.0",
+					resolved: "HTTPS://registry.example/plain-1.0.0.tgz",
+				},
 			],
 		});
 	});
@@ -144,7 +155,12 @@ describe("the npm lockfile", () => {
 			pins: [
 				{ ecosystem: "npm", name: "listed", version: "1.0.0", refused: "notFromRegistry" },
 				{ ecosystem: "npm", name: "git-https", version: "1.0.0", refused: "notFromRegistry" },
-				{ ecosystem: "npm", name: "plain-http", version: "1.0.0" },
+				{
+					ecosystem: "npm",
+					name: "plain-http",
+					version: "1.0.0",
+					resolved: "http://registry.example/plain-http-1.0.0.tgz",
+				},
 			],
 		});
 	});

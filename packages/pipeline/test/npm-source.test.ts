@@ -355,6 +355,30 @@ describe("the npm source", () => {
 		expect(served.asked).toEqual([]);
 	});
 
+	it("refuses a pin the lockfile resolves to a tarball off the registry, before asking the registry", async () => {
+		const served = await registry({ "left-pad@1.0.0": files({ "index.js": "pad\n" }) });
+		const at = head({ ".npmrc": `registry=${served.url}\n` });
+		const resolved = "https://example.com/left-pad-1.0.0.tgz";
+		expect(
+			await new NpmSource(scratch(), user()).fetch({ ...pin("left-pad", "1.0.0"), resolved }, at.repoRoot, at.head),
+		).toEqual({ unavailable: "notFromRegistry" });
+		expect(served.asked).toEqual([]);
+	});
+
+	it.each([
+		["the registry in use", (url: string) => `${url}left-pad/-/left-pad-1.0.0.tgz`],
+		["npm's default registry, which npm replaces with the one in use", () => "https://registry.npmjs.org/x.tgz"],
+	])("fetches a pin the lockfile resolves on %s", async (_, resolved) => {
+		const served = await registry({ "left-pad@1.0.0": files({ "index.js": "pad\n" }) });
+		const at = head({ ".npmrc": `registry=${served.url}\n` });
+		const fetched = await new NpmSource(scratch(), user()).fetch(
+			{ ...pin("left-pad", "1.0.0"), resolved: resolved(served.url) },
+			at.repoRoot,
+			at.head,
+		);
+		expect(show(fetched, "index.js")).toBe("pad");
+	});
+
 	it("reads the pins of the head's lockfile", async () => {
 		const at = head({
 			"package-lock.json": JSON.stringify({

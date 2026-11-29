@@ -40,6 +40,8 @@ export const maxNpmrcBytes = 1024 * 1024;
 // npm's abbreviated packument, which lists what an install needs of every version.
 const packumentType = "application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8, */*";
 
+const defaultRegistry = "https://registry.npmjs.org";
+
 // A header and its padding per entry, with room for a long name's extended header.
 const archiveOverhead = maxPackageFiles * 2048;
 
@@ -132,6 +134,11 @@ export class NpmSource implements DependencySource {
 				spec,
 			};
 			const registry = npmFetch.pickRegistry(spec, options).replace(/\/+$/, "");
+			// npm writes a tarball URL dependency's entry as it writes a registry one, so only its origin tells them apart.
+			// npm swaps its own default registry for the one in use, so a lockfile written against it reads from this one.
+			const origins = [new URL(registry).origin, defaultRegistry];
+			if (pin.resolved !== undefined && !origins.includes(URL.parse(pin.resolved)?.origin ?? ""))
+				throw new Refused("notFromRegistry");
 			// A pin with a strong hash is the same content from any registry; another is whatever this registry serves.
 			const ref = `refs/melian/npm/${createHash("sha256")
 				.update(JSON.stringify([pin.name, pin.version, integrity?.toString() ?? "", vouched ? "" : registry]))
