@@ -45,6 +45,7 @@ import {
 import type { HeadTrust } from "./mutation-cache.ts";
 import { type MutationProcessHooks, MutationTree, type MutationTreeRecord } from "./mutation-process.ts";
 import { installDigests, MutationRun, mutationInstallation, strykerVersion } from "./mutation-static.ts";
+import { attachable } from "./review-index.ts";
 import { runStaticTool, staticToolSource, staticToolVersion, toolLocale } from "./static.ts";
 import { SupersessionReview } from "./supersession.ts";
 import { TaskTiming } from "./task-timing.ts";
@@ -868,14 +869,15 @@ export async function runChecks(harness: Harness, input: RunChecksInput, context
 	}
 	const revision = Revision.key(input.changeset.revision);
 	// Starts a run unless one with this key exists, or replaces `stale` with a rerun when it is still the key's task. A task
-	// whose run lost the revision's mutation authority ended aborted, so `restart` replaces it too.
+	// whose run lost the revision's mutation authority ended aborted, so `restart` replaces it too, and so is one another
+	// build ended aborted.
 	const start = (rerun: ChecksInput["rerun"] | undefined, stale: number | undefined, restart: boolean) =>
 		root.commit(async (tx) => {
 			const runs = await tx.doc(ChecksDocument, root.id);
 			runs.requests ??= {};
 			if (runs.requests[request] === undefined) runs.requests[request] = asked.request;
 			const existing = runs.tasks[key];
-			if (existing !== undefined && existing !== stale && !restart && reusable)
+			if (existing !== stale && !restart && reusable && (await attachable(tx, existing, ["aborted"])))
 				return existing as TaskId<CheckRunRecord[]>;
 			const created = await tx.createTask(ChecksTask, rerun === undefined ? task : { ...task, rerun }, {
 				ownership: { kind: "conversation" },

@@ -29,6 +29,7 @@ import {
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as builtByModule from "../src/built-by.ts";
 import { builtBy } from "../src/built-by.ts";
 import { CheckSources, ChecksDocument } from "../src/checks.ts";
 import * as codeVersion from "../src/code-version.ts";
@@ -278,6 +279,22 @@ describe("runChecks", () => {
 		);
 		expect((await harness.waitForTask(task, context)).state.outcome).toEqual({ status: "aborted" });
 		expect((await harness.snapshot(ChecksDocument, root.id, context))!.runs).toEqual(before.runs);
+	});
+
+	it("runs again under its own key once another build ended the key's task aborted", async () => {
+		const base = commit(repo, { "melian.yaml": lines("tiers:", "  fast: [guardrails]") });
+		const head = commit(repo, { "a.ts": "export const a = 1;\n" });
+		const { harness, root } = await open();
+		const changeset = await Changeset.resolve(repo, `${base}..${head}`);
+		const source: RepositorySource = { kind: "revision", commit: base };
+		const { config } = await loadConfig(repo, source, "");
+		const input = { rootConversationId: root.id, changeset, config, source, tier: "fast" };
+		vi.spyOn(builtByModule, "builtHere").mockReturnValueOnce(false);
+		await expect(runChecks(harness, input, context)).rejects.toThrow("the fast checks ended aborted");
+		const aborted = Object.values((await harness.snapshot(ChecksDocument, root.id, context))!.tasks)[0];
+		const run = await runChecks(harness, input, context);
+		expect(run.identity.task).not.toBe(aborted);
+		expect(run.records).toMatchObject([{ name: "guardrails", status: "ran" }]);
 	});
 
 	it("ends aborted at its collect, recording no failed check, a checks task whose build changed while it waited", async () => {
