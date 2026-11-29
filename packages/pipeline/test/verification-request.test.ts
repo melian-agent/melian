@@ -165,7 +165,8 @@ describe("verificationRequest", () => {
 // by adding the fresh failover wording, and issue #437 once more, by adding the build that judges it. A candidate with a
 // dismissed root now keys that root's dismissal record, so only a candidate with none keeps, less the build, the key
 // main's code gives it. Issue #493 changed the shared evidence wording on purpose, for a probe that ended with no record
-// of how and one that exited 125, so these values moved again.
+// of how and one that exited 125, so these values moved again. Issue #674 moved the key once more, by offering the
+// verifier's read tools a dependency argument.
 describe("a verification no probe evidence reaches", () => {
 	it("keeps, less the build, the key and the verifier's version main gave it", () => {
 		const { dismissed: _dismissed, dismissals: _dismissals, ...undismissed } = candidate;
@@ -178,7 +179,7 @@ describe("a verification no probe evidence reaches", () => {
 			identified: melianInstall().identified,
 		});
 		expect(KeyedRequest.of("verification", rest).key).toBe(
-			"10da900fd92bda541f31b48cd6f7fedc5810f76874018ba2d7c7c8b7d750ac2d",
+			"e2f0b82726ebeddd53bd0b3dbb067bbd7203d1e1eb473b7aa914d5c9b76a91b1",
 		);
 	});
 });

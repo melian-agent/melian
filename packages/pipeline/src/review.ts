@@ -208,6 +208,7 @@ import {
 	type VerificationInput,
 	type VerificationResult,
 	VerificationTask,
+	verifierMissedDependency,
 	waveVersion,
 } from "./verification.ts";
 import { verifierVersion } from "./verification-instructions.ts";
@@ -3902,6 +3903,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				if (outcome === undefined) continue;
 				// A rerun asks again for what a wave left unanswered, as it would of a final task.
 				if (options.rerun === true && (outcome.status !== "done" || verifierRefuses(outcome.model))) continue;
+				if (verifierMissedDependency(outcome)) continue;
 				reused[candidate.key] = outcome;
 				const shown = (record!.input as unknown as VerificationInput).candidates.find(
 					(each) => each.key === candidate.key,

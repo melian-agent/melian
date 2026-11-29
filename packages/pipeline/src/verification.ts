@@ -23,6 +23,7 @@ import {
 } from "./harness.ts";
 import {
 	budgetEnded,
+	dependenciesUnread,
 	LensDocument,
 	lensReadTools,
 	type ReviewState,
@@ -104,7 +105,9 @@ type Checkpoint =
 	| { phase: "spawn" }
 	| { phase: "verify"; children: Record<string, ConversationId>; attempts: Record<string, number> };
 type Outcome =
-	| { status: "done"; model: string }
+	// `unread` names a dependency the verifier asked for and could not read for a reason of the host's, so the next review
+	// asks again rather than reuse a verdict made without it.
+	| { status: "done"; model: string; unread?: string[] }
 	| { status: "ended"; budgetEnded: StoredBudgetEnd }
 	| { status: "unanswered" | "exhausted"; reason: string };
 export type VerificationResult = Record<string, Outcome>;
@@ -280,7 +283,12 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 						if (verdicts.some((verdict) => verdict === undefined))
 							return { status: "unanswered", reason: "the verifier left a claim unjudged" };
 						const model = candidate.route[attempt]!;
-						return { status: "done", model: `${model.provider}/${model.modelId}` };
+						const unread = await dependenciesUnread(runtime, id, context);
+						return {
+							status: "done",
+							model: `${model.provider}/${model.modelId}`,
+							...(unread.length === 0 ? {} : { unread }),
+						};
 					}
 					const reason = typeof settled.detail === "string" ? settled.detail : (settled.reason ?? "unanswered");
 					if (settled.reason !== "no_model" && !(settled.reason === "model_error" && isFailoverError(reason)))
@@ -403,10 +411,12 @@ export async function startVerification(
 				const result = results[candidate.key];
 				return result?.status !== "done" || refused(result.model);
 			});
+		const missed = Object.values(results ?? {}).some(verifierMissedDependency);
 		if (attachesTo !== undefined && previous?.task !== attachesTo) return unlockFirst;
 		// A request keyed by an install Melian cannot identify stands for no other request's task, live or finished; a read
 		// above that planned to attach then unlocks first.
-		if (melianInstall().identified && previous?.input === key) {
+		// A verifier that could not read a dependency it asked for leaves verdicts no later review reuses.
+		if (melianInstall().identified && previous?.input === key && !missed) {
 			if (failed && !rerun && input.candidates.every((candidate) => results![candidate.key] !== undefined))
 				return previous.task as TaskId<VerificationResult>;
 			if (record !== undefined && (record.state.status !== "terminal" || (results !== undefined && !failed)))
@@ -470,6 +480,11 @@ export function candidateIdentity({ dismissals: _, ...candidate }: VerificationC
 			claims: candidate.state.claims.map(({ verification: _, ...claim }) => claim),
 		},
 	};
+}
+
+/** Whether a verifier that answered could not read a dependency it asked for, so its verdicts are asked for again. */
+export function verifierMissedDependency(outcome: Outcome | undefined): boolean {
+	return outcome?.status === "done" && outcome.unread !== undefined;
 }
 
 /** The key of a candidate's verification, through core's key function, which a wave outcome stands for. */
