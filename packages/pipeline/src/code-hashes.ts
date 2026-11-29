@@ -118,7 +118,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/triage.ts": "0ba40a436bf9c621eb93ded35bcd9b8b80da65ac65894e3610b6925f6db03beb",
 
-	"packages/core/src/verification.ts": "9e476b273834ee99fb8fe395417f74521351e6ddfc9a33b8f4383517a75acddc",
+	"packages/core/src/verification.ts": "19dd92a886cf13881b963294810bee42e54b747be55e5801a31c1346cd83d7eb",
 
 	"packages/decisions/src/decision-files-error.ts": "d0d4c6bc8ed5dc1905f241bc85a19d20550857277f8fb7e33f452bb40bf92772",
 
@@ -172,7 +172,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/errors.ts": "62f87457efc1a4a2cae468ee9cfc08991a42d6e9789960ae3da799ace7f3437f",
 
-	"packages/pipeline/src/findings.ts": "b42e3492a37248c74744edf4c6fe1852c14454d232a19af4be39756f03c0ca9f",
+	"packages/pipeline/src/findings.ts": "6d38e9101b61fcc062e541416676538aea6cbec52e8c4279c45594604e8f6f4a",
 
 	"packages/pipeline/src/graph-cache.ts": "e1e730c5a1f86852d9159f67664b36abc5fc69fad4c9bf56595e99289d194039",
 
@@ -188,7 +188,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "668c2f779f7ccc9d696e0fb2f34c08cd4129b9c8ac0dd7e3808567e611a6238a",
+	"packages/pipeline/src/lens-tools.ts": "e79574f90c27fa199bf0a95514988da909adf8038ec573283d5f60a5817f6497",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
