@@ -437,9 +437,7 @@ type ProbingOutcome = {
 	readonly milliseconds: number;
 	readonly skipped: number | readonly number[];
 	readonly unanswered: readonly number[];
-	// The failed probes behind `unanswered`, each with a probe of its attack that passed. An outcome an earlier build
-	// stored has none. Only `runStands` reads such an outcome's record, for its status alone, since a copied run must
-	// read ran, so no record that names its probes as unprobed attacks is shown.
+	// Absent from an earlier build's outcome, which only `runStands` reads, since request keys hold the build's lens code.
 	readonly left?: readonly OpenProbe[];
 	readonly closed?: readonly { readonly attack: number; readonly probe: string; readonly reason: string }[];
 };
