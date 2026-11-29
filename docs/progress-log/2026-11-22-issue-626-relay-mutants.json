@@ -1,0 +1,318 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "1ca9b7cbd0bda443a39d7822e1c939d71f756b31",
+    "head": "6a70c41fc7eea89c41cf1ab35f3a2ec2ebc3513d"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/record-relay.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "6cbefebedd4847ccbec473193b98eff7aa6373d4bad44f6e562e23e2c45904e1",
+  "mutants": [
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 78,
+      "column": 16,
+      "endLine": 78,
+      "endColumn": 89,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "e910d92aad8c2aad3db867b0896a71e9dd34f89524ba75f8e66a6cd6b5eb7a82"
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 79,
+      "column": 16,
+      "endLine": 79,
+      "endColumn": 110,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "f4ffbeaaae166507d5605aa7d391905382cab01275898db384f84f3ed64069ed"
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 218,
+      "column": 3,
+      "endLine": 218,
+      "endColumn": 87,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "0c1f6f5804992a52c72f5687dfe724bd14eb4494adf4f3a27556d2fa01e79bad",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/record-relay.test.ts",
+          "path": [
+            "RelayBatch",
+            "refuses a record the round does not name, and takes its triage and telemetry"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 218,
+      "column": 3,
+      "endLine": 218,
+      "endColumn": 87,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "6182d87132cfc5e5a2b5a4961445bf6e67267452b8cba1f26810aa86d47631a5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/record-relay.test.ts",
+          "path": [
+            "RelayBatch",
+            "refuses a record the round does not name, and takes its triage and telemetry"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 218,
+      "column": 3,
+      "endLine": 218,
+      "endColumn": 87,
+      "mutatorName": "LogicalOperator",
+      "replacement": "record.kind === \"triage\" && record.kind === \"telemetry\" && record.key === round.id",
+      "status": "generated",
+      "id": "7ad1a26552acd2cef89272413fb90bf510e4af05db44c8a264631b57fede7ba2",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/record-relay.test.ts",
+          "path": [
+            "RelayBatch",
+            "refuses a record the round does not name, and takes its triage and telemetry"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 218,
+      "column": 3,
+      "endLine": 218,
+      "endColumn": 27,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "c0a422a1dc966297796d921dd36538652fb504262ebfe7309836b3d3fc8eb47a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/record-relay.test.ts",
+          "path": [
+            "RelayBatch",
+            "refuses a record the round does not name, and takes its triage and telemetry"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 218,
+      "column": 3,
+      "endLine": 218,
+      "endColumn": 27,
+      "mutatorName": "EqualityOperator",
+      "replacement": "record.kind !== \"triage\"",
+      "status": "generated",
+      "id": "99f891e09d074fb5dbf5696a7bc404979b7715e03a6d801057011abc2efcf542",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/record-relay.test.ts",
+          "path": [
+            "RelayBatch",
+            "refuses a record the round does not name, and takes its triage and telemetry"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 218,
+      "column": 19,
+      "endLine": 218,
+      "endColumn": 27,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "52d38dc8a1aa88d785bfaf83cfc866aed1bd4eecdbf306dee92acce7f661c979"
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 218,
+      "column": 32,
+      "endLine": 218,
+      "endColumn": 86,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "721669713b11777e82d9afa44ddcb8d71f7ac1e6db909ced2436af870f392f47",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/record-relay.test.ts",
+          "path": [
+            "RelayBatch",
+            "refuses a record the round does not name, and takes its triage and telemetry"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 218,
+      "column": 32,
+      "endLine": 218,
+      "endColumn": 86,
+      "mutatorName": "LogicalOperator",
+      "replacement": "record.kind === \"telemetry\" || record.key === round.id",
+      "status": "generated",
+      "id": "404c5cb9fb623bc2af8fbc7f0a0fd9bfabe0fb8cfad6ac672b17b787ab6e29cf",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/record-relay.test.ts",
+          "path": [
+            "RelayBatch",
+            "refuses another round's telemetry the round names, which would pass the bound uncounted"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 218,
+      "column": 32,
+      "endLine": 218,
+      "endColumn": 59,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "877244eb75d7dcfaea40ab4867705d0ea34b278fc3e526cded492c3dedd2378e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/record-relay.test.ts",
+          "path": [
+            "RelayBatch",
+            "refuses a record keyed by its round's ID that is not the round's telemetry"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 218,
+      "column": 32,
+      "endLine": 218,
+      "endColumn": 59,
+      "mutatorName": "EqualityOperator",
+      "replacement": "record.kind !== \"telemetry\"",
+      "status": "generated",
+      "id": "02e8e4081b57b4ef802db65c8173858d287a954534b3bf96830981a75ffa96f7",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/record-relay.test.ts",
+          "path": [
+            "RelayBatch",
+            "refuses a record keyed by its round's ID that is not the round's telemetry"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 218,
+      "column": 48,
+      "endLine": 218,
+      "endColumn": 59,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "60b37fabe7a0c1f134b4ca4b8cadade22d0ce0b6fde7f926ca8b60c77a050ae5"
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 218,
+      "column": 63,
+      "endLine": 218,
+      "endColumn": 86,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "aab9ecf43484db7b68195b9e434fd36ef1eeddd3c7fc60861557cacf1c7d6a67",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/record-relay.test.ts",
+          "path": [
+            "RelayBatch",
+            "refuses another round's telemetry the round names, which would pass the bound uncounted"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 218,
+      "column": 63,
+      "endLine": 218,
+      "endColumn": 86,
+      "mutatorName": "EqualityOperator",
+      "replacement": "record.key !== round.id",
+      "status": "generated",
+      "id": "2c33df12f9870c5bac84f949c9dca84f5e97f05e6751644f44ea78bd7dd94b6e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/record-relay.test.ts",
+          "path": [
+            "RelayBatch",
+            "refuses a record the round does not name, and takes its triage and telemetry"
+          ]
+        }
+      },
+      "survivorClasses": []
+    }
+  ],
+  "total": 15,
+  "omitted": 0,
+  "unmutated": []
+}

@@ -1,0 +1,1603 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "534365319ffcfbc4e1c5b2aaf88eb5a0ec825ec7",
+    "head": "1f5b54bf18f2e50b3049449e3997f55b95d72a83"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/review.ts",
+    "packages/pipeline/src/review-records.ts",
+    "packages/core/src/adjudication.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "6cbefebedd4847ccbec473193b98eff7aa6373d4bad44f6e562e23e2c45904e1",
+  "mutants": [
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 350,
+      "column": 1,
+      "endLine": 350,
+      "endColumn": 144,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "4ba4f5ba87720808b2a55c200376dc90661db7fb37aea6cf0494f6a14af157d3"
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 917,
+      "column": 18,
+      "endLine": 917,
+      "endColumn": 106,
+      "mutatorName": "MethodExpression",
+      "replacement": "this.ran ?? []",
+      "status": "generated",
+      "id": "245eb03615fcb63dc7ad6e94d7d80a752423a4abdfd0cbf0451d1a532110f6bc",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-notes.test.ts",
+          "path": [
+            "a check whose shared copy was trimmed",
+            "names each such check once, without --notes"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 917,
+      "column": 19,
+      "endLine": 917,
+      "endColumn": 33,
+      "mutatorName": "LogicalOperator",
+      "replacement": "this.ran && []",
+      "status": "generated",
+      "id": "f150484b94fc80a8f1c5d2385067f245d8626ee184e2a29ccf170d9a315e9d9e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-notes.test.ts",
+          "path": [
+            "a check whose shared copy was trimmed",
+            "names each such check once, without --notes"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 917,
+      "column": 31,
+      "endLine": 917,
+      "endColumn": 33,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "a8bd94267dac91a1e4266f42912d7243b46531ef5377e36ad750d606a8d5be4c",
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "The fallback holds no check record, so a string in it has no reason to read and names no trimmed check."
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 917,
+      "column": 42,
+      "endLine": 917,
+      "endColumn": 105,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "bf8088001f7968dcf018bbbe80543f15bd7c9b8eafcbc19e6d6b47d1c2670ca6",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-notes.test.ts",
+          "path": [
+            "a check whose shared copy was trimmed",
+            "names each such check once, without --notes"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 917,
+      "column": 58,
+      "endLine": 917,
+      "endColumn": 71,
+      "mutatorName": "OptionalChaining",
+      "replacement": "reason.split",
+      "status": "generated",
+      "id": "e2065403ff9dc4dddee57f8931a95f5b861e611bdbbdfb91fee0687ada555c4d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-notes.test.ts",
+          "path": [
+            "omits lens notes by default and with --all, keeping levels"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 917,
+      "column": 72,
+      "endLine": 917,
+      "endColumn": 76,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "a743e387fc874b8d56d0471c97b5cec5df0edcd999fb96b692942d55fda39064"
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 919,
+      "column": 6,
+      "endLine": 919,
+      "endColumn": 44,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "29a91344e1ce1443229b444cba61605acd794950f36a038758c33ddaf7f77d70",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-notes.test.ts",
+          "path": [
+            "a check whose shared copy was trimmed",
+            "shows the note once with --notes, among the other notes"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 919,
+      "column": 6,
+      "endLine": 919,
+      "endColumn": 44,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "c99a7903c234565fec64326ab451c30c6092e7d6ed4725efc209ad098c7c21d5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-notes.test.ts",
+          "path": [
+            "a check whose shared copy was trimmed",
+            "names each such check once, without --notes"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 919,
+      "column": 6,
+      "endLine": 919,
+      "endColumn": 44,
+      "mutatorName": "LogicalOperator",
+      "replacement": "trimmed.length > 0 || !rendering.notes",
+      "status": "generated",
+      "id": "5619bb842f462a14816c88b5ea7047211dc07932c323bc5bce580f02eaaeb233",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-notes.test.ts",
+          "path": [
+            "a check whose shared copy was trimmed",
+            "shows the note once with --notes, among the other notes"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 919,
+      "column": 6,
+      "endLine": 919,
+      "endColumn": 24,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "28917617173cd4777875e94cc7308b014c9d9d2994db71de4bae1b93275c11e9",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-notes.test.ts",
+          "path": [
+            "a check whose shared copy was trimmed",
+            "is not named for a verdict whose checks were not trimmed, or that holds no ran list"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 919,
+      "column": 6,
+      "endLine": 919,
+      "endColumn": 24,
+      "mutatorName": "EqualityOperator",
+      "replacement": "trimmed.length >= 0",
+      "status": "generated",
+      "id": "6997d4c9d82d403e72ec35514fbb1fb8ade5034112f978ac3aa488748aab05a6",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-notes.test.ts",
+          "path": [
+            "a check whose shared copy was trimmed",
+            "is not named for a verdict whose checks were not trimmed, or that holds no ran list"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 919,
+      "column": 6,
+      "endLine": 919,
+      "endColumn": 24,
+      "mutatorName": "EqualityOperator",
+      "replacement": "trimmed.length <= 0",
+      "status": "generated",
+      "id": "20eda7876c6eca438a1dfd0284e9e4dea8638f8117135c2de74064561815e3a1",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-notes.test.ts",
+          "path": [
+            "a check whose shared copy was trimmed",
+            "names each such check once, without --notes"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 919,
+      "column": 28,
+      "endLine": 919,
+      "endColumn": 44,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "rendering.notes",
+      "status": "generated",
+      "id": "25e63b19207c0de66b6e64e254dbee0487a3de8f042b1198654b48bb6cf7ceda",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-notes.test.ts",
+          "path": [
+            "a check whose shared copy was trimmed",
+            "names each such check once, without --notes"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 920,
+      "column": 14,
+      "endLine": 920,
+      "endColumn": 98,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ce3355d5cc84e0fd332f148d895ab17bf5a792a648dbe275e5989af24bfbb221"
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 920,
+      "column": 31,
+      "endLine": 920,
+      "endColumn": 62,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "7f267a4e28233c0af320c36dee143880e11bc4f448ea55f3639324b3b82ade77",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-notes.test.ts",
+          "path": [
+            "a check whose shared copy was trimmed",
+            "names each such check once, without --notes"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/adjudication.ts",
+      "line": 920,
+      "column": 69,
+      "endLine": 920,
+      "endColumn": 73,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "9e04e4fdcde1accecccfdd62fef8cd43f885b1d126eb9331e68969e700e8bb2d"
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 178,
+      "column": 10,
+      "endLine": 181,
+      "endColumn": 4,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "2fa5cc5b0d87b8e126e6c48f90051b139564ce090eee0420f67720074135c975",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-records-static-text.test.ts",
+          "path": [
+            "an exported record keeps what a static finding shares",
+            "Enola's snapshot identities, which Melian computes as hashes",
+            "withholds the check when a snapshot holds text in its cache key"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 179,
+      "column": 25,
+      "endLine": 179,
+      "endColumn": 32,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "e4fd27db146bfc7642e8ec20466d189efa98155c21878e20a9d12a0b476bac57"
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 179,
+      "column": 39,
+      "endLine": 179,
+      "endColumn": 93,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "36f02dee5182ed3f94f71ea0c67ad7bb602508598a97c6877405dc40aead3189",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-records-static-text.test.ts",
+          "path": [
+            "an exported record keeps what a static finding shares",
+            "Enola's snapshot identities, which Melian computes as hashes",
+            "withholds the check when a snapshot holds text in its cache key"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 179,
+      "column": 89,
+      "endLine": 179,
+      "endColumn": 91,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "536568840ed43ad01f3ae817cdd833042a036f6f36ea37950f94a070e164dd91",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-records-static-text.test.ts",
+          "path": [
+            "an exported record keeps what a static finding shares",
+            "Enola's snapshot identities, which Melian computes as hashes",
+            "withholds the check when a snapshot holds text in its cache key"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 180,
+      "column": 13,
+      "endLine": 180,
+      "endColumn": 18,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "true",
+      "status": "generated",
+      "id": "b6e5ff9508c88d7e0e94c640222ab32e77d45813a48c5ef95c3d23c86d5933d9",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-records-static-text.test.ts",
+          "path": [
+            "an exported record keeps what a static finding shares",
+            "Enola's snapshot identities, which Melian computes as hashes",
+            "withholds the check when a snapshot holds text in its cache key"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 186,
+      "column": 28,
+      "endLine": 186,
+      "endColumn": 35,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "b48acfda5543e63c77bcc5c7f7b3f1f86c6a57fb92146fd962f39622dd7f8c42"
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 186,
+      "column": 42,
+      "endLine": 186,
+      "endColumn": 94,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "069178b4a22fd2928f958558120fe56850ff2b873651cb17ccbe24b841e998d7",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "case 3: a projection larger than the local findings",
+            "never lets local findings that pass the budget export a record past the store's limit"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 186,
+      "column": 90,
+      "endLine": 186,
+      "endColumn": 92,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "97a3129255d1f38ffd5c03016c6b178c819724d9f8775cdeda78ab6fa3c6ff56",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "case 3: a projection larger than the local findings",
+            "never lets local findings that pass the budget export a record past the store's limit"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 187,
+      "column": 34,
+      "endLine": 187,
+      "endColumn": 81,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "recordLimit - Buffer.byteLength(bare.bytes) - 2",
+      "status": "generated",
+      "id": "2d4a8485011aae23532973efec3bf720c100cc79ef5dbe3444f0ceb026c36e7b",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the room measured from a record with no sightings",
+            "keeps a record of exactly the limit whole, with the count it holds, and trims one a byte past to fit"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 187,
+      "column": 34,
+      "endLine": 187,
+      "endColumn": 77,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "recordLimit + Buffer.byteLength(bare.bytes)",
+      "status": "generated",
+      "id": "f05a127ae8f6ed4da9257bec914f3fe15ebefd77cef15b440c584456f9c69955",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the room measured from a record with no sightings",
+            "keeps a record of exactly the limit whole, with the count it holds, and trims one a byte past to fit"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 188,
+      "column": 33,
+      "endLine": 188,
+      "endColumn": 89,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "a64b6c304b6bb53e33b0d7cb76167f5b2f11de699cd8ac00c7b06f3ffe2fc7f0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "case 3: a projection larger than the local findings",
+            "never lets local findings that pass the budget export a record past the store's limit"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 190,
+      "column": 28,
+      "endLine": 190,
+      "endColumn": 76,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "e5344c79a76cdc00d339d36c9abe403dfff1173ee3d5597d69a31ae654094c70",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the room measured from a record with no sightings",
+            "keeps a record of exactly the limit whole, with the count it holds, and trims one a byte past to fit"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 191,
+      "column": 9,
+      "endLine": 194,
+      "endColumn": 3,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "42ae60185c9bd9c0bf8f6afe8b183561d147bd15888fdb8a4e08513ea3d962d4",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the room measured from a record with no sightings",
+            "keeps a record of exactly the limit whole, with the count it holds, and trims one a byte past to fit"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 192,
+      "column": 24,
+      "endLine": 192,
+      "endColumn": 31,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "fcc17139bfbb7340cc7f1b53ce29a2cd5d6b4353663ad085354f6ac9b2c06fcb"
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 192,
+      "column": 38,
+      "endLine": 192,
+      "endColumn": 94,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "cb81cda1623e02ad3e3ebbbaab86ccda472e588fe2cc58802761290838252b0a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the room measured from a record with no sightings",
+            "keeps a record of exactly the limit whole, with the count it holds, and trims one a byte past to fit"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 193,
+      "column": 12,
+      "endLine": 193,
+      "endColumn": 66,
+      "mutatorName": "MethodExpression",
+      "replacement": "fitted.every((each, index) => each !== findings[index])",
+      "status": "generated",
+      "id": "a59ea42bda9929d38840aa08e23a658038a92f08fc2a818c822a69366f8d6f2c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the room measured from a record with no sightings",
+            "keeps a record of exactly the limit whole, with the count it holds, and trims one a byte past to fit"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 193,
+      "column": 24,
+      "endLine": 193,
+      "endColumn": 65,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "40156f02cef6d289f33861cd81fcd591ac50f5fd8fbb366741cbb1bc99494fc5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the room measured from a record with no sightings",
+            "keeps a record of exactly the limit whole, with the count it holds, and trims one a byte past to fit"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 193,
+      "column": 41,
+      "endLine": 193,
+      "endColumn": 65,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "33fc6ca4180287af24b4e61ff748dfc2e079866ed42385b828061f08ebdd6428",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "case 2: a projection smaller than the local findings",
+            "does not fail a static check whose projected record fits"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 193,
+      "column": 41,
+      "endLine": 193,
+      "endColumn": 65,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "77ec406695eb43f64a6f884dd242d679c5691b092b45e979bbfdf67affbadbba",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the room measured from a record with no sightings",
+            "keeps a record of exactly the limit whole, with the count it holds, and trims one a byte past to fit"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review-records.ts",
+      "line": 193,
+      "column": 41,
+      "endLine": 193,
+      "endColumn": 65,
+      "mutatorName": "EqualityOperator",
+      "replacement": "each === findings[index]",
+      "status": "generated",
+      "id": "5a3c1ebe8537bfe1688f2ed3a0f1740ded8b771ec864cfb56d5b9dfe4dea50da",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "case 2: a projection smaller than the local findings",
+            "does not fail a static check whose projected record fits"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2138,
+      "column": 26,
+      "endLine": 2138,
+      "endColumn": 43,
+      "mutatorName": "OptionalChaining",
+      "replacement": "measured.trimmed",
+      "status": "generated",
+      "id": "9e2f7dd029dac79fa6cb7ae70fd67f107505cf523120a76bd6a09073a52fc117",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the adjudication commit's measure",
+            "adjudicates the checks it is given when it measures nothing"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2139,
+      "column": 40,
+      "endLine": 2145,
+      "endColumn": 11,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "07ab66ede726777a63ba6f264ba91fff3e637ce1757534aecf553f48a3b3afc5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the adjudication commit's measure",
+            "measures, when the verifier was refused, the findings version adjudication then decides from"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2140,
+      "column": 3,
+      "endLine": 2140,
+      "endColumn": 52,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "72afc29d059fa58081e6406ef8cf045ca07f3eb929e7e0d53634a8bd645efb1d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the adjudication commit's measure",
+            "notes each check that ran whose shared copy was trimmed, after any reason it gives, and no other"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2140,
+      "column": 3,
+      "endLine": 2140,
+      "endColumn": 52,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "c0c600777da01b7d857d3660463b78743ac753fb9a1ed3f2321d1fa2d977bce3",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the adjudication commit's measure",
+            "notes each check that ran whose shared copy was trimmed, after any reason it gives, and no other"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2140,
+      "column": 3,
+      "endLine": 2140,
+      "endColumn": 52,
+      "mutatorName": "LogicalOperator",
+      "replacement": "check.status === \"ran\" || trimmed.has(check.name)",
+      "status": "generated",
+      "id": "0c07dfec08a1eeca0ba7712ba8551262000f1b11f8e8e467ca8ec5c29530072a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the adjudication commit's measure",
+            "notes each check that ran whose shared copy was trimmed, after any reason it gives, and no other"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2140,
+      "column": 3,
+      "endLine": 2140,
+      "endColumn": 25,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "f947295e7246481f1798218b0c3661c5e7aca86d1c3aaa313efd6018aadcbaaf",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the adjudication commit's measure",
+            "notes each check that ran whose shared copy was trimmed, after any reason it gives, and no other"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2140,
+      "column": 3,
+      "endLine": 2140,
+      "endColumn": 25,
+      "mutatorName": "EqualityOperator",
+      "replacement": "check.status !== \"ran\"",
+      "status": "generated",
+      "id": "4d32f0ae18641254dec495900cc10333d041b6a8ef997445fe22648bed651755",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the adjudication commit's measure",
+            "notes each check that ran whose shared copy was trimmed, after any reason it gives, and no other"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2140,
+      "column": 20,
+      "endLine": 2140,
+      "endColumn": 25,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "3943b0af74e4e00ca842141307ef3ddc7d7ae4fcc70f2d6cdd8b9e1e9ef2f580"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2141,
+      "column": 6,
+      "endLine": 2144,
+      "endColumn": 6,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "cc16512fe49c0abe6e1eb8b9d08fab30f4857244bfb4a64be6ef313e93bb07e0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the adjudication commit's measure",
+            "notes each check that ran whose shared copy was trimmed, after any reason it gives, and no other"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2143,
+      "column": 14,
+      "endLine": 2143,
+      "endColumn": 40,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "bc152e58cea9dac70af2276027cae2a45571a1cf252ab0361df24553c8ae0ca0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the adjudication commit's measure",
+            "notes each check that ran whose shared copy was trimmed, after any reason it gives, and no other"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2143,
+      "column": 14,
+      "endLine": 2143,
+      "endColumn": 40,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "4df96e8b9d1b488580e0baaeaf1fe49d0cd78322a97db78bf656b573d514effa",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the adjudication commit's measure",
+            "notes each check that ran whose shared copy was trimmed, after any reason it gives, and no other"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2143,
+      "column": 14,
+      "endLine": 2143,
+      "endColumn": 40,
+      "mutatorName": "EqualityOperator",
+      "replacement": "check.reason !== undefined",
+      "status": "generated",
+      "id": "7f300265aeef4a710ceb9ab3ac4a6c757227269222acb0b87beccd57bd93b5ae",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "the adjudication commit's measure",
+            "notes each check that ran whose shared copy was trimmed, after any reason it gives, and no other"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2143,
+      "column": 63,
+      "endLine": 2143,
+      "endColumn": 102,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "906d45c6065a4624e0773edfdfe0198e0d41e4bc14780d05be82982aa8ee46e7"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3350,
+      "column": 28,
+      "endLine": 3350,
+      "endColumn": 30,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "aa13b002e2f2e39018ccb04cf05b83b66f199e8a5305e1f009d0c07ec659b885",
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "startAdjudication notes only checks that ran under a name in the list, and no check is named Stryker was here."
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3382,
+      "column": 7,
+      "endLine": 3382,
+      "endColumn": 21,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "daa2ebd689dfc519bd8470bea8c9870e65ca855fa20b300328ac35a78a878ed8",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-records-export.test.ts",
+          "path": [
+            "a review that names a record store",
+            "notes no check whose shared copy keeps every finding as trimmed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3382,
+      "column": 7,
+      "endLine": 3382,
+      "endColumn": 21,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "2d1b4ed2c11d804c58fc5e8fb1e8a122d73db4173733f6c5126c3903dbeb8c32",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/guardrails-record-budget.test.ts",
+          "path": [
+            "a review whose shared copy was trimmed",
+            "says so in melian review and melian findings, without --notes"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3382,
+      "column": 23,
+      "endLine": 3382,
+      "endColumn": 48,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "b4531b8fdd3b07c94ba432c7d4e64d713929aa303cdfc46cee705673942b9d44",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/guardrails-record-budget.test.ts",
+          "path": [
+            "a review whose shared copy was trimmed",
+            "says so in melian review and melian findings, without --notes"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3383,
+      "column": 10,
+      "endLine": 3383,
+      "endColumn": 55,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "abeb2358dec6eab83a1229b30589f9de5df1a5108e1fdd15596942dc3885d60f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "lens records no trim can shrink",
+            "whose early lens copies would have taken the batch past 8 MiB exports a batch the relay takes"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3383,
+      "column": 11,
+      "endLine": 3383,
+      "endColumn": 54,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "08274940a54054cbb38dffc0203a52efb54832a7d0de0cb88bbb6d4a39feb4e9",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "lens records no trim can shrink",
+            "past 4 MiB in one lens fails the round before the verdict commits, with no store error"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3432,
+      "column": 9,
+      "endLine": 3432,
+      "endColumn": 34,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "819d3a5366a8e668541a475283f4c378d0043ac54eba8099ba9956c67c8ae44d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "lens records no trim can shrink",
+            "past 4 MiB in one lens fails the round before the verdict commits, with no store error"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3900,
+      "column": 9,
+      "endLine": 3914,
+      "endColumn": 6,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "98f3544e17d8d229b8accd62b7aa835a8842566bab2a7953e676d048b81a36f0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "lens records no trim can shrink",
+            "past 4 MiB in one lens fails the round before the verdict commits, with no store error"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3905,
+      "column": 7,
+      "endLine": 3905,
+      "endColumn": 27,
+      "mutatorName": "LogicalOperator",
+      "replacement": "options.checks && []",
+      "status": "generated",
+      "id": "df22323b0af94a6aec1db2390a9b7320877a1ec90c873996fc00195bbbedf865",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "lens records no trim can shrink",
+            "whose early lens copies would have taken the batch past 8 MiB exports a batch the relay takes"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3905,
+      "column": 25,
+      "endLine": 3905,
+      "endColumn": 27,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "b56d578084bf10c2ce41c1e14e838804075e06943cfe6ec63c45da98f1a6e873",
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "planned() always sets options.checks to an array, so the fallback array is never read."
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3912,
+      "column": 7,
+      "endLine": 3912,
+      "endColumn": 37,
+      "mutatorName": "LogicalOperator",
+      "replacement": "input.resolutionPolicy && null",
+      "status": "generated",
+      "id": "5520b21c7e4edc14dd1fc11797fd747caaa3933497210f74f4a760ec6f2cfa92",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "lens records no trim can shrink",
+            "past 4 MiB in one lens fails the round before the verdict commits, with no store error"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3914,
+      "column": 21,
+      "endLine": 3917,
+      "endColumn": 6,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "1766b4423c190081a7ea39c350d1dda190d340f2505e24a1d91c56235c7670f0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/guardrails-record-limit.test.ts",
+          "path": [
+            "a guardrails record still past the limit after trimming",
+            "fails the round, so the review reads not reviewed, keeps its findings whole and exports no record"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3915,
+      "column": 10,
+      "endLine": 3915,
+      "endColumn": 76,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "error instanceof RecordError && error.code === \"recordTooLarge\"",
+      "status": "generated",
+      "id": "211bcdc3f824b10621bfee22afd2bee4863cd0d217800cfbf87d60029dab7fad",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/guardrails-record-limit.test.ts",
+          "path": [
+            "a guardrails record still past the limit after trimming",
+            "fails the round, so the review reads not reviewed, keeps its findings whole and exports no record"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3915,
+      "column": 10,
+      "endLine": 3915,
+      "endColumn": 76,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "45ccc8fdb4ee21693f788f93d5e81702f09eb800d7a5c6425c53fc0d8f19ad16",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/guardrails-record-limit.test.ts",
+          "path": [
+            "a guardrails record still past the limit after trimming",
+            "fails the round, so the review reads not reviewed, keeps its findings whole and exports no record"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3915,
+      "column": 10,
+      "endLine": 3915,
+      "endColumn": 76,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "1023726aab51fadef3196a1f0aaf58189eda3df6c7b0c822d96962541662d66a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-records-export.test.ts",
+          "path": [
+            "a review that names a record store",
+            "fails the review with any other error building its records, rather than read it as too large to record"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3915,
+      "column": 12,
+      "endLine": 3915,
+      "endColumn": 75,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "403929c2d7b7dd98eea6729c87f471936eebf2081eb0b183064f89f03d688e86",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-records-export.test.ts",
+          "path": [
+            "a review that names a record store",
+            "fails the review with any other error building its records, rather than read it as too large to record"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3915,
+      "column": 12,
+      "endLine": 3915,
+      "endColumn": 75,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "5e1c11e70bcb04c8af57da2cd46dc120af58b9a052521ef04ef9eb60a2a1e693",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/guardrails-record-limit.test.ts",
+          "path": [
+            "a guardrails record still past the limit after trimming",
+            "fails the round, so the review reads not reviewed, keeps its findings whole and exports no record"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3915,
+      "column": 12,
+      "endLine": 3915,
+      "endColumn": 75,
+      "mutatorName": "LogicalOperator",
+      "replacement": "error instanceof RecordError || error.code === \"recordTooLarge\"",
+      "status": "generated",
+      "id": "b3fd80fc34edb118d8632e233f3181ebc1b200f674fde4d82a49aa98ed356067",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-records-export.test.ts",
+          "path": [
+            "a review that names a record store",
+            "fails the review with any other error building its records, rather than read it as too large to record"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3915,
+      "column": 44,
+      "endLine": 3915,
+      "endColumn": 75,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "5f3a5125e968194387081be074cdaec17b7ed224b4bb51831c79af397ade4b25",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-records-export.test.ts",
+          "path": [
+            "a review that names a record store",
+            "fails the review with any other error building its records, rather than read it as too large to record"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3915,
+      "column": 44,
+      "endLine": 3915,
+      "endColumn": 75,
+      "mutatorName": "EqualityOperator",
+      "replacement": "error.code !== \"recordTooLarge\"",
+      "status": "generated",
+      "id": "608fcacb327ad380057279a455c65e036583f6df7a62c00d74b3a41ff9e51986",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/guardrails-record-limit.test.ts",
+          "path": [
+            "a guardrails record still past the limit after trimming",
+            "fails the round, so the review reads not reviewed, keeps its findings whole and exports no record"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3915,
+      "column": 59,
+      "endLine": 3915,
+      "endColumn": 75,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "52b051c7bfc6b126f98dc1e38ab9a142d08e9c5c18ac22d03e7a3cdfdb455db9"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3916,
+      "column": 13,
+      "endLine": 3916,
+      "endColumn": 105,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "32c48ac0a930e57102691496e4b73fa34f0493945069138a6a97fce23dfc1ed0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/guardrails-record-limit.test.ts",
+          "path": [
+            "a guardrails record still past the limit after trimming",
+            "fails the round, so the review reads not reviewed, keeps its findings whole and exports no record"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3916,
+      "column": 42,
+      "endLine": 3916,
+      "endColumn": 103,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "a3119091558fd646caeef4eb94e8e2fb1721325a3c3e751ffbdac8bc14eaa98e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/guardrails-record-limit.test.ts",
+          "path": [
+            "a guardrails record still past the limit after trimming",
+            "fails the round, so the review reads not reviewed, keeps its findings whole and exports no record"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3916,
+      "column": 50,
+      "endLine": 3916,
+      "endColumn": 59,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "6da28642f5f38ecd9f1e1c9b1ad5a4e0c53220cf5eb9a18473492caa901519d2"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3916,
+      "column": 69,
+      "endLine": 3916,
+      "endColumn": 77,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "c9e90a893eb10d4101e13a91a7e0ed50062633bfd6d11a6ca957a4d8b4082ff6"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3921,
+      "column": 8,
+      "endLine": 3921,
+      "endColumn": 68,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "6900de826871e42e2f8415fd6d9467819c7188c906f26ed0a5f2767ac0f09b3f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "lens records no trim can shrink",
+            "whose early lens copies would have taken the batch past 8 MiB exports a batch the relay takes"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3921,
+      "column": 17,
+      "endLine": 3921,
+      "endColumn": 57,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "70a343be80fe77a7c3b0588a5932518dc633bf2b5f643d7920e57d91852315b5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/export-budget-attack.test.ts",
+          "path": [
+            "lens records no trim can shrink",
+            "whose batch is under 8 MiB reviews and exports, with each record under 4 MiB"
+          ]
+        }
+      },
+      "survivorClasses": []
+    }
+  ],
+  "total": 77,
+  "omitted": 0,
+  "unmutated": []
+}

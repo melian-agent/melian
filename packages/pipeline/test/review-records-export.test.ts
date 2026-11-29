@@ -21,6 +21,7 @@ import {
 	reviewPayloads,
 	SharedRecord,
 	type StoredFinding,
+	sharedCopyTrimmed,
 	TierAccount,
 } from "@melian-agent/core";
 import {
@@ -52,7 +53,7 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "v
 import { VerdictDocument } from "../src/adjudication.ts";
 import { type CheckRunRecord, headCodeChecks } from "../src/checks.ts";
 import { DismissError } from "../src/errors.ts";
-import { dismissFinding, FindingsDocument } from "../src/findings.ts";
+import { dismissFinding, FindingsDocument, type findingsVersion } from "../src/findings.ts";
 import { type ConversationId, StorageRejected, type Tx } from "../src/harness.ts";
 import { provingHunk, reviewFiles } from "../src/lens-tools.ts";
 import { RelayBatch } from "../src/record-relay.ts";
@@ -60,6 +61,19 @@ import { ReviewRecords } from "../src/review-records.ts";
 import { provenRun } from "./fixtures/proven-run.ts";
 import { baseAndHead, commit, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 import { twoLensTiers } from "./fixtures/review-scenario.ts";
+
+// Runs before each read of a findings version, with the reader that asks: the harness, or a task's runtime.
+const versionRead = vi.hoisted(() => ({ before: undefined as ((reader: unknown) => Promise<void>) | undefined }));
+vi.mock("../src/findings.ts", async (importOriginal) => {
+	const original = await importOriginal<{ findingsVersion: typeof findingsVersion }>();
+	return {
+		...original,
+		findingsVersion: async (...args: Parameters<typeof findingsVersion>) => {
+			await versionRead.before?.(args[0]);
+			return original.findingsVersion(...args);
+		},
+	};
+});
 
 const correctness = "You are the correctness reviewer";
 const contracts = "You are the contracts reviewer";
@@ -81,6 +95,8 @@ const checks = [
 
 let repo: string;
 let harness: Harness | undefined;
+// One fake per harness, since a harness asks the models it opened with.
+let models: ReturnType<typeof createFakeModels> | undefined;
 
 beforeEach(() => {
 	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
@@ -91,6 +107,7 @@ afterEach(async () => {
 	await harness?.close(context);
 	harness = undefined;
 	vi.unstubAllEnvs();
+	versionRead.before = undefined;
 	rmSync(repo, { recursive: true, force: true });
 });
 
@@ -117,9 +134,16 @@ async function review(
 	given: typeof checks = checks,
 	walkthrough?: Walkthrough,
 	named: readonly string[] = ["correctness", "contracts"],
-	run: { readonly checkRun?: CheckRun; readonly proven?: true; readonly policy?: RepositorySource } = {},
+	run: {
+		readonly checkRun?: CheckRun;
+		readonly proven?: true;
+		readonly unverified?: true;
+		readonly policy?: RepositorySource;
+	} = {},
 ) {
-	const fake = createFakeModels({ models: [{ id: "orchestrator" }, { id: "heavy" }, { id: "light" }] });
+	if (harness === undefined)
+		models = createFakeModels({ models: [{ id: "orchestrator" }, { id: "heavy" }, { id: "light" }] });
+	const fake = models!;
 	const heavy = fake.ref("heavy");
 	const light = fake.ref("light");
 	const config: MelianConfig = {
@@ -128,6 +152,9 @@ async function review(
 		models: {
 			heavy: { model: `${heavy.provider}/${heavy.modelId}` },
 			light: { model: `${light.provider}/${light.modelId}` },
+			...(run.unverified
+				? { verifier: { model: `${heavy.provider}/${fake.withoutCredentials("judge").modelId}` } }
+				: {}),
 		},
 	};
 	harness ??= await openHarness(createMemoryStorage(), {
@@ -201,20 +228,8 @@ describe("a review that names a record store", () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
 		const { changeset, stored } = await review(store);
 
-		// Each lens run's early copy, with no check, stays beside the final one the round names.
 		const kinds = stored.map(({ kind }) => kind).sort();
-		expect(kinds).toEqual([
-			"account",
-			"check",
-			"check",
-			"check",
-			"lens",
-			"lens",
-			"lens",
-			"lens",
-			"round",
-			"verification",
-		]);
+		expect(kinds).toEqual(["account", "check", "check", "check", "lens", "lens", "round", "verification"]);
 		const round = stored.find(({ kind }) => kind === "round")!;
 		const read = (round.payload as { read: { kind: string; key: string; id: string }[] }).read;
 		expect(read.map(({ kind }) => kind).sort()).toEqual([
@@ -265,6 +280,24 @@ describe("a review that names a record store", () => {
 		expect(stored.every((record) => record.changeset === changeset.id)).toBe(true);
 	});
 
+	it("notes no check whose shared copy keeps every finding as trimmed", async () => {
+		const { verdict } = await review(new MemoryRecordStore({ payloads: reviewPayloads }));
+		expect(verdict.ran?.map(({ name }) => name)).toEqual(expect.arrayContaining(["guardrails", "static.biome"]));
+		expect(verdict.ran?.filter(({ reason }) => reason?.includes(sharedCopyTrimmed))).toEqual([]);
+	});
+
+	it("fails the review with any other error building its records, rather than read it as too large to record", async () => {
+		const other = new RecordError("invalidRecord", "a record Melian built is not one");
+		const fitted = vi.spyOn(ReviewRecords.prototype, "fittedCheck").mockImplementation(() => {
+			throw other;
+		});
+		try {
+			await expect(review(new MemoryRecordStore({ payloads: reviewPayloads }))).rejects.toBe(other);
+		} finally {
+			fitted.mockRestore();
+		}
+	});
+
 	it("exports a batch the relay takes whole, under the tier the review read", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
 		const { changeset, stored } = await review(store);
@@ -289,7 +322,7 @@ describe("a review that names a record store", () => {
 		}
 	});
 
-	it("exports each lens run as its lens ends, with no check, which the round's export adds", async () => {
+	it("exports nothing until adjudication decides, then each lens run once, with its check, beside the round", async () => {
 		const adds: RecordEnvelope[][] = [];
 		const store = new (class extends MemoryRecordStore {
 			override async add(records: RecordEnvelope[]) {
@@ -297,21 +330,14 @@ describe("a review that names a record store", () => {
 				return super.add(records);
 			}
 		})({ payloads: reviewPayloads });
-		const { stored } = await review(store);
+		await review(store);
 
-		const last = adds.findIndex((records) => records.some(({ kind }) => kind === "round"));
-		expect(last).toBe(adds.length - 1);
-		const early = adds.slice(0, last).flat();
-		expect(early.map(({ kind }) => kind)).toEqual(["lens", "lens"]);
-		const final = adds[last]!.filter(({ kind }) => kind === "lens");
-		const unchecked = (records: RecordEnvelope[]) =>
-			[...records]
-				.sort((a, b) => a.key.localeCompare(b.key))
-				.map((record) => ({ ...record, payload: { ...(record.payload as object), check: null } }));
-		expect(early.every(({ payload }) => (payload as { check: unknown }).check === null)).toBe(true);
-		expect(final.every(({ payload }) => (payload as { check: unknown }).check !== null)).toBe(true);
-		expect(unchecked(early)).toEqual(unchecked(final));
-		expect(stored.filter(({ kind }) => kind === "lens")).toHaveLength(4);
+		expect(adds).toHaveLength(1);
+		const lenses = adds[0]!.filter(({ kind }) => kind === "lens");
+		expect(lenses.map(({ payload }) => (payload as { check: { name: string } | null }).check?.name).sort()).toEqual([
+			"lens.contracts",
+			"lens.correctness",
+		]);
 	});
 
 	it("exports a host's record that names an absent field as undefined", async () => {
@@ -499,6 +525,34 @@ describe("a review that names a record store", () => {
 		const first = (await review(store)).stored;
 		const second = (await review(store)).stored;
 		expect(second).toEqual(first);
+	});
+
+	it("names, in a later head's round, the round it exported for the head before, read from the store", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const first = (await review(store)).stored.find(({ kind }) => kind === "round")!;
+		commit(repo, { "src/b.ts": lines("export const b = 1;") });
+		const { changeset, stored } = await review(store);
+		const rounds = stored.filter(({ kind }) => kind === "round");
+		expect(rounds).toHaveLength(2);
+		const later = rounds.find(({ revision }) => revision === Revision.key(changeset.revision))!;
+		expect(later.revision).not.toBe(first.revision);
+		expect((later.payload as { before: string[] }).before).toEqual([SharedRecord.parseEnvelope(first).id]);
+	});
+	it("exports the round of a review whose verifier was refused, which names no verification", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		await expect(review(store, checks, undefined, undefined, { unverified: true })).rejects.toMatchObject({
+			code: "verifierFailed",
+		});
+		const stored = await store.list((await Changeset.resolve(repo, "main...feature")).id);
+		expect(stored.map(({ kind }) => kind).sort()).toEqual([
+			"account",
+			"check",
+			"check",
+			"check",
+			"lens",
+			"lens",
+			"round",
+		]);
 	});
 });
 
@@ -1132,6 +1186,26 @@ describe("a review that names a record store and writes a walkthrough", () => {
 			expect(stored.filter(({ kind }) => kind === "round")).toEqual([]);
 		},
 	);
+
+	it("writes no round when a findings write lands between the adjudication commit and adjudication's read", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		let written = false;
+		// Adjudication, not the review, reads the version from a task's runtime; a write such as a dismissal lands first.
+		versionRead.before = async (reader) => {
+			if (reader === harness || written) return;
+			written = true;
+			const root = await harness!.root(context);
+			await root.commit(async (tx) => {
+				const findings = await tx.doc(FindingsDocument, root.id);
+				for (const key of Object.keys(findings.versions)) findings.versions[key] = findings.versions[key]! + 1;
+			}, context);
+		};
+		const { stored, verdict } = await review(store);
+
+		expect(written).toBe(true);
+		expect(verdict.all().map(({ properties }) => properties.source.check)).toEqual(["lens.contracts"]);
+		expect(stored.filter(({ kind }) => kind === "round")).toEqual([]);
+	});
 
 	it("waits for no walkthrough when no store is named", async () => {
 		const began = Date.now();

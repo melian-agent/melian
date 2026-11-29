@@ -5,6 +5,7 @@ import {
 	canonicalJson,
 	type DismissalPayload,
 	type EnolaSnapshot,
+	Finding,
 	type FindingSource,
 	hashPattern,
 	isReceipt,
@@ -18,10 +19,12 @@ import {
 	Revision,
 	type RunStage,
 	recordCodes,
+	recordLimit,
 	reviewPayloads,
 	type ScrutinyLevel,
 	type Severity,
 	SharedRecord,
+	SightingBudget,
 	type StoredDecision,
 	type StoredFinding,
 	type StoredRunDetails,
@@ -40,6 +43,7 @@ import type { CheckRunRecord } from "./checks.ts";
 import { DismissError } from "./errors.ts";
 import type { FindingsState } from "./findings.ts";
 import type { StoredBudgetEnd } from "./lens-tools.ts";
+import { relayLimits } from "./record-relay.ts";
 import type { StaticProof } from "./static-proof.ts";
 
 type DecidedCheck = NonNullable<LensPayload["check"]>;
@@ -109,6 +113,10 @@ const orNull = <T>(value: T | undefined): T | null => value ?? null;
 
 export { withheld };
 
+/** Why a round is not recorded when one of its records passes the store's limit, which names no record's text. */
+export const recordTooLarge =
+	"A record of the round passes the store's 4 MiB limit even with its findings' detail left out, so Melian records no round.";
+
 const codes: ReadonlySet<string> = new Set(recordCodes);
 const outcomes: ReadonlySet<string> = new Set(telemetryOutcomes);
 const shared = <T extends string>(text: string): T => (codes.has(text) ? text : withheld) as T;
@@ -153,12 +161,41 @@ export class ReviewRecords {
 	 * writes one record per check, and two revisions never share one.
 	 */
 	check(request: string | null, result: CheckRunRecord, sightings: readonly StoredFinding[]): SharedRecord {
+		return this.fittedCheck(request, result, sightings).record;
+	}
+
+	/**
+	 * A check's record, as {@link ReviewRecords.check} builds it, and whether it left out the detail of some of its
+	 * shared sightings to fit the store's limit. The trim measures the projected sightings, which are what the record
+	 * holds, in the room the record leaves beside them, so local findings stay whole.
+	 *
+	 * @throws {RecordError} `recordTooLarge` when the record passes the limit even with every finding's detail left out.
+	 */
+	fittedCheck(
+		request: string | null,
+		result: CheckRunRecord,
+		sightings: readonly StoredFinding[],
+	): { record: SharedRecord; trimmed: boolean } {
 		const key = KeyedRequest.of("check.record", { request, base: this.base, head: this.head, name: result.name }).key;
 		if (result.status === "ran" && result.snapshots?.some((each) => !minted(each))) {
 			const withheld: CheckRunRecord = { name: result.name, status: "failed", reason: "withheld", error: "" };
-			return this.#record("check", key, { v: 1, result: checkResult(withheld), sightings: [] });
+			return {
+				record: this.#record("check", key, { v: 1, result: checkResult(withheld), sightings: [] }),
+				trimmed: false,
+			};
 		}
-		return this.#record("check", key, { v: 1, result: checkResult(result), sightings: sorted(sightings) });
+		const projected = sorted(sightings);
+		// A canonical array of n items takes 2 + (n - 1) bytes beside them, which the budget counts, so the room is the
+		// limit less the record with an empty array, `[]`, plus those 2.
+		const bare = this.#record("check", key, { v: 1, result: checkResult(result), sightings: [] });
+		const room = new SightingBudget(recordLimit - Buffer.byteLength(bare.bytes) + 2);
+		const findings = projected.map((each) => Finding.from(each as unknown as StoredFinding));
+		const fitted = room.fit(findings);
+		const shared = fitted.map((each) => each.toJSON() as unknown as RecordJson);
+		return {
+			record: this.#record("check", key, { v: 1, result: checkResult(result), sightings: shared }),
+			trimmed: fitted.some((each, index) => each !== findings[index]),
+		};
 	}
 
 	/**
@@ -337,6 +374,38 @@ export class ReviewRecords {
 		};
 		const key = KeyedRequest.of("round", { revision: this.revision, read: named.map((each) => each.id) }).key;
 		return this.#record("round", key, manifest);
+	}
+
+	/**
+	 * The records a round exports: `read`, the round that names them, and `dismissals`. A walkthrough joins only a round that still
+	 * fits with it, since the relay takes none, so one that does not fit leaves the round as it was measured without it.
+	 */
+	batch(
+		read: readonly SharedRecord[],
+		walkthrough: SharedRecord | undefined,
+		before: readonly string[],
+		dismissals: readonly SharedRecord[],
+	): SharedRecord[] {
+		const shown =
+			walkthrough === undefined
+				? undefined
+				: [...read, walkthrough, this.round(read, walkthrough, [], before), ...dismissals];
+		return shown !== undefined && this.unrecordable(shown) === undefined
+			? shown
+			: [...read, this.round(read, undefined, [], before), ...dismissals];
+	}
+
+	/**
+	 * Why a round of `made` cannot be recorded, or `undefined` when each record fits the store and all of them fit one
+	 * relay batch. Each is measured by its canonical bytes, which every store writes and the relay sums.
+	 */
+	unrecordable(made: readonly SharedRecord[]): string | undefined {
+		const sizes = made.map((record) => Buffer.byteLength(record.bytes));
+		if (sizes.some((size) => size > recordLimit)) return recordTooLarge;
+		const total = sizes.reduce((sum, size) => sum + size, 0);
+		if (total > relayLimits.bytes)
+			return `The round's records come to ${total} bytes, past the relay's 8 MiB batch of ${relayLimits.bytes} bytes, so Melian records no round.`;
+		return undefined;
 	}
 
 	/**

@@ -370,6 +370,13 @@ describe("an exported record keeps what a static finding shares", () => {
 				result: { name: "static.enola", status: "failed", reason: "withheld", error: expect.any(String) },
 				sightings: [],
 			});
+			const fitted = records.fittedCheck(
+				"e".repeat(64),
+				{ ...ran("static.enola", 1), snapshots: [snapshot, each] },
+				[],
+			);
+			expect(fitted.trimmed).toBe(false);
+			expect(fitted.record.toJSON().payload).toEqual(payload);
 		});
 	});
 });
