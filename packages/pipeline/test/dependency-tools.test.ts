@@ -320,6 +320,9 @@ describe("a lens reading a dependency", () => {
 	it.each([
 		["the registry cannot be reached", "unreachable", ["npm left-pad 1.0.0"]],
 		["the registry serves another hash", "hashMismatch", ["npm left-pad 1.0.0"]],
+		["the registry answers with an error", "registryError", ["npm left-pad 1.0.0"]],
+		["the dependency cache is full", "cacheFull", ["npm left-pad 1.0.0"]],
+		["the npm configuration cannot be read", "unreadableConfig", ["npm left-pad 1.0.0"]],
 		["the package is too large", "tooLarge", undefined],
 	] as const)("completes, and says it could not read the dependency, when %s", async (_, reason, unread) => {
 		const made = store();
@@ -615,6 +618,7 @@ describe("DependencyReads", () => {
 		const reads = new DependencyReads([fake(async () => Promise.reject(new Error("socket hang up")))]);
 		await expect(reads.fetch(pin, "/r", "h")).rejects.toMatchObject({
 			reason: "registryError",
+			transient: true,
 			message: `npm package "a" "1.0.0" could not be read: ${dependencyReasons.registryError}`,
 		});
 	});
