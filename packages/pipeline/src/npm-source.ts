@@ -244,6 +244,8 @@ async function entries(packed: Buffer): Promise<PackageFile[]> {
 	} catch (error) {
 		throw new Refused(error instanceof RangeError ? "tooLarge" : "unsafeArchive");
 	}
+	// The parser would inflate a gzip layer inside, past the bound above, and no option stops it; npm never packs one.
+	if (archive[0] === 0x1f && archive[1] === 0x8b) throw new Refused("unsafeArchive");
 	const files = new Map<string, Buffer>();
 	const folders = new Set<string>();
 	let size = 0;
@@ -254,6 +256,7 @@ async function entries(packed: Buffer): Promise<PackageFile[]> {
 	await new Promise<void>((resolve, reject) => {
 		const parser = new Parser({
 			strict: true,
+			zstd: false,
 			onReadEntry: (entry: ReadEntry) => {
 				const path = packagePath(entry.path);
 				const kind = entry.type;

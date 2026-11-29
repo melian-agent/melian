@@ -5,7 +5,7 @@ import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { gzipSync, zstdCompressSync } from "node:zlib";
 import type { DependencyPin } from "@melian-agent/core";
 import { maxPackageBytes, maxPackageFiles, NpmSource } from "@melian-agent/pipeline";
 import { Header, type types } from "tar";
@@ -584,6 +584,33 @@ describe("the npm source's archive check", () => {
 	it("refuses an archive that inflates past the most a package may hold", async () => {
 		const bomb = gzipSync(Buffer.alloc(maxPackageBytes + maxPackageFiles * 2048 + 1), { level: 9 });
 		expect(await fetchArchive(bomb)).toEqual({ unavailable: "tooLarge" });
+	});
+
+	it("refuses an archive compressed twice, before inflating its inner layer", async () => {
+		// npm's tar parser inflates an inner gzip layer itself, past the bound on the outer one. Noisy members keep the
+		// layer under the parser's own ratio limit of 1000, so a 3 GiB file would take longer than the test may run.
+		const noisy = Buffer.alloc(1 << 20);
+		for (let at = 0; at < noisy.length; at += 1024) noisy[at] = (at * 7919) % 251;
+		const member = gzipSync(noisy, { level: 9 });
+		const header = new Header({
+			path: "package/a",
+			type: "File",
+			size: 3 * 1024 ** 3,
+			mode: 0o644,
+			mtime: new Date(0),
+		});
+		header.encode();
+		const inner = Buffer.concat([
+			gzipSync(header.block!),
+			...Array.from({ length: 3 * 1024 }, () => member),
+			gzipSync(Buffer.alloc(1024)),
+		]);
+		expect(await fetchArchive(gzipSync(inner))).toEqual({ unavailable: "unsafeArchive" });
+	});
+
+	it("refuses an archive whose tar is compressed with zstd inside its gzip", async () => {
+		const tar = execFileSync("gzip", ["-dc"], { input: files({ "index.js": "pad\n" }) });
+		expect(await fetchArchive(gzipSync(zstdCompressSync(tar)))).toEqual({ unavailable: "unsafeArchive" });
 	});
 
 	it("refuses a package holding a file and a folder of the same name, and an archive that is not one", async () => {
