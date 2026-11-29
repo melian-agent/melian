@@ -608,6 +608,12 @@ describe("the npm source's archive check", () => {
 		expect(await fetchArchive(gzipSync(inner))).toEqual({ unavailable: "unsafeArchive" });
 	});
 
+	it("serves an archive that shares only the second byte of gzip's magic", async () => {
+		// "\u028b" is CA 8B in UTF-8, so the tar's first two bytes are those of the top folder's name.
+		const fetched = await fetchArchive(archive([{ path: "\u028b/index.js", body: "ok\n" }]));
+		expect(show(fetched, "index.js")).toBe("ok");
+	});
+
 	it("refuses an archive whose tar is compressed with zstd inside its gzip", async () => {
 		const tar = execFileSync("gzip", ["-dc"], { input: files({ "index.js": "pad\n" }) });
 		expect(await fetchArchive(gzipSync(zstdCompressSync(tar)))).toEqual({ unavailable: "unsafeArchive" });
