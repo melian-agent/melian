@@ -461,9 +461,10 @@ export class ReviewRecords {
 		return copies.find((each) => !replaced.has(each.id));
 	}
 
-	// A dismissal record's frontier as one sorted key, so two listings of the same rounds in another order agree.
+	// A dismissal record's frontier as one key, which the record's check holds in ID order. A record with none, which no
+	// reader applies, matches no frontier a dismissal made now names.
 	static #frontier(envelope: RecordEnvelope): string {
-		return JSON.stringify([...((envelope.payload as { frontier?: string[] }).frontier ?? [])].sort());
+		return JSON.stringify((envelope.payload as { frontier?: string[] }).frontier ?? null);
 	}
 
 	// The ID of a dismissal record with no `supersedes` and no frontier: what two records of one dismissal share.

@@ -3,6 +3,7 @@ import {
 	Finding,
 	type RecordEnvelope,
 	RecordError,
+	type RecordJson,
 	RecordSet,
 	reviewPayloads,
 	SharedRecord,
@@ -184,6 +185,26 @@ describe("ReviewRecords", () => {
 		expect(records().made(facts, listing).toJSON()).toEqual(again.toJSON());
 		expect(records().dismissal(facts, listing).toJSON()).toEqual(again.toJSON());
 		expect(records().dismissal(facts, [again.toJSON(), held.toJSON()]).toJSON()).toEqual(again.toJSON());
+	});
+
+	it("writes a dismissal made again over a record of it that names no frontier, which no reader applies, as a new record that supersedes it", () => {
+		const sighting = finding("lens.security", "0123456789ab@careful", "one");
+		const facts: DismissalFacts = {
+			finding: sighting.properties.id,
+			by: "maintainer",
+			reason: "Accepted",
+			at: "2026-11-15T00:00:00.000Z",
+			severity: "P1",
+			sighting: { revision: `${base}..${head}`, finding: sighting },
+			rounds: [],
+			trigger: { hash: "a".repeat(64), proof: [] },
+		};
+		const first = records().made(facts, []).toJSON();
+		const { frontier: _, ...payload } = first.payload as { frontier?: string[] };
+		const bare = SharedRecord.parseEnvelope({ ...first, payload: payload as RecordJson });
+		const again = records().made(facts, [bare.toJSON()]);
+
+		expect([(again.payload as { frontier?: string[] }).frontier, again.supersedes]).toEqual([[], [bare.id]]);
 	});
 
 	it("gives no dismissal identity for a finding whose state froze no dismissed sighting", () => {

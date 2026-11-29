@@ -44,7 +44,7 @@ What bounds it:
 
 The maintainer ruled on 2026-11-22 that a dismissal made at the merge's own revision answers its finding in every pooled round of the same head, and that only a new head ends it. [The decision that a dismissal at the merge's revision answers every pooled round](2026-11-22-a-dismissal-at-the-merges-revision-answers-every-pooled-round.md) records the ruling and how the gate reads it. A dismissal made at any other revision, a stacked parent's included, still ends at the merge's own round, so it clears nothing at the gate.
 
-When a round ends a dismissal, or cannot judge one, the finding is live and the gate fails closed. Its message names the round and the revision it reviewed, and prints the command that dismisses the finding at this head. The gate names each such dismissal once, and only for a finding its verdict holds live. A finding a round of another revision holds live against a dismissal at the merge's revision, because its own sighting reopens it, gets no command: the gate names that round and says only a push clears it.
+When a round ends a dismissal, or cannot judge one, the finding is live and the gate fails closed. Its message names the round and the revision it reviewed, and prints the command that dismisses the finding at this head. The gate names each such dismissal once, and only for a finding its verdict holds live. A finding a round of another revision holds live against a dismissal at the merge's revision, because its own sighting reopens it, gets no command: the gate names each round that holds it and says only a push clears it.
 
 ## A round that is not sound lowers nothing
 

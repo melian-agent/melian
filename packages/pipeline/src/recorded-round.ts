@@ -515,9 +515,9 @@ function roundsSince(
 	return unknown === undefined ? tested : { unknown: unknown.id };
 }
 
-// A key that does not parse is a head of its own, so it matches no other.
+// Every key read here is a round's revision or the gate's, which a record's check holds to two object IDs.
 function headOf(key: string): string {
-	return Revision.parseKey(key)?.head ?? key;
+	return Revision.parseKey(key)!.head;
 }
 
 // The proving hunks of a revision that changes `files`, as a lens cites them.

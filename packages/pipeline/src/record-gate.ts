@@ -77,7 +77,7 @@ export class RecordGate {
 	readonly ended: readonly EndedDismissal[];
 	/** Each dismissal a counted round cannot judge, since a round of its changeset names what the store does not hold. */
 	readonly unjudged: readonly UnjudgedDismissal[];
-	/** Each live finding a round of another revision holds against a dismissal at the merge's revision, the first such. */
+	/** Each live finding a round of another revision holds against a dismissal at the merge's revision, with each such round. */
 	readonly held: readonly HeldLive[];
 	/** Why the records cannot decide the gate, each naming the record or round. */
 	readonly failures: readonly string[];
@@ -209,10 +209,14 @@ export class RecordGate {
 				entries.filter(({ finding }) => live.has(finding)).map((each) => [JSON.stringify(each), each]),
 			).values(),
 		];
-		const held = once(reopened).filter(
-			(each, index, all) => all.findIndex(({ finding }) => finding === each.finding) === index,
-		);
-		return new RecordGate({ verdict, rounds, ended: once(ended), unjudged: once(unjudged), held, failures });
+		return new RecordGate({
+			verdict,
+			rounds,
+			ended: once(ended),
+			unjudged: once(unjudged),
+			held: once(reopened),
+			failures,
+		});
 	}
 
 	static #failed(failures: string[]): RecordGate {

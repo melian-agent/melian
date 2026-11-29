@@ -577,6 +577,151 @@ describe("the merge gate over a changeset's records", () => {
 			[{ finding: id, round: parent.id, revision: parent.revision }],
 		]);
 	});
+
+	it("names a finding a stacked parent's round written before a dismissal at the merge's revision holds live", async () => {
+		const store = exported();
+		commit(repo, { "src/b.ts": lines("export const b = 3;") });
+		const crossed = [reports(finding("src/u.ts", "P1", 1, "changed-return", [{ file: "src/b.ts", line: 1 }]))];
+		await at("main", older, () => review(store, "main...feature", crossed));
+		const { harness, changeset, verdict } = await review(store, "main...feature", crossed);
+		const { id } = Object.values(verdict.findings).flat()[0]!.properties;
+		await recordDismissal({
+			harness,
+			revision: changeset.revision,
+			id,
+			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-20T00:00:00.000Z" },
+			repoRoot: repo,
+			records: { store, changeset: changeset.id },
+		});
+		const records = await listed(store);
+		const parent = records
+			.map((each) => SharedRecord.parseEnvelope(each))
+			.find(({ kind, revision }) => kind === "round" && revision !== Revision.key(changeset.revision))!;
+		const outcome = await gate(records);
+
+		expect([outcome.passes(), rule(outcome), outcome.held]).toEqual([
+			false,
+			[["src/u.ts", "block"]],
+			[{ finding: id, round: parent.id, revision: parent.revision }],
+		]);
+	});
+
+	it("names every stacked parent's round that holds a finding live where a dismissal at the merge's revision does not hold", async () => {
+		const store = exported();
+		commit(repo, { "src/b.ts": lines("export const b = 3;") });
+		const crossed = [reports(finding("src/u.ts", "P1", 1, "changed-return", [{ file: "src/b.ts", line: 1 }]))];
+		const { harness, changeset, verdict } = await review(store, "main...feature", crossed);
+		const { id } = Object.values(verdict.findings).flat()[0]!.properties;
+		await recordDismissal({
+			harness,
+			revision: changeset.revision,
+			id,
+			dismissal: { by: "maintainer", reason: "u is meant to change", at: "2026-11-20T00:00:00.000Z" },
+			repoRoot: repo,
+			records: { store, changeset: changeset.id },
+		});
+		await at("main", older, () => review(store, "main...feature", crossed));
+		// A second finding makes the second parent's round a record of its own.
+		await at("main", older, () =>
+			review(
+				store,
+				"main...feature",
+				reportsEach(
+					finding("src/u.ts", "P1", 1, "changed-return", [{ file: "src/b.ts", line: 1 }]),
+					finding("src/a.ts", "P3", 1, "x"),
+				),
+			),
+		);
+		const records = await listed(store);
+		const parents = records
+			.map((each) => SharedRecord.parseEnvelope(each))
+			.filter(({ kind, revision }) => kind === "round" && revision !== Revision.key(changeset.revision));
+		const outcome = await gate(records);
+
+		expect(outcome.held.map(({ finding: held, round }) => [held, round]).sort()).toEqual(
+			parents.map((parent) => [id, parent.id]).sort(),
+		);
+		expect(parents).toHaveLength(2);
+	});
+
+	it("ends a dismissal at the merge's revision by a round of another head written after it", async () => {
+		const store = exported();
+		const earlier = gitIn(repo, "rev-parse", "feature");
+		commit(repo, { "src/c.ts": lines("export const c = 1;") });
+		const { harness, changeset, verdict } = await review(store, "main...feature", blocks());
+		const { id } = Object.values(verdict.findings).flat()[0]!.properties;
+		await recordDismissal({
+			harness,
+			revision: changeset.revision,
+			id,
+			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-20T00:00:00.000Z" },
+			repoRoot: repo,
+			records: { store, changeset: changeset.id },
+		});
+		await at("feature", earlier, () => review(store, "main...feature", blocks()));
+		const outcome = await gate(await listed(store));
+
+		expect([outcome.passes(), rule(outcome), outcome.ended.map(({ finding: ended }) => ended), outcome.held]).toEqual(
+			[false, [["src/a.ts", "block"]], [id], []],
+		);
+	});
+
+	it("names only the stacked parent's round whose own sighting reopens a dismissal at the merge's revision, not one whose other finding sights other code", async () => {
+		// main gains a commit that feature merges, so the merge's base is that commit, and the tip's history holds two
+		// older bases: main's old tip, where src/b.ts's hunk reads as at the merge's base, and `older`, where it does not.
+		const middle = gitIn(repo, "rev-parse", "main");
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "src/w.ts": lines("export const w = 1;") });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		commit(repo, { "src/b.ts": lines("export const b = 3;") });
+		const store = exported();
+		const crossed = finding("src/u.ts", "P1", 1, "changed-return", [{ file: "src/b.ts", line: 1 }]);
+		const { harness, changeset, verdict } = await review(store, "main...feature", [reports(crossed)]);
+		const { id } = Object.values(verdict.findings).flat()[0]!.properties;
+		await recordDismissal({
+			harness,
+			revision: changeset.revision,
+			id,
+			dismissal: { by: "maintainer", reason: "u is meant to change", at: "2026-11-20T00:00:00.000Z" },
+			repoRoot: repo,
+			records: { store, changeset: changeset.id },
+		});
+		// The round at main's old tip sights the finding as the dismissal holds it, and a second finding whose trigger
+		// is src/a.ts's hunk.
+		await at("main", middle, () =>
+			review(store, "main...feature", reportsEach(crossed, finding("src/a.ts", "P3", 1, "x"))),
+		);
+		await at("main", older, () => review(store, "main...feature", [reports(crossed)]));
+		const records = await listed(store);
+		const reopening = records
+			.map((each) => SharedRecord.parseEnvelope(each))
+			.find(({ kind, revision }) => kind === "round" && Revision.parseKey(revision!)!.base === older)!;
+		const outcome = await gate(records);
+
+		expect([outcome.passes(), outcome.rounds.length, outcome.held]).toEqual([
+			false,
+			3,
+			[{ finding: id, round: reopening.id, revision: reopening.revision }],
+		]);
+	});
+
+	it("holds no finding against a dismissal when it fails the whole set", async () => {
+		const store = exported();
+		await review(store, "main...feature", blocks());
+		const records = (await listed(store)).map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ kind }) => kind === "round")!;
+		const named = new Set(round.manifest()!.read.map(({ id }) => id));
+		const outcome = await gate(records.filter((each) => !named.has(each.id)).map((each) => each.toJSON()));
+
+		expect([outcome.passes(), outcome.failures.length > 0, outcome.ended, outcome.unjudged, outcome.held]).toEqual([
+			false,
+			true,
+			[],
+			[],
+			[],
+		]);
+	});
 });
 
 // Each counted finding as its path, line, resolution and severity, in the verdict's order.
