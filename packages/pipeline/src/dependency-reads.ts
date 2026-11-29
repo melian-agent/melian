@@ -67,13 +67,17 @@ export class DependencyReads {
 		return pin;
 	}
 
-	/** Fetches `pin` through its ecosystem's source, refused with the reason when it cannot be read. */
-	async fetch(pin: DependencyPin): Promise<ReadableDependency> {
+	/** Fetches `pin` of `head` through its ecosystem's source, refused with the reason when it cannot be read. */
+	async fetch(pin: DependencyPin, repoRoot: string, head: string): Promise<ReadableDependency> {
 		const source = this.#sources.find((each) => each.ecosystem === pin.ecosystem);
 		if (source === undefined) throw unread(pin, "unreachable");
+		// The head's configuration can name the registry, so a pin is memoised per head.
+		const key = `${repoRoot}\0${head}\0${dependencyKey(pin)}\0${pin.hash ?? ""}`;
 		// A refusal rejects the memo's promise, which drops it, so the next read asks the registry again.
-		const fetched = await this.#fetched.get(`${dependencyKey(pin)}\0${pin.hash ?? ""}`, async () => {
-			const result = await source.fetch(pin).catch(() => ({ unavailable: "registryError" as const }));
+		const fetched = await this.#fetched.get(key, async () => {
+			const result = await source
+				.fetch(pin, repoRoot, head)
+				.catch(() => ({ unavailable: "registryError" as const }));
 			if ("unavailable" in result) throw unread(pin, result.unavailable);
 			return result;
 		});

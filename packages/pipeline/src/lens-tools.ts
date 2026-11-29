@@ -632,7 +632,7 @@ async function dependencyAt(
 		return true;
 	}, context);
 	if (!admitted) throw new DependencyRefusal(`${key}: ${dependencyReasons.tooMany}`, "tooMany");
-	return reads.fetch(pin).catch(async (error: unknown) => {
+	return reads.fetch(pin, review.repoRoot, review.head).catch(async (error: unknown) => {
 		if (error instanceof DependencyRefusal && error.transient)
 			await api.commit(async (tx) => {
 				const document = await tx.doc(LensDocument, api.conversationId);

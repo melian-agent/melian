@@ -53,11 +53,13 @@ function storeSource(
 	answer: (pin: DependencyPin) => FetchedDependency | undefined = () => undefined,
 ) {
 	const fetched: string[] = [];
+	const heads: string[] = [];
 	const source: DependencySource = {
 		ecosystem,
 		pins,
-		fetch: async (pin) => {
+		fetch: async (pin, root, head) => {
 			fetched.push(`${pin.name} ${pin.version}`);
+			heads.push(`${root} ${head}`);
 			const given = answer(pin);
 			if (given !== undefined) return given;
 			const commit = store.commits.get(`${ecosystem} ${pin.name} ${pin.version}`);
@@ -66,7 +68,7 @@ function storeSource(
 				: { repoRoot: store.root, commit, vouched: pin.hash !== undefined };
 		},
 	};
-	return { source, fetched };
+	return { source, fetched, heads };
 }
 
 // A second ecosystem: `Fake.lock` holds one `name version` pin a line, with no hash.
@@ -327,6 +329,20 @@ describe("a lens reading a dependency", () => {
 		expect(result.isError).toBe(true);
 		expect(textOf(result)).toContain(`npm package "left-pad" 1.0.0 could not be read: ${dependencyReasons[reason]}`);
 		expect(document.spend?.unread).toEqual(unread);
+	});
+
+	it("fetches a pin for each head that pins it, since a head's configuration can name the registry", async () => {
+		const { source, fetched, heads } = npm(store());
+		const tools = lensReadToolsFor(new DependencyReads([source]));
+		const repos = [pinning("1.0.0"), pinning("1.0.0")];
+		for (const repo of [...repos, repos[0]!])
+			await tools.read_file.execute(
+				{ path: "index.js", dependency: { name: "left-pad" } },
+				lensApi(repo).api,
+				context,
+			);
+		expect(fetched).toEqual(["left-pad 1.0.0", "left-pad 1.0.0"]);
+		expect(heads).toEqual(repos.map((repo) => `${repo} ${gitIn(repo, "rev-parse", "HEAD")}`));
 	});
 
 	it("asks the registry again after a failed fetch, and once for a fetch that succeeded", async () => {

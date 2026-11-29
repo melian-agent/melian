@@ -63,13 +63,14 @@ export type FetchedDependency =
 
 /**
  * The port an ecosystem's adapter implements. `pins` reads the head's lockfile from git and answers `undefined` when the
- * head holds no lockfile of this ecosystem. `fetch` fetches one pin, verified, without installing it or running any of
- * its code, and answers a reason, never a throw, when it cannot.
+ * head holds no lockfile of this ecosystem. `fetch` fetches one pin of that head, verified, without installing it or
+ * running any of its code, and answers a reason, never a throw, when it cannot. It takes the head because the head's own
+ * configuration can name the registry.
  */
 export interface DependencySource {
 	readonly ecosystem: string;
 	pins(repoRoot: string, head: string): Promise<DependencyPins | undefined>;
-	fetch(pin: DependencyPin): Promise<FetchedDependency>;
+	fetch(pin: DependencyPin, repoRoot: string, head: string): Promise<FetchedDependency>;
 }
 
 /** A lens's request for one dependency: the name its lockfile gives it, and the ecosystem and version when two match. */
