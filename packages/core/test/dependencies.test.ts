@@ -1,0 +1,226 @@
+import {
+	Dependencies,
+	type DependencyPin,
+	type DependencySource,
+	dependencyReasons,
+	maxLockfileBytes,
+	parseNpmLockfile,
+	readNpmLockfile,
+} from "@melian-agent/core";
+import { afterEach, describe, expect, it } from "vitest";
+import { gitIn, removeDirectory, temporaryDirectory, writeFiles } from "./fixtures/repo.ts";
+
+const roots: string[] = [];
+afterEach(() => {
+	for (const root of roots.splice(0)) removeDirectory(root);
+});
+
+function commit(files: Record<string, string | Buffer>): { root: string; head: string } {
+	const root = temporaryDirectory();
+	roots.push(root);
+	gitIn(root, "init", "--quiet");
+	writeFiles(root, { "README.md": "repo\n", ...files });
+	gitIn(root, "add", "--all");
+	gitIn(root, "commit", "--quiet", "-m", "head");
+	return { root, head: gitIn(root, "rev-parse", "HEAD") };
+}
+
+function lockfile(version: number, packages: Record<string, object | null>): string {
+	return JSON.stringify({ name: "app", lockfileVersion: version, packages: { "": { name: "app" }, ...packages } });
+}
+
+const piAi = {
+	version: "0.70.1",
+	resolved: "https://registry.npmjs.org/@earendil-works/pi-ai/-/pi-ai-0.70.1.tgz",
+	integrity: "sha512-abc",
+};
+
+describe("the npm lockfile", () => {
+	it.each([2, 3])("reads the exact version and hash of each pin from lockfile version %i", (version) => {
+		expect(
+			parseNpmLockfile(
+				lockfile(version, {
+					"node_modules/@earendil-works/pi-ai": piAi,
+					"node_modules/a/node_modules/semver": { version: "6.3.1", integrity: "sha512-old" },
+					"node_modules/nohash": { version: "1.0.0" },
+				}),
+			),
+		).toEqual({
+			pins: [
+				{ ecosystem: "npm", name: "@earendil-works/pi-ai", version: "0.70.1", hash: "sha512-abc" },
+				{ ecosystem: "npm", name: "semver", version: "6.3.1", hash: "sha512-old" },
+				{ ecosystem: "npm", name: "nohash", version: "1.0.0" },
+			],
+		});
+	});
+
+	it.each([1, 4, "3"])("refuses lockfile version %j as a kind it cannot read", (version) => {
+		expect(parseNpmLockfile(JSON.stringify({ lockfileVersion: version, packages: {} }))).toEqual({
+			unavailable: "unsupportedLockfile",
+		});
+	});
+
+	it("reads text that is not JSON, or has no packages, as unreadable", () => {
+		expect(parseNpmLockfile("{")).toEqual({ unavailable: "unreadableLockfile" });
+		expect(parseNpmLockfile(JSON.stringify({ lockfileVersion: 3 }))).toEqual({ unavailable: "unreadableLockfile" });
+		expect(parseNpmLockfile(JSON.stringify({ lockfileVersion: 3, packages: null }))).toEqual({
+			unavailable: "unreadableLockfile",
+		});
+	});
+
+	it("refuses a pin from git, a folder, a file, or another package's bundle, and keeps the rest", () => {
+		expect(
+			parseNpmLockfile(
+				lockfile(3, {
+					"node_modules/from-git": { version: "1.0.0", resolved: "git+ssh://git@github.com/a/b.git#abc" },
+					"node_modules/from-file": { version: "1.0.0", resolved: "file:../vendor/x.tgz" },
+					"node_modules/not-text": { version: "1.0.0", resolved: 7 },
+					"node_modules/local": { resolved: "packages/local", link: true },
+					"node_modules/host/node_modules/inner": { version: "2.0.0", inBundle: true },
+					"node_modules/plain": { version: "1.0.0", resolved: "HTTPS://registry.example/plain-1.0.0.tgz" },
+				}),
+			),
+		).toEqual({
+			pins: [
+				{ ecosystem: "npm", name: "from-git", version: "1.0.0", refused: "notFromRegistry" },
+				{ ecosystem: "npm", name: "from-file", version: "1.0.0", refused: "notFromRegistry" },
+				{ ecosystem: "npm", name: "not-text", version: "1.0.0", refused: "notFromRegistry" },
+				{ ecosystem: "npm", name: "local", version: "", refused: "inRepository" },
+				{ ecosystem: "npm", name: "inner", version: "2.0.0", refused: "bundled" },
+				{ ecosystem: "npm", name: "plain", version: "1.0.0" },
+			],
+		});
+	});
+
+	it("skips the root, a workspace folder, a non-object entry and a version that is not exact", () => {
+		expect(
+			parseNpmLockfile(
+				lockfile(3, {
+					"packages/local": { version: "1.0.0" },
+					"node_modules/null": null,
+					"node_modules/range": { version: "^1.0.0" },
+					"node_modules/empty": {},
+				}),
+			),
+		).toEqual({ pins: [] });
+	});
+
+	it("reads the head's root lockfile from git, not the working tree", async () => {
+		const { root, head } = commit({ "package-lock.json": lockfile(3, { "node_modules/a": { version: "1.0.0" } }) });
+		writeFiles(root, { "package-lock.json": lockfile(3, { "node_modules/a": { version: "2.0.0" } }) });
+		expect(await readNpmLockfile(root, head)).toEqual({ pins: [{ ecosystem: "npm", name: "a", version: "1.0.0" }] });
+	});
+
+	it("answers nothing for a head with no npm-family lockfile, and a nested one does not count", async () => {
+		const { root, head } = commit({ "sub/package-lock.json": lockfile(3, {}) });
+		expect(await readNpmLockfile(root, head)).toBeUndefined();
+	});
+
+	it.each(["npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb"])(
+		"says %s is a lockfile it cannot read",
+		async (name) => {
+			const { root, head } = commit({ [name]: "x\n" });
+			expect(await readNpmLockfile(root, head)).toEqual({ unavailable: "unsupportedLockfile" });
+		},
+	);
+
+	it("reads a lockfile at its size bound and refuses one past it", async () => {
+		const body = lockfile(3, { "node_modules/a": { version: "1.0.0" } });
+		const at = `${body}${" ".repeat(maxLockfileBytes - body.length)}`;
+		const bounded = commit({ "package-lock.json": at });
+		expect(await readNpmLockfile(bounded.root, bounded.head)).toEqual({
+			pins: [{ ecosystem: "npm", name: "a", version: "1.0.0" }],
+		});
+		const past = commit({ "package-lock.json": `${at} ` });
+		expect(await readNpmLockfile(past.root, past.head)).toEqual({ unavailable: "unreadableLockfile" });
+	});
+});
+
+function source(ecosystem: string, pins: DependencyPin[] | "throws" | undefined): DependencySource {
+	return {
+		ecosystem,
+		pins: async () => {
+			if (pins === "throws") throw new Error("broken");
+			return pins === undefined ? undefined : { pins };
+		},
+		fetch: async () => ({ unavailable: "unreachable" }),
+	};
+}
+
+describe("Dependencies", () => {
+	const npmYaml: DependencyPin = { ecosystem: "npm", name: "yaml", version: "2.8.1", hash: "sha512-y" };
+	const pyYaml: DependencyPin = { ecosystem: "pypi", name: "yaml", version: "6.0.2" };
+
+	it("tells apart a name two ecosystems both pin, by ecosystem", async () => {
+		const dependencies = await Dependencies.read("/r", "h", [source("npm", [npmYaml]), source("pypi", [pyYaml])]);
+		expect(dependencies.find({ name: "yaml" })).toEqual({
+			problem: `the head's lockfiles pin "yaml" more than once, as npm 2.8.1, pypi 6.0.2; name the ecosystem and version`,
+		});
+		expect(dependencies.find({ name: "yaml", ecosystem: "pypi" })).toEqual({ pin: pyYaml });
+		expect(dependencies.find({ name: "yaml", ecosystem: "npm" })).toEqual({ pin: npmYaml });
+	});
+
+	it("tells apart two versions of one name by version, and counts one pin held at two places once", async () => {
+		const old = { ...npmYaml, version: "1.10.2" };
+		const dependencies = await Dependencies.read("/r", "h", [source("npm", [npmYaml, old, npmYaml])]);
+		expect(dependencies.find({ name: "yaml" })).toEqual({
+			problem: `the head's lockfiles pin "yaml" more than once, as npm 1.10.2, npm 2.8.1; name the ecosystem and version`,
+		});
+		expect(dependencies.find({ name: "yaml", version: "1.10.2" })).toEqual({ pin: old });
+		const once = await Dependencies.read("/r", "h", [source("npm", [npmYaml, npmYaml])]);
+		expect(once.find({ name: "yaml" })).toEqual({ pin: npmYaml });
+	});
+
+	it("names a dependency the head does not pin", async () => {
+		const dependencies = await Dependencies.read("/r", "h", [source("npm", [npmYaml])]);
+		expect(dependencies.find({ name: "left-pad" })).toEqual({
+			problem: `"left-pad": ${dependencyReasons.notPinned}`,
+		});
+		expect(dependencies.find({ name: "yaml", ecosystem: "pypi" })).toEqual({
+			problem: `"yaml": ${dependencyReasons.notPinned}`,
+		});
+	});
+
+	it("lists pins in order, and drops a pin a source claims for another ecosystem", async () => {
+		const dependencies = await Dependencies.read("/r", "h", [
+			source("pypi", [pyYaml, npmYaml]),
+			source("npm", [npmYaml]),
+		]);
+		expect(dependencies.pins()).toEqual([npmYaml, pyYaml]);
+	});
+
+	it("says why nothing can be read, for no lockfile, or each source's reason", async () => {
+		const none = await Dependencies.read("/r", "h", [source("npm", undefined)]);
+		expect(none.unreadable()).toBe(dependencyReasons.noLockfile);
+		expect(none.find({ name: "yaml" })).toEqual({
+			problem: `dependencies cannot be read here: ${dependencyReasons.noLockfile}`,
+		});
+		const broken = await Dependencies.read("/r", "h", [
+			source("npm", "throws"),
+			{ ...source("pypi", undefined), pins: async () => ({ unavailable: "unsupportedLockfile" }) },
+		]);
+		expect(broken.unreadable()).toBe(
+			`npm: ${dependencyReasons.unreadableLockfile}; pypi: ${dependencyReasons.unsupportedLockfile}`,
+		);
+	});
+
+	it("reads pins when one ecosystem's lockfile is unreadable and another's gives some", async () => {
+		const dependencies = await Dependencies.read("/r", "h", [source("npm", "throws"), source("pypi", [pyYaml])]);
+		expect(dependencies.unreadable()).toBeUndefined();
+		expect(dependencies.find({ name: "yaml" })).toEqual({ pin: pyYaml });
+	});
+
+	it("passes the repository and head to each source", async () => {
+		const asked: string[] = [];
+		await Dependencies.read("/repo", "abc", [
+			{
+				...source("npm", []),
+				pins: async (root, head) => {
+					asked.push(`${root} ${head}`);
+					return { pins: [] };
+				},
+			},
+		]);
+		expect(asked).toEqual(["/repo abc"]);
+	});
+});
