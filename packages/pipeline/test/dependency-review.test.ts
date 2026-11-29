@@ -26,6 +26,7 @@ import {
 	scriptVerifier,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ReviewIndex } from "../src/review-index.ts";
 import { verifierMarker } from "../src/verification-instructions.ts";
 import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
 
@@ -81,10 +82,11 @@ const ran: CheckRecord[] = [
 	{ name: "static.tsc", status: "ran" },
 ];
 
-const readPad = () =>
-	fauxAssistantMessage(fauxToolCall("read_file", { path: "index.js", dependency: { name: "left-pad" } }), {
+const read = (name: string) =>
+	fauxAssistantMessage(fauxToolCall("read_file", { path: "index.js", dependency: { name } }), {
 		stopReason: "toolUse",
 	});
+const readPad = () => read("left-pad");
 
 const finding = {
 	file: "src/app.ts",
@@ -97,7 +99,7 @@ const finding = {
 };
 
 // With `verifying`, the lens reports a finding and the verifier, not the lens, reads the dependency.
-async function review(verifying = false) {
+async function review(verifying = false, lensReplies = [readPad(), fauxAssistantMessage("Done.")]) {
 	const heavy = fake.ref("heavy");
 	const judge = fake.ref("judge");
 	const config: MelianConfig = {
@@ -116,7 +118,7 @@ async function review(verifying = false) {
 						fauxAssistantMessage(fauxToolCall("report_finding", finding), { stopReason: "toolUse" }),
 						fauxAssistantMessage("Done."),
 					]
-				: [readPad(), fauxAssistantMessage("Done.")],
+				: lensReplies,
 		},
 		{
 			match: verifierMarker,
@@ -146,7 +148,16 @@ async function review(verifying = false) {
 		checks: ran,
 		policy,
 	});
-	return { ...reviewed, verifierAsked: requests[verifierMarker]?.length ?? 0 };
+	return { ...reviewed, verifierAsked: requests[verifierMarker]?.length ?? 0, lensAsked: requests[correctness] ?? [] };
+}
+
+// The outcome the one lens of the last review stored.
+async function lensOutcome(): Promise<Record<string, unknown>> {
+	const harness = reviewHarness!.harness;
+	const root = (await harness.root(context)).id;
+	const entry = Object.values((await harness.snapshot(ReviewIndex, root, context))!.reviews)[0]!;
+	const task = await harness.getTask(entry.task as Parameters<typeof harness.getTask>[0], context);
+	return Object.values((task!.state.outcome as { result: Record<string, Record<string, unknown>> }).result)[0]!;
 }
 
 describe("a lens run that read a dependency", () => {
@@ -161,6 +172,7 @@ describe("a lens run that read a dependency", () => {
 	it("is reused by the next review when the dependency was read", async () => {
 		fetched = { repoRoot: repo, commit: packageCommit, vouched: true };
 		await review();
+		expect(await lensOutcome()).not.toHaveProperty("unread");
 		const calls = fake.provider.state.callCount;
 		await review();
 		expect(fake.provider.state.callCount).toBe(calls);
@@ -174,6 +186,49 @@ describe("a lens run that read a dependency", () => {
 		fetched = { repoRoot: repo, commit: packageCommit, vouched: true };
 		await review();
 		expect(fake.provider.state.callCount).toBeGreaterThan(calls);
+	});
+});
+
+describe("a lens run that could not read two dependencies", () => {
+	beforeEach(async () => {
+		const two: DependencySource = {
+			...npm,
+			pins: async () => ({
+				pins: [
+					{ ecosystem: "npm", name: "left-pad", version: "1.0.0", hash: "sha512-x" },
+					{ ecosystem: "npm", name: "a-pad", version: "2.0.0", hash: "sha512-x" },
+				],
+			}),
+		};
+		reviewHarness = await ReviewHarness.open(createMemoryStorage(), fake.review, {
+			retry: false,
+			dependencySources: [two],
+		});
+		await reviewHarness.harness.root(context, { agent: { model: fake.ref("orchestrator") } });
+	});
+
+	it("records both as unread, in order of their keys, whichever it asked for first", async () => {
+		fetched = { unavailable: "unreachable" };
+		await review(false, [read("left-pad"), read("a-pad"), fauxAssistantMessage("Done.")]);
+		expect((await lensOutcome()).unread).toEqual(["npm a-pad 2.0.0", "npm left-pad 1.0.0"]);
+	});
+});
+
+describe("a lens in a harness given no dependency sources", () => {
+	beforeEach(async () => {
+		reviewHarness = await ReviewHarness.open(createMemoryStorage(), fake.review, { retry: false });
+		await reviewHarness.harness.root(context, { agent: { model: fake.ref("orchestrator") } });
+	});
+
+	it("answers that no source reads the head's lockfile", async () => {
+		const listing = fauxAssistantMessage(fauxToolCall("list_files", { dependencies: true }), {
+			stopReason: "toolUse",
+		});
+		const { lensAsked } = await review(false, [listing, fauxAssistantMessage("Done.")]);
+		const answered = JSON.stringify(lensAsked.at(-1));
+		expect(answered).toContain(
+			"[dependencies cannot be read here: the head holds no lockfile Melian reads dependencies from]",
+		);
 	});
 });
 

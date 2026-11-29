@@ -1878,6 +1878,20 @@ describe("reviewChangeset", () => {
 			});
 		});
 
+		it("shows a repeat review the lens its budget ended, asking no model again", async () => {
+			scriptConversations(fake, [
+				correctnessDone,
+				{ match: contracts, replies: [call("report_finding", changedReturn), fauxAssistantMessage("Done.")] },
+			]);
+			await reviewed({ lenses: capped(1) });
+			const calls = fake.provider.state.callCount;
+
+			const { verdict } = await reviewed({ lenses: capped(1) });
+
+			expect(verdict.status).toBe("not-reviewed");
+			expect(fake.provider.state.callCount).toBe(calls);
+		});
+
 		it("counts a lens that reported under its budget as run", async () => {
 			scriptConversations(fake, [
 				correctnessDone,
