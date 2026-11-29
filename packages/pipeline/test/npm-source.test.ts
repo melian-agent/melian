@@ -614,6 +614,23 @@ describe("the npm source's archive check", () => {
 		expect(show(fetched, "index.js")).toBe("ok");
 	});
 
+	it("serves an archive that shares only the first byte of gzip's magic", async () => {
+		// A pax header's own name is never a path, so one starting with 1F opens a tar the parser reads.
+		const record = Buffer.from("14 comment=hi\n");
+		const pax = new Header({
+			path: "\u001fpax",
+			type: "ExtendedHeader",
+			size: record.length,
+			mode: 0o644,
+			mtime: new Date(0),
+		});
+		pax.encode();
+		const rest = execFileSync("gzip", ["-dc"], { input: files({ "index.js": "ok\n" }) });
+		const tar = Buffer.concat([pax.block!, record, Buffer.alloc(512 - record.length), rest]);
+		expect(tar[0]).toBe(0x1f);
+		expect(show(await fetchArchive(gzipSync(tar)), "index.js")).toBe("ok");
+	});
+
 	it("refuses an archive whose tar is compressed with zstd inside its gzip", async () => {
 		const tar = execFileSync("gzip", ["-dc"], { input: files({ "index.js": "pad\n" }) });
 		expect(await fetchArchive(gzipSync(zstdCompressSync(tar)))).toEqual({ unavailable: "unsafeArchive" });
