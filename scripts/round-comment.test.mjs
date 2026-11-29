@@ -270,6 +270,12 @@ describe("RoundComment", () => {
 					reason: "a note no comment shows",
 				},
 				{ name: "lens.conventions", status: "ran", level: "careful", capped: 50, reason: "a note" },
+				{
+					name: "lens.design",
+					status: "ran",
+					level: "careful",
+					budgetEnded: { budget: "tokens", limit: 3_000_000, tokens: 3_100_000, tools: 40 },
+				},
 				{ name: "lens.tests", status: "ran", level: "careful" },
 			],
 		});
@@ -277,9 +283,10 @@ describe("RoundComment", () => {
 			fence(0, [
 				"Verdict: passed",
 				"",
-				"2 lenses stopped short, counted with what they found:",
+				"3 lenses stopped short, counted with what they found:",
 				"  lens.durability  its tool call budget of 30 ran out after 30 tool calls and 12,000 tokens",
 				"  lens.conventions  its findings budget of 50 ran out, so any defect past it is unreported",
+				"  lens.design  its token budget of 3,000,000 ran out after 40 tool calls and 3,100,000 tokens",
 				"",
 				"No findings above advisory.",
 			]),
