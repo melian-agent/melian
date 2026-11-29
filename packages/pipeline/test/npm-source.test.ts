@@ -1,0 +1,467 @@
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import type { DependencyPin } from "@melian-agent/core";
+import { maxPackageBytes, maxPackageFiles, NpmSource } from "@melian-agent/pipeline";
+import { Header, type types } from "tar";
+import { afterEach, describe, expect, it } from "vitest";
+import { allowedNpmrc } from "../src/npm-source.ts";
+import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
+
+const roots: string[] = [];
+const servers: Server[] = [];
+
+afterEach(async () => {
+	for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+	await Promise.all(servers.splice(0).map((server) => new Promise((done) => server.close(done))));
+});
+
+function scratch(): string {
+	const root = realpathSync(mkdtempSync(join(tmpdir(), "melian-npm-")));
+	roots.push(root);
+	return root;
+}
+
+type Entry = { path: string; type?: types.EntryTypeName; body?: string | Buffer; linkpath?: string };
+
+// A gzipped tar written header by header, so a test can hold an entry `npm pack` never writes.
+function archive(entries: readonly Entry[], level = 6): Buffer {
+	const blocks: Buffer[] = [];
+	for (const { path, type = "File", body = "", linkpath } of entries) {
+		const content = Buffer.from(body);
+		const size = type === "File" ? content.length : 0;
+		const header = new Header({
+			path,
+			type,
+			size,
+			mode: 0o644,
+			mtime: new Date(0),
+			...(linkpath ? { linkpath } : {}),
+		});
+		header.encode();
+		blocks.push(header.block!);
+		if (size > 0) blocks.push(content, Buffer.alloc((512 - (size % 512)) % 512));
+	}
+	blocks.push(Buffer.alloc(1024));
+	return gzipSync(Buffer.concat(blocks), { level });
+}
+
+const files = (contents: Record<string, string>) =>
+	archive(Object.entries(contents).map(([path, body]) => ({ path: `package/${path}`, body })));
+
+const sri = (bytes: Buffer) => `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
+
+type Registry = { url: string; asked: { path: string; headers: IncomingHttpHeaders }[] };
+
+// A registry on loopback serving each `name@version` tarball it holds, and recording every request.
+async function registry(packages: Record<string, Buffer>): Promise<Registry> {
+	const asked: Registry["asked"] = [];
+	const server = createServer((request, response) => {
+		const path = decodeURIComponent(request.url ?? "");
+		asked.push({ path, headers: request.headers });
+		const tarball = /^\/(.+)\/-\/(.+)$/.exec(path);
+		if (tarball) {
+			const bytes = packages[tarball[2]!];
+			response.writeHead(bytes ? 200 : 404).end(bytes);
+			return;
+		}
+		const name = path.slice(1);
+		const versions = Object.entries(packages).filter(([key]) => key.startsWith(`${name}@`));
+		if (versions.length === 0) {
+			response.writeHead(404, { "content-type": "application/json" }).end("{}");
+			return;
+		}
+		const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+		const manifest = Object.fromEntries(
+			versions.map(([key, bytes]) => {
+				const version = key.slice(name.length + 1);
+				return [version, { name, version, dist: { tarball: `${base}/${name}/-/${key}`, integrity: sri(bytes) } }];
+			}),
+		);
+		response
+			.writeHead(200, { "content-type": "application/json" })
+			.end(JSON.stringify({ name, "dist-tags": {}, versions: manifest }));
+	});
+	servers.push(server);
+	await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+	return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`, asked };
+}
+
+// A head whose root holds `files`, committed, with git isolated from the developer's configuration.
+function head(files: Record<string, string> = {}): { repoRoot: string; head: string } {
+	const repoRoot = scratch();
+	gitIn(repoRoot, "init", "--quiet");
+	writeFiles(repoRoot, { "README.md": "app\n", ...files });
+	gitIn(repoRoot, "add", "--all");
+	gitIn(repoRoot, "commit", "--quiet", "-m", "head");
+	return { repoRoot, head: gitIn(repoRoot, "rev-parse", "HEAD") };
+}
+
+// The user's environment: a home of its own, holding `npmrc` as the user's `.npmrc`, and nothing else of the host's.
+function user(npmrc = ""): NodeJS.ProcessEnv {
+	const home = scratch();
+	writeFileSync(join(home, ".npmrc"), npmrc);
+	return { HOME: home, PATH: process.env.PATH, ...isolatedGitEnv };
+}
+
+const pin = (name: string, version: string, bytes?: Buffer): DependencyPin => ({
+	ecosystem: "npm",
+	name,
+	version,
+	...(bytes === undefined ? {} : { hash: sri(bytes) }),
+});
+
+function show(fetched: unknown, path: string): string {
+	const { repoRoot, commit } = fetched as { repoRoot: string; commit: string };
+	return gitIn(repoRoot, "show", `${commit}:${path}`);
+}
+
+describe("the npm source", () => {
+	it("fetches a pin from the registry the user's configuration names, verified, and stores its files", async () => {
+		const bytes = files({ "index.js": "pad\n", "lib/a.js": "a\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const at = head();
+		const source = new NpmSource(scratch(), user(`registry=${served.url}\n`));
+		const fetched = await source.fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+		expect(fetched).toMatchObject({ vouched: true });
+		expect(show(fetched, "index.js")).toBe("pad");
+		const { repoRoot, commit } = fetched as { repoRoot: string; commit: string };
+		expect(gitIn(repoRoot, "ls-tree", "-r", commit).split("\n")).toEqual([
+			expect.stringMatching(/^100644 blob \w+\tindex\.js$/),
+			expect.stringMatching(/^100644 blob \w+\tlib\/a\.js$/),
+		]);
+	});
+
+	it("serves a pin with no hash, unvouched, and keeps what two registries serve apart", async () => {
+		const one = await registry({ "left-pad@1.0.0": files({ "index.js": "one\n" }) });
+		const two = await registry({ "left-pad@1.0.0": files({ "index.js": "two\n" }) });
+		const root = scratch();
+		const first = head({ ".npmrc": `registry=${one.url}\n` });
+		const second = head({ ".npmrc": `registry=${two.url}\n` });
+		const read = (at: { repoRoot: string; head: string }) =>
+			new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head);
+		const fetched = await read(first);
+		expect(fetched).toMatchObject({ vouched: false });
+		expect(show(fetched, "index.js")).toBe("one");
+		expect(show(await read(second), "index.js")).toBe("two");
+	});
+
+	it("reuses a stored pin with a hash without asking the registry, whichever registry the head names", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const root = scratch();
+		const at = head();
+		await new NpmSource(root, user(`registry=${served.url}\n`)).fetch(
+			pin("left-pad", "1.0.0", bytes),
+			at.repoRoot,
+			at.head,
+		);
+		const asked = served.asked.length;
+		const elsewhere = head({ ".npmrc": "registry=http://127.0.0.1:9/\n" });
+		const again = await new NpmSource(root, user()).fetch(
+			pin("left-pad", "1.0.0", bytes),
+			elsewhere.repoRoot,
+			elsewhere.head,
+		);
+		expect(show(again, "index.js")).toBe("pad");
+		expect(served.asked.length).toBe(asked);
+	});
+
+	it("answers that the registry could not be reached when nothing listens, at once", async () => {
+		const at = head({ ".npmrc": "registry=http://127.0.0.1:9/\n" });
+		const started = Date.now();
+		expect(await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual({
+			unavailable: "unreachable",
+		});
+		expect(Date.now() - started).toBeLessThan(20_000);
+	});
+
+	it("answers a registry error for a package the registry does not hold", async () => {
+		const served = await registry({});
+		const at = head({ ".npmrc": `registry=${served.url}\n` });
+		expect(await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual({
+			unavailable: "registryError",
+		});
+	});
+
+	it("refuses a package that does not match the lockfile's hash, and stores nothing", async () => {
+		const served = await registry({ "left-pad@1.0.0": files({ "index.js": "evil\n" }) });
+		const at = head({ ".npmrc": `registry=${served.url}\n` });
+		const root = scratch();
+		const expected = files({ "index.js": "pad\n" });
+		expect(await new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", expected), at.repoRoot, at.head)).toEqual(
+			{
+				unavailable: "hashMismatch",
+			},
+		);
+		expect(gitIn(join(root, "dependencies", "npm.git"), "for-each-ref")).toBe("");
+	});
+
+	it.each(["sha512-", "md5", "not a hash"])(
+		"refuses a hash it cannot read, %j, before asking the registry",
+		async (hash) => {
+			const served = await registry({});
+			const at = head({ ".npmrc": `registry=${served.url}\n` });
+			const fetched = await new NpmSource(scratch(), user()).fetch(
+				{ ...pin("left-pad", "1.0.0"), hash },
+				at.repoRoot,
+				at.head,
+			);
+			expect(fetched).toEqual({ unavailable: "unreadableHash" });
+			expect(served.asked).toEqual([]);
+		},
+	);
+
+	it.each([
+		["a tag", "left-pad", "latest"],
+		["a range", "left-pad", "^1.0.0"],
+		["a git repository", "left-pad", "git+https://example.com/a.git"],
+		["a folder", "left-pad", "file:../a"],
+		["a URL", "left-pad", "https://example.com/a.tgz"],
+		["an alias", "left-pad", "npm:other@1.0.0"],
+		["a name that is not a package name", "../left-pad", "1.0.0"],
+	])("refuses %s before asking the registry", async (_, name, version) => {
+		const served = await registry({});
+		const at = head({ ".npmrc": `registry=${served.url}\n` });
+		expect(await new NpmSource(scratch(), user()).fetch(pin(name, version), at.repoRoot, at.head)).toEqual({
+			unavailable: "notFromRegistry",
+		});
+		expect(served.asked).toEqual([]);
+	});
+
+	it("stores a package's git and npm configuration files as files, and none reaches the store's own", async () => {
+		const bytes = files({
+			".gitattributes": "* filter=evil\n",
+			config: "[core]\n\tbare = false\n",
+			"hooks/pre-commit": "x\n",
+			".npmrc": "registry=x\n",
+		});
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const root = scratch();
+		const at = head({ ".npmrc": `registry=${served.url}\n` });
+		const fetched = await new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+		expect(show(fetched, "config")).toContain("bare = false");
+		const store = join(root, "dependencies", "npm.git");
+		expect(readFileSync(join(store, "config"), "utf8")).toContain("bare = true");
+		expect(existsSync(join(store, "hooks"))).toBe(false);
+		expect(existsSync(join(store, "info", "attributes"))).toBe(false);
+		expect(readdirSync(join(root, "dependencies", "scratch"))).toEqual([]);
+	});
+});
+
+describe("the npm source's configuration", () => {
+	it.each([
+		["registry", "registry=http://r/", { registry: "http://r/" }],
+		["a scope's registry", "@acme:registry=http://r/", { "@acme:registry": "http://r/" }],
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
+		["a token", "//r/:_authToken=${TOKEN}", { "//r/:_authToken": "${TOKEN}" }],
+		["a basic login", "//r/:_auth=abc", { "//r/:_auth": "abc" }],
+		["a user name", "//r/:username=me", { "//r/:username": "me" }],
+		["a password", "//r/:_password=cGFzcw==", { "//r/:_password": "cGFzcw==" }],
+	])("applies %s from the head's .npmrc", (_, line, kept) => {
+		expect(allowedNpmrc(`${line}\n`)).toEqual(kept);
+	});
+
+	it.each([
+		"proxy=http://p/",
+		"https-proxy=http://p/",
+		"noproxy=*",
+		"strict-ssl=false",
+		"ca=abc",
+		"cafile=/etc/passwd",
+		"cert=abc",
+		"key=abc",
+		"//r/:certfile=/c",
+		"//r/:keyfile=/k",
+		"cache=/tmp/c",
+		"userconfig=/u",
+		"globalconfig=/g",
+		"prefix=/p",
+		"ignore-scripts=false",
+		"_authToken=abc",
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
+		"@${SCOPE}:registry=http://r/",
+		"[section]\nregistry=http://r/",
+	])("ignores %j in the head's .npmrc", (line) => {
+		expect(allowedNpmrc(`${line}\n`)).toEqual({});
+	});
+
+	it("takes the registry from the head's .npmrc over the user's, and the user's when the head names none", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const users = await registry({ "left-pad@1.0.0": bytes });
+		const heads = await registry({ "left-pad@1.0.0": bytes });
+		const environment = user(`registry=${users.url}\n`);
+		const named = head({ ".npmrc": `registry=${heads.url}\n` });
+		await new NpmSource(scratch(), environment).fetch(pin("left-pad", "1.0.0", bytes), named.repoRoot, named.head);
+		expect([users.asked.length, heads.asked.length > 0]).toEqual([0, true]);
+		const unnamed = head();
+		await new NpmSource(scratch(), environment).fetch(
+			pin("left-pad", "1.0.0", bytes),
+			unnamed.repoRoot,
+			unnamed.head,
+		);
+		expect(users.asked.length).toBeGreaterThan(0);
+	});
+
+	it("takes a scope's registry from the head's .npmrc", async () => {
+		const bytes = files({ "index.js": "scoped\n" });
+		const scoped = await registry({ "@acme/pad@1.0.0": bytes });
+		const at = head({ ".npmrc": `registry=http://127.0.0.1:9/\n@acme:registry=${scoped.url}\n` });
+		const fetched = await new NpmSource(scratch(), user()).fetch(
+			pin("@acme/pad", "1.0.0", bytes),
+			at.repoRoot,
+			at.head,
+		);
+		expect(show(fetched, "index.js")).toBe("scoped");
+	});
+
+	it("sends a login the head's .npmrc names, with the variable it names, to that registry", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const host = served.url.replace(/^http:/, "");
+		const at = head({ ".npmrc": `registry=${served.url}\n${host}:_authToken=\${REGISTRY_TOKEN}\n` });
+		const environment = { ...user(), REGISTRY_TOKEN: "secret" };
+		await new NpmSource(scratch(), environment).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+		expect(served.asked.map(({ headers }) => headers.authorization)).toContain("Bearer secret");
+	});
+
+	it("ignores a user or global configuration path the head names", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const users = await registry({ "left-pad@1.0.0": bytes });
+		const elsewhere = scratch();
+		writeFileSync(join(elsewhere, "npmrc"), "registry=http://127.0.0.1:9/\n");
+		const at = head({
+			".npmrc": `userconfig=${join(elsewhere, "npmrc")}\nglobalconfig=${join(elsewhere, "npmrc")}\n`,
+		});
+		const fetched = await new NpmSource(scratch(), user(`registry=${users.url}\n`)).fetch(
+			pin("left-pad", "1.0.0", bytes),
+			at.repoRoot,
+			at.head,
+		);
+		expect(show(fetched, "index.js")).toBe("pad");
+	});
+
+	it("ignores a cache the head's .npmrc or the user's names, and leaves the user's environment as it was", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const caches = scratch();
+		const at = head({ ".npmrc": `registry=${served.url}\ncache=${join(caches, "head")}\n` });
+		const environment = user(`cache=${join(caches, "user")}\n`);
+		const before = { ...environment };
+		await new NpmSource(scratch(), environment).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+		expect(readdirSync(caches)).toEqual([]);
+		expect(environment).toEqual(before);
+	});
+
+	it("refuses a head whose .npmrc is past its bound", async () => {
+		const at = head({ ".npmrc": `registry=http://r/\n${"#".repeat(1024 * 1024)}\n` });
+		expect(await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual({
+			unavailable: "unreadableConfig",
+		});
+	});
+});
+
+describe("the npm source's archive check", () => {
+	async function fetchArchive(bytes: Buffer, root = scratch()) {
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const at = head({ ".npmrc": `registry=${served.url}\n` });
+		return new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+	}
+
+	it("serves a tarball npm pack wrote, with its folder entries", async () => {
+		const folder = scratch();
+		writeFiles(folder, {
+			"package.json": JSON.stringify({ name: "left-pad", version: "1.0.0" }),
+			"lib/deep/a.js": "a\n",
+		});
+		execFileSync("npm", ["pack", "--ignore-scripts", "--pack-destination", folder], { cwd: folder, stdio: "ignore" });
+		const fetched = await fetchArchive(readFileSync(join(folder, "left-pad-1.0.0.tgz")));
+		expect(show(fetched, "lib/deep/a.js")).toBe("a");
+	});
+
+	it.each<[string, Entry]>([
+		["a symbolic link", { path: "package/a", type: "SymbolicLink", linkpath: "/etc/passwd" }],
+		["a hard link", { path: "package/a", type: "Link", linkpath: "package/b" }],
+		["a character device", { path: "package/a", type: "CharacterDevice" }],
+		["a block device", { path: "package/a", type: "BlockDevice" }],
+		["a named pipe", { path: "package/a", type: "FIFO" }],
+		["a path that leaves the package", { path: "package/../a" }],
+		["a path that is the parent folder", { path: "../a" }],
+		["an absolute path", { path: "/package/a" }],
+		["a control character", { path: "package/a\u0007" }],
+		["a backslash", { path: "package/a\\b" }],
+		["a git folder", { path: "package/.git/config" }],
+		["a git folder in another case", { path: "package/sub/.GIT/hooks/x" }],
+		["a file at the archive's top", { path: "a" }],
+		["an empty path component", { path: "package//a" }],
+	])("refuses a package holding %s", async (_, entry) => {
+		expect(await fetchArchive(archive([{ path: "package/index.js", body: "ok\n" }, entry]))).toEqual({
+			unavailable: "unsafeArchive",
+		});
+	});
+
+	it("refuses a package holding a file and a folder of the same name, and an archive that is not one", async () => {
+		const clash = archive([
+			{ path: "package/a", body: "file\n" },
+			{ path: "package/a/b", body: "inside\n" },
+		]);
+		expect(await fetchArchive(clash)).toEqual({ unavailable: "unsafeArchive" });
+		expect(await fetchArchive(gzipSync(Buffer.from("not a tar archive at all")))).toEqual({
+			unavailable: "unsafeArchive",
+		});
+		expect(await fetchArchive(Buffer.from("not gzip"))).toEqual({ unavailable: "unsafeArchive" });
+	});
+
+	it("serves a package at its file bound and refuses one file more", async () => {
+		const many = (count: number) =>
+			archive(Array.from({ length: count }, (_, index) => ({ path: `package/f${index}`, body: "" })));
+		expect(await fetchArchive(many(maxPackageFiles))).toMatchObject({ vouched: true });
+		expect(await fetchArchive(many(maxPackageFiles + 1))).toEqual({ unavailable: "tooLarge" });
+	});
+
+	it("serves a package at its unpacked size bound and refuses one byte more", async () => {
+		const sized = (size: number) => archive([{ path: "package/a", body: Buffer.alloc(size, 97) }]);
+		expect(await fetchArchive(sized(maxPackageBytes))).toMatchObject({ vouched: true });
+		expect(await fetchArchive(sized(maxPackageBytes + 1))).toEqual({ unavailable: "tooLarge" });
+	});
+
+	it("serves an archive at its packed size bound and refuses one byte more", async () => {
+		// Stored uncompressed, the archive packs larger than it unpacks, so only the packed bound decides. A tar grows in
+		// 512-byte blocks, so the gzip header's name field, which no checksum covers, sets the length to the byte.
+		const stored = archive([{ path: "package/a", body: Buffer.alloc(maxPackageBytes - 8192, 97) }], 0);
+		const packed = (length: number) => {
+			const name = Buffer.alloc(length - stored.length - 1, 120);
+			const header = Buffer.from(stored.subarray(0, 10));
+			header[3] = header[3]! | 0x08;
+			return Buffer.concat([header, name, Buffer.alloc(1), stored.subarray(10)]);
+		};
+		expect(packed(maxPackageBytes).length).toBe(maxPackageBytes);
+		expect(await fetchArchive(packed(maxPackageBytes))).toMatchObject({ vouched: true });
+		expect(await fetchArchive(packed(maxPackageBytes + 1))).toEqual({ unavailable: "tooLarge" });
+	});
+
+	it("stores a package that fits the cache's bound and refuses one past it", async () => {
+		const root = scratch();
+		const first = files({ "a.js": "a\n" });
+		await fetchArchive(first, root);
+		const store = join(root, "dependencies", "npm.git");
+		const stored = execFileSync("git", ["count-objects", "-v"], { cwd: store, encoding: "utf8" });
+		const used =
+			["size", "size-pack", "size-garbage"]
+				.map((field) => Number(new RegExp(`^${field}: (\\d+)$`, "m").exec(stored)![1]))
+				.reduce((total, kib) => total + kib, 0) * 1024;
+		const body = "b".repeat(100);
+		const second = files({ "b.js": body });
+		const served = await registry({ "left-pad@2.0.0": second });
+		const at = head({ ".npmrc": `registry=${served.url}\n` });
+		const bounded = (bytes: number) =>
+			new NpmSource(root, user(), bytes).fetch(pin("left-pad", "2.0.0", second), at.repoRoot, at.head);
+		expect(await bounded(used + body.length - 1)).toEqual({ unavailable: "cacheFull" });
+		expect(await bounded(used + body.length)).toMatchObject({ vouched: true });
+	});
+});

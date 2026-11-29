@@ -18,6 +18,10 @@ export const dependencyReasons = {
 	unreachable: "the registry could not be reached",
 	registryError: "the registry answered with an error",
 	hashMismatch: "the package the registry served does not match the hash the head's lockfile records",
+	unreadableHash: "the head's lockfile records a hash for it that Melian cannot read",
+	unreadableConfig: "the package manager's configuration could not be read",
+	unsafeArchive:
+		"the package's archive holds an entry Melian does not serve, such as a link, a device, or a path outside the package",
 	tooLarge: "the package is larger than Melian reads",
 	tooMany: "this lens has read as many dependencies as it may",
 	cacheFull: "Melian's dependency cache is full",
@@ -35,6 +39,7 @@ export const transientDependencyReasons: ReadonlySet<DependencyReason> = new Set
 	"registryError",
 	"hashMismatch",
 	"cacheFull",
+	"unreadableConfig",
 ]);
 
 /**

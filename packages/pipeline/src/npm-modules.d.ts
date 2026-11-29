@@ -1,0 +1,58 @@
+// These packages publish no types. Each declaration names only what npm-source.ts calls, read from the package's source.
+
+declare module "pacote" {
+	export type TarballStream = NodeJS.ReadableStream & { destroy(error?: Error): void };
+	class RegistryFetcher {
+		constructor(spec: string, options: Record<string, unknown>);
+		readonly registry: string;
+		tarballStream<T>(handler: (stream: TarballStream) => Promise<T>): Promise<T>;
+	}
+	const pacote: { RegistryFetcher: typeof RegistryFetcher };
+	export default pacote;
+}
+
+declare module "npm-package-arg" {
+	type Result = { readonly type: string; readonly registry?: boolean; readonly name: string | null };
+	function npa(spec: string): Result;
+	export default npa;
+}
+
+declare module "ssri" {
+	type Integrity = { toString(): string } & Record<string, unknown>;
+	const ssri: { parse(text: string): Integrity | null };
+	export default ssri;
+}
+
+declare module "@npmcli/config" {
+	type ConfigData = { readonly data: Record<string, unknown> };
+	class Config {
+		constructor(options: {
+			definitions: unknown;
+			shorthands: unknown;
+			flatten: unknown;
+			nerfDarts: unknown;
+			npmPath: string;
+			env: NodeJS.ProcessEnv;
+			argv: string[];
+			cwd: string;
+			excludeNpmCwd: boolean;
+			warn: boolean;
+		});
+		readonly data: Map<string, ConfigData>;
+		readonly flat: Record<string, unknown>;
+		readonly globalPrefix: string;
+		load(): Promise<void>;
+		delete(key: string, where: string): void;
+	}
+	export default Config;
+}
+
+declare module "@npmcli/config/lib/definitions/index.js" {
+	const definitions: { definitions: unknown; shorthands: unknown; flatten: unknown; nerfDarts: unknown };
+	export default definitions;
+}
+
+declare module "ini" {
+	const ini: { parse(text: string): Record<string, unknown>; stringify(value: Record<string, unknown>): string };
+	export default ini;
+}

@@ -1,0 +1,355 @@
+import { createHash } from "node:crypto";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
+import {
+	type DependencyPin,
+	type DependencyPins,
+	type DependencyReason,
+	type DependencySource,
+	type FetchedDependency,
+	git,
+	npmEcosystem,
+	RevisionError,
+	readNpmLockfile,
+	readRevisionFile,
+} from "@melian-agent/core";
+import NpmConfig from "@npmcli/config";
+import npmDefinitions from "@npmcli/config/lib/definitions/index.js";
+import ini from "ini";
+import npa from "npm-package-arg";
+import pacote, { type TarballStream } from "pacote";
+import ssri from "ssri";
+import { Parser, type ReadEntry } from "tar";
+
+/** The most a package's files may hold, unpacked, and the most its archive may hold, packed. */
+export const maxPackageBytes = 32 * 1024 * 1024;
+
+/** The most files one package may hold. */
+export const maxPackageFiles = 10_000;
+
+/** The most Melian's store of fetched npm packages may hold. */
+export const maxDependencyCacheBytes = 2 * 1024 * 1024 * 1024;
+
+/** The most of the head's `.npmrc` Melian reads. */
+export const maxNpmrcBytes = 1024 * 1024;
+
+// A header and its padding per entry, with room for a long name's extended header.
+const archiveOverhead = maxPackageFiles * 2048;
+
+// By the maintainer's ruling of 2026-11-29: from the head's `.npmrc`, only the lines that choose a registry, and the
+// logins sent to one, apply. The user's own configuration applies in full. Each pattern is anchored on literal text, so
+// a `${VAR}` npm replaces in a key cannot turn it into another setting.
+const treeKeys = [/^registry$/, /^@[^:/${}]+:registry$/, /^\/\/.+\/:(?:_authToken|_auth|username|_password)$/];
+
+const unreachableCodes = new Set([
+	"ECONNREFUSED",
+	"ECONNRESET",
+	"ENOTFOUND",
+	"EAI_AGAIN",
+	"ETIMEDOUT",
+	"EHOSTUNREACH",
+	"ENETUNREACH",
+	"ECONNABORTED",
+	"EPIPE",
+]);
+
+class Refused extends Error {
+	readonly reason: DependencyReason;
+	constructor(reason: DependencyReason) {
+		super(reason);
+		this.reason = reason;
+	}
+}
+
+/**
+ * The npm adapter. It reads pins from the head's `package-lock.json`, fetches a registry tarball through pacote with the
+ * head's registry choice and the user's npm configuration, verifies it against the lockfile's hash, checks every entry
+ * in memory, and stores the files as a commit of a bare repository under `root`. Nothing is installed, unpacked to disk
+ * or run.
+ */
+export class NpmSource implements DependencySource {
+	readonly ecosystem = npmEcosystem;
+	readonly #root: string;
+	readonly #environment: NodeJS.ProcessEnv;
+	readonly #cacheBytes: number;
+
+	/** `cacheBytes` bounds the store below {@link maxDependencyCacheBytes}, as a test of the bound needs. */
+	constructor(root: string, environment: NodeJS.ProcessEnv = process.env, cacheBytes = maxDependencyCacheBytes) {
+		this.#root = join(root, "dependencies");
+		this.#environment = environment;
+		this.#cacheBytes = Math.min(cacheBytes, maxDependencyCacheBytes);
+	}
+
+	pins(repoRoot: string, head: string): Promise<DependencyPins | undefined> {
+		return readNpmLockfile(repoRoot, head);
+	}
+
+	async fetch(pin: DependencyPin, repoRoot: string, head: string): Promise<FetchedDependency> {
+		try {
+			return await this.#fetch(pin, repoRoot, head);
+		} catch (error) {
+			return { unavailable: reasonFor(error) };
+		}
+	}
+
+	async #fetch(pin: DependencyPin, repoRoot: string, head: string): Promise<FetchedDependency> {
+		const spec = registrySpec(pin);
+		const integrity = pin.hash === undefined ? undefined : readableHash(pin.hash);
+		const store = join(this.#root, "npm.git");
+		await mkdir(this.#root, { recursive: true });
+		await gitIn(this.#root, ["init", "--quiet", "--bare", "--template=", store]);
+		await mkdir(join(this.#root, "scratch"), { recursive: true });
+		const scratch = await mkdtemp(join(this.#root, "scratch", "fetch-"));
+		try {
+			const options = {
+				...(await npmOptions(repoRoot, head, scratch, this.#environment)),
+				// Set after the loaded configuration, so neither the user's nor the head's can change them.
+				cache: join(scratch, "cache"),
+				tufCache: join(scratch, "tuf"),
+				ignoreScripts: true,
+				allowGit: "none",
+				allowRemote: "none",
+				allowFile: "none",
+				allowDirectory: "none",
+				offline: false,
+				preferOffline: false,
+				timeout: 30_000,
+				retry: { retries: 1, factor: 2, minTimeout: 1_000, maxTimeout: 5_000 },
+				...(integrity === undefined ? {} : { integrity }),
+			};
+			const fetcher = new pacote.RegistryFetcher(spec, options);
+			// A pin with a hash is the same content from any registry; one without is whatever this registry serves.
+			const ref = `refs/melian/npm/${createHash("sha256")
+				.update(
+					JSON.stringify([
+						pin.name,
+						pin.version,
+						integrity ?? "",
+						integrity === undefined ? fetcher.registry : "",
+					]),
+				)
+				.digest("hex")}`;
+			const vouched = integrity !== undefined;
+			const cached = await git(store, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
+			if (cached.code === 0) return { repoRoot: store, commit: cached.stdout.trim(), vouched };
+			const packed = await fetcher.tarballStream(collect);
+			const files = await entries(packed);
+			const size = files.reduce((total, file) => total + file.content.length, 0);
+			if ((await storeBytes(store)) + size > this.#cacheBytes) throw new Refused("cacheFull");
+			return { repoRoot: store, commit: await importFiles(store, ref, files), vouched };
+		} finally {
+			// pacote can still be writing its cache when a refusal ends the fetch.
+			await rm(scratch, { recursive: true, force: true, maxRetries: 5 });
+		}
+	}
+}
+
+function registrySpec(pin: DependencyPin): string {
+	const spec = `${pin.name}@${pin.version}`;
+	let parsed: ReturnType<typeof npa>;
+	try {
+		parsed = npa(spec);
+	} catch {
+		throw new Refused("notFromRegistry");
+	}
+	if (parsed.type !== "version" || parsed.registry !== true || parsed.name !== pin.name)
+		throw new Refused("notFromRegistry");
+	return spec;
+}
+
+function readableHash(hash: string): string {
+	const parsed = ssri.parse(hash);
+	if (parsed === null) throw new Refused("unreadableHash");
+	return parsed.toString();
+}
+
+// npm's own loader reads the configuration, from a folder Melian writes that holds only the tree's allowed lines.
+async function npmOptions(
+	repoRoot: string,
+	head: string,
+	scratch: string,
+	environment: NodeJS.ProcessEnv,
+): Promise<Record<string, unknown>> {
+	const project = join(scratch, "project");
+	await mkdir(project);
+	await writeFile(join(project, "package.json"), "{}\n");
+	const tree = await treeNpmrc(repoRoot, head);
+	if (tree !== undefined) await writeFile(join(project, ".npmrc"), ini.stringify(allowedNpmrc(tree)));
+	try {
+		const config = new NpmConfig({
+			...npmDefinitions,
+			// The loader reads its built-in configuration here, and stops looking for a project at this folder.
+			npmPath: scratch,
+			excludeNpmCwd: true,
+			// A copy, since the loader writes `npm_config_*` variables into the environment it is given.
+			env: { ...environment },
+			argv: [process.execPath, "melian"],
+			cwd: project,
+			warn: false,
+		});
+		await config.load();
+		return config.flat;
+	} catch {
+		throw new Refused("unreadableConfig");
+	}
+}
+
+async function treeNpmrc(repoRoot: string, head: string): Promise<string | undefined> {
+	try {
+		const file = await readRevisionFile(repoRoot, head, ".npmrc", maxNpmrcBytes);
+		if (file.truncated) throw new Refused("unreadableConfig");
+		return file.content;
+	} catch (error) {
+		if (error instanceof RevisionError && error.code === "notFound") return undefined;
+		if (error instanceof Refused) throw error;
+		throw new Refused("unreadableConfig");
+	}
+}
+
+/** The settings of a head's `.npmrc` that Melian applies: the registries it chooses, and the logins sent to them. */
+export function allowedNpmrc(text: string): Record<string, unknown> {
+	return Object.fromEntries(
+		Object.entries(ini.parse(text)).filter(
+			([key, value]) => typeof value === "string" && treeKeys.some((pattern) => pattern.test(key)),
+		),
+	);
+}
+
+function collect(stream: TarballStream): Promise<Buffer> {
+	return new Promise((resolve, reject) => {
+		const chunks: Buffer[] = [];
+		let size = 0;
+		stream.on("data", (chunk: Buffer) => {
+			size += chunk.length;
+			if (size > maxPackageBytes) {
+				reject(new Refused("tooLarge"));
+				stream.destroy();
+				return;
+			}
+			chunks.push(chunk);
+		});
+		stream.on("error", reject);
+		stream.on("end", () => resolve(Buffer.concat(chunks)));
+	});
+}
+
+type PackageFile = { readonly path: string; readonly content: Buffer };
+
+// The files of a package archive, each path inside the package, refused whole on an entry Melian does not serve.
+async function entries(packed: Buffer): Promise<PackageFile[]> {
+	let archive: Buffer;
+	try {
+		archive = gunzipSync(packed, { maxOutputLength: maxPackageBytes + archiveOverhead });
+	} catch (error) {
+		throw new Refused(error instanceof RangeError ? "tooLarge" : "unsafeArchive");
+	}
+	const files = new Map<string, Buffer>();
+	const folders = new Set<string>();
+	let size = 0;
+	let refused: DependencyReason | undefined;
+	const refuse = (reason: DependencyReason) => {
+		refused ??= reason;
+	};
+	await new Promise<void>((resolve, reject) => {
+		const parser = new Parser({
+			strict: true,
+			onReadEntry: (entry: ReadEntry) => {
+				const path = packagePath(entry.path);
+				const kind = entry.type;
+				const file = ["File", "OldFile", "ContiguousFile"].includes(kind);
+				if (path === undefined || (file ? path === "" : kind !== "Directory")) {
+					refuse("unsafeArchive");
+					entry.resume();
+					return;
+				}
+				if (kind === "Directory") {
+					if (path !== "") folders.add(path);
+					entry.resume();
+					return;
+				}
+				const chunks: Buffer[] = [];
+				entry.on("data", (chunk: Buffer) => chunks.push(chunk));
+				entry.on("end", () => {
+					const content = Buffer.concat(chunks);
+					size += content.length - (files.get(path)?.length ?? 0);
+					files.set(path, content);
+					if (size > maxPackageBytes) refuse("tooLarge");
+					if (files.size > maxPackageFiles) refuse("tooLarge");
+				});
+			},
+		});
+		parser.on("error", () => refuse("unsafeArchive"));
+		parser.on("warn", () => refuse("unsafeArchive"));
+		parser.on("close", resolve);
+		parser.on("abort", reject);
+		parser.end(archive);
+	});
+	for (const path of files.keys()) {
+		const parts = path.split("/");
+		for (let end = 1; end < parts.length; end++) folders.add(parts.slice(0, end).join("/"));
+	}
+	if ([...files.keys()].some((path) => folders.has(path))) refuse("unsafeArchive");
+	if (refused !== undefined) throw new Refused(refused);
+	return [...files].map(([path, content]) => ({ path, content }));
+}
+
+// npm unpacks an archive below its first folder, `package/` in every published tarball. A path is refused when it is
+// absolute, leaves that folder, names a git directory, or holds a control character. `""` is the first folder itself.
+function packagePath(raw: string): string | undefined {
+	if (raw.startsWith("/") || /[\u0000-\u001f\u007f\\]/.test(raw)) return undefined;
+	const parts = raw.replace(/\/$/, "").split("/");
+	if (parts.length === 0 || parts[0] === "" || parts[0] === "." || parts[0] === "..") return undefined;
+	const inside = parts.slice(1);
+	if (inside.some((part) => part === "" || part === "." || part === ".." || part.toLowerCase() === ".git"))
+		return undefined;
+	return inside.join("/");
+}
+
+async function storeBytes(store: string): Promise<number> {
+	const counted = await git(store, ["count-objects", "-v"]);
+	if (counted.code !== 0) throw new Refused("cacheFull");
+	const kib = (field: string) => Number(new RegExp(`^${field}: (\\d+)$`, "m").exec(counted.stdout)?.[1] ?? Number.NaN);
+	const total = (kib("size") + kib("size-pack") + kib("size-garbage")) * 1024;
+	if (!Number.isFinite(total)) throw new Refused("cacheFull");
+	return total;
+}
+
+// Writes the files as one commit, with a fixed author and date so the same files make the same commit, through git's
+// fast-import, which writes objects and a ref and nothing else: no working tree, hook or attribute is involved.
+async function importFiles(store: string, ref: string, files: readonly PackageFile[]): Promise<string> {
+	const parts: Buffer[] = [];
+	files.forEach((file, index) => {
+		parts.push(
+			Buffer.from(`blob\nmark :${index + 1}\ndata ${file.content.length}\n`),
+			file.content,
+			Buffer.from("\n"),
+		);
+	});
+	parts.push(Buffer.from(`commit ${ref}\ncommitter Melian <melian@localhost> 0 +0000\ndata 0\n`));
+	files.forEach((file, index) => {
+		parts.push(Buffer.from(`M 100644 :${index + 1} "${file.path.replace(/["\\]/g, "\\$&")}"\n`));
+	});
+	parts.push(Buffer.from("\ndone\n"));
+	const imported = await git(store, ["fast-import", "--quiet", "--done", "--force", "--date-format=raw"], {
+		input: Buffer.concat(parts),
+	});
+	if (imported.code !== 0) throw new Error(`git fast-import failed: ${imported.stderr}`);
+	const commit = await git(store, ["rev-parse", "--verify", `${ref}^{commit}`]);
+	if (commit.code !== 0) throw new Error(`git rev-parse failed: ${commit.stderr}`);
+	return commit.stdout.trim();
+}
+
+async function gitIn(cwd: string, args: readonly string[]): Promise<void> {
+	const result = await git(cwd, args);
+	if (result.code !== 0) throw new Error(`git ${args[0]} failed: ${result.stderr}`);
+}
+
+function reasonFor(error: unknown): DependencyReason {
+	if (error instanceof Refused) return error.reason;
+	const { code, statusCode } = (error ?? {}) as { code?: unknown; statusCode?: unknown };
+	if (code === "EINTEGRITY") return "hashMismatch";
+	if (typeof statusCode === "number") return "registryError";
+	if (typeof code === "string" && unreachableCodes.has(code)) return "unreachable";
+	return "registryError";
+}

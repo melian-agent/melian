@@ -34,6 +34,7 @@ import {
 	createNodeExecutionEnv,
 	DismissError,
 	DismissHarness,
+	NpmSource,
 	openPublishHarness,
 	openReviewHarness,
 	PrepareSpans,
@@ -67,7 +68,15 @@ import {
 	scriptVariable,
 	Triage,
 } from "./models.ts";
-import { CliError, git, openStorage, pullRequestRefs, roundChangeset, storagePath } from "./repository.ts";
+import {
+	CliError,
+	git,
+	openStorage,
+	pullRequestRefs,
+	roundChangeset,
+	stateDirectory,
+	storagePath,
+} from "./repository.ts";
 import {
 	checkExpected,
 	currentBase,
@@ -316,6 +325,7 @@ export async function review(
 		retry,
 		checkout: repoRoot,
 		environment: io.env,
+		dependencySources: [new NpmSource(await stateDirectory(repoRoot, io.env), io.env)],
 		...triage.harnessOptions(),
 	});
 	const { harness } = reviewHarness;

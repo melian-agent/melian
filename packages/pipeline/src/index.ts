@@ -91,6 +91,13 @@ export {
 	TypeScriptMutationAdapter,
 } from "./mutation-enumeration.ts";
 export {
+	maxDependencyCacheBytes,
+	maxNpmrcBytes,
+	maxPackageBytes,
+	maxPackageFiles,
+	NpmSource,
+} from "./npm-source.ts";
+export {
 	type AbandonedReview,
 	openPublishHarness,
 	type Publication,
