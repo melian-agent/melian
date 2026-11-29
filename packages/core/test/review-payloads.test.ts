@@ -375,6 +375,10 @@ describe("review payload checks", () => {
 		).toMatch(/schema/);
 	});
 
+	it.each([null, "lens", 1])("refuses a lens payload that is %j, before it asks the payload's version", (payload) => {
+		expect(check("lens", payload)).toMatch(/schema/);
+	});
+
 	it("refuses a lens check that names unreached attacks at version 1, and one that leaves them out at version 2", () => {
 		const current = lens({ status: "unanswered", reason: withheld });
 		expect(check("lens", { ...current, v: 1 })).toMatch(/schema at \/check\/\*: schema is false/);
