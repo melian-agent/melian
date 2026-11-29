@@ -8,6 +8,7 @@ import {
 	transientDependencyReasons,
 } from "@melian-agent/core";
 import { GraphMemo } from "./graph-memo.ts";
+import { quoteUntrusted } from "./untrusted.ts";
 
 /** The sources a review reads dependencies through when its harness names none. */
 export const defaultDependencySources: readonly DependencySource[] = [];
@@ -93,10 +94,13 @@ function describe(pin: DependencyPin): string {
 	return `${pin.ecosystem} package ${JSON.stringify(pin.name)}${pin.version === "" ? "" : ` ${JSON.stringify(pin.version)}`}`;
 }
 
-/** The line a dependency read's result opens with: which package, and whether the head's lockfile vouched for it. */
-export function dependencyHeading(dependency: ReadableDependency): string {
+/** The lines a dependency read's result opens with: the package, quoted, and whether the head's lockfile vouched for it. */
+export function dependencyHeading(dependency: ReadableDependency, nonce: string): string[] {
 	const vouch = dependency.vouched
 		? ""
 		: "; the head's lockfile records no strong hash for it, so nothing vouches that this is the published package";
-	return `[${describe(dependency.pin)}, as the head's lockfile pins it${vouch}]`;
+	return [
+		quoteUntrusted("dependency", describe(dependency.pin), nonce),
+		`[The dependency quoted above, as the head's lockfile pins it${vouch}]`,
+	];
 }

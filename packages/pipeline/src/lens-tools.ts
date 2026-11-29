@@ -668,7 +668,7 @@ function where(review: ReviewState, dependency: ReadableDependency | undefined, 
 		repoRoot: dependency.repoRoot,
 		commit: dependency.commit,
 		label: "dependency" as const,
-		heading: [dependencyHeading(dependency)],
+		heading: dependencyHeading(dependency, review.nonce),
 	};
 }
 

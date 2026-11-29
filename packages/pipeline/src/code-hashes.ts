@@ -26,7 +26,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/decider.ts": "5aaa0bbfb9a044e360ccc94d920adaab7448710a8481a7a4ec84e33579802ce2",
 
-	"packages/core/src/dependencies.ts": "a8cd792ee3959db7368afccc68c090e477afce0e53946c478d3715217013da03",
+	"packages/core/src/dependencies.ts": "f667d221973742f4e4a127bfb52878d286d5f32117338696f3f15e15a10151bb",
 
 	"packages/core/src/diff.ts": "ab5040f505ee8aead0760d463f00dc9e4fb440663528b23f4f8ec631cc06b296",
 
@@ -168,7 +168,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/decisions.ts": "f2f405b1f34f48f0c143f13e9b9646ded3695b75d9301f6347cbf3b72f30214b",
 
-	"packages/pipeline/src/dependency-reads.ts": "ed5f644fee27b51eeacbe8ca32c023b13c21e65b718a6545ecff23f243c61e5c",
+	"packages/pipeline/src/dependency-reads.ts": "ccd743fdb779b3fc56d17836804a56ded4ce4bb77478076947210bb0153c6c44",
 
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 
@@ -192,7 +192,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "99a643afc71a2b65c8d7160aa59f40f6ec1d6bb64cce1adfa5e47cef6ef17893",
+	"packages/pipeline/src/lens-tools.ts": "7d0e946572b2380c3f51a914b98a69f20f38a9f601187a4b0a1981f5bb82d44d",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -214,7 +214,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/mutation-vitest.ts": "7a6be8ecf9901249038d3d4cdbd0e05ea58991a6e268287ab742077a686c9591",
 
-	"packages/pipeline/src/npm-source.ts": "bf1d9872de042966d6d24b680bf963fd480b49e5e595a8f272d36574ff4d0840",
+	"packages/pipeline/src/npm-source.ts": "d9b4fec5cc04210767b5608186721325d4525f04cef898d02087732683b2112a",
 
 	"packages/pipeline/src/probe-git.ts": "a5b7d1a249b9a9f44593dcff15e375f6dc428f7fab385aa20b0ff0aae11b4226",
 
