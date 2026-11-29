@@ -1,0 +1,307 @@
+{
+ "melianMutants": 2,
+ "range": {
+  "base": "0f77e8783aafb8627fba21d2ad3fac11f05c87da",
+  "head": "16384dc35304c64707f824cb892dcea0b41443f2"
+ },
+ "adapters": [
+  {
+   "name": "typescript",
+   "version": "1",
+   "toolVersion": "10.0.0",
+   "source": "checkout"
+  }
+ ],
+ "installation": "699b038a2ae5c4b93c7c931c3bc812dac0354a60bddc869a73b767216eafcd77",
+ "mutants": [
+  {
+   "file": "packages/pipeline/src/checks.ts",
+   "line": 880,
+   "column": 7,
+   "endLine": 880,
+   "endColumn": 98,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "8bab411e9e348784d85f6dd859db37450a600ed0c83724e4967dbdd6083b2675",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/checks.test.ts",
+     "path": [
+      "copies only recorded check sources on rerun (missing=false)"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "compound-condition"
+   ]
+  },
+  {
+   "file": "packages/pipeline/src/checks.ts",
+   "line": 880,
+   "column": 7,
+   "endLine": 880,
+   "endColumn": 98,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "29794b8a5668ba3c22395a67cdc39f3cb28fe520ffced2db1588dd930aad0229",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/checks.test.ts",
+     "path": [
+      "runChecks",
+      "reuses the run when only the display setting output.emoji changes"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "compound-condition"
+   ]
+  },
+  {
+   "file": "packages/pipeline/src/checks.ts",
+   "line": 880,
+   "column": 7,
+   "endLine": 880,
+   "endColumn": 98,
+   "mutatorName": "LogicalOperator",
+   "replacement": "existing !== stale && !restart && reusable || (await attachable(tx, existing, [\"aborted\"]))",
+   "status": "generated",
+   "id": "50d003f4521293a78d775d6bf2807c9fd7472cbeba18bf3a6cc53ab594bd6832",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/checks.test.ts",
+     "path": [
+      "runChecks",
+      "runs again under its own key once another build ended the key's task aborted"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "compound-condition"
+   ]
+  },
+  {
+   "file": "packages/pipeline/src/checks.ts",
+   "line": 880,
+   "column": 7,
+   "endLine": 880,
+   "endColumn": 49,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "a658c502e95b6d63623a41e005c050cd8e3abcf20873f767d6a3b498fdcb0dae",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/checks.test.ts",
+     "path": [
+      "copies only recorded check sources on rerun (missing=false)"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "compound-condition"
+   ]
+  },
+  {
+   "file": "packages/pipeline/src/checks.ts",
+   "line": 880,
+   "column": 7,
+   "endLine": 880,
+   "endColumn": 49,
+   "mutatorName": "LogicalOperator",
+   "replacement": "existing !== stale && !restart || reusable",
+   "status": "generated",
+   "id": "f34b22e57a593ab2b0f7331adc949b6e9216e1c542e71f709addfe1edc0e4ed0",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/checks.test.ts",
+     "path": [
+      "runChecks",
+      "runs again under its own key once another build ended the key's task aborted"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "compound-condition"
+   ]
+  },
+  {
+   "file": "packages/pipeline/src/checks.ts",
+   "line": 880,
+   "column": 7,
+   "endLine": 880,
+   "endColumn": 37,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "fb483409d53c186bfe779fefba6e10fd308d8074b9bf3e42295aea632f00f352",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/checks.test.ts",
+     "path": [
+      "copies only recorded check sources on rerun (missing=false)"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "compound-condition"
+   ]
+  },
+  {
+   "file": "packages/pipeline/src/checks.ts",
+   "line": 880,
+   "column": 7,
+   "endLine": 880,
+   "endColumn": 37,
+   "mutatorName": "LogicalOperator",
+   "replacement": "existing !== stale || !restart",
+   "status": "generated",
+   "id": "6086ac888361406ef86c874e350df330200285fb0c3c2d50d87c2e29f5092bde",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/checks.test.ts",
+     "path": [
+      "runChecks",
+      "runs again under its own key once another build ended the key's task aborted"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "compound-condition"
+   ]
+  },
+  {
+   "file": "packages/pipeline/src/checks.ts",
+   "line": 880,
+   "column": 7,
+   "endLine": 880,
+   "endColumn": 25,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "a96802242883d3fa995e85be604275ee2c064977a0b177cf68aca2c71df4a4d3",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/checks.test.ts",
+     "path": [
+      "copies only recorded check sources on rerun (missing=false)"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "compound-condition"
+   ]
+  },
+  {
+   "file": "packages/pipeline/src/checks.ts",
+   "line": 880,
+   "column": 7,
+   "endLine": 880,
+   "endColumn": 25,
+   "mutatorName": "EqualityOperator",
+   "replacement": "existing === stale",
+   "status": "generated",
+   "id": "a0095c574625e995351f7f37d9a44748a48d4711c6bb66c7c29513619e7bb41c",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/checks.test.ts",
+     "path": [
+      "runChecks",
+      "reuses the run when only the display setting output.emoji changes"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "compound-condition"
+   ]
+  },
+  {
+   "file": "packages/pipeline/src/checks.ts",
+   "line": 880,
+   "column": 29,
+   "endLine": 880,
+   "endColumn": 37,
+   "mutatorName": "BooleanLiteral",
+   "replacement": "restart",
+   "status": "generated",
+   "id": "6fc4083d617b494725c4e52c81ebbadaba3ce04cbf295be1cdc0201ef2685063",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/checks.test.ts",
+     "path": [
+      "runChecks",
+      "reuses the run when only the display setting output.emoji changes"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "compound-condition"
+   ]
+  },
+  {
+   "file": "packages/pipeline/src/checks.ts",
+   "line": 880,
+   "column": 85,
+   "endLine": 880,
+   "endColumn": 96,
+   "mutatorName": "ArrayDeclaration",
+   "replacement": "[]",
+   "status": "generated",
+   "id": "d05cabe040737b2a990471644d7b65c7cf44b61b06d3a4eadae2fffe9e7abe4e",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/checks.test.ts",
+     "path": [
+      "runChecks",
+      "runs again under its own key once another build ended the key's task aborted"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "seeded-default"
+   ]
+  },
+  {
+   "file": "packages/pipeline/src/checks.ts",
+   "line": 880,
+   "column": 86,
+   "endLine": 880,
+   "endColumn": 95,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "6d1e283456b1800c1e381d606a312d3923ee55965677716f27b3f8c7e0786aa9"
+  },
+  {
+   "file": "packages/pipeline/src/code-hashes.ts",
+   "line": 151,
+   "column": 36,
+   "endLine": 151,
+   "endColumn": 102,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "7ca835228c6da59fcd9f2d3de9244223e8e0f11d1bc7baef42e2285fd32cf8f5"
+  }
+ ],
+ "total": 13,
+ "omitted": 0,
+ "unmutated": []
+}
