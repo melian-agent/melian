@@ -12,9 +12,9 @@ import {
 } from "@melian-agent/core";
 import { backgroundContext as context, ReviewTranscript } from "@melian-agent/pipeline";
 import { afterEach, describe, expect, it } from "vitest";
-import { DependencyReads, maxDependenciesPerLens } from "../src/dependency-reads.ts";
+import { DependencyReads, defaultDependencySources, maxDependenciesPerLens } from "../src/dependency-reads.ts";
 import type { EntryRecord, ToolExecutionApi } from "../src/harness.ts";
-import { LensDocument, lensReadToolsFor } from "../src/lens-tools.ts";
+import { dependenciesUnread, LensDocument, lensReadToolsFor } from "../src/lens-tools.ts";
 import { baseAndHead, createRepository, gitIn, lines, removeRepository, writeFiles } from "./fixtures/repo.ts";
 
 const nonce = "0123456789abcdef01234567";
@@ -310,7 +310,10 @@ describe("a lens reading a dependency", () => {
 		for (const name of names.slice(0, -1)) expect(await read(name)).toContain(quoted("dependency", `1\t${name}`));
 		expect(await read(names.at(-1)!)).toContain(`npm ${names.at(-1)} 1.0.0: ${dependencyReasons.tooMany}`);
 		expect(await read("p0")).toContain(quoted("dependency", "1\tp0"));
-		expect(document.spend?.dependencies).toEqual(names.slice(0, -1).map((name) => `npm ${name} 1.0.0`));
+		expect(document.spend).toEqual({
+			calls: [],
+			dependencies: names.slice(0, -1).map((name) => `npm ${name} 1.0.0`),
+		});
 	});
 
 	it.each([
@@ -321,14 +324,19 @@ describe("a lens reading a dependency", () => {
 		const made = store();
 		const tools = lensReadToolsFor(new DependencyReads([npm(made, () => ({ unavailable: reason })).source]));
 		const { api, document } = lensApi(pinning("1.0.0"));
-		const result = (await tools.read_file.execute(
-			{ path: "index.js", dependency: { name: "left-pad" } },
-			api,
-			context,
-		)) as { isError?: boolean };
+		const read = () =>
+			tools.read_file.execute({ path: "index.js", dependency: { name: "left-pad" } }, api, context) as Promise<{
+				isError?: boolean;
+			}>;
+		const result = await read();
 		expect(result.isError).toBe(true);
 		expect(textOf(result)).toContain(`npm package "left-pad" 1.0.0 could not be read: ${dependencyReasons[reason]}`);
-		expect(document.spend?.unread).toEqual(unread);
+		await read();
+		expect(document.spend).toEqual({
+			calls: [],
+			dependencies: ["npm left-pad 1.0.0"],
+			...(unread === undefined ? {} : { unread }),
+		});
 	});
 
 	it("fetches a pin for each head that pins it, since a head's configuration can name the registry", async () => {
@@ -417,5 +425,92 @@ describe("a lens reading a dependency", () => {
 			nonce,
 		).reads();
 		expect(reads).toEqual([{ lens: "correctness", path: "src/app.ts", revision: "head", kind: "read", lines: [1] }]);
+	});
+});
+
+describe("dependenciesUnread", () => {
+	it("lists none for a conversation with no lens document", async () => {
+		const reader = { snapshot: async () => undefined } as unknown as Parameters<typeof dependenciesUnread>[0];
+		expect(await dependenciesUnread(reader, 1 as Parameters<typeof dependenciesUnread>[1], context)).toEqual([]);
+	});
+});
+
+describe("DependencyReads", () => {
+	const pin: DependencyPin = { ecosystem: "npm", name: "a", version: "1.0.0", hash: "sha512-one" };
+	const stored = { repoRoot: "/store", commit: "c0ffee", vouched: true };
+	const fake = (fetch: DependencySource["fetch"], pins: DependencyPin[] = []): DependencySource => ({
+		ecosystem: "npm",
+		pins: async () => ({ pins }),
+		fetch,
+	});
+
+	it("reads no pin through the default sources, and says no lockfile is read", async () => {
+		const dependencies = await new DependencyReads(defaultDependencySources).dependencies("/r", "h");
+		expect(dependencies.pins()).toEqual([]);
+		expect(dependencies.unreadable()).toBe(dependencyReasons.noLockfile);
+	});
+
+	it("refuses a pin of an ecosystem no source serves, as unreachable", async () => {
+		await expect(new DependencyReads([]).fetch(pin, "/r", "h")).rejects.toMatchObject({
+			reason: "unreachable",
+			transient: true,
+		});
+	});
+
+	it("reads a source's own failure as a registry error", async () => {
+		const reads = new DependencyReads([fake(async () => Promise.reject(new Error("socket hang up")))]);
+		await expect(reads.fetch(pin, "/r", "h")).rejects.toMatchObject({
+			reason: "registryError",
+			message: `npm package "a" 1.0.0 could not be read: ${dependencyReasons.registryError}`,
+		});
+	});
+
+	it("fetches one pin once per hash", async () => {
+		const asked: (string | undefined)[] = [];
+		const reads = new DependencyReads([
+			fake(async (each) => {
+				asked.push(each.hash);
+				return stored;
+			}),
+		]);
+		const other = { ...pin, hash: "sha512-two" };
+		expect(await reads.fetch(pin, "/r", "h")).toEqual({ pin, ...stored });
+		expect(await reads.fetch(other, "/r", "h")).toEqual({ pin: other, ...stored });
+		await reads.fetch(pin, "/r", "h");
+		expect(asked).toEqual(["sha512-one", "sha512-two"]);
+	});
+
+	it("names a pin with no version by its name alone", async () => {
+		const local: DependencyPin = { ecosystem: "npm", name: "local", version: "", refused: "inRepository" };
+		const reads = new DependencyReads([fake(async () => stored, [local])]);
+		await expect(reads.pin("/r", "h", { name: "local" })).rejects.toMatchObject({
+			message: `npm package "local": ${dependencyReasons.inRepository}`,
+		});
+	});
+
+	it("describes the dependency argument the same way on every tool", () => {
+		const tools = lensReadToolsFor(new DependencyReads([]));
+		const described = (tool: { parameters: unknown }) =>
+			JSON.parse(JSON.stringify(tool.parameters)).properties.dependency;
+		const expected = {
+			type: "object",
+			description:
+				"Read inside this dependency, at the version the head's lockfile pins, in place of the repository; paths are then inside the package. list_files with dependencies lists what the head pins.",
+			properties: {
+				name: { type: "string", minLength: 1, description: "The name the head's lockfile gives the package" },
+				ecosystem: {
+					type: "string",
+					minLength: 1,
+					description: "The ecosystem, when two of the head's lockfiles pin the name",
+				},
+				version: {
+					type: "string",
+					minLength: 1,
+					description: "The exact version, when the head's lockfile pins two",
+				},
+			},
+			required: ["name"],
+		};
+		expect([tools.read_file, tools.search, tools.list_files].map(described)).toEqual([expected, expected, expected]);
 	});
 });

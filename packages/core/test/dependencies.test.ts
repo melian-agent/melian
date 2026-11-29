@@ -105,6 +105,38 @@ describe("the npm lockfile", () => {
 		).toEqual({ pins: [] });
 	});
 
+	it("keeps a hash only when it is text, and marks no refusal on a pin it serves", () => {
+		expect(parseNpmLockfile(lockfile(3, { "node_modules/a": { version: "1.0.0", integrity: 5 } }))).toStrictEqual({
+			pins: [{ ecosystem: "npm", name: "a", version: "1.0.0" }],
+		});
+	});
+
+	it("serves only a resolved URL that starts with http or https", () => {
+		expect(
+			parseNpmLockfile(
+				lockfile(3, {
+					"node_modules/listed": { version: "1.0.0", resolved: ["https://registry.example/listed-1.0.0.tgz"] },
+					"node_modules/git-https": { version: "1.0.0", resolved: "git+https://github.com/a/b.git#abc" },
+					"node_modules/plain-http": {
+						version: "1.0.0",
+						resolved: "http://registry.example/plain-http-1.0.0.tgz",
+					},
+				}),
+			),
+		).toEqual({
+			pins: [
+				{ ecosystem: "npm", name: "listed", version: "1.0.0", refused: "notFromRegistry" },
+				{ ecosystem: "npm", name: "git-https", version: "1.0.0", refused: "notFromRegistry" },
+				{ ecosystem: "npm", name: "plain-http", version: "1.0.0" },
+			],
+		});
+	});
+
+	it("fails on a lockfile git cannot read as a file, rather than read it as absent", async () => {
+		const { root, head } = commit({ "package-lock.json/inner": "x\n" });
+		await expect(readNpmLockfile(root, head)).rejects.toMatchObject({ code: "notAFile" });
+	});
+
 	it("reads the head's root lockfile from git, not the working tree", async () => {
 		const { root, head } = commit({ "package-lock.json": lockfile(3, { "node_modules/a": { version: "1.0.0" } }) });
 		writeFiles(root, { "package-lock.json": lockfile(3, { "node_modules/a": { version: "2.0.0" } }) });
@@ -187,6 +219,21 @@ describe("Dependencies", () => {
 			source("npm", [npmYaml]),
 		]);
 		expect(dependencies.pins()).toEqual([npmYaml, pyYaml]);
+	});
+
+	it("orders pins by ecosystem before name", async () => {
+		const zod: DependencyPin = { ecosystem: "npm", name: "zod", version: "4.0.0" };
+		const attrs: DependencyPin = { ecosystem: "pypi", name: "attrs", version: "25.1.0" };
+		const dependencies = await Dependencies.read("/r", "h", [source("npm", [zod]), source("pypi", [attrs])]);
+		expect(dependencies.pins()).toEqual([zod, attrs]);
+	});
+
+	it("tells apart two ecosystems that pin one name at one version", async () => {
+		const pinned = { ...pyYaml, version: npmYaml.version };
+		const dependencies = await Dependencies.read("/r", "h", [source("npm", [npmYaml]), source("pypi", [pinned])]);
+		expect(dependencies.find({ name: "yaml" })).toEqual({
+			problem: `the head's lockfiles pin "yaml" more than once, as npm 2.8.1, pypi 2.8.1; name the ecosystem and version`,
+		});
 	});
 
 	it("says why nothing can be read, for no lockfile, or each source's reason", async () => {
