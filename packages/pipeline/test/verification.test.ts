@@ -2045,12 +2045,9 @@ describe("lowering a severity through report_verdict", () => {
 		expect(resultOf(requests)).toContain('label="evidence"');
 	});
 
-	const noHeadEvidence =
-		'a lowering requires evidence locations at the head naming the code that narrows the failure; nothing but its "different" sameness answers was recorded, so report this claim again with them, or without lower';
-
-	it("refuses a lowering with no evidence before it records anything", async () => {
-		const requests = reporting([{ reason: "First try.", lower: narrow }, { reason: "Traced it." }]);
-		const { findings } = await review();
+	it("records the verdict and leaves the lens's severity when the fence refuses the lowering", async () => {
+		const requests = judging({ verdict: "confirmed", reason: "Traced it.", lower: narrow });
+		const { findings, verdict } = await review();
 		expect(findings[0]!.properties.severity).toBe("P1");
 		expect(findings[0]!.properties.verification).toEqual({
 			verdict: "confirmed",
@@ -2060,25 +2057,25 @@ describe("lowering a severity through report_verdict", () => {
 			model: "faux/judge",
 			version: verifierVersion,
 		});
-		expect(resultsOf(requests)).toEqual([
-			expect.stringContaining(noHeadEvidence),
-			expect.stringMatching(/^recorded verdict for c1\n<untrusted-/),
-		]);
-		expect(resultsOf(requests)[0]).not.toContain("recorded verdict");
+		expect(verdict.blocking).toBe(true);
+		expect(resultOf(requests)).toContain(
+			"recorded verdict for c1\nlowering refused, and the claim stands at P1: a lowering needs evidence locations at the head naming the code that narrows the failure. No further lowering of this claim will be taken at this verdict.\n",
+		);
 	});
 
-	// Issue #657: the verifier learned of the refusal only after its report was stored, and its retry was refused.
-	it("takes the verifier's report again after it refused a lowering for want of evidence", async () => {
+	// The maintainer's ruling of 2026-11-29 on pull request #658: a lowering refused for want of evidence gets no second try.
+	it("refuses a later equal report that brings the evidence a refused lowering lacked", async () => {
 		const requests = reporting([
 			{ reason: "First try.", lower: narrow },
 			{ reason: "Traced it; the caller narrows it.", evidence: cited, lower: narrow },
 		]);
 		const { findings } = await review();
-		expect(findings[0]!.properties).toMatchObject({ severity: "P2", originalSeverity: "P1" });
-		expect(findings[0]!.properties.verification?.reason).toBe("Traced it; the caller narrows it.");
+		expect(findings[0]!.properties.severity).toBe("P1");
+		expect(findings[0]!.properties.verification?.reason).toBe("First try.");
+		expect(findings[0]!.properties.verification).not.toHaveProperty("lowered");
 		expect(resultsOf(requests)).toEqual([
-			expect.stringContaining(noHeadEvidence),
-			expect.stringMatching(/^recorded verdict for c1\nlowered P1 to P2\n/),
+			expect.stringContaining("recorded verdict for c1\nlowering refused, and the claim stands at P1"),
+			expect.stringContaining("this claim is already judged confirmed, and a later report of it"),
 		]);
 	});
 
@@ -2102,14 +2099,15 @@ describe("lowering a severity through report_verdict", () => {
 			true,
 		],
 	] as const)("takes a lowering only with evidence at the head: %s", async (_, evidence, lowers) => {
-		const requests = reporting([
-			{ evidence: [...evidence], lower: narrow },
-			...(lowers ? [] : [{ evidence: [...evidence] }]),
-		]);
+		const requests = judging({ verdict: "confirmed", reason: "Traced it.", evidence: [...evidence], lower: narrow });
 		const { findings } = await review();
 		expect(findings[0]!.properties.severity).toBe(lowers ? "P2" : "P1");
 		expect(findings[0]!.properties.verification?.evidence).toHaveLength(evidence.length);
-		expect(resultsOf(requests)[0]).toContain(lowers ? "lowered P1 to P2" : noHeadEvidence);
+		expect(resultOf(requests)).toContain(
+			lowers
+				? "lowered P1 to P2"
+				: "lowering refused, and the claim stands at P1: a lowering needs evidence locations at the head naming the code that narrows the failure.",
+		);
 	});
 
 	// An ordinary rule, not the injection rule: nothing in Melian reads the claim's words, so they lower nothing.

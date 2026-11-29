@@ -268,38 +268,6 @@ describe("reports of one claim", () => {
 			}
 		});
 
-		it("keeps only a refused report's different answers, and nothing when no report is stored", () => {
-			const answers = (stored: Verification | undefined, report: Verification) =>
-				new VerificationRecord(stored).answers(report);
-			const report = {
-				...lowered,
-				reason: "Another path.",
-				matches: { [id]: "different", [other]: "same" },
-			} as const;
-			expect(answers(undefined, report)).toBeUndefined();
-			expect(answers({ ...verification, matches: { [other]: "different" } }, report)).toEqual({
-				...verification,
-				matches: { [id]: "different", [other]: "different" },
-			});
-			expect(answers(verification, lowered)).toEqual(verification);
-		});
-
-		it("keeps a weaker stored report whole under a refused stronger one, adding only its different answer", () => {
-			const stored: Verification = {
-				...plausible,
-				lowered: { from: "P1", to: "P2", reason: "One caller." },
-				evidence: [{ file: "src/a.ts", startLine: 1, role: "cause", revision: "head", snippet: "x" }],
-				matches: { [id]: "same" },
-			};
-			const report: Verification = {
-				...verification,
-				reason: "Read further.",
-				lowered: { from: "P1", to: "P2", reason: "No head lines." },
-				matches: { [id]: "different" },
-			};
-			expect(new VerificationRecord(stored).answers(report)).toEqual({ ...stored, matches: { [id]: "different" } });
-		});
-
 		it("records a different answer the first report did not give", () => {
 			expect(refusal(verification, { ...plausible, matches: { [id]: "different" } })).toBeUndefined();
 			expect(after(verification, { ...plausible, matches: { [id]: "different" } })).toEqual({

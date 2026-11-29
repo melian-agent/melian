@@ -917,11 +917,50 @@ describe("a dismissal carrying to a restatement", () => {
 		const results = requests[verifierMarker]!.flat()
 			.filter((message) => message.role === "toolResult")
 			.map(textOf);
-		expect(results).toContainEqual(
-			expect.stringContaining(
-				'a lowering requires evidence locations at the head naming the code that narrows the failure; nothing but its "different" sameness answers was recorded',
-			),
-		);
+		expect(results).toContainEqual(expect.stringContaining('only its "different" sameness answers were kept'));
+	});
+
+	// Pull request #658's round at a3f14d278, finding cdde99bc6cbfa97e: a first report refused for its lowering stored
+	// nothing, so its different answer was lost and a retry answering same inherited the dismissal.
+	it("keeps the different answer of a first report whose lowering cites no head lines", async () => {
+		await dismissedRoot();
+		pushElsewhere("other");
+		const reports = (messages: Messages) =>
+			messages.filter(
+				(message) =>
+					message.role === "assistant" &&
+					message.content.some((block) => block.type === "toolCall" && block.name === "report_verdict"),
+			).length;
+		const firstRequest = (messages: Messages) =>
+			messages.filter((message) => message.role !== "assistant" && message.role !== "toolResult");
+		const verdicts = (messages: Messages, answer: string, extra: object) => {
+			const prompt = systemPromptOf(messages);
+			const dismissed = [...prompt.matchAll(/Dismissed d1 finding ([0-9a-f]{16})/g)].map((m) => [m[1]!, answer]);
+			const claims = [...prompt.matchAll(/Claim c[1-9][0-9]* finding ([0-9a-f]+)/g)].map((m) => m[1]!);
+			const matches = Object.fromEntries(dismissed) as Record<string, "same" | "different">;
+			return Object.fromEntries(claims.map((id) => [id, { verdict: "confirmed" as const, matches, ...extra }]));
+		};
+		const lower = { severity: "P2", reason: "One caller checks first." };
+		const verify = (messages: Messages) => {
+			if (reports(messages) === 0)
+				return scriptVerifier(
+					messages,
+					verdicts(messages, "different", { reason: "It fails on another path.", lower }),
+				);
+			if (reports(messages) === 1)
+				return scriptVerifier(firstRequest(messages), verdicts(messages, "same", { reason: "The same defect." }));
+			return fauxAssistantMessage("Done.");
+		};
+		scriptConversations(fake, [
+			{ match: correctness, replies: [report(restatement), fauxAssistantMessage("Done.")] },
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+			{ match: verifierMarker, replies: [verify, verify, verify, verify] },
+		]);
+		const second = await review();
+		expect(second.verdict.dismissed).toEqual([]);
+		expect(second.verdict.attention()).toHaveLength(1);
+		expect(second.verdict.attention()[0]!.properties).toMatchObject({ severity: "P1" });
+		expect(second.verdict.attention()[0]!.properties.verification?.reason).toBe("It fails on another path.");
 	});
 
 	it("only proposes a P1 restatement of a root dismissed at the P2 it was lowered to", async () => {

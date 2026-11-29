@@ -1051,7 +1051,7 @@ export async function clearVerifications(
 }
 
 // Throws, writing nothing, when `verification` cannot follow the claim's stored report. False when only its `different`
-// sameness answers were kept. `answersOnly` keeps only those, refuses nothing, and its caller reads no answer.
+// sameness answers were kept.
 export async function upsertVerification(
 	tx: Tx,
 	root: ConversationId,
@@ -1059,7 +1059,6 @@ export async function upsertVerification(
 	id: string,
 	source: FindingSource,
 	verification: Verification,
-	answersOnly = false,
 ): Promise<boolean> {
 	const state = await tx.doc(FindingsDocument, root);
 	const record = state.items[id];
@@ -1069,10 +1068,10 @@ export async function upsertVerification(
 	const previous = before[verification.version];
 	// Runs in the report's commit, so a refused report writes nothing, and a replay finds its own report stored.
 	const stored = new VerificationRecord(previous);
-	const refusal = answersOnly ? undefined : stored.refusal(verification);
+	const refusal = stored.refusal(verification);
 	if (refusal !== undefined) throw new Error(refusal);
-	const kept = answersOnly ? stored.answers(verification) : stored.after(verification);
-	if (kept === undefined || JSON.stringify(previous) === JSON.stringify(kept)) return stored.whole(verification);
+	const kept = stored.after(verification);
+	if (JSON.stringify(previous) === JSON.stringify(kept)) return stored.whole(verification);
 	const { [verification.version]: _, ...rest } = before;
 	record.verifications = {
 		...record.verifications,
