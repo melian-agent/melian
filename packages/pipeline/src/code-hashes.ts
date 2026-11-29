@@ -232,7 +232,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "4a2702c5621c0ed45eabfc06f8248a0aa50cc6eaf0f870880d18b58de31471c2",
 
-	"packages/pipeline/src/review.ts": "b3c13dd7853f022c8c4b44429a4f874d330b3ed1ba8722b45a2d959dcfe8e408",
+	"packages/pipeline/src/review.ts": "c0e133887e6ee776b90a1ee3893bcfb76a50918b46bbd37f82ade2fb7b41e14b",
 
 	"packages/pipeline/src/rounds.ts": "a24ef036f397590349fa64ea6a43a3b1a4018916dd942f78362bda23f36f7819",
 
@@ -932,6 +932,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/mutation-vitest.ts",
 
+		"packages/pipeline/src/probe-git.ts",
+
 		"packages/pipeline/src/probe-process.ts",
 
 		"packages/pipeline/src/probe.ts",
@@ -1184,6 +1186,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/mutation-vitest.ts",
 
+		"packages/pipeline/src/probe-git.ts",
+
 		"packages/pipeline/src/probe-process.ts",
 
 		"packages/pipeline/src/probe.ts",
@@ -1434,6 +1438,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/mutation-vitest.ts",
 
+		"packages/pipeline/src/probe-git.ts",
+
 		"packages/pipeline/src/probe-process.ts",
 
 		"packages/pipeline/src/probe.ts",
@@ -1683,6 +1689,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/mutation-stderr.ts",
 
 		"packages/pipeline/src/mutation-vitest.ts",
+
+		"packages/pipeline/src/probe-git.ts",
 
 		"packages/pipeline/src/probe-process.ts",
 
