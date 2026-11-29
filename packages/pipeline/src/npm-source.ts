@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, getHashes } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -19,7 +19,7 @@ import npmDefinitions from "@npmcli/config/lib/definitions/index.js";
 import ini from "ini";
 import npa from "npm-package-arg";
 import pacote, { type TarballStream } from "pacote";
-import ssri from "ssri";
+import ssri, { type Integrity } from "ssri";
 import { Parser, type ReadEntry } from "tar";
 
 /** The most a package's files may hold, unpacked, and the most its archive may hold, packed. */
@@ -41,6 +41,9 @@ const archiveOverhead = maxPackageFiles * 2048;
 // logins sent to one, apply. The user's own configuration applies in full. Each pattern is anchored on literal text, so
 // a `${VAR}` npm replaces in a key cannot turn it into another setting.
 const treeKeys = [/^registry$/, /^@[^:/${}]+:registry$/, /^\/\/.+\/:(?:_authToken|_auth|username|_password)$/];
+
+// sha1 and md5 can be forged, so a lockfile hash in either is checked but vouches for nothing.
+const vouchingAlgorithms = new Set(["sha256", "sha384", "sha512"]);
 
 const unreachableCodes = new Set([
 	"ECONNREFUSED",
@@ -96,6 +99,8 @@ export class NpmSource implements DependencySource {
 	async #fetch(pin: DependencyPin, repoRoot: string, head: string): Promise<FetchedDependency> {
 		const spec = registrySpec(pin);
 		const integrity = pin.hash === undefined ? undefined : readableHash(pin.hash);
+		// pacote would check the registry's own hash alongside the lockfile's, so Melian checks the lockfile's itself.
+		const vouched = integrity !== undefined && vouchingAlgorithms.has(integrity.pickAlgorithm());
 		const store = join(this.#root, "npm.git");
 		await mkdir(this.#root, { recursive: true });
 		await gitIn(this.#root, ["init", "--quiet", "--bare", "--template=", store]);
@@ -116,24 +121,18 @@ export class NpmSource implements DependencySource {
 				preferOffline: false,
 				timeout: 30_000,
 				retry: { retries: 1, factor: 2, minTimeout: 1_000, maxTimeout: 5_000 },
-				...(integrity === undefined ? {} : { integrity }),
 			};
 			const fetcher = new pacote.RegistryFetcher(spec, options);
-			// A pin with a hash is the same content from any registry; one without is whatever this registry serves.
+			// A pin with a strong hash is the same content from any registry; another is whatever this registry serves.
 			const ref = `refs/melian/npm/${createHash("sha256")
 				.update(
-					JSON.stringify([
-						pin.name,
-						pin.version,
-						integrity ?? "",
-						integrity === undefined ? fetcher.registry : "",
-					]),
+					JSON.stringify([pin.name, pin.version, integrity?.toString() ?? "", vouched ? "" : fetcher.registry]),
 				)
 				.digest("hex")}`;
-			const vouched = integrity !== undefined;
 			const cached = await git(store, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
 			if (cached.code === 0) return { repoRoot: store, commit: cached.stdout.trim(), vouched };
 			const packed = await fetcher.tarballStream(collect);
+			if (integrity !== undefined && ssri.checkData(packed, integrity) === false) throw new Refused("hashMismatch");
 			const files = await entries(packed);
 			const size = files.reduce((total, file) => total + file.content.length, 0);
 			if ((await storeBytes(store)) + size > this.#cacheBytes) throw new Refused("cacheFull");
@@ -158,10 +157,10 @@ function registrySpec(pin: DependencyPin): string {
 	return spec;
 }
 
-function readableHash(hash: string): string {
+function readableHash(hash: string): Integrity {
 	const parsed = ssri.parse(hash);
-	if (parsed === null) throw new Refused("unreadableHash");
-	return parsed.toString();
+	if (parsed === null || !getHashes().includes(parsed.pickAlgorithm())) throw new Refused("unreadableHash");
+	return parsed;
 }
 
 // npm's own loader reads the configuration, from a folder Melian writes that holds only the tree's allowed lines.

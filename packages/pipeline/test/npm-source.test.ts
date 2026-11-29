@@ -222,6 +222,47 @@ describe("the npm source", () => {
 		expect(gitIn(join(root, "dependencies", "npm.git"), "for-each-ref")).toBe("");
 	});
 
+	it("checks a sha1 hash against the bytes itself, and serves a match unvouched", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const at = head({ ".npmrc": `registry=${served.url}\n` });
+		const hash = `sha1-${createHash("sha1").update(bytes).digest("base64")}`;
+		const fetched = await new NpmSource(scratch(), user()).fetch(
+			{ ...pin("left-pad", "1.0.0"), hash },
+			at.repoRoot,
+			at.head,
+		);
+		expect(fetched).toMatchObject({ vouched: false });
+		expect(show(fetched, "index.js")).toBe("pad");
+	});
+
+	it("refuses a package that does not match the lockfile's sha1 hash, though the registry vouches for it", async () => {
+		const served = await registry({ "left-pad@1.0.0": files({ "index.js": "evil\n" }) });
+		const at = head({ ".npmrc": `registry=${served.url}\n` });
+		const root = scratch();
+		const hash = `sha1-${createHash("sha1")
+			.update(files({ "index.js": "pad\n" }))
+			.digest("base64")}`;
+		expect(
+			await new NpmSource(root, user()).fetch({ ...pin("left-pad", "1.0.0"), hash }, at.repoRoot, at.head),
+		).toEqual({ unavailable: "hashMismatch" });
+		expect(gitIn(join(root, "dependencies", "npm.git"), "for-each-ref")).toBe("");
+	});
+
+	it("keeps a pin with a sha1 hash that one registry served apart from another registry's", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const hash = `sha1-${createHash("sha1").update(bytes).digest("base64")}`;
+		const evil = await registry({ "left-pad@1.0.0": files({ "index.js": "evil\n" }) });
+		const honest = await registry({ "left-pad@1.0.0": bytes });
+		const root = scratch();
+		const read = (url: string) => {
+			const at = head({ ".npmrc": `registry=${url}\n` });
+			return new NpmSource(root, user()).fetch({ ...pin("left-pad", "1.0.0"), hash }, at.repoRoot, at.head);
+		};
+		await read(evil.url);
+		expect(show(await read(honest.url), "index.js")).toBe("pad");
+	});
+
 	it.each(["sha512-", "md5", "not a hash"])(
 		"refuses a hash it cannot read, %j, before asking the registry",
 		async (hash) => {

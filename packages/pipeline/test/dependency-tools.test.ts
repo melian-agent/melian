@@ -198,7 +198,7 @@ describe("a lens reading a dependency", () => {
 			context,
 		);
 		expect(textOf(result)).toContain(
-			`[npm package "left-pad" 1.0.0, as the head's lockfile pins it; the head's lockfile records no hash for it, so nothing vouches that this is the published package]`,
+			`[npm package "left-pad" 1.0.0, as the head's lockfile pins it; the head's lockfile records no strong hash for it, so nothing vouches that this is the published package]`,
 		);
 	});
 
@@ -253,7 +253,7 @@ describe("a lens reading a dependency", () => {
 			),
 		).toBe(
 			[
-				`[fake package "left-pad" 9.0.0, as the head's lockfile pins it; the head's lockfile records no hash for it, so nothing vouches that this is the published package]`,
+				`[fake package "left-pad" 9.0.0, as the head's lockfile pins it; the head's lockfile records no strong hash for it, so nothing vouches that this is the published package]`,
 				quoted("dependency", "1\tPAD = 'fake'"),
 			].join("\n"),
 		);

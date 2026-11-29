@@ -18,8 +18,8 @@ declare module "npm-package-arg" {
 }
 
 declare module "ssri" {
-	type Integrity = { toString(): string } & Record<string, unknown>;
-	const ssri: { parse(text: string): Integrity | null };
+	export type Integrity = { toString(): string; pickAlgorithm(): string };
+	const ssri: { parse(text: string): Integrity | null; checkData(data: Buffer, sri: Integrity): object | false };
 	export default ssri;
 }
 

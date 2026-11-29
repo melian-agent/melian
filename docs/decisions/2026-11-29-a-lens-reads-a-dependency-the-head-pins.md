@@ -16,12 +16,13 @@ A lens reads the repository as git holds it. A dependency's files under `node_mo
 - A dependency is read only at the head. A read with `revision: "base"` is refused.
 - What a read returns is quoted as untrusted file content, under the bounds the tools already have. Its result opens with the package, the ecosystem and the version, and says so when the lockfile recorded no hash.
 - A fetched package is stored as a commit, so the tools read it as they read a revision.
+- Melian checks the lockfile's hash against the fetched bytes itself, in the lockfile's own algorithm. pacote is given no hash: it would check the registry's sha512 beside the lockfile's and pass when the registry's matched. Only sha256, sha384 or sha512 vouches for a package. A sha1 or md5 hash can be forged, so a package that matches one is served as unvouched, as a pin with no hash is, and stored apart for each registry. A package that fails any hash is refused, and a hash in an algorithm Node cannot compute is refused before the fetch.
 
 ### The npm adapter
 
 - It reads `package-lock.json`, versions 2 and 3, from the head through git. Any other npm-family lockfile reads as unsupported.
 - It fetches with pacote 22.0.1, the library npm fetches with, pinned as a direct dependency. It reads npm's configuration with `@npmcli/config` 11.2.1, npm's own loader.
-- It stores each package's files with `git fast-import` into one bare repository, `dependencies/npm.git` in Melian's state directory. The repository is made with an empty template, so it has no hooks. Every file is written as an ordinary file, mode 100644, under a fixed committer and date. The ref names the package, version, hash, and the registry when there is no hash. Nothing in a package's content can set the repository's configuration, hooks or attributes: a package's `config`, `.gitattributes` or `hooks/` is a file inside the commit's tree, and a test asserts the store's own are absent.
+- It stores each package's files with `git fast-import` into one bare repository, `dependencies/npm.git` in Melian's state directory. The repository is made with an empty template, so it has no hooks. Every file is written as an ordinary file, mode 100644, under a fixed committer and date. The ref names the package, version, hash, and the registry when there is no strong hash. Nothing in a package's content can set the repository's configuration, hooks or attributes: a package's `config`, `.gitattributes` or `hooks/` is a file inside the commit's tree, and a test asserts the store's own are absent.
 
 ### No executable code
 
@@ -69,7 +70,7 @@ The coordinator suggested giving the loader an environment without Melian's own 
 Also accepted:
 
 - A pin whose lockfile records no hash is served from whatever the configured registry answers, with a heading saying nothing vouches for it.
-- The lens and verification keys leave out the user's configuration, which names the host's registries. A run that read a pin with no hash from one registry is reused after the user points at another. A pin with a hash reads the same content wherever it comes from.
+- The lens and verification keys leave out the user's configuration, which names the host's registries. A run that read a pin with no hash from one registry is reused after the user points at another. A pin with a strong hash reads the same content wherever it comes from.
 
 ## What it gives up
 

@@ -60,7 +60,7 @@ export type DependencyPins = { readonly pins: readonly DependencyPin[] } | { rea
 
 /**
  * A fetched dependency, verified and stored as a commit of a git repository, so it is read as a revision is; or why it
- * could not be. `vouched` is false when the lockfile recorded no hash to verify the content against.
+ * could not be. `vouched` is false when the lockfile recorded no hash strong enough to vouch for the content.
  */
 export type FetchedDependency =
 	| { readonly repoRoot: string; readonly commit: string; readonly vouched: boolean }

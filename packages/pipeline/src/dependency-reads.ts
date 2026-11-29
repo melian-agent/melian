@@ -97,6 +97,6 @@ function describe(pin: DependencyPin): string {
 export function dependencyHeading(dependency: ReadableDependency): string {
 	const vouch = dependency.vouched
 		? ""
-		: "; the head's lockfile records no hash for it, so nothing vouches that this is the published package";
+		: "; the head's lockfile records no strong hash for it, so nothing vouches that this is the published package";
 	return `[${describe(dependency.pin)}, as the head's lockfile pins it${vouch}]`;
 }
