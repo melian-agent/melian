@@ -383,7 +383,6 @@ describe("the npm source", () => {
 
 	it("retries a registry that fails once", async () => {
 		const bytes = files({ "index.js": "pad\n" });
-		const served = await registry({ "left-pad@1.0.0": bytes });
 		let failed = false;
 		const flaky = await registry({ "left-pad@1.0.0": bytes }, "https", (response) => {
 			if (failed) return false;
