@@ -2,7 +2,7 @@
 // A blank line parts every entry, so two pull requests that change different modules merge without a conflict.
 
 export const moduleHashes: Readonly<Record<string, string>> = {
-	"packages/core/src/adjudication.ts": "5c0c39453b7aaadba9d01b55b0e70b012c59228612c84be6f77b295dccf67e8e",
+	"packages/core/src/adjudication.ts": "824a179b0a0601b12b0530bdbd67cd950dd001d37fd381b8aadbd7bbc955ed8a",
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
@@ -54,7 +54,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "ad98a4088b5f8d90e49f8d5f786dc829b73f63179dd29b0ded4eaa79570c38cc",
 
-	"packages/core/src/index.ts": "4736ae3b866334ab1ce7bee441a03cf3f4c6c0497dccf51074af37bcc019fec0",
+	"packages/core/src/index.ts": "d3f70daeefaa9b88e6df8a9bf0db0786d5a5974a4fc0eb0ec305182d63cf450c",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -86,7 +86,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "67d30a19f07afdbe389c1a750b3e0847ab10fbdb25e54f18599577b0282b5d2c",
+	"packages/core/src/record-payloads.ts": "3eb45405f65a2794d05ba98316744e74b679b6abe5c8159ae4fce76fb46a3d5f",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
@@ -104,7 +104,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/secrets.ts": "be21525b82ca0d9ef74320d78b5c6335220befff81babeabd4f2e49f8456d59e",
 
-	"packages/core/src/sighting-budget.ts": "2c927c4e4fcb8cb0360efe3b83306888ff66ecbb81df458a6ee1ad6e759e771e",
+	"packages/core/src/sighting-budget.ts": "4d42c55699d73ebe9f7627ec34e54385773513b6ed0ac5754a7df482ac956acd",
 
 	"packages/core/src/source.ts": "d9686f90568590c83f4fcbf64adc7d63c36b2e22c3eab35e2abc493556d13007",
 
@@ -148,7 +148,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/check-request.ts": "84f83b4cd46117352264b10e14cdf30cc020036977294d547a9743955c98b259",
 
-	"packages/pipeline/src/checks.ts": "a8c4832e73576f0bcb3c1ddcee72ffe41d43d043d4cd53367ea980e297e7c03d",
+	"packages/pipeline/src/checks.ts": "6388cc3fbbb46fb659bbba18fbf8acc9caa70b2477fc06af06d8bdab260c5fba",
 
 	"packages/pipeline/src/code-version.ts": "33d7bb4753e279e20fdcad6423862597632b389fe1b7b33a6f38615a202f1cff",
 
@@ -224,15 +224,17 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/reasoning.ts": "fa1d55fd64f338400837c4fe49c0bf10da91ddfd487cdd0b9b8bd5d1cd2234e9",
 
+	"packages/pipeline/src/record-relay.ts": "86d7c50c769d40637994e82e77700e05ec9d3a4b850125aeb1dad652ee7aac9b",
+
 	"packages/pipeline/src/restatement.ts": "de9a064c564860695a2e60738e2de66066a5d03fe1b89551656a479729ff2f93",
 
 	"packages/pipeline/src/review-coverage.ts": "bba1d78e7058f20b8858623758a14807e5ec06aaeeffbca169129755786dfc4c",
 
 	"packages/pipeline/src/review-index.ts": "61b5a5a0fa2dc128a2e6199bec9cde0bc924793590ef98a5cc6f592263ecad9d",
 
-	"packages/pipeline/src/review-records.ts": "4a2702c5621c0ed45eabfc06f8248a0aa50cc6eaf0f870880d18b58de31471c2",
+	"packages/pipeline/src/review-records.ts": "c3f2de24399afaa018f6f851f74c989533931743d401a930908d430eb2babe09",
 
-	"packages/pipeline/src/review.ts": "fe6592a907985fefe7c3cdc307352ae9c9bc7b4b1cd952efcacd3b98c89ca161",
+	"packages/pipeline/src/review.ts": "7b126ef5fe40db76f3431421ec0eeafc980d2318ba7362eddf72436e14276710",
 
 	"packages/pipeline/src/rounds.ts": "a24ef036f397590349fa64ea6a43a3b1a4018916dd942f78362bda23f36f7819",
 
@@ -946,6 +948,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/reasoning.ts",
 
+		"packages/pipeline/src/record-relay.ts",
+
 		"packages/pipeline/src/restatement.ts",
 
 		"packages/pipeline/src/review-coverage.ts",
@@ -1451,6 +1455,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/pull-request-rounds.ts",
 
 		"packages/pipeline/src/reasoning.ts",
+
+		"packages/pipeline/src/record-relay.ts",
 
 		"packages/pipeline/src/restatement.ts",
 
