@@ -160,6 +160,17 @@ Pi Durable cuts a tool's result at 50 KB or 2000 lines unless the tool sets `out
 
 The seven read tools share a `prepareArguments` guard. It refuses calls above 8 KiB of serialised arguments and preflights the schema with Pi’s validator. A schema failure, including excess array items, gets Pi's own error without its echo of the arguments: one line naming the failing path, bounded by the 8 KiB input. Pi’s later validation sees only arguments its own validator accepted, so nested error echoes cannot bypass `outputLimits`. [Issue #248](https://github.com/melian-agent/melian/issues/248) tracks bounding validation errors in Pi.
 
+
+#### Reading a dependency
+
+`read_file`, `search` and `list_files` take `dependency`, `{ name, ecosystem?, version? }`, and then read the package the head's lockfile pins, as a commit of Melian's dependency store, in place of the repository. `list_files` with `dependencies` lists every pin. [The decision](../decisions/2026-11-29-a-lens-reads-a-dependency-the-head-pins.md) sets out the rules.
+
+- `DependencyReads`, in `src/dependency-reads.ts`, holds the review's `DependencySource`s, from `ReviewHarness.open`'s `dependencySources`; with none, a head pins nothing and every read says dependencies cannot be read here. For as long as the harness is open, it memoises the pins of the last four heads and the last 64 fetched pins, each by checkout, head, package, version and hash, and drops a failed fetch, so the next read asks again. The verifier's tools share the lens tools' reads.
+- A conversation counts each distinct pin it asks for on its `LensDocument` before fetching, and a seventeenth reads as `tooMany`. A fetch refused for a reason in core's `transientDependencyReasons` adds the pin to the document's `unread`. The lens outcome, or the verifier's, carries `unread`, and no later review reuses that run or verification.
+- `search` over a dependency reads no attributes from the package, so a package's `.gitattributes` never decides what counts as binary.
+- The npm adapter, `NpmSource` in `src/npm-source.ts`, is constructed by the CLI with the clone's state directory and the process environment. It reads npm's configuration through `@npmcli/config`, from a scratch project folder holding only the head's allowed `.npmrc` lines, and sets pacote's safety options after the loaded configuration. pacote's packages publish no types; `src/npm-modules.d.ts` declares only what the adapter calls.
+- pacote can still be writing its cache in the fetch's scratch folder when a refusal ends the fetch, so the cleanup retries. Without the retry, `ENOTEMPTY` replaced a `tooLarge` refusal with `registryError`.
+
 `report_finding` takes a file, a line, an optional end line, a rule, a severity, an explanation (what, why, fix), a failure scenario, and evidence locations. The model supplies nothing else:
 
 - The snippet is the head revision's text at those lines, read by Melian, so the finding's ID does not depend on how the model quoted the code. Its occurrence among identical snippets in the file comes from core's `snippetOccurrence`.
