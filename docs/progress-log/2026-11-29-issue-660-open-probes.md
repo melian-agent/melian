@@ -8,7 +8,7 @@ The prober's one reminder now gives a line for each failed probe it left open, a
 
 Three new tests in `packages/pipeline/test/probing-level.test.ts` failed at 51e49898c, on `main`, and pass on the branch:
 
-- "names a failed probe the prober left open, and the probe of its attack that passed, in its reminder and its record" failed with `expected 'Attack 1 has no finding on a probe th…' to be 'Probe p42 of attack 1 failed…'`.
+- The test of one open probe with a passing probe on its attack failed with `expected 'Attack 1 has no finding on a probe th…' to be 'Probe p42 of attack 1 failed…'`.
 - "names each failed probe left open, and each attack no probe answered, in one reminder and the record" failed the same way, and on the record with `expected 'its prober left attack 1 with no find…'`.
 - "names the last probe of the attack that passed, not a later one of another attack, nor one that failed or showed nothing" failed the same way.
 
