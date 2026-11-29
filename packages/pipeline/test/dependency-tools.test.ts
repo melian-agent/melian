@@ -9,6 +9,7 @@ import {
 	RevisionError,
 	readNpmLockfile,
 	readRevisionFile,
+	revisionLimits,
 } from "@melian-agent/core";
 import { backgroundContext as context, ReviewTranscript } from "@melian-agent/pipeline";
 import { afterEach, describe, expect, it } from "vitest";
@@ -425,6 +426,157 @@ describe("a lens reading a dependency", () => {
 			nonce,
 		).reads();
 		expect(reads).toEqual([{ lens: "correctness", path: "src/app.ts", revision: "head", kind: "read", lines: [1] }]);
+	});
+
+	it("refuses a listing asked for one dependency and every dependency at once", async () => {
+		const tools = lensReadToolsFor(new DependencyReads([npm(store()).source]));
+		const { api } = lensApi(pinning("1.0.0"));
+		expect(
+			textOf(await tools.list_files.execute({ dependencies: true, dependency: { name: "left-pad" } }, api, context)),
+		).toContain("list_files takes dependency or dependencies, not both");
+	});
+
+	it("says a dependency with no files is empty", async () => {
+		const made = store();
+		made.add("npm left-pad 3.0.0", {});
+		const tools = lensReadToolsFor(new DependencyReads([npm(made).source]));
+		const { api } = lensApi(pinning("3.0.0"));
+		expect(textOf(await tools.list_files.execute({ dependency: { name: "left-pad" } }, api, context))).toBe(
+			`[npm package "left-pad" 3.0.0, as the head's lockfile pins it]\nEmpty.`,
+		);
+	});
+
+	it("lists a pin it cannot read with the reason", async () => {
+		const tools = lensReadToolsFor(new DependencyReads([npm(store()).source]));
+		const { api } = lensApi(pinning("1.0.0", { inBundle: true }));
+		expect(textOf(await tools.list_files.execute({ dependencies: true }, api, context))).toBe(
+			quoted("dependency", `npm left-pad 1.0.0 [not readable: ${dependencyReasons.bundled}]`),
+		);
+	});
+
+	it("says how many pins a cut listing leaves out", async () => {
+		const names = Array.from({ length: 2100 }, (_, index) => `p${String(index).padStart(4, "0")}`);
+		const tools = lensReadToolsFor(new DependencyReads([npm(store()).source]));
+		const { api } = lensApi(
+			head({
+				"package-lock.json": lockfile(
+					Object.fromEntries(names.map((name) => [`node_modules/${name}`, { version: "1.0.0" }])),
+				),
+			}),
+		);
+		const listed = textOf(await tools.list_files.execute({ dependencies: true }, api, context));
+		const shown = listed.split("\n").filter((line) => /^npm p\d{4} 1\.0\.0$/.test(line)).length;
+		expect(shown).toBeGreaterThan(0);
+		expect(listed).toContain(`[${names.length - shown} more dependencies not shown]`);
+	});
+
+	it("searches a dependency stored in the reviewed repository without the base's attributes", async () => {
+		const repo = baseAndHead(
+			{ ".gitattributes": "*.js binary\n", "src/app.ts": "export const app = 1;\n" },
+			{ "package-lock.json": lockfile({ "node_modules/left-pad": { version: "1.0.0", integrity: "sha512-x" } }) },
+		);
+		roots.push(repo);
+		gitIn(repo, "checkout", "--quiet", "--orphan", "package");
+		gitIn(repo, "rm", "-rqf", ".");
+		writeFiles(repo, { "index.js": lines("module.exports = 'one';") });
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "-m", "package");
+		const commit = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "--force", "feature");
+		const source = npm(store(), () => ({ repoRoot: repo, commit, vouched: true })).source;
+		const tools = lensReadToolsFor(new DependencyReads([source]));
+		const { api } = lensApi(repo);
+		expect(
+			textOf(await tools.search.execute({ pattern: "one", dependency: { name: "left-pad" } }, api, context)),
+		).toBe(
+			[
+				`[npm package "left-pad" 1.0.0, as the head's lockfile pins it]`,
+				quoted("dependency", "index.js:1: module.exports = 'one';"),
+			].join("\n"),
+		);
+	});
+});
+
+describe("the read tools", () => {
+	it("describe their arguments to the model as the schemas say", () => {
+		const tools = lensReadToolsFor(new DependencyReads([]));
+		const described = (tool: { parameters: unknown }) => {
+			const { properties, ...rest } = JSON.parse(JSON.stringify(tool.parameters));
+			const { dependency: _, ...others } = properties;
+			return { ...rest, properties: others };
+		};
+		expect(described(tools.read_file)).toEqual({
+			type: "object",
+			properties: {
+				path: {
+					type: "string",
+					minLength: 1,
+					description: "Repository-relative path at the named revision, or a path inside the dependency",
+				},
+				startLine: { type: "integer", minimum: 1, description: "First line to read; 1 when absent" },
+				maxLines: { type: "integer", minimum: 1, maximum: 2000, description: "At most 2000" },
+				revision: {
+					anyOf: [
+						{ type: "string", const: "head" },
+						{ type: "string", const: "base" },
+					],
+					description:
+						"head by default; base to read code this change deleted, numbered as evidence with revision base is, naming a renamed file by its old path",
+				},
+			},
+			required: ["path"],
+		});
+		expect(described(tools.search)).toEqual({
+			type: "object",
+			properties: {
+				pattern: { type: "string", minLength: 1 },
+				revision: {
+					anyOf: [
+						{ type: "string", const: "head" },
+						{ type: "string", const: "base" },
+					],
+					description: "head by default; base to discover candidates independently of head terminology",
+				},
+				regex: { type: "boolean", description: "Read pattern as an extended regular expression" },
+				ignoreCase: { type: "boolean" },
+				path: { type: "string", description: "Search only this file or directory" },
+				paths: {
+					type: "array",
+					items: { type: "string", minLength: 1 },
+					minItems: 1,
+					maxItems: revisionLimits.searchFiles,
+					description: `Search exactly these files, at most ${revisionLimits.searchFiles}, in place of path`,
+				},
+			},
+			required: ["pattern"],
+		});
+		expect(described(tools.list_files)).toEqual({
+			type: "object",
+			properties: {
+				path: { type: "string", description: "Repository-relative directory; the root when absent" },
+				recursive: { type: "boolean" },
+				dependencies: {
+					type: "boolean",
+					description: "List the dependencies the head's lockfiles pin, by ecosystem, name and version",
+				},
+			},
+		});
+	});
+
+	it("show a file's last line when the file has no trailing newline", async () => {
+		const tools = lensReadToolsFor(new DependencyReads([]));
+		const { api } = lensApi(head({ "notes.txt": "one\ntwo" }));
+		expect(textOf(await tools.read_file.execute({ path: "notes.txt" }, api, context))).toBe(
+			quoted("file", "1\tone\n2\ttwo"),
+		);
+	});
+
+	it("say a search matched only lines too long to show, rather than that nothing matched", async () => {
+		const tools = lensReadToolsFor(new DependencyReads([]));
+		const { api } = lensApi(head({ "docs/long.md": lines(`needle ${"x".repeat(300_000)}`) }));
+		expect(textOf(await tools.search.execute({ pattern: "needle", path: "docs" }, api, context))).toBe(
+			"[matches found, but their lines are too long to show; narrow the search with path]",
+		);
 	});
 });
 
