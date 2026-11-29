@@ -26,6 +26,8 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/decider.ts": "5aaa0bbfb9a044e360ccc94d920adaab7448710a8481a7a4ec84e33579802ce2",
 
+	"packages/core/src/dependencies.ts": "55ef6fc165ebcc5159f70a43e1dbb3f17164e8fdaf47ef46596c198ccaa01237",
+
 	"packages/core/src/diff.ts": "ab5040f505ee8aead0760d463f00dc9e4fb440663528b23f4f8ec631cc06b296",
 
 	"packages/core/src/directory-record-store.ts": "450ec61ef4c04af0057b1db37d7b9dc2b93d42273042d85a68739042606b5393",
@@ -54,7 +56,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "ad98a4088b5f8d90e49f8d5f786dc829b73f63179dd29b0ded4eaa79570c38cc",
 
-	"packages/core/src/index.ts": "4736ae3b866334ab1ce7bee441a03cf3f4c6c0497dccf51074af37bcc019fec0",
+	"packages/core/src/index.ts": "041be4ed023d6cce8e32ccc9a7651266da150cef1f0323752497de6aa18892ab",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -166,6 +168,8 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/decisions.ts": "f2f405b1f34f48f0c143f13e9b9646ded3695b75d9301f6347cbf3b72f30214b",
 
+	"packages/pipeline/src/dependency-reads.ts": "57ce928dde055c441cbce5bdc41f08afdb0b2a6d168ee058388311cdae2d45ed",
+
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 
 	"packages/pipeline/src/enola-static.ts": "8d9fadb5c8d72d31527374c59e86d131ef0fb5204c175b77ac7057741b9456d9",
@@ -188,7 +192,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "e79574f90c27fa199bf0a95514988da909adf8038ec573283d5f60a5817f6497",
+	"packages/pipeline/src/lens-tools.ts": "0881418dca6ca78c9d162fbba0f939811a24d57dfc67a074b21b84a4a265b869",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -232,7 +236,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "4a2702c5621c0ed45eabfc06f8248a0aa50cc6eaf0f870880d18b58de31471c2",
 
-	"packages/pipeline/src/review.ts": "fe6592a907985fefe7c3cdc307352ae9c9bc7b4b1cd952efcacd3b98c89ca161",
+	"packages/pipeline/src/review.ts": "e5f4a14a0fbb9e52476635b5bc14ef15008be1c93d8f7dfbb7b7cae56ea19264",
 
 	"packages/pipeline/src/rounds.ts": "a24ef036f397590349fa64ea6a43a3b1a4018916dd942f78362bda23f36f7819",
 
@@ -256,14 +260,14 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/triage-request.ts": "2c993602914b2baa5ec48af151227a97f610a44f14c7386357af68ef1ecf5ab0",
 
-	"packages/pipeline/src/untrusted.ts": "8cf13d2a40873d39f26ec76a8f310eda0b731f6aa3a8f849348414f169ced054",
+	"packages/pipeline/src/untrusted.ts": "30cc7cee74d183bc4fa48af2b9555b682060a8e83f38fba0e45aebfbde401c4d",
 
 	"packages/pipeline/src/verification-instructions.ts":
 		"1394f83c0f8a5d5263c0994c14bac22a897821582dec9a210c7a970b46c131d4",
 
 	"packages/pipeline/src/verification-waves.ts": "740c08b81e6f8702862577142c05ab655f0e151c42f996eec530296bbbabb881",
 
-	"packages/pipeline/src/verification.ts": "0d17cd0c9235a5d262f5d9b18cd3db4979db56b357fca02955b07614e798a481",
+	"packages/pipeline/src/verification.ts": "bb12507b76950f46e019fb93a4da1b051950704f29d1f36ccbf66a78d2760456",
 };
 
 export const producerModules: Readonly<Record<string, readonly string[]>> = {
@@ -291,6 +295,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/coverage-artifacts.ts",
 
 		"packages/core/src/decider.ts",
+
+		"packages/core/src/dependencies.ts",
 
 		"packages/core/src/diff.ts",
 
@@ -426,6 +432,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/credentials.ts",
 
+		"packages/pipeline/src/dependency-reads.ts",
+
 		"packages/pipeline/src/enola-static.ts",
 
 		"packages/pipeline/src/errors.ts",
@@ -531,6 +539,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/coverage-artifacts.ts",
 
 		"packages/core/src/decider.ts",
+
+		"packages/core/src/dependencies.ts",
 
 		"packages/core/src/diff.ts",
 
@@ -658,6 +668,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/coverage-identity.ts",
 
+		"packages/pipeline/src/dependency-reads.ts",
+
 		"packages/pipeline/src/enola-static.ts",
 
 		"packages/pipeline/src/findings.ts",
@@ -747,6 +759,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/coverage-artifacts.ts",
 
 		"packages/core/src/decider.ts",
+
+		"packages/core/src/dependencies.ts",
 
 		"packages/core/src/diff.ts",
 
@@ -887,6 +901,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/credentials.ts",
 
 		"packages/pipeline/src/decisions.ts",
+
+		"packages/pipeline/src/dependency-reads.ts",
 
 		"packages/pipeline/src/enclosing-functions.ts",
 
@@ -1012,6 +1028,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/decider.ts",
 
+		"packages/core/src/dependencies.ts",
+
 		"packages/core/src/diff.ts",
 
 		"packages/core/src/directory-record-store.ts",
@@ -1148,6 +1166,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/decisions.ts",
 
+		"packages/pipeline/src/dependency-reads.ts",
+
 		"packages/pipeline/src/enola-static.ts",
 
 		"packages/pipeline/src/errors.ts",
@@ -1253,6 +1273,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/coverage-artifacts.ts",
 
 		"packages/core/src/decider.ts",
+
+		"packages/core/src/dependencies.ts",
 
 		"packages/core/src/diff.ts",
 
@@ -1394,6 +1416,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/decisions.ts",
 
+		"packages/pipeline/src/dependency-reads.ts",
+
 		"packages/pipeline/src/enclosing-functions.ts",
 
 		"packages/pipeline/src/enola-static.ts",
@@ -1517,6 +1541,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/coverage-artifacts.ts",
 
 		"packages/core/src/decider.ts",
+
+		"packages/core/src/dependencies.ts",
 
 		"packages/core/src/diff.ts",
 
@@ -1651,6 +1677,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/coverage-identity.ts",
 
 		"packages/pipeline/src/credentials.ts",
+
+		"packages/pipeline/src/dependency-reads.ts",
 
 		"packages/pipeline/src/enola-static.ts",
 
