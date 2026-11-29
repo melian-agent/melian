@@ -312,8 +312,12 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 			// A run that stands for its lens is a producer, and its record holds what adjudication decided of it.
 			if (check === null && producers.has(`lens.${name}@${version}@${level}`))
 				return { refused: `names the record of lens.${name} at ${level} without the check its run decided` };
-			// The run's outcome holds the findings budget it reached, which a review puts on the record of a run that ran.
-			const capped = check?.status === "ran" && outcome.status === "done" ? outcome.capped : null;
+			// The run's outcome holds the findings budget it reached, which a review puts on the record of a run that ran,
+			// and keeps when the plan then fails that record for the model it finished on.
+			const capped =
+				(check?.status === "ran" || check?.status === "failed") && outcome.status === "done"
+					? outcome.capped
+					: null;
 			if (check !== null)
 				checks.push(present({ ...check, ...(capped === null ? {} : { capped }) }) as unknown as CheckRecord);
 			sightings.push(...(seen as unknown as StoredFinding[]));
