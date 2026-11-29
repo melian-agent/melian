@@ -247,6 +247,19 @@ describe("a verification whose verifier read a dependency", () => {
 		expect((await review(true)).verifierAsked).toBe(0);
 	});
 
+	it("asks the verifier again in the same review when an early wave could not read the dependency", async () => {
+		fetched = { repoRoot: repo, commit: packageCommit, vouched: true };
+		const read = (await review(true)).verifierAsked;
+		await reviewHarness!.close(context);
+		reviewHarness = await ReviewHarness.open(createMemoryStorage(), fake.review, {
+			retry: false,
+			dependencySources: [npm],
+		});
+		await reviewHarness.harness.root(context, { agent: { model: fake.ref("orchestrator") } });
+		fetched = { unavailable: "unreachable" };
+		expect((await review(true)).verifierAsked).toBe(2 * read);
+	});
+
 	it("is asked again by the next review when the registry could not be reached", async () => {
 		fetched = { unavailable: "unreachable" };
 		const first = await review(true);
