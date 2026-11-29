@@ -354,6 +354,25 @@ describe("a round read back from its records", () => {
 		expect(verdict.notRun.find(({ name }) => name === "lens.correctness")?.reason).toContain("src/AGENTS.md");
 	});
 
+	it("decides as the review did when a lens whose standards were cut also ran out of findings budget", async () => {
+		rmSync(repo, { recursive: true, force: true });
+		const standards = { "src/AGENTS.md": "x".repeat(300 * 1024) };
+		repo = baseAndHead(
+			{ ...standards, "src/a.ts": lines("export const a = 1;") },
+			{ ...standards, "src/a.ts": lines("export const a = 2;") },
+		);
+		const verdict = await decidesAsTheHost({
+			lenses: contractsUnder({ findings: 1 }),
+			standards: (changeset) => {
+				const source: RepositorySource = { kind: "revision", commit: changeset.revision.base };
+				return Standards.load(repo, source, changeset.revision.paths());
+			},
+		});
+		const contracts = verdict.notRun.find(({ name }) => name === "lens.contracts");
+		expect(contracts).toMatchObject({ status: "ended", reason: expect.stringContaining("findings budget of 1") });
+		expect(contracts).not.toHaveProperty("capped");
+	});
+
 	it("never passes a round once any record it names loses what it decided", async () => {
 		const reviewed = await review(exported());
 		expect(reviewed.verdict.status).toBe("findings");

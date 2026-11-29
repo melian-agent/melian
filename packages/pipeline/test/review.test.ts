@@ -2517,7 +2517,7 @@ describe("reviewChangeset", () => {
 		});
 	});
 
-	it("ends a lens in a round that starts with its token budget spent, keeping what it reported", async () => {
+	it("ends a lens in a round that starts with its token budget spent, keeping what it reported and giving no reason it has not", async () => {
 		const tight = lenses.map((lens) => (lens.name === "correctness" ? withBudget(lens, { tokens: 1 }) : lens));
 		const requests = scriptConversations(fake, [
 			{
@@ -2537,6 +2537,7 @@ describe("reviewChangeset", () => {
 		const ended = verdict.ran?.find((check) => check.name === "lens.correctness");
 		expect(ended).toMatchObject({ status: "ran", budgetEnded: { budget: "tokens", limit: 1, tools: 0 } });
 		expect(ended?.budgetEnded?.tokens).toBeGreaterThan(1);
+		expect(ended).not.toHaveProperty("reason");
 		expect(verdict.ran?.find((check) => check.name === "lens.contracts")).toEqual({
 			name: "lens.contracts",
 			version: lenses.find(({ name }) => name === "contracts")!.version,
