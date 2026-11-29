@@ -453,6 +453,33 @@ describe("the npm source's configuration", () => {
 		expect(environment).toEqual(before);
 	});
 
+	it("answers that it could not read the configuration when npm refuses the user's", async () => {
+		const at = head();
+		const environment = user("provenance=true\nprovenance-file=/x\n");
+		expect(await new NpmSource(scratch(), environment).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual(
+			{
+				unavailable: "unreadableConfig",
+			},
+		);
+	});
+
+	it("reads no configuration from a workspace root above Melian's store", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const workspace = scratch();
+		writeFiles(workspace, {
+			"package.json": JSON.stringify({ name: "root", workspaces: ["**"] }),
+			".npmrc": "registry=http://127.0.0.1:9/\n",
+		});
+		const at = head();
+		const fetched = await new NpmSource(join(workspace, "state"), user(`registry=${served.url}\n`)).fetch(
+			pin("left-pad", "1.0.0", bytes),
+			at.repoRoot,
+			at.head,
+		);
+		expect(show(fetched, "index.js")).toBe("pad");
+	});
+
 	it("refuses a head whose .npmrc is a folder", async () => {
 		const at = head({ ".npmrc/inner": "registry=http://r/\n" });
 		expect(await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual({
