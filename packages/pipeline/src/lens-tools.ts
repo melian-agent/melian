@@ -17,6 +17,8 @@ import {
 	maxEvidenceLines,
 	maxEvidenceLocations,
 	maxFailureScenarioLength,
+	otherDefectRuleId,
+	otherDefectRuleOf,
 	type ProvingHunk,
 	type ReportFindingInput,
 	Revision,
@@ -1190,7 +1192,7 @@ async function findingFromCall(args: ReportFindingInput, lens: LensPolicy, revie
 				};
 	const { severity } = args;
 	return Finding.create({
-		rule: args.rule,
+		rule: args.rule === otherDefectRuleId ? otherDefectRuleOf(lens.name) : args.rule,
 		message: args.explanation.what,
 		file: path,
 		startLine: args.line,

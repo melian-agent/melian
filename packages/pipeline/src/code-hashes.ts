@@ -54,11 +54,11 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "ad98a4088b5f8d90e49f8d5f786dc829b73f63179dd29b0ded4eaa79570c38cc",
 
-	"packages/core/src/index.ts": "6fb16666bebc25ba9596118812ece2052f46c9eade8dcb867aadc902f7cc06b3",
+	"packages/core/src/index.ts": "6a42caad4239147c092053daa1c4918742b9c2525947272b910f075f17432538",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
-	"packages/core/src/lens.ts": "ba5e51a9729ff84aafadb89ae17db3f9d1a986b23701b5f7e65a5f5007917b42",
+	"packages/core/src/lens.ts": "9f042300f9eb9365121b0c9796b8650ac32b59eb7418f92247deae8618207a05",
 
 	"packages/core/src/line-map.ts": "119eb57464d532345d3ec58f1e2a6c2f702174afb9e396dd7eafc51b2cf19f41",
 
@@ -118,7 +118,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/triage.ts": "0ba40a436bf9c621eb93ded35bcd9b8b80da65ac65894e3610b6925f6db03beb",
 
-	"packages/core/src/verification.ts": "e12f9075cc58464c5886cb275991c6df113f0b2590d52a017f897becca98807a",
+	"packages/core/src/verification.ts": "c52f24785d461bf9507d11565568798297eced214e7d87e5c2939424bde98045",
 
 	"packages/decisions/src/decision-files-error.ts": "d0d4c6bc8ed5dc1905f241bc85a19d20550857277f8fb7e33f452bb40bf92772",
 
@@ -174,7 +174,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/installed-version.ts": "5ed4bb5a70f85509a7e5fc0c91434a1810c2139d448878caae41336152ca4b46",
 
-	"packages/pipeline/src/lens-tools.ts": "668c2f779f7ccc9d696e0fb2f34c08cd4129b9c8ac0dd7e3808567e611a6238a",
+	"packages/pipeline/src/lens-tools.ts": "c59b71142e1afa7260b8f8a1d501d055966b1cfe7305ec0baeb832c129310915",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 

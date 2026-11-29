@@ -935,11 +935,48 @@ describe("reviewChangeset", () => {
 		);
 		expect(results[2]).toMatch(/^recorded finding [0-9a-f]{16} as introduced\n/);
 		expect(findings.map((finding) => [finding.ruleId, finding.properties.severity])).toEqual([
-			["melian/other-defect", "P1"],
+			["melian/other-defect:correctness", "P1"],
 		]);
 		expect(systemPromptOf(requests[correctness]![0]!)).toContain(
 			"- `melian/other-defect`: A real defect in the change that none of this lens's other rules fits.",
 		);
+	});
+
+	it("keys a melian/other-defect finding by the lens that reported it, so two lenses on one line report two findings and one lens one", async () => {
+		const otherDefect = {
+			...nullDeref,
+			rule: "melian/other-defect",
+			explanation: {
+				what: "The export drops the user's middle name.",
+				why: "The change formats only the first and last names.",
+				fix: "Include the middle name.",
+			},
+		};
+		scriptConversations(fake, [
+			{
+				match: correctness,
+				replies: [
+					call("report_finding", otherDefect),
+					call("report_finding", {
+						...otherDefect,
+						explanation: { ...otherDefect.explanation, what: "The export loses the middle name." },
+					}),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ match: contracts, replies: [call("report_finding", otherDefect), fauxAssistantMessage("Done.")] },
+		]);
+
+		const findings = await review();
+
+		expect(findings.map((finding) => [finding.ruleId, finding.properties.source.check])).toEqual(
+			expect.arrayContaining([
+				["melian/other-defect:correctness", "lens.correctness"],
+				["melian/other-defect:contracts", "lens.contracts"],
+			]),
+		);
+		expect(findings).toHaveLength(2);
+		expect(new Set(findings.map((finding) => finding.id)).size).toBe(2);
 	});
 
 	it("keeps a lens's own melian/other-defect rule, and adds it no second time", async () => {

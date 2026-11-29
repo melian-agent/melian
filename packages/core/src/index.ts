@@ -626,6 +626,7 @@ export {
 	type LoweringFields,
 	loweringSchema,
 	otherDefectRuleId,
+	otherDefectRuleOf,
 	type StoredLowering,
 	type StoredVerificationState,
 	trustFloorChecks,

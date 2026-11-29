@@ -2181,8 +2181,16 @@ describe("measureProbing", { timeout: 60_000 }, () => {
 			expect(await measured(correctness, "lens", "fail-open")).toEqual(accepted);
 			expect(await measured(correctness, "whole", "fail-open")).toEqual(undeclared("fail-open"));
 			expect(await measured(correctness, "whole", "wrong-result")).toEqual(accepted);
-			expect(await measured(correctness, "whole", "melian/other-defect")).toEqual(accepted);
-			expect(await measured(correctness, "lens", "melian/other-defect")).toEqual(accepted);
+			// The review stores a catch-all finding under the reporting lens's name, so only that lens's spelling scores.
+			expect(await measured(correctness, "whole", "melian/other-defect:correctness")).toEqual(accepted);
+			expect(await measured(correctness, "whole", "melian/other-defect")).toEqual(undeclared("melian/other-defect"));
+			expect(await measured(correctness, "whole", "melian/other-defect:contracts")).toEqual(
+				undeclared("melian/other-defect:contracts"),
+			);
+			expect(await measured(correctness, "lens", "melian/other-defect:trust-boundary")).toEqual(accepted);
+			expect(await measured(correctness, "lens", "melian/other-defect:correctness")).toEqual(
+				refused("melian/other-defect:correctness is not a rule the base's trust-boundary lens declares"),
+			);
 			const boundary = tiered("boundary", "tiers:\n  full: [lens.trust-boundary]\n");
 			expect(await measured(boundary, "lens", "wrong-result")).toEqual(undeclared("wrong-result"));
 			const uncovered = tiered(
