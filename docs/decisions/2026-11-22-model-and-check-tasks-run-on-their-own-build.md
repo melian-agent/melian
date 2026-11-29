@@ -4,7 +4,7 @@ Amends: [A producer's code version comes from recorded module hashes](2026-11-18
 
 Amends: [The checks' code version comes from recorded module hashes](2026-11-20-check-code-from-recorded-hashes.md), "What it leaves out", whose gap for a resumed check task this closes
 
-Status: ruled by the maintainer on 2026-11-16, in the coordinator's session, on [issue #437](https://github.com/melian-agent/melian/issues/437#issuecomment-6906681894), that keys hold recorded hashes rather than hand-raised numbers. Ruled by the maintainer on 2026-11-22, in the coordinator's session, on [issue #437](https://github.com/melian-agent/melian/issues/437#issuecomment-7071349041), that a task with no matching build ends aborted and asks no model, an older Melian's task included.
+Status: ruled by the maintainer on 2026-11-16, in the coordinator's session, on [issue #437](https://github.com/melian-agent/melian/issues/437#issuecomment-6906681894), that keys hold recorded hashes rather than hand-raised numbers. Ruled by the maintainer on 2026-11-22, in the coordinator's session, on [issue #437](https://github.com/melian-agent/melian/issues/437#issuecomment-7071349041), that a task with no matching build ends aborted and asks no model, an older Melian's task included. Ruled by the maintainer on 2026-11-29, in the coordinator's session, on [pull request #667](https://github.com/melian-agent/melian/pull/667#issuecomment-7250113754), that the resume gap on an install Melian cannot identify is accepted.
 
 ## Problem
 
@@ -48,3 +48,5 @@ The lens task is version 9, after version 8 on main, from [issue #493](https://g
 ## What it leaves out
 
 The code version hashes source alone, so what [the recorded-hashes decision](2026-11-18-code-versions-from-recorded-hashes.md#what-it-gives-up) gives up holds for these producers too.
+
+On an install Melian cannot identify, the install's digest covers only part of the install: a package links out of it, the layout is not npm's, or it passes the directory bound. Two such installs can share a digest, so `builtHere` can hold a task another install created as this build's, and resume it after a crash. Codex's review showed a verifier task doing so after a reopen. The maintainer ruled on 2026-11-29, in the coordinator's session, on [pull request #667](https://github.com/melian-agent/melian/pull/667#issuecomment-7250113754), to accept that gap: "this is melian's own code? we can just use the hash of the melian's code, don't worry about unidentified installs, accept it." The code version each task records is the check. Melian builds no per-process token, refuses no such install, and keeps no in-memory registry for it. A request on such an install still attaches to nothing, as the change above says; only a resume of a live task is exposed.
