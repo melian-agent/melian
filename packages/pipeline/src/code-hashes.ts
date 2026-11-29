@@ -2,25 +2,25 @@
 // A blank line parts every entry, so two pull requests that change different modules merge without a conflict.
 
 export const moduleHashes: Readonly<Record<string, string>> = {
-	"packages/core/src/adjudication.ts": "52546aef085a6e6a569b9d488bf31922787db77b2e4c3a5274fcc726c652668b",
+	"packages/core/src/adjudication.ts": "5c0c39453b7aaadba9d01b55b0e70b012c59228612c84be6f77b295dccf67e8e",
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
 	"packages/core/src/cause.ts": "1e75ff44ddce3c8f244dd812c23972a993c8b7be49f51241316af2a08e858dd8",
 
-	"packages/core/src/changeset.ts": "71d9c60e73dd2cad9dba966d77bbbb863a448a2d1a5cb97dd7f358a271fba0b4",
+	"packages/core/src/changeset.ts": "382c41ccd0e829ff486e8ed5874c2ced43bd4707e11a4ddd2aed15abe989f956",
 
 	"packages/core/src/checks.ts": "e7481774eeb3141a6b9e5f063cffba1e7e04b959a14818594b4ebccb80d45429",
 
 	"packages/core/src/comparison-adjudication.ts": "2c676b0f19c015d52b42b92c905c6d4087f3db0a1ea5d535b04b70794ce7181c",
 
-	"packages/core/src/comparison-export.ts": "9a0ea0a3a7d21a8369922ad19817f43f2cba4132fec59a169afa5f5e8ca4e0c8",
+	"packages/core/src/comparison-export.ts": "30a592164d531675d1f83c6075a3c89914515bc18f2843c038366b39b9cbf240",
 
-	"packages/core/src/comparison-set.ts": "8f56f2e3e5a3846bc66820bf95540f8a77da4cfaf63a402aa43df998a8497ade",
+	"packages/core/src/comparison-set.ts": "32353e88e0e658f3d0e98f73216fd5c8b3fea2bfa969c5b393d609ebeeaf12d6",
 
-	"packages/core/src/comparison.ts": "e86847d78aa8dd6df21dd9dfa4147074b391afaad89b6a1aef806fdae48d74f0",
+	"packages/core/src/comparison.ts": "1dce550182fa4e796ceab922817e24ef9c4f4c20823896ca10dd1e72e6116a7b",
 
-	"packages/core/src/config.ts": "7bdeeb890b93c90f520e2bb603b6965bf0188f69c94dabd315258fe276a77dde",
+	"packages/core/src/config.ts": "a3e217b95b47694461ca5286fc4ccf0eaf0f8258390079e10146d93a2bde12a2",
 
 	"packages/core/src/coverage-artifacts.ts": "e917782d458832146c703ef0e8c35ce8b9eb3fb17d033721fdc28a5ab512aa4a",
 
@@ -44,7 +44,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/findings.ts": "36d88d78253ce5f01f3308a4220c585d5d74de4f5334d5381f7c81e16e582878",
 
-	"packages/core/src/git.ts": "5434745ec129e603e870c2aacfbeebb551dbd714033a8857e3f667c92a2b5fe1",
+	"packages/core/src/git.ts": "ab780bee79be2253aed96420c5947bd6db8ca2dbe4a9b63a1850e5b70603cbb9",
 
 	"packages/core/src/graph-coverage.ts": "9825e427c7e6dd961612861d7a0a570d1356ff1766f63ca52ddee1e4d62f72b8",
 
@@ -54,13 +54,15 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "ad98a4088b5f8d90e49f8d5f786dc829b73f63179dd29b0ded4eaa79570c38cc",
 
-	"packages/core/src/index.ts": "2da5c2d062708ce2ac65d42758e1d72ef134e825924f71c6cb763d0294ae2e02",
+	"packages/core/src/index.ts": "4736ae3b866334ab1ce7bee441a03cf3f4c6c0497dccf51074af37bcc019fec0",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
-	"packages/core/src/lens.ts": "34b1e2105566bea6b9897b9892015782521101421d9bd297e4db3d5ccc018845",
+	"packages/core/src/lens.ts": "5b9ea9cf0f80d2d183c3bdfacbe5262b5363d55a9ccddf6682a00564edc4b748",
 
 	"packages/core/src/line-map.ts": "119eb57464d532345d3ec58f1e2a6c2f702174afb9e396dd7eafc51b2cf19f41",
+
+	"packages/core/src/miss-cause.ts": "9a6eb40cf2ca3a974382dda220cb35bc9761bc169d89605b8c918eb8f1bbfe05",
 
 	"packages/core/src/models.ts": "6a58c6a77352840074c838045d32e4935cd034cdea0b50ac78bd6b37a9107b41",
 
@@ -84,11 +86,11 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "b6b3459f64e2cfa45f848b2852f1b3d84a5ee4d4d1292dcd15f0d98276142395",
+	"packages/core/src/record-payloads.ts": "67d30a19f07afdbe389c1a750b3e0847ab10fbdb25e54f18599577b0282b5d2c",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
-	"packages/core/src/record.ts": "3957096845057838ee3d4c897c7c3fec98cbfcef79a670a507a69d6901be1b1a",
+	"packages/core/src/record.ts": "4415fe0d0a45037e2ef5bed01d2f784d186f7c52426e31c3011b9c25a01bf459",
 
 	"packages/core/src/render.ts": "876fe6874e8ffb8c3916775212dfbf76db634f29a5aa2a1c43d018a841af0f2d",
 
@@ -116,7 +118,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/triage.ts": "0ba40a436bf9c621eb93ded35bcd9b8b80da65ac65894e3610b6925f6db03beb",
 
-	"packages/core/src/verification.ts": "9e476b273834ee99fb8fe395417f74521351e6ddfc9a33b8f4383517a75acddc",
+	"packages/core/src/verification.ts": "19dd92a886cf13881b963294810bee42e54b747be55e5801a31c1346cd83d7eb",
 
 	"packages/decisions/src/decision-files-error.ts": "d0d4c6bc8ed5dc1905f241bc85a19d20550857277f8fb7e33f452bb40bf92772",
 
@@ -132,7 +134,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/decisions/src/recorded.ts": "825e8ee8644d8a7a2f5850ad335db0d181cb0dea136e417870753380f4b2446a",
 
-	"packages/pipeline/src/adjudication.ts": "a17cde987fed27cfa98e489d7c3d0cf467e44d098cd21272862f172cf7714c66",
+	"packages/pipeline/src/adjudication.ts": "8fb568862c9ec32a38a55eceacb8039c8e0bf582376dada0ea8a4d8545239054",
+
+	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
 	"packages/pipeline/src/cache-scratch.ts": "525ebcf4936524e650601977391088828a7e06fd8eb6efc87544e49e6af6ee1d",
 
@@ -140,13 +144,17 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/caveats.ts": "d99cc92e5c6e7a74a9d422c437715859674e83bbf744a517a931fc7a8f92908e",
 
-	"packages/pipeline/src/check-request.ts": "2ad781fb7992637b2607a65d2f76fdee0eefdfce03e3312c629b7f292adb5581",
+	"packages/pipeline/src/change-lenses.ts": "04072b6f15a48c41ead59c4cb8070919f174018bb943a0de993366f958606d20",
 
-	"packages/pipeline/src/checks.ts": "2556a57125683ebf45792239b695d1320e992a05f713f1073a0875e33311e88e",
+	"packages/pipeline/src/check-request.ts": "84f83b4cd46117352264b10e14cdf30cc020036977294d547a9743955c98b259",
 
-	"packages/pipeline/src/code-version.ts": "edbe76b8e42f481009ebfd59f80b65c5bef3d7c55e27f8f159500c5cd12890f2",
+	"packages/pipeline/src/checks.ts": "a8c4832e73576f0bcb3c1ddcee72ffe41d43d043d4cd53367ea980e297e7c03d",
 
-	"packages/pipeline/src/compare.ts": "92259fab884ae2da5cefd8a990dc534f2b6d16bbb41fe1ce9c48b2046998ef51",
+	"packages/pipeline/src/code-version.ts": "33d7bb4753e279e20fdcad6423862597632b389fe1b7b33a6f38615a202f1cff",
+
+	"packages/pipeline/src/compare.ts": "99e347ec6633b9f161c160176402fbe9478b42878188cd9bb5b961a510195e97",
+
+	"packages/pipeline/src/compiler-graph.ts": "f175d30c1fe731313099481b25f93eb3d7b91e80fea6dbd8d91220fbbae76f2d",
 
 	"packages/pipeline/src/configurations.ts": "7b4ac90ce8d882b91050c1f49f391bf27cb99d9f1a354e91b0ef77eb35d495c6",
 
@@ -156,21 +164,31 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
+	"packages/pipeline/src/decisions.ts": "f2f405b1f34f48f0c143f13e9b9646ded3695b75d9301f6347cbf3b72f30214b",
+
+	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
+
 	"packages/pipeline/src/enola-static.ts": "8d9fadb5c8d72d31527374c59e86d131ef0fb5204c175b77ac7057741b9456d9",
 
-	"packages/pipeline/src/errors.ts": "7e1b0fad0c2cf88c60e8d071aa775d256fbb2c1471a55210aa98c97af9dd0105",
+	"packages/pipeline/src/errors.ts": "62f87457efc1a4a2cae468ee9cfc08991a42d6e9789960ae3da799ace7f3437f",
 
-	"packages/pipeline/src/findings.ts": "16b1ab790215a1ffb06bbbee8213f660ced5536230dd48eab31ae02e9d537c2d",
+	"packages/pipeline/src/findings.ts": "6d38e9101b61fcc062e541416676538aea6cbec52e8c4279c45594604e8f6f4a",
 
 	"packages/pipeline/src/graph-cache.ts": "e1e730c5a1f86852d9159f67664b36abc5fc69fad4c9bf56595e99289d194039",
 
 	"packages/pipeline/src/graph-memo.ts": "a5406d7a8eb458d756ea496c032a71fe524f0b712ad0320a1cd3e76192d5f6ac",
 
-	"packages/pipeline/src/harness.ts": "99c28ec36193e13203e6e971ceedc92ea3ae9f1bbcbeb1107ffecf108e863552",
+	"packages/pipeline/src/harness.ts": "26af0c737cb88716edd3b7ff331dda2ab7ab46a8cf565ec491ea8c065dc56e16",
+
+	"packages/pipeline/src/installed-packages.ts": "c627751005e2a66e48909f2b3de55ebc5a5ff9a3d183be44b58e7ff83e3698a5",
 
 	"packages/pipeline/src/installed-version.ts": "5ed4bb5a70f85509a7e5fc0c91434a1810c2139d448878caae41336152ca4b46",
 
-	"packages/pipeline/src/lens-tools.ts": "2ed2621fdd32472cc9bd0643fca3eb1731041d8b4b9e5e1d372f1ff006ac2c5a",
+	"packages/pipeline/src/lens-request.ts": "e9193b53772c4c3921d05c2639c1b53ff7f2bea42f41383835c2517563fb797f",
+
+	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
+
+	"packages/pipeline/src/lens-tools.ts": "e79574f90c27fa199bf0a95514988da909adf8038ec573283d5f60a5817f6497",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -180,7 +198,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/mutation-cache.ts": "c208a31f4ad499026b86c7b3a6a1d581b2b7cdee96a28c505d2cd00ccaf5e78c",
 
-	"packages/pipeline/src/mutation-enumeration.ts": "8d852ff43da9fea610625f19173766530a51c0f3d03aa632638950461b0189a1",
+	"packages/pipeline/src/mutation-enumeration.ts": "21e8c4c4b62c4099311a04cd31f845aa70253195e735651182bf88aff4dd5a63",
 
 	"packages/pipeline/src/mutation-paths.ts": "b424ac4fbf34dba786bed82c85c88208589ad446a4b2e9a595ab764cbe10a8b4",
 
@@ -192,11 +210,13 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/mutation-vitest.ts": "7a6be8ecf9901249038d3d4cdbd0e05ea58991a6e268287ab742077a686c9591",
 
-	"packages/pipeline/src/probe-process.ts": "6d0dcf71d057a24b6f026e765e4fec39d2c78de49c7a425bf76198d23a9b46b7",
+	"packages/pipeline/src/probe-git.ts": "a5b7d1a249b9a9f44593dcff15e375f6dc428f7fab385aa20b0ff0aae11b4226",
 
-	"packages/pipeline/src/probe.ts": "f7d81a5420e412700bfb2b52a69d33666b5cfd6f918a82e74ea8ccb7a68894ad",
+	"packages/pipeline/src/probe-process.ts": "5d103d0852a228cc971bf2e50f53a8f28819dc232f09a1f6fa5ab4e9cf07f766",
 
-	"packages/pipeline/src/probing.ts": "a5689d92852b041714db6ee965f7e3d9e57bda70d2c8f176fbe0a3133ee04675",
+	"packages/pipeline/src/probe.ts": "40052ac470b722e91983d3964bf37be73682dd75b64249f21facc8a1ed2fdb3e",
+
+	"packages/pipeline/src/probing.ts": "e4e88fe0f480ddcafa988cbe5c542f7e3f48a7a7ee2506a6bd192a3ca572226a",
 
 	"packages/pipeline/src/publish.ts": "c2fb72bc237ae6967f787fb517c71dbf25801f07d81eb0916e05836e1c9a525a",
 
@@ -204,17 +224,25 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/reasoning.ts": "fa1d55fd64f338400837c4fe49c0bf10da91ddfd487cdd0b9b8bd5d1cd2234e9",
 
+	"packages/pipeline/src/restatement.ts": "de9a064c564860695a2e60738e2de66066a5d03fe1b89551656a479729ff2f93",
+
 	"packages/pipeline/src/review-coverage.ts": "bba1d78e7058f20b8858623758a14807e5ec06aaeeffbca169129755786dfc4c",
 
 	"packages/pipeline/src/review-index.ts": "61b5a5a0fa2dc128a2e6199bec9cde0bc924793590ef98a5cc6f592263ecad9d",
+
+	"packages/pipeline/src/review-records.ts": "4a2702c5621c0ed45eabfc06f8248a0aa50cc6eaf0f870880d18b58de31471c2",
+
+	"packages/pipeline/src/review.ts": "fe6592a907985fefe7c3cdc307352ae9c9bc7b4b1cd952efcacd3b98c89ca161",
 
 	"packages/pipeline/src/rounds.ts": "a24ef036f397590349fa64ea6a43a3b1a4018916dd942f78362bda23f36f7819",
 
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 
+	"packages/pipeline/src/static-proof.ts": "97154897f8da0a8db95cb838b4405d16c82a45106bccf4de1192b905117f6513",
+
 	"packages/pipeline/src/static.ts": "7ed2b5c656e5932ad7308b5e42e0ef732b7ce3a8abc2cb9ad59942fc20de8864",
 
-	"packages/pipeline/src/summarize.ts": "a2efff4992c69a6f4dea9441aaa4393aac05a4171a98fc6001b944b6b6f70936",
+	"packages/pipeline/src/summarize.ts": "cf6514daaa6a76e431dac43a2f74ae1bf914f5518a17612403a9dd46169da62a",
 
 	"packages/pipeline/src/supersession.ts": "5bc57a9f8c1d31f62eac8bf85d80eac78f47c885062de6255c052a346e4db321",
 
@@ -224,7 +252,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/tool-cache.ts": "a334b29aaf06402e68346e4aad1fd38a1c2a0fb39065aa3757cf18c4e2b69969",
 
-	"packages/pipeline/src/tool-provisioning.ts": "64b965c251c4414516de7f94444419c9147859502941ce7feb46a5645b437c2e",
+	"packages/pipeline/src/tool-provisioning.ts": "7d6608c820e59f31ee4ce02e1be4270a96b285790cac4d9f472ce8e4f6ba4cf9",
+
+	"packages/pipeline/src/triage-request.ts": "2c993602914b2baa5ec48af151227a97f610a44f14c7386357af68ef1ecf5ab0",
 
 	"packages/pipeline/src/untrusted.ts": "8cf13d2a40873d39f26ec76a8f310eda0b731f6aa3a8f849348414f169ced054",
 
@@ -232,6 +262,8 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 		"1394f83c0f8a5d5263c0994c14bac22a897821582dec9a210c7a970b46c131d4",
 
 	"packages/pipeline/src/verification-waves.ts": "740c08b81e6f8702862577142c05ab655f0e151c42f996eec530296bbbabb881",
+
+	"packages/pipeline/src/verification.ts": "0d17cd0c9235a5d262f5d9b18cd3db4979db56b357fca02955b07614e798a481",
 };
 
 export const producerModules: Readonly<Record<string, readonly string[]>> = {
@@ -295,6 +327,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/lens.ts",
 
 		"packages/core/src/line-map.ts",
+
+		"packages/core/src/miss-cause.ts",
 
 		"packages/core/src/models.ts",
 
@@ -368,6 +402,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/adjudication.ts",
 
+		"packages/pipeline/src/built-by.ts",
+
 		"packages/pipeline/src/cache-scratch.ts",
 
 		"packages/pipeline/src/callers.ts",
@@ -402,6 +438,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/harness.ts",
 
+		"packages/pipeline/src/installed-packages.ts",
+
 		"packages/pipeline/src/installed-version.ts",
 
 		"packages/pipeline/src/lens-tools.ts",
@@ -425,6 +463,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/mutation-stderr.ts",
 
 		"packages/pipeline/src/mutation-vitest.ts",
+
+		"packages/pipeline/src/probe-git.ts",
 
 		"packages/pipeline/src/probe-process.ts",
 
@@ -528,6 +568,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/line-map.ts",
 
+		"packages/core/src/miss-cause.ts",
+
 		"packages/core/src/models.ts",
 
 		"packages/core/src/mutation-inventory.ts",
@@ -598,6 +640,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/decisions/src/recorded.ts",
 
+		"packages/pipeline/src/built-by.ts",
+
 		"packages/pipeline/src/cache-scratch.ts",
 
 		"packages/pipeline/src/callers.ts",
@@ -624,6 +668,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/harness.ts",
 
+		"packages/pipeline/src/installed-packages.ts",
+
 		"packages/pipeline/src/installed-version.ts",
 
 		"packages/pipeline/src/lens-tools.ts",
@@ -646,6 +692,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/mutation-vitest.ts",
 
+		"packages/pipeline/src/probe-git.ts",
+
 		"packages/pipeline/src/probe-process.ts",
 
 		"packages/pipeline/src/probe.ts",
@@ -663,6 +711,1016 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/supersession.ts",
 
 		"packages/pipeline/src/task-timing.ts",
+
+		"packages/pipeline/src/tool-cache.ts",
+
+		"packages/pipeline/src/tool-provisioning.ts",
+
+		"packages/pipeline/src/untrusted.ts",
+
+		"packages/pipeline/src/verification-instructions.ts",
+
+		"packages/pipeline/src/verification-waves.ts",
+	],
+
+	lens: [
+		"packages/core/src/adjudication.ts",
+
+		"packages/core/src/analyser.ts",
+
+		"packages/core/src/cause.ts",
+
+		"packages/core/src/changeset.ts",
+
+		"packages/core/src/checks.ts",
+
+		"packages/core/src/comparison-adjudication.ts",
+
+		"packages/core/src/comparison-export.ts",
+
+		"packages/core/src/comparison-set.ts",
+
+		"packages/core/src/comparison.ts",
+
+		"packages/core/src/config.ts",
+
+		"packages/core/src/coverage-artifacts.ts",
+
+		"packages/core/src/decider.ts",
+
+		"packages/core/src/diff.ts",
+
+		"packages/core/src/directory-record-store.ts",
+
+		"packages/core/src/emoji.ts",
+
+		"packages/core/src/enola-graph.ts",
+
+		"packages/core/src/enola-paths.ts",
+
+		"packages/core/src/enola.ts",
+
+		"packages/core/src/errors.ts",
+
+		"packages/core/src/evidence.ts",
+
+		"packages/core/src/findings.ts",
+
+		"packages/core/src/git.ts",
+
+		"packages/core/src/graph-coverage.ts",
+
+		"packages/core/src/graph.ts",
+
+		"packages/core/src/guardrails.ts",
+
+		"packages/core/src/host.ts",
+
+		"packages/core/src/index.ts",
+
+		"packages/core/src/lease.ts",
+
+		"packages/core/src/lens.ts",
+
+		"packages/core/src/line-map.ts",
+
+		"packages/core/src/miss-cause.ts",
+
+		"packages/core/src/models.ts",
+
+		"packages/core/src/mutation-inventory.ts",
+
+		"packages/core/src/mutation.ts",
+
+		"packages/core/src/overrides.ts",
+
+		"packages/core/src/paths.ts",
+
+		"packages/core/src/pattern.ts",
+
+		"packages/core/src/plan.ts",
+
+		"packages/core/src/probing-wording.ts",
+
+		"packages/core/src/process-tree.ts",
+
+		"packages/core/src/publication.ts",
+
+		"packages/core/src/pull-request-rounds.ts",
+
+		"packages/core/src/record-payloads.ts",
+
+		"packages/core/src/record-store.ts",
+
+		"packages/core/src/record.ts",
+
+		"packages/core/src/render.ts",
+
+		"packages/core/src/request-key.ts",
+
+		"packages/core/src/resolution.ts",
+
+		"packages/core/src/revision.ts",
+
+		"packages/core/src/run-details.ts",
+
+		"packages/core/src/secrets.ts",
+
+		"packages/core/src/sighting-budget.ts",
+
+		"packages/core/src/source.ts",
+
+		"packages/core/src/standards.ts",
+
+		"packages/core/src/static.ts",
+
+		"packages/core/src/tier-account.ts",
+
+		"packages/core/src/tool-manifest.ts",
+
+		"packages/core/src/triage.ts",
+
+		"packages/core/src/verification.ts",
+
+		"packages/decisions/src/decision-files-error.ts",
+
+		"packages/decisions/src/decision-files.ts",
+
+		"packages/decisions/src/design-sections.ts",
+
+		"packages/decisions/src/fallback.ts",
+
+		"packages/decisions/src/index.ts",
+
+		"packages/decisions/src/markdown.ts",
+
+		"packages/decisions/src/recorded.ts",
+
+		"packages/pipeline/src/adjudication.ts",
+
+		"packages/pipeline/src/built-by.ts",
+
+		"packages/pipeline/src/cache-scratch.ts",
+
+		"packages/pipeline/src/callers.ts",
+
+		"packages/pipeline/src/caveats.ts",
+
+		"packages/pipeline/src/change-lenses.ts",
+
+		"packages/pipeline/src/check-request.ts",
+
+		"packages/pipeline/src/checks.ts",
+
+		"packages/pipeline/src/code-version.ts",
+
+		"packages/pipeline/src/compare.ts",
+
+		"packages/pipeline/src/compiler-graph.ts",
+
+		"packages/pipeline/src/configurations.ts",
+
+		"packages/pipeline/src/coverage-cache.ts",
+
+		"packages/pipeline/src/coverage-identity.ts",
+
+		"packages/pipeline/src/credentials.ts",
+
+		"packages/pipeline/src/decisions.ts",
+
+		"packages/pipeline/src/enclosing-functions.ts",
+
+		"packages/pipeline/src/enola-static.ts",
+
+		"packages/pipeline/src/errors.ts",
+
+		"packages/pipeline/src/findings.ts",
+
+		"packages/pipeline/src/graph-cache.ts",
+
+		"packages/pipeline/src/graph-memo.ts",
+
+		"packages/pipeline/src/harness.ts",
+
+		"packages/pipeline/src/installed-packages.ts",
+
+		"packages/pipeline/src/installed-version.ts",
+
+		"packages/pipeline/src/lens-request.ts",
+
+		"packages/pipeline/src/lens-reuse.ts",
+
+		"packages/pipeline/src/lens-tools.ts",
+
+		"packages/pipeline/src/link-dependencies.ts",
+
+		"packages/pipeline/src/models.ts",
+
+		"packages/pipeline/src/mutant-listing.ts",
+
+		"packages/pipeline/src/mutation-cache.ts",
+
+		"packages/pipeline/src/mutation-enumeration.ts",
+
+		"packages/pipeline/src/mutation-paths.ts",
+
+		"packages/pipeline/src/mutation-process.ts",
+
+		"packages/pipeline/src/mutation-static.ts",
+
+		"packages/pipeline/src/mutation-stderr.ts",
+
+		"packages/pipeline/src/mutation-vitest.ts",
+
+		"packages/pipeline/src/probe-git.ts",
+
+		"packages/pipeline/src/probe-process.ts",
+
+		"packages/pipeline/src/probe.ts",
+
+		"packages/pipeline/src/probing.ts",
+
+		"packages/pipeline/src/publish.ts",
+
+		"packages/pipeline/src/pull-request-rounds.ts",
+
+		"packages/pipeline/src/reasoning.ts",
+
+		"packages/pipeline/src/restatement.ts",
+
+		"packages/pipeline/src/review-coverage.ts",
+
+		"packages/pipeline/src/review-index.ts",
+
+		"packages/pipeline/src/review-records.ts",
+
+		"packages/pipeline/src/review.ts",
+
+		"packages/pipeline/src/rounds.ts",
+
+		"packages/pipeline/src/spans.ts",
+
+		"packages/pipeline/src/static-proof.ts",
+
+		"packages/pipeline/src/static.ts",
+
+		"packages/pipeline/src/summarize.ts",
+
+		"packages/pipeline/src/supersession.ts",
+
+		"packages/pipeline/src/task-timing.ts",
+
+		"packages/pipeline/src/token-usage.ts",
+
+		"packages/pipeline/src/tool-cache.ts",
+
+		"packages/pipeline/src/tool-provisioning.ts",
+
+		"packages/pipeline/src/triage-request.ts",
+
+		"packages/pipeline/src/untrusted.ts",
+
+		"packages/pipeline/src/verification-instructions.ts",
+
+		"packages/pipeline/src/verification-waves.ts",
+
+		"packages/pipeline/src/verification.ts",
+	],
+
+	triage: [
+		"packages/core/src/adjudication.ts",
+
+		"packages/core/src/analyser.ts",
+
+		"packages/core/src/cause.ts",
+
+		"packages/core/src/changeset.ts",
+
+		"packages/core/src/checks.ts",
+
+		"packages/core/src/comparison-adjudication.ts",
+
+		"packages/core/src/comparison-export.ts",
+
+		"packages/core/src/comparison-set.ts",
+
+		"packages/core/src/comparison.ts",
+
+		"packages/core/src/config.ts",
+
+		"packages/core/src/coverage-artifacts.ts",
+
+		"packages/core/src/decider.ts",
+
+		"packages/core/src/diff.ts",
+
+		"packages/core/src/directory-record-store.ts",
+
+		"packages/core/src/emoji.ts",
+
+		"packages/core/src/enola-graph.ts",
+
+		"packages/core/src/enola-paths.ts",
+
+		"packages/core/src/enola.ts",
+
+		"packages/core/src/errors.ts",
+
+		"packages/core/src/evidence.ts",
+
+		"packages/core/src/findings.ts",
+
+		"packages/core/src/git.ts",
+
+		"packages/core/src/graph-coverage.ts",
+
+		"packages/core/src/graph.ts",
+
+		"packages/core/src/guardrails.ts",
+
+		"packages/core/src/host.ts",
+
+		"packages/core/src/index.ts",
+
+		"packages/core/src/lease.ts",
+
+		"packages/core/src/lens.ts",
+
+		"packages/core/src/line-map.ts",
+
+		"packages/core/src/miss-cause.ts",
+
+		"packages/core/src/models.ts",
+
+		"packages/core/src/mutation-inventory.ts",
+
+		"packages/core/src/mutation.ts",
+
+		"packages/core/src/overrides.ts",
+
+		"packages/core/src/paths.ts",
+
+		"packages/core/src/pattern.ts",
+
+		"packages/core/src/plan.ts",
+
+		"packages/core/src/probing-wording.ts",
+
+		"packages/core/src/process-tree.ts",
+
+		"packages/core/src/publication.ts",
+
+		"packages/core/src/pull-request-rounds.ts",
+
+		"packages/core/src/record-payloads.ts",
+
+		"packages/core/src/record-store.ts",
+
+		"packages/core/src/record.ts",
+
+		"packages/core/src/render.ts",
+
+		"packages/core/src/request-key.ts",
+
+		"packages/core/src/resolution.ts",
+
+		"packages/core/src/revision.ts",
+
+		"packages/core/src/run-details.ts",
+
+		"packages/core/src/secrets.ts",
+
+		"packages/core/src/sighting-budget.ts",
+
+		"packages/core/src/source.ts",
+
+		"packages/core/src/standards.ts",
+
+		"packages/core/src/static.ts",
+
+		"packages/core/src/tier-account.ts",
+
+		"packages/core/src/tool-manifest.ts",
+
+		"packages/core/src/triage.ts",
+
+		"packages/core/src/verification.ts",
+
+		"packages/decisions/src/decision-files-error.ts",
+
+		"packages/decisions/src/decision-files.ts",
+
+		"packages/decisions/src/design-sections.ts",
+
+		"packages/decisions/src/fallback.ts",
+
+		"packages/decisions/src/index.ts",
+
+		"packages/decisions/src/markdown.ts",
+
+		"packages/decisions/src/recorded.ts",
+
+		"packages/pipeline/src/adjudication.ts",
+
+		"packages/pipeline/src/built-by.ts",
+
+		"packages/pipeline/src/cache-scratch.ts",
+
+		"packages/pipeline/src/callers.ts",
+
+		"packages/pipeline/src/caveats.ts",
+
+		"packages/pipeline/src/check-request.ts",
+
+		"packages/pipeline/src/checks.ts",
+
+		"packages/pipeline/src/code-version.ts",
+
+		"packages/pipeline/src/compare.ts",
+
+		"packages/pipeline/src/configurations.ts",
+
+		"packages/pipeline/src/coverage-cache.ts",
+
+		"packages/pipeline/src/coverage-identity.ts",
+
+		"packages/pipeline/src/credentials.ts",
+
+		"packages/pipeline/src/decisions.ts",
+
+		"packages/pipeline/src/enola-static.ts",
+
+		"packages/pipeline/src/errors.ts",
+
+		"packages/pipeline/src/findings.ts",
+
+		"packages/pipeline/src/graph-cache.ts",
+
+		"packages/pipeline/src/graph-memo.ts",
+
+		"packages/pipeline/src/harness.ts",
+
+		"packages/pipeline/src/installed-packages.ts",
+
+		"packages/pipeline/src/installed-version.ts",
+
+		"packages/pipeline/src/lens-tools.ts",
+
+		"packages/pipeline/src/link-dependencies.ts",
+
+		"packages/pipeline/src/models.ts",
+
+		"packages/pipeline/src/mutant-listing.ts",
+
+		"packages/pipeline/src/mutation-cache.ts",
+
+		"packages/pipeline/src/mutation-enumeration.ts",
+
+		"packages/pipeline/src/mutation-paths.ts",
+
+		"packages/pipeline/src/mutation-process.ts",
+
+		"packages/pipeline/src/mutation-static.ts",
+
+		"packages/pipeline/src/mutation-stderr.ts",
+
+		"packages/pipeline/src/mutation-vitest.ts",
+
+		"packages/pipeline/src/probe-git.ts",
+
+		"packages/pipeline/src/probe-process.ts",
+
+		"packages/pipeline/src/probe.ts",
+
+		"packages/pipeline/src/probing.ts",
+
+		"packages/pipeline/src/publish.ts",
+
+		"packages/pipeline/src/pull-request-rounds.ts",
+
+		"packages/pipeline/src/reasoning.ts",
+
+		"packages/pipeline/src/review-coverage.ts",
+
+		"packages/pipeline/src/review-index.ts",
+
+		"packages/pipeline/src/rounds.ts",
+
+		"packages/pipeline/src/spans.ts",
+
+		"packages/pipeline/src/static.ts",
+
+		"packages/pipeline/src/summarize.ts",
+
+		"packages/pipeline/src/supersession.ts",
+
+		"packages/pipeline/src/task-timing.ts",
+
+		"packages/pipeline/src/token-usage.ts",
+
+		"packages/pipeline/src/tool-cache.ts",
+
+		"packages/pipeline/src/tool-provisioning.ts",
+
+		"packages/pipeline/src/untrusted.ts",
+
+		"packages/pipeline/src/verification-instructions.ts",
+
+		"packages/pipeline/src/verification-waves.ts",
+	],
+
+	verifier: [
+		"packages/core/src/adjudication.ts",
+
+		"packages/core/src/analyser.ts",
+
+		"packages/core/src/cause.ts",
+
+		"packages/core/src/changeset.ts",
+
+		"packages/core/src/checks.ts",
+
+		"packages/core/src/comparison-adjudication.ts",
+
+		"packages/core/src/comparison-export.ts",
+
+		"packages/core/src/comparison-set.ts",
+
+		"packages/core/src/comparison.ts",
+
+		"packages/core/src/config.ts",
+
+		"packages/core/src/coverage-artifacts.ts",
+
+		"packages/core/src/decider.ts",
+
+		"packages/core/src/diff.ts",
+
+		"packages/core/src/directory-record-store.ts",
+
+		"packages/core/src/emoji.ts",
+
+		"packages/core/src/enola-graph.ts",
+
+		"packages/core/src/enola-paths.ts",
+
+		"packages/core/src/enola.ts",
+
+		"packages/core/src/errors.ts",
+
+		"packages/core/src/evidence.ts",
+
+		"packages/core/src/findings.ts",
+
+		"packages/core/src/git.ts",
+
+		"packages/core/src/graph-coverage.ts",
+
+		"packages/core/src/graph.ts",
+
+		"packages/core/src/guardrails.ts",
+
+		"packages/core/src/host.ts",
+
+		"packages/core/src/index.ts",
+
+		"packages/core/src/lease.ts",
+
+		"packages/core/src/lens.ts",
+
+		"packages/core/src/line-map.ts",
+
+		"packages/core/src/miss-cause.ts",
+
+		"packages/core/src/models.ts",
+
+		"packages/core/src/mutation-inventory.ts",
+
+		"packages/core/src/mutation.ts",
+
+		"packages/core/src/overrides.ts",
+
+		"packages/core/src/paths.ts",
+
+		"packages/core/src/pattern.ts",
+
+		"packages/core/src/plan.ts",
+
+		"packages/core/src/probing-wording.ts",
+
+		"packages/core/src/process-tree.ts",
+
+		"packages/core/src/publication.ts",
+
+		"packages/core/src/pull-request-rounds.ts",
+
+		"packages/core/src/record-payloads.ts",
+
+		"packages/core/src/record-store.ts",
+
+		"packages/core/src/record.ts",
+
+		"packages/core/src/render.ts",
+
+		"packages/core/src/request-key.ts",
+
+		"packages/core/src/resolution.ts",
+
+		"packages/core/src/revision.ts",
+
+		"packages/core/src/run-details.ts",
+
+		"packages/core/src/secrets.ts",
+
+		"packages/core/src/sighting-budget.ts",
+
+		"packages/core/src/source.ts",
+
+		"packages/core/src/standards.ts",
+
+		"packages/core/src/static.ts",
+
+		"packages/core/src/tier-account.ts",
+
+		"packages/core/src/tool-manifest.ts",
+
+		"packages/core/src/triage.ts",
+
+		"packages/core/src/verification.ts",
+
+		"packages/decisions/src/decision-files-error.ts",
+
+		"packages/decisions/src/decision-files.ts",
+
+		"packages/decisions/src/design-sections.ts",
+
+		"packages/decisions/src/fallback.ts",
+
+		"packages/decisions/src/index.ts",
+
+		"packages/decisions/src/markdown.ts",
+
+		"packages/decisions/src/recorded.ts",
+
+		"packages/pipeline/src/adjudication.ts",
+
+		"packages/pipeline/src/built-by.ts",
+
+		"packages/pipeline/src/cache-scratch.ts",
+
+		"packages/pipeline/src/callers.ts",
+
+		"packages/pipeline/src/caveats.ts",
+
+		"packages/pipeline/src/change-lenses.ts",
+
+		"packages/pipeline/src/check-request.ts",
+
+		"packages/pipeline/src/checks.ts",
+
+		"packages/pipeline/src/code-version.ts",
+
+		"packages/pipeline/src/compare.ts",
+
+		"packages/pipeline/src/compiler-graph.ts",
+
+		"packages/pipeline/src/configurations.ts",
+
+		"packages/pipeline/src/coverage-cache.ts",
+
+		"packages/pipeline/src/coverage-identity.ts",
+
+		"packages/pipeline/src/credentials.ts",
+
+		"packages/pipeline/src/decisions.ts",
+
+		"packages/pipeline/src/enclosing-functions.ts",
+
+		"packages/pipeline/src/enola-static.ts",
+
+		"packages/pipeline/src/errors.ts",
+
+		"packages/pipeline/src/findings.ts",
+
+		"packages/pipeline/src/graph-cache.ts",
+
+		"packages/pipeline/src/graph-memo.ts",
+
+		"packages/pipeline/src/harness.ts",
+
+		"packages/pipeline/src/installed-packages.ts",
+
+		"packages/pipeline/src/installed-version.ts",
+
+		"packages/pipeline/src/lens-request.ts",
+
+		"packages/pipeline/src/lens-reuse.ts",
+
+		"packages/pipeline/src/lens-tools.ts",
+
+		"packages/pipeline/src/link-dependencies.ts",
+
+		"packages/pipeline/src/models.ts",
+
+		"packages/pipeline/src/mutant-listing.ts",
+
+		"packages/pipeline/src/mutation-cache.ts",
+
+		"packages/pipeline/src/mutation-enumeration.ts",
+
+		"packages/pipeline/src/mutation-paths.ts",
+
+		"packages/pipeline/src/mutation-process.ts",
+
+		"packages/pipeline/src/mutation-static.ts",
+
+		"packages/pipeline/src/mutation-stderr.ts",
+
+		"packages/pipeline/src/mutation-vitest.ts",
+
+		"packages/pipeline/src/probe-git.ts",
+
+		"packages/pipeline/src/probe-process.ts",
+
+		"packages/pipeline/src/probe.ts",
+
+		"packages/pipeline/src/probing.ts",
+
+		"packages/pipeline/src/publish.ts",
+
+		"packages/pipeline/src/pull-request-rounds.ts",
+
+		"packages/pipeline/src/reasoning.ts",
+
+		"packages/pipeline/src/restatement.ts",
+
+		"packages/pipeline/src/review-coverage.ts",
+
+		"packages/pipeline/src/review-index.ts",
+
+		"packages/pipeline/src/review-records.ts",
+
+		"packages/pipeline/src/review.ts",
+
+		"packages/pipeline/src/rounds.ts",
+
+		"packages/pipeline/src/spans.ts",
+
+		"packages/pipeline/src/static-proof.ts",
+
+		"packages/pipeline/src/static.ts",
+
+		"packages/pipeline/src/summarize.ts",
+
+		"packages/pipeline/src/supersession.ts",
+
+		"packages/pipeline/src/task-timing.ts",
+
+		"packages/pipeline/src/token-usage.ts",
+
+		"packages/pipeline/src/tool-cache.ts",
+
+		"packages/pipeline/src/tool-provisioning.ts",
+
+		"packages/pipeline/src/triage-request.ts",
+
+		"packages/pipeline/src/untrusted.ts",
+
+		"packages/pipeline/src/verification-instructions.ts",
+
+		"packages/pipeline/src/verification-waves.ts",
+
+		"packages/pipeline/src/verification.ts",
+	],
+
+	walkthrough: [
+		"packages/core/src/adjudication.ts",
+
+		"packages/core/src/analyser.ts",
+
+		"packages/core/src/cause.ts",
+
+		"packages/core/src/changeset.ts",
+
+		"packages/core/src/checks.ts",
+
+		"packages/core/src/comparison-adjudication.ts",
+
+		"packages/core/src/comparison-export.ts",
+
+		"packages/core/src/comparison-set.ts",
+
+		"packages/core/src/comparison.ts",
+
+		"packages/core/src/config.ts",
+
+		"packages/core/src/coverage-artifacts.ts",
+
+		"packages/core/src/decider.ts",
+
+		"packages/core/src/diff.ts",
+
+		"packages/core/src/directory-record-store.ts",
+
+		"packages/core/src/emoji.ts",
+
+		"packages/core/src/enola-graph.ts",
+
+		"packages/core/src/enola-paths.ts",
+
+		"packages/core/src/enola.ts",
+
+		"packages/core/src/errors.ts",
+
+		"packages/core/src/evidence.ts",
+
+		"packages/core/src/findings.ts",
+
+		"packages/core/src/git.ts",
+
+		"packages/core/src/graph-coverage.ts",
+
+		"packages/core/src/graph.ts",
+
+		"packages/core/src/guardrails.ts",
+
+		"packages/core/src/host.ts",
+
+		"packages/core/src/index.ts",
+
+		"packages/core/src/lease.ts",
+
+		"packages/core/src/lens.ts",
+
+		"packages/core/src/line-map.ts",
+
+		"packages/core/src/miss-cause.ts",
+
+		"packages/core/src/models.ts",
+
+		"packages/core/src/mutation-inventory.ts",
+
+		"packages/core/src/mutation.ts",
+
+		"packages/core/src/overrides.ts",
+
+		"packages/core/src/paths.ts",
+
+		"packages/core/src/pattern.ts",
+
+		"packages/core/src/plan.ts",
+
+		"packages/core/src/probing-wording.ts",
+
+		"packages/core/src/process-tree.ts",
+
+		"packages/core/src/publication.ts",
+
+		"packages/core/src/pull-request-rounds.ts",
+
+		"packages/core/src/record-payloads.ts",
+
+		"packages/core/src/record-store.ts",
+
+		"packages/core/src/record.ts",
+
+		"packages/core/src/render.ts",
+
+		"packages/core/src/request-key.ts",
+
+		"packages/core/src/resolution.ts",
+
+		"packages/core/src/revision.ts",
+
+		"packages/core/src/run-details.ts",
+
+		"packages/core/src/secrets.ts",
+
+		"packages/core/src/sighting-budget.ts",
+
+		"packages/core/src/source.ts",
+
+		"packages/core/src/standards.ts",
+
+		"packages/core/src/static.ts",
+
+		"packages/core/src/tier-account.ts",
+
+		"packages/core/src/tool-manifest.ts",
+
+		"packages/core/src/triage.ts",
+
+		"packages/core/src/verification.ts",
+
+		"packages/decisions/src/decision-files-error.ts",
+
+		"packages/decisions/src/decision-files.ts",
+
+		"packages/decisions/src/design-sections.ts",
+
+		"packages/decisions/src/fallback.ts",
+
+		"packages/decisions/src/index.ts",
+
+		"packages/decisions/src/markdown.ts",
+
+		"packages/decisions/src/recorded.ts",
+
+		"packages/pipeline/src/adjudication.ts",
+
+		"packages/pipeline/src/built-by.ts",
+
+		"packages/pipeline/src/cache-scratch.ts",
+
+		"packages/pipeline/src/callers.ts",
+
+		"packages/pipeline/src/caveats.ts",
+
+		"packages/pipeline/src/check-request.ts",
+
+		"packages/pipeline/src/checks.ts",
+
+		"packages/pipeline/src/code-version.ts",
+
+		"packages/pipeline/src/compare.ts",
+
+		"packages/pipeline/src/configurations.ts",
+
+		"packages/pipeline/src/coverage-cache.ts",
+
+		"packages/pipeline/src/coverage-identity.ts",
+
+		"packages/pipeline/src/credentials.ts",
+
+		"packages/pipeline/src/enola-static.ts",
+
+		"packages/pipeline/src/errors.ts",
+
+		"packages/pipeline/src/findings.ts",
+
+		"packages/pipeline/src/graph-cache.ts",
+
+		"packages/pipeline/src/graph-memo.ts",
+
+		"packages/pipeline/src/harness.ts",
+
+		"packages/pipeline/src/installed-packages.ts",
+
+		"packages/pipeline/src/installed-version.ts",
+
+		"packages/pipeline/src/lens-tools.ts",
+
+		"packages/pipeline/src/link-dependencies.ts",
+
+		"packages/pipeline/src/models.ts",
+
+		"packages/pipeline/src/mutant-listing.ts",
+
+		"packages/pipeline/src/mutation-cache.ts",
+
+		"packages/pipeline/src/mutation-enumeration.ts",
+
+		"packages/pipeline/src/mutation-paths.ts",
+
+		"packages/pipeline/src/mutation-process.ts",
+
+		"packages/pipeline/src/mutation-static.ts",
+
+		"packages/pipeline/src/mutation-stderr.ts",
+
+		"packages/pipeline/src/mutation-vitest.ts",
+
+		"packages/pipeline/src/probe-git.ts",
+
+		"packages/pipeline/src/probe-process.ts",
+
+		"packages/pipeline/src/probe.ts",
+
+		"packages/pipeline/src/probing.ts",
+
+		"packages/pipeline/src/publish.ts",
+
+		"packages/pipeline/src/pull-request-rounds.ts",
+
+		"packages/pipeline/src/reasoning.ts",
+
+		"packages/pipeline/src/review-coverage.ts",
+
+		"packages/pipeline/src/review-index.ts",
+
+		"packages/pipeline/src/rounds.ts",
+
+		"packages/pipeline/src/spans.ts",
+
+		"packages/pipeline/src/static.ts",
+
+		"packages/pipeline/src/summarize.ts",
+
+		"packages/pipeline/src/supersession.ts",
+
+		"packages/pipeline/src/task-timing.ts",
+
+		"packages/pipeline/src/token-usage.ts",
 
 		"packages/pipeline/src/tool-cache.ts",
 

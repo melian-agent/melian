@@ -1,0 +1,81 @@
+{
+  "commit": "68ab22464",
+  "changeset": "range-8fb67dfe2bac6ead",
+  "verdict": "findings",
+  "completed": {
+    "melian.checks": {
+      "task": 8,
+      "version": 4,
+      "status": "terminal",
+      "outcome": "completed"
+    },
+    "melian.check": {
+      "task": 10,
+      "version": 5,
+      "status": "terminal",
+      "outcome": "completed"
+    },
+    "melian.decision": {
+      "task": 16,
+      "version": 2,
+      "status": "terminal",
+      "outcome": "completed"
+    },
+    "melian.lenses": {
+      "task": 23,
+      "version": 8,
+      "status": "terminal",
+      "outcome": "completed"
+    },
+    "melian.verification": {
+      "task": 40,
+      "version": 5,
+      "status": "terminal",
+      "outcome": "completed"
+    },
+    "melian.summarize": {
+      "task": 63,
+      "version": 2,
+      "status": "terminal",
+      "outcome": "completed"
+    }
+  },
+  "pending": {
+    "melian.checks": {
+      "task": 79,
+      "version": 4,
+      "status": "pending",
+      "from": 8
+    },
+    "melian.check": {
+      "task": 80,
+      "version": 5,
+      "status": "pending",
+      "from": 10
+    },
+    "melian.decision": {
+      "task": 81,
+      "version": 2,
+      "status": "pending",
+      "from": 16
+    },
+    "melian.lenses": {
+      "task": 82,
+      "version": 8,
+      "status": "pending",
+      "from": 23
+    },
+    "melian.verification": {
+      "task": 83,
+      "version": 5,
+      "status": "pending",
+      "from": 40
+    },
+    "melian.summarize": {
+      "task": 84,
+      "version": 2,
+      "status": "pending",
+      "from": 63
+    }
+  }
+}

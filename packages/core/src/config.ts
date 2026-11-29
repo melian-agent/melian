@@ -139,11 +139,30 @@ const ruleAliasSchema = Type.Union([
 	Type.Object({ rules: Type.Array(name), distinct: Type.Optional(Type.Boolean()) }, strict),
 ]);
 
+/**
+ * The Node conditions a probe's process may resolve under: at most `count`, each at most `length` characters that
+ * `pattern` takes, so a condition never starts a flag of its own.
+ */
+export const probeConditions = { count: 16, length: 100, pattern: /^[A-Za-z0-9@_][A-Za-z0-9@_./:+-]*$/ } as const;
+
 /** The JSON Schema of one `melian.yaml`. Every key is optional, and unknown keys are rejected. */
 export const melianYamlSchema = Type.Object(
 	{
 		trust: Type.Optional(Type.Object({ writers: Type.Optional(Type.Boolean()) }, strict)),
-		probe: Type.Optional(Type.Object({ read: Type.Optional(Type.Array(Type.String())) }, strict)),
+		probe: Type.Optional(
+			Type.Object(
+				{
+					read: Type.Optional(Type.Array(Type.String())),
+					conditions: Type.Optional(
+						Type.Array(
+							Type.String({ maxLength: probeConditions.length, pattern: probeConditions.pattern.source }),
+							{ maxItems: probeConditions.count },
+						),
+					),
+				},
+				strict,
+			),
+		),
 		comparison: Type.Optional(
 			Type.Object(
 				{
@@ -282,6 +301,19 @@ export const melianYamlSchema = Type.Object(
 		ruleAliases: Type.Optional(Type.Record(Type.String(), ruleAliasSchema)),
 		checks: Type.Optional(Type.Object({ allowSkip: Type.Optional(Type.Array(name)) }, strict)),
 		triage: Type.Optional(Type.Object({ escalateAt: Type.Optional(severitySchema) }, strict)),
+		evidence: Type.Optional(
+			Type.Object(
+				{
+					budget: Type.Optional(
+						Type.Union([
+							Type.Integer({ minimum: 0 }),
+							Type.String({ pattern: "^(0|[1-9][0-9]{0,15})(B|KiB|MiB|GiB|TiB)$" }),
+						]),
+					),
+				},
+				strict,
+			),
+		),
 	},
 	strict,
 );
@@ -460,8 +492,11 @@ export interface PolicyChangeReview {
 /** The effective configuration for one path: built-in defaults with every applicable `melian.yaml` merged on top. */
 export interface MelianConfig {
 	readonly trust: { readonly writers: boolean };
-	/** `read`: paths relative to the checkout a probe reads beyond the head's tracked tree; `node_modules` is the install. */
-	readonly probe: { readonly read: readonly string[] };
+	/**
+	 * `read`: paths relative to the checkout a probe reads beyond the head's tracked tree; `node_modules` is the install.
+	 * `conditions`: the Node conditions a probe's process resolves packages under, such as a workspace's source condition.
+	 */
+	readonly probe: { readonly read: readonly string[]; readonly conditions: readonly string[] };
 	readonly comparison: { readonly retirement: { readonly pullRequests: number; readonly recall: number } };
 	/** `emoji`: whether the terminal shows emojis, `auto` when standard output is a UTF-8 terminal. */
 	readonly output: { readonly emoji: "auto" | "on" | "off" };
@@ -495,6 +530,8 @@ export interface MelianConfig {
 	readonly checks: { readonly allowSkip: readonly string[] };
 	/** `escalateAt`: a lens at `quick` that reports a finding this severe or worse runs again at the next level. */
 	readonly triage: { readonly escalateAt: Severity };
+	/** `budget`: the bytes the clone's evidence directory may hold before a write is refused. */
+	readonly evidence: { readonly budget: number };
 }
 
 // Stryker’s runtime marker lets a test fake kills by throwing only during a mutant.
@@ -508,7 +545,7 @@ const forgedMutationKill: ForbiddenPatternRule = {
 /** The built-in defaults every `melian.yaml` layers onto. */
 export const defaultConfig: MelianConfig = {
 	trust: { writers: true },
-	probe: { read: ["node_modules"] },
+	probe: { read: ["node_modules"], conditions: [] },
 	comparison: { retirement: { pullRequests: 10, recall: 0.75 } },
 	output: { emoji: "auto" },
 	publish: { emoji: "on", walkthrough: { enabled: true, collapsed: true, diagrams: true } },
@@ -553,6 +590,7 @@ export const defaultConfig: MelianConfig = {
 	ruleAliases: {},
 	checks: { allowSkip: [] },
 	triage: { escalateAt: "P1" },
+	evidence: { budget: 1024 ** 3 },
 };
 
 /**
@@ -587,6 +625,11 @@ export interface LoadedConfig {
 	readonly routes: RouteLineage;
 	/** Each contributing file's own `resolution` key, nearest first, for the files that write one. */
 	readonly resolutionLayers: readonly ResolutionLayer[];
+	/**
+	 * Each preference file that contributed, nearest first, with the dotted path of every value it sets. Only a working
+	 * tree source reads preference files, so a review that reads a revision, such as a pull request's, ignores these.
+	 */
+	readonly preferences: readonly { readonly file: string; readonly keys: readonly string[] }[];
 }
 
 /** The largest `melian.yaml` the loader reads. A larger file is a `tooLarge` error, never truncated. */
@@ -786,6 +829,12 @@ function parseLayer(text: string, site: Site, directory: string): MelianYaml {
 	checkRequire(site, value as MelianYaml);
 	checkResolutionKeys(site, value as MelianYaml);
 	checkRootOnly(site, value as MelianYaml);
+	const evidence = (value as MelianYaml).evidence;
+	if (typeof evidence?.budget === "string") {
+		const [, count, unit] = /^(\d+)(\w+)$/.exec(evidence.budget)!;
+		const scale = { B: 1, KiB: 1024, MiB: 1024 ** 2, GiB: 1024 ** 3, TiB: 1024 ** 4 }[unit!]!;
+		evidence.budget = Number(count) * scale;
+	}
 	if (site.preference === true) checkPreference(site, value as MelianYaml);
 	else if (site.file !== melianPaths.config) checkNested(site, value as MelianYaml);
 	return anchorPaths(site, directory, value as MelianYaml);
@@ -878,16 +927,23 @@ function checkPublishEmoji(site: Site, layer: MelianYaml): void {
 	);
 }
 
-// A review reads `triage` and `output` from the root's configuration alone, so a nested file setting either would be
-// silently ignored. A preference file layers over the root's, so it may.
+// A review reads `triage`, `output` and `evidence` from the root's configuration alone, so a nested file setting one
+// would be silently ignored. A preference file layers over the root's, so it may.
 function checkRootOnly(site: Site, layer: MelianYaml): void {
 	if (site.preference === true || site.file === melianPaths.config) return;
-	const key = layer.triage !== undefined ? "triage" : layer.output !== undefined ? "output" : undefined;
+	const key =
+		layer.triage !== undefined
+			? "triage"
+			: layer.output !== undefined
+				? "output"
+				: layer.evidence !== undefined
+					? "evidence"
+					: undefined;
 	if (key === undefined) return;
 	throw configError(
 		"invalidValue",
 		site,
-		`"${key}" applies to the whole review, so only the root melian.yaml may set it; move it there`,
+		`"${key}" applies to the whole ${key === "evidence" ? "clone" : "review"}, so only the root melian.yaml may set it; move it there`,
 		{ key },
 	);
 }
@@ -1252,12 +1308,12 @@ export async function loadConfig(repoRoot: string, source: RepositorySource, pat
 	const target = repoPath(repoRoot, path);
 	const reader = await openSource(repoRoot, source).catch(fromSource(repoRoot));
 	const kind = await reader.exists(target).catch(fromSource(target));
-	const { config, sources, routes, resolutionLayers } = await loadLayers(
+	const { config, sources, routes, resolutionLayers, preferences } = await loadLayers(
 		reader,
 		directoriesUpToRoot(target, kind === "directory"),
 		source,
 	);
-	return { config, sources, routes, resolutionLayers };
+	return { config, sources, routes, resolutionLayers, preferences };
 }
 
 /**
@@ -1369,5 +1425,17 @@ async function loadLayers(
 		...(Object.keys(lensRouteBy).length === 0 ? {} : { lensRouteBy }),
 		...(Object.keys(lensRouteThinking).length === 0 ? {} : { lensRouteThinking }),
 	};
-	return { config, sources: layers.map(({ site }) => site.file), routes, layers, resolutionLayers };
+	return {
+		config,
+		sources: layers.map(({ site }) => site.file),
+		routes,
+		layers,
+		resolutionLayers,
+		preferences: layers.slice(0, preferences).map(({ site, layer }) => ({ file: site.file, keys: leafPaths(layer) })),
+	};
+}
+
+function leafPaths(value: unknown, prefix = ""): string[] {
+	if (!isPlain(value) || Object.keys(value).length === 0) return prefix === "" ? [] : [prefix];
+	return Object.entries(value).flatMap(([key, child]) => leafPaths(child, prefix === "" ? key : `${prefix}.${key}`));
 }

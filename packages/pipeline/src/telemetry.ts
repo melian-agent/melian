@@ -36,7 +36,7 @@ import { probeLimits } from "./probe.ts";
 import { type Attack, type ProbeRecord, ProbingDocument, probeConclusive, probeFailed } from "./probing.ts";
 import { ReviewTranscript } from "./review-coverage.ts";
 import { ReviewIndex } from "./review-index.ts";
-import { RoundsDocument } from "./rounds.ts";
+import { type Round, RoundsDocument } from "./rounds.ts";
 import { PrepareDocument, type PrepareRecord } from "./spans.ts";
 import { SummaryIndex } from "./summarize.ts";
 import { TimingDocument } from "./task-timing.ts";
@@ -600,6 +600,18 @@ export class TelemetryReader {
 		}, context);
 	}
 
+	/**
+	 * The stages of `round`'s own run, or nothing when this storage does not hold it: the round has not decided, or a
+	 * later review of its revision has replaced it in the review index.
+	 */
+	async round(round: Round, context: Context = backgroundContext): Promise<StageTelemetry | undefined> {
+		const scope = { kind: "conversation", conversationId: ROOT_CONVERSATION_ID } as const;
+		const owner = (await this.document(ReviewIndex, scope, context))?.reviews[round.revisionKey()]?.adjudication
+			?.task;
+		if (round.stored.verdict === undefined || !round.stored.tasks.some((task) => task === owner)) return undefined;
+		return this.read(round.revisionKey(), undefined, context);
+	}
+
 	/** Select the revision's stages, marking reuse against the optional call start. */
 	async read(revision: string, before?: number, context: Context = backgroundContext): Promise<StageTelemetry> {
 		const scope = { kind: "conversation", conversationId: ROOT_CONVERSATION_ID } as const;
@@ -979,11 +991,11 @@ export class TelemetryError extends Error {
 	readonly code = "unreadable";
 }
 
-// Integer keys list in ascending order. An attack skipped and then probed was probed.
+// Integer keys list in ascending order. An attack skipped and then probed conclusively was probed.
 function unprobedSkips(skips: Record<string, string> | undefined, probes: [string, ProbeRecord][]): number[] {
 	return Object.keys(skips ?? {})
 		.map(Number)
-		.filter((attack) => !probes.some(([, probe]) => probe.attack === attack));
+		.filter((attack) => !probes.some(([, probe]) => probe.attack === attack && probeConclusive(probe.result)));
 }
 
 // A prober's stage: its probes and how each ended, the size of the plan it was given, and the attacks it skipped.

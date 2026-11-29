@@ -263,6 +263,21 @@ fs.writeFileSync(stop + ".count", String(count));
 		expect(open).not.toHaveBeenCalled();
 	});
 
+	it("opens the probe under the base policy's probe.conditions, and never the head's", async () => {
+		writeFileSync(join(repo, "melian.yaml"), "probe:\n  conditions: [base-condition]\n");
+		gitIn(repo, "add", "melian.yaml");
+		gitIn(repo, "commit", "--quiet", "-m", "base policy");
+		gitIn(repo, "checkout", "--quiet", "-b", "head");
+		writeFileSync(join(repo, "melian.yaml"), "probe:\n  conditions: [head-condition]\n");
+		gitIn(repo, "add", "melian.yaml");
+		gitIn(repo, "commit", "--quiet", "-m", "head policy");
+		writeFileSync(join(dir, "probe.mjs"), "");
+		const open = vi.spyOn(pipeline.Probe, "open").mockRejectedValue(new pipeline.ProbeError("invalidProbe", "stop"));
+		await melian(["probe", "probes/first", "--trust-head"]);
+		expect(open).toHaveBeenCalledOnce();
+		expect(open.mock.calls[0]?.[1].conditions).toEqual(["base-condition"]);
+	});
+
 	it("fails as any other error does when the directory cannot be read", async () => {
 		writeFileSync(join(repo, "plain"), "");
 		expect(await melian(["probe", "plain", "--trust-head"])).toMatchObject({
@@ -280,6 +295,12 @@ fs.writeFileSync(stop + ".count", String(count));
 			"Probe: timed out after 2 seconds",
 		],
 		[{ exitCode: null, signal: "SIGTERM", timedOut: false, truncated: false }, 30, 1, "Probe: ended by SIGTERM"],
+		[
+			{ exitCode: null, signal: null, timedOut: false, truncated: false },
+			30,
+			1,
+			"Probe: ended with no record of how",
+		],
 		[
 			{ exitCode: 0, signal: null, timedOut: false, truncated: true },
 			30,
@@ -453,7 +474,7 @@ fs.writeFileSync(stop + ".count", String(count));
 			const output = "y".repeat(pipeline.probeLimits.output.default);
 			expect(result.stdout.slice(0, output.length + 1)).toBe(`${output}\n`);
 			expect(result.stdout.slice(output.length + 1)).toMatch(
-				/^Probe: (exited \d+|ended by SIG[A-Z]+); its output was cut at its limit\n$/,
+				/^Probe: (exited \d+|ended by SIG[A-Z]+|ended with no record of how); its output was cut at its limit\n$/,
 			);
 		});
 	});

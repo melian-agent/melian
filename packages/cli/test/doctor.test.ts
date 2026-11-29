@@ -18,6 +18,7 @@ let home: string;
 beforeEach(() => {
 	// A real empty probe takes seconds on a loaded runner; the probes line has tests of its own below.
 	vi.spyOn(pipeline.Probe, "availability").mockResolvedValue({ available: true });
+	vi.spyOn(pipeline.Probe, "gitAvailability").mockResolvedValue({ available: true });
 	// The origin below is GitHub's; the record store line has tests of its own against a local remote.
 	vi.spyOn(GitRecordStore.prototype, "strays").mockResolvedValue([]);
 	const fallback = github();
@@ -175,6 +176,20 @@ describe("doctor writer trust", () => {
 			if (!writable) expect(result.trust).toContain("melian publish cannot set a status here");
 		},
 	);
+
+	it("names the viewer's own permission when the collaborator endpoint is refused", async () => {
+		writeFileSync(join(repo, "melian.yaml"), "trust: { writers: true }\n");
+		gitIn(repo, "add", "melian.yaml");
+		gitIn(repo, "commit", "--quiet", "-m", "trust writers");
+		gitIn(repo, "update-ref", "refs/remotes/origin/main", "HEAD");
+		const state = github();
+		state.failPermission = true;
+		state.repositoryPermissions = { admin: true, maintain: true, push: true, triage: true, pull: true };
+		const result = await run(state);
+		expect(result.status).toBe(0);
+		expect(result.trust).toMatch(/^ok /);
+		expect(result.trust).toContain("viewer melian-user (admin)");
+	});
 
 	it.each(["viewer", "permission"])("warns on a refused %s read", async (refusal) => {
 		writeFileSync(join(repo, "melian.yaml"), "trust: { writers: true }\n");
@@ -345,6 +360,7 @@ describe("doctor trust boundaries", () => {
 		expect(result.trust).toMatch(/^warn /);
 		expect(result.trust).toContain("not inside a git repository; root policy is unknown");
 		expect(result.stdout).not.toMatch(/ {2}mutation\s/);
+		expect(result.stdout).not.toMatch(/ {2}evidence\s/);
 		expect(state.calls).toEqual([]);
 	});
 
@@ -590,25 +606,99 @@ describe("doctor clone check", () => {
 	});
 });
 
-describe("doctor probes", () => {
-	const line = (stdout: string) => stdout.split("\n").find((each) => / {2}probes\s+/.test(each));
+describe("doctor packages", () => {
+	const installWith = (outside: string[], unrecognised: string[] = []) =>
+		({
+			outside,
+			unrecognised,
+			identified: outside.length === 0 && unrecognised.length === 0,
+			digest: "e".repeat(64),
+			entries: [],
+		}) as unknown as ReturnType<typeof pipeline.melianInstall>;
+	const line = (stdout: string) => stdout.split("\n").find((each) => / {2}packages\s+/.test(each));
 
-	it("says probes run when an empty one ran", async () => {
-		const availability = vi.spyOn(pipeline.Probe, "availability").mockResolvedValue({ available: true });
+	it("says nothing links outside the install when no link leaves it", async () => {
+		vi.spyOn(pipeline, "melianInstall").mockReturnValue(installWith([]));
+		const { stdout } = await run(github());
+		expect(line(stdout)).toMatch(/^ok {4}packages\s+nothing in Melian's install links outside it$/);
+	});
+
+	it.each([
+		[["node_modules/yaml"], "node_modules/yaml links"],
+		[["node_modules/typescript", "node_modules/yaml"], "node_modules/typescript, node_modules/yaml link"],
+	])("warns, without failing, which places %j leave the install unidentified", async (outside, named) => {
+		vi.spyOn(pipeline, "melianInstall").mockReturnValue(installWith(outside));
 		const { status, stdout } = await run(github());
-		expect(availability).toHaveBeenCalledOnce();
-		expect(line(stdout)).toMatch(/^ok {4}probes\s+run under sandbox-runtime$/);
+		expect(line(stdout)?.replace(/^warn {2}packages {2,}/, "")).toBe(
+			`${named} outside Melian's install, so no review reuses a run`,
+		);
 		expect(status).toBe(0);
 	});
 
-	it("warns, without failing, that every probe is refused where none can run", async () => {
+	it.each([
+		[[], [".pnp.cjs"], ".pnp.cjs is not laid out as npm lays out an install"],
+		[[], [".pnp.cjs", "cache/pi.zip"], ".pnp.cjs, cache/pi.zip are not laid out as npm lays out an install"],
+		[
+			["node_modules/yaml"],
+			[".pnp.cjs"],
+			"node_modules/yaml links outside Melian's install; .pnp.cjs is not laid out as npm lays out an install",
+		],
+	])(
+		"warns, without failing, which links %j and layouts %j leave the install unidentified",
+		async (outside, unrecognised, named) => {
+			vi.spyOn(pipeline, "melianInstall").mockReturnValue(installWith(outside, unrecognised));
+			const { status, stdout } = await run(github());
+			expect(line(stdout)?.replace(/^warn {2}packages {2,}/, "")).toBe(`${named}, so no review reuses a run`);
+			expect(status).toBe(0);
+		},
+	);
+
+	it("fails with the reason when a package cannot be read", async () => {
+		vi.spyOn(pipeline, "melianInstall").mockImplementation(() => {
+			throw new pipeline.InstalledPackagesError("Melian cannot read the installed package \u001b[2Jyaml.");
+		});
+		const { status, stdout } = await run(github());
+		expect(line(stdout)).toMatch(/^fail {2}packages\s+Melian cannot read the installed package \\u001b\[2Jyaml\.$/);
+		expect(status).toBe(1);
+	});
+});
+
+describe("doctor probes", () => {
+	const line = (stdout: string) => stdout.split("\n").find((each) => / {2}probes\s+/.test(each));
+
+	it("says probes run, git included, when an empty one and one running git ran", async () => {
+		const availability = vi.spyOn(pipeline.Probe, "availability").mockResolvedValue({ available: true });
+		const git = vi.spyOn(pipeline.Probe, "gitAvailability").mockResolvedValue({ available: true });
+		const { status, stdout } = await run(github());
+		expect(availability).toHaveBeenCalledOnce();
+		expect(git).toHaveBeenCalledOnce();
+		expect(line(stdout)).toMatch(/^ok {4}probes\s+run under sandbox-runtime, git included$/);
+		expect(status).toBe(0);
+	});
+
+	it("warns, without failing, that every probe is refused where none can run, and asks nothing of git", async () => {
 		vi.spyOn(pipeline.Probe, "availability").mockResolvedValue({
 			available: false,
 			reason: "sandbox-runtime cannot run here: bubblewrap\u001b[2J not found",
 		});
+		const git = vi.spyOn(pipeline.Probe, "gitAvailability").mockResolvedValue({ available: true });
 		const { status, stdout } = await run(github());
 		expect(line(stdout)).toMatch(
 			/^warn {2}probes\s+cannot run here, so every probe is refused: sandbox-runtime cannot run here: bubblewrap\\u001b\[2J not found$/,
+		);
+		expect(git).not.toHaveBeenCalled();
+		expect(status).toBe(0);
+	});
+
+	it("warns, without failing, when probes run and git cannot run in one", async () => {
+		vi.spyOn(pipeline.Probe, "availability").mockResolvedValue({ available: true });
+		vi.spyOn(pipeline.Probe, "gitAvailability").mockResolvedValue({
+			available: false,
+			reason: "a probe's git init exited 1: fatal: unable to access '/etc/gitconfig'\u001b[2J",
+		});
+		const { status, stdout } = await run(github());
+		expect(line(stdout)).toMatch(
+			/^warn {2}probes\s+run under sandbox-runtime, but git cannot run in one, so a probe that calls it fails: a probe's git init exited 1: fatal: unable to access '\/etc\/gitconfig'\\u001b\[2J$/,
 		);
 		expect(status).toBe(0);
 	});

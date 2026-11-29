@@ -92,6 +92,7 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 			sources: [],
 			routes: { committed: {}, overridden: {}, lensTiers: {}, retiered: {} },
 			resolutionLayers: [],
+			preferences: [],
 		});
 		expect(loaded.config.stages).toEqual({
 			"pre-commit": "fast",
@@ -130,14 +131,56 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 	});
 
 	it("lets a probe read the dependency install by default, and takes the root policy's list whole", async () => {
-		expect((await load("src/index.ts")).config.probe).toEqual({ read: ["node_modules"] });
+		expect((await load("src/index.ts")).config.probe).toEqual({ read: ["node_modules"], conditions: [] });
 		writeFiles(repo, { "melian.yaml": "probe: { read: [generated, dist/report.json] }\n" });
-		expect((await load("src/index.ts")).config.probe).toEqual({ read: ["generated", "dist/report.json"] });
+		expect((await load("src/index.ts")).config.probe).toEqual({
+			read: ["generated", "dist/report.json"],
+			conditions: [],
+		});
 	});
 
 	it("refuses a probe allowlist that is not a list of paths", async () => {
 		writeFiles(repo, { "melian.yaml": "probe: { read: [3] }\n" });
 		expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "probe.read.0" });
+	});
+
+	it("names no probe conditions by default, and takes the root policy's list beside the default allowlist", async () => {
+		expect((await load("src/index.ts")).config.probe.conditions).toEqual([]);
+		writeFiles(repo, { "melian.yaml": "probe: { conditions: ['@melian-agent/source', node-addons] }\n" });
+		expect((await load("src/index.ts")).config.probe).toEqual({
+			read: ["node_modules"],
+			conditions: ["@melian-agent/source", "node-addons"],
+		});
+	});
+
+	it("takes probe conditions at their count and length, and refuses one past either", async () => {
+		const many = (count: number) => Array.from({ length: count }, (_, i) => `c${i}`).join(", ");
+		writeFiles(repo, { "melian.yaml": `probe: { conditions: [${many(16)}, ${"a".repeat(100)}] }\n` });
+		expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "probe.conditions" });
+		writeFiles(repo, { "melian.yaml": `probe: { conditions: [${many(15)}, ${"a".repeat(100)}] }\n` });
+		expect((await load("src/index.ts")).config.probe.conditions).toHaveLength(16);
+		writeFiles(repo, { "melian.yaml": `probe: { conditions: [${"a".repeat(101)}] }\n` });
+		expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "probe.conditions.0" });
+	});
+
+	it.each([["'-x'"], ["'--inspect'"], ["'a b'"], ["''"], ["'.source'"], ["'a=b'"]])(
+		"refuses the probe condition %s, which Node would read as something else",
+		async (condition) => {
+			writeFiles(repo, { "melian.yaml": `probe: { conditions: [ok, ${condition}] }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({
+				code: "invalidValue",
+				key: "probe.conditions.1",
+			});
+		},
+	);
+
+	it("refuses probe conditions in a nested policy", async () => {
+		writeFiles(repo, { "services/melian.yaml": "probe: { conditions: [dev] }\n" });
+		expect(await rejection(load("services/api.ts"))).toMatchObject({
+			code: "invalidValue",
+			key: "probe",
+			file: "services/melian.yaml",
+		});
 	});
 
 	it("refuses a probe allowlist in a nested policy", async () => {
@@ -318,6 +361,22 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 		expect(error.message).toContain("only the root melian.yaml may set it");
 	});
 
+	it("reads the evidence budget as bytes, from a count or a size with a binary unit, defaulting to 1 GiB", async () => {
+		expect(defaultConfig.evidence).toEqual({ budget: 1024 ** 3 });
+		writeFiles(repo, { "melian.yaml": lines("evidence:", "  budget: 512MiB") });
+		expect((await load("src/a.ts")).config.evidence).toEqual({ budget: 512 * 1024 ** 2 });
+		writeFiles(repo, { "melian.yaml": lines("evidence:", "  budget: 2048") });
+		expect((await load("src/a.ts")).config.evidence).toEqual({ budget: 2048 });
+		writeFiles(repo, { "melian.yaml": lines("evidence:", "  budget: 2GB") });
+		expect(await rejection(load("src/a.ts"))).toMatchObject({ code: "invalidValue" });
+	});
+
+	it("refuses an evidence budget in a nested melian.yaml, since evidence is the clone's", async () => {
+		writeFiles(repo, { "services/melian.yaml": lines("evidence:", "  budget: 1KiB") });
+		const error = await rejection(load("services/a.ts"));
+		expect(error).toMatchObject({ code: "invalidValue", key: "evidence", file: "services/melian.yaml" });
+	});
+
 	it("reads the emoji switches from the root, defaulting to auto in the terminal and on in pull requests", async () => {
 		expect(defaultConfig.output).toEqual({ emoji: "auto" });
 		expect(defaultConfig.publish.emoji).toBe("on");
@@ -442,6 +501,7 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 			sources: [],
 			routes: { committed: {}, overridden: {}, lensTiers: {}, retiered: {} },
 			resolutionLayers: [],
+			preferences: [],
 		});
 	});
 
@@ -915,6 +975,20 @@ describe("the user-level preference file", () => {
 		expect(routes.overridden).toEqual({ heavy: preferences(), medium: "melian.local.yaml" });
 	});
 
+	it("lists each preference file it read, nearest first, with every value's dotted key", async () => {
+		writeFiles(home, {
+			"config.yaml": lines("models:", "  heavy:", "    model: user/heavy", "    fallbacks: [user/other]"),
+		});
+		writeFiles(repo, { "melian.local.yaml": lines("lenses:", "  security:", "    route: { model: clone/lens }") });
+
+		const { preferences: read } = await loadConfig(repo, worktree(), "a.ts");
+
+		expect(read).toEqual([
+			{ file: "melian.local.yaml", keys: ["lenses.security.route.model"] },
+			{ file: preferences(), keys: ["models.heavy.model", "models.heavy.fallbacks"] },
+		]);
+	});
+
 	it("is never read for a revision", async () => {
 		writeFiles(home, { "config.yaml": lines("models:", "  heavy:", "    model: user/heavy") });
 		const source = { kind: "revision" as const, commit: "HEAD" };
@@ -922,6 +996,7 @@ describe("the user-level preference file", () => {
 		expect(config.models.heavy?.model).toBe("root/heavy");
 		expect(sources).toEqual(["melian.yaml"]);
 		expect(routes.overridden).toEqual({});
+		expect((await loadConfig(repo, source, "a.ts")).preferences).toEqual([]);
 	});
 
 	it.each([

@@ -6,6 +6,8 @@ import type {
 	StoredVerificationState,
 } from "@melian-agent/core";
 import { KeyedRequest, type RecordJson, Revision, requestJson } from "@melian-agent/core";
+import { builtBy, builtHere } from "./built-by.ts";
+import { codeVersion, melianInstall } from "./code-version.ts";
 import { clearVerifications, FindingsDocument, sightingIn, sightingVerification } from "./findings.ts";
 import {
 	type Context,
@@ -78,8 +80,14 @@ export type VerificationCandidate = {
 	// identity, so a wave outcome a final step reuses links only the dismissals that wave's verifier was shown.
 	dismissals?: Record<string, string>;
 };
-// A root dismissal a candidate may restate, as the verifier sees it: its claim, never its dismissal's reason.
-export type DismissedPredecessor = { id: string; failureScenario?: string; evidence?: FindingEvidence };
+// A root dismissal a candidate may restate: its claim, as the verifier sees it, never its dismissal's reason, and the ID
+// of its dismissal record, which keys the request and is never shown. A task version 4 stored has no record.
+export type DismissedPredecessor = {
+	id: string;
+	record?: string;
+	failureScenario?: string;
+	evidence?: FindingEvidence;
+};
 export type VerificationInput = {
 	root: ConversationId;
 	revision: ReviewState;
@@ -88,6 +96,9 @@ export type VerificationInput = {
 	// Outcomes an earlier wave reached for candidates it verified with the same claims, by key; this task copies them
 	// rather than ask again. Absent from a task an older Melian stored.
 	reused?: Record<string, Outcome>;
+	// The build that created the task, which alone runs it. Absent from a task an older Melian stored.
+	code?: string;
+	packages?: string;
 };
 type Checkpoint =
 	| { phase: "spawn" }
@@ -116,8 +127,11 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 	name: "melian.verification",
 	// Version 3, on main, lets a task reuse a wave's outcomes. Version 4 lets a candidate carry its claims' probes, so a
 	// build that knows version 3 alone refuses a task whose verifier must hold probes to their reruns. Both fields are
-	// optional, so a version 2 or 3 task reads unchanged.
-	version: 4,
+	// optional, so a version 2 or 3 task reads unchanged. Version 5 names each shown dismissal's record, so a request keys
+	// another host's dismissal; the field is optional, so a version 4 task reads unchanged and attaches to nothing new.
+	// Version 6 names the build that created the task, in `code` and `packages`; an older input names none, so it ends
+	// aborted rather than run under another build's key.
+	version: 6,
 	migrate: (input, checkpoint) => ({
 		input: input as unknown as VerificationInput,
 		checkpoint: checkpoint as Checkpoint,
@@ -125,6 +139,11 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 	initial: () => ({ phase: "spawn" }),
 	phases: {
 		spawn: async (task, runtime, context) => {
+			// Before the index's check, so a task another build created ends aborted whether or not the index names it.
+			if (!builtHere("verifier", task.input)) {
+				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
+				return;
+			}
 			await runtime.commit(async (tx) => {
 				if (
 					!VerificationWaves.owns(
@@ -212,6 +231,11 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 			}, context);
 		},
 		verify: async (task, runtime, context) => {
+			// A task that spawned under one build and resumed on another ends aborted here.
+			if (!builtHere("verifier", task.input)) {
+				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
+				return;
+			}
 			const started = task.state.checkpoint as Extract<Checkpoint, { phase: "verify" }>;
 			const result: VerificationResult = { ...task.input.reused };
 			const run = async (candidate: VerificationCandidate): Promise<Outcome> => {
@@ -225,7 +249,7 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 						attempt === 0
 							? verifierInput(
 									candidate.state.claims.map(({ verification: _, ...claim }) => claim),
-									(candidate.dismissed ?? []).map(({ id: _, ...claim }) => claim),
+									(candidate.dismissed ?? []).map(({ id: _, record: __, ...claim }) => claim),
 									task.input.revision.nonce,
 								)
 							: (await holdsWork(runtime, id, context))
@@ -380,7 +404,9 @@ export async function startVerification(
 				return result?.status !== "done" || refused(result.model);
 			});
 		if (attachesTo !== undefined && previous?.task !== attachesTo) return unlockFirst;
-		if (previous?.input === key) {
+		// A request keyed by an install Melian cannot identify stands for no other request's task, live or finished; a read
+		// above that planned to attach then unlocks first.
+		if (melianInstall().identified && previous?.input === key) {
 			if (failed && !rerun && input.candidates.every((candidate) => results![candidate.key] !== undefined))
 				return previous.task as TaskId<VerificationResult>;
 			if (record !== undefined && (record.state.status !== "terminal" || (results !== undefined && !failed)))
@@ -416,7 +442,11 @@ export async function startVerification(
 				wave.candidates = wave.candidates.filter((candidate) => candidate.claims.every((claim) => kept.has(claim)));
 			waves.waves = finished;
 		}
-		const created = await tx.createTask(VerificationTask, input, { ownership: { kind: "conversation" } });
+		const created = await tx.createTask(
+			VerificationTask,
+			{ ...input, ...builtBy("verifier") },
+			{ ownership: { kind: "conversation" } },
+		);
 		const { adjudication: __, ...entry } = known ?? { lenses: [...selection] };
 		index.reviews[Revision.key(input.revision)] = {
 			...entry,
@@ -605,12 +635,19 @@ function verifierText(): unknown {
 	};
 }
 
+// The build a verdict was judged under: Melian's code that asks the verifier and handles its verdicts, and its install.
+const judgedBy = () => ({
+	code: codeVersion("verifier"),
+	packages: melianInstall().digest,
+	identified: melianInstall().identified,
+});
+
 /**
- * What a wave's outcome was judged under beyond its candidate: the verifier's version and the fixed text it is given. No
- * probe reruns: a wave never starts for a level that probes.
+ * What a wave's outcome was judged under beyond its candidate: the verifier's version, the fixed text it is given and
+ * the build that judged it. No probe reruns: a wave never starts for a level that probes.
  */
 export function waveIdentity(version: string): RecordJson {
-	return requestJson({ version, text: verifierText(), reruns: {} });
+	return requestJson({ version, text: verifierText(), ...judgedBy(), reruns: {} });
 }
 
 /** The version a wave records and is compared under, so a wave stands only while the verifier's text is unchanged too. */
@@ -623,7 +660,9 @@ export function waveVersion(version: string): string {
  * nonce, which is drawn afresh on every review, and the outcomes it reuses. It holds each candidate by its identity, the
  * fixed text the verifier is given beyond its version, `judges`, the own judgement of a probe of each lens whose claims
  * carry probe evidence, `cuts`, the probe evidence each candidate cut to fit is shown, or why it is asked nothing, and
- * `reruns`, the probe reruns this review read, which the verifier is shown.
+ * `reruns`, the probe reruns this review read, which the verifier is shown. It holds the version of Melian's code that
+ * asks the verifier and handles its verdicts, with the installed packages beneath it and whether Melian could identify
+ * them.
  */
 export function verificationRequest(
 	{
@@ -656,6 +695,7 @@ export function verificationRequest(
 			revision,
 			candidates: candidates.map(candidateIdentity),
 			text: verifierText(),
+			...judgedBy(),
 			...(judged.length === 0
 				? {}
 				: { judges: Object.fromEntries(judged.map((lens) => [lens, evidenceWordingOf(lens).judge])) }),
@@ -718,7 +758,7 @@ export async function startWave(
 		await clearVerifications(tx, input.root, revision, (claim) => claims.has(claim));
 		const created = await tx.createTask(
 			VerificationTask,
-			{ ...input, candidates: fresh },
+			{ ...input, candidates: fresh, ...builtBy("verifier") },
 			{ ownership: { kind: "conversation" } },
 		);
 		entry.waves.push({

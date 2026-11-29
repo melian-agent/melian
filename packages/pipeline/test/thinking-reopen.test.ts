@@ -27,9 +27,9 @@ const recorded = JSON.parse(readFileSync(new URL("recorded.json", fixture), "utf
 };
 
 it.each([
-	["melian.lenses", 7],
-	["melian.verification", 4],
-	["melian.summarize", 2],
+	["melian.lenses", 9],
+	["melian.verification", 6],
+	["melian.summarize", 3],
 	["melian.adjudication", 8],
 	["melian.adjudication", 8, "thinking-policy-v11"],
 ] as const)(
@@ -111,17 +111,16 @@ it.each([
 				expect(migrated).toMatchObject({
 					version,
 					input,
-					// An older adjudication task names no code version, so it fails rather than decide under this build.
+					// An older task names no build, so an adjudication fails, and a model task ends aborted, asking no model.
 					state: {
 						status: "terminal",
-						outcome: { status: kind === "melian.adjudication" ? "failed" : "completed" },
+						outcome: { status: kind === "melian.adjudication" ? "failed" : "aborted" },
 					},
 				});
 				expect(JSON.stringify(migrated!.input)).not.toContain(
 					priorFixture === undefined ? '"thinking"' : '"thinkingOverride"',
 				);
-				if (kind !== "melian.adjudication") expect(levels.length).toBeGreaterThan(0);
-				expect(levels.every((level) => level === undefined)).toBe(true);
+				expect(levels).toEqual([]);
 				if (kind === "melian.adjudication") {
 					const telemetry = await TelemetryReader.open(storage).read(revision);
 					expect(telemetry.stages.find((stage) => stage.name === kind)?.timing).toBe("available");

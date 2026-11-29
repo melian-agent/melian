@@ -57,9 +57,19 @@ import {
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// The deciding code's version, which a test moves to stand for a build whose adjudication code differs.
-const code = vi.hoisted(() => ({ version: "recorded" }));
-vi.mock("../src/code-version.ts", () => ({ codeVersion: () => code.version }));
+// The adjudication code's version, which a test moves to stand for a build whose adjudication code differs, and each
+// other producer's, which a test moves to stand for a build whose code for that producer differs.
+const code = vi.hoisted(() => ({
+	version: "recorded",
+	others: {} as Record<string, string>,
+	packages: "installed",
+	identified: true,
+}));
+vi.mock("../src/code-version.ts", () => ({
+	codeVersion: (producer: string) =>
+		producer === "adjudication" ? code.version : (code.others[producer] ?? "recorded"),
+	melianInstall: () => ({ digest: code.packages, identified: code.identified, outside: [], entries: [] }),
+}));
 
 import { AdjudicationTask, adjudicationInput, VerdictDocument } from "../src/adjudication.ts";
 import { EnclosingFunctions } from "../src/enclosing-functions.ts";
@@ -345,6 +355,34 @@ describe("reviewChangeset", () => {
 			]);
 		afterEach(() => {
 			code.version = "recorded";
+			code.others = {};
+			code.packages = "installed";
+			code.identified = true;
+		});
+
+		it("decides again on an install Melian cannot identify, though the key is the same", async () => {
+			code.identified = false;
+			script();
+			await reviewed();
+			const decided = await adjudication();
+			script();
+
+			await reviewed();
+
+			expect(await adjudication()).not.toBe(decided);
+		});
+
+		it("decides again on an install Melian identifies, after a review on one it cannot with the same digest", async () => {
+			code.identified = false;
+			script();
+			await reviewed();
+			const decided = await adjudication();
+			code.identified = true;
+			script();
+
+			await reviewed();
+
+			expect(await adjudication()).not.toBe(decided);
 		});
 
 		it("decides again when the build's deciding code differs, spending nothing on the lenses", async () => {
@@ -361,10 +399,47 @@ describe("reviewChangeset", () => {
 			expect(repeat.verdict.fingerprint()).toBe(first.verdict.fingerprint());
 		});
 
-		it("dismisses under the dismissing build's code a review another build decided", async () => {
+		it("asks the lenses again when the build's lens code differs, under a key that holds it", async () => {
+			script();
+			await reviewed();
+			const calls = fake.provider.state.callCount;
+			code.others = { lens: "changed" };
+			script();
+
+			await reviewed();
+
+			expect(fake.provider.state.callCount).toBeGreaterThan(calls);
+		});
+
+		it("ends aborted, asking no model, a lens task another build's lens code created", async () => {
+			script();
+			await reviewed();
+			const root = await harness.root(context);
+			const entry = (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[reviewedRevision()]!;
+			const stored = (await harness.getTask(entry.task as TaskId, context))!.input as Record<string, unknown>;
+			const [lensTask] = (lensExtension.tasks ?? []).filter((task) => task.definition.name === "melian.lenses");
+			script();
+			const calls = fake.provider.state.callCount;
+
+			const id = await root.commit(
+				(tx) =>
+					tx.createTask(lensTask as never, { ...stored, code: "another build" } as never, {
+						ownership: { kind: "conversation" },
+					}),
+				context,
+			);
+
+			expect((await harness.waitForTask(id as TaskId, context)).state.outcome).toEqual({ status: "aborted" });
+			expect(fake.provider.state.callCount).toBe(calls);
+		});
+
+		it.each<["version" | "packages", string]>([
+			["version", "code"],
+			["packages", "packages"],
+		])("dismisses under the dismissing build's %s a review another build decided", async (field, stored) => {
 			script();
 			const [finding] = (await reviewed()).verdict.findings.block;
-			code.version = "changed";
+			code[field] = "changed";
 
 			const recorded = await recordDismissal({
 				harness,
@@ -375,10 +450,10 @@ describe("reviewChangeset", () => {
 			});
 
 			expect(recorded.finding.properties).toMatchObject({ id: finding!.properties.id, status: "dismissed" });
-			const stored = (await harness.snapshot(ReviewIndex, (await harness.root(context)).id, context))!.reviews[
+			const input = (await harness.snapshot(ReviewIndex, (await harness.root(context)).id, context))!.reviews[
 				reviewedRevision()
 			]!.adjudication!;
-			expect(JSON.parse(stored.input).code).toBe("changed");
+			expect(JSON.parse(input.input)[stored]).toBe("changed");
 		});
 
 		it("attaches to the stored decision when the build's deciding code is the same", async () => {
@@ -2588,17 +2663,7 @@ describe("reviewChangeset", () => {
 		});
 	});
 
-	it("holds a lens task an older Melian created, whose budget is a number, to that findings budget", async () => {
-		const requests = scriptConversations(fake, [
-			{
-				match: correctness,
-				replies: [
-					call("report_finding", nullDeref),
-					call("report_finding", { ...nullDeref, line: 6, endLine: 7 }),
-					fauxAssistantMessage("Done."),
-				],
-			},
-		]);
+	it("ends aborted a lens task an older Melian created, whose budget is a number, asking no model", async () => {
 		const [lensTask] = (lensExtension.tasks ?? []).filter((task) => task.definition.name === "melian.lenses");
 		const [lens] = lenses.filter((each) => each.name === "correctness");
 		const root = await harness.root(context);
@@ -2628,9 +2693,12 @@ describe("reviewChangeset", () => {
 			context,
 		);
 
-		await harness.waitForTask(taskId, context);
+		const settled = await harness.waitForTask(taskId as TaskId<Record<string, { status: string }>>, context);
 
-		expect(toolResults(requests[correctness]![2]!).at(-1)).toContain("budget reached");
+		// It names no build, so it asks no model and records nothing; the next review creates its own task.
+		expect(settled.state.outcome).toEqual({ status: "aborted" });
+		expect(settled.input).toEqual(input);
+		expect(fake.provider.state.callCount).toBe(0);
 	});
 
 	it("refuses a lens whose band holds no level on a tier with a model, or none with credentials", async () => {
@@ -3757,7 +3825,10 @@ describe("on a repeat review after a task ended without deciding", () => {
 		expect(await readVerdict(harness, await rootId(), revision(), context)).toEqual(verdict);
 	});
 
-	it("decides nothing on an adjudication task another build's code created, and says why", async () => {
+	it.each<[string, "version" | "packages"]>([
+		["another build's code", "version"],
+		["another install's packages", "packages"],
+	])("decides nothing on an adjudication task %s created, and says why", async (_, field) => {
 		await reviewed({ config: noLenses() });
 		const input = (await entry())!.adjudication!.input;
 		const decided = (await harness.snapshot(VerdictDocument, await rootId(), context))!.decisions![revision()]!.task;
@@ -3770,17 +3841,18 @@ describe("on a repeat review after a task ended without deciding", () => {
 			(await tx.doc(ReviewIndex, root.id)).reviews[revision()]!.adjudication = { task: created, input };
 			return created;
 		}, context);
-		code.version = "other";
+		const kept = code[field];
+		code[field] = "other";
 		try {
 			expect((await harness.waitForTask(copy, context)).state.outcome).toEqual({
 				status: "failed",
 				error: {
 					message:
-						"another build's adjudication code created this task, so this build decides nothing; run melian review again to decide it here",
+						"another build's adjudication code, or another install's packages, created this task, so this build decides nothing; run melian review again to decide it here",
 				},
 			});
 		} finally {
-			code.version = "recorded";
+			code[field] = kept;
 		}
 		expect((await harness.snapshot(VerdictDocument, await rootId(), context))!.decisions![revision()]!.task).toBe(
 			decided,
