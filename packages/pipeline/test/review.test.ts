@@ -988,6 +988,31 @@ describe("reviewChangeset", () => {
 		expect(findings).toEqual([]);
 	});
 
+	it("refuses melian/other-defect outside the lens's severities, since only the injection rule is exempt", async () => {
+		const conventions = "You are the conventions reviewer";
+		const defect = {
+			...nullDeref,
+			rule: "melian/other-defect",
+			severity: "P1",
+			explanation: {
+				what: "The loop reads one element past the end.",
+				why: "The bound uses <= on the length.",
+				fix: "Use < on the length.",
+			},
+		};
+		const requests = scriptConversations(fake, [
+			{ match: correctness, replies: [fauxAssistantMessage("Done.")] },
+			{ match: conventions, replies: [call("report_finding", defect), fauxAssistantMessage("Done.")] },
+		]);
+		const findings = await review({
+			config: { ...config, tiers: { ...defaultConfig.tiers, full: ["standard", "lens.conventions"] } },
+		});
+		expect(toolResults(requests[conventions]![1]!).at(-1)).toContain(
+			"Tool call blocked: severity P1 is outside this lens's severities: P2, P3",
+		);
+		expect(findings).toEqual([]);
+	});
+
 	it("stops accepting findings past the lens's budget and says why", async () => {
 		const tight = lenses.map((lens) => (lens.name === "correctness" ? withBudget(lens, { findings: 1 }) : lens));
 		const requests = scriptConversations(fake, [
