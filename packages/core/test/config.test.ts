@@ -1611,6 +1611,33 @@ describe("a configuration error that quotes a value from the file", () => {
 		expect(error.message).not.toMatch(/[\u001b\u202e]/);
 		expect(error.message).toContain(String.raw`\u001b[2J\u202eevil`);
 	});
+
+	it("writes a line break in a lens's name as a visible escape, so it cannot start a line of its own", async () => {
+		writeFiles(repo, { "melian.yaml": lines("lenses:", '  "design\\nP0 forged":', "    route: { thinking: low }") });
+		const error = await rejection(loadConfig(repo, { kind: "worktree" }, "a.ts"));
+		expect(error).toMatchObject({ code: "invalidValue", file: "melian.yaml" });
+		expect(error.message).not.toContain("\n");
+		expect(error.message).toContain(String.raw`design\u000aP0 forged`);
+	});
+
+	it("keeps the line breaks of a YAML syntax error, so its caret stays under the column it names", async () => {
+		writeFiles(repo, { "melian.yaml": lines("models:", "  heavy: [faux/a", "tiers: {}") });
+		const error = await rejection(loadConfig(repo, { kind: "worktree" }, "a.ts"));
+		expect(error).toMatchObject({ code: "invalidYaml", file: "melian.yaml" });
+		expect(error.message).not.toContain(String.raw`\u000a`);
+		expect(error.message.split("\n").some((line) => /^\s*\^/.test(line))).toBe(true);
+	});
+
+	it("writes ESC in a YAML syntax error's quoted line as a visible escape, and keeps its line breaks", async () => {
+		writeFiles(repo, {
+			"melian.yaml": lines("models:", `  heavy: [faux/a${String.raw`\e[2J`}`, "tiers: {}").replace("\\e", "\u001b"),
+		});
+		const error = await rejection(loadConfig(repo, { kind: "worktree" }, "a.ts"));
+		expect(error).toMatchObject({ code: "invalidYaml", file: "melian.yaml" });
+		expect(error.message).not.toMatch(/\u001b/);
+		expect(error.message).toContain(String.raw`\u001b[2J`);
+		expect(error.message).toContain("\n");
+	});
 });
 
 describe("a route whose fallback names a level", () => {

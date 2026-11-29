@@ -655,8 +655,11 @@ export function configError(
 	detail: string,
 	options: { key?: string; cause?: unknown } = {},
 ): ConfigError {
-	// A message quotes keys, globs and model names from the file, which a change under review may carry.
-	return new ConfigError(code, site.file, visibleText(`${site.where}: ${detail}`), options);
+	// A message quotes keys, globs and model names from the file, which a change under review may carry. The YAML
+	// parser's own message spans lines, with a caret under the column it names, so its breaks alone are kept.
+	const lines = `${site.where}: ${detail}`;
+	const message = code === "invalidYaml" ? lines.split("\n").map(visibleText).join("\n") : visibleText(lines);
+	return new ConfigError(code, site.file, message, options);
 }
 
 function isPlain(value: unknown): value is Plain {
