@@ -428,6 +428,26 @@ describe("the npm source", () => {
 		).toEqual({ unavailable: "unreachable" });
 	});
 
+	it("refuses a tarball the registry places on another host, and never asks that host", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const elsewhere = await registry({ "left-pad@1.0.0": bytes });
+		const placing = await serve((_request, response) => {
+			const tarball = `${elsewhere.url}left-pad/-/left-pad@1.0.0`;
+			response.writeHead(200, { "content-type": "application/json" }).end(
+				JSON.stringify({
+					name: "left-pad",
+					"dist-tags": {},
+					versions: { "1.0.0": { name: "left-pad", version: "1.0.0", dist: { tarball, integrity: sri(bytes) } } },
+				}),
+			);
+		});
+		const at = head({ ".npmrc": `registry=${placing}\n` });
+		expect(
+			await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head),
+		).toEqual({ unavailable: "registryError" });
+		expect(elsewhere.asked).toEqual([]);
+	});
+
 	it("stores a package's git and npm configuration files as files, and none reaches the store's own", async () => {
 		const bytes = files({
 			".gitattributes": "* filter=evil\n",

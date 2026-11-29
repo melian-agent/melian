@@ -19,7 +19,7 @@ import NpmConfig from "@npmcli/config";
 import npmDefinitions from "@npmcli/config/lib/definitions/index.js";
 import ini from "ini";
 import npa from "npm-package-arg";
-import pacote, { type TarballStream } from "pacote";
+import npmFetch, { type Body } from "npm-registry-fetch";
 import ssri, { type Integrity } from "ssri";
 import { Parser, type ReadEntry } from "tar";
 
@@ -34,6 +34,9 @@ export const maxDependencyCacheBytes = 2 * 1024 * 1024 * 1024;
 
 /** The most of the head's `.npmrc` Melian reads. */
 export const maxNpmrcBytes = 1024 * 1024;
+
+// npm's abbreviated packument, which lists what an install needs of every version.
+const packumentType = "application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8, */*";
 
 // A header and its padding per entry, with room for a long name's extended header.
 const archiveOverhead = maxPackageFiles * 2048;
@@ -68,10 +71,10 @@ class Refused extends Error {
 }
 
 /**
- * The npm adapter. It reads pins from the head's `package-lock.json`, fetches a registry tarball through pacote with the
- * head's registry choice and the user's npm configuration, verifies it against the lockfile's hash, checks every entry
- * in memory, and stores the files as a commit of a bare repository under `root`. Nothing is installed, unpacked to disk
- * or run.
+ * The npm adapter. It reads pins from the head's `package-lock.json`, fetches a registry tarball through npm's registry
+ * client with the head's registry choice and the user's npm configuration, verifies it against the lockfile's hash,
+ * checks every entry in memory, and stores the files as a commit of a bare repository under `root`. Nothing is
+ * installed, unpacked to disk or run.
  */
 export class NpmSource implements DependencySource {
 	readonly ecosystem = npmEcosystem;
@@ -101,7 +104,6 @@ export class NpmSource implements DependencySource {
 	async #fetch(pin: DependencyPin, repoRoot: string, head: string): Promise<FetchedDependency> {
 		const spec = registrySpec(pin);
 		const integrity = pin.hash === undefined ? undefined : readableHash(pin.hash);
-		// pacote would check the registry's own hash alongside the lockfile's, so Melian checks the lockfile's itself.
 		const vouched = integrity !== undefined && vouchingAlgorithms.has(integrity.pickAlgorithm());
 		const store = join(this.#root, "npm.git");
 		await mkdir(join(this.#root, "scratch"), { recursive: true });
@@ -112,34 +114,28 @@ export class NpmSource implements DependencySource {
 				...(await npmOptions(repoRoot, head, scratch, this.#environment)),
 				// Set after the loaded configuration, so neither the user's nor the head's can change them.
 				cache: join(scratch, "cache"),
-				tufCache: join(scratch, "tuf"),
 				ignoreScripts: true,
-				allowGit: "none",
-				allowRemote: "none",
-				allowFile: "none",
-				allowDirectory: "none",
 				offline: false,
 				preferOffline: false,
 				timeout: 30_000,
 				retry: { retries: 1, factor: 2, minTimeout: 1_000, maxTimeout: 5_000 },
+				spec,
 			};
-			const fetcher = new pacote.RegistryFetcher(spec, options);
+			const registry = npmFetch.pickRegistry(spec, options).replace(/\/+$/, "");
 			// A pin with a strong hash is the same content from any registry; another is whatever this registry serves.
 			const ref = `refs/melian/npm/${createHash("sha256")
-				.update(
-					JSON.stringify([pin.name, pin.version, integrity?.toString() ?? "", vouched ? "" : fetcher.registry]),
-				)
+				.update(JSON.stringify([pin.name, pin.version, integrity?.toString() ?? "", vouched ? "" : registry]))
 				.digest("hex")}`;
 			const cached = await git(store, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
 			if (cached.code === 0) return { repoRoot: store, commit: cached.stdout.trim(), vouched };
-			const packed = await fetcher.tarballStream(collect);
+			const packed = await collect((await npmFetch(await tarballUrl(pin, registry, options), options)).body);
 			if (integrity !== undefined && ssri.checkData(packed, integrity) === false) throw new Refused("hashMismatch");
 			const files = await entries(packed);
 			const size = files.reduce((total, file) => total + file.content.length, 0);
 			if ((await storeBytes(store)) + size > this.#cacheBytes) throw new Refused("cacheFull");
 			return { repoRoot: store, commit: await importFiles(store, ref, files), vouched };
 		} finally {
-			// pacote can still be writing its cache when a refusal ends the fetch.
+			// The client can still be writing its cache when a refusal ends the fetch.
 			await rm(scratch, { recursive: true, force: true, maxRetries: 5 });
 		}
 	}
@@ -156,6 +152,19 @@ function registrySpec(pin: DependencyPin): string {
 	if (parsed.type !== "version" || parsed.registry !== true || parsed.name !== pin.name)
 		throw new Refused("notFromRegistry");
 	return spec;
+}
+
+// The registry's own record of the version names the tarball. One on another host is refused, since the user's login
+// for the registry would not go there and nothing else vouches for the host.
+async function tarballUrl(pin: DependencyPin, registry: string, options: Record<string, unknown>): Promise<string> {
+	const path = `/${npa(`${pin.name}@${pin.version}`).escapedName}`;
+	const packument = JSON.parse(
+		(await collect((await npmFetch(path, { ...options, headers: { accept: packumentType } })).body)).toString(),
+	) as { versions?: Record<string, { dist?: { tarball?: unknown } }> };
+	const tarball = packument.versions?.[pin.version]?.dist?.tarball;
+	if (typeof tarball !== "string" || !URL.canParse(tarball)) throw new Refused("registryError");
+	if (new URL(tarball).origin !== new URL(registry).origin) throw new Refused("registryError");
+	return tarball;
 }
 
 function readableHash(hash: string): Integrity {
@@ -224,7 +233,8 @@ export function allowedNpmrc(text: string): Record<string, unknown> {
 	);
 }
 
-function collect(stream: TarballStream): Promise<Buffer> {
+// A response body, read whole up to the most a package may hold.
+function collect(stream: Body): Promise<Buffer> {
 	return new Promise((resolve, reject) => {
 		const chunks: Buffer[] = [];
 		let size = 0;

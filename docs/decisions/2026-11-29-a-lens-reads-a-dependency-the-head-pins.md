@@ -16,20 +16,22 @@ A lens reads the repository as git holds it. A dependency's files under `node_mo
 - A dependency is read only at the head. A read with `revision: "base"` is refused.
 - What a read returns is quoted as untrusted file content, under the bounds the tools already have. Its result opens with the package, the ecosystem and the version, and says so when the lockfile recorded no hash.
 - A fetched package is stored as a commit, so the tools read it as they read a revision.
-- Melian checks the lockfile's hash against the fetched bytes itself, in the lockfile's own algorithm. pacote is given no hash: it would check the registry's sha512 beside the lockfile's and pass when the registry's matched. Only sha256, sha384 or sha512 vouches for a package. A sha1 or md5 hash can be forged, so a package that matches one is served as unvouched, as a pin with no hash is, and stored apart for each registry. A package that fails any hash is refused, and a hash in an algorithm Node cannot compute is refused before the fetch.
+- Melian checks the lockfile's hash against the fetched bytes itself, in the lockfile's own algorithm. npm's registry client is given no hash, since pacote, given one, checked the registry's sha512 beside the lockfile's and passed when the registry's matched. Only sha256, sha384 or sha512 vouches for a package. A sha1 or md5 hash can be forged, so a package that matches one is served as unvouched, as a pin with no hash is, and stored apart for each registry. A package that fails any hash is refused, and a hash in an algorithm Node cannot compute is refused before the fetch.
 
 ### The npm adapter
 
 - It reads `package-lock.json`, versions 2 and 3, from the head through git. Any other npm-family lockfile reads as unsupported.
-- It fetches with pacote 22.0.1, the library npm fetches with, pinned as a direct dependency. It reads npm's configuration with `@npmcli/config` 11.2.1, npm's own loader.
+- It fetches with `npm-registry-fetch` 20.0.2, npm's registry client, pinned as a direct dependency. It reads npm's configuration with `@npmcli/config` 11.2.1, npm's own loader.
+- It asks the registry for the version's abbreviated packument and takes the version's `dist.tarball`. A tarball on another origin than the registry's, another scheme, host or port, is refused as `registryError` and never asked for, since the user's login for the registry would not go there and nothing else vouches for that host. Each answer is read up to 32 MiB, and the download stops past it.
+- By the maintainer's ruling of 2026-11-30, Melian does not depend on pacote. pacote brought `node-gyp`, `@npmcli/run-script` and `sigstore` into Melian's install, code that builds and runs a package's scripts, and Melian used none of it. Dropping it took 26 packages out of the lockfile, 538 entries to 512.
 - It stores each package's files with `git fast-import` into one bare repository, `dependencies/npm.git` in Melian's state directory. The repository is made with an empty template, so it has no hooks. Every file is written as an ordinary file, mode 100644, under a fixed committer and date. The ref names the package, version, hash, and the registry when there is no strong hash. Nothing in a package's content can set the repository's configuration, hooks or attributes: a package's `config`, `.gitattributes` or `hooks/` is a file inside the commit's tree, and a test asserts the store's own are absent.
 
 ### No executable code
 
 Nothing is installed, and no lifecycle, build or prepare script runs, for any head.
 
-- Only a registry tarball is fetched. pacote's git and folder fetchers run a package's `prepare` script, so the lockfile parser refuses an entry whose `resolved` is not an `http` or `https` URL. A linked entry is refused, read in place with `path` instead. So is a bundled entry, read inside the package that bundles it. The adapter then refuses any spec npm's parser does not read as an exact registry version of the same name, before pacote is called, and sets `allowGit`, `allowRemote`, `allowFile` and `allowDirectory` to `none` and `ignoreScripts` to true.
-- Those options are set after the loaded configuration, so neither the user's configuration nor the head's can change them.
+- Only a registry tarball is fetched. npm's git and folder fetchers run a package's `prepare` script, so the lockfile parser refuses an entry whose `resolved` is not an `http` or `https` URL. A linked entry is refused, read in place with `path` instead. So is a bundled entry, read inside the package that bundles it. The adapter then refuses any spec npm's parser does not read as an exact registry version of the same name, before the registry is asked. The registry client fetches only the two URLs the adapter gives it, and `ignoreScripts` is set to true.
+- The adapter's options are set after the loaded configuration, so neither the user's configuration nor the head's can change them.
 - The archive is checked whole in memory before anything is stored. A package holding a link, a device, a named pipe, a path outside the package, an empty or `..` component, a control character or backslash, a `.git` component in any case, a file at the archive's top, a file and a folder of one name, a gzip or zstd layer inside the gzip, or any parse warning is refused whole, as `unsafeArchive`. npm's tar parser inflates an inner layer itself, with no bound Melian sets, so a 32 MB archive could unpack to gigabytes in memory before the size bound saw it; npm never packs one. The coordinator answered that whole-package refusal needs checking against real tarballs. A survey of the 430 packages in Melian's own lockfile found none that holds such an entry, and a test serves a tarball `npm pack` wrote, so refusing whole costs no real package.
 
 ### Configuration, option B, as ruled
@@ -37,14 +39,14 @@ Nothing is installed, and no lifecycle, build or prepare script runs, for any he
 - The user's configuration applies in full: registries, mirrors, proxies, TLS settings and logins.
 - From the head's `.npmrc`, only registry lines (`registry=`, `@scope:registry=`) and the logins for one (`//host/:_authToken=`, `_auth`, `username`, `_password`) apply. A registry line applies only when its URL starts with `https://`. npm picks a login by host alone, so a head's `registry=http://host/` would get the user's own login for that host and send it unencrypted; the coordinator recommended this rule, which is the maintainer's to confirm. Proxy, TLS, certificate, cache, configuration-path, prefix and script lines are ignored, as is an unscoped login. The adapter filters the file with `ini`, the parser npm uses, against anchored patterns. It writes what passes into a scratch project folder that npm's loader reads. The folder is the user's alone, mode 0700, and the copied `.npmrc` mode 0600, since it can hold a login. Melian removes the folder when the fetch ends, but a process killed mid-fetch leaves it, with any login the head's `.npmrc` named, under the dependency store's `scratch` folder until the user deletes it; [issue #681](https://github.com/melian-agent/melian/issues/681) sweeps it. The head therefore cannot name another user or global configuration file.
 - A head's `.npmrc` larger than 1 MiB reads as `unreadableConfig`.
-- The proxy pacote's agent uses comes from the environment, read once when the agent's module loads, so it is always the host's.
+- The proxy the registry client's agent uses comes from the environment, read once when the agent's module loads, so it is always the host's.
 
 ### Bounds, proposed
 
 | Bound | Value | Past it |
 | --- | --- | --- |
 | Dependencies one lens conversation reads | 16 | `tooMany` |
-| A package's archive, packed | 32 MiB | `tooLarge`, and the download stops |
+| A package's archive, packed, and its packument | 32 MiB each | `tooLarge`, and the download stops |
 | A package's files, unpacked | 32 MiB | `tooLarge` |
 | A package's files | 10,000 | `tooLarge` |
 | The store, as git counts it | 2 GiB | `cacheFull` |

@@ -1,18 +1,21 @@
 // These packages publish no types. Each declaration names only what npm-source.ts calls, read from the package's source.
 
-declare module "pacote" {
-	export type TarballStream = NodeJS.ReadableStream & { destroy(error?: Error): void };
-	class RegistryFetcher {
-		constructor(spec: string, options: Record<string, unknown>);
-		readonly registry: string;
-		tarballStream<T>(handler: (stream: TarballStream) => Promise<T>): Promise<T>;
-	}
-	const pacote: { RegistryFetcher: typeof RegistryFetcher };
-	export default pacote;
+declare module "npm-registry-fetch" {
+	export type Body = NodeJS.ReadableStream & { destroy(error?: Error): void };
+	type Fetch = ((uri: string, options: Record<string, unknown>) => Promise<{ readonly body: Body }>) & {
+		pickRegistry(spec: string, options: Record<string, unknown>): string;
+	};
+	const npmFetch: Fetch;
+	export default npmFetch;
 }
 
 declare module "npm-package-arg" {
-	type Result = { readonly type: string; readonly registry?: boolean; readonly name: string | null };
+	type Result = {
+		readonly type: string;
+		readonly registry?: boolean;
+		readonly name: string | null;
+		readonly escapedName: string;
+	};
 	function npa(spec: string): Result;
 	export default npa;
 }

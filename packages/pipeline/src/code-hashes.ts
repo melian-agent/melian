@@ -214,7 +214,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/mutation-vitest.ts": "7a6be8ecf9901249038d3d4cdbd0e05ea58991a6e268287ab742077a686c9591",
 
-	"packages/pipeline/src/npm-source.ts": "89c523f86b561155be61fab0f8450ecdc664aec9804af0020cb53a2225cf8954",
+	"packages/pipeline/src/npm-source.ts": "3df3ae1eeb92693b918553170ad9a81ccf727e2bc2128f7bce6defc1275b1ec1",
 
 	"packages/pipeline/src/probe-git.ts": "a5b7d1a249b9a9f44593dcff15e375f6dc428f7fab385aa20b0ff0aae11b4226",
 
