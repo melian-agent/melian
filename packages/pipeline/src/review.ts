@@ -160,6 +160,7 @@ import {
 	carriedFindings,
 	type EarlierFinding,
 	headRefusal,
+	type OpenProbe,
 	ProbeReruns,
 	type ProbesTried,
 	ProbingDocument,
@@ -436,6 +437,8 @@ type ProbingOutcome = {
 	readonly milliseconds: number;
 	readonly skipped: number | readonly number[];
 	readonly unanswered: readonly number[];
+	// Absent from an earlier build's outcome, which only `runStands` reads, since request keys hold the build's lens code.
+	readonly left?: readonly OpenProbe[];
 	readonly closed?: readonly { readonly attack: number; readonly probe: string; readonly reason: string }[];
 };
 
@@ -761,26 +764,36 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				if (reminded.status !== "unanswered") return reminded;
 				return { ...reminded, reason: `${which} did not finish: ${reminded.reason}` };
 			};
-			// The attack numbers the prober left unanswered. A probe that failed showed its attack's defect, so only a finding
-			// resting on one answers that attack, or closing every failed probe of it as one that never exercised it; otherwise
-			// a probe that showed anything, or a skip, does.
-			const unanswered = async (prober: ConversationId, attacks: number): Promise<number[]> => {
+			// What the prober left unanswered: every open attack's number, and each failed probe behind one. A probe that failed
+			// showed its attack's defect, so only a finding resting on one answers that attack, or closing every failed probe of
+			// it as one that never exercised it; otherwise a probe that showed anything, or a skip, does.
+			const unanswered = async (
+				prober: ConversationId,
+				attacks: number,
+			): Promise<{ attacks: number[]; left: OpenProbe[] }> => {
 				const state = (await runtime.snapshot(ProbingDocument, prober, context)) ?? {};
-				const probes = Object.values(state.probes ?? {});
-				const attacksOf = (keep: (probe: (typeof probes)[number]) => boolean) =>
-					new Set(probes.filter(keep).map((probe) => probe.attack));
-				const failed = new Set(
-					Object.entries(state.probes ?? {})
-						.filter(([id, probe]) => probeFailed(probe.result) && state.closed?.[id] === undefined)
-						.map(([, probe]) => probe.attack),
-				);
-				const probed = attacksOf((probe) => probeConclusive(probe.result));
+				const probes = Object.entries(state.probes ?? {});
 				const reported = new Set(state.answered);
-				return Array.from({ length: attacks }, (_, index) => index + 1).filter((attack) =>
-					failed.has(attack)
-						? !reported.has(attack)
-						: !probed.has(attack) && state.skips?.[String(attack)] === undefined,
+				const left = probes.flatMap(([id, probe]): OpenProbe[] => {
+					if (!probeFailed(probe.result) || state.closed?.[id] !== undefined || reported.has(probe.attack))
+						return [];
+					const passed = probes.findLast(
+						([, other]) =>
+							other.attack === probe.attack && probeConclusive(other.result) && !probeFailed(other.result),
+					)?.[0];
+					return [{ probe: id, attack: probe.attack, ...(passed === undefined ? {} : { passed }) }];
+				});
+				const failed = new Set(left.map((each) => each.attack));
+				const probed = new Set(
+					probes.filter(([, probe]) => probeConclusive(probe.result)).map(([, probe]) => probe.attack),
 				);
+				return {
+					attacks: Array.from({ length: attacks }, (_, index) => index + 1).filter(
+						(attack) =>
+							failed.has(attack) || (!probed.has(attack) && state.skips?.[String(attack)] === undefined),
+					),
+					left,
+				};
 			};
 			// A probing run after its planner finished: the plan it recorded, then the prober's answer to it.
 			// `carried` lists the findings a quick run carried, which the prober may refute with a probe that passes.
@@ -822,7 +835,8 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 						};
 					}, context);
 				}
-				if (plan.length === 0) return { attacks: 0, probes: 0, milliseconds: 0, skipped: [], unanswered: [] };
+				if (plan.length === 0)
+					return { attacks: 0, probes: 0, milliseconds: 0, skipped: [], unanswered: [], left: [] };
 				const plain = renderPlan(plan, input.revision.nonce);
 				let answered = await converse(
 					key,
@@ -836,10 +850,13 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					key,
 					lens.probe!.route,
 					prober!,
-					answerPrompt(open),
+					answerPrompt(
+						open.left,
+						open.attacks.filter((attack) => !open.left.some((each) => each.attack === attack)),
+					),
 					`lens:${key}:answer`,
 					"the prober's reminder",
-					open.length > 0 && (await budgetEnded(runtime, prober!, context)) === undefined,
+					open.attacks.length > 0 && (await budgetEnded(runtime, prober!, context)) === undefined,
 					answered,
 				);
 				if (answered.status !== "done") return answered;
@@ -859,7 +876,8 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 						.filter(
 							(attack) => !probes.some((probe) => probe.attack === attack && probeConclusive(probe.result)),
 						),
-					unanswered: open,
+					unanswered: open.attacks,
+					left: open.left,
 					// skip_attack closes only a probe it read from this document, so every closed ID names a stored probe.
 					closed: Object.entries(state.closed ?? {}).map(([id, reason]) => ({
 						attack: state.probes![id]!.attack,
@@ -2295,6 +2313,24 @@ export function probingNote(probing: ProbingOutcome): string {
 	return `it planned ${plural(probing.attacks, "attack")} and ran ${plural(probing.probes, "probe")} in ${time} s${skipped}${closed}`;
 }
 
+// Why a probing run's open attacks are open: each failed probe the prober left, with a probe of its attack that passed,
+// then the attacks no probe showed anything for.
+function unansweredNote(open: readonly number[], left: readonly OpenProbe[]): string {
+	const probes = left.map(
+		({ probe, attack, passed }) =>
+			`its prober left probe ${probe} of attack ${attack} unanswered: it failed, and the prober neither reported a finding on it nor closed it${passed === undefined ? "" : `, though probe ${passed} of that attack passed`}`,
+	);
+	const unprobed = open.filter((attack) => !left.some((each) => each.attack === attack));
+	return [
+		...probes,
+		...(unprobed.length === 0
+			? []
+			: [
+					`its prober left ${unprobed.length === 1 ? "attack" : "attacks"} ${unprobed.join(", ")} with no probe that showed anything, nor a skip`,
+				]),
+	].join("; ");
+}
+
 function lensRecord(
 	lens: LensRun,
 	outcome: LensOutcome | undefined,
@@ -2327,8 +2363,7 @@ function lensRecord(
 					? `its findings budget of ${outcome.capped} ran out, so defects may be unreported`
 					: `its findings budget of ${outcome.capped} ran out while ${handedBy.map((name) => `\`${name}\``).join(", ")} could have handed it defects, so one may be unreported`;
 		if (open.length > 0) {
-			const attacks = `${open.length === 1 ? "attack" : "attacks"} ${open.join(", ")}`;
-			const left = `its prober left ${attacks} with no finding on a probe that failed, nor a probe that passed or a skip`;
+			const left = unansweredNote(open, probing?.left ?? []);
 			return {
 				name,
 				status: "ended",
