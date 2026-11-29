@@ -5,6 +5,7 @@ import {
 	dependencyReasons,
 	maxLockfileBytes,
 	parseNpmLockfile,
+	RevisionError,
 	readNpmLockfile,
 } from "@melian-agent/core";
 import { afterEach, describe, expect, it } from "vitest";
@@ -278,6 +279,19 @@ describe("Dependencies", () => {
 		expect(broken.unreadable()).toBe(
 			`npm: ${dependencyReasons.unreadableLockfile}; pypi: ${dependencyReasons.unsupportedLockfile}`,
 		);
+	});
+
+	it("answers a reason a later review may not meet when git could not read a lockfile, and none for a lockfile at fault", async () => {
+		const failing = (error: Error) => [{ ...source("npm", undefined), pins: async () => Promise.reject(error) }];
+		const git = await Dependencies.read("/r", "h", failing(new RevisionError("gitFailed", "git cat-file failed")));
+		expect(git.find({ name: "yaml" })).toEqual({
+			problem: `dependencies cannot be read here: npm: ${dependencyReasons.lockfileUnreadByGit}`,
+			reason: "lockfileUnreadByGit",
+		});
+		for (const error of [new RevisionError("binary", "a binary file"), new Error("broken")])
+			expect((await Dependencies.read("/r", "h", failing(error))).find({ name: "yaml" })).toEqual({
+				problem: `dependencies cannot be read here: npm: ${dependencyReasons.unreadableLockfile}`,
+			});
 	});
 
 	it("reads pins when one ecosystem's lockfile is unreadable and another's gives some", async () => {

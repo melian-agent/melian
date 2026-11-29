@@ -619,7 +619,10 @@ async function dependencyAt(
 	if (query === undefined) return undefined;
 	if (args.revision === "base")
 		throw new Error("a dependency is read as the head's lockfile pins it; drop revision base");
-	const pin = await reads.pin(review.repoRoot, review.head, query);
+	const pin = await reads.pin(review.repoRoot, review.head, query).catch(async (error: unknown) => {
+		if (error instanceof DependencyRefusal && error.transient) await markUnread(api, context, lockfileKey);
+		throw error;
+	});
 	const key = dependencyKey(pin);
 	const admitted = await api.commit(async (tx) => {
 		const document = await tx.doc(LensDocument, api.conversationId);
@@ -633,15 +636,21 @@ async function dependencyAt(
 	}, context);
 	if (!admitted) throw new DependencyRefusal(`${key}: ${dependencyReasons.tooMany}`, "tooMany");
 	return reads.fetch(pin, review.repoRoot, review.head).catch(async (error: unknown) => {
-		if (error instanceof DependencyRefusal && error.transient)
-			await api.commit(async (tx) => {
-				const document = await tx.doc(LensDocument, api.conversationId);
-				document.spend ??= { calls: [] };
-				document.spend.unread ??= [];
-				if (!document.spend.unread.includes(key)) document.spend.unread.push(key);
-			}, context);
+		if (error instanceof DependencyRefusal && error.transient) await markUnread(api, context, key);
 		throw error;
 	});
+}
+
+// What a run records as unread when git could not read the head's lockfile, so it names no pin.
+const lockfileKey = "lockfile";
+
+async function markUnread(api: ToolExecutionApi, context: Context, key: string): Promise<void> {
+	await api.commit(async (tx) => {
+		const document = await tx.doc(LensDocument, api.conversationId);
+		document.spend ??= { calls: [] };
+		document.spend.unread ??= [];
+		if (!document.spend.unread.includes(key)) document.spend.unread.push(key);
+	}, context);
 }
 
 // The dependencies a lens asked to read and could not, for a reason a later review may not meet; empty when none.
@@ -787,7 +796,7 @@ export function lensReadToolsFor(reads: DependencyReads) {
 				if (dependencies === true) {
 					if (args.dependency !== undefined)
 						throw new Error("list_files takes dependency or dependencies, not both");
-					return listPins(reads, review);
+					return listPins(reads, review, api, context);
 				}
 				const dependency = await dependencyAt(reads, api, review, args, context);
 				const at = where(review, dependency, review.head);
@@ -806,10 +815,13 @@ export function lensReadToolsFor(reads: DependencyReads) {
 	return { read_file: readFile, search, list_files: listFiles } as const;
 }
 
-async function listPins(reads: DependencyReads, review: ReviewState) {
+async function listPins(reads: DependencyReads, review: ReviewState, api: ToolExecutionApi, context: Context) {
 	const dependencies = await reads.dependencies(review.repoRoot, review.head);
 	const unreadable = dependencies.unreadable();
-	if (unreadable !== undefined) return text(`[dependencies cannot be read here: ${unreadable}]`);
+	if (unreadable !== undefined) {
+		if (dependencies.transient() !== undefined) await markUnread(api, context, lockfileKey);
+		return text(`[dependencies cannot be read here: ${unreadable}]`);
+	}
 	const rows = dependencies
 		.pins()
 		.map(

@@ -57,7 +57,7 @@ A lens conversation counts its own dependencies, a refused fetch included, not t
 
 A fetch that fails reads as "could not be read", with its reason, and never fails the lens or the review. The verifier reads through the same tools, and the same rules hold for it.
 
-Five reasons depend on the host, not the head: `unreachable`, `registryError`, `hashMismatch`, `cacheFull` and `unreadableConfig`. A lens run or a verifier that met one records the dependency as unread. No later review reuses that run or that verification; it asks again. Every other reason follows from the head's lockfile, so a run that met one is reused as any run is. A full cache therefore costs a review the dependency, never its verdict, and the next review asks again.
+Six reasons depend on the host, not the head: `lockfileUnreadByGit`, `unreachable`, `registryError`, `hashMismatch`, `cacheFull` and `unreadableConfig`. A lens run or a verifier that met one records the dependency as unread. Git failing to read the head's lockfile names no pin, so the run records `lockfile` as unread instead; a lockfile git read but Melian could not parse is the head's, `unreadableLockfile`, and the run stands. No later review reuses that run or that verification; it asks again. Every other reason follows from the head's lockfile, so a run that met one is reused as any run is. A full cache therefore costs a review the dependency, never its verdict, and the next review asks again.
 
 While the review's harness is open, a fetched pin is held per checkout, head, package, version and hash, so parallel reads fetch it once. A failed fetch is not held. A pin is fetched for each head that pins it, since a head's `.npmrc` can name the registry.
 

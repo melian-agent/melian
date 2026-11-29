@@ -374,6 +374,30 @@ describe("a lens reading a dependency", () => {
 		expect(fetched).toEqual(["left-pad 1.0.0", "left-pad 1.0.0"]);
 	});
 
+	it.each([
+		["git could not read it", new RevisionError("gitFailed", "git cat-file failed"), ["lockfile"]],
+		["it is at fault", new RevisionError("binary", "a binary file"), undefined],
+	])(
+		"records a read and a listing as unread only when the head's lockfile failed because %s",
+		async (_, error, unread) => {
+			const { source } = storeSource("npm", store(), () => Promise.reject(error));
+			const tools = lensReadToolsFor(new DependencyReads([source]));
+			const reading = lensApi(pinning("1.0.0"));
+			const read = await tools.read_file.execute(
+				{ path: "index.js", dependency: { name: "left-pad" } },
+				reading.api,
+				context,
+			);
+			expect(textOf(read)).toContain("dependencies cannot be read here: npm: ");
+			expect(reading.document.spend?.unread).toEqual(unread);
+			const listing = lensApi(pinning("1.0.0"));
+			expect(textOf(await tools.list_files.execute({ dependencies: true }, listing.api, context))).toContain(
+				"dependencies cannot be read here: npm: ",
+			);
+			expect(listing.document.spend?.unread).toEqual(unread);
+		},
+	);
+
 	it("says why dependencies cannot be read, for a head with no lockfile or one it cannot read", async () => {
 		const tools = lensReadToolsFor(new DependencyReads([npm(store()).source]));
 		const none = lensApi(head({})).api;

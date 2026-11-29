@@ -60,7 +60,7 @@ export class DependencyReads {
 	/** The pin `query` names at `head`, refused with the sentence a lens reads when none, several, or a refused one does. */
 	async pin(repoRoot: string, head: string, query: DependencyQuery): Promise<DependencyPin> {
 		const found = (await this.dependencies(repoRoot, head)).find(query);
-		if ("problem" in found) throw new DependencyRefusal(found.problem);
+		if ("problem" in found) throw new DependencyRefusal(found.problem, found.reason);
 		const { pin } = found;
 		if (pin.refused !== undefined)
 			throw new DependencyRefusal(`${describe(pin)}: ${dependencyReasons[pin.refused]}`, pin.refused);

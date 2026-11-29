@@ -10,6 +10,7 @@ export const dependencyReasons = {
 	noLockfile: "the head holds no lockfile Melian reads dependencies from",
 	unsupportedLockfile: "the head's lockfile is of a kind Melian cannot read dependencies from",
 	unreadableLockfile: "the head's lockfile could not be read",
+	lockfileUnreadByGit: "git could not read the head's lockfile",
 	notPinned: "the head's lockfile pins no dependency of that name",
 	inRepository: "the lockfile takes it from a folder in this repository; read it there with path",
 	notFromRegistry:
@@ -35,6 +36,7 @@ export type DependencyReason = keyof typeof dependencyReasons;
  * instead of reused: the head's lockfile, and the content its hashes vouch for, decide every other reason.
  */
 export const transientDependencyReasons: ReadonlySet<DependencyReason> = new Set([
+	"lockfileUnreadByGit",
 	"unreachable",
 	"registryError",
 	"hashMismatch",
@@ -91,12 +93,20 @@ export class Dependencies {
 		this.#unavailable = unavailable;
 	}
 
-	/** Asks every source for the head's pins. A source that throws reads as an unreadable lockfile, never a failed review. */
+	/**
+	 * Asks every source for the head's pins. A source that throws reads as an unreadable lockfile, never a failed review,
+	 * and one whose git failed reads as a reason a later review may not meet.
+	 */
 	static async read(repoRoot: string, head: string, sources: readonly DependencySource[]): Promise<Dependencies> {
 		const pins: DependencyPin[] = [];
 		const unavailable: { ecosystem: string; reason: DependencyReason }[] = [];
 		for (const source of sources) {
-			const found = await source.pins(repoRoot, head).catch(() => ({ unavailable: "unreadableLockfile" as const }));
+			const found = await source.pins(repoRoot, head).catch((error: unknown) => ({
+				unavailable:
+					error instanceof RevisionError && error.code === "gitFailed"
+						? ("lockfileUnreadByGit" as const)
+						: ("unreadableLockfile" as const),
+			}));
 			if (found === undefined) continue;
 			if ("unavailable" in found) unavailable.push({ ecosystem: source.ecosystem, reason: found.unavailable });
 			else pins.push(...found.pins.filter((pin) => pin.ecosystem === source.ecosystem));
@@ -118,10 +128,22 @@ export class Dependencies {
 		return this.#unavailable.map(({ ecosystem, reason }) => `${ecosystem}: ${dependencyReasons[reason]}`).join("; ");
 	}
 
-	/** The one pin `query` names, or the sentence that says why none or several do. */
-	find(query: DependencyQuery): { pin: DependencyPin } | { problem: string } {
+	/** The reason of the host's, one of {@link transientDependencyReasons}, that left no pin readable; else `undefined`. */
+	transient(): DependencyReason | undefined {
+		if (this.#pins.length > 0) return undefined;
+		return this.#unavailable.find(({ reason }) => transientDependencyReasons.has(reason))?.reason;
+	}
+
+	/** The one pin `query` names, or the sentence that says why none or several do, with the host's reason when one does. */
+	find(query: DependencyQuery): { pin: DependencyPin } | { problem: string; reason?: DependencyReason } {
 		const unreadable = this.unreadable();
-		if (unreadable !== undefined) return { problem: `dependencies cannot be read here: ${unreadable}` };
+		if (unreadable !== undefined) {
+			const reason = this.transient();
+			return {
+				problem: `dependencies cannot be read here: ${unreadable}`,
+				...(reason === undefined ? {} : { reason }),
+			};
+		}
 		const named = this.pins()
 			.filter(
 				(pin) =>
