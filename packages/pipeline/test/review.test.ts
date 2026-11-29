@@ -942,7 +942,7 @@ describe("reviewChangeset", () => {
 		);
 	});
 
-	it("keys a melian/other-defect finding by the lens that reported it, so two lenses on one line report two findings and one lens one", async () => {
+	it("keys a melian/other-defect finding by the lens that reported it, so two lenses on one line report two findings and one lens one, and keeps every other rule as reported", async () => {
 		const otherDefect = {
 			...nullDeref,
 			rule: "melian/other-defect",
@@ -961,6 +961,7 @@ describe("reviewChangeset", () => {
 						...otherDefect,
 						explanation: { ...otherDefect.explanation, what: "The export loses the middle name." },
 					}),
+					call("report_finding", nullDeref),
 					fauxAssistantMessage("Done."),
 				],
 			},
@@ -973,10 +974,11 @@ describe("reviewChangeset", () => {
 			expect.arrayContaining([
 				["melian/other-defect:correctness", "lens.correctness"],
 				["melian/other-defect:contracts", "lens.contracts"],
+				["null-dereference", "lens.correctness"],
 			]),
 		);
-		expect(findings).toHaveLength(2);
-		expect(new Set(findings.map((finding) => finding.id)).size).toBe(2);
+		expect(findings).toHaveLength(3);
+		expect(new Set(findings.map((finding) => finding.id)).size).toBe(3);
 	});
 
 	it("keeps a lens's own melian/other-defect rule, and adds it no second time", async () => {
