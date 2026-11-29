@@ -6,6 +6,7 @@ import {
 	checksOfTier,
 	type Decider,
 	type Decision,
+	type DependencySource,
 	defaultScrutinyLevel,
 	describeBudgetEnd,
 	describeLineage,
@@ -84,6 +85,7 @@ import {
 	decisionTaskName,
 	readRecordedDecision,
 } from "./decisions.ts";
+import { DependencyReads } from "./dependency-reads.ts";
 import { cutDiffNote, EnclosingFunctions } from "./enclosing-functions.ts";
 import { DismissError, ReviewError, type UnsharedCode } from "./errors.ts";
 import {
@@ -132,12 +134,14 @@ import { handoverWording, lensRequest, type MutantLister } from "./lens-request.
 import { type LensCopy, lensCopies } from "./lens-reuse.ts";
 import {
 	budgetEnded,
+	dependenciesUnread,
 	findingsCapped,
 	injectionPolicySection,
 	LensDocument,
 	type LensPolicy,
 	lensListedTools,
 	lensPolicyHook,
+	lensReadToolsFor,
 	lensSource,
 	provingHunk,
 	type ReviewState,
@@ -349,6 +353,9 @@ type LensOutcome =
 			readonly budgetEnded?: StoredBudgetEnd;
 			// The findings budget, when a report past it was refused.
 			readonly capped?: number;
+			// The dependencies it asked to read and could not, for a reason of the host's, such as no network; a run with
+			// any is asked again rather than reused.
+			readonly unread?: readonly string[];
 			readonly escalation?: {
 				readonly trigger: EscalationTrigger;
 				readonly to?: string;
@@ -917,10 +924,12 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				const conversations = [id, ...(probed?.prober === undefined ? [] : [probed.prober])];
 				let ended: StoredBudgetEnd | undefined;
 				let refused: number | undefined;
+				const unread = new Set<string>();
 				const spends: (readonly [string, { totalTokens: number; cost: { total: number } }])[] = [];
 				for (const conversation of conversations) {
 					ended ??= await budgetEnded(runtime, conversation, context);
 					refused ??= await findingsCapped(runtime, conversation, context);
+					for (const key of await dependenciesUnread(runtime, conversation, context)) unread.add(key);
 					spends.push(...Object.entries((await runtime.snapshot(UsageDoc, conversation, context))?.models ?? {}));
 				}
 				// A refused report is the evidence a lens wanted more, and a lens told its budget stops at it without
@@ -940,6 +949,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					...(ended === undefined ? {} : { budgetEnded: ended }),
 					...(capped === undefined ? {} : { capped }),
 					...(probed === undefined ? {} : { probing: probed }),
+					...(unread.size === 0 ? {} : { unread: [...unread].sort() }),
 				};
 			};
 			const sighted = async (lens: LensRun) => {
@@ -1074,11 +1084,15 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
  * lens tools, `report_finding`, the probing level's tools, the hook that holds each lens to its policy, and the
  * verification and adjudication tasks.
  */
-export function createLensExtension(sandbox?: ProbeSandbox) {
+export function createLensExtension(sandbox?: ProbeSandbox, dependencies?: readonly DependencySource[]) {
+	const listed =
+		dependencies === undefined
+			? lensListedTools
+			: { ...lensListedTools, ...lensReadToolsFor(new DependencyReads(dependencies)) };
 	return defineExtension({
 		name: "melian.lenses",
 		tools: [
-			...Object.values(lensListedTools),
+			...Object.values(listed),
 			reportFinding,
 			reportVerdict,
 			recordPlan,
@@ -1105,9 +1119,11 @@ export function createReviewRegistry(): Registry {
 	return reviewRegistry();
 }
 
-function reviewRegistry(sandbox?: ProbeSandbox): Registry {
+function reviewRegistry(sandbox?: ProbeSandbox, dependencies?: readonly DependencySource[]): Registry {
 	const registry = createRegistry();
-	registry.install(sandbox === undefined ? lensExtension : createLensExtension(sandbox));
+	registry.install(
+		sandbox === undefined && dependencies === undefined ? lensExtension : createLensExtension(sandbox, dependencies),
+	);
 	registry.install(summarizeExtension);
 	return registry;
 }
@@ -1122,6 +1138,8 @@ export interface ReviewHarnessOptions {
 	readonly decider?: Decider;
 	/** The sandbox probes run under, sandbox-runtime when absent; a test passes its own. */
 	readonly probeSandbox?: ProbeSandbox;
+	/** The sources lens tools read dependencies through, npm's when absent; a test passes its own. */
+	readonly dependencySources?: readonly DependencySource[];
 }
 
 /**
@@ -1157,8 +1175,8 @@ export class ReviewHarness {
 		context: Context = backgroundContext,
 	): Promise<ReviewHarness> {
 		const settings = options.retry === false ? { settings: { retry: { enabled: false } } } : {};
-		const { checkout, decider, probeSandbox } = options;
-		const registry = reviewRegistry(probeSandbox);
+		const { checkout, decider, probeSandbox, dependencySources } = options;
+		const registry = reviewRegistry(probeSandbox, dependencySources);
 		if (checkout !== undefined) registry.install(checksExtensionFor(options.environment ?? {}));
 		if (decider !== undefined) registry.install(decisionExtension(decider));
 		const env = checkout === undefined ? {} : { env: () => createNodeExecutionEnv(checkout) };
@@ -1493,6 +1511,7 @@ export function runStands(
 	if (lensRecord(run, outcome, true, [], []).status !== "ran" || !probesConclusive(tried)) return false;
 	// Only a done outcome's record reads ran.
 	const done = outcome as Extract<LensOutcome, { status: "done" }>;
+	if (done.unread !== undefined && done.unread.length > 0) return false;
 	return !judgedModels(done, run.probe).some((model) => refused(run.key, model));
 }
 
@@ -2099,9 +2118,9 @@ async function runLenses(
 }
 
 // Whether a finished lens task holds a run that may not stand, by `runStands`, so a repeat review replaces the task
-// rather than attach to it. Under `--rerun` every run is asked. Otherwise, with `probingOnly`, only a run that probes:
-// a repeat review attaches to a task whose other lenses failed and shows what it stored, as it always has, and only
-// a probing run is new to reuse.
+// rather than attach to it. Under `--rerun` every run is asked. Otherwise, with `probingOnly`, only a run that probes
+// or could not read a dependency: a repeat review attaches to a task whose other lenses failed and shows what it
+// stored, as it always has, and only those runs are new to reuse.
 async function anyLensFailed(
 	tx: Tx,
 	id: number | undefined,
@@ -2113,6 +2132,11 @@ async function anyLensFailed(
 		record !== undefined &&
 		(await lensFailed(record, refused, (prober) => tx.doc(ProbingDocument, prober), probingOnly))
 	);
+}
+
+// A run that finished without a dependency it asked for, which a later review may read.
+function missedDependency(outcome: LensOutcome | undefined): boolean {
+	return outcome?.status === "done" && (outcome.unread?.length ?? 0) > 0;
 }
 
 async function lensFailed(
@@ -2135,7 +2159,7 @@ async function lensFailed(
 	return runsOf((record.input as StoredLensTaskInput).lenses).some(
 		(run) =>
 			result[run.key] !== undefined &&
-			!(probingOnly && run.probe === undefined) &&
+			!(probingOnly && run.probe === undefined && !missedDependency(result[run.key])) &&
 			!runStands(run, result[run.key], refused, tried[run.key]),
 	);
 }

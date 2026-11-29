@@ -36,6 +36,7 @@ describe("runStands", () => {
 		],
 		["that its findings budget capped", run(), done({ capped: 8 }), accepts],
 		["that lost its standards", run({ standardsOmitted: true }), done(), accepts],
+		["that could not read a dependency for want of the registry", run(), done({ unread: ["npm a 1.0.0"] }), accepts],
 		["whose budget ended at a level that does not count it", run(), done({ budgetEnded }), accepts],
 		["that finished on a model the plan refuses", run(), done(), refuses("anthropic/claude-a")],
 		[
@@ -82,6 +83,7 @@ describe("runStands", () => {
 
 	it.each([
 		["that ran", run(), done(), accepts],
+		["with an empty list of unread dependencies", run(), done({ unread: [] }), accepts],
 		[
 			"whose budget ended at a level that counts it",
 			run({ budget: { findings: 8, tokens: 1, tools: 90, ended: "count" } }),

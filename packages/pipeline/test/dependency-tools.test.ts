@@ -1,0 +1,405 @@
+import { rmSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
+import {
+	type DependencyPin,
+	type DependencyPins,
+	type DependencySource,
+	dependencyReasons,
+	type FetchedDependency,
+	RevisionError,
+	readNpmLockfile,
+	readRevisionFile,
+} from "@melian-agent/core";
+import { backgroundContext as context, ReviewTranscript } from "@melian-agent/pipeline";
+import { afterEach, describe, expect, it } from "vitest";
+import { DependencyReads, maxDependenciesPerLens } from "../src/dependency-reads.ts";
+import type { EntryRecord, ToolExecutionApi } from "../src/harness.ts";
+import { LensDocument, lensReadToolsFor } from "../src/lens-tools.ts";
+import { baseAndHead, createRepository, gitIn, lines, removeRepository, writeFiles } from "./fixtures/repo.ts";
+
+const nonce = "0123456789abcdef01234567";
+const roots: string[] = [];
+afterEach(() => {
+	for (const root of roots.splice(0)) removeRepository(root);
+});
+
+// A repository holding one commit per package version, as the cache stores a fetched package.
+function packageStore() {
+	const root = createRepository();
+	roots.push(root);
+	const commits = new Map<string, string>();
+	const add = (key: string, files: Record<string, string>, link?: { path: string; target: string }) => {
+		gitIn(root, "rm", "-rq", "--ignore-unmatch", ".");
+		writeFiles(root, files);
+		if (link !== undefined) symlinkSync(link.target, join(root, link.path));
+		gitIn(root, "add", "--all");
+		gitIn(root, "commit", "--quiet", "--allow-empty", "-m", key);
+		commits.set(key, gitIn(root, "rev-parse", "HEAD"));
+		for (const path of [...Object.keys(files), ...(link === undefined ? [] : [link.path])])
+			rmSync(join(root, path), { force: true });
+	};
+	return { root, commits, add };
+}
+
+function lockfile(packages: Record<string, object>): string {
+	return JSON.stringify({ lockfileVersion: 3, packages: { "": { name: "app" }, ...packages } });
+}
+
+// A source whose fetch answers from the store, recording each pin it was asked for.
+function storeSource(
+	ecosystem: string,
+	store: ReturnType<typeof packageStore>,
+	pins: (root: string, head: string) => Promise<DependencyPins | undefined>,
+	answer: (pin: DependencyPin) => FetchedDependency | undefined = () => undefined,
+) {
+	const fetched: string[] = [];
+	const source: DependencySource = {
+		ecosystem,
+		pins,
+		fetch: async (pin) => {
+			fetched.push(`${pin.name} ${pin.version}`);
+			const given = answer(pin);
+			if (given !== undefined) return given;
+			const commit = store.commits.get(`${ecosystem} ${pin.name} ${pin.version}`);
+			return commit === undefined
+				? { unavailable: "registryError" }
+				: { repoRoot: store.root, commit, vouched: pin.hash !== undefined };
+		},
+	};
+	return { source, fetched };
+}
+
+// A second ecosystem: `Fake.lock` holds one `name version` pin a line, with no hash.
+async function fakeLock(root: string, head: string): Promise<DependencyPins | undefined> {
+	try {
+		const { content } = await readRevisionFile(root, head, "Fake.lock");
+		return {
+			pins: content
+				.trim()
+				.split("\n")
+				.map((line) => {
+					const [name, version] = line.split(" ");
+					return { ecosystem: "fake", name: name!, version: version! };
+				}),
+		};
+	} catch (error) {
+		if (error instanceof RevisionError && error.code === "notFound") return undefined;
+		throw error;
+	}
+}
+
+type Spend = { calls: number[]; dependencies?: string[]; unread?: string[] };
+
+// A lens conversation's documents, read and committed as Pi's tool API does, with no budgets set.
+function lensApi(repo: string, tools = ["read_file", "search", "list_files"]) {
+	const document: { lens: object; spend?: Spend } = {
+		lens: {
+			name: "correctness",
+			version: "1",
+			review: 1,
+			tools,
+			severities: ["P2"],
+			rules: [],
+			budget: 8,
+			coverage: { scope: "", paths: ["**"], nearer: [] },
+			revision: {
+				repoRoot: repo,
+				nonce,
+				base: gitIn(repo, "rev-parse", "main"),
+				head: gitIn(repo, "rev-parse", "feature"),
+				files: [],
+			},
+		},
+	};
+	const api = {
+		conversationId: 1,
+		taskId: 1,
+		snapshot: async (kind: unknown) => (kind === LensDocument ? structuredClone(document) : undefined),
+		commit: async (write: (tx: unknown) => Promise<unknown>) => {
+			const working = structuredClone(document);
+			const result = await write({
+				doc: async (kind: unknown) => {
+					expect(kind).toBe(LensDocument);
+					return working;
+				},
+			});
+			Object.assign(document, working);
+			return result;
+		},
+	} as unknown as ToolExecutionApi;
+	return { api, document };
+}
+
+function textOf(result: unknown): string {
+	const { content, diagnostics } = result as {
+		content?: { text: string }[];
+		diagnostics?: { message: string }[];
+	};
+	return [...(content ?? []).map((part) => part.text), ...(diagnostics ?? []).map((each) => each.message)].join("\n");
+}
+
+const quoted = (label: string, body: string) => `<untrusted-${nonce} label="${label}">\n${body}\n</untrusted-${nonce}>`;
+
+function head(files: Record<string, string>) {
+	const repo = baseAndHead({ "src/app.ts": "export const app = 1;\n" }, files);
+	roots.push(repo);
+	return repo;
+}
+
+describe("a lens reading a dependency", () => {
+	const store = () => {
+		const made = packageStore();
+		made.add("npm left-pad 1.0.0", { "index.js": lines("module.exports = 'one';"), "package.json": "{}\n" });
+		made.add("npm left-pad 2.0.0", { "index.js": lines("module.exports = 'two';"), "lib/pad.js": "pad\n" });
+		return made;
+	};
+	const npm = (
+		made: ReturnType<typeof packageStore>,
+		answer?: (pin: DependencyPin) => FetchedDependency | undefined,
+	) => storeSource("npm", made, readNpmLockfile, answer);
+	const pinning = (version: string, extra: object = {}) =>
+		head({
+			"package-lock.json": lockfile({ "node_modules/left-pad": { version, integrity: "sha512-x", ...extra } }),
+		});
+
+	it("reads the file from the version the head's lockfile pins, and another version's text for another lockfile", async () => {
+		const made = store();
+		const { source } = npm(made);
+		const tools = lensReadToolsFor(new DependencyReads([source]));
+		for (const [version, expected] of [
+			["1.0.0", "one"],
+			["2.0.0", "two"],
+		] as const) {
+			const { api } = lensApi(pinning(version));
+			const result = await tools.read_file.execute(
+				{ path: "index.js", dependency: { name: "left-pad" } },
+				api,
+				context,
+			);
+			expect(textOf(result)).toBe(
+				[
+					`[npm package "left-pad" ${version}, as the head's lockfile pins it]`,
+					quoted("dependency", `1\tmodule.exports = '${expected}';`),
+				].join("\n"),
+			);
+		}
+	});
+
+	it("says when the head's lockfile records no hash to vouch for the package", async () => {
+		const made = store();
+		const tools = lensReadToolsFor(new DependencyReads([npm(made).source]));
+		const repo = head({ "package-lock.json": lockfile({ "node_modules/left-pad": { version: "1.0.0" } }) });
+		const result = await tools.read_file.execute(
+			{ path: "index.js", dependency: { name: "left-pad" } },
+			lensApi(repo).api,
+			context,
+		);
+		expect(textOf(result)).toContain(
+			`[npm package "left-pad" 1.0.0, as the head's lockfile pins it; the head's lockfile records no hash for it, so nothing vouches that this is the published package]`,
+		);
+	});
+
+	it("searches and lists inside the dependency, and lists what the head pins", async () => {
+		const made = store();
+		const tools = lensReadToolsFor(new DependencyReads([npm(made).source]));
+		const { api } = lensApi(pinning("2.0.0"));
+		const heading = `[npm package "left-pad" 2.0.0, as the head's lockfile pins it]`;
+		expect(
+			textOf(await tools.search.execute({ pattern: "two", dependency: { name: "left-pad" } }, api, context)),
+		).toBe([heading, quoted("dependency", "index.js:1: module.exports = 'two';")].join("\n"));
+		expect(
+			textOf(
+				await tools.search.execute(
+					{ pattern: "pad", paths: ["lib/pad.js"], dependency: { name: "left-pad" } },
+					api,
+					context,
+				),
+			),
+		).toBe([heading, quoted("dependency", "lib/pad.js:1: pad")].join("\n"));
+		expect(
+			textOf(await tools.list_files.execute({ recursive: true, dependency: { name: "left-pad" } }, api, context)),
+		).toBe([heading, quoted("dependency", "index.js (24 bytes)\nlib/pad.js (4 bytes)")].join("\n"));
+		expect(textOf(await tools.list_files.execute({ dependencies: true }, api, context))).toBe(
+			quoted("dependency", "npm left-pad 2.0.0"),
+		);
+	});
+
+	it("serves a second ecosystem through the same tools, and tells apart a name both pin", async () => {
+		const made = store();
+		made.add("fake left-pad 9.0.0", { "index.rb": lines("PAD = 'fake'") });
+		const tools = lensReadToolsFor(
+			new DependencyReads([npm(made).source, storeSource("fake", made, fakeLock).source]),
+		);
+		const repo = head({
+			"package-lock.json": lockfile({ "node_modules/left-pad": { version: "1.0.0", integrity: "sha512-x" } }),
+			"Fake.lock": "left-pad 9.0.0\n",
+		});
+		const { api } = lensApi(repo);
+		expect(
+			textOf(await tools.read_file.execute({ path: "index.js", dependency: { name: "left-pad" } }, api, context)),
+		).toContain(
+			`the head's lockfiles pin "left-pad" more than once, as fake 9.0.0, npm 1.0.0; name the ecosystem and version`,
+		);
+		expect(
+			textOf(
+				await tools.read_file.execute(
+					{ path: "index.rb", dependency: { name: "left-pad", ecosystem: "fake" } },
+					api,
+					context,
+				),
+			),
+		).toBe(
+			[
+				`[fake package "left-pad" 9.0.0, as the head's lockfile pins it; the head's lockfile records no hash for it, so nothing vouches that this is the published package]`,
+				quoted("dependency", "1\tPAD = 'fake'"),
+			].join("\n"),
+		);
+		expect(textOf(await tools.list_files.execute({ dependencies: true }, api, context))).toBe(
+			quoted("dependency", "fake left-pad 9.0.0\nnpm left-pad 1.0.0"),
+		);
+	});
+
+	it("refuses a dependency at the base revision, a path that leaves the package, and a link inside it", async () => {
+		const made = store();
+		made.add("npm left-pad 3.0.0", { "index.js": "x\n" }, { path: "escape.js", target: "/etc/passwd" });
+		const tools = lensReadToolsFor(new DependencyReads([npm(made).source]));
+		const { api } = lensApi(pinning("3.0.0"));
+		const dependency = { name: "left-pad" };
+		const base = await tools.read_file.execute({ path: "index.js", revision: "base", dependency }, api, context);
+		expect(textOf(base)).toContain("a dependency is read as the head's lockfile pins it; drop revision base");
+		const searchBase = await tools.search.execute({ pattern: "x", revision: "base", dependency }, api, context);
+		expect(textOf(searchBase)).toContain("drop revision base");
+		const outside = await tools.read_file.execute({ path: "../../etc/passwd", dependency }, api, context);
+		expect(textOf(outside)).toContain(`"../../etc/passwd" is outside the repository`);
+		const link = await tools.read_file.execute({ path: "escape.js", dependency }, api, context);
+		expect(textOf(link)).toContain("escape.js is a symbolic link");
+		expect(textOf(link)).not.toContain("root:");
+	});
+
+	it("refuses a pin from git without fetching it", async () => {
+		const made = store();
+		const { source, fetched } = npm(made);
+		const tools = lensReadToolsFor(new DependencyReads([source]));
+		const repo = pinning("1.0.0", { resolved: "git+ssh://git@github.com/a/left-pad.git#abc" });
+		const result = await tools.read_file.execute(
+			{ path: "index.js", dependency: { name: "left-pad" } },
+			lensApi(repo).api,
+			context,
+		);
+		expect(textOf(result)).toContain(`npm package "left-pad" 1.0.0: ${dependencyReasons.notFromRegistry}`);
+		expect(fetched).toEqual([]);
+	});
+
+	it("reads as many dependencies as its bound, refuses one more, and still rereads one it read", async () => {
+		const made = packageStore();
+		const names = Array.from({ length: maxDependenciesPerLens + 1 }, (_, index) => `p${index}`);
+		for (const name of names) made.add(`npm ${name} 1.0.0`, { "index.js": `${name}\n` });
+		const tools = lensReadToolsFor(new DependencyReads([npm(made).source]));
+		const repo = head({
+			"package-lock.json": lockfile(
+				Object.fromEntries(
+					names.map((name) => [`node_modules/${name}`, { version: "1.0.0", integrity: "sha512-x" }]),
+				),
+			),
+		});
+		const { api, document } = lensApi(repo);
+		const read = (name: string) =>
+			tools.read_file.execute({ path: "index.js", dependency: { name } }, api, context).then(textOf);
+		for (const name of names.slice(0, -1)) expect(await read(name)).toContain(quoted("dependency", `1\t${name}`));
+		expect(await read(names.at(-1)!)).toContain(`npm ${names.at(-1)} 1.0.0: ${dependencyReasons.tooMany}`);
+		expect(await read("p0")).toContain(quoted("dependency", "1\tp0"));
+		expect(document.spend?.dependencies).toEqual(names.slice(0, -1).map((name) => `npm ${name} 1.0.0`));
+	});
+
+	it.each([
+		["the registry cannot be reached", "unreachable", ["npm left-pad 1.0.0"]],
+		["the registry serves another hash", "hashMismatch", ["npm left-pad 1.0.0"]],
+		["the package is too large", "tooLarge", undefined],
+	] as const)("completes, and says it could not read the dependency, when %s", async (_, reason, unread) => {
+		const made = store();
+		const tools = lensReadToolsFor(new DependencyReads([npm(made, () => ({ unavailable: reason })).source]));
+		const { api, document } = lensApi(pinning("1.0.0"));
+		const result = (await tools.read_file.execute(
+			{ path: "index.js", dependency: { name: "left-pad" } },
+			api,
+			context,
+		)) as { isError?: boolean };
+		expect(result.isError).toBe(true);
+		expect(textOf(result)).toContain(`npm package "left-pad" 1.0.0 could not be read: ${dependencyReasons[reason]}`);
+		expect(document.spend?.unread).toEqual(unread);
+	});
+
+	it("asks the registry again after a failed fetch, and once for a fetch that succeeded", async () => {
+		const made = store();
+		let failing = true;
+		const { source, fetched } = npm(made, () => (failing ? { unavailable: "unreachable" } : undefined));
+		const tools = lensReadToolsFor(new DependencyReads([source]));
+		const { api } = lensApi(pinning("1.0.0"));
+		const read = () =>
+			tools.read_file.execute({ path: "index.js", dependency: { name: "left-pad" } }, api, context).then(textOf);
+		expect(await read()).toContain("could not be read");
+		failing = false;
+		expect(await read()).toContain("'one'");
+		expect(await read()).toContain("'one'");
+		expect(fetched).toEqual(["left-pad 1.0.0", "left-pad 1.0.0"]);
+	});
+
+	it("says why dependencies cannot be read, for a head with no lockfile or one it cannot read", async () => {
+		const tools = lensReadToolsFor(new DependencyReads([npm(store()).source]));
+		const none = lensApi(head({})).api;
+		expect(textOf(await tools.list_files.execute({ dependencies: true }, none, context))).toBe(
+			`[dependencies cannot be read here: ${dependencyReasons.noLockfile}]`,
+		);
+		const yarn = lensApi(head({ "yarn.lock": "x\n" })).api;
+		expect(
+			textOf(await tools.read_file.execute({ path: "index.js", dependency: { name: "left-pad" } }, yarn, context)),
+		).toContain(`dependencies cannot be read here: npm: ${dependencyReasons.unsupportedLockfile}`);
+	});
+
+	it("leaves an ordinary read, search and listing as before, with nothing from a dependency", async () => {
+		const made = store();
+		const { source, fetched } = npm(made);
+		const tools = lensReadToolsFor(new DependencyReads([source]));
+		const { api, document } = lensApi(pinning("1.0.0"));
+		expect(textOf(await tools.read_file.execute({ path: "src/app.ts" }, api, context))).toBe(
+			quoted("file", "1\texport const app = 1;"),
+		);
+		expect(textOf(await tools.search.execute({ pattern: "module.exports" }, api, context))).toBe("No matches.");
+		expect(textOf(await tools.list_files.execute({}, api, context))).toBe(
+			quoted("listing", "package-lock.json (119 bytes)\nsrc/"),
+		);
+		expect(fetched).toEqual([]);
+		expect(document.spend).toBeUndefined();
+	});
+
+	it("gives a dependency read no coverage of the repository file at the same path", async () => {
+		const made = store();
+		const tools = lensReadToolsFor(new DependencyReads([npm(made).source]));
+		const { api } = lensApi(pinning("1.0.0"));
+		const call = (id: string, args: object) => ({ type: "toolCall", id, name: "read_file", arguments: args });
+		const records = [];
+		for (const [id, args] of [
+			["dep", { path: "src/app.ts", dependency: { name: "left-pad" } }],
+			["own", { path: "src/app.ts" }],
+		] as const) {
+			made.add("npm left-pad 1.0.0", { "src/app.ts": lines("a", "b", "c") });
+			const result = (await tools.read_file.execute(args, api, context)) as {
+				content: { type: "text"; text: string }[];
+			};
+			records.push({
+				id: records.length + 1,
+				model: [
+					{ role: "assistant", content: [call(id, args)] },
+					{ role: "toolResult", toolCallId: id, isError: false, content: result.content },
+				],
+			});
+		}
+		const reads = ReviewTranscript.from(
+			records as unknown as EntryRecord[],
+			"correctness",
+			["src/app.ts"],
+			nonce,
+		).reads();
+		expect(reads).toEqual([{ lens: "correctness", path: "src/app.ts", revision: "head", kind: "read", lines: [1] }]);
+	});
+});

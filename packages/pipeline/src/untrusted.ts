@@ -19,7 +19,8 @@ export type UntrustedLabel =
 	| "standards"
 	| "plan"
 	| "probe"
-	| "mutants";
+	| "mutants"
+	| "dependency";
 
 /**
  * A fresh random nonce for one review. Quoted content cannot close a boundary it cannot name, and the head is fixed
