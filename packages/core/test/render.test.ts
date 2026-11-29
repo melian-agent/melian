@@ -299,6 +299,32 @@ describe("Verdict.render", () => {
 		);
 	});
 
+	it("names on a stopped lens's line each attack its prober never reached", () => {
+		const stopped = (unreached: number[]) =>
+			new Adjudication({
+				manifest: [],
+				findings: [],
+				checks: [
+					{
+						name: "lens.trust-boundary",
+						status: "ran",
+						level: "deep",
+						budgetEnded: { budget: "tools", limit: 1, tokens: 900, tools: 1 },
+						unreached,
+					},
+				],
+				config: defaultConfig,
+			})
+				.adjudicate()
+				.render();
+		expect(stopped([2])).toContain(
+			"  lens.trust-boundary  deep, stopped short: its tool call budget of 1 ran out after 1 tool call and 900 tokens; its prober left attack 2 with no probe that showed anything, nor a skip\n",
+		);
+		expect(stopped([1, 2])).toContain(
+			"  lens.trust-boundary  deep, stopped short: its tool call budget of 1 ran out after 1 tool call and 900 tokens; its prober left attacks 1, 2 with no probe that showed anything, nor a skip\n",
+		);
+	});
+
 	it("says a review passed when it did", () => {
 		const passed = new Adjudication({
 			findings: [],

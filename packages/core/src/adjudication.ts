@@ -318,6 +318,8 @@ export interface CheckRecord {
 	readonly budgetEnded?: BudgetEnd;
 	/** The findings budget a lens reached, on a `ran` record: a defect it found past it went unreported. */
 	readonly capped?: number;
+	/** The attacks a budget stopped a lens's prober before it answered, on a `ran` record. `reason` says the same. */
+	readonly unreached?: readonly number[];
 	/** Why a lens ran, or was to run, on a model other than the one the committed routes chose. */
 	readonly lineage?: CheckLineage;
 	/**
@@ -442,6 +444,7 @@ export type StoredCheckRecord = {
 	level?: ScrutinyLevel;
 	budgetEnded?: { budget: "tokens" | "tools"; limit: number; tokens: number; tools: number };
 	capped?: number;
+	unreached?: number[];
 	lineage?: {
 		thinking?: {
 			level: NonNullable<ModelRoute["thinking"]> | "unset";
@@ -458,11 +461,12 @@ export type StoredCheckRecord = {
 };
 
 function storedCheck(record: CheckRecord): StoredCheckRecord {
-	const { snapshots, caveats, ...fields } = record;
+	const { snapshots, caveats, unreached, ...fields } = record;
 	return {
 		...fields,
 		...(snapshots === undefined ? {} : { snapshots: snapshots.map((snapshot) => ({ ...snapshot })) }),
 		...(caveats === undefined ? {} : { caveats: [...caveats] }),
+		...(unreached === undefined ? {} : { unreached: [...unreached] }),
 	};
 }
 
@@ -773,6 +777,12 @@ export class Verdict {
 			});
 			return { state: "error", description: `Not reviewed: ${reasons.join("; ") || "the review did not complete"}` };
 		}
+		// A lens a budget stopped short counts, and the status says so, though it decides nothing.
+		const short = (this.ran ?? []).filter(
+			({ budgetEnded, capped }) => budgetEnded !== undefined || capped !== undefined,
+		);
+		const stopped =
+			short.length === 0 ? "" : `; ${short.length === 1 ? "1 lens" : `${short.length} lenses`} stopped short`;
 		const counted = this.counted();
 		const shown = counted.length;
 		const blocks = counted.filter((finding) => finding.properties.resolution === "block").length;
@@ -780,22 +790,22 @@ export class Verdict {
 		if (blocks + acknowledges > 0) {
 			return {
 				state: "failure",
-				description: `${count(shown, "finding")}, ${blocks} blocking, ${count(acknowledges, "unresolved acknowledgement")}`,
+				description: `${count(shown, "finding")}, ${blocks} blocking, ${count(acknowledges, "unresolved acknowledgement")}${stopped}`,
 			};
 		}
 		if (shown === 0) {
-			if (this.dismissed.length === 0) return { state: "success", description: "Passed" };
+			if (this.dismissed.length === 0) return { state: "success", description: `Passed${stopped}` };
 			const description = `0 findings, ${this.dismissed.length} dismissed`;
 			const inherited = this.dismissed.flatMap(({ properties }) => properties.dismissal?.inheritedFrom ?? []);
-			if (inherited.length === 0) return { state: "success", description };
+			if (inherited.length === 0) return { state: "success", description: `${description}${stopped}` };
 			const roots = [...new Set(inherited)];
 			const naming = (named: number) =>
-				`${description}, ${inherited.length} inherited from ${roots.slice(0, named).join(", ")}${named === roots.length ? "" : ` and ${roots.length - named} more`}`;
+				`${description}, ${inherited.length} inherited from ${roots.slice(0, named).join(", ")}${named === roots.length ? "" : ` and ${roots.length - named} more`}${stopped}`;
 			// Each further root lengthens the text, so the counts that fit run from one up to the largest.
 			const named = roots.filter((_, index) => naming(index + 1).length <= statusRoom).length;
 			return { state: "success", description: naming(named) };
 		}
-		return { state: "success", description: `${count(shown, "finding")}, none blocking` };
+		return { state: "success", description: `${count(shown, "finding")}, none blocking${stopped}` };
 	}
 
 	/**
@@ -823,8 +833,9 @@ export class Verdict {
 		const findings = Object.fromEntries(
 			Object.entries(this.findings).map(([resolution, group]) => [resolution, group.map(bare)]),
 		);
-		// Caveats restate notes the reason already holds, so a verdict upgraded to carry them hashes as it did.
-		const plain = ({ caveats: _, ...check }: StoredCheckRecord) => check;
+		// Caveats and unreached attacks restate notes the reason already holds, so a verdict upgraded to carry them hashes
+		// as it did.
+		const plain = ({ caveats: _, unreached: __, ...check }: StoredCheckRecord) => check;
 		const stored = this.toJSON();
 		const kept = {
 			...stored,

@@ -157,9 +157,17 @@ function stoppedShort(check) {
 			? { budget, limit, tokens, tools }
 			: undefined;
 	const capped = amount(field(check, "capped"));
+	const unreached = field(check, "unreached");
+	const attacks =
+		Array.isArray(unreached) &&
+		unreached.length > 0 &&
+		unreached.every((each) => Number.isSafeInteger(each) && each > 0)
+			? unreached
+			: undefined;
 	return {
 		...(budgetEnded === undefined ? {} : { budgetEnded }),
 		...(capped === undefined ? {} : { capped }),
+		...(attacks === undefined ? {} : { unreached: attacks }),
 	};
 }
 
@@ -526,10 +534,17 @@ export class RoundComment {
 		if (verdictProblem(verdict) !== undefined || exitFor(verdict) !== this.exitCode)
 			return set("error", "Not reviewed: the round's verdict could not be read");
 		if (verdict.status === "not-reviewed") return set("error", "Not reviewed: a check did not run");
+		// A lens a budget stopped short counts, and the status says so, though it decides nothing.
+		const short = (Array.isArray(verdict.ran) ? verdict.ran : []).filter((check) => {
+			const { budgetEnded, capped } = stoppedShort(check);
+			return budgetEnded !== undefined || capped !== undefined;
+		}).length;
+		const stopped = short === 0 ? "" : `; ${short === 1 ? "1 lens" : `${short} lenses`} stopped short`;
 		const blocks = verdict.findings.block.length;
-		if (verdict.blocking) return set("failure", `Blocked by ${plural(blocks, "finding")}`);
+		if (verdict.blocking) return set("failure", `Blocked by ${plural(blocks, "finding")}${stopped}`);
 		const acknowledge = verdict.findings.acknowledge.length;
-		return set("success", acknowledge === 0 ? "Passed" : `Passed; ${plural(acknowledge, "finding")} to acknowledge`);
+		const passed = acknowledge === 0 ? "Passed" : `Passed; ${plural(acknowledge, "finding")} to acknowledge`;
+		return set("success", `${passed}${stopped}`);
 	}
 }
 

@@ -2379,7 +2379,15 @@ function lensRecord(
 		if (lens.standardsOmitted || failing || (left.length > 0 && !stopped))
 			return { name, status: "ended", level, ...ended, ...reason };
 		if (!stopped) return { name, status: "ran", level, ...noted };
-		return { name, status: "ran", level, ...ended, ...(capped === undefined ? {} : { capped }), ...reason };
+		return {
+			name,
+			status: "ran",
+			level,
+			...ended,
+			...(capped === undefined ? {} : { capped }),
+			...(open.length === 0 ? {} : { unreached: [...open] }),
+			...reason,
+		};
 	}
 	if (outcome?.status === "exhausted") {
 		const error = `tried ${outcome.tried.join(", ")}; the last said: ${outcome.reason}`;

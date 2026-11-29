@@ -1617,6 +1617,31 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(ended).toMatchObject({ status: "ran", budgetEnded: { budget: "tools", limit: 2 } });
 	});
 
+	it("counts a prober its tools budget stopped before an attack, and names that attack on the lens's line", async () => {
+		const { run } = await review(
+			{
+				planner: [call("record_plan", { attacks: [attack, attack] }), fauxAssistantMessage("Planned 2 attacks.")],
+				prober: [
+					fauxAssistantMessage(
+						[1, 2].map((each) => fauxToolCall("run_probe", { attack: each, script: passing })),
+						{ stopReason: "toolUse" },
+					),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ lens: probingWith({}, { tools: 1 }) },
+		);
+		const { verdict } = await run;
+		expect(record(verdict)).toMatchObject({
+			status: "ran",
+			budgetEnded: { budget: "tools", limit: 1 },
+			unreached: [2],
+		});
+		expect(verdict.render()).toMatch(
+			/ {2}lens\.trust-boundary {2}deep, stopped short: its tool call budget of 1 ran out after 1 tool call and [0-9,]+ tokens; its prober left attack 2 with no probe that showed anything, nor a skip\n/,
+		);
+	});
+
 	it("ends a prober whose tools budget ended after a probe that failed, which it left unanswered", async () => {
 		const { run } = await review(
 			{

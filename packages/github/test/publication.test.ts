@@ -516,7 +516,7 @@ describe("markers", () => {
 					manifest: [],
 					checks: [
 						{ name: "lens.correctness", status: "ended", level: "careful", budgetEnded: ended },
-						{ name: "lens.contracts", status: "ran", level: "quick", budgetEnded: counted },
+						{ name: "lens.contracts", status: "ran", level: "quick", budgetEnded: counted, unreached: [1, 3] },
 						{ name: "lens.tests", status: "ran", level: "careful", capped: 50 },
 					],
 					config: defaultConfig,
@@ -534,7 +534,7 @@ describe("markers", () => {
 			"Checks that did not run:\n\n- `lens.correctness` ended: its token budget of 50,000 ran out after 4 tool calls and 51,200 tokens",
 		);
 		expect(body).toContain(
-			"Lenses that stopped short, counted with the findings they reported:\n\n- `lens.contracts`: its tool call budget of 10 ran out after 10 tool calls and 48,120 tokens\n- `lens.tests`: its findings budget of 50 ran out, so any defect past it is unreported",
+			"Lenses that stopped short, counted with the findings they reported:\n\n- `lens.contracts`: its tool call budget of 10 ran out after 10 tool calls and 48,120 tokens; its prober left attacks 1, 3 with no probe that showed anything, nor a skip\n- `lens.tests`: its findings budget of 50 ran out, so any defect past it is unreported",
 		);
 	});
 

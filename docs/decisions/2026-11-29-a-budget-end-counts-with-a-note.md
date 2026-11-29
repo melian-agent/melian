@@ -22,7 +22,8 @@ A budget is there to bound cost. It is not evidence that the change went unrevie
 - A lens that reaches its findings, tools or tokens budget at any level records `ran`. Its record keeps `budgetEnded` and `capped` and a reason saying what it did not reach: the budget, the lenses that could have handed it defects, and any attack its prober left open.
 - The review keeps and verifies every finding the lens reported, counts the other lenses' findings, and never reads `not reviewed` for this cause.
 - A quick lens a budget ended still escalates to its next level where the band allows, as it did before.
-- The note shows in the rendered review, on the lens's line as "stopped short", in the published review body, and in the `melian round` comment.
+- The note shows in the rendered review, on the lens's line as "stopped short", in the published review body, and in the `melian round` comment. Each shows the same line, from core's `describeStoppedShort`, which names every attack the prober never reached.
+- The `melian/review` description, from `melian publish` and the `melian round` workflow alike, ends "; 1 lens stopped short" or "; N lenses stopped short" when any lens stopped short, on a passing status too, by the maintainer's ruling of 2026-11-29, recorded on [pull request #670](https://github.com/melian-agent/melian/pull/670#issuecomment-7253814407). It decides nothing about pass or fail.
 - A lens still records `ended` when standards it was given were left out of its instructions, when its prober left a failed probe unanswered, as the next section says, or when its prober left an attack open with no budget spent.
 
 ## A probe left unanswered

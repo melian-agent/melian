@@ -643,6 +643,63 @@ describe("Adjudication.adjudicate", () => {
 		});
 	});
 
+	describe("the status of a review a budget stopped a lens short in", () => {
+		const tools = { budget: "tools", limit: 30, tokens: 9_000, tools: 30 } as const;
+		const stopped = { name: "lens.correctness", status: "ran", budgetEnded: tools } as const;
+		const capped = { name: "lens.tests", status: "ran", capped: 50 } as const;
+		const status = (findings: Finding[], lenses: CheckRecord[]) => {
+			const all = [...lenses, ran("static.biome")];
+			return new Adjudication({
+				findings,
+				manifest: all.map(({ name }) => name),
+				checks: all,
+				config: defaultConfig,
+			})
+				.adjudicate()
+				.reviewStatus();
+		};
+
+		it("says so on a review that passed, at one lens and at several", () => {
+			expect(status([], [stopped])).toEqual({ state: "success", description: "Passed; 1 lens stopped short" });
+			expect(status([silent], [stopped, capped])).toEqual({
+				state: "success",
+				description: "Passed; 2 lenses stopped short",
+			});
+		});
+
+		it("says so after the findings none of which block", () => {
+			expect(status([advisory], [stopped, capped, ran("lens.contracts")])).toEqual({
+				state: "success",
+				description: "1 finding, none blocking; 2 lenses stopped short",
+			});
+		});
+
+		it("says so after the findings it dismissed", () => {
+			expect(status([finding({ status: "dismissed" })], [capped])).toEqual({
+				state: "success",
+				description: "0 findings, 1 dismissed; 1 lens stopped short",
+			});
+		});
+
+		it("says so on a status a blocking finding fails, at one lens and at several", () => {
+			expect(status([blocker], [stopped])).toEqual({
+				state: "failure",
+				description: "1 finding, 1 blocking, 0 unresolved acknowledgements; 1 lens stopped short",
+			});
+			expect(status([blocker], [stopped, capped])).toEqual({
+				state: "failure",
+				description: "1 finding, 1 blocking, 0 unresolved acknowledgements; 2 lenses stopped short",
+			});
+		});
+
+		it("says nothing of a lens that finished, or of a check a budget did not stop", () => {
+			expect(status([], [ran("lens.correctness"), ran("lens.tests")])).toEqual({
+				state: "success",
+				description: "Passed",
+			});
+		});
+	});
+
 	it("is not reviewed when a check failed, even with no findings", () => {
 		const failed = { name: "lens.security", status: "failed", reason: "the lens did not finish" } as const;
 		const verdict = new Adjudication({
