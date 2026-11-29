@@ -1,0 +1,177 @@
+{
+ "melianMutants": 2,
+ "range": {
+  "base": "abc35b9c8d6dbffcba022440c329df23402145b6",
+  "head": "5959fd3a74c814488e49a907aca8b17eec730ea8"
+ },
+ "adapters": [
+  {
+   "name": "typescript",
+   "version": "1",
+   "toolVersion": "10.0.0",
+   "source": "checkout"
+  }
+ ],
+ "installation": "699b038a2ae5c4b93c7c931c3bc812dac0354a60bddc869a73b767216eafcd77",
+ "mutants": [
+  {
+   "file": "packages/pipeline/src/code-hashes.ts",
+   "line": 266,
+   "column": 42,
+   "endLine": 266,
+   "endColumn": 108,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "68c6027fb2f6ebb65204e307b0a5e8c94acf8534d3204fa526e7d7f6c1e00630",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "scripts/code-hashes.test.mjs",
+     "path": [
+      "the recorded code hashes",
+      "match what each producer reaches now"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 409,
+   "column": 6,
+   "endLine": 409,
+   "endColumn": 59,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "4b8e73975285f7e50e0c9a5e76e10b3cb74cf5bf970020e505ee89732301c68b",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification.test.ts",
+     "path": [
+      "verification ownership and budgets",
+      "verifies again on an install Melian cannot identify, though a finished task holds the same key"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 409,
+   "column": 6,
+   "endLine": 409,
+   "endColumn": 59,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "a0e2fb297bef65d3dcc4b3e5218b67923fdfdc17a061beb4b417d58857ab1e66",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification.test.ts",
+     "path": [
+      "verification ownership and budgets",
+      "unlocks credentials for a verification task it creates, never for one it attaches to"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 409,
+   "column": 6,
+   "endLine": 409,
+   "endColumn": 59,
+   "mutatorName": "LogicalOperator",
+   "replacement": "melianInstall().identified || previous?.input === key",
+   "status": "generated",
+   "id": "54853ca37512daa281590cbf7fbe82e063ae24e3cd94375eaef77d98a8d1f67f",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification.test.ts",
+     "path": [
+      "verification ownership and budgets",
+      "verifies again on an install Melian cannot identify, though a finished task holds the same key"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 409,
+   "column": 36,
+   "endLine": 409,
+   "endColumn": 59,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "85caafc67941822a9102a12d0a0fcc39ad134616231bc3b17aa89d34239d88e1",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification.test.ts",
+     "path": [
+      "verification ownership and budgets",
+      "unlocks credentials for a verification task it creates, never for one it attaches to"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 409,
+   "column": 36,
+   "endLine": 409,
+   "endColumn": 59,
+   "mutatorName": "EqualityOperator",
+   "replacement": "previous?.input !== key",
+   "status": "generated",
+   "id": "0c8c9c07acb46df84e62d9ba008a2c523ac31fb9f8365e0c28cf342a3c3c8a7a",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification.test.ts",
+     "path": [
+      "verification ownership and budgets",
+      "unlocks credentials for a verification task it creates, never for one it attaches to"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 409,
+   "column": 36,
+   "endLine": 409,
+   "endColumn": 51,
+   "mutatorName": "OptionalChaining",
+   "replacement": "previous.input",
+   "status": "generated",
+   "id": "1da608fe57cc66a4943b50af03d5c26aee36f1aff63718fb4ba1705d9bc870ae",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification.test.ts",
+     "path": [
+      "the verifier",
+      "attaches a repeat review without asking another model"
+     ]
+    }
+   },
+   "survivorClasses": []
+  }
+ ],
+ "total": 7,
+ "omitted": 0,
+ "unmutated": []
+}

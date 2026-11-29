@@ -133,10 +133,18 @@ it.each(["melian.check", "melian.decision", "melian.adjudication", "melian.publi
 		const second = await openHarness(storage, { models: fake.models, registry, env: undefined });
 		closes.push(() => second.close(context));
 		const settled = await second.waitForTask(id, context);
-		expect(settled.state.outcome.status).toBe(kind === "melian.adjudication" ? "failed" : "completed");
+		// An older task names no build, so an adjudication fails and a check or decision ends aborted.
+		expect(settled.state.outcome.status).toBe(
+			{
+				"melian.check": "aborted",
+				"melian.decision": "aborted",
+				"melian.adjudication": "failed",
+				"melian.publish": "completed",
+			}[kind],
+		);
 		const record = await storage.task(id, context);
 		expect(record!.version).toBe(
-			{ "melian.check": 5, "melian.decision": 2, "melian.adjudication": 8, "melian.publish": 7 }[kind],
+			{ "melian.check": 6, "melian.decision": 3, "melian.adjudication": 8, "melian.publish": 7 }[kind],
 		);
 		const timing = await storage.findDocument(
 			{

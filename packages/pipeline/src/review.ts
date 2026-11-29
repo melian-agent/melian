@@ -67,6 +67,7 @@ import {
 	readVerdict,
 	VerdictDocument,
 } from "./adjudication.ts";
+import { type BuiltBy, builtBy, builtHere } from "./built-by.ts";
 import { CallerContext, type CoverageSource } from "./callers.ts";
 import { blindCallers, callersWithLegacyCaveat, lightTriage } from "./caveats.ts";
 import { ChangeLenses } from "./change-lenses.ts";
@@ -267,8 +268,9 @@ interface StoredCallers {
 }
 
 // `escalateAt` is absent from a task an older Melian created, which escalates nothing. `reused` names, by each first
-// run's key, the lenses this task copies from the completed task it replaced, which it never asks again.
-interface StoredLensTaskInput {
+// run's key, the lenses this task copies from the completed task it replaced, which it never asks again. `code` and
+// `packages` name the build that created the task, which alone runs it.
+interface StoredLensTaskInput extends BuiltBy {
 	readonly root: ConversationId;
 	readonly revision: ReviewState;
 	readonly lenses: readonly LensRun[];
@@ -284,11 +286,13 @@ class LensTaskInput {
 	readonly escalateAt?: Severity;
 	readonly callers?: StoredCallers;
 	readonly reused?: Record<string, LensCopy<LensResult[string]>>;
+	readonly built: BuiltBy;
 
 	constructor(
 		root: ConversationId,
 		revision: ReviewState,
 		lenses: readonly LensRun[],
+		built: BuiltBy,
 		escalateAt?: Severity,
 		callers?: StoredCallers,
 		reused?: Record<string, LensCopy<LensResult[string]>>,
@@ -296,6 +300,7 @@ class LensTaskInput {
 		this.root = root;
 		this.revision = revision;
 		this.lenses = lenses;
+		this.built = built;
 		if (escalateAt !== undefined) this.escalateAt = escalateAt;
 		if (callers !== undefined) this.callers = callers;
 		if (reused !== undefined && Object.keys(reused).length > 0) this.reused = reused;
@@ -311,6 +316,7 @@ class LensTaskInput {
 			stored.root,
 			stored.revision,
 			lenses,
+			{ code: stored.code, packages: stored.packages },
 			stored.escalateAt,
 			callers,
 			stored.reused,
@@ -322,6 +328,8 @@ class LensTaskInput {
 			root: this.root,
 			revision: this.revision,
 			lenses: this.lenses,
+			...(this.built.code === undefined ? {} : { code: this.built.code }),
+			...(this.built.packages === undefined ? {} : { packages: this.built.packages }),
 			...(this.escalateAt === undefined ? {} : { escalateAt: this.escalateAt }),
 			...(this.callers === undefined ? {} : { callers: this.callers }),
 			...(this.reused === undefined ? {} : { reused: this.reused }),
@@ -627,8 +635,9 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 	// runs have no request key, so no later task copies them, and it copies none. Version 8 answers an attack only with a
 	// skip or a probe that showed something, or, once a probe of it failed, with a finding on such a probe, and lists the
 	// skipped attacks in the outcome's `probing.skipped`, which an older task stored as a count; an older task's input and
-	// checkpoint are unchanged.
-	version: 8,
+	// checkpoint are unchanged. Version 9 names the build that created the task, in `code` and `packages`; an older input
+	// names none, so it ends aborted rather than run under another build's key.
+	version: 9,
 	initial: () => ({ phase: "spawn" }),
 	migrate: (input, checkpoint, from) => ({
 		input: LensTaskInput.upgrade(input, from),
@@ -646,6 +655,11 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 			}, context);
 		},
 		review: async (task, runtime, context) => {
+			// A task another build created ends aborted, so a review on this build asks again under its own key.
+			if (!builtHere("lens", task.input)) {
+				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
+				return;
+			}
 			const started = task.state.checkpoint as ReviewCheckpoint;
 			const { input } = task;
 			const rule = input.escalateAt === undefined ? undefined : new EscalationRule(input.escalateAt);
@@ -1157,6 +1171,7 @@ export class ReviewHarness {
 	async resumedProviders(context: Context = backgroundContext): Promise<string[]> {
 		const { tasks } = await this.harness.inspect(context);
 		const providers = tasks.flatMap(({ record }) => {
+			if (!resumesHere(record)) return [];
 			const checkpoint = (record.state as { checkpoint?: unknown }).checkpoint;
 			if (record.kind === LensTask.definition.name) {
 				const input = record.input as unknown as StoredLensTaskInput;
@@ -1203,15 +1218,24 @@ export class ReviewHarness {
 	/** Whether a live task may ask a model when the harness resumes. */
 	async resumesModels(context: Context = backgroundContext): Promise<boolean> {
 		const { tasks } = await this.harness.inspect(context);
-		return tasks.some(({ record }) =>
-			[LensTask.definition.name, VerificationTask.definition.name, decisionTaskName].includes(record.kind),
-		);
+		return tasks.some(({ record }) => resumesHere(record));
 	}
 
 	/** Closes the harness and its storage. Idempotent. */
 	close(context: Context = backgroundContext): Promise<void> {
 		return this.harness.close(context);
 	}
+}
+
+// A model task resumes only on the build that created it; any other ends aborted before it asks a model, so its route
+// unlocks no credential.
+function resumesHere(record: { kind: string; input: unknown }): boolean {
+	const producer = {
+		[LensTask.definition.name]: "lens",
+		[VerificationTask.definition.name]: "verifier",
+		[decisionTaskName]: "triage",
+	}[record.kind];
+	return producer !== undefined && builtHere(producer, record.input as BuiltBy);
 }
 
 /** Opens a {@link ReviewHarness} over `storage`, as {@link ReviewHarness.open} does. */
@@ -2014,6 +2038,7 @@ async function runLenses(
 			input.root,
 			input.revision,
 			input.lenses,
+			builtBy("lens"),
 			input.escalateAt,
 			callers,
 			reused,
@@ -2463,6 +2488,8 @@ async function triage(
 	const { inputCut } = asked.request;
 	const set = request.questionSet.name;
 	const { key } = asked;
+	// A request keyed by an install Melian cannot identify stands for no other request's decision.
+	const reusable = asked.request.identified;
 	const input: DecisionTaskInput = {
 		root: root.id,
 		revision,
@@ -2470,6 +2497,7 @@ async function triage(
 		decider: { name: decider.name, ...(decider.version === undefined ? {} : { version: decider.version }) },
 		request: structuredClone(request) as DecisionTaskInput["request"],
 		...(inputCut ? { inputCut: true } : {}),
+		...builtBy("triage"),
 	};
 	// The finished decision the read below found to attach to without unlocking. The commit acts on that alone: any
 	// other outcome writes nothing, and the commit runs again with the decider's providers unlocked, since another
@@ -2480,7 +2508,8 @@ async function triage(
 		// without asking a model, and a rerun asks again after one that recorded none.
 		const entry = (await harness.snapshot(DecisionDocument, root.id, context))?.decisions[revision]?.[set];
 		const record = entry === undefined ? undefined : await harness.getTask(entry.task as TaskId, context);
-		const attaches = entry?.key === key && !(rerun && entry.decision === undefined) && finished(record, undecided);
+		const attaches =
+			reusable && entry?.key === key && !(rerun && entry.decision === undefined) && finished(record, undecided);
 		if (attaches) attachesTo = entry.task;
 		else await unlockModels(providers);
 	}
@@ -2490,7 +2519,7 @@ async function triage(
 		const known = document.decisions[revision]?.[set];
 		// A rerun asks again after any decision that did not complete: one that failed, and one a crash left undecided.
 		const retry = rerun && known?.decision === undefined;
-		const attach = known?.key === key && !retry && (await attachable(tx, known.task, undecided));
+		const attach = reusable && known?.key === key && !retry && (await attachable(tx, known.task, undecided));
 		if (attachesTo !== undefined && !(attach && known.task === attachesTo)) return undefined;
 		const index = await tx.doc(ReviewIndex, root.id);
 		const previous = index.reviews[revision];
@@ -3563,7 +3592,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					const done = Promise.resolve(request.lensesStarted!()).catch(() => undefined);
 					walkthrough = { at, done };
 				};
-	const lensInput = new LensTaskInput(root, state, lenses, escalateAt, callersInput).toJSON();
+	const lensInput = new LensTaskInput(root, state, lenses, builtBy("lens"), escalateAt, callersInput).toJSON();
 	// A run keyed by an install Melian cannot identify stands for no other run, nor any other run for it.
 	const listed = lister === undefined ? undefined : await lister;
 	const reusable =

@@ -78,7 +78,7 @@ Details: [docs/design/architecture.md](design/architecture.md).
 
 ### The pipeline
 
-Each step is a Pi Durable task. Each task checkpoints before moving on. Replay policy is noted per step. A task phase reruns from its start after a crash, so each phase is safe to repeat or guards its side effect with a durable record.
+Each step is a Pi Durable task. Each task checkpoints before moving on. Replay policy is noted per step. A task phase reruns from its start after a crash, so each phase is safe to repeat or guards its side effect with a durable record. A model or check task resumes only on the build that created it; on another it ends aborted, asking no model, and the next review creates its own, by [the decision of 2026-11-22](decisions/2026-11-22-model-and-check-tasks-run-on-their-own-build.md).
 
 A tool with a durable side effect is written as an idempotent upsert keyed by a stable ID and marked replay-safe. Otherwise it is not replay-safe, and its side effect is guarded by a durable record, never by a task memo. A tool's commit and its result are separate durable commits, so a crash between them reruns the tool or has the model call it again.
 
