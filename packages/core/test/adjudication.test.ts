@@ -681,6 +681,29 @@ describe("Adjudication.adjudicate", () => {
 			});
 		});
 
+		it("names an inherited dismissal's root only while it fits beside the note, and drops the clause past that", () => {
+			const inherited = (root: string) => {
+				const created = finding({ status: "dismissed" });
+				const dismissal = {
+					by: "melian",
+					reason: "The loader sets it.",
+					at: "2026-11-02T00:00:00Z",
+					inheritedFrom: root,
+				};
+				return Finding.from({ ...created.toJSON(), properties: { ...created.properties, dismissal } });
+			};
+			// The room is 93 characters; the text around one root takes 64.
+			const fits = "r".repeat(29);
+			expect(status([inherited(fits)], [capped])).toEqual({
+				state: "success",
+				description: `0 findings, 1 dismissed, 1 inherited from ${fits}; 1 lens stopped short`,
+			});
+			expect(status([inherited(`${fits}r`)], [capped])).toEqual({
+				state: "success",
+				description: "0 findings, 1 dismissed, 1 inherited; 1 lens stopped short",
+			});
+		});
+
 		it("says so on a status a blocking finding fails, at one lens and at several", () => {
 			expect(status([blocker], [stopped])).toEqual({
 				state: "failure",
