@@ -62,18 +62,19 @@ describe("runStands", () => {
 		expect(runStands(given, outcome, refused, undefined)).toBe(false);
 	});
 
-	// A budget is a safety limit: such a run counts with a note, and a larger budget is a new lens version, run afresh.
+	// A run that stopped short counts for its own review, with a note, but a later review asks the lens again, by the
+	// maintainer's ruling of 2026-11-30.
 	it.each([
-		["that its findings budget capped", done({ capped: 8 })],
-		["whose budget ended it", done({ budgetEnded })],
-		["that its findings budget capped after a budget ended it", done({ budgetEnded, capped: 8 })],
-	])("lets a run stand %s", (_, outcome) => {
-		expect(runStands(run(), outcome, accepts, undefined)).toBe(true);
-	});
-
-	it("lets a probing run stand when the prober's own budget ended before it reached an attack", () => {
-		const reached = done({ budgetEnded, probing: { ...probing, unanswered: [2], left: [], budgetEnded } });
-		expect(runStands(run({ probe: {} }), reached, accepts, undefined)).toBe(true);
+		["that its findings budget capped", run(), done({ capped: 8 })],
+		["whose budget ended it", run(), done({ budgetEnded })],
+		["that its findings budget capped after a budget ended it", run(), done({ budgetEnded, capped: 8 })],
+		[
+			"whose prober's own budget ended before it reached an attack",
+			run({ probe: {} }),
+			done({ budgetEnded, probing: { ...probing, unanswered: [2], left: [], budgetEnded } }),
+		],
+	])("never lets a run stand %s", (_, given, outcome) => {
+		expect(runStands(given, outcome, accepts, undefined)).toBe(false);
 	});
 
 	it("never lets a probing run stand when another budget ended and its prober left an attack open", () => {
@@ -115,7 +116,6 @@ describe("runStands", () => {
 
 	it.each([
 		["that ran", run(), done(), accepts],
-		["whose budget ended it", run({ budget: { findings: 8, tokens: 1, tools: 90 } }), done({ budgetEnded }), accepts],
 		["whose prober answered every attack", run({ probe: {} }), done({ probing }), accepts],
 		["with no model recorded, since nothing names one to refuse", run(), done({ model: undefined }), () => true],
 		[

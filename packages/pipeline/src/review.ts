@@ -1497,7 +1497,11 @@ export function runStands(
 	refused: (key: string, model: string) => boolean,
 	tried: ProbesTried | undefined,
 ): boolean {
-	if (lensRecord(run, outcome, true, [], []).status !== "ran" || !probesConclusive(tried)) return false;
+	const record = lensRecord(run, outcome, true, [], []);
+	if (record.status !== "ran" || !probesConclusive(tried)) return false;
+	// A run that stopped short counts for its own review but never for a later one. An attack its prober never reached
+	// is one its own budget stopped, which the record carries as `budgetEnded`.
+	if (record.budgetEnded !== undefined || record.capped !== undefined) return false;
 	// Only a done outcome's record reads ran.
 	const done = outcome as Extract<LensOutcome, { status: "done" }>;
 	return !judgedModels(done, run.probe).some((model) => refused(run.key, model));
