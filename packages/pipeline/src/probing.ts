@@ -506,16 +506,9 @@ export function recordPlanPrompt(lens: string): string {
 	return probingWordingOf(lens).recordPlan;
 }
 
-/**
- * A failed probe its prober neither reported a finding on nor closed, on an attack no finding answers: its ID, its
- * attack, and the last probe of that attack that passed, if one did.
- */
+// A failed probe its prober neither reported a finding on nor closed, with the last probe of its attack that passed.
 export type OpenProbe = { readonly probe: string; readonly attack: number; readonly passed?: string };
 
-/**
- * The input a prober that left attacks unanswered gets, once: a line for each failed probe it left open, naming a probe
- * of the same attack that passed, then the attacks `unprobed` that no probe showed anything for and no skip answered.
- */
 export function answerPrompt(left: readonly OpenProbe[], unprobed: readonly number[]): string {
 	const probes = left.map(({ probe, attack, passed }) =>
 		passed === undefined
