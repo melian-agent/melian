@@ -219,6 +219,19 @@ describe("Dependencies", () => {
 		expect(once.find({ name: "yaml" })).toEqual({ pin: npmYaml });
 	});
 
+	it("answers the fetchable copy of a version the head also pins inside a bundle, in either order", async () => {
+		const bundled: DependencyPin = { ...npmYaml, refused: "bundled" };
+		for (const order of [
+			[bundled, npmYaml],
+			[npmYaml, bundled],
+		]) {
+			const dependencies = await Dependencies.read("/r", "h", [source("npm", order)]);
+			expect(dependencies.find({ name: "yaml" })).toEqual({ pin: npmYaml });
+		}
+		const only = await Dependencies.read("/r", "h", [source("npm", [bundled, bundled])]);
+		expect(only.find({ name: "yaml" })).toEqual({ pin: bundled });
+	});
+
 	it("names a dependency the head does not pin", async () => {
 		const dependencies = await Dependencies.read("/r", "h", [source("npm", [npmYaml])]);
 		expect(dependencies.find({ name: "left-pad" })).toEqual({

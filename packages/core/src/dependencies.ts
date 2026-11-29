@@ -122,12 +122,15 @@ export class Dependencies {
 	find(query: DependencyQuery): { pin: DependencyPin } | { problem: string } {
 		const unreadable = this.unreadable();
 		if (unreadable !== undefined) return { problem: `dependencies cannot be read here: ${unreadable}` };
-		const named = this.pins().filter(
-			(pin) =>
-				pin.name === query.name &&
-				(query.ecosystem === undefined || pin.ecosystem === query.ecosystem) &&
-				(query.version === undefined || pin.version === query.version),
-		);
+		const named = this.pins()
+			.filter(
+				(pin) =>
+					pin.name === query.name &&
+					(query.ecosystem === undefined || pin.ecosystem === query.ecosystem) &&
+					(query.version === undefined || pin.version === query.version),
+			)
+			// A version pinned both inside a bundle and on its own is served from its own copy.
+			.toSorted((a, b) => Number(a.refused !== undefined) - Number(b.refused !== undefined));
 		const distinct = named.filter(
 			(pin, index) =>
 				named.findIndex((other) => other.ecosystem === pin.ecosystem && other.version === pin.version) === index,
