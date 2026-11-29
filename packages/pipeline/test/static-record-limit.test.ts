@@ -1,9 +1,9 @@
 import {
 	Changeset,
-	canonicalJson,
 	loadConfig,
 	MemoryRecordStore,
 	type RepositorySource,
+	Revision,
 	reviewPayloads,
 } from "@melian-agent/core";
 import {
@@ -20,6 +20,8 @@ import {
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { VerdictDocument } from "../src/adjudication.ts";
+import { readFindings } from "../src/findings.ts";
+import { recordTooLarge } from "../src/review-records.ts";
 import { commit, createRepository, lines, removeRepository } from "./fixtures/repo.ts";
 
 // Biome's findings on 12,000 `debugger` lines, under a long directory name, take about 9 MB of sightings: past the store's
@@ -55,7 +57,7 @@ describe("a static check record past the limit", { timeout: 900_000 }, () => {
 		removeRepository(repo);
 	});
 
-	it("fails the static check, so the review reads not reviewed and its records export", async () => {
+	it("fails the round, so the review reads not reviewed, keeps the check's findings whole and exports no record", async () => {
 		const changeset = await Changeset.resolve(repo, "HEAD~1..HEAD");
 		const policy: RepositorySource = { kind: "revision", commit: changeset.revision.base };
 		const { config } = await loadConfig(repo, policy, "");
@@ -98,12 +100,13 @@ describe("a static check record past the limit", { timeout: 900_000 }, () => {
 		};
 		expect(report.thrown).toBeUndefined();
 		expect(report.status).toBe("not-reviewed");
-		expect(report.notRun).toEqual([{ name: "static.biome", reason: "recordTooLarge" }]);
-		// No verdict of findings stands beside the failed check.
+		expect(report.notRun).toEqual([{ name: "records", reason: recordTooLarge }]);
+		// No verdict of findings stands beside the failed round.
 		expect(report.localVerdicts).toEqual([{ status: "not-reviewed", blocking: false }]);
-		expect(report.stored).toEqual(["account", "check", "round"]);
-		const check = stored.find((each) => each.kind === "check")!;
-		expect(check.payload).toMatchObject({ result: { name: "static.biome", status: "failed" }, sightings: [] });
-		expect(canonicalJson(stored)).not.toContain(directory);
+		expect(report.stored).toEqual([]);
+		const local = await readFindings(harness, root.id, Revision.key(changeset.revision), context);
+		expect(local.filter((finding) => finding.properties.source.check === "static.biome")).toHaveLength(
+			files * perFile,
+		);
 	});
 });
