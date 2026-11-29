@@ -961,7 +961,10 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					...(budget === undefined ? {} : { budgetEnded: budget }),
 				});
 				if (trigger === undefined) return undefined;
-				const carried = reported.filter((finding) => rule.reaches(finding.severity)).map((finding) => finding.id);
+				// A budget's end carries every finding, since the lens counts with all it reported.
+				const carried = reported
+					.filter((finding) => trigger.kind === "budget" || rule.reaches(finding.severity))
+					.map((finding) => finding.id);
 				return { trigger: { ...trigger }, carried };
 			};
 			// A lens's first run, then the run the escalation rule moves it to. The escalated run is asked to confirm or
@@ -2263,7 +2266,7 @@ function settle(first: LensRun, result: LensResult | undefined, rule: Escalation
 		notes.push(`${next.level} refuted ${plural(refuted.length, "finding")} ${first.level} carried`);
 	if (kept.length > 0) {
 		notes.push(
-			`${plural(kept.length, "finding")} ${first.level} carried at or above ${rule.escalateAt}, which ${next.level} neither restated nor refuted, still ${kept.length === 1 ? "counts" : "count"} as ${first.level} reported ${kept.length === 1 ? "it" : "them"}`,
+			`${plural(kept.length, "finding")} ${first.level} carried${escalation.trigger.kind === "budget" ? "" : ` at or above ${rule.escalateAt}`}, which ${next.level} neither restated nor refuted, still ${kept.length === 1 ? "counts" : "count"} as ${first.level} reported ${kept.length === 1 ? "it" : "them"}`,
 		);
 	}
 	const source = lensSource(first.name, first.version, first.level);

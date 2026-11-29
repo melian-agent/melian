@@ -2062,18 +2062,27 @@ describe("escalation", () => {
 			],
 			{ stopReason: "toolUse" },
 		);
-		scriptConversations(fake, [{ match: correctness, replies: [minor, reads, done, done] }]);
+		const requests = scriptConversations(fake, [{ match: correctness, replies: [minor, reads, done, done] }]);
 
 		const reviewed = await review({ decider, lenses: tight });
 
+		// A budget's end keeps every finding the quick run reported, below escalateAt too: careful is asked about it, and
+		// it still counts, since careful neither restated nor refuted it.
+		const careful = requests[correctness]!.at(-1)!;
+		expect(textOf(careful.find((message) => message.role === "user")!)).toMatch(
+			/\n[0-9a-f]{16} P2 null-dereference at src\/user\.ts:7-7: /,
+		);
+		expect(reviewed.findings.map(({ properties }) => [properties.severity, properties.source])).toEqual([
+			["P2", { check: "lens.correctness", version: `${version()}@quick` }],
+		]);
 		expect(lensRecord(reviewed)).toEqual({
 			name: "lens.correctness",
 			version: lenses.find(({ name }) => name === "correctness")!.version,
 			status: "ran",
 			level: "careful",
-			reason: "escalated from quick to careful: at quick its tools budget ended it before it finished",
+			reason:
+				"escalated from quick to careful: at quick its tools budget ended it before it finished; 1 finding quick carried, which careful neither restated nor refuted, still counts as quick reported it",
 		});
-		expect(reviewed.verdict.status).toBe("passed");
 	});
 
 	it("counts a lens a budget ended at quick as run, with the capped escalation noted, when its ceiling is quick", async () => {
