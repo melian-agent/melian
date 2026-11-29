@@ -189,6 +189,26 @@ describe("the npm source", () => {
 		});
 	});
 
+	it("answers a registry error for a version the registry does not hold", async () => {
+		const served = await registry({ "left-pad@2.0.0": files({ "index.js": "pad\n" }) });
+		const at = head({ ".npmrc": `registry=${served.url}\n` });
+		expect(await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual({
+			unavailable: "registryError",
+		});
+	});
+
+	it("answers a registry error when it cannot make its store", async () => {
+		const root = scratch();
+		// A folder where git keeps the store's configuration file makes git init fail, leaving a folder git can run in.
+		writeFiles(root, { "dependencies/npm.git/config/x": "" });
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const at = head({ ".npmrc": `registry=${served.url}\n` });
+		expect(await new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head)).toEqual({
+			unavailable: "registryError",
+		});
+	});
+
 	it("refuses a package that does not match the lockfile's hash, and stores nothing", async () => {
 		const served = await registry({ "left-pad@1.0.0": files({ "index.js": "evil\n" }) });
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
@@ -528,6 +548,8 @@ describe("the npm source's archive check", () => {
 		["a git folder in another case", { path: "package/sub/.GIT/hooks/x" }],
 		["a file at the archive's top", { path: "a" }],
 		["an empty path component", { path: "package//a" }],
+		["a path from the current folder", { path: "./package/a" }],
+		["a path through the package's own folder", { path: "package/./a" }],
 	])("refuses a package holding %s", async (_, entry) => {
 		expect(await fetchArchive(archive([{ path: "package/index.js", body: "ok\n" }, entry]))).toEqual({
 			unavailable: "unsafeArchive",
@@ -576,6 +598,18 @@ describe("the npm source's archive check", () => {
 		expect(await fetchArchive(Buffer.from("not gzip"))).toEqual({ unavailable: "unsafeArchive" });
 	});
 
+	it("counts a path the archive holds twice once, and serves its last entry", async () => {
+		const third = Math.floor(maxPackageBytes / 3) + 1;
+		const twice = archive([
+			{ path: "package/a", body: Buffer.alloc(third, 97) },
+			{ path: "package/a", body: Buffer.alloc(third, 98) },
+		]);
+		const { repoRoot, commit } = (await fetchArchive(twice)) as { repoRoot: string; commit: string };
+		const last = Buffer.alloc(third, 98);
+		const blob = createHash("sha1").update(`blob ${last.length}\0`).update(last).digest("hex");
+		expect(gitIn(repoRoot, "rev-parse", `${commit}:a`)).toBe(blob);
+	});
+
 	it("serves a package at its file bound and refuses one file more", async () => {
 		const many = (count: number) =>
 			archive(Array.from({ length: count }, (_, index) => ({ path: `package/f${index}`, body: "" })));
@@ -609,6 +643,9 @@ describe("the npm source's archive check", () => {
 		const first = files({ "a.js": "a\n" });
 		await fetchArchive(first, root);
 		const store = join(root, "dependencies", "npm.git");
+		// A store holds loose objects, packs and garbage, and each counts against the bound.
+		execFileSync("git", ["repack", "-q"], { cwd: store });
+		writeFileSync(join(store, "objects", "pack", "garbage"), Buffer.alloc(8192));
 		const stored = execFileSync("git", ["count-objects", "-v"], { cwd: store, encoding: "utf8" });
 		const used =
 			["size", "size-pack", "size-garbage"]
