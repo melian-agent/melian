@@ -2201,7 +2201,7 @@ export async function startAdjudication<Built = undefined>(
 	checkRun: string | undefined,
 	context: Context,
 	measure?: (findings: FindingsState) => Measured<Built>,
-): Promise<{ task: TaskId<AdjudicationResult>; built: Built | undefined } | undefined> {
+): Promise<{ task: TaskId<AdjudicationResult>; built: Built | undefined; measuredFrom: number } | undefined> {
 	const root = await harness.root(context);
 	return root.commit(async (tx) => {
 		const index = await tx.doc(ReviewIndex, root.id);
@@ -2248,14 +2248,18 @@ export async function startAdjudication<Built = undefined>(
 			(await attachable(tx, known.adjudication.task, retry))
 		) {
 			await rounds.keep(revision, known.adjudication.task, checkRun);
-			return { task: known.adjudication.task as TaskId<AdjudicationResult>, built };
+			return {
+				task: known.adjudication.task as TaskId<AdjudicationResult>,
+				built,
+				measuredFrom: deciding.findingsVersion,
+			};
 		}
 		const created = await tx.createTask(AdjudicationTask, deciding, { ownership: { kind: "conversation" } });
 		await rounds.mint(revision, created, new Date().toISOString(), checkRun);
 		const same = known !== undefined && known.lenses.join("\n") === selection.join("\n");
 		const entry = same ? known : { lenses: [...selection] };
 		index.reviews[revision] = { ...entry, adjudication: { task: created, input: key } };
-		return { task: created, built };
+		return { task: created, built, measuredFrom: deciding.findingsVersion };
 	}, context);
 }
 
@@ -4124,7 +4128,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		measure,
 	);
 	if (started === undefined) throw replaced();
-	const { task: adjudication, built } = started;
+	const { task: adjudication, built, measuredFrom } = started;
 	const rounds = (await harness.snapshot(RoundsDocument, root, context))!;
 	spans.bindRound(Object.entries(rounds.items).find(([, round]) => round.tasks.includes(adjudication))![0]);
 	if (verificationRefused) await abortReplacedRuns(harness, context);
@@ -4157,7 +4161,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	// one's runs and their sightings once it has decided, and a round read from those would stand for a verdict no
 	// adjudication reached; so this review exports none, and the review that replaced it exports its own.
 	const owned =
-		decision?.task === adjudication && decision.findingsVersion === (findingsDecided?.versions[reviewed] ?? 0);
+		decision?.task === adjudication &&
+		decision.findingsVersion === measuredFrom &&
+		decision.findingsVersion === (findingsDecided?.versions[reviewed] ?? 0);
 	let unshared: readonly UnsharedDismissal[] = [];
 	// The export is the set the adjudication commit measured, from the findings version adjudication then decided from.
 	if (request.records !== undefined && owned && built !== undefined) {

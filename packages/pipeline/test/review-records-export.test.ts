@@ -53,7 +53,7 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "v
 import { VerdictDocument } from "../src/adjudication.ts";
 import { type CheckRunRecord, headCodeChecks } from "../src/checks.ts";
 import { DismissError } from "../src/errors.ts";
-import { dismissFinding, FindingsDocument } from "../src/findings.ts";
+import { dismissFinding, FindingsDocument, type findingsVersion } from "../src/findings.ts";
 import { type ConversationId, StorageRejected, type Tx } from "../src/harness.ts";
 import { provingHunk, reviewFiles } from "../src/lens-tools.ts";
 import { RelayBatch } from "../src/record-relay.ts";
@@ -61,6 +61,19 @@ import { ReviewRecords } from "../src/review-records.ts";
 import { provenRun } from "./fixtures/proven-run.ts";
 import { baseAndHead, commit, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 import { twoLensTiers } from "./fixtures/review-scenario.ts";
+
+// Runs before each read of a findings version, with the reader that asks: the harness, or a task's runtime.
+const versionRead = vi.hoisted(() => ({ before: undefined as ((reader: unknown) => Promise<void>) | undefined }));
+vi.mock("../src/findings.ts", async (importOriginal) => {
+	const original = await importOriginal<{ findingsVersion: typeof findingsVersion }>();
+	return {
+		...original,
+		findingsVersion: async (...args: Parameters<typeof findingsVersion>) => {
+			await versionRead.before?.(args[0]);
+			return original.findingsVersion(...args);
+		},
+	};
+});
 
 const correctness = "You are the correctness reviewer";
 const contracts = "You are the contracts reviewer";
@@ -94,6 +107,7 @@ afterEach(async () => {
 	await harness?.close(context);
 	harness = undefined;
 	vi.unstubAllEnvs();
+	versionRead.before = undefined;
 	rmSync(repo, { recursive: true, force: true });
 });
 
@@ -1172,6 +1186,26 @@ describe("a review that names a record store and writes a walkthrough", () => {
 			expect(stored.filter(({ kind }) => kind === "round")).toEqual([]);
 		},
 	);
+
+	it("writes no round when a findings write lands between the adjudication commit and adjudication's read", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		let written = false;
+		// Adjudication, not the review, reads the version from a task's runtime; a write such as a dismissal lands first.
+		versionRead.before = async (reader) => {
+			if (reader === harness || written) return;
+			written = true;
+			const root = await harness!.root(context);
+			await root.commit(async (tx) => {
+				const findings = await tx.doc(FindingsDocument, root.id);
+				for (const key of Object.keys(findings.versions)) findings.versions[key] = findings.versions[key]! + 1;
+			}, context);
+		};
+		const { stored, verdict } = await review(store);
+
+		expect(written).toBe(true);
+		expect(verdict.all().map(({ properties }) => properties.source.check)).toEqual(["lens.contracts"]);
+		expect(stored.filter(({ kind }) => kind === "round")).toEqual([]);
+	});
 
 	it("waits for no walkthrough when no store is named", async () => {
 		const began = Date.now();
