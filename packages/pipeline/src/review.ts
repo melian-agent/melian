@@ -2292,41 +2292,34 @@ function lensRecord(
 	const failed = (why: string) => [why, ...notes].join("; ");
 	if (!completed) return { name, status: "failed", level, reason: failed("the lens task did not complete") };
 	if (outcome?.status === "done") {
-		const { budgetEnded } = outcome;
+		const { budgetEnded, capped } = outcome;
 		// An attack with neither a skip nor a probe that showed anything is one the review never answered.
 		const open = probing?.unanswered ?? [];
 		const lost =
-			outcome.capped === undefined
-				? undefined
+			capped === undefined
+				? []
 				: handedBy.length === 0
-					? `its findings budget of ${outcome.capped} ran out, so defects may be unreported`
-					: `its findings budget of ${outcome.capped} ran out while ${handedBy.map((name) => `\`${name}\``).join(", ")} could have handed it defects, so one may be unreported`;
-		if (open.length > 0) {
-			const attacks = `${open.length === 1 ? "attack" : "attacks"} ${open.join(", ")}`;
-			const left = `its prober left ${attacks} with no finding on a probe that failed, nor a probe that passed or a skip`;
-			return {
-				name,
-				status: "ended",
-				level,
-				...(budgetEnded === undefined ? {} : { budgetEnded }),
-				reason: failed(lost === undefined ? left : `${lost}; ${left}`),
-			};
-		}
-		if (lost !== undefined) {
-			return {
-				name,
-				status: "ended",
-				level,
-				...(budgetEnded === undefined ? {} : { budgetEnded }),
-				reason: [lost, ...notes].join("; "),
-			};
-		}
-		if (lens.standardsOmitted)
-			return { name, status: "ended", level, ...(budgetEnded === undefined ? {} : { budgetEnded }), ...noted };
-		if (budgetEnded === undefined) return { name, status: "ran", level, ...noted };
-		// A budget's end is reduced coverage, so it leaves the review not reviewed unless the level counts it.
-		if (lens.budget.ended === "count") return { name, status: "ran", level, budgetEnded, ...noted };
-		return { name, status: "ended", level, budgetEnded, ...noted };
+					? [`its findings budget of ${capped} ran out, so defects may be unreported`]
+					: [
+							`its findings budget of ${capped} ran out while ${handedBy.map((name) => `\`${name}\``).join(", ")} could have handed it defects, so one may be unreported`,
+						];
+		const left =
+			open.length === 0
+				? []
+				: [
+						`its prober left ${open.length === 1 ? "attack" : "attacks"} ${open.join(", ")} with no finding on a probe that failed, nor a probe that passed or a skip`,
+					];
+		const ended = budgetEnded === undefined ? {} : { budgetEnded };
+		const said = [...lost, ...left, ...notes];
+		const reason = said.length === 0 ? {} : { reason: said.join("; ") };
+		// A budget is a cost control: its end says the lens stopped short, never that the change went unreviewed, so the
+		// lens counts with what it found, and its record says what it did not reach. An attack left open with no budget
+		// spent, or standards the instructions left out, still ends it.
+		const stopped = budgetEnded !== undefined || capped !== undefined;
+		if (lens.standardsOmitted || (left.length > 0 && !stopped))
+			return { name, status: "ended", level, ...ended, ...reason };
+		if (!stopped) return { name, status: "ran", level, ...noted };
+		return { name, status: "ran", level, ...ended, ...(capped === undefined ? {} : { capped }), ...reason };
 	}
 	if (outcome?.status === "exhausted") {
 		const error = `tried ${outcome.tried.join(", ")}; the last said: ${outcome.reason}`;

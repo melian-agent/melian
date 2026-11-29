@@ -2,7 +2,7 @@
 // A blank line parts every entry, so two pull requests that change different modules merge without a conflict.
 
 export const moduleHashes: Readonly<Record<string, string>> = {
-	"packages/core/src/adjudication.ts": "5c0c39453b7aaadba9d01b55b0e70b012c59228612c84be6f77b295dccf67e8e",
+	"packages/core/src/adjudication.ts": "949396d59edc4dfaa8f6588baf2739b7161732a1079d567ddb512351510f59f8",
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
@@ -54,11 +54,11 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "ad98a4088b5f8d90e49f8d5f786dc829b73f63179dd29b0ded4eaa79570c38cc",
 
-	"packages/core/src/index.ts": "4736ae3b866334ab1ce7bee441a03cf3f4c6c0497dccf51074af37bcc019fec0",
+	"packages/core/src/index.ts": "f83750137189926321e36feb9f3bd277ba8d7128cf992c967ad0f4dbe6a4be2c",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
-	"packages/core/src/lens.ts": "5b9ea9cf0f80d2d183c3bdfacbe5262b5363d55a9ccddf6682a00564edc4b748",
+	"packages/core/src/lens.ts": "b99d42f477b6872fa1ce43eb77c4aa8f953ed74a498e123ad0809f1e16a66865",
 
 	"packages/core/src/line-map.ts": "119eb57464d532345d3ec58f1e2a6c2f702174afb9e396dd7eafc51b2cf19f41",
 
@@ -92,7 +92,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/record.ts": "4415fe0d0a45037e2ef5bed01d2f784d186f7c52426e31c3011b9c25a01bf459",
 
-	"packages/core/src/render.ts": "876fe6874e8ffb8c3916775212dfbf76db634f29a5aa2a1c43d018a841af0f2d",
+	"packages/core/src/render.ts": "017cf4e579adc75a85cf39342dfe66f1b0b9c1e3c1d51750835211ba8d1e3c92",
 
 	"packages/core/src/request-key.ts": "f6f5073c852eed5b34a06395ac898cadb231f0af31ce116315d272ade8eb827e",
 

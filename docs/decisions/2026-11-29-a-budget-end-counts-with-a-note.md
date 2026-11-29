@@ -1,0 +1,32 @@
+# A budget's end counts the lens, with a note
+
+Status: ruled by the maintainer on 2026-11-28 and 2026-11-29, in the coordinator's session, for [issue #656](https://github.com/melian-agent/melian/issues/656). The handling of `budget.ended` is the coordinator's answer of 2026-11-29, not a ruling.
+
+Amends: [2026-10-08-every-findings-cap-leaves-review-not-reviewed.md](2026-10-08-every-findings-cap-leaves-review-not-reviewed.md), a capped lens records `ran` with a note, never `ended`
+Amends: [2026-10-04-lens-budgets.md](2026-10-04-lens-budgets.md), a lens a token or tool budget ended records `ran` with its ending, and `budget.ended` changes nothing
+Amends: [2026-11-08-restore-lens-boundaries-clauses.md](2026-11-08-restore-lens-boundaries-clauses.md), the clauses restored from 2026-10-07: the reason naming the budget and the lenses that could have handed defects now sits on a `ran` record
+
+## Problem
+
+A lens that reached any budget left the whole review not reviewed. A findings budget of 8 cut a careful lens short on a large change, and its seven siblings' findings then counted for nothing: the verdict read `not reviewed`, the status failed, and the round had to run again with a larger budget. On a token or tool budget the same held unless the level set `budget.ended: count`.
+
+Example: a round on a record-only branch read `not reviewed` with `lens.conventions ended at careful: its findings budget of 8 ran out`, as a learning in AGENTS.md records. Hand-written records carry many P3 writing-rule breaches, so the lens spent its budget on them. Every other lens had finished, and none of their findings counted until the round ran again with a raised budget.
+
+A budget is there to bound cost. It is not evidence that the change went unreviewed: every finding the lens reported was verified, and the other lenses read their whole scope.
+
+## Choice
+
+- Every findings budget is 50, at every level, in both lens trees and in core's default. It is a safety limit, not a sampling cap.
+- A lens that reaches its findings, tools or tokens budget at any level records `ran`. Its record keeps `budgetEnded` and `capped` and a reason saying what it did not reach: the budget, the lenses that could have handed it defects, and any attack its prober left open.
+- The review keeps and verifies every finding the lens reported, counts the other lenses' findings, and never reads `not reviewed` for this cause.
+- A quick lens a budget ended still escalates to its next level where the band allows, as it did before.
+- The note shows in the rendered review, on the lens's line as "stopped short", in the published review body, and in the `melian round` comment.
+- A lens still records `ended` when standards it was given were left out of its instructions, or when its prober left an attack open with no budget spent.
+
+## `budget.ended`
+
+Melian parses `budget.ended` in a lens file and ignores it, since every lens a budget ends now counts as run. The key stays parseable so a repository that sets it still loads. It is not part of the lens version: setting or removing it changes nothing a run does, so it refreshes no stored run. `melian doctor` warns once for each lens file that sets it. Whether to remove the key is a follow-up the coordinator will put to the maintainer.
+
+## What it gives up
+
+A lens that stops at a budget may have left a defect unreported, and the review can pass without it. The note says so, and the rendered review and the round comment both show it. The maintainer accepted that in exchange for reviews whose other findings always count. A run that stood under a smaller budget is not reused under the larger one, since the budget is part of the lens version.

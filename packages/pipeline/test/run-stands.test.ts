@@ -34,9 +34,7 @@ describe("runStands", () => {
 			done({ probing: { ...probing, unanswered: [2] } }),
 			accepts,
 		],
-		["that its findings budget capped", run(), done({ capped: 8 }), accepts],
 		["that lost its standards", run({ standardsOmitted: true }), done(), accepts],
-		["whose budget ended at a level that does not count it", run(), done({ budgetEnded }), accepts],
 		["that finished on a model the plan refuses", run(), done(), refuses("anthropic/claude-a")],
 		[
 			"whose prober, on the level's own tier, finished on a model the plan refuses",
@@ -46,6 +44,15 @@ describe("runStands", () => {
 		],
 	])("never lets a run stand %s", (_, given, outcome, refused) => {
 		expect(runStands(given, outcome, refused, undefined)).toBe(false);
+	});
+
+	// A budget is a safety limit: such a run counts with a note, and a larger budget is a new lens version, run afresh.
+	it.each([
+		["that its findings budget capped", done({ capped: 8 })],
+		["whose budget ended it", done({ budgetEnded })],
+		["that its findings budget capped after a budget ended it", done({ budgetEnded, capped: 8 })],
+	])("lets a run stand %s", (_, outcome) => {
+		expect(runStands(run(), outcome, accepts, undefined)).toBe(true);
 	});
 
 	const result = (given: Record<string, unknown> = {}) => ({
@@ -82,12 +89,7 @@ describe("runStands", () => {
 
 	it.each([
 		["that ran", run(), done(), accepts],
-		[
-			"whose budget ended at a level that counts it",
-			run({ budget: { findings: 8, tokens: 1, tools: 90, ended: "count" } }),
-			done({ budgetEnded }),
-			accepts,
-		],
+		["whose budget ended it", run({ budget: { findings: 8, tokens: 1, tools: 90 } }), done({ budgetEnded }), accepts],
 		["whose prober answered every attack", run({ probe: {} }), done({ probing }), accepts],
 		["with no model recorded, since nothing names one to refuse", run(), done({ model: undefined }), () => true],
 		[

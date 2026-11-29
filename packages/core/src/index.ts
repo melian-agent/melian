@@ -336,6 +336,7 @@ export {
 	describeDecision,
 	describeInheritance,
 	describeLineage,
+	describeStoppedShort,
 	Rendering,
 	type TerminalRenderOptions,
 	visibleText,

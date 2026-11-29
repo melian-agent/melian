@@ -308,11 +308,14 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 			checks.push(present(result) as unknown as CheckRecord);
 			sightings.push(...(seen as unknown as StoredFinding[]));
 		} else if (record.kind === "lens") {
-			const { name, version, level, check, sightings: seen } = record.payload as LensPayload;
+			const { name, version, level, outcome, check, sightings: seen } = record.payload as LensPayload;
 			// A run that stands for its lens is a producer, and its record holds what adjudication decided of it.
 			if (check === null && producers.has(`lens.${name}@${version}@${level}`))
 				return { refused: `names the record of lens.${name} at ${level} without the check its run decided` };
-			if (check !== null) checks.push(present(check) as unknown as CheckRecord);
+			// The run's outcome holds the findings budget it reached, which a review puts on the record of a run that ran.
+			const capped = check?.status === "ran" && outcome.status === "done" ? outcome.capped : null;
+			if (check !== null)
+				checks.push(present({ ...check, ...(capped === null ? {} : { capped }) }) as unknown as CheckRecord);
 			sightings.push(...(seen as unknown as StoredFinding[]));
 		} else if (record.kind === "verification") {
 			const { check, claims: judged, outcomes } = record.payload as VerificationPayload;

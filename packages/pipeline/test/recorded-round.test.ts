@@ -300,18 +300,10 @@ describe("a round read back from its records", () => {
 		],
 		["a lens failed", { contracts: [broken] }, "not-reviewed"],
 		["the verifier failed, leaving a lens's finding unjudged", { verifier: [broken] }, "not-reviewed"],
-		["a lens's findings budget ran out", { lenses: contractsUnder({ findings: 1 }) }, "not-reviewed"],
+		["a lens's findings budget ran out", { lenses: contractsUnder({ findings: 1 }) }, "findings"],
 		[
 			"a lens's token budget ended it",
 			{ lenses: correctnessUnder({ tokens: 1 }), correctness: [reads, fauxAssistantMessage("Never asked.")] },
-			"not-reviewed",
-		],
-		[
-			"a lens's token budget ended it and its level counts that as run",
-			{
-				lenses: correctnessUnder({ tokens: 1, ended: "count" }),
-				correctness: [reads, fauxAssistantMessage("Never asked.")],
-			},
 			"findings",
 		],
 		[
@@ -320,7 +312,7 @@ describe("a round read back from its records", () => {
 				lenses: correctnessUnder({ tools: 1 }),
 				correctness: [reads, reads, reads, fauxAssistantMessage("Never asked.")],
 			},
-			"not-reviewed",
+			"findings",
 		],
 	])("decides as the review did when %s", async (_, scenario, status) => {
 		const verdict = await decidesAsTheHost(scenario);

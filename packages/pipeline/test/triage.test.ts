@@ -217,9 +217,9 @@ function carriedId(messages: readonly Message[]): string {
 
 // The budget a level states in a lens's instructions.
 const statedBudget: Record<ScrutinyLevel, string> = {
-	quick: "at most 3 findings",
-	careful: "at most 8 findings",
-	deep: "at most 12 findings",
+	quick: "at most 50 findings, 10 tool calls",
+	careful: "at most 50 findings, 30 tool calls",
+	deep: "at most 50 findings, 60 tool calls",
 };
 
 function lensRecord(review: Review): CheckRecord | undefined {
@@ -2044,7 +2044,7 @@ describe("escalation", () => {
 		expect(reviewed.verdict.status).toBe("passed");
 	});
 
-	it("leaves a lens a budget ended at quick ended when its ceiling is quick", async () => {
+	it("counts a lens a budget ended at quick as run, with the capped escalation noted, when its ceiling is quick", async () => {
 		const decider = choosing("quick");
 		await open(decider);
 		const tight = lenses.map((lens) => {
@@ -2067,13 +2067,13 @@ describe("escalation", () => {
 
 		const reviewed = await review({ decider, lenses: tight, config: capped });
 
-		expect(lensRecord(reviewed)).toMatchObject({ status: "ended", level: "quick" });
-		expect(reviewed.verdict.status).toBe("not-reviewed");
-		// The note goes on the ended record too, and renders after the budget's description, never in its place.
+		expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "quick", budgetEnded: { budget: "tools" } });
+		expect(reviewed.verdict.status).toBe("passed");
+		// The note goes on the record beside the budget's end, which the lens's line describes.
 		const capping = "escalation capped at quick, its ceiling: at quick its tools budget ended it before it finished";
 		expect(lensRecord(reviewed)!.reason).toBe(`${capping}; ${lightly}`);
 		expect(reviewed.verdict.render(new Rendering())).toMatch(
-			new RegExp(`lens\\.correctness {2}ended at quick: its tool call budget of 1 ran out .*; ${capping}`),
+			/lens\.correctness {2}quick, stopped short: its tool call budget of 1 ran out/,
 		);
 	});
 

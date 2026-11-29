@@ -104,19 +104,19 @@ describe("built-in lenses", () => {
 					tier: "medium",
 					reads: "hunks",
 					verify: false,
-					budget: { findings: 3, tokens: 100_000, tools: 10 },
+					budget: { findings: 50, tokens: 100_000, tools: 10 },
 				},
 				careful: {
 					tier: "heavy",
 					reads: "hunks",
 					verify: true,
-					budget: { findings: 8, tokens: 200_000, tools: 30 },
+					budget: { findings: 50, tokens: 200_000, tools: 30 },
 				},
 				deep: {
 					tier: "heavy",
 					reads: "functions",
 					verify: true,
-					budget: { findings: 12, tokens: 400_000, tools: 60 },
+					budget: { findings: 50, tokens: 400_000, tools: 60 },
 				},
 			});
 		}
@@ -130,17 +130,17 @@ describe("built-in lenses", () => {
 	it("keep their versions, and the version melian.yaml's tier and paths give one", async () => {
 		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
 		expect(Object.fromEntries(lenses.map((lens) => [lens.name, lens.version]))).toEqual({
-			contracts: "dd8fb36095b4",
-			conventions: "1815e2aee9b9",
-			correctness: "18c49f913df8",
-			design: "2107c1dcda26",
-			"removed-behaviour": "37aeab0038e3",
-			tests: "615862dfb24c",
-			"trust-boundary": "24aa8e2540b4",
+			contracts: "161b983e2bf4",
+			conventions: "73ce6e2377d7",
+			correctness: "7bd8a1585858",
+			design: "bb03d3360252",
+			"removed-behaviour": "095a8488c127",
+			tests: "587316afcd5a",
+			"trust-boundary": "bab495917ccf",
 		});
 		const tuned = { ...defaultConfig, lenses: { correctness: { tier: "light" as const, paths: ["src/**"] } } };
 		const [correctness] = Lens.select(named(lenses, "correctness"), tuned, ["src/index.ts"]);
-		expect(correctness!.lens.version).toBe("318f7d84afe5");
+		expect(correctness!.lens.version).toBe("1436f1d26fd5");
 	});
 
 	it("load the design lens heavy, over every path, reading whole functions at the one level it declares", async () => {
@@ -242,7 +242,7 @@ describe("built-in lenses", () => {
 				tier: "heavy",
 				reads: "functions",
 				verify: true,
-				budget: { findings: 8, tokens: 300_000, tools: 45 },
+				budget: { findings: 50, tokens: 300_000, tools: 45 },
 			},
 		});
 	});
@@ -255,27 +255,27 @@ describe("built-in lenses", () => {
 		writeFiles(repo, Object.fromEntries(own.map((path) => [path, readFileSync(join(melian, path), "utf8")])));
 		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
 		expect(Object.fromEntries(lenses.map((lens) => [lens.name, lens.version]))).toEqual({
-			contracts: "c339dabecb88",
-			conventions: "17f43d8215aa",
-			correctness: "1e482f964a70",
-			design: "b43685fb807a",
-			durability: "fa681fe5fdbc",
-			"removed-behaviour": "07f88ed160c3",
-			tests: "8a0970a96104",
-			"trust-boundary": "c45a914bb296",
-			"trust-boundary-probes": "842745787f77",
+			contracts: "b18df7dbbf6b",
+			conventions: "0e0be630e8bd",
+			correctness: "5db4ab59b2ad",
+			design: "11acc71928f3",
+			durability: "40f87ccab781",
+			"removed-behaviour": "9cf006671c10",
+			tests: "9020d12f15c7",
+			"trust-boundary": "decb7953e396",
+			"trust-boundary-probes": "9f4d777b8cf9",
 		});
 		const { config } = await loadConfig(repo, { kind: "worktree" }, ".");
 		const selected = Lens.select(lenses, config, ["src/index.ts"]);
 		expect(Object.fromEntries(selected.map(({ lens }) => [lens.name, lens.version]))).toEqual({
-			contracts: "dcefc7175792",
-			conventions: "6e869581ce38",
-			correctness: "45f032dccb0c",
-			design: "23783b306eb8",
-			"removed-behaviour": "d9a864a309f7",
-			tests: "57ffc8d539c8",
-			"trust-boundary": "e857ab303af5",
-			"trust-boundary-probes": "4f0926cc1f9a",
+			contracts: "e129ad38decc",
+			conventions: "b1b71649abf4",
+			correctness: "defcb2e4fbc4",
+			design: "f6d5e57a4831",
+			"removed-behaviour": "3cd85f07a38e",
+			tests: "4179f9852d1f",
+			"trust-boundary": "2050710da97c",
+			"trust-boundary-probes": "3bea8b5ae8b6",
 		});
 	});
 
@@ -420,7 +420,7 @@ describe("built-in lenses", () => {
 				tier: "heavy",
 				reads: "functions",
 				verify: true,
-				budget: { findings: 16, tokens: 10_000_000, tools: 600 },
+				budget: { findings: 50, tokens: 10_000_000, tools: 600 },
 			},
 		});
 		expect(named(lenses, "design")[0]!.tools).toEqual([...lensToolNames, ...lensGraphToolNames]);
@@ -856,7 +856,7 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 		});
 	});
 
-	it("counts a lens its budget ended as run only at a level that says budget.ended: count", async () => {
+	it("parses budget.ended and ignores it, naming the file that sets it and leaving the version alone", async () => {
 		writeFiles(repo, {
 			".melian/lenses/security/LENS.md": lensFile([
 				...security,
@@ -867,16 +867,48 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 			]),
 		});
 		const [lens] = named(await load(["src/index.ts"]), "security");
-		expect(lens!.levels.quick?.budget).toEqual({ findings: 10, tokens: 50_000, ended: "count" });
-		expect(lens!.levels.careful.budget).toEqual({ findings: 10, ended: "count" });
-		expect(lens!.levels.deep?.budget).toEqual({ findings: 10 });
+		expect(lens!.levels.quick?.budget).toEqual({ findings: 50, tokens: 50_000 });
+		expect(lens!.levels.careful.budget).toEqual({ findings: 50 });
+		expect(lens!.levels.deep?.budget).toEqual({ findings: 50 });
+		expect(lens!.ignoredEnded).toEqual([".melian/lenses/security/LENS.md"]);
+		writeFiles(repo, {
+			".melian/lenses/security/LENS.md": lensFile([
+				...security,
+				"levels:",
+				"  quick: { budget: { tokens: 50k } }",
+				"  deep: {}",
+			]),
+		});
+		const [plain] = named(await load(["src/index.ts"]), "security");
+		expect(plain!.ignoredEnded).toBeUndefined();
+		expect(plain!.version).toBe(lens!.version);
+	});
+
+	it("names a level's budget.ended alone, and an extending file's, beside the file it extends", async () => {
+		writeFiles(repo, {
+			".melian/lenses/security/LENS.md": lensFile([...security, "levels:", "  deep: { budget: { ended: count } }"]),
+		});
+		const [own] = named(await load(["src/index.ts"]), "security");
+		expect(own!.ignoredEnded).toEqual([".melian/lenses/security/LENS.md"]);
+		writeFiles(repo, {
+			"src/.melian/lenses/correctness/LENS.md": [
+				"---",
+				"name: correctness",
+				"extends: correctness",
+				"budget: { ended: incomplete }",
+				"---",
+				"",
+			].join("\n"),
+		});
+		const [correctness] = named(await load(["src/index.ts"]), "correctness");
+		expect(correctness!.ignoredEnded).toEqual(["src/.melian/lenses/correctness/LENS.md"]);
 	});
 
 	it("runs a lens that declares no levels at careful only, from its top-level tier and budget", async () => {
 		writeFiles(repo, { ".melian/lenses/security/LENS.md": lensFile(security) });
 		const [lens] = named(await load(["src/index.ts"]), "security");
 		expect(lens!.levels).toEqual({
-			careful: { tier: "medium", reads: "hunks", verify: true, budget: { findings: 10 } },
+			careful: { tier: "medium", reads: "hunks", verify: true, budget: { findings: 50 } },
 		});
 		expect(() => lens!.level("deep")).toThrow(
 			expect.objectContaining({ code: "unknownLevel", lens: "security", level: "deep" }),
@@ -897,13 +929,13 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 			tier: "medium",
 			reads: "hunks",
 			verify: false,
-			budget: { findings: 3, tokens: 100_000, tools: 4 },
+			budget: { findings: 50, tokens: 100_000, tools: 4 },
 		});
 		expect(correctness!.levels.careful).toEqual({
 			tier: "heavy",
 			reads: "hunks",
 			verify: true,
-			budget: { findings: 8, tokens: 200_000, tools: 30 },
+			budget: { findings: 50, tokens: 200_000, tools: 30 },
 		});
 	});
 
@@ -1211,7 +1243,7 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 		);
 		expect(named("correctness").probeRefusal()).toBeUndefined();
 		// The version the code before shadowsBuiltin gave this lens, so marking it reviews nothing again.
-		expect(named("trust-boundary").version).toBe("efdecea8e615");
+		expect(named("trust-boundary").version).toBe("e563a10d30f9");
 		expect(Lens.from(named("trust-boundary").toJSON()).probeRefusal()).toBe(named("trust-boundary").probeRefusal());
 		expect(Object.keys(named("correctness").toJSON())).not.toContain("shadowsBuiltin");
 	});
@@ -1735,7 +1767,7 @@ describe("Lens.renderInstructions", () => {
 		const [trust] = named(await Lens.load(repo, { kind: "worktree" }, []), "trust-boundary");
 		const policy = trust!.renderPolicy("deep");
 		expect(trust!.renderInstructions([], "deep")).toBe(`${trust!.instructions}\n\n${policy}`);
-		expect(policy).toContain("Budget: at most 12 findings, 60 tool calls");
+		expect(policy).toContain("Budget: at most 50 findings, 60 tool calls");
 		expect(policy).not.toContain(trust!.instructions);
 		const [design] = named(await Lens.load(repo, { kind: "worktree" }, []), "design");
 		expect(() => design!.renderPolicy("deep")).toThrow(expect.objectContaining({ code: "unknownLevel" }));
@@ -1746,12 +1778,12 @@ describe("Lens.renderInstructions", () => {
 		const careful = correctness!.renderInstructions([]);
 		expect(careful).toBe(correctness!.renderInstructions([], "careful"));
 		expect(careful).toContain(
-			"Budget: at most 8 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output.",
+			"Budget: at most 50 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output.",
 		);
 		expect(careful).toContain("Reading scope: the hunks.");
 		const quick = correctness!.renderInstructions([], "quick");
 		expect(quick).toContain(
-			"Budget: at most 3 findings, 10 tool calls, `report_finding` included, and 100,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported",
+			"Budget: at most 50 findings, 10 tool calls, `report_finding` included, and 100,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported",
 		);
 		const deep = correctness!.renderInstructions([], "deep");
 		expect(deep).toContain("Reading scope: the hunks and the functions around them.");
@@ -1760,7 +1792,7 @@ describe("Lens.renderInstructions", () => {
 		);
 		expect(careful).not.toContain("Enclosing functions");
 		expect(deep).toContain(
-			"Budget: at most 12 findings, 60 tool calls, `report_finding` included, and 400,000 tokens",
+			"Budget: at most 50 findings, 60 tool calls, `report_finding` included, and 400,000 tokens",
 		);
 		const { quick: _, ...rest } = correctness!.levels;
 		expect(() => Lens.from({ ...correctness!.toJSON(), levels: rest }).renderInstructions([], "quick")).toThrow(

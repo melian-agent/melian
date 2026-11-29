@@ -97,6 +97,9 @@ describe("RoundComment", () => {
 				"  static.tsc  skipped",
 				local,
 				"",
+				"1 lens stopped short, counted with what it found:",
+				"  lens.contracts  its tool call budget of 10 ran out after 10 tool calls and 48,120 tokens",
+				"",
 				"Above advisory: 4",
 				`  P0 block  src/run.ts:40  lens.security  sql-injection  ${ids[0]}  The query interpolates the user's name`,
 				"    Why here: This change passes the name straight from the request.",
@@ -249,6 +252,34 @@ describe("RoundComment", () => {
 				"  lens.a  ended",
 				"  lens.b  skipped",
 				local,
+				"",
+				"No findings above advisory.",
+			]),
+		);
+	});
+
+	it("lists each lens that stopped short and still counted, from its budget's numbers alone", () => {
+		const value = verdict({
+			status: "passed",
+			ran: [
+				{
+					name: "lens.durability",
+					status: "ran",
+					level: "quick",
+					budgetEnded: { budget: "tools", limit: 30, tokens: 12_000, tools: 30 },
+					reason: "a note no comment shows",
+				},
+				{ name: "lens.conventions", status: "ran", level: "careful", capped: 50, reason: "a note" },
+				{ name: "lens.tests", status: "ran", level: "careful" },
+			],
+		});
+		expect(comment(value, "0")).toBe(
+			fence(0, [
+				"Verdict: passed",
+				"",
+				"2 lenses stopped short, counted with what they found:",
+				"  lens.durability  its tool call budget of 30 ran out after 30 tool calls and 12,000 tokens",
+				"  lens.conventions  its findings budget of 50 ran out, so any defect past it is unreported",
 				"",
 				"No findings above advisory.",
 			]),

@@ -36,6 +36,7 @@ import {
 	capitalised,
 	describeBudgetEnd,
 	describeLineage,
+	describeStoppedShort,
 	plural,
 	prose,
 	Rendering,
@@ -311,10 +312,12 @@ export interface CheckRecord {
 	/** The scrutiny level a lens ran at, or was to run at when it failed. Other checks have none. */
 	readonly level?: ScrutinyLevel;
 	/**
-	 * The budget that ended a lens's conversation before the lens finished on its own, with what it had used: on an
-	 * `ended` record, or on a `ran` record when the lens's level counts a budget's end as a run.
+	 * The budget that ended a lens's conversation before the lens finished on its own, with what it had used. A lens a
+	 * budget ended counts as run, so this sits on a `ran` record, or on an `ended` one that ended for another cause too.
 	 */
 	readonly budgetEnded?: BudgetEnd;
+	/** The findings budget a lens reached, on a `ran` record: a defect it found past it went unreported. */
+	readonly capped?: number;
 	/** Why a lens ran, or was to run, on a model other than the one the committed routes chose. */
 	readonly lineage?: CheckLineage;
 	/**
@@ -438,6 +441,7 @@ export type StoredCheckRecord = {
 	coverage?: { graph?: string; review?: string; test?: string };
 	level?: ScrutinyLevel;
 	budgetEnded?: { budget: "tokens" | "tools"; limit: number; tokens: number; tools: number };
+	capped?: number;
 	lineage?: {
 		thinking?: {
 			level: NonNullable<ModelRoute["thinking"]> | "unset";
@@ -869,8 +873,8 @@ export class Verdict {
 
 	/**
 	 * The verdict as plain text for a terminal: a header with its status and whether it blocks; the checks that did not
-	 * run and why, a lens its budget ended among them; each lens that ran with its scrutiny level and any budget that
-	 * ended it while its level counted it as run; each check that left the committed routes, as `describeLineage` says it;
+	 * run and why; each lens that ran with its scrutiny level and, where a budget stopped it, that it stopped short and
+	 * which budget ran out; each check that left the committed routes, as `describeLineage` says it;
 	 * then its findings grouped by resolution, strictest first, each group by
 	 * file as {@link FindingsLog.files} groups them. Silent and dismissed findings are counted, not shown, unless the
 	 * rendering's `all` is set; then they follow, each dismissed one with who dismissed it and why.
@@ -907,10 +911,10 @@ export class Verdict {
 		if (verifier !== undefined) parts.push(`verifier  ran: ${this.verificationSummary()}`);
 		const lenses = (this.ran ?? []).filter((check) => check.level !== undefined);
 		if (lenses.length > 0) {
-			const checks = lenses.map(
-				({ name, level, budgetEnded }) =>
-					`  ${visibleText(name)}  ${level}${budgetEnded === undefined ? "" : `, ended and counted: ${describeBudgetEnd(budgetEnded)}`}`,
-			);
+			const checks = lenses.map((check) => {
+				const short = describeStoppedShort(check);
+				return `  ${visibleText(check.name)}  ${check.level}${short.length === 0 ? "" : `, stopped short: ${prose(short.join("; "), "    ")}`}`;
+			});
 			parts.push([`${plural(lenses.length, "lens", "lenses")} ran:`, ...checks].join("\n"));
 		}
 		if (rendering.notes)
@@ -1070,7 +1074,7 @@ export class Adjudication {
 	 * Decides the review: merges findings two checks reported for one problem ({@link Adjudication.defects}), resolves
 	 * each under its path's configuration ({@link Finding.resolved}), and derives the status. Every finding is resolved
 	 * here, whether it arrives without a resolution, as a producer stores it, or with one, which is replaced; none is
-	 * dropped or counted as `silent` for lacking one. A failed check, one its budget ended, a skipped one not allowed to
+	 * dropped or counted as `silent` for lacking one. A failed or `ended` check, a skipped one not allowed to
 	 * skip, or a check of the manifest with no record makes the review `not-reviewed`, even with no findings. Otherwise
 	 * a finding above `silent` makes it `findings`, and nothing does `passed`. A dismissed finding counts toward neither.
 	 */

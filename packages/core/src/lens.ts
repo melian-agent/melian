@@ -142,14 +142,13 @@ export type LensRule = Static<typeof lensRuleSchema>;
 
 /**
  * What a lens may spend at a level: findings it may report, input and output tokens its conversation may use, and tool
- * calls it may make, `report_finding` among them. A budget it leaves out is unbounded. `ended: "count"` counts a lens a
- * budget ended as one that ran, with the findings it reported; without it, such a lens leaves the review not reviewed.
+ * calls it may make, `report_finding` among them. A budget it leaves out is unbounded. A budget is a safety limit: a lens
+ * one ends counts as run, with the findings it reported and a note saying what it did not reach.
  */
 export interface LensBudget {
 	readonly findings: number;
 	readonly tokens?: number;
 	readonly tools?: number;
-	readonly ended?: "count";
 }
 
 /**
@@ -220,6 +219,11 @@ export interface LensFields {
 	readonly probesAs?: string;
 	/** Set when the lens takes a built-in lens's name without extending it, so no level of it may probe. Not part of `version`. */
 	readonly shadowsBuiltin?: true;
+	/**
+	 * The files of the lens that set `budget.ended`, which Melian parses and ignores, since every lens a budget ends
+	 * counts as run. Not part of `version`: the setting changes nothing.
+	 */
+	readonly ignoredEnded?: readonly string[];
 }
 
 /**
@@ -229,7 +233,7 @@ export interface LensFields {
  */
 export const lensLimits = {
 	fileBytes: 64 * 1024,
-	defaultFindings: 10,
+	defaultFindings: 50,
 	handoffFiles: 40,
 	handoffBytes: 4 * 1024,
 } as const;
@@ -361,7 +365,15 @@ export const lensVersionDigits = 12;
 // Hashes everything that shapes a lens's behaviour, in the order the fields are declared, never its file or nearer
 // scopes: a lens's version names the findings it produced, so this hash must not change for an unchanged lens.
 function versioned(lens: Omit<LensFields, "version">): LensFields {
-	const { file: _, nearer: __, resolution: ___, emoji: ____, shadowsBuiltin: _____, ...behaviour } = lens;
+	const {
+		file: _,
+		nearer: __,
+		resolution: ___,
+		emoji: ____,
+		shadowsBuiltin: _____,
+		ignoredEnded: ______,
+		...behaviour
+	} = lens;
 	const version = createHash("sha256").update(JSON.stringify(behaviour)).digest("hex").slice(0, lensVersionDigits);
 	return { ...lens, version };
 }
@@ -370,7 +382,6 @@ type DeclaredBudget = {
 	readonly findings?: number;
 	readonly tokens?: number;
 	readonly tools?: number;
-	readonly ended?: "incomplete" | "count";
 };
 type DeclaredLevel = {
 	readonly tier?: LensTier;
@@ -393,7 +404,6 @@ function declaredBudget(budget: LensFrontMatter["budget"], base: DeclaredBudget 
 		findings: budget?.findings ?? base?.findings,
 		tokens: tokens(budget?.tokens) ?? base?.tokens,
 		tools: budget?.tools ?? base?.tools,
-		ended: budget?.ended ?? base?.ended,
 	};
 }
 
@@ -442,7 +452,6 @@ function resolveLevels(file: string, name: string, declared: Declared, ancestry:
 		}
 		const tokens = own?.budget.tokens ?? declared.budget.tokens;
 		const tools = own?.budget.tools ?? declared.budget.tools;
-		const ended = own?.budget.ended ?? declared.budget.ended;
 		const probe = own?.probe;
 		const { origin, builtins } = ancestry;
 		if (probe !== undefined && builtins.has(name) && origin !== name) {
@@ -467,7 +476,6 @@ function resolveLevels(file: string, name: string, declared: Declared, ancestry:
 				findings: own?.budget.findings ?? declared.budget.findings ?? lensLimits.defaultFindings,
 				...(tokens === undefined ? {} : { tokens }),
 				...(tools === undefined ? {} : { tools }),
-				...(ended === "count" ? { ended } : {}),
 			},
 			// Absent rather than undefined, so a lens that does not probe keeps the version it had before levels could.
 			...(probe === undefined ? {} : { probe: { ...probe } }),
@@ -507,6 +515,10 @@ function resolve(definition: Definition, base: Layered | undefined, builtins: Re
 	if (own.emoji !== undefined) checkEmoji(file, own.emoji);
 	const levels = resolveLevels(file, own.name, declared, { origin, builtins });
 	const probes = Object.values(levels).some((level) => level.probe !== undefined);
+	const setsEnded = [own.budget, ...Object.values(own.levels ?? {}).map((level) => level?.budget)].some(
+		(budget) => budget?.ended !== undefined,
+	);
+	const ignoredEnded = [...(base?.lens.ignoredEnded ?? []), ...(setsEnded ? [file] : [])];
 	const lens = versioned({
 		name: own.name,
 		description,
@@ -525,6 +537,7 @@ function resolve(definition: Definition, base: Layered | undefined, builtins: Re
 		// Absent for a lens that probes in its own name's words, so its version is the one it had before.
 		...(probes && origin !== own.name ? { probesAs: origin } : {}),
 		...(builtins.has(own.name) && origin !== own.name ? { shadowsBuiltin: true } : {}),
+		...(ignoredEnded.length === 0 ? {} : { ignoredEnded }),
 	});
 	return { lens, declared, origin };
 }
@@ -794,6 +807,7 @@ export class Lens {
 	readonly emoji?: string;
 	readonly probesAs?: string;
 	readonly shadowsBuiltin?: true;
+	readonly ignoredEnded?: readonly string[];
 
 	private constructor(fields: LensFields) {
 		this.name = fields.name;
@@ -814,6 +828,7 @@ export class Lens {
 		this.emoji = fields.emoji;
 		this.probesAs = fields.probesAs;
 		this.shadowsBuiltin = fields.shadowsBuiltin;
+		this.ignoredEnded = fields.ignoredEnded;
 	}
 
 	/** The lens `fields` describe, as given: its version is not computed again. */
@@ -1123,7 +1138,7 @@ export class Lens {
 	/** The lens's fields, in their declared order. */
 	toJSON(): LensFields {
 		const { name, description, tools, severities, rules, paths, scope, levels, standards, handoffs } = this;
-		const { instructions, version, file, nearer, resolution, emoji, probesAs, shadowsBuiltin } = this;
+		const { instructions, version, file, nearer, resolution, emoji, probesAs, shadowsBuiltin, ignoredEnded } = this;
 		return {
 			name,
 			description,
@@ -1143,6 +1158,7 @@ export class Lens {
 			...(emoji === undefined ? {} : { emoji }),
 			...(probesAs === undefined ? {} : { probesAs }),
 			...(shadowsBuiltin === undefined ? {} : { shadowsBuiltin }),
+			...(ignoredEnded === undefined ? {} : { ignoredEnded }),
 		};
 	}
 

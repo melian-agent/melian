@@ -866,7 +866,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			{ lens: probingWith({}, { findings: 1 }) },
 		);
 		const ended = record((await run).verdict);
-		expect(ended.status).toBe("ended");
+		expect(ended.status).toBe("ran");
 		expect(ended.reason).toContain("its findings budget of 1 ran out");
 		expect(ended.reason).toContain("its prober left attack 2 with no finding on a probe that failed");
 	});
@@ -1503,7 +1503,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		);
 		const ended = record((await run).verdict);
 		expect(lastResults(requests[prober]![1]!)).toContain("[not run: this lens may make 2 tool calls");
-		expect(ended).toMatchObject({ status: "ended", budgetEnded: { budget: "tools", limit: 2 } });
+		expect(ended).toMatchObject({ status: "ran", budgetEnded: { budget: "tools", limit: 2 } });
 	});
 
 	it("caps a prober that reports past the findings budget", async () => {
@@ -1530,7 +1530,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		);
 		const ended = record((await run).verdict);
 		expect(lastResults(requests[prober]![3]!)).toContain("budget reached: this lens may report 1 findings");
-		expect(ended.status).toBe("ended");
+		expect(ended.status).toBe("ran");
 		expect(ended.reason).toContain("its findings budget of 1 ran out");
 	});
 

@@ -281,6 +281,24 @@ describe("Verdict.render", () => {
 		await expect(verdict.render(new Rendering({ color: true }))).toMatchFileSnapshot("./golden/verdict.ansi.txt");
 	});
 
+	it("says on a lens's line that it stopped short when it reached its findings budget, beside any budget's end", () => {
+		const capped = (extra: Record<string, unknown>) =>
+			new Adjudication({
+				manifest: [],
+				findings: [],
+				checks: [{ name: "lens.correctness", status: "ran", level: "careful", capped: 50, ...extra }],
+				config: defaultConfig,
+			})
+				.adjudicate()
+				.render();
+		expect(capped({})).toContain(
+			"  lens.correctness  careful, stopped short: its findings budget of 50 ran out, so any defect past it is unreported\n",
+		);
+		expect(capped({ budgetEnded: { budget: "tokens", limit: 1_000, tokens: 1_200, tools: 3 } })).toContain(
+			"  lens.correctness  careful, stopped short: its token budget of 1,000 ran out after 3 tool calls and 1,200 tokens; its findings budget of 50 ran out, so any defect past it is unreported\n",
+		);
+	});
+
 	it("says a review passed when it did", () => {
 		const passed = new Adjudication({
 			findings: [],

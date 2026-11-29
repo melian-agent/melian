@@ -3,7 +3,7 @@
 // round-codex-token.mjs, round-comment.mjs, round-own-comment.mjs and round-record.mjs are its commands.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { describeLineage, visibleText } from "../packages/core/src/render.ts";
+import { describeLineage, describeStoppedShort, visibleText } from "../packages/core/src/render.ts";
 
 // The access token of a Codex login, `~/.codex/auth.json` base64-encoded as this repository's `CODEX_AUTH_B64` holds
 // it. Only the access token leaves: a refresh would rotate the refresh token and break the login's other copies. Each
@@ -146,6 +146,23 @@ function lineageLine({ name, lineage }) {
 	return oneLine(`  ${name}  ${describeLineage(lineage)}`);
 }
 
+// What a lens that counted did not reach, from its budget's numbers alone: a budget with a field that is not a finite,
+// non-negative number, or that names no budget Melian has, says nothing.
+function stoppedShort(check) {
+	const ended = field(check, "budgetEnded");
+	const [limit, tokens, tools] = ["limit", "tokens", "tools"].map((key) => amount(field(ended, key)));
+	const budget = field(ended, "budget");
+	const budgetEnded =
+		(budget === "tokens" || budget === "tools") && [limit, tokens, tools].every((value) => value !== undefined)
+			? { budget, limit, tokens, tools }
+			: undefined;
+	const capped = amount(field(check, "capped"));
+	return {
+		...(budgetEnded === undefined ? {} : { budgetEnded }),
+		...(capped === undefined ? {} : { capped }),
+	};
+}
+
 function commit(sha) {
 	return /^[0-9a-f]{40}$/.test(sha) ? `\`${sha.slice(0, 12)}\`` : "an unreadable commit";
 }
@@ -221,7 +238,12 @@ export function publicVerdict(text) {
 	try {
 		const verdict = JSON.parse(text);
 		spend = spendOf(verdict);
-		const check = ({ name, status, lineage }) => ({ name, status, lineage: lineage && routeOf(lineage) });
+		const check = ({ name, status, lineage, ...rest }) => ({
+			name,
+			status,
+			lineage: lineage && routeOf(lineage),
+			...stoppedShort(rest),
+		});
 		const finding = ({ ruleId, message, locations, properties }) => {
 			const { id, severity, resolution, path, source, explanation, failureScenario } = properties;
 			const region = locations[0]?.physicalLocation.region;
@@ -427,6 +449,16 @@ export class RoundComment {
 						: checkLine(check),
 				),
 				localRun,
+			);
+		const short = (verdict.ran ?? []).flatMap((check) => {
+			const said = describeStoppedShort(stoppedShort(check));
+			return said.length === 0 ? [] : [oneLine(`  ${check.name}  ${said.join("; ")}`)];
+		});
+		if (short.length > 0)
+			quoted.push(
+				"",
+				`${short.length} ${short.length === 1 ? "lens" : "lenses"} stopped short, counted with what ${short.length === 1 ? "it" : "they"} found:`,
+				...short,
 			);
 		const lineage = [...(verdict.ran ?? []), ...verdict.notRun].filter((check) => check.lineage !== undefined);
 		if (lineage.length > 0)
