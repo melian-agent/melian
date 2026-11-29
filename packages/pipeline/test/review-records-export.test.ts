@@ -10,6 +10,7 @@ import {
 	type MelianConfig,
 	MemoryRecordStore,
 	type RecordEnvelope,
+	RecordError,
 	Revision,
 	reviewPayloads,
 	SharedRecord,
@@ -244,6 +245,18 @@ describe("a review that names a record store", () => {
 		const { verdict } = await review(new MemoryRecordStore({ payloads: reviewPayloads }));
 		expect(verdict.ran?.map(({ name }) => name)).toEqual(expect.arrayContaining(["guardrails", "static.biome"]));
 		expect(verdict.ran?.filter(({ reason }) => reason?.includes(sharedCopyTrimmed))).toEqual([]);
+	});
+
+	it("fails the review with any other error building its records, rather than read it as too large to record", async () => {
+		const other = new RecordError("invalidRecord", "a record Melian built is not one");
+		const fitted = vi.spyOn(ReviewRecords.prototype, "fittedCheck").mockImplementation(() => {
+			throw other;
+		});
+		try {
+			await expect(review(new MemoryRecordStore({ payloads: reviewPayloads }))).rejects.toBe(other);
+		} finally {
+			fitted.mockRestore();
+		}
 	});
 
 	it("exports a batch the relay takes whole, under the tier the review read", async () => {
