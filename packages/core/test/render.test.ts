@@ -323,6 +323,9 @@ describe("Verdict.render", () => {
 		expect(stopped([1, 2])).toContain(
 			"  lens.trust-boundary  deep, stopped short: its tool call budget of 1 ran out after 1 tool call and 900 tokens; its prober left attacks 1, 2 with no probe that showed anything, nor a skip\n",
 		);
+		expect(stopped([])).toContain(
+			"  lens.trust-boundary  deep, stopped short: its tool call budget of 1 ran out after 1 tool call and 900 tokens\n",
+		);
 	});
 
 	it("says a review passed when it did", () => {

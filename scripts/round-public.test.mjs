@@ -108,6 +108,7 @@ describe("what of a round leaves the job", () => {
 				{ name: "lens.f", status: "ran", budgetEnded: ended, unreached: [2, token] },
 				{ name: "lens.g", status: "ran", capped: 50, unreached: [0] },
 				{ name: "lens.h", status: "ran", capped: 50, unreached: token },
+				{ name: "lens.i", status: "ran", capped: 50, unreached: [] },
 			],
 		};
 		const published = run("--public", file("verdict.json", JSON.stringify(value)));
@@ -121,6 +122,7 @@ describe("what of a round leaves the job", () => {
 			{ name: "lens.f", status: "ran", budgetEnded: ended },
 			{ name: "lens.g", status: "ran", capped: 50 },
 			{ name: "lens.h", status: "ran", capped: 50 },
+			{ name: "lens.i", status: "ran", capped: 50 },
 		]);
 	});
 
