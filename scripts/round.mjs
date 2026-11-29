@@ -236,8 +236,8 @@ function routeOf({ model, wanted, by, outside, moved, thinking }) {
 
 // What of a verdict may leave the job: the fields the comment renders, and nothing a static tool printed. A head's
 // tool configuration can reach outside the checkout, as a biome.json that extends /proc/<pid>/environ does, and the
-// tool's error then quotes that file. So a check keeps its name, status and route, and a static finding its rule and
-// place but not its text. Null for anything that is not a verdict, which the comment reads as no verdict.
+// tool's error then quotes that file. So a check keeps its name, status and route, a lens its budget's end, cap and
+// unreached attacks, which Melian counted, and a static finding its rule and place but not its text. Null for anything that is not a verdict, which the comment reads as no verdict.
 // A round's duration, tokens and cost leave as numbers alone: Melian computed them, and no tool or model wrote them.
 // They leave even from a review that failed, which spent them all the same, alone in a copy the comment reads as no
 // verdict.
