@@ -34,6 +34,22 @@ describe("runStands", () => {
 			done({ probing: { ...probing, unanswered: [2] } }),
 			accepts,
 		],
+		// A failed probe left unanswered ends the lens whatever budget stopped it, so such a run is asked again.
+		[
+			"whose budget ended it with a failed probe its prober left unanswered",
+			run({ probe: {} }),
+			done({
+				budgetEnded: { budget: "tools", limit: 2, tokens: 2, tools: 2 },
+				probing: { ...probing, unanswered: [1], left: [{ probe: "p1", attack: 1 }] },
+			}),
+			accepts,
+		],
+		[
+			"that its findings budget capped with a failed probe its prober left unanswered",
+			run({ probe: {} }),
+			done({ capped: 1, probing: { ...probing, unanswered: [2], left: [{ probe: "p2", attack: 2 }] } }),
+			accepts,
+		],
 		["that lost its standards", run({ standardsOmitted: true }), done(), accepts],
 		["that finished on a model the plan refuses", run(), done(), refuses("anthropic/claude-a")],
 		[
@@ -53,6 +69,11 @@ describe("runStands", () => {
 		["that its findings budget capped after a budget ended it", done({ budgetEnded, capped: 8 })],
 	])("lets a run stand %s", (_, outcome) => {
 		expect(runStands(run(), outcome, accepts, undefined)).toBe(true);
+	});
+
+	it("lets a probing run stand when a budget ended it before its prober reached an attack", () => {
+		const reached = done({ budgetEnded, probing: { ...probing, unanswered: [2], left: [] } });
+		expect(runStands(run({ probe: {} }), reached, accepts, undefined)).toBe(true);
 	});
 
 	const result = (given: Record<string, unknown> = {}) => ({

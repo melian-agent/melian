@@ -1,6 +1,6 @@
 # A budget's end counts the lens, with a note
 
-Status: ruled by the maintainer on 2026-11-28 and 2026-11-29, in the coordinator's session, for [issue #656](https://github.com/melian-agent/melian/issues/656). The removal of `budget.ended` is the maintainer's ruling of 2026-11-29 too.
+Status: ruled by the maintainer on 2026-11-28 and 2026-11-29, in the coordinator's session, for [issue #656](https://github.com/melian-agent/melian/issues/656). The removal of `budget.ended`, and the rule for a failed probe left unanswered, recorded on [pull request #670](https://github.com/melian-agent/melian/pull/670#issuecomment-7253814407), are the maintainer's rulings of 2026-11-29 too.
 
 Amends: [2026-10-08-every-findings-cap-leaves-review-not-reviewed.md](2026-10-08-every-findings-cap-leaves-review-not-reviewed.md), a capped lens records `ran` with a note, never `ended`
 Amends: [2026-10-04-lens-budgets.md](2026-10-04-lens-budgets.md), a lens a token or tool budget ended records `ran` with its ending, and `budget.ended` is removed
@@ -23,7 +23,16 @@ A budget is there to bound cost. It is not evidence that the change went unrevie
 - The review keeps and verifies every finding the lens reported, counts the other lenses' findings, and never reads `not reviewed` for this cause.
 - A quick lens a budget ended still escalates to its next level where the band allows, as it did before.
 - The note shows in the rendered review, on the lens's line as "stopped short", in the published review body, and in the `melian round` comment.
-- A lens still records `ended` when standards it was given were left out of its instructions, or when its prober left an attack open with no budget spent.
+- A lens still records `ended` when standards it was given were left out of its instructions, when its prober left a failed probe unanswered, as the next section says, or when its prober left an attack open with no budget spent.
+
+## A probe left unanswered
+
+A budget's end is a cost control, but a probe that failed is evidence. Example: a prober runs a probe of attack 1, the probe fails, and the prober's tools budget ends before it reports a finding on that probe or closes it. The probe says something may be wrong, and nothing in the review answers it.
+
+- A lens whose prober left a failed probe unanswered records `ended`, whatever budget stopped it, the findings budget included. Its record names each such probe as [the reminder decision](2026-11-29-the-reminder-names-each-open-probe.md) has it: `its prober left probe p12 of attack 3 unanswered: it failed, and the prober neither reported a finding on it nor closed it`.
+- An attack the prober never reached, because a budget stopped the lens first, counts with a note, as any budget's end does. The note names the attack.
+- An attack left open with no budget spent still ends the lens, as before.
+- A run that ended this way never stands for reuse: `runStands` reads the record's status, so the next review asks the lens again.
 
 ## `budget.ended`
 

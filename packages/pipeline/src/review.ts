@@ -2372,10 +2372,11 @@ function lensRecord(
 		const said = [...lost, ...left, ...notes];
 		const reason = said.length === 0 ? {} : { reason: said.join("; ") };
 		// A budget is a cost control: its end says the lens stopped short, never that the change went unreviewed, so the
-		// lens counts with what it found, and its record says what it did not reach. An attack left open with no budget
-		// spent, or standards the instructions left out, still ends it.
+		// lens counts with what it found, and its record says what it did not reach. A failed probe left unanswered, an
+		// attack left open with no budget spent, or standards the instructions left out, still ends it.
 		const stopped = budgetEnded !== undefined || capped !== undefined;
-		if (lens.standardsOmitted || (left.length > 0 && !stopped))
+		const failing = (probing?.left ?? []).length > 0;
+		if (lens.standardsOmitted || failing || (left.length > 0 && !stopped))
 			return { name, status: "ended", level, ...ended, ...reason };
 		if (!stopped) return { name, status: "ran", level, ...noted };
 		return { name, status: "ran", level, ...ended, ...(capped === undefined ? {} : { capped }), ...reason };
