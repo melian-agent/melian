@@ -79,6 +79,7 @@ it.each([
 	}
 	// This build's, so the task reaches the end its mode names rather than end aborted for naming no build.
 	if (kind === "melian.decision") Object.assign(input, builtBy("triage"));
+	if (kind === "melian.check") Object.assign(input, builtBy("checks"));
 	const fake = createFakeModels();
 	const storage = createMemoryStorage();
 	const registry = createReviewRegistry();
