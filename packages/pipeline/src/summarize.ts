@@ -482,7 +482,8 @@ export async function summarizeReview(options: {
 		for (const candidate of route === undefined ? [] : [route.model, ...route.fallbacks]) {
 			if (
 				modelsOf(models).getModel(candidate.provider, candidate.modelId) !== undefined &&
-				(await hasCredentials(models, candidate.provider))
+				// A store that cannot be read passes the model over, as triage's route does.
+				(await hasCredentials(models, candidate.provider).catch(() => false))
 			)
 				credentialed.push(candidate);
 		}

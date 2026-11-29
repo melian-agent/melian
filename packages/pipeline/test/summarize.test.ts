@@ -356,6 +356,33 @@ describe("walkthrough summaries", () => {
 			"Changes a value.",
 		);
 	});
+	it("writes the walkthrough on the head when a fallback's credential check throws", async () => {
+		const unreadable = createFakeModels({ provider: "unreadable", models: [{ id: "fallback-light" }] });
+		const fallback = unreadable.ref();
+		const head = models.ref("scripted");
+		const headAuth = await models.models.checkAuth(head.provider);
+		vi.spyOn(models.models, "getModel").mockImplementation((provider, id) =>
+			provider === fallback.provider ? unreadable.models.getModel(provider, id) : models.provider.getModel(id),
+		);
+		vi.spyOn(models.models, "checkAuth").mockImplementation((provider) =>
+			provider === fallback.provider ? Promise.reject(new Error("store unreadable")) : Promise.resolve(headAuth),
+		);
+		scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
+		const revision = Revision.key(changeset.revision);
+		const result = await summarize({
+			config: {
+				...config,
+				models: {
+					light: {
+						model: `${head.provider}/${head.modelId}`,
+						fallbacks: [`${fallback.provider}/${fallback.modelId}`],
+					},
+				},
+			},
+		});
+
+		expect(written(result, revision)?.summary).toBe("Changes a value.");
+	});
 	it("unlocks, uses and records a credentialed fallback when the first light model has no credentials", async () => {
 		const unavailable = createFakeModels({
 			provider: "uncredentialed",
