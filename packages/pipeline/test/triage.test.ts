@@ -2117,6 +2117,41 @@ describe("escalation", () => {
 		});
 	});
 
+	it("carries every finding of a quick run a budget ended, when a severe one triggered its escalation", async () => {
+		const decider = choosing("quick");
+		await open(decider);
+		const tight = lenses.map((lens) => {
+			if (lens.name !== "correctness") return lens;
+			const settings = lens.level("quick");
+			return Lens.from({
+				...lens.toJSON(),
+				levels: { ...lens.levels, quick: { ...settings, budget: { ...settings.budget, tools: 2 } } },
+			});
+		});
+		const severe = call("report_finding", crashFinding);
+		const minor = call("report_finding", { ...crashFinding, rule: "wrong-result", severity: "P2" });
+		const reads = fauxAssistantMessage(
+			[
+				fauxToolCall("read_file", { path: "src/user.ts" }),
+				fauxToolCall("read_file", { path: "src/user.ts", startLine: 5 }),
+			],
+			{ stopReason: "toolUse" },
+		);
+		const requests = scriptConversations(fake, [{ match: correctness, replies: [severe, minor, reads, done, done] }]);
+
+		const reviewed = await review({ decider, lenses: tight });
+
+		const careful = textOf(requests[correctness]!.at(-1)!.find((message) => message.role === "user")!);
+		expect(careful).toMatch(/\n[0-9a-f]{16} P2 wrong-result at src\/user\.ts:7-7: /);
+		expect(reviewed.findings.map(({ properties }) => properties.severity).sort()).toEqual(["P1", "P2"]);
+		expect(lensRecord(reviewed)).toMatchObject({
+			status: "ran",
+			level: "careful",
+			reason:
+				"escalated from quick to careful: at quick it reported a P1 finding, at or above P1; 2 findings quick carried, which careful neither restated nor refuted, still count as quick reported them",
+		});
+	});
+
 	it("counts a lens a budget ended at quick as run, with the capped escalation noted, when its ceiling is quick", async () => {
 		const decider = choosing("quick");
 		await open(decider);
