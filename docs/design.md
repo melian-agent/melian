@@ -273,6 +273,7 @@ A committed `melian.yaml` may carry the team’s default routes. Melian’s `hea
 models:
   heavy:
     model: openai-codex/gpt-6.1-sol
+    thinking: high
     fallbacks: [{ model: anthropic/claude-opus-5-5, thinking: medium }, { model: openai/gpt-5.5, thinking: low }]
     accept: [openai-codex/gpt-6.1-sol, anthropic/claude-opus-5-5, openai/gpt-5.5]
   verifier:
