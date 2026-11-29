@@ -422,10 +422,12 @@ describe("the npm source", () => {
 		expect(served.asked).toEqual([]);
 	});
 
-	it("refuses a pin the lockfile resolves to a tarball off the registry, before asking the registry", async () => {
+	it.each([
+		["a tarball off the registry", "https://example.com/left-pad-1.0.0.tgz"],
+		["text that is not a URL", "left-pad-1.0.0.tgz"],
+	])("refuses a pin the lockfile resolves to %s, before asking the registry", async (_, resolved) => {
 		const served = await registry({ "left-pad@1.0.0": files({ "index.js": "pad\n" }) });
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
-		const resolved = "https://example.com/left-pad-1.0.0.tgz";
 		expect(
 			await new NpmSource(scratch(), user()).fetch({ ...pin("left-pad", "1.0.0"), resolved }, at.repoRoot, at.head),
 		).toEqual({ unavailable: "notFromRegistry" });
@@ -559,6 +561,19 @@ describe("the npm source", () => {
 		expect(
 			await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head),
 		).toEqual({ unavailable: "registryError" });
+	});
+
+	it("vouches for a pin with a strong hash however many slashes end the user's registry URL", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const root = scratch();
+		const at = head();
+		const read = (url: string) =>
+			new NpmSource(root, user(`registry=${url}\n`)).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+		await read(served.url);
+		const fetched = await read(`${served.url}//`);
+		expect(fetched).toMatchObject({ vouched: true });
+		expect(fetched).not.toHaveProperty("headRegistry");
 	});
 
 	it("stores a pin with no hash once for a registry however many slashes end its URL", async () => {
