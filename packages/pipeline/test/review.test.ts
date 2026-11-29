@@ -57,10 +57,17 @@ import {
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// The deciding code's version, which a test moves to stand for a build whose adjudication code differs.
-const code = vi.hoisted(() => ({ version: "recorded", packages: "installed", identified: true }));
+// The adjudication code's version, which a test moves to stand for a build whose adjudication code differs, and each
+// other producer's, which a test moves to stand for a build whose code for that producer differs.
+const code = vi.hoisted(() => ({
+	version: "recorded",
+	others: {} as Record<string, string>,
+	packages: "installed",
+	identified: true,
+}));
 vi.mock("../src/code-version.ts", () => ({
-	codeVersion: () => code.version,
+	codeVersion: (producer: string) =>
+		producer === "adjudication" ? code.version : (code.others[producer] ?? "recorded"),
 	melianInstall: () => ({ digest: code.packages, identified: code.identified, outside: [], entries: [] }),
 }));
 
@@ -348,6 +355,7 @@ describe("reviewChangeset", () => {
 			]);
 		afterEach(() => {
 			code.version = "recorded";
+			code.others = {};
 			code.packages = "installed";
 			code.identified = true;
 		});
@@ -389,6 +397,40 @@ describe("reviewChangeset", () => {
 			expect(await adjudication()).not.toBe(decided);
 			expect(fake.provider.state.callCount).toBe(calls);
 			expect(repeat.verdict.fingerprint()).toBe(first.verdict.fingerprint());
+		});
+
+		it("asks the lenses again when the build's lens code differs, under a key that holds it", async () => {
+			script();
+			await reviewed();
+			const calls = fake.provider.state.callCount;
+			code.others = { lens: "changed" };
+			script();
+
+			await reviewed();
+
+			expect(fake.provider.state.callCount).toBeGreaterThan(calls);
+		});
+
+		it("ends aborted, asking no model, a lens task another build's lens code created", async () => {
+			script();
+			await reviewed();
+			const root = await harness.root(context);
+			const entry = (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[reviewedRevision()]!;
+			const stored = (await harness.getTask(entry.task as TaskId, context))!.input as Record<string, unknown>;
+			const [lensTask] = (lensExtension.tasks ?? []).filter((task) => task.definition.name === "melian.lenses");
+			script();
+			const calls = fake.provider.state.callCount;
+
+			const id = await root.commit(
+				(tx) =>
+					tx.createTask(lensTask as never, { ...stored, code: "another build" } as never, {
+						ownership: { kind: "conversation" },
+					}),
+				context,
+			);
+
+			expect((await harness.waitForTask(id as TaskId, context)).state.outcome).toEqual({ status: "aborted" });
+			expect(fake.provider.state.callCount).toBe(calls);
 		});
 
 		it.each<["version" | "packages", string]>([
@@ -2631,17 +2673,7 @@ describe("reviewChangeset", () => {
 		});
 	});
 
-	it("holds a lens task an older Melian created, whose budget is a number, to that findings budget", async () => {
-		const requests = scriptConversations(fake, [
-			{
-				match: correctness,
-				replies: [
-					call("report_finding", nullDeref),
-					call("report_finding", { ...nullDeref, line: 6, endLine: 7 }),
-					fauxAssistantMessage("Done."),
-				],
-			},
-		]);
+	it("ends aborted a lens task an older Melian created, whose budget is a number, asking no model", async () => {
 		const [lensTask] = (lensExtension.tasks ?? []).filter((task) => task.definition.name === "melian.lenses");
 		const [lens] = lenses.filter((each) => each.name === "correctness");
 		const root = await harness.root(context);
@@ -2671,9 +2703,12 @@ describe("reviewChangeset", () => {
 			context,
 		);
 
-		await harness.waitForTask(taskId, context);
+		const settled = await harness.waitForTask(taskId as TaskId<Record<string, { status: string }>>, context);
 
-		expect(toolResults(requests[correctness]![2]!).at(-1)).toContain("budget reached");
+		// It names no build, so it asks no model and records nothing; the next review creates its own task.
+		expect(settled.state.outcome).toEqual({ status: "aborted" });
+		expect(settled.input).toEqual(input);
+		expect(fake.provider.state.callCount).toBe(0);
 	});
 
 	it("refuses a lens whose band holds no level on a tier with a model, or none with credentials", async () => {

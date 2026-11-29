@@ -1,4 +1,5 @@
 import { type ChoiceQuestion, type DecisionRequest, KeyedRequest, type QuestionSet } from "@melian-agent/core";
+import { codeVersion, melianInstall } from "./code-version.ts";
 import { identityNonce, triageBoundary } from "./untrusted.ts";
 
 /** What triage asks a decider, before it is keyed. */
@@ -18,6 +19,9 @@ type TriageRequestBody = {
 	questions: readonly ChoiceQuestion[];
 	state: string;
 	inputCut: boolean;
+	code: string;
+	packages: string;
+	identified: boolean;
 };
 
 function stateOf(input: TriageRequestInput, nonce: string): { state: string; cut: boolean } {
@@ -27,8 +31,9 @@ function stateOf(input: TriageRequestInput, nonce: string): { state: string; cut
 
 /**
  * Triage's request, keyed by what the decider is asked: the decider and the fixed text it adds, the question set, the
- * questions and the change as shown, rendered under a fixed nonce. The decider reads `unkeyed.nonce`, the same request
- * under the review's own nonce.
+ * questions and the change as shown, rendered under a fixed nonce, and the version of Melian's code that asks the decider
+ * and reads its answer, with the installed packages beneath it and whether Melian could identify them. The decider
+ * reads `unkeyed.nonce`, the same request under the review's own nonce.
  */
 export function triageRequest(
 	input: TriageRequestInput,
@@ -46,6 +51,9 @@ export function triageRequest(
 			state: keyed.state,
 			// Cut when either copy is: quoting can shorten one, and the decider reads the other.
 			inputCut: keyed.cut || shown.cut,
+			code: codeVersion("triage"),
+			packages: melianInstall().digest,
+			identified: melianInstall().identified,
 		},
 		{ nonce: { questionSet, questions, state: shown.state } },
 	);

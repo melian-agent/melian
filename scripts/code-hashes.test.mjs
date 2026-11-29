@@ -16,7 +16,12 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { moduleHashes, producerModules } from "../packages/pipeline/src/code-hashes.ts";
-import { computeRecord, differences, producers, reachedModules, render } from "./code-hashes.mjs";
+import { producers as committed, computeRecord, differences, reachedModules, render } from "./code-hashes.mjs";
+
+// The entries a scratch repository stubs, beside the two its tests write themselves.
+const stubbed = Object.entries(committed)
+	.filter(([name]) => name !== "adjudication" && name !== "checks")
+	.flatMap(([, entry]) => [entry].flat());
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
@@ -27,7 +32,7 @@ describe("the recorded code hashes", () => {
 	});
 
 	it("keeps a miss's evidence and the telemetry it reads out of the adjudication's reach", { timeout: 60_000 }, () => {
-		const reached = reachedModules(producers.adjudication);
+		const reached = reachedModules(committed.adjudication);
 		for (const module of ["evidence.ts", "telemetry.ts"])
 			expect(reached).not.toContain(`packages/pipeline/src/${module}`);
 	});
@@ -68,6 +73,20 @@ describe("the check over a scratch repository", () => {
 		expect(computeRecord(repo, producers).producerModules).toEqual({
 			lens: ["src/a.ts", "src/entry.ts", "src/z.ts"],
 		});
+	});
+
+	it("lists what every entry of a producer with two reaches, once each", { timeout: 60_000 }, () => {
+		write("src/b.ts", 'import { a } from "./a.ts";\nexport const b = a;\n');
+		expect(computeRecord(repo, { triage: ["src/entry.ts", "src/b.ts"] }).producerModules).toEqual({
+			triage: ["src/a.ts", "src/b.ts", "src/entry.ts"],
+		});
+	});
+
+	it("refuses a listing that leaves out one of a producer's entries", { timeout: 60_000 }, () => {
+		write("packages/pipeline/src/code-hashes.ts", "export const moduleHashes = {};\n");
+		expect(failure(() => reachedModules(["src/entry.ts", "packages/pipeline/src/code-hashes.ts"], repo))).toBe(
+			"TypeScript did not list packages/pipeline/src/code-hashes.ts itself; the listing is not trustworthy",
+		);
 	});
 
 	it("orders producers and hashed modules by name, whatever order it reaches them in", { timeout: 60_000 }, () => {
@@ -184,6 +203,7 @@ describe("the command", () => {
 		write("scripts/code-hashes.mjs", readFileSync(join(root, "scripts/code-hashes.mjs"), "utf8"));
 		write("packages/pipeline/src/adjudication.ts", 'import { a } from "./a.ts";\nexport const n = a;\n');
 		write("packages/pipeline/src/checks.ts", "export const checks = 1;\n");
+		for (const path of stubbed) write(path, "export {};\n");
 		write("packages/pipeline/src/a.ts", "export const a = 1;\n");
 	});
 	afterEach(() => rmSync(repo, { recursive: true, force: true }));
@@ -240,6 +260,10 @@ describe("the command's formatting", () => {
 		mkdirSync(join(repo, "packages/pipeline/src"), { recursive: true });
 		writeFileSync(join(repo, "packages/pipeline/src/adjudication.ts"), "export const n = 1;\n");
 		writeFileSync(join(repo, "packages/pipeline/src/checks.ts"), "export const checks = 1;\n");
+		for (const path of stubbed) {
+			mkdirSync(join(repo, path, ".."), { recursive: true });
+			writeFileSync(join(repo, path), "export {};\n");
+		}
 	});
 	afterEach(() => rmSync(repo, { recursive: true, force: true }));
 	const write = (exit) =>

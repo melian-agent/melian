@@ -11,16 +11,27 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 
 export const recordedFile = "packages/pipeline/src/code-hashes.ts";
 
-// Each producer's entry module. The compiler lists what it reaches.
+// Each producer's entry module, or modules where its run starts in more than one. The compiler lists what they reach.
 export const producers = {
 	adjudication: "packages/pipeline/src/adjudication.ts",
 	checks: "packages/pipeline/src/checks.ts",
+	lens: "packages/pipeline/src/review.ts",
+	triage: [
+		"packages/decisions/src/fallback.ts",
+		"packages/pipeline/src/decisions.ts",
+		// The fallback decider asks its model through it, which reads the answer and fails over.
+		"packages/pipeline/src/models.ts",
+	],
+	verifier: "packages/pipeline/src/verification.ts",
+	walkthrough: "packages/pipeline/src/summarize.ts",
 };
 
-// Asks TypeScript for every file `entry` reaches, as the gate's own compiler resolves them: the native compiler ships no
-// program API, so its command line is the authority. Installed packages are left out, since the lockfile versions them.
-// The recorded file is left out too: it holds the hashes, so its own hash would depend on itself.
+// Asks TypeScript for every file `entry` reaches, one module or several, as the gate's own compiler resolves them: the
+// native compiler ships no program API, so its command line is the authority. Installed packages are left out, since the
+// lockfile versions them. The recorded file is left out too: it holds the hashes, so its own hash would depend on itself.
 export function reachedModules(entry, repo = root) {
+	const entries = [entry].flat();
+	const named = entries.join(" and ");
 	const scratch = mkdtempSync(join(tmpdir(), "melian-code-hashes-"));
 	try {
 		const config = join(scratch, "tsconfig.json");
@@ -33,7 +44,7 @@ export function reachedModules(entry, repo = root) {
 					customConditions: ["@melian-agent/source"],
 					typeRoots: [join(repo, "node_modules/@types")],
 				},
-				files: [join(repo, entry)],
+				files: entries.map((path) => join(repo, path)),
 			}),
 		);
 		const run = spawnSync(join(repo, "node_modules/.bin/tsc"), ["-p", config, "--listFilesOnly"], {
@@ -43,7 +54,7 @@ export function reachedModules(entry, repo = root) {
 		if (run.status !== 0) {
 			const errors = `${run.stdout}${run.stderr}`.split("\n").filter((line) => line.includes("error TS"));
 			throw new Error(
-				`TypeScript could not list what ${entry} reaches: ${errors.join("; ") || `exit ${run.status}`}`,
+				`TypeScript could not list what ${named} reaches: ${errors.join("; ") || `exit ${run.status}`}`,
 			);
 		}
 		const listed = run.stdout;
@@ -52,12 +63,13 @@ export function reachedModules(entry, repo = root) {
 			if (line === "" || line.split(/[\\/]/).includes("node_modules")) continue;
 			const path = relative(repo, line).split(sep).join("/");
 			if (path.startsWith("../") || isAbsolute(path))
-				throw new Error(`${entry} reaches ${line}, outside the repository`);
+				throw new Error(`${named} reaches ${line}, outside the repository`);
 			if (path === recordedFile) continue;
 			modules.add(path);
 		}
-		if (!modules.has(entry))
-			throw new Error(`TypeScript did not list ${entry} itself; the listing is not trustworthy`);
+		for (const path of entries)
+			if (!modules.has(path))
+				throw new Error(`TypeScript did not list ${path} itself; the listing is not trustworthy`);
 		return [...modules].sort();
 	} finally {
 		rmSync(scratch, { recursive: true, force: true });
