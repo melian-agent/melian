@@ -1,9 +1,9 @@
 # A budget's end counts the lens, with a note
 
-Status: ruled by the maintainer on 2026-11-28 and 2026-11-29, in the coordinator's session, for [issue #656](https://github.com/melian-agent/melian/issues/656). The handling of `budget.ended` is the coordinator's answer of 2026-11-29, not a ruling.
+Status: ruled by the maintainer on 2026-11-28 and 2026-11-29, in the coordinator's session, for [issue #656](https://github.com/melian-agent/melian/issues/656). The removal of `budget.ended` is the maintainer's ruling of 2026-11-29 too.
 
 Amends: [2026-10-08-every-findings-cap-leaves-review-not-reviewed.md](2026-10-08-every-findings-cap-leaves-review-not-reviewed.md), a capped lens records `ran` with a note, never `ended`
-Amends: [2026-10-04-lens-budgets.md](2026-10-04-lens-budgets.md), a lens a token or tool budget ended records `ran` with its ending, and `budget.ended` changes nothing
+Amends: [2026-10-04-lens-budgets.md](2026-10-04-lens-budgets.md), a lens a token or tool budget ended records `ran` with its ending, and `budget.ended` is removed
 Amends: [2026-11-08-restore-lens-boundaries-clauses.md](2026-11-08-restore-lens-boundaries-clauses.md), the clauses restored from 2026-10-07: the reason naming the budget and the lenses that could have handed defects now sits on a `ran` record
 Amends: [2026-10-23-coverage-ledger-and-delta-review.md](2026-10-23-coverage-ledger-and-delta-review.md), rule 3: a lens a budget ended records `ran` and still covers nothing for its files
 Amends: [2026-11-13-design-lens-tool-budget-400.md](2026-11-13-design-lens-tool-budget-400.md), its reason: a lens cut by its budget now counts with a note, so the round is reviewed
@@ -27,7 +27,7 @@ A budget is there to bound cost. It is not evidence that the change went unrevie
 
 ## `budget.ended`
 
-Melian parses `budget.ended` in a lens file and ignores it, since every lens a budget ends now counts as run. The key stays parseable so a repository that sets it still loads. It is not part of the lens version: setting or removing it changes nothing a run does, so it refreshes no stored run. `melian doctor` warns once for each lens file that sets it. Whether to remove the key is a follow-up the coordinator will put to the maintainer.
+The lens-file key `budget.ended: count | incomplete` is gone, by the maintainer's ruling of 2026-11-29, in the coordinator's session, recorded on [issue #656](https://github.com/melian-agent/melian/issues/656). Every lens a budget ends now counts as run, so the key has nothing left to decide. A lens file that still sets it, at the top level or at any level, fails to load. The error names the file and the key, says a lens that reaches a budget always counts as run with a note, and says to remove it, so `melian doctor` and every review show the fix. Melian's own lens files do not set it.
 
 ## Coverage
 

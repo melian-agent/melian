@@ -856,52 +856,34 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 		});
 	});
 
-	it("parses budget.ended and ignores it, naming the file that sets it and leaving the version alone", async () => {
-		writeFiles(repo, {
-			".melian/lenses/security/LENS.md": lensFile([
-				...security,
-				"budget: { ended: count }",
-				"levels:",
-				"  quick: { budget: { tokens: 50k } }",
-				"  deep: { budget: { ended: incomplete } }",
-			]),
+	const removed = (field: string) =>
+		expect.objectContaining({
+			name: "LensError",
+			code: "unknownField",
+			field,
+			message: expect.stringContaining(
+				`"${field}" is no longer a lens setting: a lens that reaches a budget always counts as run, with a note; remove it`,
+			),
 		});
-		const [lens] = named(await load(["src/index.ts"]), "security");
-		expect(lens!.levels.quick?.budget).toEqual({ findings: 50, tokens: 50_000 });
-		expect(lens!.levels.careful.budget).toEqual({ findings: 50 });
-		expect(lens!.levels.deep?.budget).toEqual({ findings: 50 });
-		expect(lens!.ignoredEnded).toEqual([".melian/lenses/security/LENS.md"]);
-		writeFiles(repo, {
-			".melian/lenses/security/LENS.md": lensFile([
-				...security,
-				"levels:",
-				"  quick: { budget: { tokens: 50k } }",
-				"  deep: {}",
-			]),
-		});
-		const [plain] = named(await load(["src/index.ts"]), "security");
-		expect(plain!.ignoredEnded).toBeUndefined();
-		expect(plain!.version).toBe(lens!.version);
+
+	it.each<[string, string[], string]>([
+		["at the top level", ["budget: { findings: 4, ended: count }"], "budget.ended"],
+		["at quick", ["levels:", "  quick: { budget: { ended: incomplete } }"], "levels.quick.budget.ended"],
+		["at careful", ["levels:", "  careful: { budget: { ended: count } }"], "levels.careful.budget.ended"],
+		["at deep", ["levels:", "  deep: { budget: { tools: 9, ended: count } }"], "levels.deep.budget.ended"],
+	])("refuses a lens file that sets budget.ended %s, naming the key", async (_, lines, field) => {
+		writeFiles(repo, { ".melian/lenses/security/LENS.md": lensFile([...security, ...lines]) });
+		await expect(load(["src/index.ts"])).rejects.toThrow(removed(field));
 	});
 
-	it("names a level's budget.ended alone, and an extending file's, beside the file it extends", async () => {
-		writeFiles(repo, {
-			".melian/lenses/security/LENS.md": lensFile([...security, "levels:", "  deep: { budget: { ended: count } }"]),
-		});
-		const [own] = named(await load(["src/index.ts"]), "security");
-		expect(own!.ignoredEnded).toEqual([".melian/lenses/security/LENS.md"]);
-		writeFiles(repo, {
-			"src/.melian/lenses/correctness/LENS.md": [
-				"---",
-				"name: correctness",
-				"extends: correctness",
-				"budget: { ended: incomplete }",
-				"---",
-				"",
-			].join("\n"),
-		});
+	it("refuses an extending lens file that sets budget.ended, and loads the same lens without it as before", async () => {
+		const extending = (budget: string[]) =>
+			["---", "name: correctness", "extends: correctness", ...budget, "---", ""].join("\n");
+		writeFiles(repo, { "src/.melian/lenses/correctness/LENS.md": extending(["budget: { ended: incomplete }"]) });
+		await expect(load(["src/index.ts"])).rejects.toThrow(removed("budget.ended"));
+		writeFiles(repo, { "src/.melian/lenses/correctness/LENS.md": extending(["budget: { findings: 3 }"]) });
 		const [correctness] = named(await load(["src/index.ts"]), "correctness");
-		expect(correctness!.ignoredEnded).toEqual(["src/.melian/lenses/correctness/LENS.md"]);
+		expect(correctness!.levels.careful.budget.findings).toBe(3);
 	});
 
 	it("runs a lens that declares no levels at careful only, from its top-level tier and budget", async () => {

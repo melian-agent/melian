@@ -74,7 +74,6 @@ const budgetSchema = Type.Object(
 		findings: Type.Optional(Type.Integer({ minimum: 1 })),
 		tokens: Type.Optional(Type.Union([Type.Integer({ minimum: 1 }), Type.String({ pattern: "^[0-9]+[kKmM]?$" })])),
 		tools: Type.Optional(Type.Integer({ minimum: 1 })),
-		ended: Type.Optional(Type.Union([Type.Literal("incomplete"), Type.Literal("count")])),
 	},
 	strict,
 );
@@ -219,11 +218,6 @@ export interface LensFields {
 	readonly probesAs?: string;
 	/** Set when the lens takes a built-in lens's name without extending it, so no level of it may probe. Not part of `version`. */
 	readonly shadowsBuiltin?: true;
-	/**
-	 * The files of the lens that set `budget.ended`, which Melian parses and ignores, since every lens a budget ends
-	 * counts as run. Not part of `version`: the setting changes nothing.
-	 */
-	readonly ignoredEnded?: readonly string[];
 }
 
 /**
@@ -275,7 +269,12 @@ function validate(file: string, value: unknown): LensFrontMatter {
 			const message = `${file}: ${prefix}no such level; a lens's levels are ${levels}`;
 			throw new LensError("unknownLevel", file, message, { field, ...named });
 		}
-		throw new LensError("unknownField", file, `${file}: ${prefix}unknown front matter field "${field}"`, {
+		// The maintainer removed `budget.ended` on 2026-11-29, so a file that still sets it says why, not only that it is unknown.
+		const problem =
+			key === "ended" && dotted(unknown.instancePath).endsWith("budget")
+				? `"${field}" is no longer a lens setting: a lens that reaches a budget always counts as run, with a note; remove it`
+				: `unknown front matter field "${field}"`;
+		throw new LensError("unknownField", file, `${file}: ${prefix}${problem}`, {
 			field,
 			...named,
 		});
@@ -365,15 +364,7 @@ export const lensVersionDigits = 12;
 // Hashes everything that shapes a lens's behaviour, in the order the fields are declared, never its file or nearer
 // scopes: a lens's version names the findings it produced, so this hash must not change for an unchanged lens.
 function versioned(lens: Omit<LensFields, "version">): LensFields {
-	const {
-		file: _,
-		nearer: __,
-		resolution: ___,
-		emoji: ____,
-		shadowsBuiltin: _____,
-		ignoredEnded: ______,
-		...behaviour
-	} = lens;
+	const { file: _, nearer: __, resolution: ___, emoji: ____, shadowsBuiltin: _____, ...behaviour } = lens;
 	const version = createHash("sha256").update(JSON.stringify(behaviour)).digest("hex").slice(0, lensVersionDigits);
 	return { ...lens, version };
 }
@@ -515,10 +506,6 @@ function resolve(definition: Definition, base: Layered | undefined, builtins: Re
 	if (own.emoji !== undefined) checkEmoji(file, own.emoji);
 	const levels = resolveLevels(file, own.name, declared, { origin, builtins });
 	const probes = Object.values(levels).some((level) => level.probe !== undefined);
-	const setsEnded = [own.budget, ...Object.values(own.levels ?? {}).map((level) => level?.budget)].some(
-		(budget) => budget?.ended !== undefined,
-	);
-	const ignoredEnded = [...(base?.lens.ignoredEnded ?? []), ...(setsEnded ? [file] : [])];
 	const lens = versioned({
 		name: own.name,
 		description,
@@ -537,7 +524,6 @@ function resolve(definition: Definition, base: Layered | undefined, builtins: Re
 		// Absent for a lens that probes in its own name's words, so its version is the one it had before.
 		...(probes && origin !== own.name ? { probesAs: origin } : {}),
 		...(builtins.has(own.name) && origin !== own.name ? { shadowsBuiltin: true } : {}),
-		...(ignoredEnded.length === 0 ? {} : { ignoredEnded }),
 	});
 	return { lens, declared, origin };
 }
@@ -807,7 +793,6 @@ export class Lens {
 	readonly emoji?: string;
 	readonly probesAs?: string;
 	readonly shadowsBuiltin?: true;
-	readonly ignoredEnded?: readonly string[];
 
 	private constructor(fields: LensFields) {
 		this.name = fields.name;
@@ -828,7 +813,6 @@ export class Lens {
 		this.emoji = fields.emoji;
 		this.probesAs = fields.probesAs;
 		this.shadowsBuiltin = fields.shadowsBuiltin;
-		this.ignoredEnded = fields.ignoredEnded;
 	}
 
 	/** The lens `fields` describe, as given: its version is not computed again. */
@@ -1138,7 +1122,7 @@ export class Lens {
 	/** The lens's fields, in their declared order. */
 	toJSON(): LensFields {
 		const { name, description, tools, severities, rules, paths, scope, levels, standards, handoffs } = this;
-		const { instructions, version, file, nearer, resolution, emoji, probesAs, shadowsBuiltin, ignoredEnded } = this;
+		const { instructions, version, file, nearer, resolution, emoji, probesAs, shadowsBuiltin } = this;
 		return {
 			name,
 			description,
@@ -1158,7 +1142,6 @@ export class Lens {
 			...(emoji === undefined ? {} : { emoji }),
 			...(probesAs === undefined ? {} : { probesAs }),
 			...(shadowsBuiltin === undefined ? {} : { shadowsBuiltin }),
-			...(ignoredEnded === undefined ? {} : { ignoredEnded }),
 		};
 	}
 

@@ -146,15 +146,6 @@ async function planChecks(cwd: string, env: NodeJS.ProcessEnv, secrets: LoadedSe
 				),
 			},
 			...(refusal === undefined ? [] : [{ name: "decisions", state: "fail", detail: refusal } satisfies Check]),
-			...[...new Set(lenses.flatMap((lens) => lens.ignoredEnded ?? []))].map(
-				(file): Check => ({
-					name: "plan",
-					state: "warn",
-					detail: visibleText(
-						`${file} sets budget.ended, which Melian ignores: every lens a budget ends counts as run, with a note`,
-					),
-				}),
-			),
 			...plan.lines().map(({ state, text }): Check => ({ name: "plan", state, detail: text })),
 			...loaded.preferences.flatMap(({ file, keys }): Check[] => {
 				// Every review renders with `output` from the preference files, through `terminalEmoji` in commands.ts.

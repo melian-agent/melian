@@ -48,17 +48,17 @@ function lens(path: string, budget: string): void {
 	);
 }
 
-const warning =
-	/^warn\s+plan\s+(\S+) sets budget\.ended, which Melian ignores: every lens a budget ends counts as run, with a note$/gm;
+const removed =
+	/^warn\s+plan\s+(\S+): "budget\.ended" is no longer a lens setting: a lens that reaches a budget always counts as run, with a note; remove it$/gm;
 
 describe("doctor on budget.ended", { timeout: 60_000 }, () => {
-	it("warns once for each lens file that sets budget.ended", async () => {
+	it("says a lens file that sets budget.ended must drop it, naming the file", async () => {
 		lens(".", "budget: { ended: count }");
 		await doctor(io);
-		expect([...output.matchAll(warning)].map((match) => match[1])).toEqual([".melian/lenses/correctness/LENS.md"]);
+		expect([...output.matchAll(removed)].map((match) => match[1])).toEqual([".melian/lenses/correctness/LENS.md"]);
 	});
 
-	it("warns of nothing when no lens file sets it", async () => {
+	it("says nothing of budget.ended when no lens file sets it", async () => {
 		lens(".", "budget: { tools: 20 }");
 		await doctor(io);
 		expect(output).toContain("plan");
