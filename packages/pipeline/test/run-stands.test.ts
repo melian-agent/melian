@@ -71,9 +71,14 @@ describe("runStands", () => {
 		expect(runStands(run(), outcome, accepts, undefined)).toBe(true);
 	});
 
-	it("lets a probing run stand when a budget ended it before its prober reached an attack", () => {
-		const reached = done({ budgetEnded, probing: { ...probing, unanswered: [2], left: [] } });
+	it("lets a probing run stand when the prober's own budget ended before it reached an attack", () => {
+		const reached = done({ budgetEnded, probing: { ...probing, unanswered: [2], left: [], budgetEnded } });
 		expect(runStands(run({ probe: {} }), reached, accepts, undefined)).toBe(true);
+	});
+
+	it("never lets a probing run stand when another budget ended and its prober left an attack open", () => {
+		const open = done({ budgetEnded, probing: { ...probing, unanswered: [2], left: [] } });
+		expect(runStands(run({ probe: {} }), open, accepts, undefined)).toBe(false);
 	});
 
 	const result = (given: Record<string, unknown> = {}) => ({
