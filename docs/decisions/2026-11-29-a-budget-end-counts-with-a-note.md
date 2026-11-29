@@ -7,6 +7,9 @@ Amends: [2026-10-04-lens-budgets.md](2026-10-04-lens-budgets.md), a lens a token
 Amends: [2026-11-08-restore-lens-boundaries-clauses.md](2026-11-08-restore-lens-boundaries-clauses.md), the clauses restored from 2026-10-07: the reason naming the budget and the lenses that could have handed defects now sits on a `ran` record
 Amends: [2026-10-23-coverage-ledger-and-delta-review.md](2026-10-23-coverage-ledger-and-delta-review.md), rule 3: a lens a budget ended records `ran` and still covers nothing for its files
 Amends: [2026-11-13-design-lens-tool-budget-400.md](2026-11-13-design-lens-tool-budget-400.md), its reason: a lens cut by its budget now counts with a note, so the round is reviewed
+Amends: [2026-11-07-trust-boundary-level-that-probes.md](2026-11-07-trust-boundary-level-that-probes.md), "one it still leaves ends the lens, and the review is not reviewed": an attack the prober's own budget stopped it reaching counts with a note
+Amends: [2026-11-16-an-attack-needs-a-probe-that-shows-something.md](2026-11-16-an-attack-needs-a-probe-that-shows-something.md), "An attack still unanswered after the reminder ends the lens": not when the prober's own budget ended first
+Amends: [2026-11-16-finished-probing-runs-are-reused.md](2026-11-16-finished-probing-runs-are-reused.md), its list of what makes a record read ended: a budget's end no longer does, and the table below says which open attacks do
 
 ## Problem
 
@@ -31,9 +34,23 @@ A budget is there to bound cost. It is not evidence that the change went unrevie
 A budget's end is a cost control, but a probe that failed is evidence. Example: a prober runs a probe of attack 1, the probe fails, and the prober's tools budget ends before it reports a finding on that probe or closes it. The probe says something may be wrong, and nothing in the review answers it.
 
 - A lens whose prober left a failed probe unanswered records `ended`, whatever budget stopped it, the findings budget included. Its record names each such probe as [the reminder decision](2026-11-29-the-reminder-names-each-open-probe.md) has it: `its prober left probe p12 of attack 3 unanswered: it failed, and the prober neither reported a finding on it nor closed it`.
-- An attack the prober never reached, because a budget stopped the lens first, counts with a note, as any budget's end does. The note names the attack.
-- An attack left open with no budget spent still ends the lens, as before.
+- An attack the prober never reached, because the prober's own budget stopped it first, counts with a note, as any budget's end does. The note names the attack.
+- Any other open attack still ends the lens. The planner's budget and the findings budget do not stop the prober: it has budget left, is reminded, and can still answer.
 - A run that ended this way never stands for reuse: `runStands` reads the record's status, so the next review asks the lens again.
+
+### When an open attack counts
+
+One function, `openAttacks` in `packages/pipeline/src/review.ts`, implements this table. `lensRecord` reads it, and `runStands` reads `lensRecord`, so the record and reuse cannot disagree. Each row is an attack the prober left with neither a skip nor a probe that showed anything.
+
+| The attack | Lens status | Note on the lens's line | Stands for reuse |
+| --- | --- | --- | --- |
+| Never reached, because the prober's own budget ended | `ran` | stopped short: the budget, and `its prober left attack N with no probe that showed anything, nor a skip` | |
+| Behind a failed probe the prober left unanswered, whatever budget ended | `ended` | `its prober left probe pN of attack N unanswered: it failed, …` | no |
+| Left open while the prober had budget left, after its reminder | `ended` | `its prober left attack N with no probe that showed anything, nor a skip` | no |
+| Left open after the findings budget ran out, the prober's budget unspent | `ended` | the findings budget, and the attack, as the row above | no |
+| Left open after the planner's budget ended, the prober's budget unspent | `ended` | the planner's budget, and the attack, as the row above | no |
+
+The first row's reuse cell waits on the maintainer. Until he rules, `runStands` reuses such a run, since its record reads `ran`. The prober's own budget end is stored on the lens task's probing outcome as `budgetEnded`. An outcome an earlier build stored has none, so its open attack ends the lens, which fails closed.
 
 ## `budget.ended`
 

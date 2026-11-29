@@ -439,6 +439,8 @@ type ProbingOutcome = {
 	readonly unanswered: readonly number[];
 	// Absent from an earlier build's outcome, which only `runStands` reads, since request keys hold the build's lens code.
 	readonly left?: readonly OpenProbe[];
+	// The prober conversation's own budget end. Absent from an earlier build's outcome, which then reads as unspent.
+	readonly budgetEnded?: StoredBudgetEnd;
 	readonly closed?: readonly { readonly attack: number; readonly probe: string; readonly reason: string }[];
 };
 
@@ -861,6 +863,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				);
 				if (answered.status !== "done") return answered;
 				open = await unanswered(prober!, plan.length);
+				const spent = await budgetEnded(runtime, prober!, context);
 				const state = (await runtime.snapshot(ProbingDocument, prober!, context)) ?? {};
 				const probes = Object.values(state.probes ?? {});
 				return {
@@ -878,6 +881,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 						),
 					unanswered: open.attacks,
 					left: open.left,
+					...(spent === undefined ? {} : { budgetEnded: spent }),
 					// skip_attack closes only a probe it read from this document, so every closed ID names a stored probe.
 					closed: Object.entries(state.closed ?? {}).map(([id, reason]) => ({
 						attack: state.probes![id]!.attack,
@@ -2334,6 +2338,15 @@ function unansweredNote(open: readonly number[], left: readonly OpenProbe[]): st
 	].join("; ");
 }
 
+// How the attacks a prober left open decide its lens, by the table in docs/decisions/2026-11-29-a-budget-end-counts-with-a-note.md.
+// An open attack is excused only when the prober's own budget stopped it: a budget of the planner's, or the findings
+// cap, leaves the prober free to answer it, and a failed probe is evidence whatever stopped the prober.
+function openAttacks(probing: ProbingOutcome | undefined): "none" | "unreached" | "ends" {
+	if ((probing?.left ?? []).length > 0) return "ends";
+	if ((probing?.unanswered ?? []).length === 0) return "none";
+	return probing!.budgetEnded === undefined ? "ends" : "unreached";
+}
+
 function lensRecord(
 	lens: LensRun,
 	outcome: LensOutcome | undefined,
@@ -2372,11 +2385,9 @@ function lensRecord(
 		const said = [...lost, ...left, ...notes];
 		const reason = said.length === 0 ? {} : { reason: said.join("; ") };
 		// A budget is a cost control: its end says the lens stopped short, never that the change went unreviewed, so the
-		// lens counts with what it found, and its record says what it did not reach. A failed probe left unanswered, an
-		// attack left open with no budget spent, or standards the instructions left out, still ends it.
+		// lens counts with what it found, and its record says what it did not reach.
 		const stopped = budgetEnded !== undefined || capped !== undefined;
-		const failing = (probing?.left ?? []).length > 0;
-		if (lens.standardsOmitted || failing || (left.length > 0 && !stopped))
+		if (lens.standardsOmitted || openAttacks(probing) === "ends")
 			return { name, status: "ended", level, ...ended, ...reason };
 		if (!stopped) return { name, status: "ran", level, ...noted };
 		return {

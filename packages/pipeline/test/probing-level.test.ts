@@ -1642,6 +1642,49 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		);
 	});
 
+	it("ends a lens whose prober, reminded with budget left, leaves an attack open after the planner's budget ended", async () => {
+		const { run, requests } = await review(
+			{
+				planner: [
+					round([
+						["record_plan", { attacks: [attack] }],
+						["read_file", { path: "src/load.ts" }],
+						["read_file", { path: "src/load.ts" }],
+					]),
+					fauxAssistantMessage("Planned 1 attack."),
+				],
+				prober: [fauxAssistantMessage("Done."), fauxAssistantMessage("Still done.")],
+			},
+			{ lens: probingWith({}, { tools: 1 }) },
+		);
+		const ended = record((await run).verdict);
+		expect(requests[prober]).toHaveLength(2);
+		expect(ended).toMatchObject({ status: "ended", budgetEnded: { budget: "tools", limit: 1 } });
+		expect(ended.reason).toContain("its prober left attack 1 with no probe that showed anything, nor a skip");
+	});
+
+	it("ends a lens whose prober, reminded with budget left, leaves an attack open after the findings budget ran out", async () => {
+		const { run, requests } = await review(
+			{
+				planner: [call("record_plan", { attacks: [attack, attack] }), plan[1]!],
+				prober: [
+					call("run_probe", { attack: 1, script: failing }),
+					(messages) =>
+						call("report_finding", finding(/probe (p[0-9]+)/.exec(lastResults(messages))?.[1] ?? "p0")),
+					fauxAssistantMessage("Reported 1 finding."),
+					fauxAssistantMessage("Still 1 finding."),
+				],
+			},
+			{ lens: probingWith({}, { findings: 1 }) },
+		);
+		const ended = record((await run).verdict);
+		expect(requests[prober]).toHaveLength(4);
+		expect(ended).toMatchObject({ status: "ended" });
+		expect(ended).not.toHaveProperty("budgetEnded");
+		expect(ended.reason).toContain("its findings budget of 1 ran out");
+		expect(ended.reason).toContain("its prober left attack 2 with no probe that showed anything, nor a skip");
+	});
+
 	it("ends a prober whose tools budget ended after a probe that failed, which it left unanswered", async () => {
 		const { run } = await review(
 			{
