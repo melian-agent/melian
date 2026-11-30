@@ -1,0 +1,541 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "aaeb620a983c07dae776029176576eba71f808a7",
+    "head": "15ca75b5a708d3aa1b272f2bc2bb50e6a81a4c69"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/review.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "699b038a2ae5c4b93c7c931c3bc812dac0354a60bddc869a73b767216eafcd77",
+  "mutants": [
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 235,
+      "column": 36,
+      "endLine": 235,
+      "endColumn": 102,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ca312ed67c5e5bb50738943526d99100ad3265cc9588f8068b5c404f098465cc"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 965,
+      "column": 20,
+      "endLine": 966,
+      "endColumn": 86,
+      "mutatorName": "MethodExpression",
+      "replacement": "reported",
+      "status": "generated",
+      "id": "22a189d30c7d5dd65cfc5a2085de5a7e30c675ed54f062978be95ffe46e17613",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "carries only the quick findings at or above escalateAt, and drops the rest"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 966,
+      "column": 13,
+      "endLine": 966,
+      "endColumn": 85,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "f255b8d4b64f572cec1060ffbd7cbbc1dab2893764b3a9c50dd3128487214b9b",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "runs a lens again at the next level, in its own conversation, when at quick it reports at or above escalateAt"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 966,
+      "column": 26,
+      "endLine": 966,
+      "endColumn": 85,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "6b101c5b5453eab73930d5aee9493d1c3f79065c2798732e62228fd40e2ad519",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "carries only the quick findings at or above escalateAt, and drops the rest"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 966,
+      "column": 26,
+      "endLine": 966,
+      "endColumn": 85,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "6d94f717ea87eba288b59a411dfededd7cd092e1280f5ae6430b9f9de689de75",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "runs a lens again at the next level, in its own conversation, when at quick it reports at or above escalateAt"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 966,
+      "column": 26,
+      "endLine": 966,
+      "endColumn": 85,
+      "mutatorName": "LogicalOperator",
+      "replacement": "trigger.kind === \"budget\" && rule.reaches(finding.severity)",
+      "status": "generated",
+      "id": "f87e4ab31831ba19ca93606019cbf494719a46a29e8391386eeb093b94543cc5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "runs a lens again at the next level, in its own conversation, when at quick it reports at or above escalateAt"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 966,
+      "column": 26,
+      "endLine": 966,
+      "endColumn": 51,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "b26fd2b488808814bb17653de5d7b0462f239fef598ea6ef0491064af54357b0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "runs a lens again when a budget ended it at quick after it reported a finding below escalateAt"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 966,
+      "column": 26,
+      "endLine": 966,
+      "endColumn": 51,
+      "mutatorName": "EqualityOperator",
+      "replacement": "trigger.kind !== \"budget\"",
+      "status": "generated",
+      "id": "6a9a693b2e8a6b33b8a58050eb02b4c113ce278badfb7401944fa3baf54373db",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "carries only the quick findings at or above escalateAt, and drops the rest"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 966,
+      "column": 43,
+      "endLine": 966,
+      "endColumn": 51,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "efc20cb74808dd4baf13c4e60968fb57bf4cea4b011fe0e868893e49d9f9d17a"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 967,
+      "column": 10,
+      "endLine": 967,
+      "endColumn": 33,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "0b0b87abf128bca3ee2a0eadf83ea1eeb1809e18f9beabff4ebfbcff39267552",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation under a review plan",
+            "judges the escalated run's record on the model it finished on, and asks the plan about that run"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 3,
+      "endLine": 2269,
+      "endColumn": 304,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "23f1d82840b9c055002b0adb261299a5a35abeaf47206e9a7116723864671d7a"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 26,
+      "endLine": 2269,
+      "endColumn": 35,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "5347c03e4e1728614bc02af75d90ff6ace196e2e702bc81910700de9fc096c06"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 62,
+      "endLine": 2269,
+      "endColumn": 98,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "3fe7163eb027a849f027084dd69f054e531f9507b01d66a8d97f0aa0db77bb5f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "runs a lens again at the next level, in its own conversation, when at quick it reports at or above escalateAt"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 62,
+      "endLine": 2269,
+      "endColumn": 98,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "0e90649467ef2401fb36367706d02af1ac9dcc00b71a43f41a39de3da9397299",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "runs a lens again when a budget ended it at quick after it reported a finding below escalateAt"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 62,
+      "endLine": 2269,
+      "endColumn": 98,
+      "mutatorName": "EqualityOperator",
+      "replacement": "escalation.trigger.kind !== \"budget\"",
+      "status": "generated",
+      "id": "048ae1d43aa9f857154d71ec12e4e547ef96c5f8ac5c51717542304ff6216ab2",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "runs a lens again at the next level, in its own conversation, when at quick it reports at or above escalateAt"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 90,
+      "endLine": 2269,
+      "endColumn": 98,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "5b0afeb4c697aac0e7344f4d2161895513bcc438ad12bcc731c6cddc0d893a42"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 101,
+      "endLine": 2269,
+      "endColumn": 103,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "5dd1c9da060a14b85d501211e6819bed1fbcec60aacf3cb4d30a5f62b5d48960"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 106,
+      "endLine": 2269,
+      "endColumn": 139,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "8e043122d6b660e32ec9758de739fb96ba58af8d5aebd1c1148068d1e6359653"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 200,
+      "endLine": 2269,
+      "endColumn": 217,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "29650be427a63e5310e957a1847be4b6d4ded3e6715b641940dbce449d8c9335",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "counts both findings a quick lens reported when a budget ended it, and says they count"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 200,
+      "endLine": 2269,
+      "endColumn": 217,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "a9046e6df3a5c971c9430526a01b0f63df677bb89873af3d9134f1edcde3b921",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "runs a lens again at the next level, in its own conversation, when at quick it reports at or above escalateAt"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 200,
+      "endLine": 2269,
+      "endColumn": 217,
+      "mutatorName": "EqualityOperator",
+      "replacement": "kept.length !== 1",
+      "status": "generated",
+      "id": "7d14090d14d0c4332ecda19119c23d7759090bbf8a7504a0e610a925911901ab",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "runs a lens again at the next level, in its own conversation, when at quick it reports at or above escalateAt"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 220,
+      "endLine": 2269,
+      "endColumn": 228,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "7c834451654fa9f5ecb60a0da120f2175ad8a16c53d6a4cafeef2ed30e738eea"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 231,
+      "endLine": 2269,
+      "endColumn": 238,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "8d79e9b1aaeab12662e77af760f33f50288320c91520638b4e742c862fcbb4c0"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 269,
+      "endLine": 2269,
+      "endColumn": 286,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "b9f4dcef634a133f70d03c125b6cfde605e10f63aa4159c06dc09ef64564330b",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "counts both findings a quick lens reported when a budget ended it, and says they count"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 269,
+      "endLine": 2269,
+      "endColumn": 286,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "d630fe3f8b135c631481d61d58708bb7c5912419f149d35471e0c5e8e2af6fc1",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "runs a lens again at the next level, in its own conversation, when at quick it reports at or above escalateAt"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 269,
+      "endLine": 2269,
+      "endColumn": 286,
+      "mutatorName": "EqualityOperator",
+      "replacement": "kept.length !== 1",
+      "status": "generated",
+      "id": "d01e263780c31642eecb93cef341b166fe069d8782358535d22cdb888917d535",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/triage.test.ts",
+          "path": [
+            "escalation",
+            "runs a lens again at the next level, in its own conversation, when at quick it reports at or above escalateAt"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 289,
+      "endLine": 2269,
+      "endColumn": 293,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "22cc66c099073260825d909e0c448e61d2c8b16d82621f5bb86acc4cb029a145"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2269,
+      "column": 296,
+      "endLine": 2269,
+      "endColumn": 302,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "1c7d51bf464314e3e1e8cd66dcf0a487b80c703550334613354d91368f7deb56"
+    }
+  ],
+  "total": 28,
+  "omitted": 0,
+  "unmutated": []
+}

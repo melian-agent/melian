@@ -186,7 +186,6 @@ export class ParityArm implements ProbingRoute {
 					findings: Math.max(base.budget.findings, ceiling.findings),
 					tokens: probe === undefined ? share : Math.floor(share / 2),
 					tools: ceiling.tools,
-					ended: "count",
 				},
 				...(probe === undefined ? {} : { probe }),
 			};

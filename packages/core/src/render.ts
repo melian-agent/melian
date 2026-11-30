@@ -147,6 +147,33 @@ export function describeBudgetEnd({ budget, limit, tokens, tools }: BudgetEnd): 
 }
 
 /**
+ * Says what a lens that counted as run did not reach, for an author: each budget whose end stopped it short, as
+ * {@link describeBudgetEnd} says it, then the findings budget it reached, then each attack its prober never answered.
+ * Empty for a lens that finished on its own.
+ */
+export function describeStoppedShort({
+	budgetEnded,
+	capped,
+	unreached,
+}: {
+	budgetEnded?: BudgetEnd;
+	capped?: number;
+	unreached?: readonly number[];
+}): string[] {
+	return [
+		...(budgetEnded === undefined ? [] : [describeBudgetEnd(budgetEnded)]),
+		...(capped === undefined
+			? []
+			: [`its findings budget of ${capped.toLocaleString("en-AU")} ran out, so any defect past it is unreported`]),
+		...(unreached === undefined || unreached.length === 0
+			? []
+			: [
+					`its prober left ${unreached.length === 1 ? "attack" : "attacks"} ${unreached.join(", ")} with no probe that showed anything, nor a skip`,
+				]),
+	];
+}
+
+/**
  * Says what put a check on the model it ran on, for an author: "on openai/gpt-5.5, set by melian.local.yaml, where
  * policy wants anthropic/claude-opus-5-5 and does not accept openai/gpt-5.5".
  */

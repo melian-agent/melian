@@ -42,7 +42,7 @@ Run totals over every attempt, stopped ones included: `<tokens>` Spend, `<budget
 
 ## Lenses their share ended
 
-<!-- For each parity lens with ended: count, from the results file. -->
+<!-- For each parity lens its share ended, from the results file. -->
 
 | Miss | Lens | Share | Unread covered files | Open attacks |
 |---|---|---|---|---|
