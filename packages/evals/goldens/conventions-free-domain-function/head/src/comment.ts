@@ -5,5 +5,5 @@ export function commentLine(
 	finding: Finding,
 	repository: string,
 ): string {
-	return `${finding.severity} ${finding.rule} at ${repository}/blob/main/${finding.file}#L${finding.line}`;
+	return `${finding.severity} ${finding.rule} at ${repository}/blob/main/${finding.file.split("/").map(encodeURIComponent).join("/")}#L${finding.line}`;
 }
