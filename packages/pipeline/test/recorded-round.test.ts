@@ -17,6 +17,7 @@ import {
 	type RecordEnvelope,
 	type RecordJson,
 	type RepositorySource,
+	ReviewPlan,
 	Revision,
 	reviewPayloads,
 	SharedRecord,
@@ -37,6 +38,7 @@ import {
 	type Harness,
 	type Message,
 	openHarness,
+	planInputs,
 	RecordedRound,
 	type RecordedRoundContents,
 	ReviewError,
@@ -119,6 +121,8 @@ type Scenario = {
 	readonly lensSettings?: MelianConfig["lenses"];
 	// Where the review reads per-path policy, the working tree by default; with `null`, `config` applies to every path.
 	readonly policy?: RepositorySource | null;
+	// A lens whose finished run the plan refuses, as it refuses a run that finished on a model it does not accept.
+	readonly refuses?: string;
 };
 
 // One review of the fixture under `scenario`, exporting to `store`. A review that throws carries the verdict it
@@ -164,6 +168,9 @@ async function review(store: MemoryRecordStore, scenario: Scenario = {}) {
 		records: store,
 		...(scenario.triage === undefined ? {} : { decider: scenario.triage }),
 		...(scenario.policy === null ? {} : { policy: scenario.policy ?? worktree }),
+		...(scenario.refuses === undefined
+			? {}
+			: { plan: await refusing(scenario.refuses, config, lenses, fake.review) }),
 	}).then(
 		(result) => result.verdict,
 		(error: unknown) => {
@@ -172,6 +179,30 @@ async function review(store: MemoryRecordStore, scenario: Scenario = {}) {
 		},
 	);
 	return { changeset, config, verdict, stored: await store.list(changeset.id) };
+}
+
+async function refusing(
+	refused: string,
+	config: MelianConfig,
+	lenses: readonly Lens[],
+	models: Parameters<typeof planInputs>[0],
+): Promise<ReviewPlan> {
+	const { catalog, credentials } = await planInputs(models);
+	const plan = ReviewPlan.resolve({
+		config,
+		routes: { committed: config.models, overridden: {}, lensTiers: {}, retiered: {} },
+		catalog,
+		credentials,
+		lenses,
+		checks: lenses.map(({ name }) => `lens.${name}`),
+	});
+	const original = ReviewPlan.from(plan.toJSON());
+	vi.spyOn(plan, "judge").mockImplementation((name, level, ran, scope) =>
+		name === refused && ran !== undefined
+			? { refusal: `${level} finished on a model policy refuses` }
+			: original.judge(name, level, ran, scope),
+	);
+	return plan;
 }
 
 type Reviewed = Awaited<ReturnType<typeof review>>;
@@ -300,18 +331,10 @@ describe("a round read back from its records", () => {
 		],
 		["a lens failed", { contracts: [broken] }, "not-reviewed"],
 		["the verifier failed, leaving a lens's finding unjudged", { verifier: [broken] }, "not-reviewed"],
-		["a lens's findings budget ran out", { lenses: contractsUnder({ findings: 1 }) }, "not-reviewed"],
+		["a lens's findings budget ran out", { lenses: contractsUnder({ findings: 1 }) }, "findings"],
 		[
 			"a lens's token budget ended it",
 			{ lenses: correctnessUnder({ tokens: 1 }), correctness: [reads, fauxAssistantMessage("Never asked.")] },
-			"not-reviewed",
-		],
-		[
-			"a lens's token budget ended it and its level counts that as run",
-			{
-				lenses: correctnessUnder({ tokens: 1, ended: "count" }),
-				correctness: [reads, fauxAssistantMessage("Never asked.")],
-			},
 			"findings",
 		],
 		[
@@ -320,7 +343,7 @@ describe("a round read back from its records", () => {
 				lenses: correctnessUnder({ tools: 1 }),
 				correctness: [reads, reads, reads, fauxAssistantMessage("Never asked.")],
 			},
-			"not-reviewed",
+			"findings",
 		],
 	])("decides as the review did when %s", async (_, scenario, status) => {
 		const verdict = await decidesAsTheHost(scenario);
@@ -360,6 +383,41 @@ describe("a round read back from its records", () => {
 		});
 		expect(verdict.status).toBe("not-reviewed");
 		expect(verdict.notRun.find(({ name }) => name === "lens.correctness")?.reason).toContain("src/AGENTS.md");
+	});
+
+	it("decides as the review did when a lens whose standards were cut also ran out of findings budget", async () => {
+		rmSync(repo, { recursive: true, force: true });
+		const standards = { "src/AGENTS.md": "x".repeat(300 * 1024) };
+		repo = baseAndHead(
+			{ ...standards, "src/a.ts": lines("export const a = 1;") },
+			{ ...standards, "src/a.ts": lines("export const a = 2;") },
+		);
+		const verdict = await decidesAsTheHost({
+			lenses: contractsUnder({ findings: 1 }),
+			standards: (changeset) => {
+				const source: RepositorySource = { kind: "revision", commit: changeset.revision.base };
+				return Standards.load(repo, source, changeset.revision.paths());
+			},
+		});
+		const contracts = verdict.notRun.find(({ name }) => name === "lens.contracts");
+		expect(contracts).toMatchObject({ status: "ended", reason: expect.stringContaining("findings budget of 1") });
+		expect(contracts).not.toHaveProperty("capped");
+	});
+
+	it("decides as the review did when a lens that ran out of findings budget finished on a model the plan refuses", async () => {
+		const verdict = await decidesAsTheHost({ lenses: contractsUnder({ findings: 1 }), refuses: "contracts" });
+		expect(verdict.notRun.find(({ name }) => name === "lens.contracts")).toMatchObject({
+			status: "failed",
+			reason: "careful finished on a model policy refuses",
+			capped: 1,
+		});
+	});
+
+	it("reads back no findings budget on a lens whose run failed before it finished", async () => {
+		const reviewed = await review(exported(), { contracts: [broken] });
+		const contracts = (await read(reviewed)).notRun.find(({ name }) => name === "lens.contracts");
+		expect(contracts).toMatchObject({ status: "failed" });
+		expect(contracts).not.toHaveProperty("capped");
 	});
 
 	it("never passes a round once any record it names loses what it decided", async () => {

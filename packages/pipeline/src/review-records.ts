@@ -42,7 +42,8 @@ import type { FindingsState } from "./findings.ts";
 import type { StoredBudgetEnd } from "./lens-tools.ts";
 import type { StaticProof } from "./static-proof.ts";
 
-type DecidedCheck = NonNullable<LensPayload["check"]>;
+type DecidedCheck = NonNullable<VerificationPayload["check"]>;
+type LensCheck = NonNullable<LensPayload["check"]>;
 
 // A lens run's outcome as the lens task stores it, with the fields a record keeps.
 export type LensRunOutcome =
@@ -172,7 +173,7 @@ export class ReviewRecords {
 		check?: CheckRecord,
 	): SharedRecord {
 		const payload: LensPayload = {
-			v: 2,
+			v: 3,
 			name: run.name,
 			version: run.version,
 			level: run.level,
@@ -181,7 +182,13 @@ export class ReviewRecords {
 			sightings: sorted(sightings),
 			// Delivery evidence waits on the coverage ledger, which works it out from the transcript.
 			delivery: null,
-			check: check === undefined ? null : (decided(check) as DecidedCheck),
+			check:
+				check === undefined
+					? null
+					: ({
+							...decided(check),
+							unreached: check.unreached === undefined ? null : [...check.unreached],
+						} as LensCheck),
 		};
 		return this.#record("lens", run.request, payload);
 	}

@@ -3,7 +3,7 @@
 // round-codex-token.mjs, round-comment.mjs, round-own-comment.mjs and round-record.mjs are its commands.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { describeLineage, visibleText } from "../packages/core/src/render.ts";
+import { describeLineage, describeStoppedShort, visibleText } from "../packages/core/src/render.ts";
 
 // The access token of a Codex login, `~/.codex/auth.json` base64-encoded as this repository's `CODEX_AUTH_B64` holds
 // it. Only the access token leaves: a refresh would rotate the refresh token and break the login's other copies. Each
@@ -146,6 +146,31 @@ function lineageLine({ name, lineage }) {
 	return oneLine(`  ${name}  ${describeLineage(lineage)}`);
 }
 
+// What a lens that counted did not reach, from its budget's numbers alone: a budget with a field that is not a finite,
+// non-negative number, or that names no budget Melian has, says nothing.
+function stoppedShort(check) {
+	const ended = field(check, "budgetEnded");
+	const [limit, tokens, tools] = ["limit", "tokens", "tools"].map((key) => amount(field(ended, key)));
+	const budget = field(ended, "budget");
+	const budgetEnded =
+		(budget === "tokens" || budget === "tools") && [limit, tokens, tools].every((value) => value !== undefined)
+			? { budget, limit, tokens, tools }
+			: undefined;
+	const capped = amount(field(check, "capped"));
+	const unreached = field(check, "unreached");
+	const attacks =
+		Array.isArray(unreached) &&
+		unreached.length > 0 &&
+		unreached.every((each) => Number.isSafeInteger(each) && each > 0)
+			? unreached
+			: undefined;
+	return {
+		...(budgetEnded === undefined ? {} : { budgetEnded }),
+		...(capped === undefined ? {} : { capped }),
+		...(attacks === undefined ? {} : { unreached: attacks }),
+	};
+}
+
 function commit(sha) {
 	return /^[0-9a-f]{40}$/.test(sha) ? `\`${sha.slice(0, 12)}\`` : "an unreadable commit";
 }
@@ -211,8 +236,8 @@ function routeOf({ model, wanted, by, outside, moved, thinking }) {
 
 // What of a verdict may leave the job: the fields the comment renders, and nothing a static tool printed. A head's
 // tool configuration can reach outside the checkout, as a biome.json that extends /proc/<pid>/environ does, and the
-// tool's error then quotes that file. So a check keeps its name, status and route, and a static finding its rule and
-// place but not its text. Null for anything that is not a verdict, which the comment reads as no verdict.
+// tool's error then quotes that file. So a check keeps its name, status and route, a lens its budget's end, cap and
+// unreached attacks, which Melian counted, and a static finding its rule and place but not its text. Null for anything that is not a verdict, which the comment reads as no verdict.
 // A round's duration, tokens and cost leave as numbers alone: Melian computed them, and no tool or model wrote them.
 // They leave even from a review that failed, which spent them all the same, alone in a copy the comment reads as no
 // verdict.
@@ -221,7 +246,12 @@ export function publicVerdict(text) {
 	try {
 		const verdict = JSON.parse(text);
 		spend = spendOf(verdict);
-		const check = ({ name, status, lineage }) => ({ name, status, lineage: lineage && routeOf(lineage) });
+		const check = ({ name, status, lineage, ...rest }) => ({
+			name,
+			status,
+			lineage: lineage && routeOf(lineage),
+			...stoppedShort(rest),
+		});
 		const finding = ({ ruleId, message, locations, properties }) => {
 			const { id, severity, resolution, path, source, explanation, failureScenario } = properties;
 			const region = locations[0]?.physicalLocation.region;
@@ -428,6 +458,16 @@ export class RoundComment {
 				),
 				localRun,
 			);
+		const short = (verdict.ran ?? []).flatMap((check) => {
+			const said = describeStoppedShort(stoppedShort(check));
+			return said.length === 0 ? [] : [oneLine(`  ${check.name}  ${said.join("; ")}`)];
+		});
+		if (short.length > 0)
+			quoted.push(
+				"",
+				`${short.length} ${short.length === 1 ? "lens" : "lenses"} stopped short, counted with what ${short.length === 1 ? "it" : "they"} found:`,
+				...short,
+			);
 		const lineage = [...(verdict.ran ?? []), ...verdict.notRun].filter((check) => check.lineage !== undefined);
 		if (lineage.length > 0)
 			quoted.push("", `${plural(lineage.length, "check")} left the committed routes:`, ...lineage.map(lineageLine));
@@ -494,10 +534,17 @@ export class RoundComment {
 		if (verdictProblem(verdict) !== undefined || exitFor(verdict) !== this.exitCode)
 			return set("error", "Not reviewed: the round's verdict could not be read");
 		if (verdict.status === "not-reviewed") return set("error", "Not reviewed: a check did not run");
+		// A lens a budget stopped short counts, and the status says so, though it decides nothing.
+		const short = (Array.isArray(verdict.ran) ? verdict.ran : []).filter((check) => {
+			const { budgetEnded, capped } = stoppedShort(check);
+			return budgetEnded !== undefined || capped !== undefined;
+		}).length;
+		const stopped = short === 0 ? "" : `; ${short === 1 ? "1 lens" : `${short} lenses`} stopped short`;
 		const blocks = verdict.findings.block.length;
-		if (verdict.blocking) return set("failure", `Blocked by ${plural(blocks, "finding")}`);
+		if (verdict.blocking) return set("failure", `Blocked by ${plural(blocks, "finding")}${stopped}`);
 		const acknowledge = verdict.findings.acknowledge.length;
-		return set("success", acknowledge === 0 ? "Passed" : `Passed; ${plural(acknowledge, "finding")} to acknowledge`);
+		const passed = acknowledge === 0 ? "Passed" : `Passed; ${plural(acknowledge, "finding")} to acknowledge`;
+		return set("success", `${passed}${stopped}`);
 	}
 }
 

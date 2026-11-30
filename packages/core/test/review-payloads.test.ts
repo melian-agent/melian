@@ -76,8 +76,8 @@ const decided = (name: string, version: string, level: string | null, line: Reco
 });
 const lens = (
 	outcome: RecordJson,
-	check: RecordJson | null = decided("lens.security", lensVersion, "careful"),
-	v = 2,
+	check: RecordJson | null = { ...decided("lens.security", lensVersion, "careful"), unreached: [2] },
+	v = 3,
 ) => ({
 	v,
 	name: "security",
@@ -175,7 +175,17 @@ const samples: [string, RecordJson][] = [
 				caveats: null,
 				coverage: null,
 				lineage: null,
+				unreached: null,
 			},
+		),
+	],
+	// A lens record main wrote at version 2, whose check names unreached attacks and whose lineage names no answeredAt.
+	[
+		"lens",
+		lens(
+			{ status: "unanswered", reason: withheld },
+			{ ...decided("lens.security", lensVersion, "careful", legacyLineage), unreached: [2] },
+			2,
 		),
 	],
 	[
@@ -336,6 +346,7 @@ function at(value: RecordJson, path: readonly string[], replacement: RecordJson)
 
 // One value past each bound a field's schema sets, in the first sample of its kind.
 const bounds: readonly [string, string, RecordJson][] = [
+	["lens", "check/unreached/0", 0],
 	["check", "result/name", ""],
 	["check", "result/findings", -1],
 	["lens", "level", "loud"],
@@ -398,7 +409,7 @@ describe("review payload checks", () => {
 	});
 
 	it.each(samples)("refuses a %s payload of another version, sample %#", (kind, payload) => {
-		const known = kind === "lens" || kind === "verification" || kind === "account" ? 2 : 1;
+		const known = kind === "lens" ? 3 : kind === "verification" || kind === "account" ? 2 : 1;
 		for (const v of [0, known + 1])
 			expect(check(kind, { ...(payload as Record<string, RecordJson>), v })).toMatch(/schema/);
 	});
@@ -407,16 +418,37 @@ describe("review payload checks", () => {
 		for (const payload of [null, [], "v", 1]) expect(check(kind, payload)).toMatch(/schema/);
 	});
 
-	it.each(["lens", "verification"])("reads a %s lineage's answeredAt only in version 2", (kind) => {
+	it.each([
+		["lens", 3, [2]],
+		["verification", 2, [1]],
+	] as const)("reads a %s lineage's answeredAt only in version %i", (kind, current, older) => {
 		const [, payload] = samples.find(([each]) => each === kind) as [string, Record<string, RecordJson>];
 		const at = (v: number, line: RecordJson) =>
 			check(kind, { ...payload, v, check: { ...(payload.check as object), lineage: line } });
-		expect(at(2, lineage)).toBeUndefined();
-		expect(at(2, { ...legacyLineage, answeredAt: null })).toBeUndefined();
-		expect(at(2, legacyLineage)).toMatch(/schema/);
-		expect(at(1, legacyLineage)).toBeUndefined();
-		expect(at(1, lineage)).toMatch(/schema/);
-		expect(at(1, { ...legacyLineage, answeredAt: null })).toMatch(/schema/);
+		expect(at(current, lineage)).toBeUndefined();
+		expect(at(current, { ...legacyLineage, answeredAt: null })).toBeUndefined();
+		expect(at(current, legacyLineage)).toMatch(/schema/);
+		for (const v of older) {
+			expect(at(v, legacyLineage)).toBeUndefined();
+			expect(at(v, lineage)).toMatch(/schema/);
+			expect(at(v, { ...legacyLineage, answeredAt: null })).toMatch(/schema/);
+		}
+	});
+
+	it("refuses a lens check that names unreached attacks at version 1, and one that leaves them out at versions 2 and 3", () => {
+		const unanswered = { status: "unanswered", reason: withheld };
+		const older = lens(
+			unanswered,
+			{ ...decided("lens.security", lensVersion, "careful", legacyLineage), unreached: [2] },
+			2,
+		);
+		expect(check("lens", { ...older, v: 1 })).toMatch(/schema at \/check\/\*: schema is false/);
+		for (const current of [older, lens(unanswered)]) {
+			const { unreached: _, ...without } = current.check as Record<string, RecordJson>;
+			expect(check("lens", { ...current, check: without })).toMatch(
+				/schema at \/check: must have required properties unreached/,
+			);
+		}
 	});
 
 	it.each(bounds)("refuses a %s payload whose %s is %j", (kind, path, value) => {
@@ -573,7 +605,7 @@ describe("review payload checks", () => {
 	it("refuses a lens record that holds another lens's check, or one at another version or level", () => {
 		const payload = samples.find(([kind]) => kind === "lens")?.[1] as Record<string, RecordJson>;
 		const holding = (name: string, version: string | null, level: string | null) =>
-			check("lens", { ...payload, check: decided(name, version as string, level) });
+			check("lens", { ...payload, check: { ...decided(name, version as string, level), unreached: null } });
 		const refusal = "holds the check of another lens, version or level than its own";
 		expect(holding("lens.security", lensVersion, "careful")).toBeUndefined();
 		expect(holding("lens.tests", lensVersion, "careful")).toBe(refusal);

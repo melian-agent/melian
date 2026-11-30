@@ -63,7 +63,7 @@ Report every finding under one of these rule IDs, written exactly as here. A def
 
 Severities you may report: P0, P1, P2.
 
-Budget: at most 8 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
+Budget: at most 50 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
 
 Reading scope: the hunks. Review the lines this change added, modified, or deleted; read the code around them only to confirm a defect in them.
 
@@ -193,7 +193,7 @@ Report every finding under one of these rule IDs, written exactly as here. A def
 
 Severities you may report: P0, P1, P2.
 
-Budget: at most 8 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
+Budget: at most 50 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
 
 Reading scope: the hunks. Review the lines this change added, modified, or deleted; read the code around them only to confirm a defect in them.
 
@@ -325,7 +325,7 @@ Report every finding under one of these rule IDs, written exactly as here. A def
 
 Severities you may report: P0, P1, P2.
 
-Budget: at most 8 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
+Budget: at most 50 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
 
 Reading scope: the hunks. Review the lines this change added, modified, or deleted; read the code around them only to confirm a defect in them.
 
@@ -429,7 +429,7 @@ Report every finding under one of these rule IDs, written exactly as here. A def
 
 Severities you may report: P0, P1, P2.
 
-Budget: at most 8 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
+Budget: at most 50 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
 
 Reading scope: the hunks. Review the lines this change added, modified, or deleted; read the code around them only to confirm a defect in them.
 
@@ -503,7 +503,7 @@ Report every finding under one of these rule IDs, written exactly as here. A def
 
 Severities you may report: P0, P1, P2.
 
-Budget: at most 8 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
+Budget: at most 50 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
 
 Reading scope: the hunks. Review the lines this change added, modified, or deleted; read the code around them only to confirm a defect in them.
 
@@ -577,7 +577,7 @@ Report every finding under one of these rule IDs, written exactly as here. A def
 
 Severities you may report: P0, P1, P2.
 
-Budget: at most 8 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
+Budget: at most 50 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
 
 Reading scope: the hunks. Review the lines this change added, modified, or deleted; read the code around them only to confirm a defect in them.
 
@@ -651,7 +651,7 @@ Report every finding under one of these rule IDs, written exactly as here. A def
 
 Severities you may report: P0, P1, P2.
 
-Budget: at most 8 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
+Budget: at most 50 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
 
 Reading scope: the hunks. Review the lines this change added, modified, or deleted; read the code around them only to confirm a defect in them.
 
@@ -728,7 +728,7 @@ Report every finding under one of these rule IDs, written exactly as here. A def
 
 Severities you may report: P0, P1, P2.
 
-Budget: at most 8 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
+Budget: at most 50 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported, so report each finding as soon as you have confirmed it.
 
 Reading scope: the hunks. Review the lines this change added, modified, or deleted; read the code around them only to confirm a defect in them.
 

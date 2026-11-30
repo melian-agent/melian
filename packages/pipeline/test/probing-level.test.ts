@@ -619,6 +619,34 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expectSharedVerdict(read.toJSON(), verdict.toJSON());
 	});
 
+	it("reads back from its records the attacks a prober its budget stopped never reached", async () => {
+		withBasePolicy("lenses:\n  trust-boundary:\n    level:\n      floor: deep\n");
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const policy = { kind: "revision", commit: gitIn(repo, "rev-parse", "main") } as const;
+		const { run, changeset, config } = await review(
+			{
+				planner: [call("record_plan", { attacks: [attack, attack] }), fauxAssistantMessage("Planned 2 attacks.")],
+				prober: [
+					fauxAssistantMessage(
+						[1, 2].map((each) => fauxToolCall("run_probe", { attack: each, script: passing })),
+						{ stopReason: "toolUse" },
+					),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ lens: probingWith({}, { tools: 1 }), records, policy },
+		);
+		const { verdict } = await run;
+		expect(record(verdict)).toMatchObject({ status: "ran", unreached: [2] });
+		const stored = await records.list(changeset.id);
+		const round = SharedRecord.parseEnvelope(stored.filter(({ kind }) => kind === "round").at(-1)!).id;
+		const recorded = RecordedRound.of(stored, round, () => true);
+		expect(recorded.refusal()).toBeUndefined();
+		const read = await recorded.verdict({ revision: changeset.revision, config, repoRoot: repo, policy });
+		expect(read.ran?.find(({ name }) => name === "lens.trust-boundary")).toMatchObject({ unreached: [2] });
+		expectSharedVerdict(read.toJSON(), verdict.toJSON());
+	});
+
 	it.each([
 		[
 			"the prober's, after it ran a probe that failed",
@@ -975,6 +1003,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			},
 			{ lens: probingWith({}, { findings: 1 }) },
 		);
+		// The cap refused the finding on attack 2's failed probe, and a failed probe left unanswered ends the lens.
 		const ended = record((await run).verdict);
 		expect(ended.status).toBe("ended");
 		expect(ended.reason).toContain("its findings budget of 1 ran out");
@@ -1613,7 +1642,96 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		);
 		const ended = record((await run).verdict);
 		expect(lastResults(requests[prober]![1]!)).toContain("[not run: this lens may make 2 tool calls");
+		expect(ended).toMatchObject({ status: "ran", budgetEnded: { budget: "tools", limit: 2 } });
+	});
+
+	it("counts a prober its tools budget stopped before an attack, and names that attack on the lens's line", async () => {
+		const { run } = await review(
+			{
+				planner: [call("record_plan", { attacks: [attack, attack] }), fauxAssistantMessage("Planned 2 attacks.")],
+				prober: [
+					fauxAssistantMessage(
+						[1, 2].map((each) => fauxToolCall("run_probe", { attack: each, script: passing })),
+						{ stopReason: "toolUse" },
+					),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ lens: probingWith({}, { tools: 1 }) },
+		);
+		const { verdict } = await run;
+		expect(record(verdict)).toMatchObject({
+			status: "ran",
+			budgetEnded: { budget: "tools", limit: 1 },
+			unreached: [2],
+		});
+		expect(verdict.render()).toMatch(
+			/ {2}lens\.trust-boundary {2}deep, stopped short: its tool call budget of 1 ran out after 1 tool call and [0-9,]+ tokens; its prober left attack 2 with no probe that showed anything, nor a skip\n/,
+		);
+	});
+
+	it("ends a lens whose prober, reminded with budget left, leaves an attack open after the planner's budget ended", async () => {
+		const { run, requests } = await review(
+			{
+				planner: [
+					round([
+						["record_plan", { attacks: [attack] }],
+						["read_file", { path: "src/load.ts" }],
+						["read_file", { path: "src/load.ts" }],
+					]),
+					fauxAssistantMessage("Planned 1 attack."),
+				],
+				prober: [fauxAssistantMessage("Done."), fauxAssistantMessage("Still done.")],
+			},
+			{ lens: probingWith({}, { tools: 1 }) },
+		);
+		const ended = record((await run).verdict);
+		expect(requests[prober]).toHaveLength(2);
+		expect(ended).toMatchObject({ status: "ended", budgetEnded: { budget: "tools", limit: 1 } });
+		expect(ended.reason).toContain("its prober left attack 1 with no probe that showed anything, nor a skip");
+	});
+
+	it("ends a lens whose prober, reminded with budget left, leaves an attack open after the findings budget ran out", async () => {
+		const { run, requests } = await review(
+			{
+				planner: [call("record_plan", { attacks: [attack, attack] }), plan[1]!],
+				prober: [
+					call("run_probe", { attack: 1, script: failing }),
+					(messages) =>
+						call("report_finding", finding(/probe (p[0-9]+)/.exec(lastResults(messages))?.[1] ?? "p0")),
+					fauxAssistantMessage("Reported 1 finding."),
+					fauxAssistantMessage("Still 1 finding."),
+				],
+			},
+			{ lens: probingWith({}, { findings: 1 }) },
+		);
+		const ended = record((await run).verdict);
+		expect(requests[prober]).toHaveLength(4);
+		expect(ended).toMatchObject({ status: "ended" });
+		expect(ended).not.toHaveProperty("budgetEnded");
+		expect(ended.reason).toContain("its findings budget of 1 ran out");
+		expect(ended.reason).toContain("its prober left attack 2 with no probe that showed anything, nor a skip");
+	});
+
+	it("ends a prober whose tools budget ended after a probe that failed, which it left unanswered", async () => {
+		const { run } = await review(
+			{
+				planner: plan,
+				prober: [
+					fauxAssistantMessage(
+						[1, 2, 3].map(() => fauxToolCall("run_probe", { attack: 1, script: failing })),
+						{ stopReason: "toolUse" },
+					),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ lens: probingWith({}, { tools: 2 }) },
+		);
+		const { verdict } = await run;
+		const ended = record(verdict);
 		expect(ended).toMatchObject({ status: "ended", budgetEnded: { budget: "tools", limit: 2 } });
+		expect(ended.reason).toMatch(/its prober left probe p[0-9]+ of attack 1 unanswered: it failed/);
+		expect(verdict.status).toBe("not-reviewed");
 	});
 
 	it("caps a prober that reports past the findings budget", async () => {
@@ -1640,7 +1758,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		);
 		const ended = record((await run).verdict);
 		expect(lastResults(requests[prober]![3]!)).toContain("budget reached: this lens may report 1 findings");
-		expect(ended.status).toBe("ended");
+		expect(ended.status).toBe("ran");
 		expect(ended.reason).toContain("its findings budget of 1 ran out");
 	});
 

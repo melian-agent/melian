@@ -95,6 +95,37 @@ describe("what of a round leaves the job", () => {
 		});
 	});
 
+	it("keeps where a lens stopped short only as numbers of a budget Melian has", () => {
+		const ended = { budget: "tools", limit: 30, tokens: 12_000, tools: 30 };
+		const value = {
+			...verdict,
+			ran: [
+				{ name: "lens.a", status: "ran", budgetEnded: ended, capped: 50, reason: token },
+				{ name: "lens.b", status: "ran", budgetEnded: { ...ended, budget: token }, capped: token },
+				{ name: "lens.c", status: "ran", budgetEnded: { ...ended, tokens: "12000" }, capped: -1 },
+				{ name: "lens.d", status: "ran", budgetEnded: { ...ended, tools: undefined }, capped: 0 },
+				{ name: "lens.e", status: "ran", budgetEnded: { ...ended, budget: "tokens" }, unreached: [1, 3] },
+				{ name: "lens.f", status: "ran", budgetEnded: ended, unreached: [2, token] },
+				{ name: "lens.g", status: "ran", capped: 50, unreached: [0] },
+				{ name: "lens.h", status: "ran", capped: 50, unreached: token },
+				{ name: "lens.i", status: "ran", capped: 50, unreached: [] },
+			],
+		};
+		const published = run("--public", file("verdict.json", JSON.stringify(value)));
+		expect(published.stdout).not.toContain(token);
+		expect(JSON.parse(published.stdout).ran).toStrictEqual([
+			{ name: "lens.a", status: "ran", budgetEnded: ended, capped: 50 },
+			{ name: "lens.b", status: "ran" },
+			{ name: "lens.c", status: "ran" },
+			{ name: "lens.d", status: "ran", capped: 0 },
+			{ name: "lens.e", status: "ran", budgetEnded: { ...ended, budget: "tokens" }, unreached: [1, 3] },
+			{ name: "lens.f", status: "ran", budgetEnded: ended },
+			{ name: "lens.g", status: "ran", capped: 50 },
+			{ name: "lens.h", status: "ran", capped: 50 },
+			{ name: "lens.i", status: "ran", capped: 50 },
+		]);
+	});
+
 	it("keeps a check's route, a finding with no place, and nothing that is not a verdict's own field", () => {
 		const lineage = {
 			model: "anthropic/claude-opus-5-5",

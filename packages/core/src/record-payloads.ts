@@ -226,6 +226,13 @@ const decidedFields = <T extends TSchema>(lineage: T) => ({
 const decidedStatus = literals(["ran", "ended", "failed"]);
 const decidedCheckSchema = Type.Object({ ...decidedFields(lineage), status: decidedStatus }, strict);
 const legacyDecidedCheckSchema = Type.Object({ ...decidedFields(legacyLineage), status: decidedStatus }, strict);
+// A lens's decided check, which also names the attacks its prober's own budget stopped it reaching.
+const unreached = nullable(Type.Array(Type.Integer({ minimum: 1 })));
+const lensCheckSchema = Type.Object({ ...decidedFields(lineage), status: decidedStatus, unreached }, strict);
+const unreachedLensCheckSchema = Type.Object(
+	{ ...decidedFields(legacyLineage), status: decidedStatus, unreached },
+	strict,
+);
 
 const trigger = Type.Union([
 	Type.Object({ kind: Type.Literal("severity"), severity: severitySchema }, strict),
@@ -265,11 +272,12 @@ export const lensOutcomeSchema = Type.Union([
  * A lens record's payload: the lens, its version and level, whether the run probed, its outcome, the findings it
  * reported, its delivery evidence, `null` until Melian works delivery evidence out, and the check record the review
  * decided for the run that stands for the lens, `null` in a record exported as the lens ended, before the review
- * decided.
+ * decided. Since version 2 its check names the attacks its prober's own budget stopped it reaching, `null` when there
+ * were none, and since version 3 its lineage names `answeredAt`.
  */
 export const lensPayloadSchema = Type.Object(
 	{
-		v: Type.Literal(2),
+		v: Type.Literal(3),
 		name: text,
 		version: Type.String({ pattern: lensVersion.source }),
 		level,
@@ -277,12 +285,18 @@ export const lensPayloadSchema = Type.Object(
 		outcome: lensOutcomeSchema,
 		sightings,
 		delivery: Type.Null(),
-		check: nullable(decidedCheckSchema),
+		check: nullable(lensCheckSchema),
 	},
 	strict,
 );
 
-/** A lens record's payload as version 1 wrote it, whose check's lineage names no `answeredAt`. */
+/** A lens record's payload as version 2 wrote it, whose check names the attacks it never reached but no `answeredAt`. */
+const lensPayloadV2Schema = Type.Object(
+	{ ...lensPayloadSchema.properties, v: Type.Literal(2), check: nullable(unreachedLensCheckSchema) },
+	strict,
+);
+
+/** A lens record's payload as version 1 wrote it, whose check names neither its unreached attacks nor `answeredAt`. */
 export const legacyLensPayloadSchema = Type.Object(
 	{ ...lensPayloadSchema.properties, v, check: nullable(legacyDecidedCheckSchema) },
 	strict,
@@ -534,8 +548,9 @@ const namedSource = (source: { check: string; version: string | null }, where: s
 /**
  * The payload check of each kind a review writes, and of a dismissal, for {@link SharedRecord.parse} and
  * {@link RecordSet.of}. Each refuses a payload missing any field, holding one more, or of a version it does not know:
- * a lens or verification payload takes version 2 and version 1, whose lineage names no `answeredAt`, and so does an
- * account, whose version 1 names no resolution policy; every other is version 1.
+ * a lens payload takes version 3, and versions 2 and 1, whose lineage names no `answeredAt` and whose version 1 names no
+ * unreached attacks; a verification payload takes version 2 and version 1, whose lineage names no `answeredAt`; an
+ * account takes version 2 and version 1, which names no resolution policy; every other is version 1.
  */
 export const reviewPayloads: PayloadChecks = {
 	check: (payload) => {
@@ -553,7 +568,9 @@ export const reviewPayloads: PayloadChecks = {
 		return sightingsOf(sightings, result.name, "version" in result ? (result.version ?? undefined) : undefined);
 	},
 	lens: (payload) => {
-		const refused = shape(versioned(payload) === 1 ? legacyLensPayloadSchema : lensPayloadSchema, payload);
+		const named = versioned(payload);
+		const schema = named === 1 ? legacyLensPayloadSchema : named === 2 ? lensPayloadV2Schema : lensPayloadSchema;
+		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
 		const { name, version, level, sightings, check } = payload as LensPayload | LegacyLensPayload;
 		if (check !== null && (check.name !== `lens.${name}` || check.version !== version || check.level !== level))
