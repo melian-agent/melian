@@ -66,7 +66,7 @@ A lens holds an explicit list of read-only tools, `read_file`, `search` and `lis
 
 ### Deterministic adjudication
 
-Models produce findings; configuration decides what blocks ([Principles](../design.md#principles)). `Manifest` in [`adjudication.ts`](../../packages/core/src/adjudication.ts) leaves a review not reviewed when any configured check has no record, failed, or was ended by its budget. A lens that fills its findings budget leaves the review not reviewed too, so text that floods a lens with decoys cannot buy a pass.
+Models produce findings; configuration decides what blocks ([Principles](../design.md#principles)). `Manifest` in [`adjudication.ts`](../../packages/core/src/adjudication.ts) leaves a review not reviewed when any configured check has no record or failed. A lens a budget stopped, its findings budget of 50 included, counts with what it reported, and its line says it stopped short. So text that floods a lens with decoys can use up that budget and leave a defect unreported. [The budget-end decision](../decisions/2026-11-29-a-budget-end-counts-with-a-note.md) accepts that risk: a budget bounds cost, and the note shows the reader where the lens stopped.
 
 ### Comment bodies and commands
 

@@ -240,9 +240,9 @@ describe("ParityArm", () => {
 	it("gives every lens of the tier the loaded design lens's tool ceiling and findings budget, and refuses without one", async () => {
 		const a = await named("a", ["src/**"]);
 		const files = [file("src/x.ts", 0, 3)];
-		const [routed] = new ParityArm(1000).routed(config, [a, await designLens(20, 600)], files).lenses;
-		expect(routed!.level("deep").budget).toEqual({ ...routed!.level("deep").budget, findings: 20, tools: 600 });
-		const [deep] = new ParityArm(1000).routed(config, [a, await designLens(20, 600, 700)], files).lenses;
+		const [routed] = new ParityArm(1000).routed(config, [a, await designLens(60, 600)], files).lenses;
+		expect(routed!.level("deep").budget).toEqual({ ...routed!.level("deep").budget, findings: 60, tools: 600 });
+		const [deep] = new ParityArm(1000).routed(config, [a, await designLens(60, 600, 700)], files).lenses;
 		expect(deep!.level("deep").budget.tools).toBe(700);
 		const scoped = Lens.from({ ...(await designLens()).toJSON(), scope: "pkg" });
 		for (const lenses of [[a], [a, scoped]])
@@ -288,7 +288,6 @@ describe("ParityArm", () => {
 				findings: Math.max(base.budget.findings, 16),
 				tokens: Math.floor(shares.get("a")! / 2),
 				tools: 400,
-				ended: "count",
 			},
 			probe: base.probe ?? {},
 		};

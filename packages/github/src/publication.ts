@@ -4,6 +4,7 @@ import {
 	describeBudgetEnd,
 	describeInheritance,
 	describeLineage,
+	describeStoppedShort,
 	dismissalVersion,
 	type Finding,
 	type Placement,
@@ -438,11 +439,12 @@ export function renderReviewBody(draft: ReviewDraft, links: RepositoryLinks, opt
 		});
 		parts.push(["Checks that did not run:", "", ...checks].join("\n"));
 	}
-	const counted = (verdict.ran ?? []).flatMap(({ name, budgetEnded }) =>
-		budgetEnded === undefined ? [] : [`- ${code(name)}: ${describeBudgetEnd(budgetEnded)}`],
-	);
+	const counted = (verdict.ran ?? []).flatMap((check) => {
+		const short = describeStoppedShort(check);
+		return short.length === 0 ? [] : [`- ${code(check.name)}: ${inline(short.join("; "))}`];
+	});
 	if (counted.length > 0) {
-		parts.push(["Lenses a budget ended, counted with the findings they reported:", "", ...counted].join("\n"));
+		parts.push(["Lenses that stopped short, counted with the findings they reported:", "", ...counted].join("\n"));
 	}
 	const named = (finding: ClosedFinding) => `- ${code(finding.ruleId)} in ${code(finding.path)} line ${finding.line}`;
 	const resolved = draft.resolved.filter((finding) => finding.dismissal === undefined).map(named);

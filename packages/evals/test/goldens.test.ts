@@ -1928,7 +1928,7 @@ describe("a golden whose review is not reviewed", { timeout: 60_000 }, () => {
 		);
 	});
 
-	it("gives no score to a live run whose lens without probes ends at its budget", async () => {
+	it("scores a live run whose lens without probes ends at its budget, saying where it stopped short", async () => {
 		const golden = claim();
 		const fake = testing.createFakeModels();
 		testing.scriptConversations(fake, [
@@ -1948,9 +1948,16 @@ describe("a golden whose review is not reviewed", { timeout: 60_000 }, () => {
 			...answered,
 		]);
 		const ref = fake.ref();
-		const live = runGolden(golden, { kind: "live", models: fake.review, model: `${ref.provider}/${ref.modelId}` });
-		await expect(live).rejects.toBeInstanceOf(GoldenRunError);
-		await expect(live).rejects.toThrow(/^Not reviewed: .*lens\.correctness ended \(.*tool calls/);
+		const live = await runGolden(golden, {
+			kind: "live",
+			models: fake.review,
+			model: `${ref.provider}/${ref.modelId}`,
+		});
+		expect(live.verdict.status).not.toBe("not-reviewed");
+		expect(live.verdict.ran?.find(({ name }) => name === "lens.correctness")).toMatchObject({
+			status: "ran",
+			budgetEnded: { budget: "tools" },
+		});
 	});
 
 	it("fails a scripted run whose policy disables a lens its tier names", async () => {
@@ -2009,15 +2016,18 @@ describe("a golden whose review is not reviewed", { timeout: 60_000 }, () => {
 		}
 	});
 
-	it("fails a scripted run whose lens ends at its budget", async () => {
+	it("scores a scripted run whose lens ends at its budget, saying where it stopped short", async () => {
 		const golden = claim();
 		const many = Array.from({ length: 200 }, () => ({ name: "list_files", arguments: {} }));
 		const script = {
 			...golden.script,
 			correctness: [{ calls: many }, { calls: [{ name: "list_files", arguments: {} }] }, { text: "Never asked." }],
 		};
-		await expect(runGolden({ ...golden, script }, { kind: "scripted", probes: "unconfined" })).rejects.toThrow(
-			/^Not reviewed: .*lens\.correctness ended /,
-		);
+		const run = await runGolden({ ...golden, script }, { kind: "scripted", probes: "unconfined" });
+		expect(run.verdict.status).not.toBe("not-reviewed");
+		expect(run.verdict.ran?.find(({ name }) => name === "lens.correctness")).toMatchObject({
+			status: "ran",
+			budgetEnded: { budget: "tools" },
+		});
 	});
 });

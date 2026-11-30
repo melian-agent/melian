@@ -2,7 +2,7 @@
 // A blank line parts every entry, so two pull requests that change different modules merge without a conflict.
 
 export const moduleHashes: Readonly<Record<string, string>> = {
-	"packages/core/src/adjudication.ts": "5c0c39453b7aaadba9d01b55b0e70b012c59228612c84be6f77b295dccf67e8e",
+	"packages/core/src/adjudication.ts": "500f63c1866676d45d7a143f596344d3f53e137b248cc21e287b87bef2de83a1",
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
@@ -54,11 +54,11 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "ad98a4088b5f8d90e49f8d5f786dc829b73f63179dd29b0ded4eaa79570c38cc",
 
-	"packages/core/src/index.ts": "6a42caad4239147c092053daa1c4918742b9c2525947272b910f075f17432538",
+	"packages/core/src/index.ts": "9c0eaf07257655fb684c723b967cf5a9a68d09671c7d56c9254cde6500a92e4a",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
-	"packages/core/src/lens.ts": "9f042300f9eb9365121b0c9796b8650ac32b59eb7418f92247deae8618207a05",
+	"packages/core/src/lens.ts": "27d7eb4fa463f28d9ae825fd3e7fd93ca60d3e742fb8b2b0187b70d0452174ca",
 
 	"packages/core/src/line-map.ts": "119eb57464d532345d3ec58f1e2a6c2f702174afb9e396dd7eafc51b2cf19f41",
 
@@ -86,13 +86,13 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "67d30a19f07afdbe389c1a750b3e0847ab10fbdb25e54f18599577b0282b5d2c",
+	"packages/core/src/record-payloads.ts": "9355afe2c1d4d061c40dcf690736a8451923231f5dabcc4d587a485c67ff6c4c",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
 	"packages/core/src/record.ts": "4415fe0d0a45037e2ef5bed01d2f784d186f7c52426e31c3011b9c25a01bf459",
 
-	"packages/core/src/render.ts": "876fe6874e8ffb8c3916775212dfbf76db634f29a5aa2a1c43d018a841af0f2d",
+	"packages/core/src/render.ts": "077901de265a2d245501c9851ecd8a8ed761952ff3d47db2a2147a3927667c10",
 
 	"packages/core/src/request-key.ts": "f6f5073c852eed5b34a06395ac898cadb231f0af31ce116315d272ade8eb827e",
 
@@ -116,7 +116,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/tool-manifest.ts": "21407f46f81459224319b5427d8528167e7824e9b36e7a6f2f477c4c337609b9",
 
-	"packages/core/src/triage.ts": "0ba40a436bf9c621eb93ded35bcd9b8b80da65ac65894e3610b6925f6db03beb",
+	"packages/core/src/triage.ts": "d332193360aea9a0b764d772dcb79f87c1a4757d8b2ec8df12a153d2672fd38d",
 
 	"packages/core/src/verification.ts": "e693c1e85c6522eb30a5d672e923402734b67a31ff18dee987f000dd390ece4c",
 
@@ -230,9 +230,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-index.ts": "61b5a5a0fa2dc128a2e6199bec9cde0bc924793590ef98a5cc6f592263ecad9d",
 
-	"packages/pipeline/src/review-records.ts": "4a2702c5621c0ed45eabfc06f8248a0aa50cc6eaf0f870880d18b58de31471c2",
+	"packages/pipeline/src/review-records.ts": "6c3e541b72508f57ffff669a1aa38e721c0b933d2adef9f6ea95ed97b6302c66",
 
-	"packages/pipeline/src/review.ts": "845d7a51c83282c69dd67579a6cead1eb6a633d70ad16eea2d3a01116892c180",
+	"packages/pipeline/src/review.ts": "e2274e958d4042dc54cb03b356e3dac4499e582df41a0296cabb56b8a46fa124",
 
 	"packages/pipeline/src/rounds.ts": "a24ef036f397590349fa64ea6a43a3b1a4018916dd942f78362bda23f36f7819",
 

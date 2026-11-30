@@ -75,7 +75,6 @@ const budgetSchema = Type.Object(
 		findings: Type.Optional(Type.Integer({ minimum: 1 })),
 		tokens: Type.Optional(Type.Union([Type.Integer({ minimum: 1 }), Type.String({ pattern: "^[0-9]+[kKmM]?$" })])),
 		tools: Type.Optional(Type.Integer({ minimum: 1 })),
-		ended: Type.Optional(Type.Union([Type.Literal("incomplete"), Type.Literal("count")])),
 	},
 	strict,
 );
@@ -143,14 +142,13 @@ export type LensRule = Static<typeof lensRuleSchema>;
 
 /**
  * What a lens may spend at a level: findings it may report, input and output tokens its conversation may use, and tool
- * calls it may make, `report_finding` among them. A budget it leaves out is unbounded. `ended: "count"` counts a lens a
- * budget ended as one that ran, with the findings it reported; without it, such a lens leaves the review not reviewed.
+ * calls it may make, `report_finding` among them. A budget it leaves out is unbounded. A budget is a safety limit: a lens
+ * one ends counts as run, with the findings it reported and a note saying what it did not reach.
  */
 export interface LensBudget {
 	readonly findings: number;
 	readonly tokens?: number;
 	readonly tools?: number;
-	readonly ended?: "count";
 }
 
 /**
@@ -230,7 +228,7 @@ export interface LensFields {
  */
 export const lensLimits = {
 	fileBytes: 64 * 1024,
-	defaultFindings: 10,
+	defaultFindings: 50,
 	handoffFiles: 40,
 	handoffBytes: 4 * 1024,
 } as const;
@@ -272,7 +270,12 @@ function validate(file: string, value: unknown): LensFrontMatter {
 			const message = `${file}: ${prefix}no such level; a lens's levels are ${levels}`;
 			throw new LensError("unknownLevel", file, message, { field, ...named });
 		}
-		throw new LensError("unknownField", file, `${file}: ${prefix}unknown front matter field "${field}"`, {
+		// The maintainer removed `budget.ended` on 2026-11-29, so a file that still sets it says why, not only that it is unknown.
+		const problem =
+			key === "ended" && dotted(unknown.instancePath).endsWith("budget")
+				? `"${field}" is no longer a lens setting: a lens that reaches a budget always counts as run, with a note; remove it`
+				: `unknown front matter field "${field}"`;
+		throw new LensError("unknownField", file, `${file}: ${prefix}${problem}`, {
 			field,
 			...named,
 		});
@@ -371,7 +374,6 @@ type DeclaredBudget = {
 	readonly findings?: number;
 	readonly tokens?: number;
 	readonly tools?: number;
-	readonly ended?: "incomplete" | "count";
 };
 type DeclaredLevel = {
 	readonly tier?: LensTier;
@@ -394,7 +396,6 @@ function declaredBudget(budget: LensFrontMatter["budget"], base: DeclaredBudget 
 		findings: budget?.findings ?? base?.findings,
 		tokens: tokens(budget?.tokens) ?? base?.tokens,
 		tools: budget?.tools ?? base?.tools,
-		ended: budget?.ended ?? base?.ended,
 	};
 }
 
@@ -443,7 +444,6 @@ function resolveLevels(file: string, name: string, declared: Declared, ancestry:
 		}
 		const tokens = own?.budget.tokens ?? declared.budget.tokens;
 		const tools = own?.budget.tools ?? declared.budget.tools;
-		const ended = own?.budget.ended ?? declared.budget.ended;
 		const probe = own?.probe;
 		const { origin, builtins } = ancestry;
 		if (probe !== undefined && builtins.has(name) && origin !== name) {
@@ -468,7 +468,6 @@ function resolveLevels(file: string, name: string, declared: Declared, ancestry:
 				findings: own?.budget.findings ?? declared.budget.findings ?? lensLimits.defaultFindings,
 				...(tokens === undefined ? {} : { tokens }),
 				...(tools === undefined ? {} : { tools }),
-				...(ended === "count" ? { ended } : {}),
 			},
 			// Absent rather than undefined, so a lens that does not probe keeps the version it had before levels could.
 			...(probe === undefined ? {} : { probe: { ...probe } }),

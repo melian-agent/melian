@@ -916,6 +916,55 @@ describe("the melian round workflow", () => {
 					exit: "1",
 				}),
 			).toEqual(set("failure", `Blocked by 1 finding${suffix}`));
+			// A lens a budget stopped short counts, and the status says how many did, from their budgets' numbers alone.
+			const tools = { budget: "tools", limit: 30, tokens: 9_000, tools: 30 };
+			const short = [
+				{ name: "lens.a", status: "ran", budgetEnded: tools },
+				{ name: "lens.b", status: "ran", capped: 50 },
+				{ name: "lens.c", status: "ran", budgetEnded: { ...tools, tools: "30" }, capped: -1 },
+				{ name: "lens.d", status: "ran" },
+			];
+			const passing = { status: "passed", blocking: false, findings: { block: [], acknowledge: [] }, notRun: [] };
+			expect(step({ verdict: { ...passing, ran: short.slice(0, 1) } })).toEqual(
+				set("success", `Passed; 1 lens stopped short${suffix}`),
+			);
+			expect(step({ verdict: { ...passing, ran: short } })).toEqual(
+				set("success", `Passed; 2 lenses stopped short${suffix}`),
+			);
+			expect(
+				step({
+					verdict: {
+						...acknowledged,
+						ran: short,
+						findings: { block: [], acknowledge: [finding("acknowledge")] },
+					},
+					exit: "3",
+				}),
+			).toEqual(set("success", `Passed; 1 finding to acknowledge; 2 lenses stopped short${suffix}`));
+			expect(
+				step({
+					verdict: {
+						status: "findings",
+						blocking: true,
+						ran: short.slice(1),
+						findings: { block: [finding("block")], acknowledge: [] },
+						notRun: [],
+					},
+					exit: "1",
+				}),
+			).toEqual(set("failure", `Blocked by 1 finding; 1 lens stopped short${suffix}`));
+			expect(
+				step({
+					verdict: {
+						status: "findings",
+						blocking: true,
+						ran: short,
+						findings: { block: [finding("block")], acknowledge: [] },
+						notRun: [],
+					},
+					exit: "1",
+				}),
+			).toEqual(set("failure", `Blocked by 1 finding; 2 lenses stopped short${suffix}`));
 			const skipped = [{ name: "lens.security", status: "failed" }];
 			expect(
 				step({

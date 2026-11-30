@@ -209,59 +209,6 @@ describe("per-lens standards", () => {
 		},
 	);
 
-	it("refreshes a completed review when only its budget ending policy changes", async () => {
-		const { options: loaded, fake } = await setup();
-		const options = {
-			...loaded,
-			config: { ...loaded.config, tiers: { full: ["lens.correctness"] }, lenses: {} },
-			lenses: loaded.lenses.map((lens) =>
-				Lens.from({
-					...lens.toJSON(),
-					levels: {
-						...lens.levels,
-						careful: { ...lens.level("careful"), budget: { ...lens.level("careful").budget, tokens: 1 } },
-					},
-				}),
-			),
-		};
-		const read = fauxAssistantMessage(fauxToolCall("read_file", { path: "packages/core/src/a.ts" }), {
-			stopReason: "toolUse",
-		});
-		const requests = scriptConversations(fake, [
-			{ match: "You are the correctness reviewer", replies: [read, read] },
-		]);
-		const first = await reviewChangeset(options);
-		expect(first.verdict.status).toBe("not-reviewed");
-		const lenses = options.lenses.map((lens) => {
-			const careful = lens.level("careful");
-			return Lens.from({
-				...lens.toJSON(),
-				levels: { ...lens.levels, careful: { ...careful, budget: { ...careful.budget, ended: "count" } } },
-			});
-		});
-		expect(lenses.map(({ version }) => version)).toEqual(options.lenses.map(({ version }) => version));
-
-		const second = await reviewChangeset({ ...options, lenses });
-
-		expect(second.verdict.status).toBe("passed");
-		expect(second.verdict.ran![0]).toMatchObject({
-			name: "lens.correctness",
-			budgetEnded: { budget: "tokens", limit: 1 },
-		});
-		expect(requests["You are the correctness reviewer"]).toHaveLength(2);
-		expect(
-			systemPromptOf(requests["You are the correctness reviewer"]![1]!).replace(
-				/untrusted-[a-f0-9]{24}/g,
-				"untrusted-NONCE",
-			),
-		).toBe(
-			systemPromptOf(requests["You are the correctness reviewer"]![0]!).replace(
-				/untrusted-[a-f0-9]{24}/g,
-				"untrusted-NONCE",
-			),
-		);
-	});
-
 	it("refreshes changed worktree standards at the same revision without hashing fresh nonces", async () => {
 		writeFiles(repo, { "AGENTS.md": "FIRST_STANDARD" });
 		const { options, requests } = await setup("worktree");
@@ -444,7 +391,7 @@ describe("per-lens standards", () => {
 		expect(requests["You are the correctness reviewer"]).toHaveLength(2);
 	});
 
-	it("keeps omitted standards ended when the level counts a spent token budget", async () => {
+	it("keeps omitted standards ended when a spent token budget also ends the lens", async () => {
 		writeFiles(repo, { "packages/core/src/AGENTS.md": "x".repeat(300 * 1024) });
 		const { options, fake } = await setup("worktree");
 		const lenses = options.lenses.map((lens) =>
@@ -455,7 +402,7 @@ describe("per-lens standards", () => {
 							...lens.levels,
 							careful: {
 								...lens.level("careful"),
-								budget: { ...lens.level("careful").budget, tokens: 1, ended: "count" },
+								budget: { ...lens.level("careful").budget, tokens: 1 },
 							},
 						},
 					})
