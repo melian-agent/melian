@@ -832,8 +832,13 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				let plan = (await runtime.snapshot(ProbingDocument, planner, context))?.plan;
 				if (plan === undefined) {
 					// A budget is a cost control, so a planner it stopped before any plan counts with what it found, by the
-					// maintainer's ruling of 2026-12-04; one that finished without a plan, reminded once, did not do its job.
-					if ((await budgetEnded(runtime, planner, context)) !== undefined)
+					// maintainer's ruling of 2026-12-04; one that was reminded, wherever its budget then ended, did not do its job.
+					let reminded = false;
+					await runtime.commit(async (tx) => {
+						reminded = (await tx.submissionByRequest(planner, `lens:${lens.key}:plan`)) !== undefined;
+						return undefined;
+					}, context);
+					if (!reminded && (await budgetEnded(runtime, planner, context)) !== undefined)
 						return {
 							attacks: 0,
 							probes: 0,

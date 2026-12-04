@@ -1264,6 +1264,48 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		},
 	);
 
+	// The 2026-12-04 decision's item 6: only a budget that ended before the reminder was owed leaves the lens run; a
+	// planner reminded with budget left fails the lens if it still records no plan, wherever its budget then ends.
+	it("fails the lens when the planner's budget ends during the reminder it was owed", async () => {
+		const read = round([["read_file", { path: "src/load.ts" }]]);
+		const reads = round([
+			["read_file", { path: "src/load.ts" }],
+			["read_file", { path: "src/load.ts" }],
+		]);
+		const { run, requests } = await review(
+			{
+				planner: [read, fauxAssistantMessage("Nothing."), reads, fauxAssistantMessage("Out of reads.")],
+				prober: [],
+			},
+			{ lens: probingWith({}, { tools: 2 }), requireProbes: true },
+		);
+		const error = await run.then(
+			() => undefined,
+			(thrown: unknown) => thrown,
+		);
+		expect(textOf(requests[planner]![2]!.at(-1)!)).toContain("You finished without recording the attack plan");
+		expect((error as ReviewError).code).toBe("lensFailed");
+		const failed = (error as ReviewError).verdict!.notRun.find(({ name }) => name === "lens.trust-boundary")!;
+		expect(failed.error).toBe("the planner recorded no attack plan");
+	});
+
+	// A budget ends only on the call past its limit, so a planner that finishes at its limit is still owed the reminder.
+	it("fails the lens when the planner finishes at its budget's limit and the reminder's read ends it", async () => {
+		const read = round([["read_file", { path: "src/load.ts" }]]);
+		const { run, requests } = await review(
+			{ planner: [read, fauxAssistantMessage("Nothing."), read, fauxAssistantMessage("Out of reads.")], prober: [] },
+			{ lens: probingWith({}, { tools: 1 }), requireProbes: false },
+		);
+		const error = await run.then(
+			() => undefined,
+			(thrown: unknown) => thrown,
+		);
+		expect(textOf(requests[planner]![2]!.at(-1)!)).toContain("You finished without recording the attack plan");
+		expect((error as ReviewError).code).toBe("lensFailed");
+		const failed = (error as ReviewError).verdict!.notRun.find(({ name }) => name === "lens.trust-boundary")!;
+		expect(failed.error).toBe("the planner recorded no attack plan");
+	});
+
 	// Issue #497: a planner reports a defect it finds by reading, so one no probe can reach is not lost.
 	describe("a planner that reports what it reads", () => {
 		const { probe: _, ...read } = finding("p1");
