@@ -1750,6 +1750,25 @@ describe("walkthrough summaries", () => {
 			const root = await harness.root(context);
 			expect((await harness.snapshot(SummaryIndex, root.id, context))?.tasks[revision]).toBe(pending);
 		});
+		it("replaces a pending task asked on a route whose fallbacks differ", async () => {
+			const revision = Revision.key(changeset.revision);
+			const read = await WalkthroughPrompt.read(changeset);
+			const stale = await seedKeyed(
+				walkthroughRequest({
+					revision,
+					prompt: (nonce) => read.render(nonce),
+					model: models.ref("scripted"),
+					fallbacks: [models.ref("other")],
+					paths: ["src/a.ts"],
+					nonce: "x".repeat(24),
+				}).key,
+			);
+			scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
+			const doc = await summarize();
+			expect(written(doc, revision)?.summary).toBe("Changes a value.");
+			const root = await harness.root(context);
+			expect((await harness.snapshot(SummaryIndex, root.id, context))?.tasks[revision]).not.toBe(stale);
+		});
 		it("replaces a pending task keyed under another build's walkthrough code", async () => {
 			const revision = Revision.key(changeset.revision);
 			build.walkthrough = "older";

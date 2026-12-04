@@ -7,6 +7,10 @@ const sample: WalkthroughRequestInput = {
 	revision: `${"a".repeat(40)}..${"b".repeat(40)}`,
 	prompt: (nonce) => `<untrusted-${nonce} label="file">src/a.ts</untrusted-${nonce}>`,
 	model: { provider: "faux", modelId: "scripted" },
+	fallbacks: [
+		{ provider: "faux", modelId: "other" },
+		{ provider: "faux", modelId: "third" },
+	],
 	thinking: "low",
 	paths: ["src/a.ts"],
 	nonce: "n".repeat(24),
@@ -23,6 +27,16 @@ describe("walkthroughRequest", () => {
 	it("keys a request without a thinking level apart from one with it", () => {
 		const { thinking: _, ...unset } = sample;
 		expect(walkthroughRequest(unset).key).not.toBe(walkthroughRequest(sample).key);
+	});
+
+	it("keys the route in order, so one that drops, adds or reorders a fallback asks again", () => {
+		const [other, third] = sample.fallbacks!;
+		const { fallbacks: _, ...alone } = sample;
+		const keys = [sample, alone, { ...sample, fallbacks: [other!] }, { ...sample, fallbacks: [third!, other!] }].map(
+			(input) => walkthroughRequest(input).key,
+		);
+		expect(new Set(keys).size).toBe(4);
+		expect(walkthroughRequest(alone).key).toBe(walkthroughRequest({ ...alone, fallbacks: [] }).key);
 	});
 
 	it("keys the record tool the summariser is given", () => {

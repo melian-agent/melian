@@ -106,7 +106,7 @@ type SummaryInput = {
 	revision: string;
 	prompt: string;
 	model: ModelReference;
-	/** The light route's credentialed models after `model`, asked in order when one refuses; outside the key. */
+	/** The light route's credentialed models after `model`, asked in order when one refuses. */
 	fallbacks?: ModelReference[];
 	thinking?: ModelRoute["thinking"];
 	paths?: string[];
@@ -402,6 +402,8 @@ export type WalkthroughRequestInput = {
 	readonly revision: string;
 	readonly prompt: (nonce: string) => string;
 	readonly model: ModelReference;
+	/** The models asked in order after `model` when one refuses. */
+	readonly fallbacks?: readonly ModelReference[];
 	readonly thinking?: ModelRoute["thinking"];
 	readonly paths: readonly string[];
 	readonly nonce: string;
@@ -409,7 +411,7 @@ export type WalkthroughRequestInput = {
 
 /**
  * A walkthrough's request, keyed by what its summariser is asked: the revision, the prompt rendered under a fixed
- * nonce, the model and thinking, the paths it may summarise, the instructions and tool it is given, and the version of
+ * nonce, the route in order, fallbacks included, and thinking, the paths it may summarise, the instructions and tool it is given, and the version of
  * Melian's code that asks the summariser and stores its answer, with the installed packages beneath it and whether Melian
  * could identify them. The task reads `unkeyed.nonce`, the prompt under the review's own nonce.
  */
@@ -422,7 +424,7 @@ export function walkthroughRequest(
 		requestJson({
 			revision: input.revision,
 			prompt: input.prompt(identityNonce),
-			model: input.model,
+			route: [input.model, ...(input.fallbacks ?? [])],
 			thinking: input.thinking,
 			paths: input.paths,
 			instructions,
@@ -525,6 +527,7 @@ export async function summarizeReview(options: {
 			revision,
 			prompt: (nonce) => read.render(nonce),
 			model,
+			fallbacks,
 			thinking,
 			paths: changeset.revision.files.map(({ path }) => path),
 			nonce: reviewNonce(),
