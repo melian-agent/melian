@@ -127,6 +127,9 @@ type SummaryCheckpoint = { phase: "spawn" } | { phase: "summarize"; child: Conve
 const modelName = ({ provider, modelId }: ModelReference): string => `${provider}/${modelId}`;
 const routeOf = ({ model, thinking }: { model: ModelReference; thinking?: ModelRoute["thinking"] }): string =>
 	`${model.provider}/${model.modelId}@${thinking ?? ""}`;
+// The routes a task's walkthrough may be stored under: one for each model of its route, since the model that answers names it.
+const slotsOf = (input: SummaryInput): string[] =>
+	[input.model, ...(input.fallbacks ?? [])].map((model) => routeOf({ model, thinking: input.thinking }));
 
 /**
  * The walkthrough a publication of `revision` posts: the one a light route of the plan the revision's verdict was
@@ -173,7 +176,7 @@ export function publishedWalkthroughNote(
 		: undefined;
 }
 // The walkthrough a round of `revision` exports: the one publication posts, when the task the summary index names wrote
-// it on its own route under its request's key. That task, once completed, has written its route's walkthrough or
+// it under its request's key, on the route of the model of its own that answered. That task, once completed, has written its route's walkthrough or
 // removed it; one that failed or was aborted removes nothing, and an older Melian's task holds no key.
 export async function exportedWalkthrough(
 	harness: Harness,
@@ -187,9 +190,11 @@ export async function exportedWalkthrough(
 	const input = record.input as unknown as SummaryInput;
 	if (input.key === undefined) return undefined;
 	const state = await harness.snapshot(VerdictDocument, root, context);
-	const route = routeOf(input);
-	const walkthrough = state?.routedWalkthroughs?.[revision]?.[route];
-	if (walkthrough === undefined || walkthrough !== publishedWalkthrough(state, revision)) return undefined;
+	const routed = state?.routedWalkthroughs?.[revision] ?? {};
+	const route = slotsOf(input).find((slot) => routed[slot] !== undefined);
+	const walkthrough = route === undefined ? undefined : routed[route];
+	if (route === undefined || walkthrough === undefined || walkthrough !== publishedWalkthrough(state, revision))
+		return undefined;
 	return { key: input.key, route, walkthrough };
 }
 const handover =
@@ -257,21 +262,23 @@ export const SummaryTask = defineTask<SummaryInput, SummaryCheckpoint, string>({
 				}, context);
 			}
 			const result = (await runtime.snapshot(SummaryResult, child.id, context))?.walkthrough;
+			const written = routeOf({ model: route[attempt]!, thinking: task.input.thinking });
 
 			await runtime.commit(async (tx) => {
 				// A later call replaced this task, so the walkthrough it wrote belongs to no review.
 				if ((await tx.doc(SummaryIndex, task.input.root)).tasks[task.input.revision] !== runtime.taskId)
 					return { status: "terminal", outcome: { status: "completed", result: "superseded" } };
 				const document = await tx.doc(VerdictDocument, task.input.root);
-				const route = routeOf(task.input);
-				// Only the task the summary index names writes or removes a walkthrough, and only its own route's.
+				// Only the task the summary index names writes or removes a walkthrough, and only those of its own route's
+				// models, so an earlier one by a model before the one that answered never outranks it.
+				const slots = slotsOf(task.input);
 				const others = Object.entries(document.routedWalkthroughs?.[task.input.revision] ?? {}).filter(
-					([written]) => written !== route,
+					([slot]) => !slots.includes(slot),
 				);
 				if (result !== undefined && settled.status === "done") {
 					document.routedWalkthroughs = {
 						...document.routedWalkthroughs,
-						[task.input.revision]: Object.fromEntries([...others, [route, structuredClone(result)]]),
+						[task.input.revision]: Object.fromEntries([...others, [written, structuredClone(result)]]),
 					};
 					if (document.walkthroughNotes !== undefined) delete document.walkthroughNotes[task.input.revision];
 					if (document.walkthroughAttempts !== undefined) delete document.walkthroughAttempts[task.input.revision];
@@ -490,13 +497,15 @@ export async function summarizeReview(options: {
 		const [model, ...fallbacks] = credentialed;
 		const providers = [...new Set(credentialed.map(({ provider }) => provider))];
 		const wanted = model === undefined ? undefined : routeOf({ model, thinking: routes.light?.thinking });
+		// A walkthrough stands under the route of the model that wrote it, so any credentialed model's keeps it.
+		const slots = credentialed.map((each) => routeOf({ model: each, thinking: routes.light?.thinking }));
 		const rerun = options.rerun === true;
 		const routed = stored?.routedWalkthroughs?.[revision] ?? {};
 		// A walkthrough an older Melian stored without its route stands, and so does any while no light model has
 		// credentials.
 		const kept =
 			stored?.walkthroughs?.[revision] !== undefined ||
-			(wanted === undefined ? Object.keys(routed).length > 0 : routed[wanted] !== undefined);
+			(wanted === undefined ? Object.keys(routed).length > 0 : slots.some((slot) => routed[slot] !== undefined));
 		if (!rerun && kept) return;
 		if (model === undefined) {
 			note =
@@ -560,7 +569,7 @@ export async function summarizeReview(options: {
 			if (
 				!rerun &&
 				(document.walkthroughs?.[revision] !== undefined ||
-					document.routedWalkthroughs?.[revision]?.[wanted!] !== undefined)
+					slots.some((slot) => document.routedWalkthroughs?.[revision]?.[slot] !== undefined))
 			)
 				return undefined;
 			const previous = known === undefined ? undefined : await tx.task(known as TaskId);
