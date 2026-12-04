@@ -1216,10 +1216,11 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 	});
 
 	it("reminds a planner that recorded no plan once, and fails the lens when it still records none", async () => {
-		const { run, requests } = await review({
-			planner: [fauxAssistantMessage("Nothing."), fauxAssistantMessage("Still nothing.")],
-			prober: [],
-		});
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { run, requests, changeset } = await review(
+			{ planner: [fauxAssistantMessage("Nothing."), fauxAssistantMessage("Still nothing.")], prober: [] },
+			{ records },
+		);
 		const error = await run.then(
 			() => undefined,
 			(thrown: unknown) => thrown,
@@ -1228,6 +1229,12 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(textOf(requests[planner]![1]!.at(-1)!)).toContain("You finished without recording the attack plan");
 		const record = (error as ReviewError).verdict!.notRun.find(({ name }) => name === "lens.trust-boundary")!;
 		expect(record.error).toBe("the planner recorded no attack plan");
+		const lensRuns = (await records.list(changeset.id)).filter(({ kind }) => kind === "lens");
+		// The store shares no reason, so the status alone says the run was not answered.
+		expect(lensRuns.map(({ payload }) => (payload as { outcome: { status: string } }).outcome.status)).toEqual([
+			"unanswered",
+			"unanswered",
+		]);
 	});
 
 	// Issue #497, the maintainer's ruling of 2026-12-04: a planner whose budget ends before it records a plan counts as
@@ -1280,6 +1287,23 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(ran.reason).toContain("1 of its findings rests on no probe");
 		});
 
+		it("counts each finding of the planner's that rests on no probe", async () => {
+			const other = { ...read, rule: "melian/other-defect" };
+			const { run } = await review({
+				planner: [
+					round([
+						["report_finding", read],
+						["report_finding", other],
+					]),
+					...plan,
+				],
+				prober: skip,
+			});
+			const { verdict } = await run;
+			expect(verdict.counted()).toHaveLength(2);
+			expect(record(verdict).reason).toMatch(/, and skipped attack 1; 2 of its findings rest on no probe$/);
+		});
+
 		it("keeps the planner's finding when the prober's budget ends", async () => {
 			const { run } = await review(
 				{
@@ -1316,7 +1340,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 				["path-traversal", "confirmed"],
 			]);
 			expect(systemPromptOf(requests["Melian adversarial verifier"]![0]!)).toContain("Claim c1 rests on probe p");
-			expect(record(verdict).reason).not.toContain("rests on no probe");
+			expect(record(verdict).reason).not.toContain("on no probe");
 		});
 
 		it("still refuses a planner's refutation", async () => {
