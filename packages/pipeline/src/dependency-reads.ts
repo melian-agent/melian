@@ -56,8 +56,18 @@ export class DependencyReads {
 	}
 
 	/** The head's pins across every source. */
-	dependencies(repoRoot: string, head: string): Promise<Dependencies> {
-		return this.#pins.get(`${repoRoot}\0${head}`, () => Dependencies.read(repoRoot, head, this.#sources));
+	async dependencies(repoRoot: string, head: string): Promise<Dependencies> {
+		// A read the host failed is rejected out of the memo, so the next read asks git again.
+		return this.#pins
+			.get(`${repoRoot}\0${head}`, async () => {
+				const read = await Dependencies.read(repoRoot, head, this.#sources);
+				if (read.transient() !== undefined) throw new Unheld(read);
+				return read;
+			})
+			.catch((error: unknown) => {
+				if (error instanceof Unheld) return error.dependencies;
+				throw error;
+			});
 	}
 
 	/** The pin `query` names at `head`, refused with the sentence a lens reads when none, several, or a refused one does. */
@@ -98,6 +108,14 @@ export class DependencyReads {
 			return { ...result, registry: url.href.replace(/\/+$/, "") };
 		});
 		return { pin, ...fetched };
+	}
+}
+
+class Unheld extends Error {
+	readonly dependencies: Dependencies;
+	constructor(dependencies: Dependencies) {
+		super("dependencies the host failed to read");
+		this.dependencies = dependencies;
 	}
 }
 

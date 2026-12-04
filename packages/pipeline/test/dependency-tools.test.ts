@@ -539,6 +539,33 @@ describe("a lens reading a dependency", () => {
 		},
 	);
 
+	it("reads the head's lockfile again after git failed to, and once after it read or refused it", async () => {
+		const made = store();
+		made.add("npm left-pad 1.0.0", { "index.js": "module.exports = 'one';\n" });
+		let answers: (Error | undefined)[] = [new RevisionError("gitFailed", "git cat-file failed")];
+		let asked = 0;
+		const { source } = storeSource("npm", made, (root, at) => {
+			asked += 1;
+			const error = answers.shift();
+			return error === undefined ? readNpmLockfile(root, at) : Promise.reject(error);
+		});
+		const tools = lensReadToolsFor(new DependencyReads([source]));
+		const { api } = lensApi(pinning("1.0.0"));
+		const read = () =>
+			tools.read_file.execute({ path: "index.js", dependency: { name: "left-pad" } }, api, context).then(textOf);
+		expect(await read()).toContain(dependencyReasons.lockfileUnreadByGit);
+		expect(await read()).toContain("'one'");
+		expect(await read()).toContain("'one'");
+		expect(asked).toBe(2);
+		answers = [new RevisionError("binary", "a binary file")];
+		const refused = lensApi(pinning("2.0.0")).api;
+		const again = () =>
+			tools.read_file.execute({ path: "index.js", dependency: { name: "left-pad" } }, refused, context).then(textOf);
+		expect(await again()).toContain(dependencyReasons.unreadableLockfile);
+		expect(await again()).toContain(dependencyReasons.unreadableLockfile);
+		expect(asked).toBe(3);
+	});
+
 	it("says why dependencies cannot be read, for a head with no lockfile or one it cannot read", async () => {
 		const tools = lensReadToolsFor(new DependencyReads([npm(store()).source]));
 		const none = lensApi(head({})).api;
