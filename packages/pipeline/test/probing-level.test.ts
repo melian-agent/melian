@@ -1258,6 +1258,14 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(requests[planner]).toEqual([]);
 	});
 
+	it("asks a verified level that runs without probes to report suspicions, as a level with no probe does", async () => {
+		const { run, requests } = await withoutProbes({
+			writer: { trusted: false, detail: "octocat has read permission" },
+		});
+		expect(record((await run).verdict)).toMatchObject({ status: "ran", level: "deep" });
+		expect(systemPromptOf(requests[reviewer]![0]!)).toContain("Report a suspicion too:");
+	});
+
 	it("runs the prober on its own tier, model and time limit, and the planner on the level's", {
 		tags: ["macos"],
 	}, async () => {
@@ -5084,7 +5092,8 @@ async function probingTurns(options: NonNullable<Parameters<typeof review>[1]>, 
 // by its test for issue #511, whose wording names where the checkout is, the stand-in rule and the cause file. Issue #493
 // changed the prober's sentence on probes that show nothing and its reminder, by the maintainer's rulings of 2026-11-16
 // and 2026-11-17. Issue #660 changed the reminder to name each failed probe left open, by the maintainer's ruling of
-// 2026-11-28. Any other change to what the trust-boundary lens's planner and prober are shown fails it.
+// 2026-11-28. Issue #655 dropped the suspicion sentence from these turns, which cannot report one, and left the
+// planner's scale only the levels the lens's body does not define. Any other change to what the trust-boundary lens's planner and prober are shown fails it.
 describe("the trust-boundary lens's probing turns", () => {
 	it("are what the golden records, byte for byte, through an escalation, a plan and both reminders", async () => {
 		const shown = await probingTurns(escalating(createFakeModels()), prober);

@@ -76,6 +76,17 @@ export interface LoweringFields {
 /** The rule every lens reports an instruction found in reviewed content under. */
 export const injectionAttemptRuleId = "melian/injection-attempt";
 
+/** The rule every lens reports a real defect under when none of its own rules fits it. */
+export const otherDefectRuleId = "melian/other-defect";
+
+/**
+ * The rule a finding under {@link otherDefectRuleId} is stored under: the catch-all with the reporting lens's name, so
+ * two lenses' catch-all findings on one line are two findings, and nothing the model wrote enters the finding's ID.
+ */
+export function otherDefectRuleOf(lens: string): string {
+	return `${otherDefectRuleId}:${lens}`;
+}
+
 /**
  * The checks whose every claim the trust floor protects: a verifier that lowers or refutes one leaves it held at
  * acknowledgement. `lens.trust-boundary-probes` is Melian's own probing lens, until a level that probes also reads.

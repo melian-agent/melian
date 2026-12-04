@@ -1,0 +1,8 @@
+# A lens reports a defect below its severities at its lowest
+
+[Issue #655](https://github.com/melian-agent/melian/issues/655), [pull request #659](https://github.com/melian-agent/melian/pull/659). The maintainer ruled on 2026-12-04, in the coordinator's session, that a lens whose severities stop above P3 reads the whole scale and reports a lower defect at its lowest severity, for the verifier to lower; [the decision](../decisions/2026-12-04-a-lens-reports-a-lower-defect-at-its-lowest-severity.md) records it.
+
+- `51a500ddf`: `#scale` in `packages/core/src/lens.ts` shows such a lens every level from its highest down to P3, and says a defect rated below its lowest severity is still a finding, reported at its lowest. A lens that may report P3 or `nit` reads the scale as before, and the severities `report_finding` accepts do not change. The scale test in `packages/core/test/lens.test.ts` failed at line 1804 before the fix, finding no `P3: ` in the correctness lens's scale, and passed after it. The probing-turns golden takes the new scale.
+- `831cc77e9`: a second test covers a lens with severities P1 and P2, one with `nit`, and one with `nit` alone.
+
+[The inventory](2026-12-04-issue-655-lower-defect-mutants.json) lists the mutants of `922ec5a7d...831cc77e9`, with claims for `packages/core/src/lens.ts`. A scratch runner applied each of the 24 killed claims at `831cc77e9`, checked the replaced text against the mutator, and ran its named test alone, which collected exactly one test and passed unmutated first. All 24 were killed; the one that first survived the builtins test fell to the second test's exact value. Two are equivalent, each with its reason in the inventory.

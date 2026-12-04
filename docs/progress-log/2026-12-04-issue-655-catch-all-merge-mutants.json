@@ -1,0 +1,190 @@
+{
+ "melianMutants": 2,
+ "range": {
+  "base": "0b12cdaa727b71020f3c76af8825fec2a8e125a2",
+  "head": "20fe391c79529e01359e93e4ba0bcd2b47d8f26e"
+ },
+ "claimsIn": [
+  "packages/core/src/adjudication.ts"
+ ],
+ "adapters": [
+  {
+   "name": "typescript",
+   "version": "1",
+   "toolVersion": "10.0.0",
+   "source": "checkout"
+  }
+ ],
+ "installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+ "mutants": [
+  {
+   "file": "packages/core/src/adjudication.ts",
+   "line": 70,
+   "column": 17,
+   "endLine": 70,
+   "endColumn": 40,
+   "mutatorName": "StringLiteral",
+   "replacement": "``",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "062b68494ee2be99a3da616848a6be3ed0ce23bb73f1fad09f15a36136b58c3c"
+  },
+  {
+   "file": "packages/core/src/adjudication.ts",
+   "line": 75,
+   "column": 5,
+   "endLine": 75,
+   "endColumn": 60,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "0ad16d644326a99647d66305a77fd7f26c13dbd4767257195d3e24ee92358233",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/adjudication.test.ts",
+     "path": [
+      "Adjudication.dedupe",
+      "two lenses reporting one defect under different rules",
+      "never merges two lenses' catch-all findings, and merges a catch-all with another lens's rule"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/adjudication.ts",
+   "line": 75,
+   "column": 5,
+   "endLine": 75,
+   "endColumn": 60,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "1c088ff898d2530bdd5980d32a9b81244116457e4fc1cc586438b77b8e9ce496",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/adjudication.test.ts",
+     "path": [
+      "Adjudication.dedupe",
+      "two lenses reporting one defect under different rules",
+      "never merges two lenses' catch-all findings, and merges a catch-all with another lens's rule"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/adjudication.ts",
+   "line": 75,
+   "column": 5,
+   "endLine": 75,
+   "endColumn": 60,
+   "mutatorName": "LogicalOperator",
+   "replacement": "left.startsWith(catchAll) || right.startsWith(catchAll)",
+   "status": "generated",
+   "id": "0d6811a53e9f0620edad648aea1c574968b4225e2eb4f51f17812ebf40b4cf12",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/adjudication.test.ts",
+     "path": [
+      "Adjudication.dedupe",
+      "two lenses reporting one defect under different rules",
+      "never merges two lenses' catch-all findings, and merges a catch-all with another lens's rule"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "compound-condition"
+   ]
+  },
+  {
+   "file": "packages/core/src/adjudication.ts",
+   "line": 75,
+   "column": 5,
+   "endLine": 75,
+   "endColumn": 30,
+   "mutatorName": "MethodExpression",
+   "replacement": "left.endsWith(catchAll)",
+   "status": "generated",
+   "id": "5aa733fc2921e9792cb8a27e7780a044102936f9ecdb88394f81f5670ee18a65",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/adjudication.test.ts",
+     "path": [
+      "Adjudication.dedupe",
+      "two lenses reporting one defect under different rules",
+      "never merges two lenses' catch-all findings, and merges a catch-all with another lens's rule"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/adjudication.ts",
+   "line": 75,
+   "column": 34,
+   "endLine": 75,
+   "endColumn": 60,
+   "mutatorName": "MethodExpression",
+   "replacement": "right.endsWith(catchAll)",
+   "status": "generated",
+   "id": "1725fa75ec827e7ab1d0102727def4a3fb7508d4fd2f05fde0e7c067306951dc",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/adjudication.test.ts",
+     "path": [
+      "Adjudication.dedupe",
+      "two lenses reporting one defect under different rules",
+      "never merges two lenses' catch-all findings, and merges a catch-all with another lens's rule"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/adjudication.ts",
+   "line": 75,
+   "column": 69,
+   "endLine": 75,
+   "endColumn": 73,
+   "mutatorName": "BooleanLiteral",
+   "replacement": "false",
+   "status": "generated",
+   "id": "65831b70828cbc18640a4b5ee985a21a299ae3362e4ea49b4059fa213d781115",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/adjudication.test.ts",
+     "path": [
+      "Adjudication.dedupe",
+      "two lenses reporting one defect under different rules",
+      "never merges two lenses' catch-all findings, and merges a catch-all with another lens's rule"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/code-hashes.ts",
+   "line": 5,
+   "column": 38,
+   "endLine": 5,
+   "endColumn": 104,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "004f10bd86e46e77323294053cfac56c1952be09cc9a053016a11fa5fdb660ba"
+  }
+ ],
+ "total": 8,
+ "omitted": 0,
+ "unmutated": []
+}
