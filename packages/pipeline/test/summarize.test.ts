@@ -1445,7 +1445,7 @@ describe("walkthrough summaries", () => {
 describe("the walkthrough publication posts", () => {
 	const revision = "base..head";
 	const walkthrough = { summary: "Changes a value.", files: [{ path: "src/a.ts", summary: "Changes a." }] };
-	const planned = (light: { model: string; thinking?: string }[]) => ({
+	const planned = (light: { model: string; thinking?: string; own?: string }[]) => ({
 		kind: "pull-request" as const,
 		policy: "revision:base",
 		manifest: [],
@@ -1455,7 +1455,11 @@ describe("the walkthrough publication posts", () => {
 				{
 					tier: "light",
 					status: "routed",
-					models: light.map(({ model }) => ({ model, credential: "test" })),
+					models: light.map(({ model, own }) => ({
+						model,
+						credential: "test",
+						...(own === undefined ? {} : { thinking: own }),
+					})),
 					...(light[0]?.thinking === undefined ? {} : { thinking: light[0].thinking }),
 				},
 			],
@@ -1483,6 +1487,20 @@ describe("the walkthrough publication posts", () => {
 			provenance: { [revision]: planned([{ model: "faux/first" }, { model: "faux/second" }]) },
 		};
 		expect(publishedWalkthrough(state as never, revision)).toEqual(walkthrough);
+	});
+	it("is the one a light fallback wrote at the level its own entry names, never at the tier's", () => {
+		const provenance = {
+			[revision]: planned([
+				{ model: "faux/first", thinking: "low" },
+				{ model: "faux/second", own: "high" },
+			]),
+		};
+		const at = (level: string) => ({
+			routedWalkthroughs: { [revision]: { [`faux/second@${level}`]: walkthrough } },
+			provenance,
+		});
+		expect(publishedWalkthrough(at("high") as never, revision)).toEqual(walkthrough);
+		expect(publishedWalkthrough(at("low") as never, revision)).toBeUndefined();
 	});
 	it("is the walkthrough of the round's first light model when its fallback wrote one too", () => {
 		const fallback = { ...walkthrough, summary: "Written on the fallback." };

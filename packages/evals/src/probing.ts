@@ -104,7 +104,11 @@ export class ProbingCombination implements ProbingRoute {
 				`MELIAN_EVAL_PROBE_ROUTES entry ${match[1]} names more than two models; a model ID cannot hold ">"`,
 			);
 		const [planner, prober] = models.map((model) => {
-			const { provider, modelId } = parseModelReference(model, probingLens, `MELIAN_EVAL_PROBE_ROUTES ${match[1]}`);
+			const { provider, modelId } = parseModelReference(
+				model.trim(),
+				probingLens,
+				`MELIAN_EVAL_PROBE_ROUTES ${match[1]}`,
+			);
 			return `${provider}/${modelId}`;
 		});
 		return new ProbingCombination(match[1]!, planner!, prober, proberTier, lenses);

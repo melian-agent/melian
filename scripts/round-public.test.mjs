@@ -171,6 +171,7 @@ describe("what of a round leaves the job", () => {
 			outside: true,
 			moved: { by: "melian.local.yaml", from: "full", to: "light" },
 			thinking: { level: "low", wanted: "high", by: "melian.local.yaml" },
+			answeredAt: "medium",
 		};
 		const value = {
 			status: "clean",
@@ -193,6 +194,27 @@ describe("what of a round leaves the job", () => {
 		const published = run("--public", file("verdict.json", JSON.stringify(value)));
 		expect(published.stdout).not.toContain(token);
 		expect(JSON.parse(published.stdout).ran).toStrictEqual([{ name: "lens.design", status: "ran", lineage: route }]);
+	});
+
+	// Round on pull request #536, 2b406164: the level a fallback answered at is one of Pi's levels, never free text.
+	it("keeps a route's answering level only when it is one of Pi's levels", () => {
+		const lineage = { model: "anthropic/claude-opus-5-5", by: "melian.yaml", outside: false };
+		const value = (answeredAt) => ({
+			status: "clean",
+			blocking: "no",
+			findings: { block: [], acknowledge: [] },
+			notRun: [],
+			ran: [{ name: "lens.design", status: "ran", lineage: { ...lineage, answeredAt } }],
+		});
+		for (const level of ["off", "minimal", "low", "medium", "high", "xhigh", "max"]) {
+			const published = run("--public", file("verdict.json", JSON.stringify(value(level))));
+			expect(JSON.parse(published.stdout).ran[0].lineage).toStrictEqual({ ...lineage, answeredAt: level });
+		}
+		for (const answeredAt of [token, "unset", 3]) {
+			const published = run("--public", file("verdict.json", JSON.stringify(value(answeredAt))));
+			expect(published.stdout).not.toContain(token);
+			expect(JSON.parse(published.stdout).ran[0].lineage).toStrictEqual(lineage);
+		}
 	});
 
 	it("keeps a lens finding's explanation, failure scenario and fix, and withholds a static finding's", () => {

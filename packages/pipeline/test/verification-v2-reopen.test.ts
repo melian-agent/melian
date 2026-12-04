@@ -23,7 +23,7 @@ const recorded = JSON.parse(
 	tasks: { kind: string; version: number; input: JsonObject; initial: { phase: string } & JsonObject }[];
 };
 
-it("reopens main's version-2 verification task under version 6 with its input intact, and ends it aborted since no build created it", async () => {
+it("reopens main's version-2 verification task under version 7 with its input intact, and ends it aborted since no build created it", async () => {
 	const [previous] = recorded.tasks;
 	expect(previous).toMatchObject({ kind: "melian.verification", version: 2 });
 	const repo = crashRepository();
@@ -81,7 +81,7 @@ it("reopens main's version-2 verification task under version 6 with its input in
 			await second.waitForTask(id, context);
 			const migrated = await second.getTask(id, context);
 			expect(migrated).toMatchObject({
-				version: 6,
+				version: 7,
 				input,
 				state: { status: "terminal", outcome: { status: "aborted" } },
 			});
