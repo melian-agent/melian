@@ -1836,7 +1836,10 @@ describe("a lens route", () => {
 				{ state: "warn", text: `correctness fails at careful: ${refused}` },
 				{ state: "warn", text: `correctness fails at deep: ${refused}` },
 				{ state: "warn", text: fallbackWarning },
-				{ state: "warn", text: `a claim only ${gpt} found could be judged by ${gpt} (same family) if ${opus} fails` },
+				{
+					state: "warn",
+					text: `a claim only ${gpt} found could be judged by ${gpt} (same family) if ${opus} fails`,
+				},
 			]);
 		});
 
