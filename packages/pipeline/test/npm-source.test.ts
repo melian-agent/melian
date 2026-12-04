@@ -86,7 +86,7 @@ function archive(entries: readonly Entry[], level = 6): Buffer {
 			...(linkpath ? { linkpath } : {}),
 		});
 		header.encode();
-		blocks.push(header.block!);
+		blocks.push(Buffer.from(header.block!));
 		if (size > 0) blocks.push(content, Buffer.alloc((512 - (size % 512)) % 512));
 	}
 	blocks.push(Buffer.alloc(1024));
@@ -1049,6 +1049,11 @@ describe("the npm source's archive check", () => {
 		["a character device", { path: "package/a", type: "CharacterDevice" }],
 		["a block device", { path: "package/a", type: "BlockDevice" }],
 		["a named pipe", { path: "package/a", type: "FIFO" }],
+		["a GNU dump folder", { path: "package/a", type: "GNUDumpDir" }],
+		["a tape volume header", { path: "package/a", type: "TapeVolumeHeader" }],
+		["a continuation file", { path: "package/a", type: "ContinuationFile" }],
+		["an inode", { path: "package/a", type: "Inode" }],
+		["a Solaris ACL", { path: "package/a", type: "SolarisACL" }],
 		["a path that leaves the package", { path: "package/../a" }],
 		["a path that is the parent folder", { path: "../a" }],
 		["an absolute path", { path: "/package/a" }],
@@ -1097,8 +1102,8 @@ describe("the npm source's archive check", () => {
 	});
 
 	it("refuses an archive compressed twice, before inflating its inner layer", async () => {
-		// npm's tar parser inflates an inner gzip layer itself, past the bound on the outer one. Noisy members keep the
-		// layer under the parser's own ratio limit of 1000, so a 3 GiB file would take longer than the test may run.
+		// A reader that inflated an inner gzip layer itself would pass the bound on the outer one. Noisy members keep the
+		// layer under a ratio limit of 1000, so a 3 GiB file would take longer than the test may run.
 		const noisy = Buffer.alloc(1 << 20);
 		for (let at = 0; at < noisy.length; at += 1024) noisy[at] = (at * 7919) % 251;
 		const member = gzipSync(noisy, { level: 9 });

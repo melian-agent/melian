@@ -23,7 +23,7 @@ import ini from "ini";
 import npa from "npm-package-arg";
 import npmFetch, { type Body } from "npm-registry-fetch";
 import ssri, { type Integrity } from "ssri";
-import { Parser, type ReadEntry } from "tar";
+import { Parser } from "tar/core";
 import { CacheScratch } from "./cache-scratch.ts";
 
 /** The most a package's files may hold, unpacked, and the most its archive may hold, packed. */
@@ -163,7 +163,7 @@ export class NpmSource implements DependencySource {
 			if (cached.code === 0) return { repoRoot: store, commit: cached.stdout.trim(), ...facts };
 			const packed = await collect((await npmFetch(await tarballUrl(pin, registry, options), options)).body);
 			if (integrity !== undefined && ssri.checkData(packed, integrity) === false) throw new Refused("hashMismatch");
-			const files = await entries(packed);
+			const files = entries(packed);
 			const size = files.reduce((total, file) => total + file.content.length, 0);
 			if ((await storeBytes(store)) + size > this.#cacheBytes) throw new Refused("cacheFull");
 			return { repoRoot: store, commit: await importFiles(store, ref, files), ...facts };
@@ -305,15 +305,13 @@ function collect(stream: Body): Promise<Buffer> {
 type PackageFile = { readonly path: string; readonly content: Buffer };
 
 // The files of a package archive, each path inside the package, refused whole on an entry Melian does not serve.
-async function entries(packed: Buffer): Promise<PackageFile[]> {
+function entries(packed: Buffer): PackageFile[] {
 	let archive: Buffer;
 	try {
 		archive = gunzipSync(packed, { maxOutputLength: maxPackageBytes + archiveOverhead });
 	} catch (error) {
 		throw new Refused(error instanceof RangeError ? "tooLarge" : "unsafeArchive");
 	}
-	// The parser would inflate a gzip layer inside, past the bound above, and no option stops it; npm never packs one.
-	if (archive[0] === 0x1f && archive[1] === 0x8b) throw new Refused("unsafeArchive");
 	const files = new Map<string, Buffer>();
 	const folders = new Set<string>();
 	let size = 0;
@@ -321,41 +319,41 @@ async function entries(packed: Buffer): Promise<PackageFile[]> {
 	const refuse = (reason: DependencyReason) => {
 		refused ??= reason;
 	};
-	await new Promise<void>((resolve, reject) => {
-		const parser = new Parser({
-			strict: true,
-			zstd: false,
-			onReadEntry: (entry: ReadEntry) => {
-				const path = packagePath(entry.path);
-				const kind = entry.type;
-				const file = ["File", "OldFile", "ContiguousFile"].includes(kind);
-				if (path === undefined || (file ? path === "" : kind !== "Directory")) {
-					refuse("unsafeArchive");
-					entry.resume();
-					return;
-				}
-				if (kind === "Directory") {
-					if (path !== "") folders.add(path);
-					entry.resume();
-					return;
-				}
-				const chunks: Buffer[] = [];
-				entry.on("data", (chunk: Buffer) => chunks.push(chunk));
-				entry.on("end", () => {
-					const content = Buffer.concat(chunks);
-					size += content.length - (files.get(path)?.length ?? 0);
-					files.set(path, content);
-					if (size > maxPackageBytes) refuse("tooLarge");
-					if (files.size > maxPackageFiles) refuse("tooLarge");
-				});
-			},
-		});
-		parser.on("error", () => refuse("unsafeArchive"));
-		parser.on("warn", () => refuse("unsafeArchive"));
-		parser.on("close", resolve);
-		parser.on("abort", reject);
-		parser.end(archive);
-	});
+	// The parser, not a reader: a reader inflates an inner layer itself, and skips an entry type tar ignores, which npm
+	// may read otherwise. Under `strict` every warning throws, so an archive tar programs read differently is refused.
+	const parser = new Parser({ strict: true });
+	let reading: { path: string; chunks: Uint8Array[] } | undefined;
+	try {
+		parser.push(archive);
+		parser.end();
+		for (let event = parser.next(); event !== undefined && event.type !== "end"; event = parser.next()) {
+			if (event.type === "body") {
+				reading?.chunks.push(event.data);
+				continue;
+			}
+			if (event.type === "entryEnd") {
+				if (reading === undefined) continue;
+				const content = Buffer.concat(reading.chunks);
+				size += content.length - (files.get(reading.path)?.length ?? 0);
+				files.set(reading.path, content);
+				if (size > maxPackageBytes) refuse("tooLarge");
+				if (files.size > maxPackageFiles) refuse("tooLarge");
+				reading = undefined;
+				continue;
+			}
+			const { entry } = event;
+			const path = packagePath(entry.path);
+			const kind = entry.type;
+			const file = ["File", "OldFile", "ContiguousFile"].includes(kind);
+			reading = undefined;
+			if (path === undefined || (file ? path === "" : kind !== "Directory")) refuse("unsafeArchive");
+			else if (kind === "Directory") {
+				if (path !== "") folders.add(path);
+			} else reading = { path, chunks: [] };
+		}
+	} catch {
+		refuse("unsafeArchive");
+	}
 	for (const path of files.keys()) {
 		const parts = path.split("/");
 		for (let end = 1; end < parts.length; end++) folders.add(parts.slice(0, end).join("/"));
