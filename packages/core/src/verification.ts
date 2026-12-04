@@ -88,8 +88,8 @@ export function otherDefectRuleOf(lens: string): string {
 }
 
 /**
- * The checks whose every claim the trust floor protects: a verifier that lowers or refutes one leaves it held at
- * acknowledgement. `lens.trust-boundary-probes` is Melian's own probing lens, until a level that probes also reads.
+ * The checks whose claims under their lens's own rules the trust floor protects: a verifier that lowers or refutes one
+ * leaves it held at acknowledgement. `lens.trust-boundary-probes` is Melian's own probing lens, until a level that probes also reads.
  */
 export const trustFloorChecks: ReadonlySet<string> = new Set([
 	"lens.trust-boundary",

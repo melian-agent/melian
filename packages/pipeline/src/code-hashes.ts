@@ -118,7 +118,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/triage.ts": "d332193360aea9a0b764d772dcb79f87c1a4757d8b2ec8df12a153d2672fd38d",
 
-	"packages/core/src/verification.ts": "1b25e23470dd0539ac0a5bc6e11224dbd637fd04f860fd5efa72b737daca2e2d",
+	"packages/core/src/verification.ts": "f74cbcab88c801496c6f10234f244b7a0a1b0464369115e820d7a82ac5b39a7a",
 
 	"packages/decisions/src/decision-files-error.ts": "d0d4c6bc8ed5dc1905f241bc85a19d20550857277f8fb7e33f452bb40bf92772",
 
