@@ -357,6 +357,21 @@ describe("reports of one claim", () => {
 				choice: "lowered",
 			});
 		});
+
+		it("keeps the first report's answers and correction when the late report gives others", () => {
+			const judged = { ...first, correction: "The caller is run()." } as const;
+			const late = {
+				...lowering,
+				correction: "The caller is main().",
+				answers: { code: "unknown", guard: "yes", base: "yes" },
+			} as const;
+			expect(record(judged).after(late)).toEqual({
+				...judged,
+				lowered: lowering.lowered,
+				evidence: lowering.evidence,
+				choice: "lowered",
+			});
+		});
 	});
 
 	describe("sameness answers", () => {
