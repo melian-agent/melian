@@ -1,0 +1,1910 @@
+[
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",187,6,187,27,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",187,6,187,27,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",187,6,187,27,\"EqualityOperator\",\"distinct.length !== 1\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",187,29,195,3,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",190,7,190,84,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",190,7,190,84,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"refuses a version the head pins twice with different hashes, or with a hash and none, but not beside a bundle"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",190,7,190,84,\"MethodExpression\",\"named.every(other => other.refused === undefined && other.hash !== pin.hash)\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"refuses a version the head pins twice with different hashes, or with a hash and none, but not beside a bundle"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",190,18,190,83,\"ArrowFunction\",\"() => undefined\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"refuses a version the head pins twice with different hashes, or with a hash and none, but not beside a bundle"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",190,29,190,83,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",190,29,190,83,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"refuses a version the head pins twice with different hashes, or with a hash and none, but not beside a bundle"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",190,29,190,83,\"LogicalOperator\",\"other.refused === undefined || other.hash !== pin.hash\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",190,29,190,56,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"refuses a version the head pins twice with different hashes, or with a hash and none, but not beside a bundle"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",190,29,190,56,\"EqualityOperator\",\"other.refused !== undefined\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"refuses a version the head pins twice with different hashes, or with a hash and none, but not beside a bundle"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",190,60,190,83,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",190,60,190,83,\"EqualityOperator\",\"other.hash === pin.hash\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",191,11,193,5,\"ObjectLiteral\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"refuses a version the head pins twice with different hashes, or with a hash and none, but not beside a bundle"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",194,10,194,17,\"ObjectLiteral\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",230,2,230,112,\"LogicalOperator\",\"(await present(repoRoot, head, \\\"npm-shrinkwrap.json\\\")) && (await present(repoRoot, head, \\\"package-lock.json\\\"))\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"the npm lockfile",
+				"fails on a lockfile git cannot read as a file, rather than read it as absent"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\",232,22,232,78,\"ArrayDeclaration\",\"[]\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"the npm lockfile",
+				"says yarn.lock is a lockfile it cannot read"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",28,57,28,87,\"ArrayDeclaration\",\"[]\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",60,75,72,2,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",63,44,67,4,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",65,8,65,38,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the head's lockfile again after git failed to, and once after it read or refused it"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",65,8,65,38,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the head's lockfile again after git failed to, and once after it read or refused it"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",65,8,65,38,\"EqualityOperator\",\"read.transient() === undefined\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the head's lockfile again after git failed to, and once after it read or refused it"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",65,40,65,63,\"CallExpression\",\";\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the head's lockfile again after git failed to, and once after it read or refused it"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",68,30,71,4,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"records a read and a listing as unread only when the head's lockfile failed because git could not read it"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",69,8,69,31,\"ConditionalExpression\",\"true\"]",
+		"outcome": "survived",
+		"byHand": "fe0884fcf; no test in its candidate files failed; equivalent",
+		"reason": "Dependencies.read catches every source's failure into a reason, so only Unheld reaches this catch"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",69,8,69,31,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"records a read and a listing as unread only when the head's lockfile failed because git could not read it"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",80,21,83,5,\"ArrowFunction\",\"() => undefined\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-review.test.ts",
+			"path": [
+				"a lens run that read a dependency",
+				"is reused by the next review when the dependency was read"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",80,40,83,4,\"ObjectLiteral\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-review.test.ts",
+			"path": [
+				"a review whose dependency sources read from another registry",
+				"asks the lens and the verifier again, and again once its configuration cannot be read"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",82,13,82,100,\"LogicalOperator\",\"(await source.registries(repoRoot, head, tree).catch(() => undefined))?.slice() && null\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-review.test.ts",
+			"path": [
+				"a review whose dependency sources read from another registry",
+				"asks the lens and the verifier again, and again once its configuration cannot be read"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",82,13,82,92,\"MethodExpression\",\"await source.registries(repoRoot, head, tree).catch(() => undefined)\"]",
+		"outcome": "survived",
+		"byHand": "fe0884fcf; no test in its candidate files failed; equivalent",
+		"reason": "the copy only turns the source's readonly array into a mutable JSON array; nothing writes to either"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",82,13,82,90,\"OptionalChaining\",\"(await source.registries(repoRoot, head, tree).catch(() => undefined)).slice\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-review.test.ts",
+			"path": [
+				"a review whose dependency sources read from another registry",
+				"asks the lens and the verifier again, and again once its configuration cannot be read"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",86,9,86,67,\"MethodExpression\",\"named\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"DependencyReads",
+				"names each source's registries under the head and mode asked, by ecosystem, and none where it cannot read them"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",86,20,86,66,\"ArrowFunction\",\"() => undefined\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"DependencyReads",
+				"names each source's registries under the head and mode asked, by ecosystem, and none where it cannot read them"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",86,31,86,56,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"DependencyReads",
+				"names each source's registries under the head and mode asked, by ecosystem, and none where it cannot read them"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",86,31,86,56,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"DependencyReads",
+				"names each source's registries under the head and mode asked, by ecosystem, and none where it cannot read them"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",86,31,86,56,\"EqualityOperator\",\"a.ecosystem <= b.ecosystem\"]",
+		"outcome": "survived",
+		"byHand": "fe0884fcf; no test in its candidate files failed; equivalent",
+		"reason": "no two sources share an ecosystem, as fetch reads through the first that names it, so a and b never compare equal"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",86,31,86,56,\"EqualityOperator\",\"a.ecosystem >= b.ecosystem\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"DependencyReads",
+				"names each source's registries under the head and mode asked, by ecosystem, and none where it cannot read them"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",86,59,86,61,\"UnaryOperator\",\"+1\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"DependencyReads",
+				"names each source's registries under the head and mode asked, by ecosystem, and none where it cannot read them"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",118,7,118,78,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",118,7,118,78,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"refuses a dependency whose source names a registry that is not a URL, rather than quote it"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",118,7,118,78,\"LogicalOperator\",\"url === null && url.protocol !== \\\"https:\\\" && url.protocol !== \\\"http:\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"refuses a dependency whose source names a registry that is not a URL, rather than quote it"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",118,7,118,19,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"refuses a dependency whose source names a registry that is not a web URL, registry.example hunter2, rather than quote it"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",118,7,118,19,\"EqualityOperator\",\"url !== null\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",118,24,118,77,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"refuses a dependency whose source names a registry that is not a URL, rather than quote it"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",118,24,118,77,\"LogicalOperator\",\"url.protocol !== \\\"https:\\\" || url.protocol !== \\\"http:\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",118,24,118,49,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",118,24,118,49,\"EqualityOperator\",\"url.protocol === \\\"https:\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",118,53,118,77,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"names the registry http://melian:hunter2@registry.example/npm// without the login, query, fragment or trailing slashes its URL carries"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",118,53,118,77,\"EqualityOperator\",\"url.protocol === \\\"http:\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"refuses a dependency whose source names a registry that is not a URL, rather than quote it"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",124,10,124,63,\"ObjectLiteral\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",124,50,124,56,\"Regex\",\"/\\\\/+/\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",124,50,124,56,\"Regex\",\"/\\\\/$/\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"names the registry http://melian:hunter2@registry.example/npm// without the login, query, fragment or trailing slashes its URL carries"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\",132,41,135,2,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"records a read and a listing as unread only when the head's lockfile failed because git could not read it"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",115,19,115,91,\"MethodExpression\",\"Math.max(options.deadline ?? maxFetchMilliseconds, maxFetchMilliseconds)\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"answers that the registry could not be reached when its answers outlast the fetch's deadline"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",115,28,115,68,\"LogicalOperator\",\"options.deadline && maxFetchMilliseconds\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",175,19,175,89,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, saying so, and keeps what two registries serve apart"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",175,19,175,89,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"reuses a pin its strong hash vouches for from any registry or mode, and reports each read's own facts"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",175,19,175,89,\"LogicalOperator\",\"integrity !== undefined || strongHashes.has(integrity.pickAlgorithm())\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, saying so, and keeps what two registries serve apart"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",175,19,175,42,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, saying so, and keeps what two registries serve apart"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",175,19,175,42,\"EqualityOperator\",\"integrity === undefined\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, saying so, and keeps what two registries serve apart"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",176,15,181,4,\"ArrayDeclaration\",\"[]\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, saying so, and keeps what two registries serve apart"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",179,4,179,31,\"LogicalOperator\",\"integrity?.toString() && \\\"\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"keeps two hashes of one version apart, and serves the one the pin names"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",179,4,179,23,\"OptionalChaining\",\"integrity.toString\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, saying so, and keeps what two registries serve apart"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",180,18,180,20,\"ArrayDeclaration\",\"[\\\"Stryker was here\\\"]\"]",
+		"outcome": "survived",
+		"byHand": "fe0884fcf; no test in its candidate files failed; equivalent",
+		"reason": "the key's added constant is the same for every vouched pin, and a ref is only ever compared with one this build made"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",180,23,180,49,\"ArrayDeclaration\",\"[]\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, saying so, and keeps what two registries serve apart"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",189,29,189,94,\"ArrowFunction\",\"() => undefined\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"stores a package that fits the cache's bound and refuses one past it"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",189,46,189,94,\"ArithmeticOperator\",\"total + file.content.length - storedFileOverhead\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"stores a package that fits the cache's bound and refuses one past it"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",189,46,189,73,\"ArithmeticOperator\",\"total - file.content.length\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"stores a package that fits the cache's bound and refuses one past it"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",195,115,210,2,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",196,6,207,3,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",197,51,206,4,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",200,11,205,12,\"MethodExpression\",\"Object.entries(flat).flatMap(([key, value]) => {\\n  const scope = key === \\\"registry\\\" ? \\\"default\\\" : /^(@[^:]+):registry$/.exec(key)?.[1];\\n  return scope === undefined || typeof value !== \\\"string\\\" ? [] : [`${scope} ${new URL(value).origin}`];\\n})\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",201,32,204,6,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",202,20,202,38,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",202,20,202,38,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",202,20,202,38,\"EqualityOperator\",\"key !== \\\"registry\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",202,53,202,89,\"OptionalChaining\",\"/^(@[^:]+):registry$/.exec(key)[1]\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",202,53,202,74,\"Regex\",\"/(@[^:]+):registry$/\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",202,53,202,74,\"Regex\",\"/^(@[^:]+):registry/\"]",
+		"outcome": "survived",
+		"byHand": "fe0884fcf; no test in its candidate files failed; equivalent",
+		"reason": "npm's flatten drops a key such as @x:registryx, so no flat key matches without the anchor that does not with it"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",202,53,202,74,\"Regex\",\"/^(@[^:]):registry$/\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",202,53,202,74,\"Regex\",\"/^(@[:]+):registry$/\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",203,13,203,61,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",203,13,203,61,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",203,13,203,61,\"LogicalOperator\",\"scope === undefined && typeof value !== \\\"string\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",203,13,203,32,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",203,13,203,32,\"EqualityOperator\",\"scope !== undefined\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",203,36,203,61,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",203,36,203,61,\"EqualityOperator\",\"typeof value === \\\"string\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",203,64,203,66,\"ArrayDeclaration\",\"[\\\"Stryker was here\\\"]\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",203,69,203,106,\"ArrayDeclaration\",\"[]\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's registries",
+				"names the default registry's origin and each scope's, sorted, with no login, path or query"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",207,10,209,3,\"BlockStatement\",\"{}\"]",
+		"outcome": "survived",
+		"byHand": "fe0884fcf; no test in its candidate files failed; equivalent",
+		"reason": "the catch's block returns undefined implicitly as it does explicitly"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",212,43,216,2,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",213,43,213,62,\"ObjectLiteral\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",213,56,213,60,\"BooleanLiteral\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",214,2,214,50,\"AssignmentOperator\",\"this.#scratch &&= CacheScratch.open(this.#state)\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",229,96,233,2,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",231,18,231,60,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"ignores a registry the head's .npmrc names over plain http, so no login reaches it unencrypted"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",231,18,231,60,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",231,18,231,60,\"LogicalOperator\",\"text === undefined && tree === \\\"asWritten\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",231,18,231,36,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",231,18,231,36,\"EqualityOperator\",\"text !== undefined\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",231,40,231,60,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration for a head as written and sanitised",
+				"applies a line of another key as written only when written"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",231,40,231,60,\"EqualityOperator\",\"tree !== \\\"asWritten\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"ignores a registry the head's .npmrc names over plain http, so no login reaches it unencrypted"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",232,9,232,107,\"ObjectLiteral\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",266,5,266,20,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",266,5,266,20,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"refuses a hash it cannot read, \"sha512-\", before asking the registry"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",266,5,266,20,\"EqualityOperator\",\"parsed !== null\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",266,22,266,58,\"CallExpression\",\";\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"refuses a hash it cannot read, \"sha512-\", before asking the registry"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",350,26,350,35,\"ArithmeticOperator\",\"64 / 1024\"]",
+		"outcome": "survived",
+		"byHand": "fe0884fcf; no test in its candidate files failed; equivalent",
+		"reason": "collect's buffer grows only for speed: every chunk a socket, TLS or zlib delivers is at most 64 KiB, no more than the buffer already holds, so every growth rule here still fits the chunk and the bytes stored are the same"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",353,7,353,44,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",353,7,353,44,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves an archive at its packed size bound and refuses one byte more"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",353,7,353,44,\"EqualityOperator\",\"size + chunk.length >= maxPackageBytes\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves an archive at its packed size bound and refuses one byte more"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",353,7,353,44,\"EqualityOperator\",\"size + chunk.length <= maxPackageBytes\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",353,7,353,26,\"ArithmeticOperator\",\"size - chunk.length\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves an archive at its packed size bound and refuses one byte more"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",358,7,358,40,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves an archive at its packed size bound and refuses one byte more"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",358,7,358,40,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves as many folders as a package may hold files, and refuses one more"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",358,7,358,40,\"EqualityOperator\",\"size + chunk.length >= held.length\"]",
+		"outcome": "survived",
+		"byHand": "fe0884fcf; no test in its candidate files failed; equivalent",
+		"reason": "collect's buffer grows only for speed: every chunk a socket, TLS or zlib delivers is at most 64 KiB, no more than the buffer already holds, so every growth rule here still fits the chunk and the bytes stored are the same"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",358,7,358,40,\"EqualityOperator\",\"size + chunk.length <= held.length\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves an archive at its packed size bound and refuses one byte more"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",358,7,358,26,\"ArithmeticOperator\",\"size - chunk.length\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves as many folders as a package may hold files, and refuses one more"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",358,42,362,4,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves as many folders as a package may hold files, and refuses one more"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",359,31,359,104,\"MethodExpression\",\"Math.max(maxPackageBytes, Math.max(held.length * 2, size + chunk.length))\"]",
+		"outcome": "survived",
+		"byHand": "fe0884fcf; no test in its candidate files failed; equivalent",
+		"reason": "collect's buffer grows only for speed: every chunk a socket, TLS or zlib delivers is at most 64 KiB, no more than the buffer already holds, so every growth rule here still fits the chunk and the bytes stored are the same"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",359,57,359,103,\"MethodExpression\",\"Math.min(held.length * 2, size + chunk.length)\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves an archive at its packed size bound and refuses one byte more"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",359,66,359,81,\"ArithmeticOperator\",\"held.length / 2\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves an archive at its packed size bound and refuses one byte more"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",359,83,359,102,\"ArithmeticOperator\",\"size - chunk.length\"]",
+		"outcome": "survived",
+		"byHand": "fe0884fcf; no test in its candidate files failed; equivalent",
+		"reason": "collect's buffer grows only for speed: every chunk a socket, TLS or zlib delivers is at most 64 KiB, no more than the buffer already holds, so every growth rule here still fits the chunk and the bytes stored are the same"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",360,4,360,33,\"CallExpression\",\";\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves as many folders as a package may hold files, and refuses one more"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",363,3,363,26,\"CallExpression\",\";\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",364,3,364,23,\"AssignmentOperator\",\"size -= chunk.length\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",367,19,367,56,\"ArrowFunction\",\"() => undefined\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",390,34,395,2,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package's folder entries, and refuses a folder that is also a file"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",391,31,391,74,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package's folder entries, and refuses a folder that is also a file"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",391,31,391,74,\"LogicalOperator\",\"at > 0 || !folders.has(folder.slice(0, at))\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves as many folders as a package may hold files, and refuses one more"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",391,31,391,37,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves as many folders as a package may hold files, and refuses one more"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",391,31,391,37,\"EqualityOperator\",\"at >= 0\"]",
+		"outcome": "survived",
+		"byHand": "fe0884fcf; no test in its candidate files failed; equivalent",
+		"reason": "at is a folder's length or the index of one of its slashes, and a path starting with a slash is refused, so at is never 0"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",391,31,391,37,\"EqualityOperator\",\"at <= 0\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package's folder entries, and refuses a folder that is also a file"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",391,41,391,74,\"BooleanLiteral\",\"folders.has(folder.slice(0, at))\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package's folder entries, and refuses a folder that is also a file"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",391,54,391,73,\"MethodExpression\",\"folder\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses a folder entry's file deeper down the path as much as a file's"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",391,105,391,111,\"ArithmeticOperator\",\"at + 1\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses a folder entry's file deeper down the path as much as a file's"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",391,114,394,3,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package's folder entries, and refuses a folder that is also a file"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",392,7,392,38,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",392,7,392,38,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves as many folders as a package may hold files, and refuses one more"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",392,7,392,38,\"EqualityOperator\",\"folders.size > maxPackageFiles\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves as many folders as a package may hold files, and refuses one more"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",392,7,392,38,\"EqualityOperator\",\"folders.size < maxPackageFiles\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",393,15,393,34,\"MethodExpression\",\"folder\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses a folder entry's file deeper down the path as much as a file's"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",424,12,424,46,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",424,12,424,46,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a path at its length bound and refuses one past it, as too large"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",424,12,424,46,\"EqualityOperator\",\"path.length >= maxPackagePathLength\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a path at its length bound and refuses one past it, as too large"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",424,12,424,46,\"EqualityOperator\",\"path.length <= maxPackagePathLength\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",424,48,424,67,\"CallExpression\",\";\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a path at its length bound and refuses one past it, as too large"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",425,12,425,32,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",425,12,425,32,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package's folder entries, and refuses a folder that is also a file"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",425,12,425,32,\"EqualityOperator\",\"kind !== \\\"Directory\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",425,34,425,45,\"CallExpression\",\";\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package's folder entries, and refuses a folder that is also a file"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",426,8,429,4,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",427,9,427,58,\"MethodExpression\",\"path\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",427,23,427,57,\"MethodExpression\",\"Math.min(path.lastIndexOf(\\\"/\\\"), 0)\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses a package holding a file and a folder of the same name, and an archive that is not one"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",428,14,428,34,\"ObjectLiteral\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",428,30,428,32,\"ArrayDeclaration\",\"[\\\"Stryker was here\\\"]\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/review.ts\",1243,3,1243,25,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/review-checks.test.ts",
+			"path": [
+				"review drives checks",
+				"an environment-less harness leaves missing records not reviewed"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/review.ts\",1243,3,1243,25,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/review-checks.test.ts",
+			"path": [
+				"review drives checks",
+				"mints for a new cold check run even when its records are identical"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/review.ts\",1243,3,1243,25,\"EqualityOperator\",\"checkout === undefined\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/review-checks.test.ts",
+			"path": [
+				"review drives checks",
+				"mints for a new cold check run even when its records are identical"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/review.ts\",1245,23,1245,68,\"LogicalOperator\",\"dependencySources && defaultDependencySources\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-review.test.ts",
+			"path": [
+				"a lens in a harness given no dependency sources",
+				"answers that no source reads the head's lockfile"
+			]
+		},
+		"byHand": "fe0884fcf or 4fedd880a; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/review.ts\",2800,5,2800,7,\"ArrayDeclaration\",\"[\\\"Stryker was here\\\"]\"]",
+		"outcome": "survived",
+		"byHand": "fe0884fcf; no test in its candidate files failed; equivalent",
+		"reason": "a raw harness's every request carries the same value, so no two raw-harness requests differ by it"
+	}
+]
