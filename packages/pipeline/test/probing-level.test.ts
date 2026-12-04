@@ -1452,6 +1452,32 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(reply).not.toContain("your earlier finding");
 		});
 
+		it("lets the prober correct its own report of a finding to a lower severity", async () => {
+			let probe = "p0";
+			const { run, requests } = await review({
+				planner: plan,
+				prober: [
+					call("run_probe", { attack: 1, script: failing }),
+					(messages) => {
+						probe = /probe (p[0-9]+)/.exec(lastResults(messages))?.[1] ?? "p0";
+						return call("report_finding", finding(probe));
+					},
+					() =>
+						call("report_finding", {
+							...finding(probe),
+							severity: "P2",
+							explanation: { ...finding(probe).explanation, what: "load reads a path outside fixture" },
+						}),
+					fauxAssistantMessage("Reported 1 finding."),
+				],
+			});
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(verdict.counted().map((each) => each.properties.severity)).toEqual(["P2"]);
+			const reply = lastResults(requests[prober]![3]!);
+			expect(reply).toContain("This replaced your earlier finding");
+			expect(reply).not.toContain("the planner");
+		});
+
 		it("still refuses a planner's refutation", async () => {
 			const { run, requests } = await review({
 				planner: [call("report_finding", { ...read, refuted: "0123456789abcdef" }), ...plan],
