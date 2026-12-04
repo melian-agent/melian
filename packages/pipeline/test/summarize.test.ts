@@ -958,6 +958,7 @@ describe("walkthrough summaries", () => {
 					status: "completed",
 					result: "recorded",
 				});
+				// A resume replays each settled attempt by its request ID; one that asked a model again would fail here.
 				expect(used).toEqual(["other"]);
 				const submissions = await harness.snapshot(SummaryResult, conversation, context);
 				expect(submissions).toMatchObject({ model: name("other"), refused: [name("scripted")] });
