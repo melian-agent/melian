@@ -132,7 +132,7 @@ describe("built-in lenses", () => {
 		expect(Object.fromEntries(lenses.map((lens) => [lens.name, lens.version]))).toEqual({
 			contracts: "d8ddcb18f4e4",
 			conventions: "54dbd8c25ecd",
-			correctness: "e0297c124fee",
+			correctness: "8aabc458f9a9",
 			design: "e5078528d59b",
 			"removed-behaviour": "130d3851040c",
 			tests: "54de35c769d7",
@@ -140,7 +140,7 @@ describe("built-in lenses", () => {
 		});
 		const tuned = { ...defaultConfig, lenses: { correctness: { tier: "light" as const, paths: ["src/**"] } } };
 		const [correctness] = Lens.select(named(lenses, "correctness"), tuned, ["src/index.ts"]);
-		expect(correctness!.lens.version).toBe("e900085b4e63");
+		expect(correctness!.lens.version).toBe("c1b41596ea48");
 	});
 
 	it("load the design lens heavy, over every path, reading whole functions at the one level it declares", async () => {
@@ -257,7 +257,7 @@ describe("built-in lenses", () => {
 		expect(Object.fromEntries(lenses.map((lens) => [lens.name, lens.version]))).toEqual({
 			contracts: "410c93295928",
 			conventions: "b90c3c10a547",
-			correctness: "d7b76753da2f",
+			correctness: "966789e142c2",
 			design: "303ab91bd8dc",
 			durability: "40f87ccab781",
 			"removed-behaviour": "43e08d26718c",
@@ -270,7 +270,7 @@ describe("built-in lenses", () => {
 		expect(Object.fromEntries(selected.map(({ lens }) => [lens.name, lens.version]))).toEqual({
 			contracts: "03d960ce30c8",
 			conventions: "942fbb2c4925",
-			correctness: "a782f0b28e0f",
+			correctness: "c106906ea1ab",
 			design: "d08bb01a7f9b",
 			"removed-behaviour": "35afcdf1ef17",
 			tests: "d29400a7b43a",
@@ -1654,7 +1654,7 @@ describe("Lens.renderInstructions", () => {
 		const [correctness] = named(await Lens.load(repo, { kind: "worktree" }, []), "correctness");
 		const rule =
 			"- `unhandled-error`: A failure the changed code can raise or receive is dropped, swallowed, or left to crash the caller.";
-		const handOver = "Leave a deleted rethrow or error branch to it";
+		const handOver = "Its focus includes a deleted rethrow or error branch";
 
 		const alone = correctness!.renderInstructions([], "careful", [every("correctness")], asIs);
 		expect(alone).toContain(rule);
