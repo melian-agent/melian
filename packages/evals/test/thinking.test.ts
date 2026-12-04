@@ -66,12 +66,23 @@ it("parses live fallbacks with and without their own level", () => {
 	]);
 });
 
-it.each(["anthropic", "/model", "anthropic/claude@none", "anthropic/claude@", "anthropic/claude@low@high", ","])(
-	"refuses an invalid fallback %s",
-	(value) => {
-		expect(() => parseEvalFallbacks(value)).toThrow("MELIAN_EVAL_FALLBACK");
-	},
-);
+// The review of record on pull request #536, R2: a model ID may hold "@", as pi-ai's Cloudflare models do, so only a
+// known level after the last one is a level.
+it("keeps an @ in a live fallback's model ID", () => {
+	expect(
+		parseEvalFallbacks(
+			"cloudflare-workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast, cloudflare-workers-ai/@cf/meta/llama@high",
+		),
+	).toEqual([
+		"cloudflare-workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+		{ model: "cloudflare-workers-ai/@cf/meta/llama", thinking: "high" },
+	]);
+	expect(parseEvalFallbacks("anthropic/claude@none")).toEqual(["anthropic/claude@none"]);
+});
+
+it.each(["anthropic", "/model", "anthropic/claude@", "@high", ","])("refuses an invalid fallback %s", (value) => {
+	expect(() => parseEvalFallbacks(value)).toThrow("MELIAN_EVAL_FALLBACK");
+});
 
 it("asks a live fallback at its own level and a bare one at the route's", async () => {
 	for (const [entry, expected] of [
@@ -106,7 +117,7 @@ it("asks a live fallback at its own level and a bare one at the route's", async 
 }, 60_000);
 
 it.each([
-	[{ MELIAN_EVAL_FALLBACK: "anthropic/claude@none" }, 'invalid entry "anthropic/claude@none"'],
+	[{ MELIAN_EVAL_FALLBACK: "anthropic/claude@" }, 'invalid entry "anthropic/claude@"'],
 	[{ MELIAN_EVAL_FALLBACK: "anthropic/claude@medium" }, "MELIAN_EVAL_FALLBACK needs MELIAN_EVAL_MODEL"],
 	// Codex's adversarial review of pull request #489: a route whose fallback names a level must name its own, and the
 	// tiers MELIAN_EVAL_MODEL fills take their level from MELIAN_EVAL_THINKING alone.

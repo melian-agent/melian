@@ -58,15 +58,18 @@ export class EvalThinking {
  */
 export function parseEvalFallbacks(value = ""): FallbackEntry[] {
 	return (value === "" ? [] : value.split(",")).map((entry) => {
-		const [model, level, ...extra] = entry.split("@").map((part) => part.trim());
+		// A model ID may hold "@", so only a known level after the last one is a level.
+		const at = entry.lastIndexOf("@");
+		const suffix = entry.slice(at + 1).trim();
+		const level = at >= 0 && Value.Check(thinkingLevelSchema, suffix) ? suffix : undefined;
+		const model = (level === undefined ? entry : entry.slice(0, at)).trim();
 		try {
-			parseModelReference(model ?? "", "fallback");
+			parseModelReference(model, "fallback");
 		} catch {
 			throw invalidFallback(entry);
 		}
-		if (extra.length !== 0 || (level !== undefined && !Value.Check(thinkingLevelSchema, level)))
-			throw invalidFallback(entry);
-		return fallbackEntry(model!, level as ModelRoute["thinking"]);
+		if (at >= 0 && suffix === "") throw invalidFallback(entry);
+		return fallbackEntry(model, level as ModelRoute["thinking"]);
 	});
 }
 
