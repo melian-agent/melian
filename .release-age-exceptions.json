@@ -22,5 +22,11 @@
 		"version": "1.0.0",
 		"reason": "Melian is designed against Pi 1.0.0; the install was reviewed.",
 		"added": "2026-10-03"
+	},
+	{
+		"name": "tar",
+		"version": "8.1.2",
+		"reason": "The maintainer ruled on 2026-12-04, in the coordinator's session: \"678, push through tar despite the two day rule\". tar 7 carries 18 high advisories; 8.1.2 was published 2026-12-03T20:35Z and leaves the two-day window at 2026-12-05T20:35Z.",
+		"added": "2026-12-04"
 	}
 ]
