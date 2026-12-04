@@ -1232,6 +1232,37 @@ describe("the npm source's archive check", () => {
 		expect(await fetchArchive(sized(maxPackageBytes + 1))).toEqual({ unavailable: "tooLarge" });
 	});
 
+	it("stores every byte of a tarball the registry sends a few bytes at a time", async () => {
+		// Incompressible, so the packed archive outgrows the first buffer collect holds and it grows more than once.
+		const body = Buffer.concat(
+			Array.from({ length: 8192 }, (_, index) => createHash("sha256").update(String(index)).digest()),
+		);
+		const bytes = archive([{ path: "package/a", body }]);
+		expect(bytes.length).toBeGreaterThan(4 * 64 * 1024);
+		const served = await registry({ "left-pad@1.0.0": bytes }, "https", (response) => {
+			if (!response.req.url?.includes("/-/")) return false;
+			response.writeHead(200);
+			let at = 0;
+			const next = () => {
+				if (at >= bytes.length) return void response.end();
+				response.write(bytes.subarray(at, at + 997), next);
+				at += 997;
+			};
+			next();
+			return true;
+		});
+		const at = head();
+		const fetched = await new NpmSource(scratch(), user(`registry=${served.url}\n`)).fetch(
+			pin("left-pad", "1.0.0", bytes),
+			at.repoRoot,
+			at.head,
+			"sanitised",
+		);
+		const { repoRoot, commit } = fetched as { repoRoot: string; commit: string };
+		const blob = createHash("sha1").update(`blob ${body.length}\0`).update(body).digest("hex");
+		expect(gitIn(repoRoot, "rev-parse", `${commit}:a`)).toBe(blob);
+	});
+
 	it("serves an archive at its packed size bound and refuses one byte more", async () => {
 		// Stored uncompressed, the archive packs larger than it unpacks, so only the packed bound decides. A tar grows in
 		// 512-byte blocks, so the gzip header's name field, which no checksum covers, sets the length to the byte.

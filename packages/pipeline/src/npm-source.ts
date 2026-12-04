@@ -286,22 +286,28 @@ function readsEnvironment(text: string): boolean {
 	return read;
 }
 
-// A response body, read whole up to the most a package may hold.
+// A response body, read whole up to the most a package may hold. Each chunk is copied into one buffer that doubles as it
+// fills, since a server sending a byte a chunk would otherwise make a held chunk's own overhead the bound.
 function collect(stream: Body): Promise<Buffer> {
 	return new Promise((resolve, reject) => {
-		const chunks: Buffer[] = [];
+		let held = Buffer.alloc(64 * 1024);
 		let size = 0;
 		stream.on("data", (chunk: Buffer) => {
-			size += chunk.length;
-			if (size > maxPackageBytes) {
+			if (size + chunk.length > maxPackageBytes) {
 				reject(new Refused("tooLarge"));
 				stream.destroy();
 				return;
 			}
-			chunks.push(chunk);
+			if (size + chunk.length > held.length) {
+				const grown = Buffer.alloc(Math.min(maxPackageBytes, Math.max(held.length * 2, size + chunk.length)));
+				held.copy(grown, 0, 0, size);
+				held = grown;
+			}
+			chunk.copy(held, size);
+			size += chunk.length;
 		});
 		stream.on("error", reject);
-		stream.on("end", () => resolve(Buffer.concat(chunks)));
+		stream.on("end", () => resolve(held.subarray(0, size)));
 	});
 }
 
