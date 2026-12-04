@@ -1088,7 +1088,7 @@ export class Lens {
 		const instructions = [
 			this.instructions,
 			...this.#handoffs(neighbours, quote),
-			this.#policy(probes ? this.level(level) : unprobed, this.instructions),
+			this.#policy(probes ? this.level(level) : unprobed, this.instructions, true),
 			...(context ? [context] : []),
 		].join("\n\n");
 		if (!this.standards || standards.length === 0) return instructions;
@@ -1215,18 +1215,19 @@ export class Lens {
 	 * prober of a level that probes. Without the body, the scale defines each level on the common scale. Throws {@link LensError} `unknownLevel` for a level the lens does not declare.
 	 */
 	renderPolicy(level: ScrutinyLevel): string {
-		return this.#policy(this.level(level), "");
+		return this.#policy(this.level(level), "", false);
 	}
 
 	// The lens's policy as the model must follow it, so it never guesses a rule ID the hook would refuse.
-	// `body` is the lens's own text shown before the policy, whose `- P<n>:` lines define those levels instead.
-	#policy(level: LensLevel, body: string): string {
+	// `body` is the lens's own text shown before the policy, whose `- P<n>:` lines define those levels instead. `reads` is
+	// false for a prober, which reports only what a failing probe shows, so it is never asked for a suspicion.
+	#policy(level: LensLevel, body: string, reads: boolean): string {
 		return [
 			"## Rules, severities, and budget",
 			[
 				`Report every finding under one of these rule IDs, written exactly as here, or under \`${otherDefectRuleId}\` when the defect is real and no rule here fits it.`,
-				// A planner and a prober cannot report a suspicion, and nothing judges a finding at a level that does not verify.
-				...(level.verify && level.probe === undefined ? [suspicions] : []),
+				// Nothing judges a finding at a level that does not verify.
+				...(level.verify && (reads || level.probe === undefined) ? [suspicions] : []),
 			].join(" "),
 			this.#scale(body),
 			this.rules.map((rule) => `- \`${rule.id}\`: ${rule.description}`).join("\n"),

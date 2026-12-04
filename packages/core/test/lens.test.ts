@@ -1758,7 +1758,7 @@ describe("Lens.renderInstructions", () => {
 		expect(() => design!.renderPolicy("deep")).toThrow(expect.objectContaining({ code: "unknownLevel" }));
 	});
 
-	it("asks for suspicions only at a level whose findings a verifier judges and no probe plans", async () => {
+	it("asks for suspicions only at a level whose findings a verifier judges, and never of a prober", async () => {
 		const always =
 			"Report every finding under one of these rule IDs, written exactly as here, or under `melian/other-defect` when the defect is real and no rule here fits it.";
 		const suspicion =
@@ -1780,12 +1780,12 @@ describe("Lens.renderInstructions", () => {
 		expect(quick).not.toContain("could not trace");
 		const [probes] = named(await Lens.load(repo, { kind: "worktree" }, ["src/index.ts"]), "correctness");
 		expect(probes!.renderPolicy("careful")).toContain(suspicion);
-		for (const rendered of [probes!.renderPolicy("deep"), probes!.renderInstructions([], "deep")]) {
-			expect(rendered).toContain(always);
-			expect(rendered).not.toContain("Report a suspicion");
-			expect(rendered).not.toContain("A verifier judges");
-			expect(rendered).not.toContain("could not trace");
-		}
+		const prober = probes!.renderPolicy("deep");
+		expect(prober).toContain(always);
+		expect(prober).not.toContain("Report a suspicion");
+		expect(prober).not.toContain("A verifier judges");
+		expect(prober).not.toContain("could not trace");
+		expect(probes!.renderInstructions([], "deep")).toContain(`${always} ${suspicion}`);
 		for (const name of ["correctness", "design", "trust-boundary"]) {
 			const [lens] = named(await Lens.builtins(), name);
 			const instructions = lens!.renderInstructions([], "careful");

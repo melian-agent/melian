@@ -291,12 +291,24 @@ describe("lensRequest", () => {
 	// code for issue #511, whose wording names where the checkout is, the stand-in rule and the cause file.
 	// Issue #493 changed its probesAnswer, unansweredOne and unansweredMany on purpose: an exit of 125 shows nothing.
 	// Issue #660 replaced unansweredOne and unansweredMany on purpose, with a line for each failed probe left open.
+	// Issue #497 changed plannerRole on purpose: the planner reports what it reads and records its plan before reading deeply.
 	it("keys the trust-boundary lens's probing wording as the recorded table", () => {
 		const golden = JSON.parse(
 			readFileSync(new URL("./golden/trust-boundary-probing-wording.json", import.meta.url), "utf8"),
 		);
 		const run = { ...sample.run, name: "trust-boundary" };
 		expect(build({ ...sample, run }).request.wording).toEqual(golden);
+	});
+
+	it("keys a probing run's planner wording, which asks for what it finds by reading, and a reading run's no wording", () => {
+		const { probe: _, ...plain } = sample.run;
+		const none = undefined as unknown as Sample["escalation"];
+		const probing = build(sample).request.wording as Record<string, string>;
+		expect(probing.plannerRole).toContain(
+			"Report each defect you find by reading with report_finding, with no probe",
+		);
+		expect(probing.plannerRole).not.toContain("you report no finding but an injection attempt");
+		expect(build({ ...sample, run: plain as Sample["run"], escalation: none }).request).not.toHaveProperty("wording");
 	});
 
 	it("changes a probing run's key when its own lens's wording changes, and no other lens's key", () => {

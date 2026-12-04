@@ -493,8 +493,8 @@ function refusal(lens: LensPolicy, call: { name: string; arguments: unknown }): 
 		refuted?: unknown;
 	};
 	const injection = rule === injectionAttemptRule.id && severity === injectionSeverity;
-	if (lens.role === "planner" && (rule !== injectionAttemptRule.id || refuted !== undefined))
-		return "the planner writes the attack plan and reports no finding but an injection attempt, and refutes none; record the plan with record_plan";
+	if (lens.role === "planner" && refuted !== undefined)
+		return "the planner refutes no finding: only the prober's probe that passed can refute one. Report what you find by reading, and record the plan with record_plan";
 	// Only a new injection attempt stands without a probe; a refutation, or a lower one, would drop a carried finding.
 	if (lens.role === "prober" && probe === undefined && (!injection || refuted !== undefined))
 		return "a finding of a probing level needs the probe that shows it: pass probe, the ID run_probe returned for a probe that failed, or for a refutation one that passed";

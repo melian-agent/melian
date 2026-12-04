@@ -7,7 +7,6 @@ import {
 	type Decider,
 	type Decision,
 	defaultScrutinyLevel,
-	describeBudgetEnd,
 	describeLineage,
 	EscalationRule,
 	type EscalationTrigger,
@@ -445,6 +444,10 @@ type ProbingOutcome = {
 	readonly left?: readonly OpenProbe[];
 	// The prober conversation's own budget end. Absent from an earlier build's outcome, which then reads as unspent.
 	readonly budgetEnded?: StoredBudgetEnd;
+	// The findings the run reported that no probe backs, the planner's from reading; absent when there are none.
+	readonly unprobed?: number;
+	// Set when the planner's budget ended before it recorded a plan, so nothing was probed; an empty plan leaves it absent.
+	readonly unplanned?: true;
 	readonly closed?: readonly { readonly attack: number; readonly probe: string; readonly reason: string }[];
 };
 
@@ -828,12 +831,19 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 			): Promise<ProbingOutcome | Exclude<LensOutcome, { status: "done" }>> => {
 				let plan = (await runtime.snapshot(ProbingDocument, planner, context))?.plan;
 				if (plan === undefined) {
-					const ended = await budgetEnded(runtime, planner, context);
-					const reason =
-						ended === undefined
-							? "the planner recorded no attack plan"
-							: `${describeBudgetEnd(ended)}, before the planner recorded an attack plan`;
-					return { status: "unanswered", reason };
+					// A budget is a cost control, so a planner it stopped before any plan counts with what it found, by the
+					// maintainer's ruling of 2026-12-04; one that finished without a plan, reminded once, did not do its job.
+					if ((await budgetEnded(runtime, planner, context)) !== undefined)
+						return {
+							attacks: 0,
+							probes: 0,
+							milliseconds: 0,
+							skipped: [],
+							unanswered: [],
+							left: [],
+							unplanned: true,
+						};
+					return { status: "unanswered", reason: "the planner recorded no attack plan" };
 				}
 				const key = `${lens.key}/prober`;
 				let prober = started.children[key];
@@ -943,6 +953,15 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					return planned.refused === undefined
 						? probed
 						: { ...probed, planner: { refused: planned.refused, model: planned.model } };
+				// Each finding this run reported that no probe of its prober backs: the planner's, from reading.
+				const backed =
+					probed?.prober === undefined
+						? {}
+						: ((await runtime.snapshot(ProbingDocument, probed.prober, context))?.findings ?? {});
+				const unprobed =
+					probed === undefined
+						? 0
+						: (await sighted(lens)).filter((finding) => backed[finding.id] === undefined).length;
 				const conversations = [id, ...(probed?.prober === undefined ? [] : [probed.prober])];
 				let ended: StoredBudgetEnd | undefined;
 				let refused: number | undefined;
@@ -968,7 +987,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					usage,
 					...(ended === undefined ? {} : { budgetEnded: ended }),
 					...(capped === undefined ? {} : { capped }),
-					...(probed === undefined ? {} : { probing: probed }),
+					...(probed === undefined ? {} : { probing: unprobed === 0 ? probed : { ...probed, unprobed } }),
 				};
 			};
 			const sighted = async (lens: LensRun) => {
@@ -1031,7 +1050,8 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				const rerun = await run(next, child!, prompt, listed);
 				const prober = rerun.status === "done" ? rerun.probing?.prober : undefined;
 				// A probing level's planner may neither restate nor refute a carried finding: only what its prober reported
-				// stands for one. Each conversation's lens document names the findings it reported.
+				// stands for one, so a planner's reading never lowers a carried finding. The planner's own report still counts.
+				// Each conversation's lens document names the findings it reported.
 				const reportedIn = async (conversation: ConversationId) =>
 					Object.keys((await runtime.snapshot(LensDocument, conversation, context))?.spend?.reports ?? {});
 				const planned = next.probe === undefined ? [] : await reportedIn(child!);
@@ -2327,7 +2347,13 @@ function lensCheck(
 
 // What a probing run did, for its record: the plan's size, the probes and their time, and the attacks it skipped.
 export function probingNote(probing: ProbingOutcome): string {
-	if (probing.attacks === 0) return "its planner found no attack to probe";
+	const unprobed =
+		(probing.unprobed ?? 0) === 0
+			? ""
+			: `; ${probing.unprobed} of its findings ${probing.unprobed === 1 ? "rests" : "rest"} on no probe`;
+	if (probing.unplanned === true)
+		return `its planner recorded no attack plan before its budget ended, so nothing was probed${unprobed}`;
+	if (probing.attacks === 0) return `its planner found no attack to probe${unprobed}`;
 	// A probe that ran took some time, however fast the machine: never "0.0 s".
 	const seconds = (probing.milliseconds / 1000).toFixed(1);
 	const time = probing.probes > 0 && seconds === "0.0" ? "under 0.1" : seconds;
@@ -2344,7 +2370,7 @@ export function probingNote(probing: ProbingOutcome): string {
 				`, and closed attack ${attack} with no finding, since probe ${probe} never exercised it: "${visibleText(reason)}"`,
 		)
 		.join("");
-	return `it planned ${plural(probing.attacks, "attack")} and ran ${plural(probing.probes, "probe")} in ${time} s${skipped}${closed}`;
+	return `it planned ${plural(probing.attacks, "attack")} and ran ${plural(probing.probes, "probe")} in ${time} s${skipped}${closed}${unprobed}`;
 }
 
 // Why a probing run's open attacks are open: each failed probe the prober left, with a probe of its attack that passed,

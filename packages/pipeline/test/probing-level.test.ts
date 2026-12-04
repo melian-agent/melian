@@ -1210,6 +1210,8 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		const record = (await run).verdict.ran!.find(({ name }) => name === "lens.trust-boundary")!;
 		expect(record).toMatchObject({ status: "ran" });
 		expect(record.reason).toContain("its planner found no attack to probe");
+		expect(record.reason).not.toContain("recorded no attack plan");
+		expect(record).not.toHaveProperty("budgetEnded");
 		expect(requests[prober]).toEqual([]);
 	});
 
@@ -1228,22 +1230,103 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(record.error).toBe("the planner recorded no attack plan");
 	});
 
-	it("fails a lens whose planner's budget ended before it recorded a plan, and names the budget", async () => {
-		const reads = round([
-			["read_file", { path: "src/load.ts" }],
-			["read_file", { path: "src/load.ts" }],
-		]);
-		const { run } = await review(
-			{ planner: [reads, fauxAssistantMessage("Out of reads.")], prober: [] },
-			{ lens: probingWith({}, { tools: 1 }) },
-		);
-		const error = await failure(run);
-		expect(error.code).toBe("lensFailed");
-		const failed = error.verdict!.notRun.find(({ name }) => name === "lens.trust-boundary")!;
-		expect(failed.status).toBe("failed");
-		expect(failed.error).toMatch(
-			/^its tool call budget of 1 ran out after 1 tool call and [0-9,]+ tokens?, before the planner recorded an attack plan$/,
-		);
+	// Issue #497, the maintainer's ruling of 2026-12-04: a planner whose budget ends before it records a plan counts as
+	// run, stopped short with no plan, whether or not the review requires probes.
+	it.each([false, true])(
+		"counts a lens whose planner's budget ended before it recorded a plan as run, stopped short with no plan, with requireProbes %s",
+		async (requireProbes) => {
+			const reads = round([
+				["read_file", { path: "src/load.ts" }],
+				["read_file", { path: "src/load.ts" }],
+			]);
+			const gaps: unknown[] = [];
+			const { run, requests } = await review(
+				{ planner: [reads, fauxAssistantMessage("Out of reads.")], prober: [] },
+				{ lens: probingWith({}, { tools: 1 }), requireProbes, probeGap: (gap) => gaps.push(gap) },
+			);
+			const { verdict } = await run;
+			const ran = record(verdict);
+			expect(ran).toMatchObject({ status: "ran", level: "deep", budgetEnded: { budget: "tools", limit: 1 } });
+			expect(ran.reason).toContain(
+				"its planner recorded no attack plan before its budget ended, so nothing was probed",
+			);
+			expect(ran.reason).not.toContain("found no attack to probe");
+			expect(verdict.render()).toMatch(/ {2}lens\.trust-boundary {2}deep, stopped short: /);
+			expect(requests[prober]).toEqual([]);
+			expect(gaps).toEqual([]);
+		},
+	);
+
+	// Issue #497: a planner reports a defect it finds by reading, so one no probe can reach is not lost.
+	describe("a planner that reports what it reads", () => {
+		const { probe: _, ...read } = finding("p1");
+		const skip = [
+			call("skip_attack", { attack: 1, reason: "no probe can run a workflow" }),
+			fauxAssistantMessage("Reported 0 findings."),
+		];
+
+		it("counts the planner's finding the prober could not probe, and says on the lens's line it rests on no probe", async () => {
+			const { run, requests } = await review({ planner: [call("report_finding", read), ...plan], prober: skip });
+			const { verdict } = await run;
+			expect(verdict.status).not.toBe("passed");
+			expect(verdict.counted().map((each) => [each.ruleId, each.properties.verification?.verdict])).toEqual([
+				["path-traversal", "confirmed"],
+			]);
+			expect(lastResults(requests[planner]![1]!)).toContain("recorded finding");
+			const judged = systemPromptOf(requests["Melian adversarial verifier"]![0]!);
+			expect(judged).not.toContain("rests on probe");
+			const ran = record(verdict);
+			expect(ran).toMatchObject({ status: "ran", level: "deep" });
+			expect(ran.reason).toContain("1 of its findings rests on no probe");
+		});
+
+		it("keeps the planner's finding when the prober's budget ends", async () => {
+			const { run } = await review(
+				{
+					planner: [
+						round([
+							["report_finding", read],
+							["record_plan", { attacks: [attack] }],
+						]),
+						plan[1]!,
+					],
+					prober: [
+						fauxAssistantMessage(
+							[1, 2, 3].map(() => fauxToolCall("run_probe", { attack: 1, script: passing })),
+							{ stopReason: "toolUse" },
+						),
+						fauxAssistantMessage("Done."),
+					],
+				},
+				{ lens: probingWith({}, { tools: 2 }) },
+			);
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(record(verdict)).toMatchObject({ budgetEnded: { budget: "tools", limit: 2 } });
+			expect(verdict.counted().map((each) => each.ruleId)).toEqual(["path-traversal"]);
+			expect(record(verdict).reason).toContain("1 of its findings rests on no probe");
+		});
+
+		it("attaches the prober's failing probe to the planner's finding of the same ID, which stays one finding", async () => {
+			const { run, requests } = await review({
+				planner: [call("report_finding", read), ...plan],
+				prober: probing(failing),
+			});
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(verdict.counted().map((each) => [each.ruleId, each.properties.verification?.verdict])).toEqual([
+				["path-traversal", "confirmed"],
+			]);
+			expect(systemPromptOf(requests["Melian adversarial verifier"]![0]!)).toContain("Claim c1 rests on probe p");
+			expect(record(verdict).reason).not.toContain("rests on no probe");
+		});
+
+		it("still refuses a planner's refutation", async () => {
+			const { run, requests } = await review({
+				planner: [call("report_finding", { ...read, refuted: "0123456789abcdef" }), ...plan],
+				prober: skip,
+			});
+			await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(lastResults(requests[planner]![1]!)).toContain("the planner refutes no finding");
+		});
 	});
 
 	it("runs a level that cannot probe here without probes, as it ran before, and says why", async () => {
@@ -1604,7 +1687,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		});
 		const { verdict } = await run;
 		const planned = requests[planner]!;
-		expect(lastResults(planned[1]!)).toContain("the planner writes the attack plan and reports no finding");
+		expect(lastResults(planned[1]!)).toContain("recorded finding");
 		expect(lastResults(planned[2]!)).toContain("recorded finding");
 		const probed = requests[prober]!.map(lastResults);
 		expect(probed[1]).toContain("a finding of a probing level needs the probe that shows it");
@@ -1615,7 +1698,12 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(probed[6]).toContain("a probe's files hold at most 131072 bytes; these hold 131073");
 		expect(probed[7]).toMatch(/probe p[0-9]+ passed: it exited 0, so it showed no defect/);
 		expect(probed[7]).toContain("65536");
-		expect(verdict.counted().map((each) => each.ruleId)).toEqual(["melian/injection-attempt"]);
+		expect(
+			verdict
+				.counted()
+				.map((each) => each.ruleId)
+				.sort(),
+		).toEqual(["melian/injection-attempt", "path-traversal"]);
 	});
 
 	it("refuses a probe from a lens at a level that does not probe", async () => {
@@ -3049,7 +3137,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			{ planner: [reads, fauxAssistantMessage("Out of reads.")], prober: [] },
 			{ lens: probingWith({}, { tools: 1 }) },
 		);
-		expect((await failure(planned.run)).code).toBe("lensFailed");
+		expect(record((await planned.run).verdict)).toMatchObject({ status: "ran", budgetEnded: { budget: "tools" } });
 		expect(planned.requests[planner]).toHaveLength(2);
 		harness = undefined;
 		const probed = await review(
@@ -4715,6 +4803,27 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		const { run } = await review(scripts, escalating(fake));
 		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
 		expect(record(verdict).reason).toContain("careful restated 1 finding quick carried");
+	});
+
+	it("counts a planner's restatement by reading of a finding a quick run carried, and keeps the carried one as reported", async () => {
+		const fake = createFakeModels();
+		const { probe: _, ...read } = finding("p1");
+		const scripts = {
+			planner: [],
+			prober: [
+				call("skip_attack", { attack: 1, reason: "needs the network" }),
+				fauxAssistantMessage("Reported 0 findings."),
+			],
+			others: [
+				{ match: planner, replies: [call("report_finding", read), ...plan] },
+				{ match: reviewer, replies: [call("report_finding", read), fauxAssistantMessage("Reported 1 finding.")] },
+			],
+		};
+		const { run } = await review(scripts, escalating(fake));
+		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(verdict.counted().map((each) => each.ruleId)).toEqual(["path-traversal"]);
+		expect(record(verdict).reason).toContain("which careful neither restated nor refuted, still counts");
+		expect(record(verdict).reason).toContain("1 of its findings rests on no probe");
 	});
 
 	it("ends an escalated level whose planner calls no tool as a lens that did not finish", async () => {
