@@ -154,19 +154,14 @@ class VerdictState {
 				return [revision, from >= 13 ? upgraded : verdictWithLegacyCaveats(upgraded)];
 			}),
 		);
-		// Version 15 and 16 store walkthroughs by route alike, so both move aside with one conversion; an older
-		// document has none.
+		// Only a document older than version 17 reaches here. Version 15 and 16 store walkthroughs by route alike, so
+		// both move aside with one conversion; an older document has none.
 		const { routedWalkthroughs, ...rest } = state as StoredVerdictState & {
 			routedWalkthroughs?: Record<string, Record<string, Walkthrough>>;
 		};
-		const moved = from < 17 && routedWalkthroughs !== undefined;
 		return new VerdictState({
 			...rest,
-			...(moved
-				? { slotWalkthroughs: routedWalkthroughs }
-				: routedWalkthroughs === undefined
-					? {}
-					: { routedWalkthroughs }),
+			...(routedWalkthroughs === undefined ? {} : { slotWalkthroughs: routedWalkthroughs }),
 			verdicts,
 			...(state.walkthroughs === undefined ? {} : { walkthroughs }),
 			...(Object.keys(walkthroughNotes).length === 0 ? {} : { walkthroughNotes }),

@@ -134,7 +134,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/decisions/src/recorded.ts": "825e8ee8644d8a7a2f5850ad335db0d181cb0dea136e417870753380f4b2446a",
 
-	"packages/pipeline/src/adjudication.ts": "9e8a6ebc7f32f8d698a0da6cc31017d35cf74317098392c985bce69688d2428e",
+	"packages/pipeline/src/adjudication.ts": "0b55fe7ce2b1dcba64aa75590ab70de01a7f73046d27af40c6ff48f41d06cabd",
 
 	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
