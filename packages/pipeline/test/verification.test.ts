@@ -1234,6 +1234,75 @@ describe("the verifier", () => {
 			thinking: { level: "high", wanted: "medium", by: "melian.local.yaml" },
 		});
 	});
+	// The review of record on pull request #536, R1: no verification completed, and the record still named a level the
+	// first candidate's model would have answered at.
+	it("records no answering level for a verifier no model answered", async () => {
+		const locked = fake.withoutCredentials("judge");
+		const backup = `${fake.ref("backup").provider}/backup`;
+		const route = {
+			model: `${locked.provider}/${locked.modelId}`,
+			thinking: "low" as const,
+			fallbacks: [{ model: backup, thinking: "medium" as const }],
+		};
+		const config = {
+			...defaultConfig,
+			models: { heavy: { model: `${fake.ref("finder").provider}/finder` }, verifier: route },
+		};
+		const { catalog, credentials } = await planInputs(fake.review);
+		const plan = ReviewPlan.resolve({
+			config,
+			catalog,
+			credentials,
+			lenses,
+			checks: ["lens.correctness"],
+			routes: {
+				committed: { heavy: config.models.heavy, verifier: route },
+				overridden: { verifier: "melian.local.yaml" },
+				lensTiers: {},
+				retiered: {},
+			},
+		});
+		expect(plan.refusal("verifier")).toBeUndefined();
+		scriptConversations(fake, [
+			...lenses.map((lens) => ({
+				match: lens.instructions,
+				replies: [
+					fauxAssistantMessage(fauxToolCall("report_finding", { ...crashFinding, rule: lens.rules[0]!.id }), {
+						stopReason: "toolUse",
+					}),
+					fauxAssistantMessage("Done."),
+				],
+			})),
+			{
+				match: verifierMarker,
+				replies: Array.from({ length: 12 }, () =>
+					fauxAssistantMessage("", { stopReason: "error", errorMessage: "HTTP 503 service unavailable" }),
+				),
+			},
+		]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		await expect(
+			reviewChangeset({
+				harness,
+				checks: [],
+				changeset,
+				lenses,
+				standards: [],
+				models: fake.review,
+				plan,
+				records,
+				config: {
+					...defaultConfig,
+					tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+					stages: { "pull-request": "full" },
+					models: plan.routes(),
+				},
+			}),
+		).rejects.toMatchObject({ code: "verifierFailed" });
+		const stored = JSON.stringify((await records.list(changeset.id)).map(({ payload }) => payload));
+		expect(stored).toContain(`"model":"${backup}"`);
+		expect(stored).not.toContain('"answeredAt":"medium"');
+	});
 	it("exports the round of a lens refused at a fallback that names its own level", async () => {
 		const locked = fake.withoutCredentials("judge");
 		const backup = `${fake.ref("backup").provider}/backup`;

@@ -4034,9 +4034,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							request.plan?.tier("verifier").acceptOverridden === false &&
 							request.plan.verifierLineage(result.model)?.outside === true,
 					) ?? completed[0];
-				const lineage = request.plan?.verifierLineage(
+				const planned = request.plan?.verifierLineage(
 					model?.status === "done" ? model.model : modelName(candidates[0]!.route[0]!),
 				);
+				// No model answered, so the first candidate's model names none it answered at.
+				const lineage =
+					planned === undefined || model !== undefined ? planned : (({ answeredAt: _, ...rest }) => rest)(planned);
 				if (lineage !== undefined) {
 					verificationCheck = { ...verificationCheck, lineage };
 					if (lineage.outside && request.plan?.tier("verifier").acceptOverridden === false)
