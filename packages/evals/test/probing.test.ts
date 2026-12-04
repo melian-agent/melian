@@ -1055,6 +1055,10 @@ describe("ProbingSettings", () => {
 				MELIAN_EVAL_PROBE_ROUTES: "pair=a/plan>b/probe; ;off=a/plan;",
 			}).combinations.map(({ label }) => label),
 		).toEqual(["pair", "off"]);
+		// The variable's own grammar allows space around ">", so only the name inside is held to the canonical form.
+		expect(
+			ProbingSettings.parse({ ...env, MELIAN_EVAL_PROBE_ROUTES: "pair= a/plan > b/probe " }).combinations[0],
+		).toMatchObject({ label: "pair", planner: "a/plan", prober: "b/probe" });
 	});
 
 	it.each([
@@ -1078,6 +1082,11 @@ describe("ProbingSettings", () => {
 		[{ MELIAN_EVAL_MISS_REVIEW: "Whole" }, /^MELIAN_EVAL_MISS_REVIEW must be lens or whole, not "Whole"$/],
 		[{ MELIAN_EVAL_VERIFIER_MODEL: "" }, /MELIAN_EVAL_VERIFIER_MODEL/],
 		[{ MELIAN_EVAL_MODEL: "nomodel" }, /MELIAN_EVAL_MODEL/],
+		[{ MELIAN_EVAL_MODEL: "d/all " }, /^MELIAN_EVAL_MODEL: "d\/all " is not provider\/model-id$/],
+		[
+			{ MELIAN_EVAL_VERIFIER_MODEL: " c/verify" },
+			/^MELIAN_EVAL_VERIFIER_MODEL: " c\/verify" is not provider\/model-id$/,
+		],
 		[{ MELIAN_EVAL_PROBE_SET: "misses" }, /MELIAN_EVAL_PROBE_SET=misses needs MELIAN_EVAL_MISSES/],
 		[{ MELIAN_EVAL_PROBE_SET: "some" }, /MELIAN_EVAL_PROBE_SET must be goldens, misses or all/],
 		[{ MELIAN_EVAL_PROBE_TRUST: "abc" }, /MELIAN_EVAL_PROBE_TRUST needs full commit IDs/],
