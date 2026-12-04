@@ -21,7 +21,7 @@ A lens reads the repository as git holds it. A dependency's files under `node_mo
 
   | Fact | Values | Taken from | How the heading shows it |
   | --- | --- | --- | --- |
-  | The registry that served the bytes | the URL npm's loader picks for the pin | the user's configuration and the head's, as the mode applies it | inside the quoted block, since the head can choose it |
+  | The registry that served the bytes | the URL npm's loader picks for the pin, with its userinfo, query and fragment removed, since a login can ride in each | the user's configuration and the head's, as the mode applies it | inside the quoted block, since the head can choose it; a source's registry that is not an `http` or `https` URL reads as `registryError` |
   | Whether the head's configuration had a say | yes or no | yes when the head's `.npmrc`, as the mode applies it, holds any setting at all, under either mode | a fixed sentence |
   | The lockfile hash the bytes matched | its algorithm, or none | the lockfile | the algorithm inside the quoted block; a fixed sentence says whether that algorithm can be forged, as sha1 and md5 can, or the lockfile recorded none |
 

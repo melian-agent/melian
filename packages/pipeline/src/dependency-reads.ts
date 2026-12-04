@@ -87,7 +87,15 @@ export class DependencyReads {
 				.fetch(pin, repoRoot, head, tree)
 				.catch(() => ({ unavailable: "registryError" as const }));
 			if ("unavailable" in result) throw unread(pin, result.unavailable);
-			return result;
+			// A registry URL can carry the user's login, in its userinfo or its query, and the lens reads what it names.
+			const url = URL.parse(result.registry);
+			if (url === null || (url.protocol !== "https:" && url.protocol !== "http:"))
+				throw unread(pin, "registryError");
+			url.username = "";
+			url.password = "";
+			url.search = "";
+			url.hash = "";
+			return { ...result, registry: url.href.replace(/\/+$/, "") };
 		});
 		return { pin, ...fetched };
 	}
