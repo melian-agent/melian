@@ -221,9 +221,12 @@ function readOr(path, fallback) {
 	}
 }
 
+// Pi's thinking levels, as core's thinkingLevelSchema names them.
+const thinkingLevels = new Set(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
+
 // A check's route, by the fields core's CheckLineage names, so a field a later build adds stays in the job until this
-// copies it.
-function routeOf({ model, wanted, by, outside, moved, thinking }) {
+// copies it. The level a model answered at leaves only as one of Pi's levels.
+function routeOf({ model, wanted, by, outside, moved, thinking, answeredAt }) {
 	return {
 		model,
 		wanted,
@@ -231,6 +234,7 @@ function routeOf({ model, wanted, by, outside, moved, thinking }) {
 		outside,
 		moved: moved && { by: moved.by, from: moved.from, to: moved.to },
 		thinking: thinking && { level: thinking.level, wanted: thinking.wanted, by: thinking.by },
+		answeredAt: thinkingLevels.has(answeredAt) ? answeredAt : undefined,
 	};
 }
 

@@ -5,8 +5,10 @@ import Type, { type Static, type TSchema } from "typebox";
 import Value from "typebox/value";
 import { type Document, isMap, isScalar, parseDocument } from "yaml";
 import { ConfigError, type ConfigErrorCode } from "./errors.ts";
+import { parseModelReference } from "./models.ts";
 import { anchorGlob, directoriesUpToRoot, globShapeProblem, melianPaths, repoPath } from "./paths.ts";
 import { compileGlob, compilePattern, Refused } from "./pattern.ts";
+import { messageContinuation, visibleText } from "./render.ts";
 import { openSource, type RepositorySource, SourceError, type SourceReader } from "./source.ts";
 
 const strict = { additionalProperties: false } as const;
@@ -46,12 +48,14 @@ const levelBand = Type.Object(
 	{ floor: Type.Optional(Type.Union([Type.Literal("skip"), scrutinyLevel])), ceiling: Type.Optional(scrutinyLevel) },
 	strict,
 );
+// A fallback names its model, or its model and the level it runs at in place of the route's.
+const fallback = Type.Union([name, Type.Object({ model: name, thinking: Type.Optional(thinkingLevelSchema) }, strict)]);
 // `accept`, `unavailable`, and `acceptOverridden` are policy: only a committed melian.yaml may set them.
 const modelRoute = Type.Object(
 	{
 		model: Type.Optional(name),
 		thinking: Type.Optional(thinkingLevelSchema),
-		fallbacks: Type.Optional(Type.Array(name)),
+		fallbacks: Type.Optional(Type.Array(fallback)),
 		accept: Type.Optional(Type.Array(name)),
 		unavailable: Type.Optional(Type.Union([Type.Literal("derive"), Type.Literal("fail")])),
 		acceptOverridden: Type.Optional(Type.Boolean()),
@@ -370,7 +374,8 @@ export const modelTiers: readonly ModelTier[] = ["light", "medium", "heavy", "de
 export type RuleAlias = readonly string[] | { readonly rules: readonly string[]; readonly distinct?: boolean };
 
 /**
- * A model and the models to try, in order, when it fails; with `accept`, the models that satisfy the tier, and what to
+ * A model and the models to try, in order, when it fails, each at the route's `thinking` unless its entry names its own;
+ * with `accept`, the models that satisfy the tier, and what to
  * do when none of them has credentials, `unavailable`, `derive` by default. `acceptOverridden: false` refuses a check
  * that would run on the tier outside `accept`.
  */
@@ -651,7 +656,14 @@ export function configError(
 	detail: string,
 	options: { key?: string; cause?: unknown } = {},
 ): ConfigError {
-	return new ConfigError(code, site.file, `${site.where}: ${detail}`, options);
+	// A message quotes keys, globs and model names from the file, which a change under review may carry. The YAML
+	// parser's own message spans lines, with a caret under the column it names, so its breaks are kept, each further
+	// line behind a margin that quoted text cannot reach.
+	const message =
+		code === "invalidYaml"
+			? `${visibleText(site.where)}: ${detail.split("\n").map(visibleText).join(`\n${messageContinuation}`)}`
+			: visibleText(`${site.where}: ${detail}`);
+	return new ConfigError(code, site.file, message, options);
 }
 
 function isPlain(value: unknown): value is Plain {
@@ -1146,6 +1158,70 @@ function checkFallbacks(sites: readonly RouteSite[], layers: readonly { site: Si
 	}
 }
 
+// A route whose fallback names a level must name its own, so a model that names none runs at the route's and never at
+// a fallback's that a missing credential promoted, by the maintainer's ruling of 2026-11-17 on issue #489.
+function checkRouteLevels(sites: readonly RouteSite[], layers: readonly { site: Site; layer: MelianYaml }[]): void {
+	for (const { key: at, route, of } of sites) {
+		const levelled = route?.fallbacks?.find(
+			(each): each is Exclude<typeof each, string> => typeof each !== "string" && each.thinking !== undefined,
+		);
+		if (levelled === undefined || route?.thinking !== undefined) continue;
+		const site = layers.find(({ layer }) => of(layer)?.fallbacks !== undefined)!.site;
+		const key = `${at}.thinking`;
+		throw configError(
+			"invalidValue",
+			site,
+			`"${at}.fallbacks" names a thinking level for ${levelled.model}, so the route must name its own; set "${key}"`,
+			{ key },
+		);
+	}
+}
+
+// A route compares models by name, and a request by the parsed reference, so a name with a second spelling would be
+// judged as one model and run as another; every name a file writes must be its own provider/model-id.
+function checkModelNames(sites: readonly RouteSite[], layers: readonly { site: Site; layer: MelianYaml }[]): void {
+	for (const { site, layer } of layers) {
+		for (const { key: at, of } of sites) {
+			const route = of(layer);
+			const names: [string, string][] = [
+				...(route?.model === undefined ? [] : [[`${at}.model`, route.model] as [string, string]]),
+				...(route?.fallbacks ?? []).map((each, index): [string, string] =>
+					typeof each === "string"
+						? [`${at}.fallbacks.${index}`, each]
+						: [`${at}.fallbacks.${index}.model`, each.model],
+				),
+				...(route?.accept ?? []).map((each, index): [string, string] => [`${at}.accept.${index}`, each]),
+			];
+			for (const [key, name] of names) {
+				try {
+					parseModelReference(name, at, key);
+				} catch {
+					throw configError("invalidValue", site, `"${key}": "${name}" is not provider/model-id`, { key });
+				}
+			}
+		}
+	}
+}
+
+// A route that names one model twice gives it two levels, and a check records the model it ran on by name, so it
+// could not say which level answered; by the maintainer's ruling of 2026-12-04 on pull request #536. Accept lists
+// names, not entries, so a fallback accept also lists is one entry.
+function checkDuplicates(sites: readonly RouteSite[], layers: readonly { site: Site; layer: MelianYaml }[]): void {
+	for (const { key: at, route, of } of sites) {
+		const names = [
+			...(route?.model === undefined ? [] : [route.model]),
+			...(route?.fallbacks ?? []).map((each) => (typeof each === "string" ? each : each.model)),
+		];
+		const twice = names.find((name, index) => names.indexOf(name) !== index);
+		if (twice === undefined) continue;
+		const site = layers.find(({ layer }) => of(layer)?.fallbacks !== undefined)!.site;
+		const key = `${at}.fallbacks`;
+		throw configError("invalidValue", site, `"${key}" names ${visibleText(twice)} twice; name each model once`, {
+			key,
+		});
+	}
+}
+
 // A lens route exists only where it names a model or an accept; one that names neither would run the lens on nothing.
 function checkLensRoutes(lenses: MelianConfig["lenses"], layers: readonly { site: Site; layer: MelianYaml }[]): void {
 	for (const [lens, { route }] of Object.entries(lenses)) {
@@ -1364,6 +1440,7 @@ async function loadLayers(
 	);
 	checkBands(config, layers);
 	checkGuardrailRules(config, layers);
+	checkModelNames(routeSites(config), layers);
 	const committed = layers
 		.slice(preferences)
 		.reduceRight(
@@ -1378,6 +1455,13 @@ async function loadLayers(
 	checkLensRoutes(committedLenses, layers.slice(preferences));
 	checkLensRoutes(config.lenses, layers);
 	checkFallbacks(routeSites(config), layers);
+	// Committed policy must hold alone, since a round on Actions reads no preference.
+	checkRouteLevels(
+		routeSites({ models: committed.models as MelianConfig["models"], lenses: committedLenses }),
+		layers.slice(preferences),
+	);
+	checkRouteLevels(routeSites(config), layers);
+	checkDuplicates(routeSites(config), layers);
 	const lensTiers: Record<string, LensTier> = {};
 	for (const [name, settings] of Object.entries(committed.lenses as MelianConfig["lenses"])) {
 		if (settings.tier !== undefined) lensTiers[name] = settings.tier;

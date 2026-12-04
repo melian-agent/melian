@@ -110,6 +110,14 @@ describe("doctor model routes", () => {
 		expect(fake.provider.state.callCount).toBe(0);
 	});
 
+	it("reports a route name with stray whitespace as a configuration failure, not a crash", async () => {
+		writeFileSync(join(repo, "melian.yaml"), 'models:\n  heavy: { model: "faux/a " }\n');
+		const result = await run(github());
+		expect(result.stdout.split("\n")).toContain(
+			'warn  plan        melian.yaml: "models.heavy.model": "faux/a " is not provider/model-id',
+		);
+	});
+
 	it("names the subscription verifier and its provider on the routes line", async () => {
 		const fake = createFakeModels({
 			provider: "openai-codex",

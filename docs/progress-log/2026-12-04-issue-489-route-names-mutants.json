@@ -1,0 +1,1942 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "c713fdaf0c60b3edd4414511210c8ac308e98d9a",
+		"head": "12b787d26a4b52da19059bfd97a178c15a7c8fa0"
+	},
+	"claimsIn": [
+		"packages/core/src/config.ts",
+		"packages/core/src/models.ts",
+		"packages/core/src/plan.ts",
+		"scripts/round.mjs"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"total": 87,
+	"omitted": 0,
+	"unmutated": [],
+	"mutants": [
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1182,
+			"column": 114,
+			"endLine": 1204,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4ea9676c6526ccf2797aa9d19b3184fef331ad9b5b2184e683da4f32740f28fa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1183,
+			"column": 39,
+			"endLine": 1203,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f432db821ab58a408ca18876b7c592c99a16fffbfa1c5e7b7c255f95abfbe31c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1184,
+			"column": 39,
+			"endLine": 1202,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2dfa31f4266634ba6158c1f6fedd0febe83ae86731d510c3abe49675de771a14",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1186,
+			"column": 37,
+			"endLine": 1194,
+			"endColumn": 4,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "13e45ebca91344c33066b39fff8ed93d7f60a0e8cdcf8e8007da4066968c6a21",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1187,
+			"column": 8,
+			"endLine": 1187,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fe9c06445c103c45ca89edda581020698d57d7fdf627c274e5f2e71962b2657d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses a space before the slash, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1187,
+			"column": 8,
+			"endLine": 1187,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "52cc861443c896e4792923b53430bd409f5034b06dff0a56236bd57d2221cd97",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1187,
+			"column": 8,
+			"endLine": 1187,
+			"endColumn": 34,
+			"mutatorName": "EqualityOperator",
+			"replacement": "route?.model !== undefined",
+			"status": "generated",
+			"id": "4cb6df0748217092ae840741c845b102c6e1d95bcc6dcaa006f09cddc948ae27",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1187,
+			"column": 8,
+			"endLine": 1187,
+			"endColumn": 20,
+			"mutatorName": "OptionalChaining",
+			"replacement": "route.model",
+			"status": "generated",
+			"id": "ee375b7bfb6c130fbade3d9999c56c0973ffb89061a03b0280050a864d7e6f66",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1187,
+			"column": 37,
+			"endLine": 1187,
+			"endColumn": 39,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "b38e250854847721ab2a2daa18c3a2f1c25adc8817acb98160a2099b2db18211",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1187,
+			"column": 42,
+			"endLine": 1187,
+			"endColumn": 92,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "d1d26dcbe304557ba531d6133d2e65ce583fa0d40a150b55f1ace6ac219aadae",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses a space before the slash, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1188,
+			"column": 8,
+			"endLine": 1188,
+			"endColumn": 30,
+			"mutatorName": "LogicalOperator",
+			"replacement": "route?.fallbacks && []",
+			"status": "generated",
+			"id": "2d998a913f81e7f2b43646695113f671860d47bef7539e0e0ac13321a93eb10e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1188,
+			"column": 8,
+			"endLine": 1188,
+			"endColumn": 24,
+			"mutatorName": "OptionalChaining",
+			"replacement": "route.fallbacks",
+			"status": "generated",
+			"id": "a3692f502ab58a81c0c61039f601c68e7a4448822830dbcdf23da405ddb2d4e7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1188,
+			"column": 28,
+			"endLine": 1188,
+			"endColumn": 30,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "e89f76fe17cf935d2766a757a75a7f3e63432fe8630398aea0c7a06a19052a9c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1188,
+			"column": 36,
+			"endLine": 1191,
+			"endColumn": 54,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d2b2bb6f6b4c065f77781740724536e7d26d4093e996136d62e5c399ee7d56d1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1189,
+			"column": 5,
+			"endLine": 1189,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "79960b2ed181af70f6a8baca43f92ed536f7772097fe168e80eea3b160b7c62b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1189,
+			"column": 5,
+			"endLine": 1189,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9b67fcc8c992fcc4143bf8d62691f140b6aa10a3c65e99e687b322d499c514fa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a bare fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1189,
+			"column": 5,
+			"endLine": 1189,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof each !== \"string\"",
+			"status": "generated",
+			"id": "eafc36cdb1b20470c673742816c410e05373cd02c67b4cc79934999c28f6849c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1189,
+			"column": 21,
+			"endLine": 1189,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b795f868aefad7e22afd218718cc722cfa88b6de634d19097fdf8fef40a39262",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a bare fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1190,
+			"column": 8,
+			"endLine": 1190,
+			"endColumn": 42,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "0dbaadc7fbb0e2d4d395dae6790bf900da06fa5fe0dc06395ee6269021da470e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a bare fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1190,
+			"column": 9,
+			"endLine": 1190,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d9c40fa13367ea8dc09d20d92bff456e881869bc313f602d2bc438a86cde470c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses a bare fallback beside its own model, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1191,
+			"column": 8,
+			"endLine": 1191,
+			"endColumn": 54,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "277789153b2c88e7ad9fe2e44b72ffac802603d80c554ff8e1bca36de3678d82",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1191,
+			"column": 9,
+			"endLine": 1191,
+			"endColumn": 41,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "56ecf11fcbf32d19c86426c33175acd022764d564109b6fa21f9c1180b1fa53c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1193,
+			"column": 8,
+			"endLine": 1193,
+			"endColumn": 27,
+			"mutatorName": "LogicalOperator",
+			"replacement": "route?.accept && []",
+			"status": "generated",
+			"id": "86d5cb8c14af63789708543a07b7bb6a4cfc135ed0ad4704d30b77ccaa00c6f1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1193,
+			"column": 8,
+			"endLine": 1193,
+			"endColumn": 21,
+			"mutatorName": "OptionalChaining",
+			"replacement": "route.accept",
+			"status": "generated",
+			"id": "23ad0d579acbb3bda80536066bb172b28f0158d5cf0cd236dc6aba319b77a4c8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1193,
+			"column": 25,
+			"endLine": 1193,
+			"endColumn": 27,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "92c3068243e73d1e6037d53ff4c9965ae07dee03826cee389e32e0f4986a700e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1193,
+			"column": 33,
+			"endLine": 1193,
+			"endColumn": 99,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "8d9fb2dc5af33e832f5dd687d20e0e1bb97d78c3ea4862db2e87a280edb4094f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names two fallbacks with no model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1193,
+			"column": 68,
+			"endLine": 1193,
+			"endColumn": 99,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "7029e6d7ea794ab890ea3702661c60d7f1322c986fa03717617914c55399b57a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names two fallbacks with no model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1193,
+			"column": 69,
+			"endLine": 1193,
+			"endColumn": 92,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5ffc3f5661f023d5c9bbce31b3f71aacfd3cc5f89e8077aa77f0ed1de1b70ae0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses an accept entry, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1195,
+			"column": 36,
+			"endLine": 1201,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0bbfdc720b5976d06de24b29b444cfe00e5268020a07be5f7f63e5b0dd37a8c0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1196,
+			"column": 8,
+			"endLine": 1198,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "de844be8805411b96371539f897b47bbc38761ebdafc6e9170b5b1c9cc875fd9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1197,
+			"column": 5,
+			"endLine": 1197,
+			"endColumn": 40,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "05626a1cf46962685099d4acbb3b55d5fc0e6f6a65380ad8bfc3a044cb1e4365",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1198,
+			"column": 12,
+			"endLine": 1200,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e375dfd88374970e997554e3fc7f6b57958d2d83cbf31bf381036f56e6f508e9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1199,
+			"column": 23,
+			"endLine": 1199,
+			"endColumn": 37,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "eb34709a7fad15f4f4e40bb138047b33893e723d35c8533d28e56dd2735987bd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1199,
+			"column": 45,
+			"endLine": 1199,
+			"endColumn": 91,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "16148de99f6f360816eb6d8d5799afcf7dc30e0d8ed5ae4b997587d831f9b1df",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1199,
+			"column": 93,
+			"endLine": 1199,
+			"endColumn": 100,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "125042c19a987233be8eab6cdb3abc9bf0e0be4023adc1906161fd431aa79d3c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1443,
+			"column": 1,
+			"endLine": 1443,
+			"endColumn": 45,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "e35a6e85aeba0452af20ed56b4e135edf012546a6193b62e3fd0f10af6d3855a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 114,
+			"column": 18,
+			"endLine": 114,
+			"endColumn": 38,
+			"mutatorName": "MethodExpression",
+			"replacement": "text",
+			"status": "generated",
+			"id": "4c336a503ca6584c4d7c9e8f6a4eb9fe5483ae126088007a44259a143148c3e0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"keeps a fallback's own level on a route that names only accept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 115,
+			"column": 17,
+			"endLine": 115,
+			"endColumn": 38,
+			"mutatorName": "MethodExpression",
+			"replacement": "text",
+			"status": "generated",
+			"id": "0ba90413a9b792e22b41113a01e75f71d321dd58e35f7f26d6671bd2377e7e37",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"keeps a fallback's own level on a route that names only accept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 115,
+			"column": 28,
+			"endLine": 115,
+			"endColumn": 37,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "slash - 1",
+			"status": "generated",
+			"id": "2512fb68376b9bb443c678f74ace38ba05b394da35e02b45fba56b2a48d69c83",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"keeps a fallback's own level on a route that names only accept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 117,
+			"column": 2,
+			"endLine": 121,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1b65cb28e2e895ef6ef70bf18b20630aba487c9b38eafcea90376a6a5cace0b7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"keeps a fallback's own level on a route that names only accept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 117,
+			"column": 2,
+			"endLine": 121,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7fdc5b018ce3c3ec4f5d33832f5bea4f2f8cf6fce80302ce5cd49bd9cbe83e38",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 117,
+			"column": 2,
+			"endLine": 121,
+			"endColumn": 28,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(slash === -1 || provider === \"\" || modelId === \"\" || provider.trim() !== provider) && modelId.trim() !== modelId",
+			"status": "generated",
+			"id": "2b0bc7b8f316a75f8db41bfdb9d0a6a30db32d0feac73492abccbdae4188851f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 117,
+			"column": 2,
+			"endLine": 120,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "376523de72a35169e48650ff7152d34472d992b8997f64c100a995ec515fefd9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses a space before the slash, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 117,
+			"column": 2,
+			"endLine": 120,
+			"endColumn": 30,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(slash === -1 || provider === \"\" || modelId === \"\") && provider.trim() !== provider",
+			"status": "generated",
+			"id": "6946047ec87b7fa833c9210affd45f736d7c62fdc2b3aa4372f87e5bade4cc68",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses a space before the slash, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 117,
+			"column": 2,
+			"endLine": 119,
+			"endColumn": 16,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d0a8e28f9b9d07013e4c041f33d8e063e1de6865e0c182319a3f992c2589bdd8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses no slash, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 117,
+			"column": 2,
+			"endLine": 119,
+			"endColumn": 16,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(slash === -1 || provider === \"\") && modelId === \"\"",
+			"status": "generated",
+			"id": "56b83bbdb0ab7f3ac13f519fe731d04effdfe23fda24d5c3148120f5f6fcdbf0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses no slash, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 117,
+			"column": 2,
+			"endLine": 118,
+			"endColumn": 17,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b81afeef2834bf09dbd3034ad533986e9f927629f1d9ac16143ae667a1ae1d18",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses no slash, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 117,
+			"column": 2,
+			"endLine": 118,
+			"endColumn": 17,
+			"mutatorName": "LogicalOperator",
+			"replacement": "slash === -1 && provider === \"\"",
+			"status": "generated",
+			"id": "6845cb9111c866e335237f1ada648bde5d357ae2d33f738e45af0d308a600460",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses no slash, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 117,
+			"column": 2,
+			"endLine": 117,
+			"endColumn": 14,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8894a0dd432d6f7bdf2a4fd5c77c3f7bd161e3cd314de29ca5e7b73bb99ddb25",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses no slash, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 117,
+			"column": 2,
+			"endLine": 117,
+			"endColumn": 14,
+			"mutatorName": "EqualityOperator",
+			"replacement": "slash !== -1",
+			"status": "generated",
+			"id": "ecc0fd9ed4898ce0080d0449762c2eff4f4a59fc15337d267fb7a136f41939f8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"keeps a fallback's own level on a route that names only accept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 117,
+			"column": 12,
+			"endLine": 117,
+			"endColumn": 14,
+			"mutatorName": "UnaryOperator",
+			"replacement": "+1",
+			"status": "generated",
+			"id": "66f762c52b29e67c24909ccfbf105e9dfe0d360ac297d42e9e2e42a02fcb7dad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses no slash, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 118,
+			"column": 2,
+			"endLine": 118,
+			"endColumn": 17,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6fd28b8fcf07f50f6287622b698badaf125ad9c55c9428cbc7ef3bdea898ee21",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses no provider, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 118,
+			"column": 2,
+			"endLine": 118,
+			"endColumn": 17,
+			"mutatorName": "EqualityOperator",
+			"replacement": "provider !== \"\"",
+			"status": "generated",
+			"id": "3253d63723dbc3f86604a1ea62997d82cee3e31f0e409390575a2ea0b85ec928",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"keeps a fallback's own level on a route that names only accept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 118,
+			"column": 15,
+			"endLine": 118,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6400382aa94d6185a5aca975a81ac5b9fe87ceee9906de5c26dcc24fe5577760",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses no provider, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 119,
+			"column": 2,
+			"endLine": 119,
+			"endColumn": 16,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7eda3be9501810433b90c5db80eff2ec272a4a93911eb4125fd98a12cef1ffe2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses no model ID, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 119,
+			"column": 2,
+			"endLine": 119,
+			"endColumn": 16,
+			"mutatorName": "EqualityOperator",
+			"replacement": "modelId !== \"\"",
+			"status": "generated",
+			"id": "5628cf1b9a33de66e1179a804e0d895c84bb24338f6ecbfd0a5820be7c01f010",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"keeps a fallback's own level on a route that names only accept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 119,
+			"column": 14,
+			"endLine": 119,
+			"endColumn": 16,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "87f3c210c5259c3578d7feba514b0026d40f0b0a8e95fb58ae05feb6eba61945",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses no model ID, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 120,
+			"column": 2,
+			"endLine": 120,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5f9f64d64a3a0ed8afb417b3db4b1ea506e433dc2ee00e4fb6f8902807f7a7ae",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses a space before the slash, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 120,
+			"column": 2,
+			"endLine": 120,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "provider.trim() === provider",
+			"status": "generated",
+			"id": "2c58431dd0750718a0e073ab25da6da01fbb6a20cdd788b1949254432abee7de",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"keeps a fallback's own level on a route that names only accept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 120,
+			"column": 2,
+			"endLine": 120,
+			"endColumn": 17,
+			"mutatorName": "MethodExpression",
+			"replacement": "provider",
+			"status": "generated",
+			"id": "7c4dd55ab12cf5485c1c584b11848a4b3aa957a39994d1ee7656493b0bdecd83",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"refuses a space before the slash, naming the key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 121,
+			"column": 2,
+			"endLine": 121,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "050f499e241a62c6021331e3d9de026997318e46b1047d6442e01f9bfb338697",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 121,
+			"column": 2,
+			"endLine": 121,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "modelId.trim() === modelId",
+			"status": "generated",
+			"id": "fba928cbeabe32eb6b28d5f98b0dfb30b602abb60d5c114e84285670785965ca",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"keeps a fallback's own level on a route that names only accept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 121,
+			"column": 2,
+			"endLine": 121,
+			"endColumn": 16,
+			"mutatorName": "MethodExpression",
+			"replacement": "modelId",
+			"status": "generated",
+			"id": "4a0b1f7c5b1261f379daf009a750d18429bdd9c133211a5b619eb10091f8411a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-names.test.ts",
+					"path": [
+						"a model name that is not its own provider/model-id",
+						"fails to load from a preference that slips a spaced alias of an accepted model under a guarded tier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 678,
+			"column": 3,
+			"endLine": 678,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6eee1f4f32e3432d07da5a3ed9a003cf87135caebc15a52df25bd59d0e5b7ce0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"a guarded tier's moved lens route",
+						"refuses a fallback that answers at its own entry's level, naming both levels"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 678,
+			"column": 3,
+			"endLine": 678,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b3c503180bb17921c9e244f2860f07f0f53f2bc8cb55662e379f788375c231f5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"ReviewPlan.resolve",
+						"routes the committed route, keeping only the models the catalogue holds and some credential covers"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 678,
+			"column": 3,
+			"endLine": 678,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "level !== wantedThinking",
+			"status": "generated",
+			"id": "fe5d1cd613b2122b62940eeacca232f11206d446759eba977dd26d4322af67aa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"ReviewPlan.resolve",
+						"routes the committed route, keeping only the models the catalogue holds and some credential covers"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 684,
+			"column": 7,
+			"endLine": 684,
+			"endColumn": 38,
+			"mutatorName": "OptionalChaining",
+			"replacement": "answering?.thinkingOverride.by",
+			"status": "generated",
+			"id": "dbd7b0cfc46957bd49a303e7cd1f361da699971ed026816fdc8008c6732e1a59",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a retiered lens under a guarded tier whose fallback names a level",
+						"refuses a tier at the same level that runs the guarded fallback at another level than its committed entry"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 684,
+			"column": 7,
+			"endLine": 684,
+			"endColumn": 34,
+			"mutatorName": "OptionalChaining",
+			"replacement": "answering.thinkingOverride",
+			"status": "generated",
+			"id": "2a162707344e1977aa6edb8bb27741e19be810daa3ac997a7cc0c9d46b7c4bfd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"records the level a verifier ran a lens tier's model at when a preference relevels the verifier"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 685,
+			"column": 8,
+			"endLine": 685,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "bf3362b348fd82b2071a124182175bd45675a1b10065a99069c407a65301dc49",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"a guarded tier's moved lens route",
+						"refuses a fallback that answers at its own entry's level, naming both levels"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 685,
+			"column": 8,
+			"endLine": 685,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "67b84ca742db5e2c32cdcdbe4b6530afa2c253b82f177f15ccb6065489ac8c59",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"records the level a verifier ran a lens tier's model at when a preference relevels the verifier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 685,
+			"column": 8,
+			"endLine": 685,
+			"endColumn": 41,
+			"mutatorName": "EqualityOperator",
+			"replacement": "answering?.thinking !== undefined",
+			"status": "generated",
+			"id": "f653ce9b85dfe22977cf7a000bebce77230977527d46c0099b7cf198d2f46dc1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"a guarded tier's moved lens route",
+						"refuses a fallback that answers at its own entry's level, naming both levels"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 685,
+			"column": 8,
+			"endLine": 685,
+			"endColumn": 27,
+			"mutatorName": "OptionalChaining",
+			"replacement": "answering.thinking",
+			"status": "generated",
+			"id": "49ba8c3d2a3550bde422fd95071623ba7a2cdd9a183db89bb09def5ee9583bdf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"records the level a verifier ran a lens tier's model at when a preference relevels the verifier"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 687,
+			"column": 11,
+			"endLine": 687,
+			"endColumn": 38,
+			"mutatorName": "LogicalOperator",
+			"replacement": "planned.by && \"melian.yaml\"",
+			"status": "generated",
+			"id": "5616fbbca02bb7bc93b1edf8243d537b04f8528a2ce6b8b530ee374fa9fdf6cc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"a guarded tier's moved lens route",
+						"refuses a fallback that answers at its own entry's level, naming both levels"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 687,
+			"column": 25,
+			"endLine": 687,
+			"endColumn": 38,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1450fbb4e13877f6cc342d201c3c16e1d739176deebdd10742071d1f7ec0d9d4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"records the level a moved lens's answering model ran at when its committed tier runs that model at another"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/evals/src/probing.ts",
+			"line": 105,
+			"column": 4,
+			"endLine": 105,
+			"endColumn": 16,
+			"mutatorName": "MethodExpression",
+			"replacement": "model",
+			"status": "generated",
+			"id": "a5df33224a87431cf11a9d40b23ec3e72699bda87ddfc61a1963d2b8507fcecb"
+		},
+		{
+			"file": "packages/evals/src/probing.ts",
+			"line": 107,
+			"column": 4,
+			"endLine": 107,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "466c1ba9f63dd9cf8f73fd8a71fd0b78901d43566603ddcde350894623c9abb4"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 23,
+			"column": 32,
+			"endLine": 23,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "93e6579f474fdc109b25eda3c87cc24304a218bb49bc85864b20cecd2b12ab0c"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 67,
+			"column": 32,
+			"endLine": 67,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d5bd6730d4fbe42898ce35517d8a551ae3e34c4d5c3ea4dc7d95053f237aa92d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 79,
+			"column": 30,
+			"endLine": 79,
+			"endColumn": 96,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1c4b38d4ff337d0f0a7319e1c50be783bf6de9e8f2ff62a63888ac83fdd8dfa2"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 225,
+			"column": 31,
+			"endLine": 225,
+			"endColumn": 90,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "81c9902087a01d2bb81c12bdaa7ba7efbf8c0f35b0688b6fe5fab9fc16102e30",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps every field of a check's route that core names, and none that it does not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 225,
+			"column": 32,
+			"endLine": 225,
+			"endColumn": 37,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4d32b4baf9aef1186d692459f3a9e053e0a6c281a0cc925b3955bddc51aa1282",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps a route's answering level only when it is one of Pi's levels"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 225,
+			"column": 39,
+			"endLine": 225,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c0f3837b5f25ceed81859257150a792e8fd4b4bc1c6de039c085350a7c31d950",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps a route's answering level only when it is one of Pi's levels"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 225,
+			"column": 50,
+			"endLine": 225,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "44ebe1b33707727b6d4c320888e7ce20825f4c76b1b32950a83b0636b94cf317",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps a route's answering level only when it is one of Pi's levels"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 225,
+			"column": 57,
+			"endLine": 225,
+			"endColumn": 65,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e5a309c850e7b051f6f27b9c29edb8299aa1059ba72ffd88515b3721b873091f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps every field of a check's route that core names, and none that it does not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 225,
+			"column": 67,
+			"endLine": 225,
+			"endColumn": 73,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6dd0a8353db6cdc5e8efed6515306c6f95ae0c3afcc9fc3ee4ab528d7a8e3406",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps a route's answering level only when it is one of Pi's levels"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 225,
+			"column": 75,
+			"endLine": 225,
+			"endColumn": 82,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "69b5f45c38a668601963a20059c4df68e60abd2a65f87235ce0c02b2025527ff",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps a route's answering level only when it is one of Pi's levels"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 225,
+			"column": 84,
+			"endLine": 225,
+			"endColumn": 89,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "09c5d985cf2d572dde373a06ba88c8e2aff3dce8de4feeb735dc8fc4ce744629",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps a route's answering level only when it is one of Pi's levels"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	]
+}

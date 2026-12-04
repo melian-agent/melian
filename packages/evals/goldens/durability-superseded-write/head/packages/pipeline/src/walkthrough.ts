@@ -63,7 +63,8 @@ export async function writeWalkthrough(
 		return created;
 	}, context);
 	harness.resume();
-	await harness.waitForTask(id, context);
+	const { outcome } = (await harness.waitForTask(id, context)).state;
+	if (outcome.status !== "completed") throw new Error(`the walkthrough task ended ${outcome.status}, so it wrote nothing`);
 	const written = await harness.snapshot(WalkthroughDocument, root.id, context);
 	return written?.revisions[revision] ?? "";
 }

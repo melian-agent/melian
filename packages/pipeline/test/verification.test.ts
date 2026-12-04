@@ -5,8 +5,10 @@ import {
 	defaultConfig,
 	Finding,
 	Lens,
+	MemoryRecordStore,
 	ReviewPlan,
 	Revision,
+	reviewPayloads,
 	type Verification,
 	VerificationState,
 } from "@melian-agent/core";
@@ -1167,6 +1169,249 @@ describe("the verifier", () => {
 		});
 		expect(requests[verifierMarker]).toEqual([]);
 	});
+	// Codex's adversarial review of pull request #489: a refused verifier's check carried the level its fallback would
+	// have answered at, and the version-1 account a record store writes for it cannot hold one, so the export threw.
+	it("exports the round of a verifier refused at a fallback that names its own level", async () => {
+		const locked = fake.withoutCredentials("judge");
+		const backup = `${fake.ref("backup").provider}/backup`;
+		const route = (thinking: "low" | "high", fallback: "medium" | "high") => ({
+			model: `${locked.provider}/${locked.modelId}`,
+			thinking,
+			fallbacks: [{ model: backup, thinking: fallback }],
+		});
+		const config = {
+			...defaultConfig,
+			models: { heavy: { model: `${fake.ref("finder").provider}/finder` }, verifier: route("high", "high") },
+		};
+		const { catalog, credentials } = await planInputs(fake.review);
+		const plan = ReviewPlan.resolve({
+			config,
+			catalog,
+			credentials,
+			lenses,
+			checks: ["lens.correctness"],
+			routes: {
+				committed: { heavy: config.models.heavy, verifier: { ...route("low", "medium"), acceptOverridden: false } },
+				overridden: { verifier: "melian.local.yaml" },
+				lensTiers: {},
+				retiered: {},
+			},
+		});
+		expect(plan.refusal("verifier")).toBeDefined();
+		expect(plan.lineage("verifier")).toMatchObject({ model: backup, answeredAt: "high" });
+		scripts();
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		await expect(
+			reviewChangeset({
+				harness,
+				checks: [],
+				changeset,
+				lenses,
+				standards: [],
+				models: fake.review,
+				plan,
+				records,
+				config: {
+					...defaultConfig,
+					tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+					stages: { "pull-request": "full" },
+					models: plan.routes(),
+				},
+			}),
+		).rejects.toMatchObject({ code: "verifierFailed" });
+		const stored = await records.list(changeset.id);
+		expect(stored.some(({ kind }) => kind === "round")).toBe(true);
+		const { filled } = stored.find(({ kind }) => kind === "account")!.payload as {
+			filled: { name: string; lineage: Record<string, unknown> | null }[];
+		};
+		// The verifier asked no model, so its lineage names none it answered at.
+		expect(filled.find(({ name }) => name === "verifier")?.lineage).toEqual({
+			model: backup,
+			wanted: `${locked.provider}/${locked.modelId}`,
+			by: "melian.local.yaml",
+			outside: false,
+			moved: null,
+			thinking: { level: "high", wanted: "medium", by: "melian.local.yaml" },
+		});
+	});
+	// The review of record on pull request #536, R1: no verification completed, and the record still named a level the
+	// first candidate's model would have answered at.
+	it("records no answering level for a verifier no model answered", async () => {
+		const locked = fake.withoutCredentials("judge");
+		const backup = `${fake.ref("backup").provider}/backup`;
+		const route = {
+			model: `${locked.provider}/${locked.modelId}`,
+			thinking: "low" as const,
+			fallbacks: [{ model: backup, thinking: "medium" as const }],
+		};
+		const config = {
+			...defaultConfig,
+			models: { heavy: { model: `${fake.ref("finder").provider}/finder` }, verifier: route },
+		};
+		const { catalog, credentials } = await planInputs(fake.review);
+		const plan = ReviewPlan.resolve({
+			config,
+			catalog,
+			credentials,
+			lenses,
+			checks: ["lens.correctness"],
+			routes: {
+				committed: { heavy: config.models.heavy, verifier: route },
+				overridden: { verifier: "melian.local.yaml" },
+				lensTiers: {},
+				retiered: {},
+			},
+		});
+		expect(plan.refusal("verifier")).toBeUndefined();
+		scriptConversations(fake, [
+			...lenses.map((lens) => ({
+				match: lens.instructions,
+				replies: [
+					fauxAssistantMessage(fauxToolCall("report_finding", { ...crashFinding, rule: lens.rules[0]!.id }), {
+						stopReason: "toolUse",
+					}),
+					fauxAssistantMessage("Done."),
+				],
+			})),
+			{
+				match: verifierMarker,
+				replies: Array.from({ length: 12 }, () =>
+					fauxAssistantMessage("", { stopReason: "error", errorMessage: "HTTP 503 service unavailable" }),
+				),
+			},
+		]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		await expect(
+			reviewChangeset({
+				harness,
+				checks: [],
+				changeset,
+				lenses,
+				standards: [],
+				models: fake.review,
+				plan,
+				records,
+				config: {
+					...defaultConfig,
+					tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+					stages: { "pull-request": "full" },
+					models: plan.routes(),
+				},
+			}),
+		).rejects.toMatchObject({ code: "verifierFailed" });
+		const stored = JSON.stringify((await records.list(changeset.id)).map(({ payload }) => payload));
+		expect(stored).toContain(`"model":"${backup}"`);
+		expect(stored).not.toContain('"answeredAt":"medium"');
+	});
+	it("records the level a verifier's fallback answered at", async () => {
+		const locked = fake.withoutCredentials("judge");
+		const backup = `${fake.ref("backup").provider}/backup`;
+		const route = {
+			model: `${locked.provider}/${locked.modelId}`,
+			thinking: "low" as const,
+			fallbacks: [{ model: backup, thinking: "medium" as const }],
+		};
+		const config = {
+			...defaultConfig,
+			models: { heavy: { model: `${fake.ref("finder").provider}/finder` }, verifier: route },
+		};
+		const { catalog, credentials } = await planInputs(fake.review);
+		const plan = ReviewPlan.resolve({
+			config,
+			catalog,
+			credentials,
+			lenses,
+			checks: ["lens.correctness"],
+			routes: {
+				committed: { heavy: config.models.heavy, verifier: route },
+				overridden: { verifier: "melian.local.yaml" },
+				lensTiers: {},
+				retiered: {},
+			},
+		});
+		scripts();
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			plan,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: plan.routes(),
+			},
+		});
+		const stored = JSON.stringify((await records.list(changeset.id)).map(({ payload }) => payload));
+		expect(stored).toContain(`"model":"${backup}"`);
+		expect(stored).toContain('"answeredAt":"medium"');
+	});
+	it("exports the round of a lens refused at a fallback that names its own level", async () => {
+		const locked = fake.withoutCredentials("judge");
+		const backup = `${fake.ref("backup").provider}/backup`;
+		const route = (thinking: "low" | "high", fallback: "medium" | "high") => ({
+			model: `${locked.provider}/${locked.modelId}`,
+			thinking,
+			fallbacks: [{ model: backup, thinking: fallback }],
+		});
+		const verifier = { model: `${fake.ref("judge").provider}/judge` };
+		const config = { ...defaultConfig, models: { heavy: route("high", "high"), verifier } };
+		const { catalog, credentials } = await planInputs(fake.review);
+		const plan = ReviewPlan.resolve({
+			config,
+			catalog,
+			credentials,
+			lenses,
+			checks: lenses.map((lens) => `lens.${lens.name}`),
+			routes: {
+				committed: { heavy: { ...route("low", "medium"), acceptOverridden: false }, verifier },
+				overridden: { heavy: "melian.local.yaml" },
+				lensTiers: {},
+				retiered: {},
+			},
+		});
+		expect(plan.judge("correctness", "careful").refusal).toBeDefined();
+		expect(plan.judge("correctness", "careful").lineage).toMatchObject({ model: backup, answeredAt: "high" });
+		const requests = scripts();
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const result = await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			plan,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: plan.routes(),
+			},
+		});
+		expect(result.verdict.status).toBe("not-reviewed");
+		expect(requests[verifierMarker]).toEqual([]);
+		const stored = await records.list(changeset.id);
+		expect(stored.some(({ kind }) => kind === "round")).toBe(true);
+		const { filled } = stored.find(({ kind }) => kind === "account")!.payload as {
+			filled: { name: string; lineage: Record<string, unknown> | null }[];
+		};
+		// The lens asked no model, so its lineage names none it answered at.
+		expect(filled.find(({ name }) => name === "lens.correctness")?.lineage).toEqual({
+			model: backup,
+			wanted: `${locked.provider}/${locked.modelId}`,
+			by: "melian.local.yaml",
+			outside: false,
+			moved: null,
+			thinking: { level: "high", wanted: "medium", by: "melian.local.yaml" },
+		});
+	});
 	it("passes over a verifier candidate whose credential check throws, for the next one", async () => {
 		const locked = fake.withoutCredentials("judge");
 		const check = fake.models.checkAuth.bind(fake.models);
@@ -1304,7 +1549,7 @@ describe("the verifier", () => {
 		}, context);
 		const requests = scripts();
 		const result = await review(false, undefined, true);
-		expect((await root.commit((tx) => tx.task(older), context))!.version).toBe(9);
+		expect((await root.commit((tx) => tx.task(older), context))!.version).toBe(10);
 		expect(requests[verifierMarker]).toHaveLength(2);
 		expect(result.findings[0]!.properties.verification?.verdict).toBe("confirmed");
 		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
