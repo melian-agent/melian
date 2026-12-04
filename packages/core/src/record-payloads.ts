@@ -196,8 +196,20 @@ const budgetEnd = Type.Object(
 	{ budget: Type.Union([Type.Literal("tokens"), Type.Literal("tools")]), limit: count, tokens: count, tools: count },
 	strict,
 );
+const lineageFields = {
+	model: text,
+	thinking: nullable(Type.Object({ level: thinking, wanted: thinking, by: text }, strict)),
+	wanted: nullable(text),
+	by: text,
+	moved: nullable(Type.Object({ by: text, from: text, to: text }, strict)),
+	outside: Type.Boolean(),
+};
+// Version 2 adds `answeredAt`, the level the model's own route entry ran it at, from a closed set of levels.
+const lineage = Type.Object({ ...lineageFields, answeredAt: nullable(thinkingLevelSchema) }, strict);
+const legacyLineage = Type.Object(lineageFields, strict);
+
 // A check record's fields as a review decided them, with `null` where the record leaves one out.
-const decidedFields = {
+const decidedFields = <T extends TSchema>(lineage: T) => ({
 	name: text,
 	reason: nullable(code),
 	error: nullable(code),
@@ -206,28 +218,19 @@ const decidedFields = {
 	budgetEnded: nullable(budgetEnd),
 	caveats: nullable(Type.Array(caveat)),
 	coverage,
-	lineage: nullable(
-		Type.Object(
-			{
-				model: text,
-				thinking: nullable(Type.Object({ level: thinking, wanted: thinking, by: text }, strict)),
-				wanted: nullable(text),
-				by: text,
-				moved: nullable(Type.Object({ by: text, from: text, to: text }, strict)),
-				outside: Type.Boolean(),
-			},
-			strict,
-		),
-	),
-};
+	lineage: nullable(lineage),
+});
 
 // The check record a run decided, with `null` where the record leaves a field out. A reader takes it as the run's
 // result, so a record that must hold one and does not reads as not reviewed.
 const decidedStatus = literals(["ran", "ended", "failed"]);
-const decidedCheckSchema = Type.Object({ ...decidedFields, status: decidedStatus }, strict);
+const decidedCheckSchema = Type.Object({ ...decidedFields(lineage), status: decidedStatus }, strict);
+const legacyDecidedCheckSchema = Type.Object({ ...decidedFields(legacyLineage), status: decidedStatus }, strict);
 // A lens's decided check, which also names the attacks its prober's own budget stopped it reaching.
-const lensCheckSchema = Type.Object(
-	{ ...decidedFields, status: decidedStatus, unreached: nullable(Type.Array(Type.Integer({ minimum: 1 }))) },
+const unreached = nullable(Type.Array(Type.Integer({ minimum: 1 })));
+const lensCheckSchema = Type.Object({ ...decidedFields(lineage), status: decidedStatus, unreached }, strict);
+const unreachedLensCheckSchema = Type.Object(
+	{ ...decidedFields(legacyLineage), status: decidedStatus, unreached },
 	strict,
 );
 
@@ -269,11 +272,12 @@ export const lensOutcomeSchema = Type.Union([
  * A lens record's payload: the lens, its version and level, whether the run probed, its outcome, the findings it
  * reported, its delivery evidence, `null` until Melian works delivery evidence out, and the check record the review
  * decided for the run that stands for the lens, `null` in a record exported as the lens ended, before the review
- * decided. Version 2's check names the attacks its prober's own budget stopped it reaching, `null` when there were none.
+ * decided. Since version 2 its check names the attacks its prober's own budget stopped it reaching, `null` when there
+ * were none, and since version 3 its lineage names `answeredAt`.
  */
 export const lensPayloadSchema = Type.Object(
 	{
-		v: Type.Literal(2),
+		v: Type.Literal(3),
 		name: text,
 		version: Type.String({ pattern: lensVersion.source }),
 		level,
@@ -286,9 +290,15 @@ export const lensPayloadSchema = Type.Object(
 	strict,
 );
 
-/** A lens record's payload at version 1, which main wrote before a lens's check named the attacks it never reached. */
+/** A lens record's payload as version 2 wrote it, whose check names the attacks it never reached but no `answeredAt`. */
+const lensPayloadV2Schema = Type.Object(
+	{ ...lensPayloadSchema.properties, v: Type.Literal(2), check: nullable(unreachedLensCheckSchema) },
+	strict,
+);
+
+/** A lens record's payload as version 1 wrote it, whose check names neither its unreached attacks nor `answeredAt`. */
 export const legacyLensPayloadSchema = Type.Object(
-	{ ...lensPayloadSchema.properties, v, check: nullable(decidedCheckSchema) },
+	{ ...lensPayloadSchema.properties, v, check: nullable(legacyDecidedCheckSchema) },
 	strict,
 );
 
@@ -300,7 +310,7 @@ const source = Type.Object({ check: text, version: nullable(text) }, strict);
  */
 export const verificationPayloadSchema = Type.Object(
 	{
-		v,
+		v: Type.Literal(2),
 		claims: Type.Array(Type.Object({ id: findingId, source, verification: verificationSchema }, strict)),
 		dismissals: Type.Array(Type.Object({ finding: findingId, record: recordId }, strict)),
 		outcomes: Type.Array(
@@ -321,6 +331,12 @@ export const verificationPayloadSchema = Type.Object(
 		),
 		check: nullable(decidedCheckSchema),
 	},
+	strict,
+);
+
+/** A verification record's payload as version 1 wrote it, whose check's lineage names no `answeredAt`. */
+export const legacyVerificationPayloadSchema = Type.Object(
+	{ ...verificationPayloadSchema.properties, v, check: nullable(legacyDecidedCheckSchema) },
 	strict,
 );
 
@@ -421,7 +437,9 @@ export const dismissalPayloadSchema = Type.Object(
 const accountFields = {
 	checks: Type.Array(text),
 	records: Type.Array(recordId),
-	filled: Type.Array(Type.Object({ ...decidedFields, status: literals(["skipped", "failed"]) }, strict)),
+	filled: Type.Array(
+		Type.Object({ ...decidedFields(legacyLineage), status: literals(["skipped", "failed"]) }, strict),
+	),
 	allowSkip: Type.Array(text),
 	producers: Type.Array(Type.Object({ check: text, version: nullable(text), ids: nullable(findingIds) }, strict)),
 };
@@ -449,6 +467,7 @@ export type CheckPayload = Static<typeof checkPayloadSchema>;
 export type LensPayload = Static<typeof lensPayloadSchema>;
 export type LegacyLensPayload = Static<typeof legacyLensPayloadSchema>;
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;
+export type LegacyVerificationPayload = Static<typeof legacyVerificationPayloadSchema>;
 export type WalkthroughPayload = Static<typeof walkthroughPayloadSchema>;
 export type TriagePayload = Static<typeof triagePayloadSchema>;
 export type TelemetryPayload = Static<typeof telemetryPayloadSchema>;
@@ -511,6 +530,9 @@ function ordered<T>(values: readonly T[], compare: (a: T, b: T) => number): bool
 	return values.every((value, index) => index === 0 || compare(values[index - 1] as T, value) < 0);
 }
 
+// The version a payload names, read only to pick its schema, which then checks the whole payload.
+const versioned = (payload: RecordJson) => (payload as { v?: RecordJson } | null)?.v;
+
 const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 // A message names the field and never repeats its value, which may be the very text the record must not hold.
@@ -525,8 +547,10 @@ const namedSource = (source: { check: string; version: string | null }, where: s
 
 /**
  * The payload check of each kind a review writes, and of a dismissal, for {@link SharedRecord.parse} and
- * {@link RecordSet.of}. Each refuses a payload missing any field, holding one more, or of another version than 1,
- * except the account's, which takes version 2 and version 1.
+ * {@link RecordSet.of}. Each refuses a payload missing any field, holding one more, or of a version it does not know:
+ * a lens payload takes version 3, and versions 2 and 1, whose lineage names no `answeredAt` and whose version 1 names no
+ * unreached attacks; a verification payload takes version 2 and version 1, whose lineage names no `answeredAt`; an
+ * account takes version 2 and version 1, which names no resolution policy; every other is version 1.
  */
 export const reviewPayloads: PayloadChecks = {
 	check: (payload) => {
@@ -544,8 +568,9 @@ export const reviewPayloads: PayloadChecks = {
 		return sightingsOf(sightings, result.name, "version" in result ? (result.version ?? undefined) : undefined);
 	},
 	lens: (payload) => {
-		const legacy = typeof payload === "object" && payload !== null && "v" in payload && payload.v === 1;
-		const refused = shape(legacy ? legacyLensPayloadSchema : lensPayloadSchema, payload);
+		const named = versioned(payload);
+		const schema = named === 1 ? legacyLensPayloadSchema : named === 2 ? lensPayloadV2Schema : lensPayloadSchema;
+		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
 		const { name, version, level, sightings, check } = payload as LensPayload | LegacyLensPayload;
 		if (check !== null && (check.name !== `lens.${name}` || check.version !== version || check.level !== level))
@@ -553,9 +578,12 @@ export const reviewPayloads: PayloadChecks = {
 		return sightingsOf(sightings, `lens.${name}`, `${version}@${level}`);
 	},
 	verification: (payload) => {
-		const refused = shape(verificationPayloadSchema, payload);
+		const refused = shape(
+			versioned(payload) === 1 ? legacyVerificationPayloadSchema : verificationPayloadSchema,
+			payload,
+		);
 		if (refused !== undefined) return refused;
-		const { claims, dismissals, check } = payload as VerificationPayload;
+		const { claims, dismissals, check } = payload as VerificationPayload | LegacyVerificationPayload;
 		if (check !== null && check.name !== "verifier") return "holds the check of another check than the verifier";
 		// A claim's verification ran under the verifier, so its version is the verifier's.
 		const stamped = claims.findIndex((claim) => !verifierVersion.test(claim.verification.version));

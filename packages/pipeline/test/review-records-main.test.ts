@@ -71,3 +71,36 @@ describe("a lens record main's build wrote before lens records named what a prob
 		expect(RecordedRound.of(recorded.records, round, () => true).refusal()).toBeUndefined();
 	});
 });
+
+describe("a lens record main's build wrote after it named unreached attacks, before a lineage named answeredAt", () => {
+	const recorded = JSON.parse(
+		readFileSync(new URL("./fixtures/lens-payload-v2-main/recorded.json", import.meta.url), "utf8"),
+	) as { commit: string; records: RecordEnvelope[] };
+	const lenses = recorded.records.filter(({ kind }) => kind === "lens");
+
+	it("reads each lens record under version 2, whose check names unreached attacks and whose lineage names no answeredAt", () => {
+		expect(recorded.commit).toBe("7b70a1dd7");
+		const read = lenses.map((record) => SharedRecord.parse(record, reviewPayloads).payload as LegacyCheck);
+		expect(read.map(({ v }) => v)).toEqual([2, 2, 2, 2]);
+		const checks = read.flatMap(({ check }) => (check === null ? [] : [check]));
+		expect(checks).toHaveLength(2);
+		for (const check of checks) {
+			expect(check).toHaveProperty("unreached", null);
+			expect(check.lineage).toEqual({
+				model: "faux/backup",
+				thinking: { level: "low", wanted: "high", by: "melian.yaml" },
+				wanted: "faux/heavy",
+				by: "melian.local.yaml",
+				moved: null,
+				outside: true,
+			});
+		}
+	});
+
+	it("stands the round those records make", () => {
+		const round = SharedRecord.parseEnvelope(recorded.records.find(({ kind }) => kind === "round")!).id;
+		expect(RecordedRound.of(recorded.records, round, () => true).refusal()).toBeUndefined();
+	});
+});
+
+type LegacyCheck = { v: number; check: { unreached: unknown; lineage: unknown } | null };

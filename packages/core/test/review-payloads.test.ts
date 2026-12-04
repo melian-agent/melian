@@ -51,7 +51,8 @@ const verification = {
 	model: "anthropic/opus",
 	version: verifierVersion,
 };
-const lineage = {
+// A lineage as version 1 wrote it, and as version 2 writes it, naming the level its model answered at.
+const legacyLineage = {
 	model: "openai/terra",
 	thinking: { level: "low", wanted: "high", by: "melian.local.yaml" },
 	wanted: "anthropic/opus",
@@ -59,8 +60,9 @@ const lineage = {
 	moved: { by: "lenses.security.route", from: "careful", to: "own route" },
 	outside: true,
 };
+const lineage = { ...legacyLineage, answeredAt: "medium" };
 // A check as the review decided it, with every field present.
-const decided = (name: string, version: string, level: string | null) => ({
+const decided = (name: string, version: string, level: string | null, line: RecordJson = lineage) => ({
 	name,
 	status: "ended",
 	reason: withheld,
@@ -70,12 +72,12 @@ const decided = (name: string, version: string, level: string | null) => ({
 	budgetEnded,
 	caveats: [blindCallers],
 	coverage: { graph: hash("4"), review: hash("5"), test: hash("6") },
-	lineage,
+	lineage: line,
 });
 const lens = (
 	outcome: RecordJson,
 	check: RecordJson | null = { ...decided("lens.security", lensVersion, "careful"), unreached: [2] },
-	v = 2,
+	v = 3,
 ) => ({
 	v,
 	name: "security",
@@ -153,6 +155,14 @@ const samples: [string, RecordJson][] = [
 	[
 		"lens",
 		lens(
+			{ status: "unanswered", reason: withheld },
+			decided("lens.security", lensVersion, "careful", legacyLineage),
+			1,
+		),
+	],
+	[
+		"lens",
+		lens(
 			{ status: "exhausted", tried: ["anthropic/opus"], reason: "aborted" },
 			{
 				name: "lens.security",
@@ -169,8 +179,31 @@ const samples: [string, RecordJson][] = [
 			},
 		),
 	],
-	// A lens record an earlier build wrote, at version 1, whose check names no unreached attack.
-	["lens", lens({ status: "unanswered", reason: withheld }, decided("lens.security", lensVersion, "careful"), 1)],
+	// A lens record main wrote at version 2, whose check names unreached attacks and whose lineage names no answeredAt.
+	[
+		"lens",
+		lens(
+			{ status: "unanswered", reason: withheld },
+			{ ...decided("lens.security", lensVersion, "careful", legacyLineage), unreached: [2] },
+			2,
+		),
+	],
+	[
+		"verification",
+		{
+			v: 2,
+			claims: [
+				{ id: dismissed, source: { check: "lens.security", version: `${lensVersion}@careful` }, verification },
+			],
+			dismissals: [{ finding: dismissed, record: dismissalRecord }],
+			outcomes: [
+				{ candidate: "1111111111111111", outcome: { status: "done", model: "anthropic/opus" } },
+				{ candidate: "2222222222222222", outcome: { status: "ended", budgetEnded } },
+				{ candidate: "3333333333333333", outcome: { status: "unanswered", reason: withheld } },
+			],
+			check: decided("verifier", verifierVersion, null),
+		},
+	],
 	[
 		"verification",
 		{
@@ -184,7 +217,7 @@ const samples: [string, RecordJson][] = [
 				{ candidate: "2222222222222222", outcome: { status: "ended", budgetEnded } },
 				{ candidate: "3333333333333333", outcome: { status: "unanswered", reason: withheld } },
 			],
-			check: decided("verifier", verifierVersion, null),
+			check: decided("verifier", verifierVersion, null, legacyLineage),
 		},
 	],
 	[
@@ -270,8 +303,8 @@ const account = {
 			coverage: null,
 			lineage: null,
 		},
-		{ ...decided("lens.design", lensVersion, "careful"), status: "failed" },
-		{ ...decided("lens.design", lensVersion, "careful"), status: "failed", reason: "unexpected" },
+		{ ...decided("lens.design", lensVersion, "careful", legacyLineage), status: "failed" },
+		{ ...decided("lens.design", lensVersion, "careful", legacyLineage), status: "failed", reason: "unexpected" },
 	],
 	allowSkip: ["decisions.triage", "lens.design"],
 	producers: [
@@ -318,6 +351,9 @@ const bounds: readonly [string, string, RecordJson][] = [
 	["check", "result/findings", -1],
 	["lens", "level", "loud"],
 	["lens", "outcome/escalation/carried/0", "0123456789abcdeg"],
+	["lens", "check/lineage/answeredAt", "loud"],
+	["lens", "check/lineage/answeredAt", ""],
+	["verification", "check/lineage/answeredAt", "loud"],
 	["dismissal", "rounds/0", "c".repeat(63)],
 	["dismissal", "frontier/0", "1".repeat(63)],
 	["dismissal", "sighting/revision", `${"a".repeat(40)}.${head}`],
@@ -331,6 +367,9 @@ const bounds: readonly [string, string, RecordJson][] = [
 // Each other value an enumerated field takes, so every one the schema lists is accepted.
 const variants: readonly [string, string, RecordJson][] = [
 	["lens", "outcome/budgetEnded/budget", "tools"],
+	...["off", "minimal", "low", "high", "xhigh", "max", null].map(
+		(level) => ["lens", "check/lineage/answeredAt", level] as [string, string, RecordJson],
+	),
 	["lens", "outcome/escalation/trigger", { kind: "budget", budget: "tokens" }],
 	["lens", "outcome/escalation/trigger", { kind: "budget", budget: "tools" }],
 	["verification", "outcomes/2/outcome", { status: "exhausted", reason: withheld }],
@@ -370,22 +409,46 @@ describe("review payload checks", () => {
 	});
 
 	it.each(samples)("refuses a %s payload of another version, sample %#", (kind, payload) => {
-		expect(
-			check(kind, { ...(payload as Record<string, RecordJson>), v: kind === "account" || kind === "lens" ? 3 : 2 }),
-		).toMatch(/schema/);
+		const known = kind === "lens" ? 3 : kind === "verification" || kind === "account" ? 2 : 1;
+		for (const v of [0, known + 1])
+			expect(check(kind, { ...(payload as Record<string, RecordJson>), v })).toMatch(/schema/);
 	});
 
-	it.each([null, "lens", 1])("refuses a lens payload that is %j, before it asks the payload's version", (payload) => {
-		expect(check("lens", payload)).toMatch(/schema/);
+	it.each(["lens", "verification"])("refuses a %s payload that is not an object", (kind) => {
+		for (const payload of [null, [], "v", 1]) expect(check(kind, payload)).toMatch(/schema/);
 	});
 
-	it("refuses a lens check that names unreached attacks at version 1, and one that leaves them out at version 2", () => {
-		const current = lens({ status: "unanswered", reason: withheld });
-		expect(check("lens", { ...current, v: 1 })).toMatch(/schema at \/check\/\*: schema is false/);
-		const { unreached: _, ...older } = current.check as Record<string, RecordJson>;
-		expect(check("lens", { ...current, check: older })).toMatch(
-			/schema at \/check: must have required properties unreached/,
+	it.each([
+		["lens", 3, [2]],
+		["verification", 2, [1]],
+	] as const)("reads a %s lineage's answeredAt only in version %i", (kind, current, older) => {
+		const [, payload] = samples.find(([each]) => each === kind) as [string, Record<string, RecordJson>];
+		const at = (v: number, line: RecordJson) =>
+			check(kind, { ...payload, v, check: { ...(payload.check as object), lineage: line } });
+		expect(at(current, lineage)).toBeUndefined();
+		expect(at(current, { ...legacyLineage, answeredAt: null })).toBeUndefined();
+		expect(at(current, legacyLineage)).toMatch(/schema/);
+		for (const v of older) {
+			expect(at(v, legacyLineage)).toBeUndefined();
+			expect(at(v, lineage)).toMatch(/schema/);
+			expect(at(v, { ...legacyLineage, answeredAt: null })).toMatch(/schema/);
+		}
+	});
+
+	it("refuses a lens check that names unreached attacks at version 1, and one that leaves them out at versions 2 and 3", () => {
+		const unanswered = { status: "unanswered", reason: withheld };
+		const older = lens(
+			unanswered,
+			{ ...decided("lens.security", lensVersion, "careful", legacyLineage), unreached: [2] },
+			2,
 		);
+		expect(check("lens", { ...older, v: 1 })).toMatch(/schema at \/check\/\*: schema is false/);
+		for (const current of [older, lens(unanswered)]) {
+			const { unreached: _, ...without } = current.check as Record<string, RecordJson>;
+			expect(check("lens", { ...current, check: without })).toMatch(
+				/schema at \/check: must have required properties unreached/,
+			);
+		}
 	});
 
 	it.each(bounds)("refuses a %s payload whose %s is %j", (kind, path, value) => {

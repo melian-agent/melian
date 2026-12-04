@@ -3260,6 +3260,48 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(handover).not.toMatch(/already recorded|take over|continue/i);
 	});
 
+	it("asks a prober's fallback at the level its own entry names, and a bare one at the route's", async () => {
+		const fake = createFakeModels({
+			models: [{ id: "planning" }, { id: "first" }, { id: "second" }, { id: "third" }],
+		});
+		const seen: string[] = [];
+		const on =
+			(reply: ScriptedReply): ScriptedReply =>
+			(messages, model, reasoning) => {
+				seen.push(`${model} ${reasoning}`);
+				return typeof reply === "function" ? reply(messages, model, reasoning) : reply;
+			};
+		const limited = on(fauxAssistantMessage("", { stopReason: "error", errorMessage: "usage_limit_reached" }));
+		const provider = fake.ref("planning").provider;
+		const { run } = await review(
+			{
+				planner: plan,
+				prober: [
+					limited,
+					limited,
+					on(call("skip_attack", { attack: 1, reason: "r" })),
+					on(fauxAssistantMessage("Done.")),
+				],
+			},
+			{
+				fake,
+				lens: probingWith({ prober: "light" }),
+				config: {
+					models: {
+						heavy: { model: `${provider}/planning` },
+						light: {
+							model: `${provider}/first`,
+							thinking: "low",
+							fallbacks: [{ model: `${provider}/second`, thinking: "high" }, `${provider}/third`],
+						},
+					},
+				},
+			},
+		);
+		expect(record((await run).verdict).status).toBe("ran");
+		expect(seen).toEqual(["first low", "second high", "third low", "third low"]);
+	});
+
 	it("tells a prober's next model to continue when the model before it answered an attack", async () => {
 		const fake = createFakeModels({ models: [{ id: "planning" }, { id: "first" }, { id: "second" }] });
 		const seen: string[] = [];

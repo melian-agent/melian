@@ -90,22 +90,14 @@ export function otherDefectRuleOf(lens: string): string {
 }
 
 /**
- * The checks whose claims the trust floor protects, apart from a `lens.tests` catch-all claim: a verifier that lowers or refutes one
- * leaves it held at acknowledgement. `lens.trust-boundary-probes` is Melian's own probing lens, until a level that probes also reads.
+ * The checks whose every claim the trust floor protects: a verifier that lowers or refutes one leaves it held at
+ * acknowledgement. `lens.trust-boundary-probes` is Melian's own probing lens, until a level that probes also reads.
  */
 export const trustFloorChecks: ReadonlySet<string> = new Set([
 	"lens.trust-boundary",
 	"lens.trust-boundary-probes",
 	"lens.tests",
 ]);
-
-/**
- * Whether the trust floor holds a claim `check` made under `rule`: any claim of {@link trustFloorChecks}, except a
- * `lens.tests` catch-all claim, stored under {@link otherDefectRuleOf}, which is judged as any other lens's is.
- */
-export function trustFloorHolds(check: string, rule: string): boolean {
-	return trustFloorChecks.has(check) && !(check === "lens.tests" && rule === otherDefectRuleOf("tests"));
-}
 
 /** A verifier's proposal to lower one claim's severity, held against the fence. */
 export class Lowering {
