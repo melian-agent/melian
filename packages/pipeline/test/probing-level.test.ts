@@ -1478,6 +1478,41 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(reply).not.toContain("the planner");
 		});
 
+		async function judgedFor(by: string, names: readonly string[], lens: (lens: Lens) => Lens) {
+			const fake = createFakeModels({ models: names.map((name) => ({ id: name.split(" ")[1]!, name })) });
+			const at = (id: string) => `${fake.ref(id).provider}/${id}`;
+			const { run } = await review(
+				{
+					planner: by === "the prober" ? plan : [call("report_finding", read), ...plan],
+					prober: by === "the planner" ? skip : restating({}),
+				},
+				{
+					fake,
+					lens,
+					config: {
+						models: {
+							heavy: { model: at("planning") },
+							...(names.length === 3 ? { medium: { model: at("judging") } } : {}),
+							light: { model: at("probing") },
+						},
+					},
+					plan: async (config, lenses, models) => {
+						const { catalog, credentials } = await planInputs(models.review);
+						return ReviewPlan.resolve({
+							config,
+							routes: { committed: config.models, overridden: {}, lensTiers: {}, retiered: {} },
+							catalog,
+							credentials,
+							lenses,
+							checks: ["lens.trust-boundary"],
+						});
+					},
+				},
+			);
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			return verdict.counted().map((each) => each.properties.verification?.model?.split("/").at(-1));
+		}
+
 		// The verifier route puts first a family no finder of the claim belongs to, and the route's own order decides the rest.
 		it.each([
 			["the planner", ["Alpha planning", "Beta probing"], "probing"],
@@ -1489,40 +1524,22 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		] as const)(
 			"chooses the verifier against the model of %s, which reported the claim, over %j",
 			async (by, names, judge) => {
-				const fake = createFakeModels({ models: names.map((name) => ({ id: name.split(" ")[1]!, name })) });
-				const at = (id: string) => `${fake.ref(id).provider}/${id}`;
-				const { run } = await review(
-					{
-						planner: by === "the prober" ? plan : [call("report_finding", read), ...plan],
-						prober: by === "the planner" ? skip : restating({}),
-					},
-					{
-						fake,
-						lens: probingWith({ prober: "light" }),
-						config: {
-							models: {
-								heavy: { model: at("planning") },
-								...(names.length === 3 ? { medium: { model: at("judging") } } : {}),
-								light: { model: at("probing") },
-							},
-						},
-						plan: async (config, lenses, models) => {
-							const { catalog, credentials } = await planInputs(models.review);
-							return ReviewPlan.resolve({
-								config,
-								routes: { committed: config.models, overridden: {}, lensTiers: {}, retiered: {} },
-								catalog,
-								credentials,
-								lenses,
-								checks: ["lens.trust-boundary"],
-							});
-						},
-					},
-				);
-				const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
-				expect(verdict.counted().map((each) => each.properties.verification?.model)).toEqual([at(judge)]);
+				expect(await judgedFor(by, names, probingWith({ prober: "light" }))).toEqual([judge]);
 			},
 		);
+
+		// With no tokens or tools budget, a conversation that reports nothing records no spend.
+		it("chooses the verifier against the planner's model when its level meters neither conversation", async () => {
+			const unmetered = (lens: Lens) => {
+				const probing = probingWith({ prober: "light" })(lens);
+				const { tokens: _tokens, tools: _tools, ...budget } = probing.level("deep").budget;
+				return Lens.from({
+					...probing.toJSON(),
+					levels: { ...probing.levels, deep: { ...probing.level("deep"), budget } },
+				});
+			};
+			expect(await judgedFor("the planner", ["Alpha planning", "Beta probing"], unmetered)).toEqual(["probing"]);
+		});
 
 		it("still refuses a planner's refutation", async () => {
 			const { run, requests } = await review({
