@@ -985,7 +985,8 @@ describe("the npm source's configuration for a head as written and sanitised", (
 		const bytes = files({ "index.js": "pad\n" });
 		const served = await registry({ "left-pad@1.0.0": bytes });
 		const at = head({ ".npmrc": npmrc });
-		const read = new NpmSource(scratch(), user(`registry=${served.url}\n`)).fetch(
+		// The head's proxy is unreachable, so the user bypasses it for the test registry; a host's NO_PROXY must not decide.
+		const read = new NpmSource(scratch(), user(`registry=${served.url}\nnoproxy=127.0.0.1\n`)).fetch(
 			pin("left-pad", "1.0.0", bytes),
 			at.repoRoot,
 			at.head,
