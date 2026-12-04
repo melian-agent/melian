@@ -90,14 +90,29 @@ async function summarize(overrides: Partial<Parameters<typeof summarizeReview>[0
 	await summarizeReview({ harness, changeset, config, models: models.review, ...overrides });
 	return stored();
 }
-// The walkthrough an older Melian stored for the revision, or the only one a route wrote there.
+// The walkthrough an older Melian stored for the revision, or the only one a request wrote there.
 function written(doc: Awaited<ReturnType<typeof stored>>, revision: string) {
 	const routed = Object.values(doc?.routedWalkthroughs?.[revision] ?? {});
-	return doc?.walkthroughs?.[revision] ?? (routed.length === 1 ? routed[0] : undefined);
+	return doc?.walkthroughs?.[revision] ?? (routed.length === 1 ? routed[0]?.walkthrough : undefined);
 }
+// The route of the model that wrote the only walkthrough a request wrote for the revision.
 function writtenRoute(doc: Awaited<ReturnType<typeof stored>>, revision: string) {
-	const routes = Object.keys(doc?.routedWalkthroughs?.[revision] ?? {});
-	return routes.length === 1 ? routes[0] : undefined;
+	const routed = Object.values(doc?.routedWalkthroughs?.[revision] ?? {});
+	return routed.length === 1 ? routed[0]?.by : undefined;
+}
+// The key of the walkthrough request for the revision on the light route `ids`, in order, as a summary computes it.
+async function keyOf(ids: readonly string[] = ["scripted"], thinking?: "low" | "high") {
+	const [model, ...fallbacks] = ids.map((id) => models.ref(id));
+	const read = await WalkthroughPrompt.read(changeset);
+	return walkthroughRequest({
+		revision: Revision.key(changeset.revision),
+		prompt: (nonce) => read.render(nonce),
+		model: model!,
+		fallbacks,
+		...(thinking === undefined ? {} : { thinking }),
+		paths: ["src/a.ts"],
+		nonce: "x".repeat(24),
+	}).key;
 }
 function success(summary = "Changes a value.") {
 	return fauxAssistantMessage(
@@ -119,6 +134,7 @@ describe("walkthrough summaries", () => {
 					prompt: "Summarise the change.",
 					model: models.ref("scripted"),
 					paths: ["src/a.ts"],
+					key: await keyOf(),
 				},
 				{ ownership: { kind: "conversation" } },
 			);
@@ -164,13 +180,19 @@ describe("walkthrough summaries", () => {
 	);
 	it("keeps a walkthrough a concurrent call stored while this call's credential unlock failed", async () => {
 		const revision = Revision.key(changeset.revision);
+		const key = await keyOf();
 		const root = await harness.root(context);
 		const doc = await summarize({
 			unlockModels: async () => {
 				await root.commit(async (tx) => {
 					const document = await tx.doc(VerdictDocument, root.id);
 					document.routedWalkthroughs = {
-						[revision]: { "faux/scripted@": { summary: "Written by a concurrent call.", files: [] } },
+						[revision]: {
+							[key]: {
+								walkthrough: { summary: "Written by a concurrent call.", files: [] },
+								by: "faux/scripted@",
+							},
+						},
 					};
 				}, context);
 				throw new Error("credential failed");
@@ -179,8 +201,9 @@ describe("walkthrough summaries", () => {
 		expect(written(doc, revision)?.summary).toBe("Written by a concurrent call.");
 		expect(writtenRoute(doc, revision)).toBe("faux/scripted@");
 	});
-	it("writes its own walkthrough when another route's lands between its reads and its commit", async () => {
+	it("writes its own walkthrough when another request's lands between its reads and its commit", async () => {
 		const revision = Revision.key(changeset.revision);
+		const other = await keyOf(["other"]);
 		const root = await harness.root(context);
 		const asked: string[] = [];
 		scriptConversations(models, [
@@ -199,15 +222,20 @@ describe("walkthrough summaries", () => {
 				await root.commit(async (tx) => {
 					const document = await tx.doc(VerdictDocument, root.id);
 					document.routedWalkthroughs = {
-						[revision]: { "faux/other@": { summary: "Written on another route.", files: [] } },
+						[revision]: {
+							[other]: { walkthrough: { summary: "Written on another route.", files: [] }, by: "faux/other@" },
+						},
 					};
 				}, context);
 			},
 		});
 		expect(asked).toEqual(["scripted"]);
 		expect(doc?.routedWalkthroughs?.[revision]).toEqual({
-			"faux/other@": { summary: "Written on another route.", files: [] },
-			"faux/scripted@": expect.objectContaining({ summary: "Written on the wanted route." }),
+			[other]: { walkthrough: { summary: "Written on another route.", files: [] }, by: "faux/other@" },
+			[await keyOf()]: {
+				walkthrough: expect.objectContaining({ summary: "Written on the wanted route." }),
+				by: "faux/scripted@",
+			},
 		});
 	});
 	it("keeps a walkthrough stored without a route between its reads and its commit, and asks no model", async () => {
@@ -279,7 +307,9 @@ describe("walkthrough summaries", () => {
 		const root = await harness.root(context);
 		await root.commit(async (tx) => {
 			(await tx.doc(VerdictDocument, root.id)).routedWalkthroughs = {
-				"other..revision": { "faux/scripted@": { summary: "Another revision's.", files: [] } },
+				"other..revision": {
+					[await keyOf()]: { walkthrough: { summary: "Another revision's.", files: [] }, by: "faux/scripted@" },
+				},
 			};
 		}, context);
 		scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
@@ -546,7 +576,7 @@ describe("walkthrough summaries", () => {
 			expect(JSON.stringify(doc)).not.toContain(message);
 		});
 		// Records that the round was decided under a plan whose light route is `ids`, in order.
-		async function decidedOn(ids: readonly string[]) {
+		async function decidedOn(ids: readonly string[], walkthrough?: string) {
 			const plan = ReviewPlan.from({
 				tiers: [
 					{
@@ -566,40 +596,84 @@ describe("walkthrough summaries", () => {
 						manifest: [],
 						lenses: [],
 						plan: plan.toJSON(),
+						...(walkthrough === undefined ? {} : { walkthrough }),
 					},
 				};
 			}, context);
 		}
-		it("files the fallback's walkthrough under its own route, so a plan that drops it publishes none and asks again", async () => {
+		// Each walkthrough request's key, in the order the summaries asked them.
+		let keys: (string | undefined)[] = [];
+		const asked = (key: string | undefined) => {
+			keys.push(key);
+		};
+		const onOther = (): MelianConfig => ({ ...config, models: { light: { model: name("other") } } });
+		it("keeps the walkthrough each request wrote, so a rerun that fails over never replaces another plan's on the same model", async () => {
+			keys = [];
+			const used = routed([success("Written by plan B."), failed(limit), success("The rerun's walkthrough.")]);
+			const revision = Revision.key(changeset.revision);
+			await summarize({ config: onOther(), asked });
+			await summarize({ config: onRoute(), rerun: true, asked });
+			expect(used).toEqual(["other", "scripted", "other"]);
+
+			await decidedOn(["other"], keys[0]);
+			expect(publishedWalkthrough(await stored(), revision)?.summary).toBe("Written by plan B.");
+			await decidedOn(["scripted", "other"], keys[1]);
+			expect(publishedWalkthrough(await stored(), revision)?.summary).toBe("The rerun's walkthrough.");
+			expect(keys).toHaveLength(2);
+			expect(keys[0]).not.toBe(keys[1]);
+		});
+		it("exports nothing for a rerun every model refuses, and keeps the walkthrough an earlier request wrote", async () => {
+			keys = [];
+			routed([success("Written by plan B."), failed(limit), failed(limit)]);
+			const revision = Revision.key(changeset.revision);
+			const root = (await harness.root(context)).id;
+			await summarize({ config: onOther(), asked });
+			await summarize({ config: onRoute(), rerun: true, asked });
+
+			await decidedOn(["scripted", "other"], keys[1]);
+			expect(await exportedWalkthrough(harness, root, revision, context, keys[1])).toBeUndefined();
+			await decidedOn(["other"], keys[0]);
+			expect(await exportedWalkthrough(harness, root, revision, context, keys[0])).toEqual({
+				key: keys[0],
+				route: `${name("other")}@`,
+				walkthrough: { summary: "Written by plan B.", files: [{ path: "src/a.ts", summary: "Changes a." }] },
+			});
+		});
+		it("files the fallback's walkthrough under its route's request, so a plan that drops it publishes none and asks again", async () => {
+			keys = [];
 			const used = routed([failed(limit), success("Written on other."), success("Written on scripted.")]);
 			const revision = Revision.key(changeset.revision);
-			await summarize({ config: onRoute() });
+			await summarize({ config: onRoute(), asked });
 			const root = (await harness.root(context)).id;
-			expect((await exportedWalkthrough(harness, root, revision, context))?.route).toBe(`${name("other")}@`);
+			await decidedOn(["scripted", "other"], keys[0]);
+			expect((await exportedWalkthrough(harness, root, revision, context, keys[0]))?.route).toBe(
+				`${name("other")}@`,
+			);
 
 			await decidedOn(["scripted"]);
-			expect(publishedWalkthrough(await stored(), revision)).toBeUndefined();
-			const doc = await summarize();
+			const doc = await summarize({ asked });
+			await decidedOn(["scripted"], keys[1]);
 
 			expect(used).toEqual(["scripted", "other", "scripted"]);
-			expect(publishedWalkthrough(doc, revision)?.summary).toBe("Written on scripted.");
+			expect(keys[1]).not.toBe(keys[0]);
+			expect(publishedWalkthrough(await stored(), revision)?.summary).toBe("Written on scripted.");
+			expect(doc?.routedWalkthroughs?.[revision]?.[keys[0]!]?.walkthrough.summary).toBe("Written on other.");
 		});
 		it.each([
 			["its first model answers", [success("Written on scripted.")]],
 			["every model refuses", [failed(limit), failed(limit)]],
-		])("keeps another plan's walkthrough under its fallback's route when %s", async (_label, replies) => {
+		])("keeps another request's walkthrough on its fallback when %s", async (_label, replies) => {
 			routed(replies);
 			const revision = Revision.key(changeset.revision);
-			const earlier = { summary: "Round A's walkthrough.", files: [] };
+			const earlier = { walkthrough: { summary: "Round A's walkthrough.", files: [] }, by: `${name("other")}@` };
+			const other = await keyOf(["other"]);
 			const root = await harness.root(context);
 			await root.commit(async (tx) => {
-				(await tx.doc(VerdictDocument, root.id)).routedWalkthroughs = {
-					[revision]: { [`${name("other")}@`]: earlier },
-				};
+				(await tx.doc(VerdictDocument, root.id)).routedWalkthroughs = { [revision]: { [other]: earlier } };
 			}, context);
 			const doc = await summarize({ config: onRoute(), rerun: true });
 
-			expect(doc?.routedWalkthroughs?.[revision]?.[`${name("other")}@`]).toEqual(earlier);
+			expect(doc?.routedWalkthroughs?.[revision]?.[other]).toEqual(earlier);
 		});
 		it("keeps the fallback's walkthrough on a later review whose head is back, and asks no model", async () => {
 			const used = routed([failed(limit), success("Written on other."), success("Written on scripted.")]);
@@ -612,25 +686,23 @@ describe("walkthrough summaries", () => {
 			expect(unlock).not.toHaveBeenCalled();
 			expect(written(doc, revision)?.summary).toBe("Written on other.");
 		});
-		it("keeps a fallback's walkthrough stored between its reads and its commit, and asks no model", async () => {
+		it("keeps a fallback's walkthrough of the same request stored between its reads and its commit, and asks no model", async () => {
 			const used = routed([success("Written on scripted.")]);
 			const revision = Revision.key(changeset.revision);
+			const key = await keyOf(["scripted", "other"]);
+			const written = { walkthrough: { summary: "Written on other.", files: [] }, by: `${name("other")}@` };
 			const root = await harness.root(context);
 			const doc = await summarize({
 				config: onRoute(),
 				unlockModels: async () => {
 					await root.commit(async (tx) => {
-						(await tx.doc(VerdictDocument, root.id)).routedWalkthroughs = {
-							[revision]: { [`${name("other")}@`]: { summary: "Written on other.", files: [] } },
-						};
+						(await tx.doc(VerdictDocument, root.id)).routedWalkthroughs = { [revision]: { [key]: written } };
 					}, context);
 				},
 			});
 
 			expect(used).toEqual([]);
-			expect(doc?.routedWalkthroughs?.[revision]).toEqual({
-				[`${name("other")}@`]: { summary: "Written on other.", files: [] },
-			});
+			expect(doc?.routedWalkthroughs?.[revision]).toEqual({ [key]: written });
 		});
 		it("hands the next model the prompt once, with a line saying the model before it failed", async () => {
 			const seen: unknown[][] = [];
@@ -1076,6 +1148,7 @@ describe("walkthrough summaries", () => {
 					prompt: "Summarise the change.",
 					model: models.ref("scripted"),
 					paths: ["src/a.ts"],
+					key: await keyOf(),
 				},
 				{ ownership: { kind: "conversation" } },
 			);
@@ -1372,9 +1445,9 @@ describe("walkthrough summaries", () => {
 			expect(seen).toEqual(["scripted", "other"]);
 			expect(
 				Object.fromEntries(
-					Object.entries(doc?.routedWalkthroughs?.[revision] ?? {}).map(([route, { summary }]) => [
-						route,
-						summary,
+					Object.values(doc?.routedWalkthroughs?.[revision] ?? {}).map(({ by, walkthrough }) => [
+						by,
+						walkthrough.summary,
 					]),
 				),
 			).toEqual({
@@ -1407,6 +1480,7 @@ describe("walkthrough summaries", () => {
 				await summarize({ origin: pullRequest, plan: routed("scripted") });
 				await summarize({ origin: pullRequest, plan: routed("other") });
 				const root = await harness.root(context);
+				const key = await keyOf(["scripted"]);
 				await root.commit(async (tx) => {
 					(await tx.doc(VerdictDocument, root.id)).provenance = {
 						[revision]: {
@@ -1415,6 +1489,7 @@ describe("walkthrough summaries", () => {
 							manifest: [],
 							lenses: [],
 							plan: routed("scripted").toJSON(),
+							walkthrough: key,
 						},
 					};
 				}, context);
@@ -1447,8 +1522,8 @@ describe("walkthrough summaries", () => {
 			expect(asked).toHaveLength(2);
 			expect(
 				Object.fromEntries(
-					Object.entries(doc?.routedWalkthroughs?.[Revision.key(changeset.revision)] ?? {}).map(
-						([route, { summary }]) => [route, summary],
+					Object.values(doc?.routedWalkthroughs?.[Revision.key(changeset.revision)] ?? {}).map(
+						({ by, walkthrough }) => [by, walkthrough.summary],
 					),
 				),
 			).toEqual({ [`${light.model}@low`]: "At low thinking.", [`${light.model}@high`]: "At high thinking." });
@@ -1680,22 +1755,7 @@ describe("walkthrough summaries", () => {
 		it("attaches to a pending task on the light route it wants", async () => {
 			const revision = Revision.key(changeset.revision);
 			const root = await harness.root(context);
-			const pending = await root.commit(async (tx) => {
-				const task = await tx.createTask(
-					SummaryTask,
-					{
-						...builtBy("walkthrough"),
-						root: root.id,
-						revision,
-						prompt: "Summarise the change.",
-						model: models.ref("scripted"),
-						paths: ["src/a.ts"],
-					},
-					{ ownership: { kind: "conversation" } },
-				);
-				(await tx.doc(SummaryIndex, root.id)).tasks[revision] = task;
-				return task;
-			}, context);
+			const pending = await seedKeyed(await keyOf());
 			scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
 			const doc = await summarize();
 			expect(written(doc, revision)?.summary).toBe("Changes a value.");
@@ -1833,16 +1893,48 @@ describe("the walkthrough publication posts", () => {
 			lenses: [],
 		},
 	});
+	const keyed = (summary: string) => ({ walkthrough: { ...walkthrough, summary }, by: "faux/first@" });
+	it("is the one written for the request the verdict names, beside another request's and a moved one", () => {
+		const state = {
+			walkthroughs: { [revision]: { ...walkthrough, summary: "Stored without a route." } },
+			routedWalkthroughs: { [revision]: { asked: keyed("Asked."), other: keyed("Other.") } },
+			slotWalkthroughs: { [revision]: { "faux/first@": walkthrough } },
+			provenance: { [revision]: { ...planned([{ model: "faux/first" }]), walkthrough: "asked" } },
+		};
+		expect(publishedWalkthrough(state as never, revision)?.summary).toBe("Asked.");
+		expect(publishedWalkthroughNote(state as never, revision)).toBeUndefined();
+	});
+	it("is the one stored without a route when the request the verdict names wrote none, and never a moved one", () => {
+		const state = {
+			walkthroughs: { [revision]: walkthrough },
+			routedWalkthroughs: { [revision]: { other: keyed("Other.") } },
+			slotWalkthroughs: { [revision]: { "faux/first@": { ...walkthrough, summary: "Moved." } } },
+			provenance: { [revision]: { ...planned([{ model: "faux/first" }]), walkthrough: "asked" } },
+		};
+		expect(publishedWalkthrough(state as never, revision)).toEqual(walkthrough);
+		const none = { ...state, walkthroughs: undefined };
+		expect(publishedWalkthrough(none as never, revision)).toBeUndefined();
+		expect(publishedWalkthroughNote(none as never, revision)).toBe(
+			"No walkthrough available. Another light route wrote it.",
+		);
+	});
+	it("is none for a verdict that names no request, though a request wrote one on its plan's model", () => {
+		const state = {
+			routedWalkthroughs: { [revision]: { asked: keyed("Asked.") } },
+			provenance: { [revision]: planned([{ model: "faux/first" }]) },
+		};
+		expect(publishedWalkthrough(state as never, revision)).toBeUndefined();
+	});
 	it("is the stored one when the round's plan routes its light tier to the model that wrote it", () => {
 		const state = {
-			routedWalkthroughs: { [revision]: { "faux/first@": walkthrough } },
+			slotWalkthroughs: { [revision]: { "faux/first@": walkthrough } },
 			provenance: { [revision]: planned([{ model: "faux/first" }]) },
 		};
 		expect(publishedWalkthrough(state as never, revision)).toEqual(walkthrough);
 	});
 	it("is the stored one, with no note, when its route matches the round's light model at an explicit thinking level", () => {
 		const state = {
-			routedWalkthroughs: { [revision]: { "faux/first@high": walkthrough } },
+			slotWalkthroughs: { [revision]: { "faux/first@high": walkthrough } },
 			provenance: { [revision]: planned([{ model: "faux/first", thinking: "high" }]) },
 		};
 		expect(publishedWalkthrough(state as never, revision)).toEqual(walkthrough);
@@ -1850,7 +1942,7 @@ describe("the walkthrough publication posts", () => {
 	});
 	it("is the stored one when the model that wrote it is a fallback of the round's light tier", () => {
 		const state = {
-			routedWalkthroughs: { [revision]: { "faux/second@": walkthrough } },
+			slotWalkthroughs: { [revision]: { "faux/second@": walkthrough } },
 			provenance: { [revision]: planned([{ model: "faux/first" }, { model: "faux/second" }]) },
 		};
 		expect(publishedWalkthrough(state as never, revision)).toEqual(walkthrough);
@@ -1858,21 +1950,21 @@ describe("the walkthrough publication posts", () => {
 	it("is the walkthrough of the round's first light model when its fallback wrote one too", () => {
 		const fallback = { ...walkthrough, summary: "Written on the fallback." };
 		const state = {
-			routedWalkthroughs: { [revision]: { "faux/second@": fallback, "faux/first@": walkthrough } },
+			slotWalkthroughs: { [revision]: { "faux/second@": fallback, "faux/first@": walkthrough } },
 			provenance: { [revision]: planned([{ model: "faux/first" }, { model: "faux/second" }]) },
 		};
 		expect(publishedWalkthrough(state as never, revision)).toEqual(walkthrough);
 	});
 	it("is none when another plan's light model wrote it", () => {
 		const state = {
-			routedWalkthroughs: { [revision]: { "faux/other@": walkthrough } },
+			slotWalkthroughs: { [revision]: { "faux/other@": walkthrough } },
 			provenance: { [revision]: planned([{ model: "faux/first" }]) },
 		};
 		expect(publishedWalkthrough(state as never, revision)).toBeUndefined();
 	});
 	it("is none when the round's plan sets another thinking level", () => {
 		const state = {
-			routedWalkthroughs: { [revision]: { "faux/first@low": walkthrough } },
+			slotWalkthroughs: { [revision]: { "faux/first@low": walkthrough } },
 			provenance: { [revision]: planned([{ model: "faux/first", thinking: "high" }]) },
 		};
 		expect(publishedWalkthrough(state as never, revision)).toBeUndefined();
@@ -1890,7 +1982,7 @@ describe("the walkthrough publication posts", () => {
 		expect(
 			publishedWalkthrough(
 				{
-					routedWalkthroughs: { [revision]: { "faux/other@": walkthrough } },
+					slotWalkthroughs: { [revision]: { "faux/other@": walkthrough } },
 					provenance: { [revision]: { ...planned([]), plan: undefined } },
 				} as never,
 				revision,
@@ -1899,7 +1991,7 @@ describe("the walkthrough publication posts", () => {
 	});
 	it("is none when the round's plan routes no light model", () => {
 		const state = {
-			routedWalkthroughs: { [revision]: { "faux/first@": walkthrough } },
+			slotWalkthroughs: { [revision]: { "faux/first@": walkthrough } },
 			provenance: {
 				[revision]: {
 					...planned([]),
@@ -1911,14 +2003,14 @@ describe("the walkthrough publication posts", () => {
 	});
 	it("is the stored one when only another revision has a provenance", () => {
 		const state = {
-			routedWalkthroughs: { [revision]: { "faux/other@": walkthrough } },
+			slotWalkthroughs: { [revision]: { "faux/other@": walkthrough } },
 			provenance: { "other..revision": planned([{ model: "faux/first" }]) },
 		};
 		expect(publishedWalkthrough(state as never, revision)).toEqual(walkthrough);
 	});
 	it("is none when the round has no plan and two light routes wrote one", () => {
 		const state = {
-			routedWalkthroughs: { [revision]: { "faux/first@": walkthrough, "faux/other@": walkthrough } },
+			slotWalkthroughs: { [revision]: { "faux/first@": walkthrough, "faux/other@": walkthrough } },
 			provenance: { [revision]: { ...planned([]), plan: undefined } },
 		};
 		expect(publishedWalkthrough(state as never, revision)).toBeUndefined();
@@ -1934,7 +2026,7 @@ describe("the walkthrough publication posts", () => {
 		[
 			"no note beside a walkthrough it posts",
 			{
-				routedWalkthroughs: { [revision]: { "faux/first@": walkthrough } },
+				slotWalkthroughs: { [revision]: { "faux/first@": walkthrough } },
 				provenance: { [revision]: planned([{ model: "faux/first" }]) },
 			},
 			undefined,
@@ -1942,7 +2034,7 @@ describe("the walkthrough publication posts", () => {
 		[
 			"the fixed note for a walkthrough another light route wrote",
 			{
-				routedWalkthroughs: { [revision]: { "faux/other@": walkthrough } },
+				slotWalkthroughs: { [revision]: { "faux/other@": walkthrough } },
 				provenance: { [revision]: planned([{ model: "faux/first" }]) },
 			},
 			"No walkthrough available. Another light route wrote it.",
@@ -1954,64 +2046,66 @@ describe("the walkthrough publication posts", () => {
 
 describe("the walkthrough a round exports", () => {
 	const revision = () => Revision.key(changeset.revision);
-	const exported = async () => exportedWalkthrough(harness, (await harness.root(context)).id, revision(), context);
+	const exported = async (key: string | undefined) =>
+		exportedWalkthrough(harness, (await harness.root(context)).id, revision(), context, key);
 	const scripted = () => `${models.ref("scripted").provider}/scripted@`;
-	// Names a new task on the scripted route in the summary index, as a later review would.
-	async function indexed(input: { key?: string; code?: string } = { key: "f".repeat(64) }) {
+	let keys: (string | undefined)[] = [];
+	const asked = (key: string | undefined) => {
+		keys.push(key);
+	};
+	beforeEach(() => {
+		keys = [];
+	});
+	// Records that the verdict was decided beside the request `key`, under `plan` when given.
+	async function decidedBeside(key: string | undefined, plan?: ReviewPlan) {
 		const root = await harness.root(context);
-		return root.commit(async (tx) => {
-			const task = await tx.createTask(
-				SummaryTask,
-				{
-					...builtBy("walkthrough"),
-					root: root.id,
-					revision: revision(),
-					prompt: "Summarise the change.",
-					model: models.ref("scripted"),
-					paths: ["src/a.ts"],
-					...input,
+		await root.commit(async (tx) => {
+			const document = await tx.doc(VerdictDocument, root.id);
+			document.provenance = {
+				[revision()]: {
+					kind: "pull-request",
+					policy: `revision:${changeset.revision.base}`,
+					manifest: [],
+					lenses: [],
+					...(plan === undefined ? {} : { plan: plan.toJSON() }),
+					...(key === undefined ? {} : { walkthrough: key }),
 				},
-				{ ownership: { kind: "conversation" } },
-			);
-			(await tx.doc(SummaryIndex, root.id)).tasks[revision()] = task;
-			return task;
+			};
 		}, context);
 	}
 
-	it("is the walkthrough the task the index names wrote, under that task's key", async () => {
+	it("is the walkthrough written for the request the verdict names, under its key and the route that answered", async () => {
 		scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
-		const doc = await summarize();
-		const task = (await harness.snapshot(SummaryIndex, (await harness.root(context)).id, context))!.tasks[
-			revision()
-		]!;
-		const { key } = (await harness.getTask(task as TaskId, context))!.input as unknown as { key: string };
+		const doc = await summarize({ asked });
+		await decidedBeside(keys[0]);
 
-		expect(key).toMatch(/^[0-9a-f]{64}$/);
-		expect(await exported()).toEqual({
-			key,
+		expect(keys).toEqual([await keyOf()]);
+		expect(await exported(keys[0])).toEqual({
+			key: keys[0],
 			route: scripted(),
-			walkthrough: doc!.routedWalkthroughs![revision()]![scripted()],
+			walkthrough: doc!.routedWalkthroughs![revision()]![keys[0]!]!.walkthrough,
 		});
 	});
 
-	it("is none, asking no model, from a task the index names that another build's walkthrough code created", async () => {
+	it("is none when no request was named, or the named one wrote none", async () => {
 		scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
-		const calls = models.provider.state.callCount;
-		const task = await indexed({ key: "f".repeat(64), code: "another build" });
-		expect((await harness.waitForTask(task, context)).state.outcome).toEqual({ status: "aborted" });
-		expect(models.provider.state.callCount).toBe(calls);
-		expect(await exported()).toBeUndefined();
+		await summarize({ asked });
+		await decidedBeside(keys[0]);
+		expect(await exported(undefined)).toBeUndefined();
+		expect(await exported("f".repeat(64))).toBeUndefined();
 	});
 
 	it("is none when the summariser recorded no walkthrough", async () => {
 		scriptConversations(models, [
 			{ match: "You write Melian's walkthrough", replies: [fauxAssistantMessage("None.")] },
 		]);
-		await summarize();
-		expect(await exported()).toBeUndefined();
+		await summarize({ asked });
+		await decidedBeside(keys[0]);
+		expect(keys[0]).toMatch(/^[0-9a-f]{64}$/);
+		expect(await exported(keys[0])).toBeUndefined();
 	});
 
-	it("is none when publication would post no walkthrough of the route the task wrote", async () => {
+	it("is none when the verdict names another request, whose walkthrough publication posts", async () => {
 		const routed = (id: string) =>
 			ReviewPlan.from({
 				tiers: [
@@ -2036,41 +2130,66 @@ describe("the walkthrough a round exports", () => {
 			base: changeset.revision.base,
 			head: changeset.revision.head,
 		} as const;
-		await summarize({ origin: pullRequest, plan: routed("scripted") });
-		await summarize({ origin: pullRequest, plan: routed("other") });
+		await summarize({ origin: pullRequest, plan: routed("scripted"), asked });
+		await summarize({ origin: pullRequest, plan: routed("other"), asked });
+		await decidedBeside(keys[1], routed("other"));
 
-		// The verdict's provenance names no plan, so publication posts neither of the two routes' walkthroughs.
 		expect(Object.keys((await stored())?.routedWalkthroughs?.[revision()] ?? {})).toHaveLength(2);
-		expect(await exported()).toBeUndefined();
+		expect(await exported(keys[0])).toBeUndefined();
+		expect((await exported(keys[1]))?.walkthrough.summary).toBe("Written on other.");
 	});
 
-	it("is none while the task the index names is live, though its route holds an earlier walkthrough", async () => {
+	it("is none, asking no model, from a task with no key, as an older Melian created", async () => {
+		const root = await harness.root(context);
+		const task = await root.commit(async (tx) => {
+			const created = await tx.createTask(
+				SummaryTask,
+				{
+					...builtBy("walkthrough"),
+					root: root.id,
+					revision: revision(),
+					prompt: "Summarise the change.",
+					model: models.ref("scripted"),
+					paths: ["src/a.ts"],
+				},
+				{ ownership: { kind: "conversation" } },
+			);
+			(await tx.doc(SummaryIndex, root.id)).tasks[revision()] = created;
+			return created;
+		}, context);
 		scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
-		await summarize();
-		await indexed();
-		expect(await exported()).toBeUndefined();
-	});
-
-	it("is none once the task the index names was aborted, though its route holds an earlier walkthrough", async () => {
-		scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
-		await summarize();
-		const task = await indexed();
-		await harness.abortTask(task as TaskId, context);
+		const calls = models.provider.state.callCount;
 		harness.resume();
-		expect((await harness.waitForTask(task as TaskId, context)).state.outcome.status).toBe("aborted");
-		expect((await stored())?.routedWalkthroughs?.[revision()]?.[scripted()]).toBeDefined();
-		expect(await exported()).toBeUndefined();
+		expect((await harness.waitForTask(task as TaskId, context)).state.outcome).toEqual({ status: "aborted" });
+		expect(models.provider.state.callCount).toBe(calls);
+		expect((await stored())?.routedWalkthroughs).toBeUndefined();
 	});
 
-	it("is none for a walkthrough a task with no key wrote, as an older Melian's did", async () => {
-		const task = await indexed({});
+	it("is none, asking no model, from a task another build's walkthrough code created", async () => {
+		const root = await harness.root(context);
+		const task = await root.commit(async (tx) => {
+			const created = await tx.createTask(
+				SummaryTask,
+				{
+					...builtBy("walkthrough"),
+					root: root.id,
+					revision: revision(),
+					prompt: "Summarise the change.",
+					model: models.ref("scripted"),
+					paths: ["src/a.ts"],
+					key: "f".repeat(64),
+					code: "another build",
+				},
+				{ ownership: { kind: "conversation" } },
+			);
+			(await tx.doc(SummaryIndex, root.id)).tasks[revision()] = created;
+			return created;
+		}, context);
 		scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
+		const calls = models.provider.state.callCount;
 		harness.resume();
-		expect((await harness.waitForTask(task as TaskId, context)).state.outcome).toEqual({
-			status: "completed",
-			result: "recorded",
-		});
-		expect((await stored())?.routedWalkthroughs?.[revision()]?.[scripted()]).toBeDefined();
-		expect(await exported()).toBeUndefined();
+		expect((await harness.waitForTask(task as TaskId, context)).state.outcome).toEqual({ status: "aborted" });
+		expect(models.provider.state.callCount).toBe(calls);
+		expect(await exported("f".repeat(64))).toBeUndefined();
 	});
 });

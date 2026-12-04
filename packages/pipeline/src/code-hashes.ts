@@ -134,7 +134,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/decisions/src/recorded.ts": "825e8ee8644d8a7a2f5850ad335db0d181cb0dea136e417870753380f4b2446a",
 
-	"packages/pipeline/src/adjudication.ts": "8fb568862c9ec32a38a55eceacb8039c8e0bf582376dada0ea8a4d8545239054",
+	"packages/pipeline/src/adjudication.ts": "9e8a6ebc7f32f8d698a0da6cc31017d35cf74317098392c985bce69688d2428e",
 
 	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
@@ -232,7 +232,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "6c3e541b72508f57ffff669a1aa38e721c0b933d2adef9f6ea95ed97b6302c66",
 
-	"packages/pipeline/src/review.ts": "b5684530debf7ed821f4f068750f631586f01723c6a3d0dd465470fcf6af6c5e",
+	"packages/pipeline/src/review.ts": "4e1e0c4d72279c20504e2c8684937ce3e468b40a39f9c4680e709fd9ddbd8508",
 
 	"packages/pipeline/src/rounds.ts": "a24ef036f397590349fa64ea6a43a3b1a4018916dd942f78362bda23f36f7819",
 
@@ -242,7 +242,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/static.ts": "7ed2b5c656e5932ad7308b5e42e0ef732b7ce3a8abc2cb9ad59942fc20de8864",
 
-	"packages/pipeline/src/summarize.ts": "7e12be42f06d25ce5619d41da6f4e4119ef9feedbccf6c30734e540bea3cf714",
+	"packages/pipeline/src/summarize.ts": "e59f39671201c14ff3aef66e97a17e407eb2e174cf459defa403b3b46d9a9924",
 
 	"packages/pipeline/src/supersession.ts": "5bc57a9f8c1d31f62eac8bf85d80eac78f47c885062de6255c052a346e4db321",
 

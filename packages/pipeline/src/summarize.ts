@@ -117,32 +117,26 @@ type SummaryInput = {
 	packages?: string;
 };
 
-// A task an older Melian created carries no key and attaches by its route alone, as it did then: only a live task is
-// attached to, and its prompt is the revision's.
-const asks = (input: SummaryInput, key: string, wanted: string | undefined): boolean =>
-	input.key === undefined ? routeOf(input) === wanted : input.key === key;
 // `attempt` counts the models of the route asked so far; a task an older Melian created has none, and asked one.
 type SummaryCheckpoint = { phase: "spawn" } | { phase: "summarize"; child: ConversationId; attempt?: number };
 
 const modelName = ({ provider, modelId }: ModelReference): string => `${provider}/${modelId}`;
 const routeOf = ({ model, thinking }: { model: ModelReference; thinking?: ModelRoute["thinking"] }): string =>
 	`${model.provider}/${model.modelId}@${thinking ?? ""}`;
-// The routes a task's walkthrough may be stored under: one for each model of its route, since the model that answers names it.
-const slotsOf = (input: SummaryInput): string[] =>
-	[input.model, ...(input.fallbacks ?? [])].map((model) => routeOf({ model, thinking: input.thinking }));
+
+type Stored = Pick<StoredVerdictState, "walkthroughs" | "routedWalkthroughs" | "slotWalkthroughs" | "provenance">;
 
 /**
- * The walkthrough a publication of `revision` posts: the one a light route of the plan the revision's verdict was
- * decided under wrote, in the plan's order. A review on another route keeps its walkthrough beside it, so a review that
- * fails after its lenses start never takes the decided round's. A walkthrough an older Melian stored without its route
- * posts when no planned route wrote one, and a verdict stored without a plan posts the only walkthrough its revision has.
+ * The walkthrough a publication of `revision` posts: the one written for the request the revision's verdict was decided
+ * beside, or one an older Melian stored without its route. A verdict an older Melian decided names no request, and posts
+ * what it did then: the walkthrough a light route of its plan wrote, in the plan's order, or with no plan the only one
+ * its revision has.
  */
-export function publishedWalkthrough(
-	state: Pick<StoredVerdictState, "walkthroughs" | "routedWalkthroughs" | "provenance"> | undefined,
-	revision: string,
-): Walkthrough | undefined {
+export function publishedWalkthrough(state: Stored | undefined, revision: string): Walkthrough | undefined {
 	const legacy = state?.walkthroughs?.[revision];
-	const routed = state?.routedWalkthroughs?.[revision] ?? {};
+	const key = state?.provenance?.[revision]?.walkthrough;
+	if (key !== undefined) return state?.routedWalkthroughs?.[revision]?.[key]?.walkthrough ?? legacy;
+	const routed = state?.slotWalkthroughs?.[revision] ?? {};
 	const plan = state?.provenance?.[revision]?.plan;
 	if (plan === undefined) {
 		const written = Object.values(routed);
@@ -163,39 +157,30 @@ export function publishedWalkthrough(
  * stored note, or a fixed one when only another light route wrote a walkthrough.
  */
 export function publishedWalkthroughNote(
-	state:
-		| Pick<StoredVerdictState, "walkthroughs" | "walkthroughNotes" | "routedWalkthroughs" | "provenance">
-		| undefined,
+	state: (Stored & Pick<StoredVerdictState, "walkthroughNotes">) | undefined,
 	revision: string,
 ): string | undefined {
 	if (publishedWalkthrough(state, revision) !== undefined) return undefined;
 	const note = state?.walkthroughNotes?.[revision];
 	if (note !== undefined) return note;
-	return Object.keys(state?.routedWalkthroughs?.[revision] ?? {}).length > 0
+	return Object.keys({ ...state?.routedWalkthroughs?.[revision], ...state?.slotWalkthroughs?.[revision] }).length > 0
 		? "No walkthrough available. Another light route wrote it."
 		: undefined;
 }
-// The walkthrough a round of `revision` exports: the one publication posts, when the task the summary index names wrote
-// it under its request's key, on the route of the model of its own that answered. That task, once completed, has written its route's walkthrough or
-// removed it; one that failed or was aborted removes nothing, and an older Melian's task holds no key.
+// The walkthrough a round of `revision` exports: the one written for the request `key` names, under that key and the
+// route of the model that answered it, when it is the one publication posts.
 export async function exportedWalkthrough(
 	harness: Harness,
 	root: ConversationId,
 	revision: string,
 	context: Context,
+	key: string | undefined,
 ): Promise<{ key: string; route: string; walkthrough: Walkthrough } | undefined> {
-	const task = (await harness.snapshot(SummaryIndex, root, context))?.tasks[revision];
-	const record = task === undefined ? undefined : await harness.getTask(task as TaskId, context);
-	if (record?.state.status !== "terminal" || record.state.outcome.status !== "completed") return undefined;
-	const input = record.input as unknown as SummaryInput;
-	if (input.key === undefined) return undefined;
+	if (key === undefined) return undefined;
 	const state = await harness.snapshot(VerdictDocument, root, context);
-	const routed = state?.routedWalkthroughs?.[revision] ?? {};
-	const route = slotsOf(input).find((slot) => routed[slot] !== undefined);
-	const walkthrough = route === undefined ? undefined : routed[route];
-	if (route === undefined || walkthrough === undefined || walkthrough !== publishedWalkthrough(state, revision))
-		return undefined;
-	return { key: input.key, route, walkthrough };
+	const written = state?.routedWalkthroughs?.[revision]?.[key];
+	if (written === undefined || written.walkthrough !== publishedWalkthrough(state, revision)) return undefined;
+	return { key, route: written.by, walkthrough: written.walkthrough };
 }
 const handover =
 	"The model before you failed, and you take over. Write the walkthrough your instructions and the input above ask for, and record it.";
@@ -225,8 +210,9 @@ export const SummaryTask = defineTask<SummaryInput, SummaryCheckpoint, string>({
 			}, context);
 		},
 		summarize: async (task, runtime, context) => {
-			// A task another build created ends aborted, so a review on this build asks again under its own key.
-			if (!builtHere("walkthrough", task.input)) {
+			// A task another build created ends aborted, so a review on this build asks again under its own key; a task with
+			// no key could store its walkthrough under none.
+			if (!builtHere("walkthrough", task.input) || task.input.key === undefined) {
 				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
 				return;
 			}
@@ -263,30 +249,28 @@ export const SummaryTask = defineTask<SummaryInput, SummaryCheckpoint, string>({
 			}
 			const result = (await runtime.snapshot(SummaryResult, child.id, context))?.walkthrough;
 			const wrote = result !== undefined && settled.status === "done";
-			// A task writes the slot of the model that answered, or on failure removes its head's, and no other: any slot
-			// may hold the walkthrough of a plan whose light route is that one model.
-			const own = wrote ? routeOf({ model: route[attempt]!, thinking: task.input.thinking }) : routeOf(task.input);
+			// The phase ended a task with no key above.
+			const key = task.input.key!;
 
 			await runtime.commit(async (tx) => {
 				// A later call replaced this task, so the walkthrough it wrote belongs to no review.
 				if ((await tx.doc(SummaryIndex, task.input.root)).tasks[task.input.revision] !== runtime.taskId)
 					return { status: "terminal", outcome: { status: "completed", result: "superseded" } };
 				const document = await tx.doc(VerdictDocument, task.input.root);
-				// Only the task the summary index names writes or removes a walkthrough.
-				const others = Object.entries(document.routedWalkthroughs?.[task.input.revision] ?? {}).filter(
-					([slot]) => slot !== own,
-				);
+				// Only the task the summary index names writes or removes a walkthrough, and only its own request's.
+				const { [key]: _own, ...others } = document.routedWalkthroughs?.[task.input.revision] ?? {};
 				if (wrote) {
+					const by = routeOf({ model: route[attempt]!, thinking: task.input.thinking });
 					document.routedWalkthroughs = {
 						...document.routedWalkthroughs,
-						[task.input.revision]: Object.fromEntries([...others, [own, structuredClone(result!)]]),
+						[task.input.revision]: { ...others, [key]: { walkthrough: structuredClone(result!), by } },
 					};
 					if (document.walkthroughNotes !== undefined) delete document.walkthroughNotes[task.input.revision];
 					if (document.walkthroughAttempts !== undefined) delete document.walkthroughAttempts[task.input.revision];
 				} else {
 					await countAttempt(tx, task.input.root, task.input.revision, runtime.taskId);
 					if (document.routedWalkthroughs?.[task.input.revision] !== undefined) {
-						if (others.length > 0) document.routedWalkthroughs[task.input.revision] = Object.fromEntries(others);
+						if (Object.keys(others).length > 0) document.routedWalkthroughs[task.input.revision] = others;
 						else delete document.routedWalkthroughs[task.input.revision];
 					}
 					document.walkthroughNotes = {
@@ -462,7 +446,28 @@ export async function summarizeReview(options: {
 	 * names no credential, since the walkthrough is published.
 	 */
 	readonly unlockModels?: (providers: readonly string[]) => Promise<void>;
+	/**
+	 * Called once, before any model is asked, with the key of the request whose walkthrough publication should post, or
+	 * `undefined` when no light model has credentials or nothing is summarised. The review records it with its verdict.
+	 */
+	readonly asked?: (key: string | undefined) => void;
 }): Promise<void> {
+	let asked = options.asked;
+	const ask = (key: string | undefined) => {
+		asked?.(key);
+		asked = undefined;
+	};
+	try {
+		await summarize(options, ask);
+	} finally {
+		ask(undefined);
+	}
+}
+
+async function summarize(
+	options: Parameters<typeof summarizeReview>[0],
+	ask: (key: string | undefined) => void,
+): Promise<void> {
 	const { harness, changeset, config, models } = options;
 	if (!config.publish.walkthrough.enabled) return;
 	const context = options.context ?? backgroundContext;
@@ -499,18 +504,13 @@ export async function summarizeReview(options: {
 		}
 		const [model, ...fallbacks] = credentialed;
 		const providers = [...new Set(credentialed.map(({ provider }) => provider))];
-		const wanted = model === undefined ? undefined : routeOf({ model, thinking: routes.light?.thinking });
-		// A walkthrough stands under the route of the model that wrote it, so any credentialed model's keeps it.
-		const slots = credentialed.map((each) => routeOf({ model: each, thinking: routes.light?.thinking }));
 		const rerun = options.rerun === true;
-		const routed = stored?.routedWalkthroughs?.[revision] ?? {};
-		// A walkthrough an older Melian stored without its route stands, and so does any while no light model has
-		// credentials.
-		const kept =
-			stored?.walkthroughs?.[revision] !== undefined ||
-			(wanted === undefined ? Object.keys(routed).length > 0 : slots.some((slot) => routed[slot] !== undefined));
-		if (!rerun && kept) return;
+		// A walkthrough an older Melian stored without its route stands.
+		const legacy = stored?.walkthroughs?.[revision] !== undefined;
 		if (model === undefined) {
+			// Any walkthrough stands while no light model has credentials.
+			const routed = { ...stored?.routedWalkthroughs?.[revision], ...stored?.slotWalkthroughs?.[revision] };
+			if (!rerun && (legacy || Object.keys(routed).length > 0)) return;
 			note =
 				route === undefined
 					? "No walkthrough available. No light model is configured."
@@ -532,6 +532,8 @@ export async function summarizeReview(options: {
 			paths: changeset.revision.files.map(({ path }) => path),
 			nonce: reviewNonce(),
 		});
+		ask(request.key);
+		if (!rerun && (legacy || stored?.routedWalkthroughs?.[revision]?.[request.key] !== undefined)) return;
 		const index = await harness.snapshot(SummaryIndex, conversation.id, context);
 		const known = index?.tasks[revision];
 		const record = known === undefined ? undefined : await harness.getTask(known as TaskId, context);
@@ -542,7 +544,7 @@ export async function summarizeReview(options: {
 			reusable &&
 			record !== undefined &&
 			!record.abortRequested &&
-			asks(record.input as unknown as SummaryInput, request.key, wanted);
+			(record.input as unknown as SummaryInput).key === request.key;
 		// The commit below refuses a task on another route, and Pi Durable allows no abort inside one.
 		if (record !== undefined && record.state.status !== "terminal" && !onRoute)
 			await harness.abortTask(record.id, context);
@@ -569,11 +571,11 @@ export async function summarizeReview(options: {
 			const index = await tx.doc(SummaryIndex, conversation.id);
 			const known = index.tasks[revision];
 			const document = await tx.doc(VerdictDocument, conversation.id);
-			// Decided again here: another call can store this route's walkthrough after the reads above.
+			// Decided again here: another call can store this request's walkthrough after the reads above.
 			if (
 				!rerun &&
 				(document.walkthroughs?.[revision] !== undefined ||
-					slots.some((slot) => document.routedWalkthroughs?.[revision]?.[slot] !== undefined))
+					document.routedWalkthroughs?.[revision]?.[request.key] !== undefined)
 			)
 				return undefined;
 			const previous = known === undefined ? undefined : await tx.task(known as TaskId);
@@ -581,7 +583,7 @@ export async function summarizeReview(options: {
 				reusable &&
 				previous !== undefined &&
 				!previous.abortRequested &&
-				asks(previous.input as unknown as SummaryInput, request.key, wanted);
+				(previous.input as unknown as SummaryInput).key === request.key;
 			if (onRoute && (await attachable(tx, known, [...undecided, "failed", "completed"]))) {
 				if (locked) throw new UnlockFirst();
 				if (index.counted[revision] === known) {

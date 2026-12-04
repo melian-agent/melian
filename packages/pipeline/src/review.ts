@@ -1625,6 +1625,12 @@ interface ReviewSettings {
 	 */
 	readonly walkthroughWait?: number;
 	/**
+	 * The key of the walkthrough request the host's {@link ReviewOptions.lensesStarted} asked, or `undefined` when it
+	 * asked none. A review that called it waits for this, or for what that call returned to settle, before it decides,
+	 * and records the key with its verdict, so publication posts that request's walkthrough.
+	 */
+	readonly walkthroughKey?: () => Promise<string | undefined>;
+	/**
 	 * Where the revision came from, recorded with the verdict. Only a `pull-request` review whose policy came from a
 	 * revision can be published. A range by default.
 	 */
@@ -4063,6 +4069,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	};
 	const lineageOf = (name: string, level: ScrutinyLevel) =>
 		checks.find((check) => check.name === `lens.${name}` && check.level === level)?.lineage;
+	// A host whose walkthrough settled without naming a request asked none.
+	const walkthroughKey =
+		walkthrough === undefined || request.walkthroughKey === undefined
+			? undefined
+			: await Promise.race([request.walkthroughKey(), walkthrough.done.then(() => undefined)]);
 	const input = adjudicationInput({
 		root,
 		repoRoot,
@@ -4083,6 +4094,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		plan: request.plan,
 		// Only the files the findings name: the review index stores this input for every revision.
 		files: changeset.revision.outline(storedFindings),
+		walkthrough: walkthroughKey,
 	});
 	// Recorded with the verdict by the adjudication task, so a run that a later review replaced leaves none behind.
 	input.details = {
@@ -4187,7 +4199,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							resolve(true);
 						});
 					});
-		const summary = written === true ? await exportedWalkthrough(harness, root, reviewed, context) : undefined;
+		const summary =
+			written === true ? await exportedWalkthrough(harness, root, reviewed, context, walkthroughKey) : undefined;
 		unshared = await exportRound(
 			request.records,
 			run,

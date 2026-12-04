@@ -147,12 +147,19 @@ async function review(
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const checkRun = run.proven ? await provenRun(harness, changeset, given) : run.checkRun;
 	const open = harness;
-	const summarize = (origin: "pull-request" | "range") =>
-		summarizeReview({
+	let asked: (key: string | undefined) => void = () => {};
+	const walkthroughKey = new Promise<string | undefined>((resolve) => {
+		asked = resolve;
+	});
+	let summarized = false;
+	const summarize = (origin: "pull-request" | "range") => {
+		summarized = true;
+		return summarizeReview({
 			harness: open,
 			changeset,
 			config,
 			models: fake.review,
+			asked,
 			origin:
 				origin === "range"
 					? { kind: "range" }
@@ -164,6 +171,7 @@ async function review(
 							head: changeset.revision.head,
 						},
 		});
+	};
 	const result = await reviewChangeset({
 		harness,
 		changeset,
@@ -182,7 +190,17 @@ async function review(
 				}),
 		...(store === undefined ? {} : { records: store }),
 		...(run.policy === undefined ? {} : { policy: run.policy }),
-		...(walkthrough === undefined ? {} : { lensesStarted: () => walkthrough.started(summarize) }),
+		...(walkthrough === undefined
+			? {}
+			: {
+					lensesStarted: () => {
+						const started = walkthrough.started(summarize);
+						// As the CLI does, a walkthrough that never summarises names no request.
+						if (!summarized) asked(undefined);
+						return started;
+					},
+					walkthroughKey: () => walkthroughKey,
+				}),
 		...(walkthrough?.wait === undefined ? {} : { walkthroughWait: walkthrough.wait }),
 	});
 	return {
@@ -1000,6 +1018,9 @@ describe("a review that names a record store and writes a walkthrough", () => {
 			note: null,
 		});
 		expect(roundOf(stored).walkthrough).toEqual({ key: written!.key, id: SharedRecord.parseEnvelope(written!).id });
+		const root = (await harness!.root(context)).id;
+		const { provenance } = (await harness!.snapshot(VerdictDocument, root, context))!;
+		expect(Object.values(provenance ?? {}).map(({ walkthrough }) => walkthrough)).toEqual([written!.key]);
 	});
 
 	it("exports the walkthrough of a review that runs no lens", async () => {
