@@ -1174,14 +1174,14 @@ describe("the verifier", () => {
 	it("exports the round of a verifier refused at a fallback that names its own level", async () => {
 		const locked = fake.withoutCredentials("judge");
 		const backup = `${fake.ref("backup").provider}/backup`;
-		const route = (thinking: "low" | "high") => ({
+		const route = (thinking: "low" | "high", fallback: "medium" | "high") => ({
 			model: `${locked.provider}/${locked.modelId}`,
 			thinking,
-			fallbacks: [{ model: backup, thinking: "medium" as const }],
+			fallbacks: [{ model: backup, thinking: fallback }],
 		});
 		const config = {
 			...defaultConfig,
-			models: { heavy: { model: `${fake.ref("finder").provider}/finder` }, verifier: route("high") },
+			models: { heavy: { model: `${fake.ref("finder").provider}/finder` }, verifier: route("high", "high") },
 		};
 		const { catalog, credentials } = await planInputs(fake.review);
 		const plan = ReviewPlan.resolve({
@@ -1191,14 +1191,14 @@ describe("the verifier", () => {
 			lenses,
 			checks: ["lens.correctness"],
 			routes: {
-				committed: { heavy: config.models.heavy, verifier: { ...route("low"), acceptOverridden: false } },
+				committed: { heavy: config.models.heavy, verifier: { ...route("low", "medium"), acceptOverridden: false } },
 				overridden: { verifier: "melian.local.yaml" },
 				lensTiers: {},
 				retiered: {},
 			},
 		});
 		expect(plan.refusal("verifier")).toBeDefined();
-		expect(plan.lineage("verifier")).toMatchObject({ model: backup, answeredAt: "medium" });
+		expect(plan.lineage("verifier")).toMatchObject({ model: backup, answeredAt: "high" });
 		scripts();
 		const records = new MemoryRecordStore({ payloads: reviewPayloads });
 		await expect(
@@ -1231,19 +1231,19 @@ describe("the verifier", () => {
 			by: "melian.local.yaml",
 			outside: false,
 			moved: null,
-			thinking: { level: "high", wanted: "low", by: "melian.yaml" },
+			thinking: { level: "high", wanted: "medium", by: "melian.local.yaml" },
 		});
 	});
 	it("exports the round of a lens refused at a fallback that names its own level", async () => {
 		const locked = fake.withoutCredentials("judge");
 		const backup = `${fake.ref("backup").provider}/backup`;
-		const route = (thinking: "low" | "high") => ({
+		const route = (thinking: "low" | "high", fallback: "medium" | "high") => ({
 			model: `${locked.provider}/${locked.modelId}`,
 			thinking,
-			fallbacks: [{ model: backup, thinking: "medium" as const }],
+			fallbacks: [{ model: backup, thinking: fallback }],
 		});
 		const verifier = { model: `${fake.ref("judge").provider}/judge` };
-		const config = { ...defaultConfig, models: { heavy: route("high"), verifier } };
+		const config = { ...defaultConfig, models: { heavy: route("high", "high"), verifier } };
 		const { catalog, credentials } = await planInputs(fake.review);
 		const plan = ReviewPlan.resolve({
 			config,
@@ -1252,14 +1252,14 @@ describe("the verifier", () => {
 			lenses,
 			checks: lenses.map((lens) => `lens.${lens.name}`),
 			routes: {
-				committed: { heavy: { ...route("low"), acceptOverridden: false }, verifier },
+				committed: { heavy: { ...route("low", "medium"), acceptOverridden: false }, verifier },
 				overridden: { heavy: "melian.local.yaml" },
 				lensTiers: {},
 				retiered: {},
 			},
 		});
 		expect(plan.judge("correctness", "careful").refusal).toBeDefined();
-		expect(plan.judge("correctness", "careful").lineage).toMatchObject({ model: backup, answeredAt: "medium" });
+		expect(plan.judge("correctness", "careful").lineage).toMatchObject({ model: backup, answeredAt: "high" });
 		const requests = scripts();
 		const records = new MemoryRecordStore({ payloads: reviewPayloads });
 		const result = await reviewChangeset({
@@ -1292,7 +1292,7 @@ describe("the verifier", () => {
 			by: "melian.local.yaml",
 			outside: false,
 			moved: null,
-			thinking: { level: "high", wanted: "low", by: "melian.yaml" },
+			thinking: { level: "high", wanted: "medium", by: "melian.local.yaml" },
 		});
 	});
 	it("passes over a verifier candidate whose credential check throws, for the next one", async () => {

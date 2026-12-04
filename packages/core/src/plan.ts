@@ -8,14 +8,7 @@ import {
 	type RouteLineage,
 } from "./config.ts";
 import { defaultScrutinyLevel, type Lens, type ScrutinyLevel, scrutinyLevels } from "./lens.ts";
-import {
-	type FallbackEntry,
-	fallbackModel,
-	fallbackThinking,
-	parseModelReference,
-	routeInOrder,
-	writtenRoute,
-} from "./models.ts";
+import { fallbackModel, parseModelReference, routeEntries, routeInOrder, writtenRoute } from "./models.ts";
 import { visibleText } from "./render.ts";
 
 /** One chat model of the catalogue the resolver reads: pi-ai's, or a test's. `cost` is dollars per million tokens. */
@@ -187,6 +180,8 @@ function listed(names: readonly string[]): string {
  * tier of each of its levels. A route a preference file, `--model`, or a derivation put outside the committed one
  * carries that lineage, which every check on it records.
  */
+type LineageLevel = NonNullable<CheckLineage["thinking"]>["level"];
+
 export class ReviewPlan {
 	readonly tiers: readonly PlannedTier[];
 	readonly lenses: readonly PlannedLens[];
@@ -324,19 +319,15 @@ export class ReviewPlan {
 		const tier = source.tier;
 		const parse = (name: string) => parseModelReference(name, tier, at);
 		const accept =
-			policy?.accept ??
-			(policy?.model === undefined ? [] : [policy.model, ...(policy.fallbacks ?? []).map(fallbackModel)]);
+			policy?.accept ?? (policy?.model === undefined ? [] : routeEntries(policy).map(({ model }) => model));
 		const wanted = policy?.model;
 		let by: string | undefined;
 		let route: readonly string[];
 		if (flag !== undefined) {
 			route = [flag];
 			by = "--model";
-		} else if (effective?.model !== undefined) {
-			route = [effective.model, ...(effective.fallbacks ?? []).map(fallbackModel)];
-			by = source.overridden;
 		} else {
-			route = [...new Set([...(effective?.accept ?? []), ...(effective?.fallbacks ?? []).map(fallbackModel)])];
+			route = routeEntries(effective).map(({ model }) => model);
 			by = source.overridden;
 		}
 		// A model's own level is its fallback entry's. `--model` runs every model at the route's.
@@ -452,8 +443,7 @@ export class ReviewPlan {
 		if (policy?.acceptOverridden === false && accept.length > 0) {
 			// A model runs outside policy when it would run at another level than committed policy runs it at, over the
 			// same credentials; it is dropped, as one outside accept is.
-			const committedRoute =
-				policy.model === undefined ? [] : [policy.model, ...(policy.fallbacks ?? []).map(fallbackModel)];
+			const committedRoute = policy.model === undefined ? [] : routeEntries(policy).map(({ model }) => model);
 			const committedAt = runsAt(
 				policy,
 				[...new Set([...committedRoute, ...accept])].filter((model) => usable(model) && accepted(model)),
@@ -491,12 +481,9 @@ export class ReviewPlan {
 		};
 	}
 
-	// The level `model`'s fallback entry names in `route`, from the first entry that names the model; the route's own
-	// model has none of its own.
+	// The level `model`'s own entry names in `route`, as `routeEntries` gives it.
 	private static ownLevel(route: ModelRoute | undefined, model: string): ModelRoute["thinking"] {
-		if (route === undefined || route.model === model) return undefined;
-		const entry = (route.fallbacks ?? []).find((each: FallbackEntry) => fallbackModel(each) === model);
-		return entry === undefined ? undefined : fallbackThinking(entry);
+		return routeEntries(route).find((each) => each.model === model)?.thinking;
 	}
 
 	// The same model from another provider with credentials, by name, preferring a name without a qualifier such as a
@@ -569,8 +556,27 @@ export class ReviewPlan {
 	private static relevelled(policy: PlannedRoute, route: PlannedRoute, model: string): boolean {
 		const committed = policy.models.find((each) => each.model === model);
 		if (policy.by !== undefined && (committed === undefined || policy.status !== "routed")) return true;
-		const wanted = committed?.thinking ?? policy.thinkingOverride?.wanted ?? policy.thinking ?? "unset";
-		return (route.models.find((each) => each.model === model)?.thinking ?? route.thinking ?? "unset") !== wanted;
+		return ReviewPlan.runsAt(route, model) !== ReviewPlan.committedAt(policy, model);
+	}
+
+	// The level `route` runs `model` at: its own entry's, else the route's.
+	private static runsAt(route: PlannedRoute, model: string): LineageLevel {
+		return route.models.find((each) => each.model === model)?.thinking ?? route.thinking ?? "unset";
+	}
+
+	// The level committed policy runs `model` at on `policy`'s route: its committed entry's, else the route's committed
+	// level. An entry another file set holds its committed level where it changed it, and its own where policy accepts
+	// it unchanged; the level of a model policy does not name is no policy's.
+	private static committedAt(policy: PlannedRoute, model: string): LineageLevel {
+		const entry = policy.models.find((each) => each.model === model);
+		const committed = policy.by === undefined || (policy.accept ?? []).includes(model);
+		return (
+			entry?.thinkingOverride?.wanted ??
+			(committed ? entry?.thinking : undefined) ??
+			policy.thinkingOverride?.wanted ??
+			policy.thinking ??
+			"unset"
+		);
 	}
 
 	/**
@@ -664,8 +670,8 @@ export class ReviewPlan {
 		const { wanted } = policy;
 		const accept = policy.accept ?? [];
 		const outside = accept.length > 0 && !accept.includes(model);
-		const wantedThinking = policy.thinkingOverride?.wanted ?? policy.thinking ?? "unset";
-		const level = planned.thinking ?? "unset";
+		const wantedThinking = ReviewPlan.committedAt(policy, model);
+		const level = ReviewPlan.runsAt(planned, model);
 		const answering = planned.models.find((each) => each.model === model);
 		const thinking: CheckLineage["thinking"] =
 			answering?.thinkingOverride ??
@@ -674,7 +680,10 @@ export class ReviewPlan {
 				: {
 						level,
 						wanted: wantedThinking,
-						by: planned.thinkingOverride?.by ?? planned.thinkingBy ?? "melian.yaml",
+						by:
+							answering?.thinking === undefined
+								? (planned.thinkingOverride?.by ?? planned.thinkingBy ?? "melian.yaml")
+								: (planned.by ?? "melian.yaml"),
 					});
 		if (
 			thinking === undefined &&
@@ -745,10 +754,13 @@ export class ReviewPlan {
 		const refusal =
 			(route === undefined ? this.refusal(entry.tier) : ReviewPlan.refusalOf(route)) ??
 			(outside
-				? lineage?.thinking !== undefined
-					? `${at}.acceptOverridden is false, and ${lineage.thinking.by} sets thinking ${lineage.thinking.level}; committed policy wants ${lineage.thinking.wanted}`
-					: lineage?.outside !== true && relevelled
-						? `${at}.acceptOverridden is false, and ${by} runs ${visibleText(model)} at thinking ${planned.models.find((each) => each.model === model)?.thinking ?? planned.thinking ?? "unset"}; committed policy wants ${policy.models.find((each) => each.model === model)?.thinking ?? policy.thinkingOverride?.wanted ?? policy.thinking ?? "unset"}`
+				? lineage?.outside !== true &&
+					relevelled &&
+					(lineage?.thinking === undefined ||
+						(planned.thinking ?? "unset") === (policy.thinkingOverride?.wanted ?? policy.thinking ?? "unset"))
+					? `${at}.acceptOverridden is false, and ${by} runs ${visibleText(model)} at thinking ${ReviewPlan.runsAt(planned, model)}; committed policy wants ${ReviewPlan.committedAt(policy, model)}`
+					: lineage?.thinking !== undefined
+						? `${at}.acceptOverridden is false, and ${lineage.thinking.by} sets thinking ${lineage.thinking.level}; committed policy wants ${lineage.thinking.wanted}`
 						: why
 				: undefined);
 		return { ...(refusal === undefined ? {} : { refusal }), ...(lineage === undefined ? {} : { lineage }) };

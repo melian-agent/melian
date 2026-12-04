@@ -1721,7 +1721,15 @@ describe("a lens route", () => {
 			const resolved = plan(guarded, both, { lensRoutePreferences: ownMedium });
 			expect(resolved.judge("correctness", "careful", gpt)).toEqual({
 				refusal: `models.heavy.acceptOverridden is false, and melian.local.yaml runs ${gpt} at thinking medium; committed policy wants unset`,
-				lineage: { model: gpt, wanted: opus, by: "melian.local.yaml", outside: false, answeredAt: "medium", moved },
+				lineage: {
+					model: gpt,
+					wanted: opus,
+					by: "melian.local.yaml",
+					outside: false,
+					thinking: { level: "medium", wanted: "unset", by: "melian.local.yaml" },
+					answeredAt: "medium",
+					moved,
+				},
 			});
 		});
 
@@ -2126,7 +2134,7 @@ describe("a fallback's level in melian doctor", () => {
 		expect(resolved.tier("heavy").models.map(({ model }) => model)).toEqual([opus, gpt]);
 		expect(resolved.warnings()).toEqual([
 			"heavy: nowhere/first, set by melian.local.yaml, is not a model the catalogue holds; it knows no provider nowhere",
-			`heavy runs ${opus}, set by melian.local.yaml; the committed route accepts ${opus}; thinking low set by melian.yaml; committed policy wants unset; it answers at thinking high`,
+			`heavy runs ${opus}, set by melian.local.yaml; the committed route accepts ${opus}; thinking high set by melian.local.yaml; committed policy wants unset; it answers at thinking high`,
 			"lenses verify, but the verifier tier routes no model of its own; verification falls back to lens tiers, heavy then medium then light",
 			`${opus} could be judged by ${opus} (same family) if ${gpt} fails`,
 			`${gpt} could be judged by ${gpt} (same family) if ${opus} fails and ${opus} fails`,

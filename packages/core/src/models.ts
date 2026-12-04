@@ -19,7 +19,7 @@ export type FallbackEntry = NonNullable<ModelRoute["fallbacks"]>[number];
 /** The model a tier routes to, and the models to try, in order, when it is unavailable. */
 export interface ResolvedModelRoute {
 	readonly tier: ModelTier;
-	readonly model: ModelReference;
+	readonly model: RoutedModel;
 	readonly fallbacks: readonly RoutedModel[];
 }
 
@@ -78,6 +78,31 @@ export function fallbackThinking(entry: FallbackEntry): ModelRoute["thinking"] {
 	return typeof entry === "string" ? undefined : entry.thinking;
 }
 
+/** A model of a route as `provider/model-id`, with the level its own entry names, where it names one. */
+export interface RouteEntry {
+	readonly model: string;
+	readonly thinking?: ModelRoute["thinking"];
+}
+
+/**
+ * `route`'s models in the order it tries them, each with the level its own entry names in place of the route's: its
+ * model then its fallbacks, or, for a route that names no model, its `accept` then the fallbacks `accept` leaves out.
+ * Every reader of the level a route runs a model at takes it from here. A model takes the level of the first fallback
+ * entry that names it, and the route's own model none, so a route naming one model twice runs it at one level.
+ */
+export function routeEntries(route: ModelRoute | undefined): RouteEntry[] {
+	const fallbacks = route?.fallbacks ?? [];
+	const names =
+		route?.model === undefined
+			? [...new Set([...(route?.accept ?? []), ...fallbacks.map(fallbackModel)])]
+			: [route.model, ...fallbacks.map(fallbackModel)];
+	return names.map((model) => {
+		const entry = model === route?.model ? undefined : fallbacks.find((each) => fallbackModel(each) === model);
+		const thinking = entry === undefined ? undefined : fallbackThinking(entry);
+		return thinking === undefined ? { model } : { model, thinking };
+	});
+}
+
 /**
  * Parses `provider/model-id` into a {@link ModelReference}. The provider ends at the first slash, so a model ID may hold
  * slashes of its own, as OpenRouter's `openrouter/anthropic/claude-sonnet-4-5` does. `tier` names the route, a model tier
@@ -116,9 +141,10 @@ export function resolveModelRoute(
 	at: string,
 	noun: string,
 ): Omit<ResolvedModelRoute, "tier"> {
-	const names: readonly FallbackEntry[] =
-		route?.model === undefined ? (route?.accept ?? []) : [route.model, ...(route.fallbacks ?? [])];
-	const [first, ...rest] = names;
+	const [first, ...rest] = routeEntries(route).map(({ model, thinking }) => ({
+		...parseModelReference(model, tier, at),
+		...(thinking === undefined ? {} : { thinking }),
+	}));
 	if (first === undefined) {
 		throw new ModelRoutingError(
 			"noModelForTier",
@@ -128,14 +154,5 @@ export function resolveModelRoute(
 			},
 		);
 	}
-	return {
-		model: parseModelReference(fallbackModel(first), tier, at),
-		fallbacks: rest.map((fallback) => {
-			const thinking = fallbackThinking(fallback);
-			return {
-				...parseModelReference(fallbackModel(fallback), tier, at),
-				...(thinking === undefined ? {} : { thinking }),
-			};
-		}),
-	};
+	return { model: first, fallbacks: rest };
 }

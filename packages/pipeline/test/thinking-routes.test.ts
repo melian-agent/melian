@@ -973,3 +973,61 @@ it("refuses a review whose planned lens route names a level and no model, saying
 		rmSync(repo, { recursive: true, force: true });
 	}
 });
+
+it.each([true, false])(
+	"asks an accept-only route's fallback at its own level, with a plan and without (planned=%s)",
+	async (withPlan) => {
+		const repo = crashRepository();
+		const fake = createFakeModels({ models: [{ id: "first" }, { id: "spare" }, { id: "judge" }] });
+		const asked = new Set<string>();
+		let reported = false;
+		fake.provider.setResponses(
+			Array.from({ length: 12 }, () => (request, options, _state, model) => {
+				asked.add(`${model.id} ${options?.reasoning}`);
+				if (model.id === "first")
+					return fauxAssistantMessage("", { stopReason: "error", errorMessage: "Rate limit exceeded" });
+				if (model.id === "judge") return scriptVerifier(request.messages);
+				if (reported) return fauxAssistantMessage("Done.");
+				reported = true;
+				return fauxAssistantMessage(fauxToolCall("report_finding", crashFinding), { stopReason: "toolUse" });
+			}),
+		);
+		const opened = await openReviewHarness(createMemoryStorage(), fake.review, { retry: false });
+		try {
+			const lens = (await Lens.builtins()).find((each) => each.name === "correctness")!;
+			const route = {
+				thinking: "low" as const,
+				accept: ["faux/first", "faux/spare"],
+				fallbacks: [{ model: "faux/spare", thinking: "high" as const }],
+			};
+			const config: MelianConfig = {
+				...defaultConfig,
+				tiers: { full: ["lens.correctness"] },
+				models: { heavy: route, medium: route, light: route, verifier: { model: "faux/judge", thinking: "low" } },
+			};
+			const { catalog, credentials } = await planInputs(fake.review);
+			const plan = ReviewPlan.resolve({
+				config,
+				routes: { committed: config.models, overridden: {}, lensTiers: {}, retiered: {} },
+				catalog,
+				credentials,
+				lenses: [lens],
+				checks: ["lens.correctness"],
+			});
+			await reviewChangeset({
+				harness: opened,
+				changeset: await Changeset.resolve(repo, "main...feature"),
+				lenses: [lens],
+				standards: [],
+				models: fake.review,
+				checks: [],
+				config,
+				...(withPlan ? { plan } : {}),
+			});
+			expect([...asked].sort()).toEqual(["first low", "judge low", "spare high"]);
+		} finally {
+			await opened.close();
+			rmSync(repo, { recursive: true, force: true });
+		}
+	},
+);
