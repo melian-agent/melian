@@ -324,6 +324,24 @@ describe("reports of one claim", () => {
 			const none = { ...first, choice: "none" } as const;
 			expect(record(none).chooses({ ...kept, lowered: lowered.lowered })).toBe(false);
 		});
+
+		it.each(["confirmed", "plausible"] as const)(
+			"takes a choice, and its replay, after a %s report that stated none",
+			(verdict) => {
+				const stored = { ...first, verdict };
+				const late = { ...lowering, verdict };
+				expect(refusal(stored, late)).toBeUndefined();
+				const chosen = record(stored).after(late);
+				expect(chosen).toEqual({
+					...stored,
+					lowered: lowering.lowered,
+					evidence: lowering.evidence,
+					choice: "lowered",
+				});
+				expect(refusal(chosen, late)).toBeUndefined();
+				expect(record(chosen).after(late)).toEqual(chosen);
+			},
+		);
 	});
 
 	describe("sameness answers", () => {
