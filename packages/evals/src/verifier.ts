@@ -74,7 +74,7 @@ const scenarioReportSchema = Type.Object(
 		reason: text,
 		answers: Type.Optional(Type.Object({ code: answerSchema, guard: answerSchema, base: answerSchema }, strict)),
 		evidence: Type.Optional(Type.Array(goldenEvidenceSchema, { minItems: 1 })),
-		lower: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
+		lower: Type.Optional(Type.Union([Type.Record(Type.String(), Type.Unknown()), Type.Literal("none")])),
 		// Substrings the call's result must contain, so a fence that stops refusing fails the golden.
 		expectResult: Type.Optional(Type.Array(text, { minItems: 1 })),
 	},

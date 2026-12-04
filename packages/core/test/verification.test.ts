@@ -247,6 +247,77 @@ describe("reports of one claim", () => {
 		expect(refusal(stored, report)).toContain(`this claim is already judged ${stored.verdict}`);
 	});
 
+	// Issue #688: a report that states no choice of severity leaves one later report at its verdict to state it.
+	describe("a stated choice of severity", () => {
+		const at = (startLine: number) => [
+			{ file: "src/run.ts", startLine, role: "context" as const, revision: "head" as const, snippet: "run()" },
+		];
+		const first = { ...verification, evidence: at(3), answers: { code: "yes", guard: "no", base: "no" } } as const;
+		const lowering = { ...lowered, reason: "Placeholder.", evidence: at(9), choice: "lowered" } as const;
+		const kept = { ...verification, reason: "Placeholder.", choice: "none" } as const;
+		const record = (stored: Verification | undefined) => new VerificationRecord(stored);
+
+		it("takes a choice after a report that stated none, keeping the first report's reason, answers and evidence", () => {
+			expect(record(first).chooses(lowering)).toBe(true);
+			expect(refusal(first, lowering)).toBeUndefined();
+			expect(record(first).whole(lowering)).toBe(false);
+			expect(record(first).after(lowering)).toEqual({
+				...first,
+				lowered: lowering.lowered,
+				evidence: lowering.evidence,
+				choice: "lowered",
+			});
+			expect(record(first).after(kept)).toEqual({ ...first, choice: "none" });
+			expect(record(first).after({ ...kept, choice: "refused" })).toEqual({ ...first, choice: "refused" });
+		});
+
+		it("takes a replay of the report that stated the choice, which changes nothing", () => {
+			const chosen = record(first).after(lowering);
+			expect(record(chosen).chooses(lowering)).toBe(true);
+			expect(refusal(chosen, lowering)).toBeUndefined();
+			expect(record(chosen).after(lowering)).toEqual(chosen);
+			const none = record(first).after(kept);
+			expect(record(none).chooses({ ...kept })).toBe(true);
+			expect(record(none).after(kept)).toEqual(none);
+		});
+
+		it.each([
+			["no stored report", undefined, lowering],
+			["a report that states no choice", first, { ...lowered, evidence: at(9) }],
+			["a choice at a weaker verdict", first, { ...lowering, verdict: "plausible" }],
+			["a choice at another verdict than a stored plausible one", { ...first, verdict: "plausible" }, lowering],
+			["another choice after a stated one", { ...first, choice: "none" }, lowering],
+			[
+				"another lowering after a stored one",
+				{ ...first, ...lowering },
+				{ ...lowering, lowered: { ...lowered.lowered, to: "P3" } },
+			],
+			["the same lowering on other evidence", { ...first, ...lowering }, { ...lowering, evidence: at(4) }],
+			["a lowering after a refused one", { ...first, choice: "refused" }, { ...lowering, choice: "refused" }],
+		] as const)("does not take %s as stating the choice", (_, stored, report) => {
+			expect(record(stored).chooses(report as Verification)).toBe(false);
+		});
+
+		it.each([
+			["a choice after a stated none", { ...first, choice: "none" }, lowering],
+			["a lowering after a refused one", { ...first, choice: "refused" }, lowering],
+			[
+				"a lowering after a stored one",
+				{ ...first, ...lowering },
+				{ ...lowering, lowered: { ...lowered.lowered, to: "P3" } },
+			],
+			["a choice at a weaker verdict", first, { ...lowering, verdict: "plausible" }],
+		] as const)("refuses %s, so the first report stands", (_, stored, report) => {
+			expect(refusal(stored as Verification, report as Verification)).toContain("this claim is already judged");
+			expect(record(stored as Verification).after(report as Verification)).toEqual(stored);
+		});
+
+		it("keeps a stated none on a replay that states it with no lowering", () => {
+			const none = { ...first, choice: "none" } as const;
+			expect(record(none).chooses({ ...kept, lowered: lowered.lowered })).toBe(false);
+		});
+	});
+
 	describe("sameness answers", () => {
 		const id = "0123456789abcdef";
 		const other = "fedcba9876543210";
@@ -312,7 +383,7 @@ describe("reports of one claim", () => {
 		it("says a refused report's different answers are recorded when the stored report holds them all", () => {
 			const stored = { ...verification, matches: { [id]: "different", [other]: "same" } } as const;
 			const prefix =
-				"this claim is already judged confirmed, and a later report of it is taken only at a stronger verdict or for a different sameness answer it lacks, so the first report stands with its reason";
+				"this claim is already judged confirmed, and a later report of it is taken only at a stronger verdict, to state a choice of severity no earlier report stated, or for a different sameness answer it lacks, so the first report stands with its reason";
 			expect(refusal(stored, { ...plausible, matches: { [id]: "different", [other]: "same" } })).toBe(
 				`${prefix}; its different sameness answers are recorded`,
 			);
@@ -334,10 +405,10 @@ describe("reports of one claim", () => {
 
 	it("names the stored lowering in the refusal", () => {
 		expect(refusal(lowered, verification)).toBe(
-			"this claim is already judged confirmed, lowered P1 to P2, and a later report of it is taken only at a stronger verdict or for a different sameness answer it lacks, so the first report stands with its reason",
+			"this claim is already judged confirmed, lowered P1 to P2, and a later report of it is taken only at a stronger verdict, to state a choice of severity no earlier report stated, or for a different sameness answer it lacks, so the first report stands with its reason",
 		);
 		expect(refusal(verification, lowered)).toBe(
-			"this claim is already judged confirmed, and a later report of it is taken only at a stronger verdict or for a different sameness answer it lacks, so the first report stands with its reason",
+			"this claim is already judged confirmed, and a later report of it is taken only at a stronger verdict, to state a choice of severity no earlier report stated, or for a different sameness answer it lacks, so the first report stands with its reason",
 		);
 	});
 });
