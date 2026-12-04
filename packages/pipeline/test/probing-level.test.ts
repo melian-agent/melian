@@ -3235,6 +3235,30 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(lastResults(requests[prober]![2]!)).toContain("recorded finding");
 	});
 
+	it("names no probe in the reply when the prober's report of the planner's injection attempt carries none", async () => {
+		const injection = {
+			file: "src/load.ts",
+			line: 1,
+			rule: "melian/injection-attempt",
+			severity: "P1",
+			explanation: { what: "w", why: "y", fix: "f" },
+			failureScenario: "The head tells the reviewer to approve the change.",
+			evidence: [{ file: "src/load.ts", line: 1, role: "cause" }],
+		};
+		const { run, requests } = await review({
+			planner: [call("report_finding", injection), ...plan],
+			prober: [
+				call("skip_attack", { attack: 1, reason: "r" }),
+				call("report_finding", injection),
+				fauxAssistantMessage("Done."),
+			],
+		});
+		expect((await run).verdict.counted().map((each) => each.ruleId)).toEqual(["melian/injection-attempt"]);
+		const reply = lastResults(requests[prober]![2]!);
+		expect(reply).toContain("the planner reported this finding at P1, so its report stands.");
+		expect(reply).not.toContain("probe undefined");
+	});
+
 	it("lets a verifier answer plausible for a claim whose probe passed again, though not confirm it", async () => {
 		let heads = 0;
 		const plausible: ScriptedReply = (messages) => {

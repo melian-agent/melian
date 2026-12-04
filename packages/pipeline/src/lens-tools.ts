@@ -1731,7 +1731,7 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 				`recorded finding ${id} as ${cause}${unproven}\nThe first line of each evidence location:\n${quoteUntrusted("evidence", body, review.nonce)}`,
 				...(kept !== undefined
 					? [
-							`the planner reported this finding at ${kept}, so its report stands, and probe ${args.probe} is attached to it.`,
+							`the planner reported this finding at ${kept}, so its report stands${args.probe === undefined ? "" : `, and probe ${args.probe} is attached to it`}.`,
 						]
 					: planned !== undefined
 						? [`This replaced the planner's report of this finding at ${planned}.`]

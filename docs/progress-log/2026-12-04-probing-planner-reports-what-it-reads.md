@@ -23,3 +23,7 @@ A fix pass after the first reviewed head, `a360500f4`:
 - With no verifier route configured, a claim only the planner reported borrows the planner's route, not the prober's. It had borrowed the prober's, so a lighter prober's model judged a heavier planner's finding. `probing-level.test.ts` tests it. [Its inventory](2026-12-04-issue-497-planner-route-mutants.json) claims the 9 mutants of `review.ts` from `f465e527d`: 8 killed by a named test, run alone at `c8edf788e`, and 1 by a new test, `judges the prober's finding on the prober's route when no verifier route is named`.
 - [The inventory](2026-12-04-issue-497-refutation-readers-mutants.json) for the commit that reads `found`, `a2f64b432`, claims the 6 mutants of `review.ts`: 3 killed by a named test, run alone at `a2f64b432`; 1 killed by a new test, `reads the restatements of an escalated level whose prober called no tool`, which reads a lens document with no `spend`; and 2 equivalent.
 - `probing-level.test.ts` tests that the lens's line counts the planner's finding as resting on no probe after an empty plan, and after a budget that ended before any plan. Each test fails with its branch's count removed from `probingNote`, run alone.
+
+A fix pass after the round on `ab255d614`:
+
+- The reply to a prober's report that leaves the planner's standing names a probe only when the report carries one. A prober's injection attempt, which needs no probe, read "probe undefined is attached to it". `probing-level.test.ts` tests it.
