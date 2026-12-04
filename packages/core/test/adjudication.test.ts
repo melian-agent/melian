@@ -469,6 +469,17 @@ describe("Adjudication.dedupe", () => {
 			expect(dedupe([unhandledError, brokenCaller], () => reversed)).toHaveLength(2);
 		});
 
+		it("never merges two lenses' catch-all findings, and merges a catch-all with another lens's rule", () => {
+			const caught = (lens: string) =>
+				finding({
+					...atCart,
+					rule: `melian/other-defect:${lens}`,
+					source: { check: `lens.${lens}`, version: "1" },
+				});
+			expect(dedupe([caught("contracts"), caught("correctness")], () => defaultConfig)).toHaveLength(2);
+			expect(dedupe([caught("contracts"), unhandledError], () => defaultConfig)).toHaveLength(1);
+		});
+
 		it("keeps the contracts lens's finding when the alias table says the defect is its", () => {
 			const owned = { ruleAliases: { "broken-caller": ["unhandled-error"] } };
 			for (const order of [

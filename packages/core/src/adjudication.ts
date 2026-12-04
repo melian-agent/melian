@@ -45,7 +45,7 @@ import {
 	visibleText,
 } from "./render.ts";
 import type { ResolutionSource } from "./resolution.ts";
-import { VerificationState } from "./verification.ts";
+import { otherDefectRuleId, VerificationState } from "./verification.ts";
 
 /** What adjudication reads at one path: what resolution reads there, and the path's `ruleAliases`. */
 export type PolicyAt = ResolutionSource & Pick<MelianConfig, "ruleAliases">;
@@ -67,8 +67,12 @@ function entryOf(aliases: Aliases, rule: string): { rules: readonly string[]; di
 		: { rules: entry, distinct: false };
 }
 
-// Whether `ruleAliases` declares the two rules different defects, in either direction.
+const catchAll = `${otherDefectRuleId}:`;
+
+// Whether the two rules are different defects: two lenses' catch-alls always are, and `ruleAliases` declares the rest, in
+// either direction.
 function distinct(aliases: Aliases, left: string, right: string): boolean {
+	if (left.startsWith(catchAll) && right.startsWith(catchAll)) return true;
 	const declares = (owner: string, other: string) => {
 		const entry = entryOf(aliases, owner);
 		return entry.distinct && entry.rules.includes(other);
