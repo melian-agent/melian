@@ -242,7 +242,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/static.ts": "7ed2b5c656e5932ad7308b5e42e0ef732b7ce3a8abc2cb9ad59942fc20de8864",
 
-	"packages/pipeline/src/summarize.ts": "bac72279f2ae87f3fc0902da8fab6a4eaf8de775bae80cdda5b6ffd984297150",
+	"packages/pipeline/src/summarize.ts": "6091f9996edfb353520cb9e3cc802f5885dcebcb78a128bdcd2161b3d735b41a",
 
 	"packages/pipeline/src/supersession.ts": "5bc57a9f8c1d31f62eac8bf85d80eac78f47c885062de6255c052a346e4db321",
 

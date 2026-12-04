@@ -465,16 +465,21 @@ export async function summarizeReview(options: {
 		asked?.(key);
 		asked = undefined;
 	};
+	// Whenever a stored walkthrough is kept, its key is reported.
+	let kept: string | undefined;
 	try {
-		await summarize(options, ask);
+		await summarize(options, ask, (key) => {
+			kept = key;
+		});
 	} finally {
-		ask(undefined);
+		ask(kept);
 	}
 }
 
 async function summarize(
 	options: Parameters<typeof summarizeReview>[0],
 	ask: (key: string | undefined) => void,
+	keep: (key: string) => void,
 ): Promise<void> {
 	const { harness, changeset, config, models } = options;
 	if (!config.publish.walkthrough.enabled) return;
@@ -488,6 +493,13 @@ async function summarize(
 		const stored = await harness.snapshot(VerdictDocument, conversation.id, context);
 		const provenance = stored?.provenance?.[revision];
 		if ((options.origin ?? provenance)?.kind !== "pull-request") return;
+		const named = provenance?.walkthrough;
+		if (
+			options.rerun !== true &&
+			named !== undefined &&
+			stored?.routedWalkthroughs?.[revision]?.[named] !== undefined
+		)
+			keep(named);
 		const plan =
 			options.origin === undefined
 				? provenance?.plan === undefined

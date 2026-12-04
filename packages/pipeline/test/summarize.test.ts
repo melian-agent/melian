@@ -1081,6 +1081,66 @@ describe("walkthrough summaries", () => {
 		await summarize({ unlockModels: unlock });
 		expect(unlock).not.toHaveBeenCalled();
 	});
+	it.each([
+		["no walkthrough is stored", undefined],
+		["only another revision's is stored", { other: {} }],
+	])("asks for a walkthrough when the verdict names a key and %s", async (_, routed) => {
+		const root = await harness.root(context);
+		await root.commit(async (tx) => {
+			const doc = await tx.doc(VerdictDocument, root.id);
+			doc.provenance![Revision.key(changeset.revision)]!.walkthrough = "an earlier request";
+			if (routed !== undefined) doc.routedWalkthroughs = routed;
+		}, context);
+		scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
+		const asked = vi.fn();
+		const doc = await summarize({ asked });
+		expect(asked.mock.calls).toEqual([[await keyOf()]]);
+		expect(written(doc, Revision.key(changeset.revision))?.summary).toBe("Changes a value.");
+	});
+	describe("with a walkthrough stored under the key the revision's verdict names", () => {
+		// Stores the walkthrough of the light route's request, and names that request's key as the verdict's.
+		async function keep(named?: string) {
+			scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
+			await summarize();
+			const key = await keyOf();
+			const root = await harness.root(context);
+			await root.commit(async (tx) => {
+				const provenance = (await tx.doc(VerdictDocument, root.id)).provenance![Revision.key(changeset.revision)]!;
+				provenance.walkthrough = named ?? key;
+			}, context);
+			return key;
+		}
+		it("reports that key when no light model has credentials", async () => {
+			const key = await keep();
+			vi.spyOn(models.models, "checkAuth").mockResolvedValue(undefined);
+			const asked = vi.fn();
+			await summarize({ asked });
+			expect(asked.mock.calls).toEqual([[key]]);
+		});
+		it("reports that key when reading the change fails before a request is asked", async () => {
+			const key = await keep();
+			vi.spyOn(changeset.revision.files, Symbol.iterator).mockImplementationOnce(() => {
+				throw new Error("private prompt error");
+			});
+			const asked = vi.fn();
+			await summarize({ asked });
+			expect(asked.mock.calls).toEqual([[key]]);
+		});
+		it("reports no key on a rerun with no credentialed light model, which keeps no walkthrough", async () => {
+			await keep();
+			vi.spyOn(models.models, "checkAuth").mockResolvedValue(undefined);
+			const asked = vi.fn();
+			await summarize({ asked, rerun: true });
+			expect(asked.mock.calls).toEqual([[undefined]]);
+		});
+		it("reports no key the verdict names when no walkthrough is stored under it", async () => {
+			await keep("another request");
+			vi.spyOn(models.models, "checkAuth").mockResolvedValue(undefined);
+			const asked = vi.fn();
+			await summarize({ asked });
+			expect(asked.mock.calls).toEqual([[undefined]]);
+		});
+	});
 	it("checks the light model's credentials without running a command credential", async () => {
 		const dir = mkdtempSync(join(tmpdir(), "melian-summary-"));
 		try {

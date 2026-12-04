@@ -57,6 +57,7 @@ import { type ConversationId, StorageRejected, type Tx } from "../src/harness.ts
 import { provingHunk, reviewFiles } from "../src/lens-tools.ts";
 import { RelayBatch } from "../src/record-relay.ts";
 import { ReviewRecords } from "../src/review-records.ts";
+import { publishedWalkthrough, publishedWalkthroughNote } from "../src/summarize.ts";
 import { provenRun } from "./fixtures/proven-run.ts";
 import { baseAndHead, commit, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 import { twoLensTiers } from "./fixtures/review-scenario.ts";
@@ -117,7 +118,13 @@ async function review(
 	given: typeof checks = checks,
 	walkthrough?: Walkthrough,
 	named: readonly string[] = ["correctness", "contracts"],
-	run: { readonly checkRun?: CheckRun; readonly proven?: true; readonly policy?: RepositorySource } = {},
+	run: {
+		readonly checkRun?: CheckRun;
+		readonly proven?: true;
+		readonly policy?: RepositorySource;
+		// The walkthrough finds its light model with no credentials.
+		readonly lightLocked?: true;
+	} = {},
 ) {
 	const fake = createFakeModels({ models: [{ id: "orchestrator" }, { id: "heavy" }, { id: "light" }] });
 	const heavy = fake.ref("heavy");
@@ -158,7 +165,7 @@ async function review(
 			harness: open,
 			changeset,
 			config,
-			models: fake.review,
+			models: run.lightLocked ? locked() : fake.review,
 			asked,
 			origin:
 				origin === "range"
@@ -209,6 +216,12 @@ async function review(
 		unshared: result.unshared,
 		stored: (await store?.list(changeset.id)) ?? [],
 	};
+}
+
+function locked() {
+	const models = createFakeModels({ models: [{ id: "light" }] });
+	vi.spyOn(models.models, "checkAuth").mockResolvedValue(undefined);
+	return models.review;
 }
 
 const roundOf = (stored: RecordEnvelope[]) =>
@@ -1021,6 +1034,24 @@ describe("a review that names a record store and writes a walkthrough", () => {
 		const root = (await harness!.root(context)).id;
 		const { provenance } = (await harness!.snapshot(VerdictDocument, root, context))!;
 		expect(Object.values(provenance ?? {}).map(({ walkthrough }) => walkthrough)).toEqual([written!.key]);
+	});
+
+	it("keeps the stored walkthrough for publication when a later review of the head finds no light credential", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const first = await review(store, checks, { started: (summarize) => summarize("pull-request") });
+		const [written] = first.stored.filter(({ kind }) => kind === "walkthrough");
+		const second = await review(store, checks, { started: (summarize) => summarize("pull-request") }, undefined, {
+			lightLocked: true,
+		});
+
+		const revision = Revision.key(second.changeset.revision);
+		const state = await harness!.snapshot(VerdictDocument, (await harness!.root(context)).id, context);
+		expect(state?.provenance?.[revision]?.walkthrough).toBe(written!.key);
+		expect(publishedWalkthrough(state, revision)).toEqual({
+			summary: "Changes a.",
+			files: [{ path: "src/a.ts", summary: "Sets a to 2." }],
+		});
+		expect(publishedWalkthroughNote(state, revision)).toBeUndefined();
 	});
 
 	it("exports the walkthrough of a review that runs no lens", async () => {
