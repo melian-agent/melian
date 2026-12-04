@@ -1010,7 +1010,7 @@ export class ReviewPlan {
 			return [
 				{
 					state: accepted ? "ok" : "warn",
-					text: `${finder.model} could be judged by ${listed(matching.map(({ model }) => model))} (same family) if ${failures.map((model) => `${model} fails`).join(" and ")}${accepted ? ", by the maintainer's choice" : ""}`,
+					text: `a claim only ${finder.model} found could be judged by ${listed(matching.map(({ model }) => model))} (same family) if ${failures.map((model) => `${model} fails`).join(" and ")}${accepted ? ", by the maintainer's choice" : ""}`,
 				},
 			];
 		});

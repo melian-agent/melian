@@ -159,9 +159,9 @@ describe("ReviewPlan.resolve", () => {
 		expect(resolved.warnings()).toEqual([
 			"heavy: nowhere/model, set by melian.yaml, is not a model the catalogue holds; it knows no provider nowhere",
 			fallbackWarning,
-			`${opus} could be judged by ${opus} (same family) if openai/gpt-5.4-mini fails`,
-			`openai/gpt-5.4-mini could be judged by openai/gpt-5.4-mini and ${gpt} (same family) if ${opus} fails and ${opus} fails`,
-			`${gpt} could be judged by openai/gpt-5.4-mini and ${gpt} (same family) if ${opus} fails and ${opus} fails`,
+			`a claim only ${opus} found could be judged by ${opus} (same family) if openai/gpt-5.4-mini fails`,
+			`a claim only openai/gpt-5.4-mini found could be judged by openai/gpt-5.4-mini and ${gpt} (same family) if ${opus} fails and ${opus} fails`,
+			`a claim only ${gpt} found could be judged by openai/gpt-5.4-mini and ${gpt} (same family) if ${opus} fails and ${opus} fails`,
 		]);
 	});
 
@@ -800,7 +800,7 @@ describe("verifier routing", () => {
 			},
 		);
 		expect(resolved.verifierRoute(gpt).map(({ model }) => model)).toEqual([opus, terra]);
-		const text = `${gpt} could be judged by ${terra} (same family) if ${opus} fails${accepted ? ", by the maintainer's choice" : ""}`;
+		const text = `a claim only ${gpt} found could be judged by ${terra} (same family) if ${opus} fails${accepted ? ", by the maintainer's choice" : ""}`;
 		expect(resolved.lines()).toContainEqual({ state: accepted ? "ok" : "warn", text });
 		expect(resolved.summary()).toContain(`Plan: ${text}\n`);
 		expect(resolved.warnings().includes(text)).toBe(!accepted);
@@ -816,7 +816,7 @@ describe("verifier routing", () => {
 		);
 		expect(resolved.lines()).toContainEqual({
 			state: "warn",
-			text: `${gpt} could be judged by ${gpt} and ${mini} (same family) if ${opus} fails`,
+			text: `a claim only ${gpt} found could be judged by ${gpt} and ${mini} (same family) if ${opus} fails`,
 		});
 	});
 
@@ -839,7 +839,7 @@ describe("verifier routing", () => {
 		);
 		expect(resolved.lines()).toContainEqual({
 			state: "ok",
-			text: `${gpt} could be judged by ${gpt} (same family) if ${opus} fails, by the maintainer's choice`,
+			text: `a claim only ${gpt} found could be judged by ${gpt} (same family) if ${opus} fails, by the maintainer's choice`,
 		});
 	});
 
@@ -853,7 +853,7 @@ describe("verifier routing", () => {
 			{ anthropic: "key", openai: "key" },
 			{ preferences: { verifier: { model: sonnet, fallbacks: [] } } },
 		);
-		const text = `${opus} could be judged by ${sonnet} (same family) if ${gpt} fails${accepted ? ", by the maintainer's choice" : ""}`;
+		const text = `a claim only ${opus} found could be judged by ${sonnet} (same family) if ${gpt} fails${accepted ? ", by the maintainer's choice" : ""}`;
 		expect(resolved.lines()).toContainEqual({ state: accepted ? "ok" : "warn", text });
 		expect(resolved.warnings().includes(text)).toBe(!accepted);
 		expect(resolved.summary()).toContain(`Plan: ${text}\n`);
@@ -869,7 +869,7 @@ describe("verifier routing", () => {
 		);
 		expect(resolved.lines()).toContainEqual({
 			state: "ok",
-			text: `${opus} could be judged by ${sonnet} (same family) if ${mini} fails and ${gpt} fails, by the maintainer's choice`,
+			text: `a claim only ${opus} found could be judged by ${sonnet} (same family) if ${mini} fails and ${gpt} fails, by the maintainer's choice`,
 		});
 	});
 
@@ -1836,7 +1836,7 @@ describe("a lens route", () => {
 				{ state: "warn", text: `correctness fails at careful: ${refused}` },
 				{ state: "warn", text: `correctness fails at deep: ${refused}` },
 				{ state: "warn", text: fallbackWarning },
-				{ state: "warn", text: `${gpt} could be judged by ${gpt} (same family) if ${opus} fails` },
+				{ state: "warn", text: `a claim only ${gpt} found could be judged by ${gpt} (same family) if ${opus} fails` },
 			]);
 		});
 
@@ -2188,8 +2188,8 @@ describe("a fallback's level in melian doctor", () => {
 			"heavy: nowhere/first, set by melian.local.yaml, is not a model the catalogue holds; it knows no provider nowhere",
 			`heavy runs ${opus}, set by melian.local.yaml; the committed route accepts ${opus}; thinking high set by melian.local.yaml; committed policy wants unset; it answers at thinking high`,
 			"lenses verify, but the verifier tier routes no model of its own; verification falls back to lens tiers, heavy then medium then light",
-			`${opus} could be judged by ${opus} (same family) if ${gpt} fails`,
-			`${gpt} could be judged by ${gpt} (same family) if ${opus} fails and ${opus} fails`,
+			`a claim only ${opus} found could be judged by ${opus} (same family) if ${gpt} fails`,
+			`a claim only ${gpt} found could be judged by ${gpt} (same family) if ${opus} fails and ${opus} fails`,
 		]);
 	});
 
