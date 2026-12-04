@@ -80,9 +80,20 @@ it("keeps an @ in a live fallback's model ID", () => {
 	expect(parseEvalFallbacks("anthropic/claude@none")).toEqual(["anthropic/claude@none"]);
 });
 
-it.each(["anthropic", "/model", "anthropic/claude@", "@high", ","])("refuses an invalid fallback %s", (value) => {
-	expect(() => parseEvalFallbacks(value)).toThrow("MELIAN_EVAL_FALLBACK");
+// Round on pull request #536, ad35ff3b: the space around an entry, its "@" and its level is the list's, not the name's.
+it("trims the space around a live fallback's level", () => {
+	expect(parseEvalFallbacks(" anthropic/claude @ high , openai/gpt-5.5 ")).toEqual([
+		{ model: "anthropic/claude", thinking: "high" },
+		"openai/gpt-5.5",
+	]);
 });
+
+it.each(["anthropic", "/model", "anthropic/claude@", "anthropic/claude@ ", "@high", ","])(
+	"refuses an invalid fallback %s",
+	(value) => {
+		expect(() => parseEvalFallbacks(value)).toThrow("MELIAN_EVAL_FALLBACK");
+	},
+);
 
 it("asks a live fallback at its own level and a bare one at the route's", async () => {
 	for (const [entry, expected] of [
