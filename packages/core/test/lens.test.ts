@@ -1744,10 +1744,14 @@ describe("Lens.renderInstructions", () => {
 		}
 	});
 
-	it("renders a level's policy alone, as its instructions end before the standards", async () => {
+	it("renders a level's policy alone, as its instructions end before the standards, but for the scale the body defines", async () => {
 		const [trust] = named(await Lens.load(repo, { kind: "worktree" }, []), "trust-boundary");
 		const policy = trust!.renderPolicy("deep");
-		expect(trust!.renderInstructions([], "deep")).toBe(`${trust!.instructions}\n\n${policy}`);
+		const full = trust!.renderInstructions([], "deep");
+		const scale = (text: string) =>
+			text.slice(text.indexOf("Rate each finding"), text.indexOf("\n\n", text.indexOf("Rate each finding")));
+		expect(scale(policy)).not.toBe(scale(full));
+		expect(full).toBe(`${trust!.instructions}\n\n${policy.replace(scale(policy), scale(full))}`);
 		expect(policy).toContain("Budget: at most 50 findings, 60 tool calls");
 		expect(policy).not.toContain(trust!.instructions);
 		const [design] = named(await Lens.load(repo, { kind: "worktree" }, []), "design");
@@ -1791,33 +1795,46 @@ describe("Lens.renderInstructions", () => {
 		}
 	});
 
-	it("rates findings on the scale of the severities the lens may report, and every level below its lowest", async () => {
+	it("rates findings on the common scale only for the levels a built-in lens's own list leaves out", async () => {
 		const lenses = await Lens.builtins();
 		const scale = (name: string) => {
-			const policy = named(lenses, name)[0]!.renderPolicy("careful");
-			return policy.slice(
-				policy.indexOf("Rate each finding"),
-				policy.indexOf("\n\n", policy.indexOf("Rate each finding")),
+			const instructions = named(lenses, name)[0]!.renderInstructions([]);
+			return instructions.slice(
+				instructions.indexOf("Rate each finding"),
+				instructions.indexOf("\n\n", instructions.indexOf("Rate each finding")),
 			);
 		};
 		const correctness = scale("correctness");
-		for (const severity of ["P0: ", "P1: ", "P2: ", "P3: "]) expect(correctness).toContain(severity);
+		for (const severity of ["P0: ", "P1: ", "P2: "]) expect(correctness).not.toContain(severity);
+		expect(correctness).toContain(
+			"P3: any other missing test, a wrong message, comment or document, an unhandled case that fails safely, and a design or maintenance concern.",
+		);
 		expect(correctness).toContain("so P1 on a small defect costs more than P2 on it.");
 		expect(correctness).toContain(
 			"A defect rated below P2 is still a finding: report it at P2, and the verifier may lower it one step.",
 		);
 		const tests = scale("tests");
-		expect(tests).not.toContain("P0: ");
-		for (const severity of ["P1: ", "P2: ", "P3: "]) expect(tests).toContain(severity);
+		expect(tests).not.toMatch(/P[0-3]: /);
 		expect(tests).toContain("so P1 on a small defect costs more than P3 on it.");
 		expect(tests).not.toContain("is still a finding");
 		const conventions = scale("conventions");
-		expect(conventions).not.toContain("P0");
-		expect(conventions).not.toContain("P1");
-		expect(conventions).toContain("P2: ");
-		expect(conventions).toContain("P3: ");
-		expect(conventions).toContain("When two levels fit, choose the lower.");
-		expect(conventions).not.toContain("is still a finding");
+		expect(conventions).toBe(
+			"Rate each finding by what happens once the change is merged, never by how sure you are or how much the code matters. When two levels fit, choose the lower.",
+		);
+	});
+
+	it("defines no severity level twice in a built-in lens's instructions, Melian's durability lens too", async () => {
+		const melian = fileURLToPath(new URL("../../../", import.meta.url));
+		writeFiles(repo, {
+			".melian/lenses/durability/LENS.md": readFileSync(join(melian, ".melian/lenses/durability/LENS.md"), "utf8"),
+		});
+		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
+		expect(lenses.map((lens) => lens.name).sort()).toEqual([...builtins, "durability"].sort());
+		for (const lens of lenses) {
+			const instructions = lens.renderInstructions([]);
+			for (const severity of ["P0", "P1", "P2", "P3"])
+				expect(instructions.split(`${severity}: `).length - 1, `${lens.name} ${severity}`).toBeLessThanOrEqual(1);
+		}
 	});
 
 	it("shows the levels below a lens's lowest severity only when that is P1 or P2 and it holds no nit", () => {
@@ -1867,6 +1884,102 @@ describe("Lens.renderInstructions", () => {
 		expect(scale(["nit"])).toBe(
 			"Rate each finding by what happens once the change is merged, never by how sure you are or how much the code matters. When two levels fit, choose the lower.",
 		);
+	});
+
+	describe("defines on the common scale only the levels the lens's own text leaves out", () => {
+		const scale = (severities: LensFields["severities"], instructions: string) => {
+			const policy = Lens.from({
+				name: "custom",
+				description: "d",
+				tools: [...lensToolNames],
+				severities,
+				rules: [{ id: "rule", description: "d" }],
+				paths: ["**"],
+				scope: "",
+				levels: { careful: { tier: "medium", reads: "hunks", verify: true, budget: { findings: 5 } } },
+				standards: true,
+				handoffs: {},
+				instructions,
+				version: "000000000000",
+				file: "f",
+			}).renderInstructions([]);
+			return policy.slice(
+				policy.indexOf("Rate each finding"),
+				policy.indexOf("\n\n", policy.indexOf("Rate each finding")),
+			);
+		};
+		const common = (severity: string) => new RegExp(`(^|\\. )${severity}: `);
+
+		it("gives a lens with no list the common P1 and P2, and the levels below", () => {
+			const rated = scale(["P1", "P2"], "Find what breaks.");
+			for (const severity of ["P1", "P2", "P3"]) expect(rated).toMatch(common(severity));
+			expect(rated).not.toMatch(common("P0"));
+		});
+
+		it("gives a lens that defines some of its levels the rest", () => {
+			const rated = scale(["P0", "P1", "P2"], "Severity:\n\n- P1: a caller gets a wrong value.\n");
+			expect(rated).toMatch(common("P0"));
+			expect(rated).not.toMatch(common("P1"));
+			expect(rated).toMatch(common("P2"));
+			expect(rated).toMatch(common("P3"));
+			expect(rated).toContain("A defect rated below P2 is still a finding");
+		});
+
+		it("leaves out a defined level below the lens's lowest too", () => {
+			const rated = scale(["P1"], "- P3: a typo.");
+			expect(rated).toMatch(common("P1"));
+			expect(rated).toMatch(common("P2"));
+			expect(rated).not.toMatch(common("P3"));
+		});
+
+		// The documented fallback: Melian reads only the `- P<n>:` form, so a lens that defines its levels otherwise reads both.
+		it("gives a lens whose list takes another form both definitions", () => {
+			for (const instructions of [
+				"P1: a caller gets a wrong value.",
+				"Severity:\n\n* P1: a caller gets a wrong value.",
+				"-  P1: x",
+				"- P1 : x",
+				"Rate it as - P1: a caller gets a wrong value.",
+			])
+				expect(scale(["P1"], instructions), instructions).toMatch(common("P1"));
+		});
+
+		it("reads a definition after a long body in linear time", () => {
+			const body = `${"- P".repeat(100_000)}\n${"-".repeat(100_000)}\n- P1: a caller gets a wrong value.`;
+			const started = performance.now();
+			const rated = scale(["P1"], body);
+			expect(performance.now() - started).toBeLessThan(1_000);
+			expect(rated).not.toMatch(common("P1"));
+			expect(rated).toMatch(common("P2"));
+		});
+
+		// A prober reads the policy without the lens's body, so it reads every level from the common scale.
+		it("defines every level on the common scale in the policy shown without the body", async () => {
+			const [correctness] = named(await Lens.builtins(), "correctness");
+			const policy = correctness!.renderPolicy("careful");
+			for (const severity of ["P0", "P1", "P2", "P3"])
+				expect(policy.split(`${severity}: `).length - 1, severity).toBe(1);
+		});
+
+		it("gives a lens that extends a built-in the inherited list, and only the levels below it", async () => {
+			writeFiles(repo, {
+				".melian/lenses/my-correctness/LENS.md": lensFile(
+					["name: my-correctness", "extends: correctness"],
+					"Read the payments code first.",
+				),
+			});
+			const [extended] = named(await Lens.load(repo, { kind: "worktree" }, []), "my-correctness");
+			const policy = extended!.renderInstructions([]);
+			const rated = policy.slice(
+				policy.indexOf("Rate each finding"),
+				policy.indexOf("\n\n", policy.indexOf("Rate each finding")),
+			);
+			for (const severity of ["P0", "P1", "P2"]) expect(rated).not.toMatch(common(severity));
+			expect(rated).toMatch(common("P3"));
+			expect(rated).toContain("A defect rated below P2 is still a finding");
+			for (const severity of ["P0", "P1", "P2", "P3"])
+				expect(extended!.renderInstructions([]).split(`${severity}: `).length - 1, severity).toBe(1);
+		});
 	});
 
 	it("renders the level's budget and reading scope, careful unless named", async () => {

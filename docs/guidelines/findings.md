@@ -71,7 +71,7 @@ When Melian is unsure, it says what it read and what it did not find, then how t
 
 ## The severity scale
 
-Every lens rates a finding by what happens once the change is merged, never by how sure it is or how much the code matters. The lens instructions carry the scale, and the verifier lowers by one step a finding whose own scenario does not meet its level, as [the decision of 2026-11-28](../decisions/2026-11-28-lenses-report-every-real-defect.md) sets out.
+Every lens rates a finding by what happens once the change is merged, never by how sure it is or how much the code matters. A lens's own text defines its levels, each on a `- P<n>:` line, and the lens instructions define on this scale each level the lens leaves out. The verifier judges every finding by this scale, and lowers by one step a finding whose own scenario does not meet its level, as [the decision of 2026-11-28](../decisions/2026-11-28-lenses-report-every-real-defect.md) sets out.
 
 - **P0.** It loses or corrupts stored data, leaks a secret, or runs code an outside party supplied, on an input the code meets in ordinary use.
 - **P1.** A concrete input makes merged code lose data, expose what it must protect, approve or pass what it must refuse, or stop working for its users.

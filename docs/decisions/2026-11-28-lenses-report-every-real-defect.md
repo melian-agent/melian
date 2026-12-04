@@ -8,7 +8,7 @@ That decision restates the hand-off clauses of [the per-file hand-offs decision]
 
 Status: agreed by the maintainer on 2026-11-28, in the coordinator's session ("655 looks good, go ahead"), for [issue #655](https://github.com/melian-agent/melian/issues/655).
 
-Choice: A lens reviews as the review of record does. It first learns what the change promises, then attacks each promise. It reports every real defect it meets, whichever lens would own it: under one of its own rules when one fits, and otherwise under `melian/other-defect`, a rule Melian defines for every lens beside `melian/injection-attempt`. It reports a suspicion it could not trace to its end too, saying which step it could not trace. Hand-offs now describe each neighbour's focus; they no longer tell the lens to leave a defect to the neighbour. Every lens rates a finding on one severity scale, by what happens once the change is merged, and the verifier may lower by one step a finding whose own scenario does not meet its level. A document that describes a behaviour no longer refutes a claim that the behaviour breaks something.
+Choice: A lens reviews as the review of record does. It first learns what the change promises, then attacks each promise. It reports every real defect it meets, whichever lens would own it: under one of its own rules when one fits, and otherwise under `melian/other-defect`, a rule Melian defines for every lens beside `melian/injection-attempt`. It reports a suspicion it could not trace to its end too, saying which step it could not trace. Hand-offs now describe each neighbour's focus; they no longer tell the lens to leave a defect to the neighbour. Every lens rates a finding by what happens once the change is merged. A lens's own text defines its levels, and one common scale defines the levels it leaves out. The verifier judges every finding by the common scale and may lower by one step a finding whose own scenario does not meet its level. A document that describes a behaviour no longer refutes a claim that the behaviour breaks something.
 
 ## Problem
 
@@ -29,6 +29,15 @@ Reporting outside the rules raised recall and, alone, more than doubled the bloc
 ## Why a rule of Melian's
 
 `report_finding` refuses a rule the lens does not declare, so the model reads the exact IDs and never guesses. A catch-all a lens had to declare would leave every repository lens without it. So `melian/other-defect` is defined once, as `melian/injection-attempt` is: the review adds it to every lens's rules, the policy section lists it with its description, and the hook accepts it. The `melian/` prefix keeps it apart from any rule a lens declares. It holds the lens's own severities; only the injection rule passes outside them. A finding under it is stored with the reporting lens's name, as Consequences says. Any other rule a lens does not declare is still refused.
+
+## A lens's own levels and the common scale
+
+A lens's text defines a level on a line of its own, `- P1: ...`, as every built-in lens's severity list does. The instructions define on the common scale each level the lens may report that its text leaves out, and, when its lowest is P1 or P2, each level below that, with the sentence that the lens reports such a defect at its lowest and the verifier may lower it one step. The maintainer ruled so on 2026-12-04, in the coordinator's session, [recorded on pull request #659](https://github.com/melian-agent/melian/pull/659). Problem: the instructions defined each level twice, once in the lens's words and once in the common scale. Example: `contracts` read "P0: the repository will not compile, or a dependant fails on every call" and "P0: it loses or corrupts stored data, leaks a secret, or runs code an outside party supplied", and could not tell which held. Solution: the lens's own definition stands alone for its level.
+
+- A repository lens with no list reads the common definition of every level it may report, and of each level below its lowest. A lens that defines only some reads the common definition of the rest. A lens that `extends` another inherits its body, and so its list, and reads only the levels below.
+- A lens whose text defines its levels in another form, such as `* P1:` or prose, reads both definitions. Melian reads only the `- P<n>:` form, with one anchored pattern in `packages/core/src/lens.ts`.
+- A conversation shown the policy without the lens's text, such as a prober's, reads every level on the common scale.
+- Melian reads its own lens text here because the definitions have no structured field. Adding one would change every built-in lens's version, so every stored lens run would be asked again. [Issue #691](https://github.com/melian-agent/melian/issues/691) defers a single scale for every lens.
 
 ## Consequences
 
