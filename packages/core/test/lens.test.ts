@@ -1773,6 +1773,7 @@ describe("Lens.renderInstructions", () => {
 		expect(quick).toContain(always);
 		expect(quick).not.toContain("Report a suspicion");
 		expect(quick).not.toContain("A verifier judges");
+		expect(quick).not.toContain("could not trace");
 		const [probes] = named(await Lens.load(repo, { kind: "worktree" }, ["src/index.ts"]), "correctness");
 		expect(probes!.renderPolicy("careful")).toContain(suspicion);
 		for (const rendered of [probes!.renderPolicy("deep"), probes!.renderInstructions([], "deep")]) {
@@ -1780,6 +1781,7 @@ describe("Lens.renderInstructions", () => {
 			expect(rendered).not.toContain("Report a suspicion");
 			expect(rendered).not.toContain("A verifier judges");
 		}
+		expect(probes!.renderPolicy("deep")).not.toContain("could not trace");
 	});
 
 	it("rates findings on the scale of the severities the lens may report", async () => {
