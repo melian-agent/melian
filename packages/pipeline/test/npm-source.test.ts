@@ -79,7 +79,7 @@ function archive(entries: readonly Entry[], level = 6): Buffer {
 		const size = type === "File" ? content.length : 0;
 		// A path past the header's own field travels in a pax record, as tar writes it.
 		const long = Buffer.byteLength(path) > 100;
-		if (long) blocks.push(new Pax({ path }).encode());
+		if (long) blocks.push(Buffer.from(new Pax({ path }).encode()));
 		const header = new Header({
 			path: long ? "package/long" : path,
 			type,
