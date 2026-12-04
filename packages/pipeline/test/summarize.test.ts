@@ -369,6 +369,7 @@ describe("walkthrough summaries", () => {
 		);
 		scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
 		const revision = Revision.key(changeset.revision);
+		const unlock = vi.fn(async () => {});
 		const result = await summarize({
 			config: {
 				...config,
@@ -379,9 +380,11 @@ describe("walkthrough summaries", () => {
 					},
 				},
 			},
+			unlockModels: unlock,
 		});
 
 		expect(written(result, revision)?.summary).toBe("Changes a value.");
+		expect(unlock.mock.calls).toEqual([[[head.provider]]]);
 	});
 	it("unlocks, uses and records a credentialed fallback when the first light model has no credentials", async () => {
 		const unavailable = createFakeModels({
