@@ -15,23 +15,23 @@ import * as targets from "../src/target.ts";
 let repo: string;
 let calls: string;
 
-// The configuration mode each review gives the npm adapter.
-const trees = vi.hoisted(() => [] as unknown[]);
+// Who each review is told vouches for the head, which decides how the head's package configuration applies.
+const writers = vi.hoisted(() => [] as unknown[]);
 
 vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 	const actual = await importOriginal<typeof Pipeline>();
-	class RecordingNpmSource extends actual.NpmSource {
-		constructor(...args: ConstructorParameters<typeof actual.NpmSource>) {
-			super(...args);
-			trees.push(args[2]?.tree);
-		}
-	}
-	return { ...actual, NpmSource: RecordingNpmSource };
+	return {
+		...actual,
+		reviewChangeset: (options: Parameters<typeof actual.reviewChangeset>[0]) => {
+			writers.push(options.writer);
+			return actual.reviewChangeset(options);
+		},
+	};
 });
 
 beforeEach(() => {
 	fakeMutationProcesses();
-	trees.length = 0;
+	writers.length = 0;
 	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
 });
 
@@ -475,21 +475,21 @@ describe("a head that forges mutation kills", { timeout: 60_000 }, () => {
 });
 
 describe("the head's package configuration and who vouches for the head", { timeout: 60_000 }, () => {
-	it("sanitises a head a writer pushed", async () => {
+	it("tells the review a writer, not the reviewer, vouches for a head a writer pushed", async () => {
 		const { io } = await open("octocat", { octocat: "write" });
 		expect(await review(io, "#7", { rerun: false, walkthrough: false })).toBe(0);
-		expect(trees).toEqual(["sanitised"]);
+		expect(writers).toEqual([expect.objectContaining({ trusted: true, by: "writer" })]);
 	});
 
-	it("sanitises a range no one vouches for", async () => {
+	it("tells the review the reviewer does not vouch for a range without --trust-head", async () => {
 		const { io } = await open("octocat", { octocat: "write" });
 		await review(io, "main...feature", { rerun: false, walkthrough: false });
-		expect(trees).toEqual(["sanitised"]);
+		expect(writers).toEqual([expect.not.objectContaining({ by: "reviewer" })]);
 	});
 
-	it("takes a head the reviewer vouches for with --trust-head as written", async () => {
+	it("tells the review the reviewer vouches for a head under --trust-head", async () => {
 		const { io } = await open("octocat", { octocat: "read" });
 		expect(await review(io, "main...feature", { rerun: false, walkthrough: false, trustHead: true })).toBe(0);
-		expect(trees).toEqual(["asWritten"]);
+		expect(writers).toEqual([expect.objectContaining({ trusted: true, by: "reviewer" })]);
 	});
 });

@@ -35,6 +35,7 @@ import {
 	searchRevisionFiles,
 	snippetHash,
 	snippetOccurrence,
+	type TreeConfiguration,
 	visibleText,
 } from "@melian-agent/core";
 import type { TSchema } from "typebox";
@@ -136,6 +137,8 @@ export type ReviewState = {
 	base: string;
 	head: string;
 	files: ReviewFile[];
+	/** How the head's package configuration applies to a dependency read, fixed when the task was made; absent reads as sanitised. */
+	tree?: TreeConfiguration;
 };
 
 // A lens's findings name its version with the level it ran at, so one lens at two levels of a revision is two producers.
@@ -635,7 +638,7 @@ async function dependencyAt(
 		return true;
 	}, context);
 	if (!admitted) throw new DependencyRefusal(`${key}: ${dependencyReasons.tooMany}`, "tooMany");
-	return reads.fetch(pin, review.repoRoot, review.head).catch(async (error: unknown) => {
+	return reads.fetch(pin, review.repoRoot, review.head, review.tree ?? "sanitised").catch(async (error: unknown) => {
 		if (error instanceof DependencyRefusal && error.transient) await markUnread(api, context, key);
 		throw error;
 	});

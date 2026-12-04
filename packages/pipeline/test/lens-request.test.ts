@@ -1,5 +1,11 @@
 import { readFileSync } from "node:fs";
-import { type LensProbingWording, type LensToolName, lensProbingWording, type Severity } from "@melian-agent/core";
+import {
+	type LensProbingWording,
+	type LensToolName,
+	lensProbingWording,
+	type Severity,
+	type TreeConfiguration,
+} from "@melian-agent/core";
 import { keyCoverage } from "@melian-agent/core/testing";
 import { describe, expect, it, vi } from "vitest";
 import { melianInstall } from "../src/code-version.ts";
@@ -53,6 +59,7 @@ const sample = {
 	nonce: "a".repeat(24),
 	base: "b".repeat(40),
 	head: "c".repeat(40),
+	tree: "sanitised" as TreeConfiguration,
 	escalateAt: "P1" as Severity,
 	escalation: { next: "d".repeat(64) },
 	callers: "## Callers\nsrc/b.ts calls total()",
@@ -262,6 +269,14 @@ describe("lensRequest", () => {
 		const { request } = lensRequest({ ...rest, run: () => run });
 		expect(request.tools).toEqual([lensListedTools.read_file, lensListedTools.search, reportFinding].map(specOf));
 		expect(request).not.toHaveProperty("probing");
+	});
+
+	it("keys a run under one configuration mode apart from the same run under the other, either way round", () => {
+		const sanitised = build(sample).key;
+		const asWritten = build({ ...sample, tree: "asWritten" }).key;
+		expect(asWritten).not.toBe(sanitised);
+		expect(build({ ...sample, tree: "sanitised" }).key).toBe(sanitised);
+		expect(build({ ...sample, tree: "asWritten" }).key).toBe(asWritten);
 	});
 
 	it("keys a capped escalation apart from one that moves on, and both apart from none", () => {

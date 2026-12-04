@@ -51,9 +51,6 @@ const archiveOverhead = maxPackageFiles * 2048;
 const registryKeys = [/^registry$/, /^@[^:/${}]+:registry$/];
 const loginKeys = [/^\/\/.+\/:(?:_authToken|_auth|username|_password)$/];
 
-// sha1 and md5 can be forged, so a lockfile hash in either is checked but vouches for nothing.
-const vouchingAlgorithms = new Set(["sha256", "sha384", "sha512"]);
-
 const unreachableCodes = new Set([
 	"ECONNREFUSED",
 	"ECONNRESET",
@@ -86,22 +83,17 @@ export class NpmSource implements DependencySource {
 	readonly #state: string;
 	#scratch?: Promise<CacheScratch>;
 	readonly #environment: NodeJS.ProcessEnv;
-	readonly #tree: TreeConfiguration;
 	readonly #cacheBytes: number;
 
-	/**
-	 * `tree` says how the head's `.npmrc` applies, sanitised unless the caller vouches for the head. `cacheBytes` bounds
-	 * the store below {@link maxDependencyCacheBytes}, as a test of the bound needs.
-	 */
+	/** `cacheBytes` bounds the store below {@link maxDependencyCacheBytes}, as a test of the bound needs. */
 	constructor(
 		root: string,
 		environment: NodeJS.ProcessEnv = process.env,
-		options: { readonly tree?: TreeConfiguration; readonly cacheBytes?: number } = {},
+		options: { readonly cacheBytes?: number } = {},
 	) {
 		this.#root = join(root, "dependencies");
 		this.#state = root;
 		this.#environment = environment;
-		this.#tree = options.tree ?? "sanitised";
 		this.#cacheBytes = Math.min(options.cacheBytes ?? maxDependencyCacheBytes, maxDependencyCacheBytes);
 	}
 
@@ -109,18 +101,27 @@ export class NpmSource implements DependencySource {
 		return readNpmLockfile(repoRoot, head);
 	}
 
-	async fetch(pin: DependencyPin, repoRoot: string, head: string): Promise<FetchedDependency> {
+	async fetch(
+		pin: DependencyPin,
+		repoRoot: string,
+		head: string,
+		tree: TreeConfiguration,
+	): Promise<FetchedDependency> {
 		try {
-			return await this.#fetch(pin, repoRoot, head);
+			return await this.#fetch(pin, repoRoot, head, tree);
 		} catch (error) {
 			return { unavailable: reasonFor(error) };
 		}
 	}
 
-	async #fetch(pin: DependencyPin, repoRoot: string, head: string): Promise<FetchedDependency> {
+	async #fetch(
+		pin: DependencyPin,
+		repoRoot: string,
+		head: string,
+		tree: TreeConfiguration,
+	): Promise<FetchedDependency> {
 		const spec = registrySpec(pin);
 		const integrity = pin.hash === undefined ? undefined : readableHash(pin.hash);
-		const strong = integrity !== undefined && vouchingAlgorithms.has(integrity.pickAlgorithm());
 		const store = join(this.#root, "npm.git");
 		await mkdir(join(this.#root, "scratch"), { recursive: true });
 		this.#scratch ??= CacheScratch.open(this.#state);
@@ -129,7 +130,7 @@ export class NpmSource implements DependencySource {
 		const scratch = await scratches.directory(join(this.#root, "scratch"), "fetch");
 		try {
 			const text = await treeNpmrc(repoRoot, head);
-			const written = text === undefined || this.#tree === "asWritten" ? text : ini.stringify(allowedNpmrc(text));
+			const written = text === undefined || tree === "asWritten" ? text : ini.stringify(allowedNpmrc(text));
 			const options = {
 				...(await npmOptions(join(scratch, "project"), written, scratch, this.#environment)),
 				// Set after the loaded configuration, so neither the user's nor the head's can change them.
@@ -142,37 +143,30 @@ export class NpmSource implements DependencySource {
 				spec,
 			};
 			const registry = npmFetch.pickRegistry(spec, options).replace(/\/+$/, "");
-			// A registry the head's configuration chose serves whatever matches the hash the head wrote, so only one the
-			// user's configuration picks as well vouches for the published package.
-			const users = npmFetch.pickRegistry(
-				spec,
-				await npmOptions(join(scratch, "user"), undefined, scratch, this.#environment),
-			);
-			const headRegistry = users.replace(/\/+$/, "") !== registry;
-			const vouched = strong && !headRegistry;
-			const answer = (commit: string) => ({
-				repoRoot: store,
-				commit,
-				vouched,
-				...(headRegistry ? { headRegistry } : {}),
-			});
+			// Any setting the head's configuration applies, a proxy or certificate as much as a registry, can choose the bytes.
+			const headConfigured = written !== undefined && Object.keys(ini.parse(written)).length > 0;
+			const facts = {
+				registry,
+				headConfigured,
+				...(integrity === undefined ? {} : { hashAlgorithm: integrity.pickAlgorithm() }),
+			};
 			// npm writes a tarball URL dependency's entry as it writes a registry one, so only its origin tells them apart.
 			// npm swaps its own default registry for the one in use, so a lockfile written against it reads from this one.
 			const origins = [new URL(registry).origin, defaultRegistry];
 			if (pin.resolved !== undefined && !origins.includes(URL.parse(pin.resolved)?.origin ?? ""))
 				throw new Refused("notFromRegistry");
-			// A pin with a strong hash is the same content from any registry; another is whatever this registry serves.
+			// The ref is keyed by every fact a read reports, so a stored package answers only a read made under the same facts.
 			const ref = `refs/melian/npm/${createHash("sha256")
-				.update(JSON.stringify([pin.name, pin.version, integrity?.toString() ?? "", strong ? "" : registry]))
+				.update(JSON.stringify([pin.name, pin.version, integrity?.toString() ?? "", registry, headConfigured]))
 				.digest("hex")}`;
 			const cached = await git(store, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
-			if (cached.code === 0) return answer(cached.stdout.trim());
+			if (cached.code === 0) return { repoRoot: store, commit: cached.stdout.trim(), ...facts };
 			const packed = await collect((await npmFetch(await tarballUrl(pin, registry, options), options)).body);
 			if (integrity !== undefined && ssri.checkData(packed, integrity) === false) throw new Refused("hashMismatch");
 			const files = await entries(packed);
 			const size = files.reduce((total, file) => total + file.content.length, 0);
 			if ((await storeBytes(store)) + size > this.#cacheBytes) throw new Refused("cacheFull");
-			return answer(await importFiles(store, ref, files));
+			return { repoRoot: store, commit: await importFiles(store, ref, files), ...facts };
 		} finally {
 			// The client can still be writing its cache when a refusal ends the fetch.
 			await rm(scratch, { recursive: true, force: true, maxRetries: 5 });

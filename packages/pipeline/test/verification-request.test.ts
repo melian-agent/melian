@@ -101,6 +101,13 @@ describe("verificationRequest", () => {
 		expect(again.producer).toBe("verification");
 	});
 
+	it("keys a verification under one configuration mode apart from the same verification under the other", () => {
+		const under = (tree: "asWritten" | "sanitised") =>
+			verificationRequest({ ...sample, revision: { ...sample.revision, tree } }).key;
+		expect(under("asWritten")).not.toBe(under("sanitised"));
+		expect(under("sanitised")).not.toBe(verificationRequest(sample).key);
+	});
+
 	it("attaches the same review from another checkout or storage to the same task", () => {
 		const moved = verificationRequest({
 			...sample,

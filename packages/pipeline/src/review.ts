@@ -50,6 +50,7 @@ import {
 	StandardsReading,
 	type StandardsSection,
 	TierAccount,
+	type TreeConfiguration,
 	triageChoices,
 	triageQuestionSet,
 	type Verdict,
@@ -2737,6 +2738,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const root = (await harness.root(context)).id;
 	const manifest = checksOfTier(config, tier);
 	const nonce = reviewNonce();
+	// Only a head the reviewer vouches for has its own package configuration applied as written.
+	const tree: TreeConfiguration =
+		options.writer?.trusted === true && options.writer.by === "reviewer" ? "asWritten" : "sanitised";
 	let headFunctions: Promise<EnclosingFunctions> | undefined;
 	const enclosing = () => (headFunctions ??= spans.time("functions", () => EnclosingFunctions.read(changeset)));
 	const { unlockModels } = options;
@@ -3134,6 +3138,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				nonce,
 				base,
 				head,
+				tree,
 				standards: quoted,
 				...(lens.tools.includes("list_mutants") ? { mutants: await mutantLister() } : {}),
 				...(config.triage.escalateAt === undefined ? {} : { escalateAt: config.triage.escalateAt }),
@@ -3203,6 +3208,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		base: revision.base,
 		head,
 		files: reviewFiles(revision.files),
+		tree,
 	};
 	const { escalateAt } = config.triage;
 	const coverageSource = options.callers?.coverageSource();

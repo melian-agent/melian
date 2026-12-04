@@ -64,15 +64,17 @@ export type DependencyPins = { readonly pins: readonly DependencyPin[] } | { rea
 
 /**
  * A fetched dependency, verified and stored as a commit of a git repository, so it is read as a revision is; or why it
- * could not be. `vouched` is false when the lockfile recorded no hash strong enough to vouch for the content.
+ * could not be. The facts beside it are fixed when it is fetched, and the store keys it by them, so a later read never
+ * recomputes them: the registry that served it, whether the head's own configuration had any say in the fetch, and the
+ * algorithm of the lockfile hash its bytes matched, absent when the lockfile recorded none.
  */
 export type FetchedDependency =
 	| {
 			readonly repoRoot: string;
 			readonly commit: string;
-			readonly vouched: boolean;
-			/** Set when the head's own configuration chose the registry, so the head chose both the hash and the bytes. */
-			readonly headRegistry?: true;
+			readonly registry: string;
+			readonly headConfigured: boolean;
+			readonly hashAlgorithm?: string;
 	  }
 	| { readonly unavailable: DependencyReason };
 
@@ -88,12 +90,12 @@ export type TreeConfiguration = "asWritten" | "sanitised";
  * The port an ecosystem's adapter implements. `pins` reads the head's lockfile from git and answers `undefined` when the
  * head holds no lockfile of this ecosystem. `fetch` fetches one pin of that head, verified, without installing it or
  * running any of its code, and answers a reason, never a throw, when it cannot. It takes the head because the head's own
- * configuration can name the registry.
+ * configuration can name the registry, and `tree`, how that configuration applies, which the task reading it fixed.
  */
 export interface DependencySource {
 	readonly ecosystem: string;
 	pins(repoRoot: string, head: string): Promise<DependencyPins | undefined>;
-	fetch(pin: DependencyPin, repoRoot: string, head: string): Promise<FetchedDependency>;
+	fetch(pin: DependencyPin, repoRoot: string, head: string, tree: TreeConfiguration): Promise<FetchedDependency>;
 }
 
 /** A lens's request for one dependency: the name its lockfile gives it, and the ecosystem and version when two match. */

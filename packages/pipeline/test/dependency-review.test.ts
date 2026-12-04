@@ -170,7 +170,13 @@ describe("a lens run that read a dependency", () => {
 	});
 
 	it("is reused by the next review when the dependency was read", async () => {
-		fetched = { repoRoot: repo, commit: packageCommit, vouched: true };
+		fetched = {
+			repoRoot: repo,
+			commit: packageCommit,
+			registry: "https://registry.example",
+			headConfigured: false,
+			hashAlgorithm: "sha512",
+		};
 		await review();
 		expect(await lensOutcome()).not.toHaveProperty("unread");
 		const calls = fake.provider.state.callCount;
@@ -183,7 +189,13 @@ describe("a lens run that read a dependency", () => {
 		const first = await review();
 		expect(first.verdict.status).not.toBe("not-reviewed");
 		const calls = fake.provider.state.callCount;
-		fetched = { repoRoot: repo, commit: packageCommit, vouched: true };
+		fetched = {
+			repoRoot: repo,
+			commit: packageCommit,
+			registry: "https://registry.example",
+			headConfigured: false,
+			hashAlgorithm: "sha512",
+		};
 		await review();
 		expect(fake.provider.state.callCount).toBeGreaterThan(calls);
 	});
@@ -242,13 +254,25 @@ describe("a verification whose verifier read a dependency", () => {
 	});
 
 	it("is reused by the next review when the dependency was read", async () => {
-		fetched = { repoRoot: repo, commit: packageCommit, vouched: true };
+		fetched = {
+			repoRoot: repo,
+			commit: packageCommit,
+			registry: "https://registry.example",
+			headConfigured: false,
+			hashAlgorithm: "sha512",
+		};
 		expect((await review(true)).verifierAsked).toBeGreaterThan(0);
 		expect((await review(true)).verifierAsked).toBe(0);
 	});
 
 	it("asks the verifier again in the same review when an early wave could not read the dependency", async () => {
-		fetched = { repoRoot: repo, commit: packageCommit, vouched: true };
+		fetched = {
+			repoRoot: repo,
+			commit: packageCommit,
+			registry: "https://registry.example",
+			headConfigured: false,
+			hashAlgorithm: "sha512",
+		};
 		const read = (await review(true)).verifierAsked;
 		await reviewHarness!.close(context);
 		reviewHarness = await ReviewHarness.open(createMemoryStorage(), fake.review, {
@@ -265,7 +289,13 @@ describe("a verification whose verifier read a dependency", () => {
 		const first = await review(true);
 		expect(first.verifierAsked).toBeGreaterThan(0);
 		expect(first.verdict.status).not.toBe("not-reviewed");
-		fetched = { repoRoot: repo, commit: packageCommit, vouched: true };
+		fetched = {
+			repoRoot: repo,
+			commit: packageCommit,
+			registry: "https://registry.example",
+			headConfigured: false,
+			hashAlgorithm: "sha512",
+		};
 		expect((await review(true)).verifierAsked).toBeGreaterThan(0);
 	});
 });

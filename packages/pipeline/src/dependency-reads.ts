@@ -5,6 +5,8 @@ import {
 	type DependencyReason,
 	type DependencySource,
 	dependencyReasons,
+	type FetchedDependency,
+	type TreeConfiguration,
 	transientDependencyReasons,
 } from "@melian-agent/core";
 import { GraphMemo } from "./graph-memo.ts";
@@ -16,14 +18,13 @@ export const defaultDependencySources: readonly DependencySource[] = [];
 /** How many dependencies one lens conversation may read, counted by ecosystem, name and version. */
 export const maxDependenciesPerLens = 16;
 
-/** A dependency a lens may read: where its verified content is stored as a commit, and the pin it answers. */
-export type ReadableDependency = {
-	readonly pin: DependencyPin;
-	readonly repoRoot: string;
-	readonly commit: string;
-	readonly vouched: boolean;
-	readonly headRegistry?: true;
-};
+type Fetched = Exclude<FetchedDependency, { readonly unavailable: unknown }>;
+
+/** A dependency a lens may read: where its verified content is stored as a commit, the facts it was fetched under, and the pin it answers. */
+export type ReadableDependency = Fetched & { readonly pin: DependencyPin };
+
+// Hashes a forger cannot match: a sha1 or md5 hash is checked but says little.
+const strongHashes = new Set(["sha256", "sha384", "sha512"]);
 
 /** Why a dependency read was refused, with whether a later review could succeed where this one failed. */
 export class DependencyRefusal extends Error {
@@ -48,7 +49,7 @@ export function dependencyKey(pin: DependencyPin): string {
 export class DependencyReads {
 	readonly #sources: readonly DependencySource[];
 	readonly #pins = new GraphMemo<Dependencies>(4);
-	readonly #fetched = new GraphMemo<{ repoRoot: string; commit: string; vouched: boolean; headRegistry?: true }>(64);
+	readonly #fetched = new GraphMemo<Fetched>(64);
 
 	constructor(sources: readonly DependencySource[]) {
 		this.#sources = sources;
@@ -70,15 +71,20 @@ export class DependencyReads {
 	}
 
 	/** Fetches `pin` of `head` through its ecosystem's source, refused with the reason when it cannot be read. */
-	async fetch(pin: DependencyPin, repoRoot: string, head: string): Promise<ReadableDependency> {
+	async fetch(
+		pin: DependencyPin,
+		repoRoot: string,
+		head: string,
+		tree: TreeConfiguration,
+	): Promise<ReadableDependency> {
 		const source = this.#sources.find((each) => each.ecosystem === pin.ecosystem);
 		if (source === undefined) throw unread(pin, "unreachable");
-		// The head's configuration can name the registry, so a pin is memoised per head.
-		const key = `${repoRoot}\0${head}\0${dependencyKey(pin)}\0${pin.hash ?? ""}`;
+		// The head's configuration, as the mode applies it, can name the registry, so a pin is memoised per head and mode.
+		const key = `${repoRoot}\0${head}\0${tree}\0${dependencyKey(pin)}\0${pin.hash ?? ""}`;
 		// A refusal rejects the memo's promise, which drops it, so the next read asks the registry again.
 		const fetched = await this.#fetched.get(key, async () => {
 			const result = await source
-				.fetch(pin, repoRoot, head)
+				.fetch(pin, repoRoot, head, tree)
 				.catch(() => ({ unavailable: "registryError" as const }));
 			if ("unavailable" in result) throw unread(pin, result.unavailable);
 			return result;
@@ -95,15 +101,24 @@ function describe(pin: DependencyPin): string {
 	return `${pin.ecosystem} package ${JSON.stringify(pin.name)}${pin.version === "" ? "" : ` ${JSON.stringify(pin.version)}`}`;
 }
 
-/** The lines a dependency read's result opens with: the package, quoted, and whether the head's lockfile vouched for it. */
+/**
+ * The lines a dependency read's result opens with: the package, the registry that served it and its lockfile hash's
+ * algorithm, quoted, since the head can choose each, then the facts it was fetched under in Melian's own fixed words.
+ */
 export function dependencyHeading(dependency: ReadableDependency, nonce: string): string[] {
-	const vouch = dependency.vouched
-		? ""
-		: dependency.headRegistry
-			? "; the head's own configuration chose the registry it came from, so nothing vouches that this is the published package"
-			: "; the head's lockfile records no strong hash for it, so nothing vouches that this is the published package";
+	const { registry, hashAlgorithm, headConfigured } = dependency;
+	const hash = hashAlgorithm === undefined ? "no hash" : `a ${hashAlgorithm} hash`;
+	const configured = headConfigured
+		? "The head's own package configuration had a say in how it was fetched."
+		: "Only the user's own package configuration decided how it was fetched.";
+	const matched =
+		hashAlgorithm === undefined
+			? "The head's lockfile records no hash for it."
+			: strongHashes.has(hashAlgorithm)
+				? "Its bytes match the head's lockfile hash."
+				: "Its bytes match the head's lockfile hash, in an algorithm that can be forged.";
 	return [
-		quoteUntrusted("dependency", describe(dependency.pin), nonce),
-		`[The dependency quoted above, as the head's lockfile pins it${vouch}]`,
+		quoteUntrusted("dependency", `${describe(dependency.pin)}, from ${registry}, with ${hash}`, nonce),
+		`[The dependency quoted above, as the head's lockfile pins it, from the registry quoted. ${configured} ${matched}]`,
 	];
 }

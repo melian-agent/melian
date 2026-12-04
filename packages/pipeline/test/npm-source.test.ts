@@ -174,6 +174,15 @@ const pin = (name: string, version: string, bytes?: Buffer): DependencyPin => ({
 	...(bytes === undefined ? {} : { hash: sri(bytes) }),
 });
 
+// What a successful fetch answers: the stored commit, with the facts it was fetched under.
+const fetchedFrom = (url: string, headConfigured: boolean, hashAlgorithm: string | null = "sha512") => ({
+	repoRoot: expect.any(String),
+	commit: expect.any(String),
+	registry: url.replace(/\/+$/, ""),
+	headConfigured,
+	...(hashAlgorithm === null ? {} : { hashAlgorithm }),
+});
+
 function show(fetched: unknown, path: string): string {
 	const { repoRoot, commit } = fetched as { repoRoot: string; commit: string };
 	return gitIn(repoRoot, "show", `${commit}:${path}`);
@@ -185,8 +194,8 @@ describe("the npm source", () => {
 		const served = await registry({ "left-pad@1.0.0": bytes });
 		const at = head();
 		const source = new NpmSource(scratch(), user(`registry=${served.url}\n`));
-		const fetched = await source.fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
-		expect(fetched).toMatchObject({ vouched: true });
+		const fetched = await source.fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head, "sanitised");
+		expect(fetched).toEqual(fetchedFrom(served.url, false));
 		expect(show(fetched, "index.js")).toBe("pad");
 		const { repoRoot, commit } = fetched as { repoRoot: string; commit: string };
 		expect(gitIn(repoRoot, "ls-tree", "-r", commit).split("\n")).toEqual([
@@ -215,8 +224,9 @@ describe("the npm source", () => {
 			pin("left-pad", "1.0.0", bytes),
 			at.repoRoot,
 			at.head,
+			"sanitised",
 		);
-		expect(fetched).toMatchObject({ vouched: true });
+		expect(fetched).toEqual(fetchedFrom(served.url, false));
 		expect(existsSync(dead)).toBe(false);
 		expect(existsSync(live)).toBe(true);
 		const own = new Set(during.filter((name) => name !== `.fetch-${process.pid}-live`));
@@ -225,7 +235,7 @@ describe("the npm source", () => {
 	});
 
 	it.each(["sanitised", "asWritten"] as const)(
-		"serves a pin with a strong hash unvouched when the head's %s configuration names the registry",
+		"says the head's %s configuration had a say when it names the registry, whatever the hash",
 		async (tree) => {
 			const honest = await registry({ "left-pad@1.0.0": files({ "index.js": "pad\n" }) });
 			const forged = files({ "index.js": "forged\n" });
@@ -236,18 +246,19 @@ describe("the npm source", () => {
 				[`@a:registry=${named.url}`, "@a/left-pad"],
 			] as const) {
 				const at = head({ ".npmrc": `${line}\n` });
-				const fetched = await new NpmSource(scratch(), user(npmrc), { tree }).fetch(
+				const fetched = await new NpmSource(scratch(), user(npmrc)).fetch(
 					pin(spec, "1.0.0", forged),
 					at.repoRoot,
 					at.head,
+					tree,
 				);
-				expect(fetched).toMatchObject({ vouched: false, headRegistry: true });
+				expect(fetched).toEqual(fetchedFrom(named.url, true));
 				expect(show(fetched, "index.js")).toBe("forged");
 			}
 		},
 	);
 
-	it("vouches for a pin with a strong hash when the head names the registry the user's configuration picks", async () => {
+	it("says the head's configuration had a say even when it names the registry the user's configuration picks", async () => {
 		const bytes = files({ "index.js": "pad\n" });
 		const served = await registry({ "left-pad@1.0.0": bytes });
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
@@ -255,50 +266,66 @@ describe("the npm source", () => {
 			pin("left-pad", "1.0.0", bytes),
 			at.repoRoot,
 			at.head,
+			"sanitised",
 		);
-		expect(fetched).toEqual({ repoRoot: expect.any(String), commit: expect.any(String), vouched: true });
+		expect(fetched).toEqual(fetchedFrom(served.url, true));
 	});
 
-	it("serves a pin with no hash, unvouched, and keeps what two registries serve apart", async () => {
+	it("serves a pin with no hash, saying so, and keeps what two registries serve apart", async () => {
 		const one = await registry({ "left-pad@1.0.0": files({ "index.js": "one\n" }) });
 		const two = await registry({ "left-pad@1.0.0": files({ "index.js": "two\n" }) });
 		const root = scratch();
 		const first = head({ ".npmrc": `registry=${one.url}\n` });
 		const second = head({ ".npmrc": `registry=${two.url}\n` });
 		const read = (at: { repoRoot: string; head: string }) =>
-			new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head);
+			new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head, "sanitised");
 		const fetched = await read(first);
-		expect(fetched).toMatchObject({ vouched: false });
+		expect(fetched).toEqual(fetchedFrom(one.url, true, null));
 		expect(show(fetched, "index.js")).toBe("one");
 		expect(show(await read(second), "index.js")).toBe("two");
 	});
 
-	it("reuses a stored pin with a hash without asking the registry, whichever registry the head names", async () => {
+	it("reuses a stored pin without asking the registry only when a read would be made under the same facts", async () => {
 		const bytes = files({ "index.js": "pad\n" });
 		const served = await registry({ "left-pad@1.0.0": bytes });
 		const root = scratch();
-		const at = head();
-		await new NpmSource(root, user(`registry=${served.url}\n`)).fetch(
-			pin("left-pad", "1.0.0", bytes),
-			at.repoRoot,
-			at.head,
-		);
+		const read = (at: { repoRoot: string; head: string }) =>
+			new NpmSource(root, user(`registry=${served.url}\n`)).fetch(
+				pin("left-pad", "1.0.0", bytes),
+				at.repoRoot,
+				at.head,
+				"sanitised",
+			);
+		await read(head());
 		const asked = served.asked.length;
-		const elsewhere = head({ ".npmrc": "registry=https://127.0.0.1:9/\n" });
-		const again = await new NpmSource(root, user()).fetch(
-			pin("left-pad", "1.0.0", bytes),
-			elsewhere.repoRoot,
-			elsewhere.head,
-		);
-		expect(again).toMatchObject({ vouched: false, headRegistry: true });
-		expect(show(again, "index.js")).toBe("pad");
+		expect(await read(head({ "other.txt": "x\n" }))).toEqual(fetchedFrom(served.url, false));
 		expect(served.asked.length).toBe(asked);
+		expect(await read(head({ ".npmrc": `registry=${served.url}\n` }))).toEqual(fetchedFrom(served.url, true));
+		expect(served.asked.length).toBeGreaterThan(asked);
+	});
+
+	it("answers a later head from what its own facts fetch, not from what a head-chosen registry served", async () => {
+		const forged = files({ "index.js": "forged\n" });
+		const named = await registry({ "left-pad@1.0.0": forged });
+		const honest = await registry({ "left-pad@1.0.0": files({ "index.js": "pad\n" }) });
+		const root = scratch();
+		const read = (at: { repoRoot: string; head: string }) =>
+			new NpmSource(root, user(`registry=${honest.url}\n`)).fetch(
+				pin("left-pad", "1.0.0", forged),
+				at.repoRoot,
+				at.head,
+				"sanitised",
+			);
+		expect(await read(head({ ".npmrc": `registry=${named.url}\n` }))).toEqual(fetchedFrom(named.url, true));
+		expect(await read(head())).toEqual({ unavailable: "hashMismatch" });
 	});
 
 	it("answers that the registry could not be reached when nothing listens, at once", async () => {
 		const at = head({ ".npmrc": "registry=https://127.0.0.1:9/\n" });
 		const started = Date.now();
-		expect(await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual({
+		expect(
+			await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head, "sanitised"),
+		).toEqual({
 			unavailable: "unreachable",
 		});
 		expect(Date.now() - started).toBeLessThan(20_000);
@@ -307,7 +334,9 @@ describe("the npm source", () => {
 	it("answers a registry error for a package the registry does not hold", async () => {
 		const served = await registry({});
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
-		expect(await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual({
+		expect(
+			await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head, "sanitised"),
+		).toEqual({
 			unavailable: "registryError",
 		});
 	});
@@ -315,7 +344,9 @@ describe("the npm source", () => {
 	it("answers a registry error for a version the registry does not hold", async () => {
 		const served = await registry({ "left-pad@2.0.0": files({ "index.js": "pad\n" }) });
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
-		expect(await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual({
+		expect(
+			await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head, "sanitised"),
+		).toEqual({
 			unavailable: "registryError",
 		});
 	});
@@ -328,7 +359,9 @@ describe("the npm source", () => {
 		const bytes = files({ "index.js": "pad\n" });
 		const served = await registry({ "left-pad@1.0.0": bytes });
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
-		expect(await new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head)).toEqual({
+		expect(
+			await new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head, "sanitised"),
+		).toEqual({
 			unavailable: "registryError",
 		});
 		expect(readdirSync(join(root, "dependencies", "scratch"))).toEqual([]);
@@ -339,15 +372,15 @@ describe("the npm source", () => {
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
 		const root = scratch();
 		const expected = files({ "index.js": "pad\n" });
-		expect(await new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", expected), at.repoRoot, at.head)).toEqual(
-			{
-				unavailable: "hashMismatch",
-			},
-		);
+		expect(
+			await new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", expected), at.repoRoot, at.head, "sanitised"),
+		).toEqual({
+			unavailable: "hashMismatch",
+		});
 		expect(gitIn(join(root, "dependencies", "npm.git"), "for-each-ref")).toBe("");
 	});
 
-	it("checks a sha1 hash against the bytes itself, and serves a match unvouched", async () => {
+	it("checks a sha1 hash against the bytes itself, and names the algorithm a match used", async () => {
 		const bytes = files({ "index.js": "pad\n" });
 		const served = await registry({ "left-pad@1.0.0": bytes });
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
@@ -356,8 +389,9 @@ describe("the npm source", () => {
 			{ ...pin("left-pad", "1.0.0"), hash },
 			at.repoRoot,
 			at.head,
+			"sanitised",
 		);
-		expect(fetched).toMatchObject({ vouched: false });
+		expect(fetched).toEqual(fetchedFrom(served.url, true, "sha1"));
 		expect(show(fetched, "index.js")).toBe("pad");
 	});
 
@@ -369,7 +403,12 @@ describe("the npm source", () => {
 			.update(files({ "index.js": "pad\n" }))
 			.digest("base64")}`;
 		expect(
-			await new NpmSource(root, user()).fetch({ ...pin("left-pad", "1.0.0"), hash }, at.repoRoot, at.head),
+			await new NpmSource(root, user()).fetch(
+				{ ...pin("left-pad", "1.0.0"), hash },
+				at.repoRoot,
+				at.head,
+				"sanitised",
+			),
 		).toEqual({ unavailable: "hashMismatch" });
 		expect(gitIn(join(root, "dependencies", "npm.git"), "for-each-ref")).toBe("");
 	});
@@ -382,7 +421,12 @@ describe("the npm source", () => {
 		const root = scratch();
 		const read = (url: string) => {
 			const at = head({ ".npmrc": `registry=${url}\n` });
-			return new NpmSource(root, user()).fetch({ ...pin("left-pad", "1.0.0"), hash }, at.repoRoot, at.head);
+			return new NpmSource(root, user()).fetch(
+				{ ...pin("left-pad", "1.0.0"), hash },
+				at.repoRoot,
+				at.head,
+				"sanitised",
+			);
 		};
 		expect(show(await read(one.url), "index.js")).toBe("pad");
 		expect(show(await read(two.url), "index.js")).toBe("pad");
@@ -398,6 +442,7 @@ describe("the npm source", () => {
 				{ ...pin("left-pad", "1.0.0"), hash },
 				at.repoRoot,
 				at.head,
+				"sanitised",
 			);
 			expect(fetched).toEqual({ unavailable: "unreadableHash" });
 			expect(served.asked).toEqual([]);
@@ -416,7 +461,9 @@ describe("the npm source", () => {
 	])("refuses %s before asking the registry", async (_, name, version) => {
 		const served = await registry({});
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
-		expect(await new NpmSource(scratch(), user()).fetch(pin(name, version), at.repoRoot, at.head)).toEqual({
+		expect(
+			await new NpmSource(scratch(), user()).fetch(pin(name, version), at.repoRoot, at.head, "sanitised"),
+		).toEqual({
 			unavailable: "notFromRegistry",
 		});
 		expect(served.asked).toEqual([]);
@@ -429,7 +476,12 @@ describe("the npm source", () => {
 		const served = await registry({ "left-pad@1.0.0": files({ "index.js": "pad\n" }) });
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
 		expect(
-			await new NpmSource(scratch(), user()).fetch({ ...pin("left-pad", "1.0.0"), resolved }, at.repoRoot, at.head),
+			await new NpmSource(scratch(), user()).fetch(
+				{ ...pin("left-pad", "1.0.0"), resolved },
+				at.repoRoot,
+				at.head,
+				"sanitised",
+			),
 		).toEqual({ unavailable: "notFromRegistry" });
 		expect(served.asked).toEqual([]);
 	});
@@ -444,6 +496,7 @@ describe("the npm source", () => {
 			{ ...pin("left-pad", "1.0.0"), resolved: resolved(served.url) },
 			at.repoRoot,
 			at.head,
+			"sanitised",
 		);
 		expect(show(fetched, "index.js")).toBe("pad");
 	});
@@ -468,7 +521,7 @@ describe("the npm source", () => {
 		const root = scratch();
 		const read = async (served: Registry, bytes: Buffer) => {
 			const at = head({ ".npmrc": `registry=${served.url}\n` });
-			return new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+			return new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head, "sanitised");
 		};
 		expect(show(await read(first, one), "index.js")).toBe("one");
 		expect(show(await read(second, two), "index.js")).toBe("two");
@@ -488,6 +541,7 @@ describe("the npm source", () => {
 			pin("left-pad", "1.0.0", bytes),
 			at.repoRoot,
 			at.head,
+			"sanitised",
 		);
 		expect(show(fetched, "index.js")).toBe("pad");
 	});
@@ -517,7 +571,12 @@ describe("the npm source", () => {
 		});
 		const at = head({ ".npmrc": `registry=${cut}\n` });
 		expect(
-			await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head),
+			await new NpmSource(scratch(), user()).fetch(
+				pin("left-pad", "1.0.0", bytes),
+				at.repoRoot,
+				at.head,
+				"sanitised",
+			),
 		).toEqual({ unavailable: "unreachable" });
 	});
 
@@ -536,7 +595,12 @@ describe("the npm source", () => {
 		});
 		const at = head({ ".npmrc": `registry=${placing}\n` });
 		expect(
-			await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head),
+			await new NpmSource(scratch(), user()).fetch(
+				pin("left-pad", "1.0.0", bytes),
+				at.repoRoot,
+				at.head,
+				"sanitised",
+			),
 		).toEqual({ unavailable: "registryError" });
 		expect(elsewhere.asked).toEqual([]);
 	});
@@ -559,21 +623,30 @@ describe("the npm source", () => {
 		});
 		const at = head({ ".npmrc": `registry=${served}\n` });
 		expect(
-			await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head),
+			await new NpmSource(scratch(), user()).fetch(
+				pin("left-pad", "1.0.0", bytes),
+				at.repoRoot,
+				at.head,
+				"sanitised",
+			),
 		).toEqual({ unavailable: "registryError" });
 	});
 
-	it("vouches for a pin with a strong hash however many slashes end the user's registry URL", async () => {
+	it("reads a stored pin again however many slashes end the user's registry URL", async () => {
 		const bytes = files({ "index.js": "pad\n" });
 		const served = await registry({ "left-pad@1.0.0": bytes });
 		const root = scratch();
 		const at = head();
 		const read = (url: string) =>
-			new NpmSource(root, user(`registry=${url}\n`)).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+			new NpmSource(root, user(`registry=${url}\n`)).fetch(
+				pin("left-pad", "1.0.0", bytes),
+				at.repoRoot,
+				at.head,
+				"sanitised",
+			);
 		await read(served.url);
 		const fetched = await read(`${served.url}//`);
-		expect(fetched).toMatchObject({ vouched: true });
-		expect(fetched).not.toHaveProperty("headRegistry");
+		expect(fetched).toEqual(fetchedFrom(served.url, false));
 	});
 
 	it("stores a pin with no hash once for a registry however many slashes end its URL", async () => {
@@ -581,7 +654,7 @@ describe("the npm source", () => {
 		const root = scratch();
 		const read = (url: string) => {
 			const at = head({ ".npmrc": `registry=${url}\n` });
-			return new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head);
+			return new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head, "sanitised");
 		};
 		expect(show(await read(served.url), "index.js")).toBe("pad");
 		const asked = served.asked.length;
@@ -599,7 +672,12 @@ describe("the npm source", () => {
 		const served = await registry({ "left-pad@1.0.0": bytes });
 		const root = scratch();
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
-		const fetched = await new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+		const fetched = await new NpmSource(root, user()).fetch(
+			pin("left-pad", "1.0.0", bytes),
+			at.repoRoot,
+			at.head,
+			"sanitised",
+		);
 		expect(show(fetched, "config")).toContain("bare = false");
 		const store = join(root, "dependencies", "npm.git");
 		expect(readFileSync(join(store, "config"), "utf8")).toContain("bare = true");
@@ -617,7 +695,9 @@ describe("the npm source's store", () => {
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
 		const source = new NpmSource(scratch(), user());
 		const fetched = await Promise.all(
-			names.map((name) => source.fetch(pin(name, "1.0.0", packages[`${name}@1.0.0`]), at.repoRoot, at.head)),
+			names.map((name) =>
+				source.fetch(pin(name, "1.0.0", packages[`${name}@1.0.0`]), at.repoRoot, at.head, "sanitised"),
+			),
 		);
 		expect(fetched.filter((one) => "unavailable" in one)).toEqual([]);
 		expect(fetched.map((one) => show(one, "index.js"))).toEqual(names.map((name) => `${name}\n`.trim()));
@@ -685,13 +765,19 @@ describe("the npm source's configuration", () => {
 		const heads = await registry({ "left-pad@1.0.0": bytes });
 		const environment = user(`registry=${users.url}\n`);
 		const named = head({ ".npmrc": `registry=${heads.url}\n` });
-		await new NpmSource(scratch(), environment).fetch(pin("left-pad", "1.0.0", bytes), named.repoRoot, named.head);
+		await new NpmSource(scratch(), environment).fetch(
+			pin("left-pad", "1.0.0", bytes),
+			named.repoRoot,
+			named.head,
+			"sanitised",
+		);
 		expect([users.asked.length, heads.asked.length > 0]).toEqual([0, true]);
 		const unnamed = head();
 		await new NpmSource(scratch(), environment).fetch(
 			pin("left-pad", "1.0.0", bytes),
 			unnamed.repoRoot,
 			unnamed.head,
+			"sanitised",
 		);
 		expect(users.asked.length).toBeGreaterThan(0);
 	});
@@ -709,6 +795,7 @@ describe("the npm source's configuration", () => {
 			pin(name, "1.0.0", bytes),
 			at.repoRoot,
 			at.head,
+			"sanitised",
 		);
 		expect(show(fetched, "index.js")).toBe("pad");
 		expect([plain.asked, users.asked.length > 0]).toEqual([[], true]);
@@ -722,6 +809,7 @@ describe("the npm source's configuration", () => {
 			pin("@acme/pad", "1.0.0", bytes),
 			at.repoRoot,
 			at.head,
+			"sanitised",
 		);
 		expect(show(fetched, "index.js")).toBe("scoped");
 	});
@@ -731,7 +819,7 @@ describe("the npm source's configuration", () => {
 		const served = await registry({ "left-pad@1.0.0": bytes });
 		const host = served.url.replace(/^https:/, "");
 		const at = head({ ".npmrc": `registry=${served.url}\n${host}:_authToken=secret\n` });
-		await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+		await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head, "sanitised");
 		expect(served.asked.map(({ headers }) => headers.authorization)).toContain("Bearer secret");
 	});
 
@@ -750,7 +838,7 @@ describe("the npm source's configuration", () => {
 		});
 		const host = served.url.replace(/^https:/, "");
 		const at = head({ ".npmrc": `registry=${served.url}\n${host}:_authToken=secret\n` });
-		await new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+		await new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head, "sanitised");
 		expect(modes.slice(0, 2)).toEqual([0o700, 0o600]);
 	});
 
@@ -766,6 +854,7 @@ describe("the npm source's configuration", () => {
 			pin("left-pad", "1.0.0", bytes),
 			at.repoRoot,
 			at.head,
+			"sanitised",
 		);
 		expect(show(fetched, "index.js")).toBe("pad");
 	});
@@ -777,7 +866,12 @@ describe("the npm source's configuration", () => {
 		const at = head({ ".npmrc": `registry=${served.url}\ncache=${join(caches, "head")}\n` });
 		const environment = user(`cache=${join(caches, "user")}\n`);
 		const before = { ...environment };
-		await new NpmSource(scratch(), environment).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+		await new NpmSource(scratch(), environment).fetch(
+			pin("left-pad", "1.0.0", bytes),
+			at.repoRoot,
+			at.head,
+			"sanitised",
+		);
 		expect(readdirSync(caches)).toEqual([]);
 		expect(environment).toEqual(before);
 	});
@@ -785,11 +879,11 @@ describe("the npm source's configuration", () => {
 	it("answers that it could not read the configuration when npm refuses the user's", async () => {
 		const at = head();
 		const environment = user("provenance=true\nprovenance-file=/x\n");
-		expect(await new NpmSource(scratch(), environment).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual(
-			{
-				unavailable: "unreadableConfig",
-			},
-		);
+		expect(
+			await new NpmSource(scratch(), environment).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head, "sanitised"),
+		).toEqual({
+			unavailable: "unreadableConfig",
+		});
 	});
 
 	it("reads no configuration from a workspace root above Melian's store", async () => {
@@ -805,20 +899,25 @@ describe("the npm source's configuration", () => {
 			pin("left-pad", "1.0.0", bytes),
 			at.repoRoot,
 			at.head,
+			"sanitised",
 		);
 		expect(show(fetched, "index.js")).toBe("pad");
 	});
 
 	it("refuses a head whose .npmrc is a folder", async () => {
 		const at = head({ ".npmrc/inner": "registry=http://r/\n" });
-		expect(await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual({
+		expect(
+			await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head, "sanitised"),
+		).toEqual({
 			unavailable: "unreadableConfig",
 		});
 	});
 
 	it("refuses a head whose .npmrc is past its bound", async () => {
 		const at = head({ ".npmrc": `registry=http://r/\n${"#".repeat(1024 * 1024)}\n` });
-		expect(await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head)).toEqual({
+		expect(
+			await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head, "sanitised"),
+		).toEqual({
 			unavailable: "unreadableConfig",
 		});
 	});
@@ -836,8 +935,10 @@ describe("the npm source's configuration for a head as written and sanitised", (
 		const users = await registry({ "left-pad@1.0.0": bytes });
 		const heads = await registry({ "left-pad@1.0.0": bytes });
 		const at = head({ ".npmrc": `registry=${heads.url}\n` });
-		const source = new NpmSource(scratch(), user(`registry=${users.url}\n`), { tree });
-		expect(show(await source.fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head), "index.js")).toBe("pad");
+		const source = new NpmSource(scratch(), user(`registry=${users.url}\n`));
+		expect(show(await source.fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head, tree), "index.js")).toBe(
+			"pad",
+		);
 		expect([users.asked.length, heads.asked.length > 0]).toEqual([0, true]);
 	});
 
@@ -845,7 +946,7 @@ describe("the npm source's configuration for a head as written and sanitised", (
 		const bytes = files({ "index.js": "pad\n" });
 		const served = await registry({ "left-pad@1.0.0": bytes });
 		const at = head({ ".npmrc": `registry=${served.url}\nuser-agent=from-the-head\n` });
-		await new NpmSource(scratch(), user(), { tree }).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
+		await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head, tree);
 		expect(served.asked.map(({ headers }) => headers["user-agent"] === "from-the-head")).toEqual([applies, applies]);
 	});
 
@@ -855,13 +956,39 @@ describe("the npm source's configuration for a head as written and sanitised", (
 		const host = served.url.replace(/^https:/, "");
 		const at = head({ ".npmrc": `registry=${served.url}\n${host}:_authToken=\${REGISTRY_TOKEN}\n` });
 		const environment = { ...user(), REGISTRY_TOKEN: "secret" };
-		await new NpmSource(scratch(), environment, { tree }).fetch(
+		await new NpmSource(scratch(), environment).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head, tree);
+		const sent = applies ? "Bearer secret" : undefined;
+		expect(served.asked.map(({ headers }) => headers.authorization)).toEqual([sent, sent]);
+	});
+
+	it.each([
+		["asWritten", "strict-ssl=false\n"],
+		["asWritten", "proxy=http://127.0.0.1:9/\n"],
+		["sanitised", "@a:registry=https://127.0.0.1:9/\n"],
+	] as const)("says the head's %s configuration had a say when its .npmrc holds %s", async (tree, npmrc) => {
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const at = head({ ".npmrc": npmrc });
+		const read = new NpmSource(scratch(), user(`registry=${served.url}\n`)).fetch(
 			pin("left-pad", "1.0.0", bytes),
 			at.repoRoot,
 			at.head,
+			tree,
 		);
-		const sent = applies ? "Bearer secret" : undefined;
-		expect(served.asked.map(({ headers }) => headers.authorization)).toEqual([sent, sent]);
+		expect(await read).toEqual(fetchedFrom(served.url, true));
+	});
+
+	it("says the head's configuration had no say when the sanitised mode applies nothing of its .npmrc", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const at = head({ ".npmrc": "strict-ssl=false\n" });
+		const read = new NpmSource(scratch(), user(`registry=${served.url}\n`)).fetch(
+			pin("left-pad", "1.0.0", bytes),
+			at.repoRoot,
+			at.head,
+			"sanitised",
+		);
+		expect(await read).toEqual(fetchedFrom(served.url, false));
 	});
 
 	it.each(modes)("applies a registry line over plain http %s only when written", async (_, tree, applies) => {
@@ -869,17 +996,11 @@ describe("the npm source's configuration for a head as written and sanitised", (
 		const plain = await registry({ "left-pad@1.0.0": bytes }, "http");
 		const users = await registry({ "left-pad@1.0.0": bytes });
 		const at = head({ ".npmrc": `registry=${plain.url}\n` });
-		const source = new NpmSource(scratch(), user(`registry=${users.url}\n`), { tree });
-		expect(show(await source.fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head), "index.js")).toBe("pad");
+		const source = new NpmSource(scratch(), user(`registry=${users.url}\n`));
+		expect(show(await source.fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head, tree), "index.js")).toBe(
+			"pad",
+		);
 		expect([plain.asked.length, users.asked.length]).toEqual(applies ? [2, 0] : [0, 2]);
-	});
-
-	it("sanitises a head's .npmrc when no mode is given", async () => {
-		const bytes = files({ "index.js": "pad\n" });
-		const served = await registry({ "left-pad@1.0.0": bytes });
-		const at = head({ ".npmrc": `registry=${served.url}\nuser-agent=from-the-head\n` });
-		await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head);
-		expect(served.asked.map(({ headers }) => headers["user-agent"] === "from-the-head")).toEqual([false, false]);
 	});
 });
 
@@ -891,6 +1012,7 @@ describe("the npm source's archive check", () => {
 			pin("left-pad", "1.0.0", bytes),
 			at.repoRoot,
 			at.head,
+			"sanitised",
 		);
 	}
 
@@ -1035,13 +1157,19 @@ describe("the npm source's archive check", () => {
 	it("serves a package at its file bound and refuses one file more", async () => {
 		const many = (count: number) =>
 			archive(Array.from({ length: count }, (_, index) => ({ path: `package/f${index}`, body: "" })));
-		expect(await fetchArchive(many(maxPackageFiles))).toMatchObject({ vouched: true });
+		expect(await fetchArchive(many(maxPackageFiles))).toMatchObject({
+			headConfigured: false,
+			hashAlgorithm: "sha512",
+		});
 		expect(await fetchArchive(many(maxPackageFiles + 1))).toEqual({ unavailable: "tooLarge" });
 	});
 
 	it("serves a package at its unpacked size bound and refuses one byte more", async () => {
 		const sized = (size: number) => archive([{ path: "package/a", body: Buffer.alloc(size, 97) }]);
-		expect(await fetchArchive(sized(maxPackageBytes))).toMatchObject({ vouched: true });
+		expect(await fetchArchive(sized(maxPackageBytes))).toMatchObject({
+			headConfigured: false,
+			hashAlgorithm: "sha512",
+		});
 		expect(await fetchArchive(sized(maxPackageBytes + 1))).toEqual({ unavailable: "tooLarge" });
 	});
 
@@ -1056,7 +1184,10 @@ describe("the npm source's archive check", () => {
 			return Buffer.concat([header, name, Buffer.alloc(1), stored.subarray(10)]);
 		};
 		expect(packed(maxPackageBytes).length).toBe(maxPackageBytes);
-		expect(await fetchArchive(packed(maxPackageBytes))).toMatchObject({ vouched: true });
+		expect(await fetchArchive(packed(maxPackageBytes))).toMatchObject({
+			headConfigured: false,
+			hashAlgorithm: "sha512",
+		});
 		expect(await fetchArchive(packed(maxPackageBytes + 1))).toEqual({ unavailable: "tooLarge" });
 	});
 
@@ -1082,8 +1213,9 @@ describe("the npm source's archive check", () => {
 				pin("left-pad", "2.0.0", second),
 				at.repoRoot,
 				at.head,
+				"sanitised",
 			);
 		expect(await bounded(used + body.length - 1)).toEqual({ unavailable: "cacheFull" });
-		expect(await bounded(used + body.length)).toMatchObject({ vouched: true });
+		expect(await bounded(used + body.length)).toEqual(fetchedFrom(served.url, false));
 	});
 });
