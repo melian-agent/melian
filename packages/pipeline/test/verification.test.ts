@@ -1303,6 +1303,54 @@ describe("the verifier", () => {
 		expect(stored).toContain(`"model":"${backup}"`);
 		expect(stored).not.toContain('"answeredAt":"medium"');
 	});
+	it("records the level a verifier's fallback answered at", async () => {
+		const locked = fake.withoutCredentials("judge");
+		const backup = `${fake.ref("backup").provider}/backup`;
+		const route = {
+			model: `${locked.provider}/${locked.modelId}`,
+			thinking: "low" as const,
+			fallbacks: [{ model: backup, thinking: "medium" as const }],
+		};
+		const config = {
+			...defaultConfig,
+			models: { heavy: { model: `${fake.ref("finder").provider}/finder` }, verifier: route },
+		};
+		const { catalog, credentials } = await planInputs(fake.review);
+		const plan = ReviewPlan.resolve({
+			config,
+			catalog,
+			credentials,
+			lenses,
+			checks: ["lens.correctness"],
+			routes: {
+				committed: { heavy: config.models.heavy, verifier: route },
+				overridden: { verifier: "melian.local.yaml" },
+				lensTiers: {},
+				retiered: {},
+			},
+		});
+		scripts();
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			plan,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: plan.routes(),
+			},
+		});
+		const stored = JSON.stringify((await records.list(changeset.id)).map(({ payload }) => payload));
+		expect(stored).toContain(`"model":"${backup}"`);
+		expect(stored).toContain('"answeredAt":"medium"');
+	});
 	it("exports the round of a lens refused at a fallback that names its own level", async () => {
 		const locked = fake.withoutCredentials("judge");
 		const backup = `${fake.ref("backup").provider}/backup`;
