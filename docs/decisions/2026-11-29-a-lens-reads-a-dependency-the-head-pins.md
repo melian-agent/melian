@@ -29,7 +29,7 @@ A lens reads the repository as git holds it. A dependency's files under `node_mo
 
 ### The npm adapter
 
-- It reads `package-lock.json`, versions 2 and 3, from the head through git. Any other npm-family lockfile reads as unsupported.
+- It reads `npm-shrinkwrap.json`, or `package-lock.json` when there is none, versions 2 and 3, from the head through git, because npm installs from the shrinkwrap and ignores `package-lock.json` beside it. Any other npm-family lockfile reads as unsupported.
 - It fetches with `npm-registry-fetch` 20.0.2, npm's registry client, pinned as a direct dependency. It reads npm's configuration with `@npmcli/config` 11.2.1, npm's own loader.
 - It asks the registry for the version's abbreviated packument and takes the version's `dist.tarball`. A tarball on another origin than the registry's, another scheme, host or port, is refused as `registryError` and never asked for, since the user's login for the registry would not go there and nothing else vouches for that host. Each answer is read up to 32 MiB, and the download stops past it.
 - The registry client follows a redirect, and keeps the login on a hop to the same hostname, on another port or scheme too; it drops the login when the hostname changes. The maintainer accepted this on 2026-11-30, on [the pull request](https://github.com/melian-agent/melian/pull/678), for round finding `af5f646adaffbbf2`. npm-registry-fetch picks the login once, from the first URL, keyed to its host, port and path, so only the server the login belongs to can issue the redirect that keeps it. A hop to another hostname loses it. npm itself behaves the same through the same library. One case adds nothing new: a login keyed to a whole host, `//host/`, that serves other tenants by path. A head can name `https://host/tenant/` as the registry, and that tenant receives the login with the first request, before any redirect. That comes from the sanitised mode below, which lets a head name any https registry, and the redirect adds nothing to it.
@@ -92,7 +92,7 @@ Also accepted:
 ## What it gives up
 
 - A package with one unsafe entry is unreadable whole, where serving the safe files would let a lens read the rest.
-- Only npm's `package-lock.json` is read. Yarn, pnpm and Bun lockfiles read as unsupported.
+- Only npm's `npm-shrinkwrap.json` and `package-lock.json` are read. Yarn, pnpm and Bun lockfiles read as unsupported.
 - The store grows until its bound, and nothing prunes it.
 
 ## The next adapter

@@ -204,11 +204,15 @@ export const maxLockfileBytes = 32 * 1024 * 1024;
 /** The ecosystem name npm's pins carry. */
 export const npmEcosystem = "npm";
 
-/** The pins of the head's root `package-lock.json`, `undefined` when it holds none and no other npm-family lockfile. */
+/**
+ * The pins of the head's root `npm-shrinkwrap.json`, or its `package-lock.json` when it holds no shrinkwrap, as npm
+ * installs; `undefined` when it holds neither and no other npm-family lockfile.
+ */
 export async function readNpmLockfile(repoRoot: string, head: string): Promise<DependencyPins | undefined> {
-	const lockfile = await present(repoRoot, head, "package-lock.json");
+	const lockfile =
+		(await present(repoRoot, head, "npm-shrinkwrap.json")) ?? (await present(repoRoot, head, "package-lock.json"));
 	if (lockfile === undefined) {
-		for (const other of ["npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb"])
+		for (const other of ["yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb"])
 			if ((await present(repoRoot, head, other)) !== undefined) return { unavailable: "unsupportedLockfile" };
 		return undefined;
 	}

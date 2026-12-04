@@ -72,7 +72,7 @@ class Refused extends Error {
 }
 
 /**
- * The npm adapter. It reads pins from the head's `package-lock.json`, fetches a registry tarball through npm's registry
+ * The npm adapter. It reads pins from the head's `npm-shrinkwrap.json` or `package-lock.json`, as npm installs, fetches a registry tarball through npm's registry
  * client with the head's registry choice and the user's npm configuration, verifies it against the lockfile's hash,
  * checks every entry in memory, and stores the files as a commit of a bare repository under `root`. Nothing is
  * installed, unpacked to disk or run.

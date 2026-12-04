@@ -181,7 +181,26 @@ describe("the npm lockfile", () => {
 		expect(await readNpmLockfile(root, head)).toBeUndefined();
 	});
 
-	it.each(["npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb"])(
+	it("reads npm-shrinkwrap.json alone, and over package-lock.json when both are present, as npm installs from it", async () => {
+		const alone = commit({ "npm-shrinkwrap.json": lockfile(3, { "node_modules/a": { version: "1.0.0" } }) });
+		expect(await readNpmLockfile(alone.root, alone.head)).toEqual({
+			pins: [{ ecosystem: "npm", name: "a", version: "1.0.0" }],
+		});
+		const both = commit({
+			"npm-shrinkwrap.json": lockfile(3, { "node_modules/a": { version: "1.0.0" } }),
+			"package-lock.json": lockfile(3, { "node_modules/a": { version: "2.0.0" } }),
+		});
+		expect(await readNpmLockfile(both.root, both.head)).toEqual({
+			pins: [{ ecosystem: "npm", name: "a", version: "1.0.0" }],
+		});
+		const truncated = commit({
+			"npm-shrinkwrap.json": " ".repeat(maxLockfileBytes + 1),
+			"package-lock.json": lockfile(3, { "node_modules/a": { version: "2.0.0" } }),
+		});
+		expect(await readNpmLockfile(truncated.root, truncated.head)).toEqual({ unavailable: "unreadableLockfile" });
+	});
+
+	it.each(["yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb"])(
 		"says %s is a lockfile it cannot read",
 		async (name) => {
 			const { root, head } = commit({ [name]: "x\n" });
