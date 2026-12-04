@@ -1,0 +1,279 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "a168eb34d077c2d3bdd32a70d747b5329974f6cf",
+		"head": "59ad8fc0bb4f25e8576e169942a2a4fd849623cf"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/review.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 836,
+			"column": 20,
+			"endLine": 836,
+			"endColumn": 25,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7b89b2b826ab05592d1305d1044e72aca1a7307291293625a5d9261abf3a98ee",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "`reminded` is assigned in the commit below before anything reads it, so its initial value is never read."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 837,
+			"column": 40,
+			"endLine": 840,
+			"endColumn": 6,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9252aebb8b596aa9f4e5ffbd7e2ace521d79245e4d3c2e86dc5799dad776e7e0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"fails the lens when the planner's budget ends during the reminder it was owed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 838,
+			"column": 17,
+			"endLine": 838,
+			"endColumn": 95,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d70e2c25c773ab55971dd5ec14143a6ec6def12f7e7f5dabae23eebc239c410c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts a lens whose planner's budget ended before it recorded a plan as run, stopped short with no plan, with requireProbes false"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 838,
+			"column": 17,
+			"endLine": 838,
+			"endColumn": 95,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2bc1472d534868a3e462da4e883202ce00cf0d42b5c68804bb98e1e2f606c467",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"fails the lens when the planner's budget ends during the reminder it was owed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 838,
+			"column": 17,
+			"endLine": 838,
+			"endColumn": 95,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(await tx.submissionByRequest(planner, `lens:${lens.key}:plan`)) === undefined",
+			"status": "generated",
+			"id": "3ffdcd9196f0cfba84399c5f8ac78243bab8c850e6c229c47bbee4bad5813e02",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts a lens whose planner's budget ended before it recorded a plan as run, stopped short with no plan, with requireProbes false"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 838,
+			"column": 56,
+			"endLine": 838,
+			"endColumn": 79,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "18e7defbd35a88ed9c13b52fc15ba56cd051cd1fdef7e61e18c2d9e01f8b44c1"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 841,
+			"column": 9,
+			"endLine": 841,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1cafa04de918ef17863fa8f25a6b3914bd8ed300355e8c6d68472c016302a5a1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reminds a planner that recorded no plan once, and fails the lens when it still records none"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 841,
+			"column": 9,
+			"endLine": 841,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e180ddb28071f9e1cdd832f9c98ab71180d48d50231e6c7f837254702308ad13",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts a lens whose planner's budget ended before it recorded a plan as run, stopped short with no plan, with requireProbes false"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 841,
+			"column": 9,
+			"endLine": 841,
+			"endColumn": 82,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!reminded || (await budgetEnded(runtime, planner, context)) !== undefined",
+			"status": "generated",
+			"id": "9889334f4b031e9361f6b4b34c36d90be443f1b708c39620f513bb3f71d3bbb7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"fails the lens when the planner's budget ends during the reminder it was owed"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 841,
+			"column": 9,
+			"endLine": 841,
+			"endColumn": 18,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "reminded",
+			"status": "generated",
+			"id": "f68a17a9f88cf8a4b4410e354b41b28e7cbb9f6e99ff6fee171c4809481ff9d7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts a lens whose planner's budget ended before it recorded a plan as run, stopped short with no plan, with requireProbes false"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 841,
+			"column": 22,
+			"endLine": 841,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "57769d19a6867a5a3b9e19ce3dd711ec36a0796e4bcdbbef4fea394fbf015ee3",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "probe() runs only after the planner's reminder, which is owed whenever no plan is recorded and no budget ended, so an unreminded planner with no plan has always met its budget's end."
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 841,
+			"column": 22,
+			"endLine": 841,
+			"endColumn": 82,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(await budgetEnded(runtime, planner, context)) === undefined",
+			"status": "generated",
+			"id": "6931eb1d8bec1fdf8ed0cdf25bce6552b63edbabee0601c4e6003c914836ae27",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts a lens whose planner's budget ended before it recorded a plan as run, stopped short with no plan, with requireProbes false"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		}
+	],
+	"total": 12,
+	"omitted": 0,
+	"unmutated": []
+}

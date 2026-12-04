@@ -9,3 +9,8 @@ The first of three pull requests for [issue #497](https://github.com/melian-agen
 - The captured-request goldens `trust-boundary-probing-turns.txt` and `trust-boundary-probing-wording.json` change with the planner's wording. `fixtures/probing-v10` is a store main's own code wrote at `b8931fe7`, and `probing-v10-reopen.test.ts` reopens it.
 
 `lens-tools.ts`, `probing.ts` and `review.ts` guard trust. [The inventory](2026-12-04-issue-497-planner-reads-mutants.json) claims each of their 52 mutants: 47 killed by a named test, run alone, and 5 equivalent with a reason.
+
+A fix pass after the first reviewed head, `a360500f4`:
+
+- `a168eb34d` tests the count of findings with no probe on a mixed run.
+- `59ad8fc0b` fails the lens when a planner reminded with budget left still records no plan, though its budget ends during the reminder, as the decision's item 6 says. `probe` reads whether the reminder was submitted. [Its inventory](2026-12-04-issue-497-planner-reminder-mutants.json) claims its 11 mutants: 9 killed by a named test, run alone at `59ad8fc0b`, and 2 equivalent.
