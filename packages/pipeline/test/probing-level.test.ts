@@ -1478,6 +1478,52 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(reply).not.toContain("the planner");
 		});
 
+		// The verifier route puts first a family no finder of the claim belongs to, and the route's own order decides the rest.
+		it.each([
+			["the planner", ["Alpha planning", "Beta probing"], "probing"],
+			["the prober", ["Alpha planning", "Beta probing"], "planning"],
+			["both", ["Alpha planning", "Beta probing"], "planning"],
+			["the planner", ["Alpha planning", "Gamma judging", "Beta probing"], "judging"],
+			["the prober", ["Alpha planning", "Gamma judging", "Beta probing"], "planning"],
+			["both", ["Alpha planning", "Gamma judging", "Beta probing"], "judging"],
+		] as const)(
+			"chooses the verifier against the model of %s, which reported the claim, over %j",
+			async (by, names, judge) => {
+				const fake = createFakeModels({ models: names.map((name) => ({ id: name.split(" ")[1]!, name })) });
+				const at = (id: string) => `${fake.ref(id).provider}/${id}`;
+				const { run } = await review(
+					{
+						planner: by === "the prober" ? plan : [call("report_finding", read), ...plan],
+						prober: by === "the planner" ? skip : restating({}),
+					},
+					{
+						fake,
+						lens: probingWith({ prober: "light" }),
+						config: {
+							models: {
+								heavy: { model: at("planning") },
+								...(names.length === 3 ? { medium: { model: at("judging") } } : {}),
+								light: { model: at("probing") },
+							},
+						},
+						plan: async (config, lenses, models) => {
+							const { catalog, credentials } = await planInputs(models.review);
+							return ReviewPlan.resolve({
+								config,
+								routes: { committed: config.models, overridden: {}, lensTiers: {}, retiered: {} },
+								catalog,
+								credentials,
+								lenses,
+								checks: ["lens.trust-boundary"],
+							});
+						},
+					},
+				);
+				const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+				expect(verdict.counted().map((each) => each.properties.verification?.model)).toEqual([at(judge)]);
+			},
+		);
+
 		it("still refuses a planner's refutation", async () => {
 			const { run, requests } = await review({
 				planner: [call("report_finding", { ...read, refuted: "0123456789abcdef" }), ...plan],

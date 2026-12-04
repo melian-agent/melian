@@ -3336,13 +3336,30 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				return source.check === finderClaim.source.check && source.version === finderClaim.source.version;
 			})!;
 			const outcome = lensResult?.[run.key];
-			// A probing run's findings come from its prober, so the verifier is chosen against the prober's model, and against
-			// its route when the run failed before naming the model it finished on.
-			const finder =
-				outcome?.status === "done" && (outcome.probing?.model ?? outcome.model) !== undefined
-					? (outcome.probing?.model ?? outcome.model)!
-					: modelName((run.probe?.route ?? run.route)[0]!);
-			let route: RoutedModel[] | undefined = request.plan?.verifierRoute(finder).map(({ model, thinking }) => ({
+			// A probing run's planner reports by reading and its prober on a probe, so the verifier is chosen against the
+			// model of each that reported the claim, and against the run's last model, or its route's first when it failed
+			// before naming one, when neither's report is on record.
+			const finders: string[] = [];
+			if (outcome?.status === "done" && outcome.probing !== undefined)
+				for (const [conversation, model] of [
+					[outcome.conversation, outcome.model],
+					[outcome.prober, outcome.probing.model],
+				] as const)
+					if (
+						conversation !== undefined &&
+						model !== undefined &&
+						(await harness.snapshot(LensDocument, conversation, context))?.spend?.reports?.[finderClaim.id] !==
+							undefined
+					)
+						finders.push(model);
+			if (finders.length === 0)
+				finders.push(
+					outcome?.status === "done" && (outcome.probing?.model ?? outcome.model) !== undefined
+						? (outcome.probing?.model ?? outcome.model)!
+						: modelName((run.probe?.route ?? run.route)[0]!),
+				);
+			const finder = finders.join(", ");
+			let route: RoutedModel[] | undefined = request.plan?.verifierRoute(...finders).map(({ model, thinking }) => ({
 				...parseModelReference(model, "verifier"),
 				...(thinking === undefined ? {} : { thinking }),
 			}));

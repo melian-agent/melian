@@ -76,7 +76,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pattern.ts": "71f8a503d7ee9b25beed602d7c832a0fc26dcc0ca4159d1173a2008422d6f122",
 
-	"packages/core/src/plan.ts": "4ca5cf71c0245ed1a4b723550bb07f2a95f3b70c57c880dbbdf09f305b07b87d",
+	"packages/core/src/plan.ts": "1c8794c3639832aeadbc79f49dfff028a28ad0cb3a82c06c23880c04ca818219",
 
 	"packages/core/src/probing-wording.ts": "8b8c5cd3f990a1a0000817e8c4562572c6964e7eb049295bed89d28decf540ea",
 
@@ -232,7 +232,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "2a9faace70f96b4d6719328bf8cec0b1fc1d9d0270ea96ed95828ac16eef1866",
 
-	"packages/pipeline/src/review.ts": "9cece13c902ed6fabda34c87b9081322ecf4c679f1b934a5ac546ae01241578b",
+	"packages/pipeline/src/review.ts": "b78ece89ebd1a38dc7ee4ac4569cc564199b1620ca2122bc57d9462c9ffda068",
 
 	"packages/pipeline/src/rounds.ts": "a24ef036f397590349fa64ea6a43a3b1a4018916dd942f78362bda23f36f7819",
 

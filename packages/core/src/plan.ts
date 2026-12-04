@@ -594,8 +594,11 @@ export class ReviewPlan {
 		return routes;
 	}
 
-	/** The verifier route for a finder, other families first, preserving order within each family. */
-	verifierRoute(finder: string): PlannedModel[] {
+	/**
+	 * The verifier route for the models that found a claim: families none of them belongs to first, preserving order
+	 * within each group.
+	 */
+	verifierRoute(...finders: string[]): PlannedModel[] {
 		const own = this.tier("verifier");
 		if (this.refusal("verifier") !== undefined) return [];
 		const tiers =
@@ -615,14 +618,10 @@ export class ReviewPlan {
 					]),
 			).values(),
 		];
-		const family = [...this.tiers, ...this.lensRoutes]
-			.flatMap((route) => route.models)
-			.find((model) => model.model === finder)?.family;
-		return models.sort(
-			(left, right) =>
-				Number(left.family === family || left.family === undefined) -
-				Number(right.family === family || right.family === undefined),
-		);
+		const known = [...this.tiers, ...this.lensRoutes].flatMap((route) => route.models);
+		const families = finders.map((finder) => known.find((model) => model.model === finder)?.family);
+		const shared = (model: PlannedModel) => model.family === undefined || families.includes(model.family);
+		return models.sort((left, right) => Number(shared(left)) - Number(shared(right)));
 	}
 
 	/** The lineage of the verifier on the model it actually used, including a lens-tier fallback. */
