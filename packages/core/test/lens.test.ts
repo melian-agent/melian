@@ -1820,6 +1820,43 @@ describe("Lens.renderInstructions", () => {
 		expect(conventions).not.toContain("is still a finding");
 	});
 
+	it("shows the levels below a lens's lowest severity only when its severities stop above P3 and hold no nit", () => {
+		const scale = (severities: LensFields["severities"]) => {
+			const policy = Lens.from({
+				name: "custom",
+				description: "d",
+				tools: [...lensToolNames],
+				severities,
+				rules: [{ id: "rule", description: "d" }],
+				paths: ["**"],
+				scope: "",
+				levels: { careful: { tier: "medium", reads: "hunks", verify: true, budget: { findings: 5 } } },
+				standards: true,
+				handoffs: {},
+				instructions: "i",
+				version: "000000000000",
+				file: "f",
+			}).renderPolicy("careful");
+			return policy.slice(
+				policy.indexOf("Rate each finding"),
+				policy.indexOf("\n\n", policy.indexOf("Rate each finding")),
+			);
+		};
+		const middle = scale(["P1", "P2"]);
+		expect(middle).not.toContain("P0: ");
+		for (const severity of ["P1: ", "P2: ", "P3: "]) expect(middle).toContain(severity);
+		expect(middle).toContain(
+			"A defect rated below P2 is still a finding: report it at P2, and the verifier lowers it.",
+		);
+		const nit = scale(["P0", "P1", "P2", "nit"]);
+		expect(nit).toContain("P2: ");
+		expect(nit).not.toContain("P3: ");
+		expect(nit).not.toContain("is still a finding");
+		expect(scale(["nit"])).toBe(
+			"Rate each finding by what happens once the change is merged, never by how sure you are or how much the code matters. When two levels fit, choose the lower.",
+		);
+	});
+
 	it("renders the level's budget and reading scope, careful unless named", async () => {
 		const [correctness] = named(await Lens.load(repo, { kind: "worktree" }, []), "correctness");
 		const careful = correctness!.renderInstructions([]);
