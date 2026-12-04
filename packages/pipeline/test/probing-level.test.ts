@@ -1304,6 +1304,23 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(record(verdict).reason).toMatch(/, and skipped attack 1; 2 of its findings rest on no probe$/);
 		});
 
+		it("counts only the planner's findings no probe backs when the prober backs one of two", async () => {
+			const other = { ...read, rule: "melian/other-defect" };
+			const { run } = await review({
+				planner: [
+					round([
+						["report_finding", read],
+						["report_finding", other],
+					]),
+					...plan,
+				],
+				prober: probing(failing),
+			});
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(verdict.counted()).toHaveLength(2);
+			expect(record(verdict).reason).toMatch(/; 1 of its findings rests on no probe$/);
+		});
+
 		it("keeps the planner's finding when the prober's budget ends", async () => {
 			const { run } = await review(
 				{
