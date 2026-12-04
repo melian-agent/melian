@@ -22,7 +22,7 @@ The rule is modelled on [the shadow retirement rule](2026-10-06-shadow-retiremen
 
 **Measurement.** Melian is measured as it would run: one round, on the committed routes, at the first reviewed head, beside the review of record on that head. A pull request that changes how Melian reviews is measured from the round its own build ran, since the default branch's build cannot exercise the change. It stays in the window, and its round counts under every condition.
 
-**Independent sample.** During the window the review of record does not read Melian's or Codex's findings on the pull request, so its findings are an independent sample and not a repeat of what Melian already said. The brief in [docs/review-of-record.md](../review-of-record.md) says so, by a change in a pull request of its own (link to follow).
+**Independent sample.** During the window the review of record does not read Melian's or Codex's findings on the pull request, so its findings are an independent sample and not a repeat of what Melian already said. The brief in [docs/review-of-record.md](../review-of-record.md) says so, by a change in a pull request of its own ([pull request #694](https://github.com/melian-agent/melian/pull/694)).
 
 **Conditions.** All five must hold:
 
