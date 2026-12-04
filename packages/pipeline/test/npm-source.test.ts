@@ -649,6 +649,35 @@ describe("the npm source", () => {
 		expect(show(fits.fetched, "index.js")).toBe("pad");
 	});
 
+	it("holds the record and the archive to one deadline, though each answer alone fits it", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const late = (every: number) =>
+			serve((request, response, base) => {
+				setTimeout(() => {
+					if (response.destroyed) return;
+					if (request.url?.includes("/-/")) {
+						response.writeHead(200).end(bytes);
+						return;
+					}
+					const tarball = `${base}/left-pad/-/left-pad-1.0.0.tgz`;
+					response
+						.writeHead(200, { "content-type": "application/json" })
+						.end(JSON.stringify({ name: "left-pad", versions: { "1.0.0": { dist: { tarball } } } }));
+				}, every);
+			});
+		const fetchFrom = async (url: string, deadline: number) => {
+			const at = head();
+			return new NpmSource(scratch(), user(`registry=${url}\n`), { deadline }).fetch(
+				pin("left-pad", "1.0.0", bytes),
+				at.repoRoot,
+				at.head,
+				"sanitised",
+			);
+		};
+		expect(await fetchFrom(await late(700), 1_000)).toEqual({ unavailable: "unreachable" });
+		expect(show(await fetchFrom(await late(700), 5_000), "index.js")).toBe("pad");
+	});
+
 	it("refuses a tarball the registry places on another host, and never asks that host", async () => {
 		const bytes = files({ "index.js": "pad\n" });
 		const elsewhere = await registry({ "left-pad@1.0.0": bytes });
