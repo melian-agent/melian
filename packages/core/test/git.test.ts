@@ -255,11 +255,10 @@ describe("git with a deadline", () => {
 	});
 
 	it("stops the git process itself, not only the wait for it", async () => {
-		// The transport's parent is git's remote helper, whose parent is the git process the deadline must stop; the
-		// transport records that pid, and exits on its own later.
+		// The transport records the pid of the git process the deadline must stop, and exits on its own later.
 		const recorded = join(repo, "git-pid");
 		const transport = join(repo, "transport.sh");
-		writeFileSync(transport, `ps -o ppid= -p $PPID | tr -d ' ' > ${recorded}\nsleep 10\n`);
+		writeFileSync(transport, `${findGit}echo $p > ${recorded}\nsleep 10\n`);
 		await git(repo, ["-c", "protocol.ext.allow=always", "fetch", `ext::sh ${transport}`], { deadlineMs: 500 });
 		await expectEnded(Number(readFileSync(recorded, "utf8")));
 	});
