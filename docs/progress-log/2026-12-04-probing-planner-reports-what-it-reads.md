@@ -1,0 +1,11 @@
+# A probing planner reports what it reads
+
+The first of three pull requests for [issue #497](https://github.com/melian-agent/melian/issues/497), which end with one trust lens. [The decision](../decisions/2026-12-04-a-probing-planner-reports-what-it-reads.md) records the maintainer's rulings of 2026-12-04 and the coordinator's correction of the carried-finding rule.
+
+- `report_finding` takes a planner's finding with no probe, and still refuses a planner's refutation (`packages/pipeline/src/lens-tools.ts`).
+- `plannerRole` tells the planner to record its plan before it reads deeply and to report what it finds by reading (`packages/pipeline/src/probing.ts`). The planner is asked for suspicions at a level that verifies; the prober never is (`packages/core/src/lens.ts`).
+- The probing outcome gains optional `unprobed` and `unplanned`, with no version bump. A planner whose budget ends before any plan leaves the lens `ran` with a note, under `--require-probes` too. The lens's note counts findings that rest on no probe (`packages/pipeline/src/review.ts`).
+- A carried finding is still replaced only by the prober's restatement; the planner's report of it counts as its own, one finding at the stricter severity when both name one defect at one site.
+- The captured-request goldens `trust-boundary-probing-turns.txt` and `trust-boundary-probing-wording.json` change with the planner's wording. `fixtures/probing-v10` is a store main's own code wrote at `b8931fe7`, and `probing-v10-reopen.test.ts` reopens it.
+
+`lens-tools.ts`, `probing.ts` and `review.ts` guard trust. The pull request's report records the hand mutation proof for their changed lines.
