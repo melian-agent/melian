@@ -5116,6 +5116,31 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(record(verdict).reason).not.toContain("restated");
 	});
 
+	it("counts a prober's restatement of a carried finding the planner also reported, though the prober then fails", async () => {
+		const fake = createFakeModels();
+		const { probe: _, ...read } = finding("p1");
+		let probe = "p0";
+		const scripts = {
+			planner: [],
+			prober: [
+				call("run_probe", { attack: 1, script: failing }),
+				((messages) => {
+					probe = /probe (p[0-9]+)/.exec(lastResults(messages))?.[1] ?? probe;
+					return call("report_finding", finding(probe));
+				}) as ScriptedReply,
+			],
+			others: [
+				{ match: planner, replies: [call("report_finding", read), ...plan] },
+				{ match: reviewer, replies: [call("report_finding", read), fauxAssistantMessage("Reported 1 finding.")] },
+			],
+		};
+		const { run } = await review(scripts, escalating(fake));
+		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(record(verdict).status).toBe("failed");
+		expect(record(verdict).reason).toContain("careful restated 1 finding quick carried");
+		expect(record(verdict).reason).not.toContain("neither restated nor refuted");
+	});
+
 	it("reads the restatements of an escalated level whose prober called no tool", async () => {
 		const fake = createFakeModels();
 		const { probe: _, ...read } = finding("p1");

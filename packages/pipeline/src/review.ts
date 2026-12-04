@@ -1053,7 +1053,12 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				const listed = carried.length === 0 ? undefined : carriedFindings(carried, input.revision.nonce);
 				const prompt = listed === undefined ? next.prompt : `${next.prompt}\n\n${listed}`;
 				const rerun = await run(next, child!, prompt, listed);
-				const prober = rerun.status === "done" ? rerun.probing?.prober : undefined;
+				// The checkpoint names the prober however the run ended, so a prober that reported and then failed still counts.
+				let prober: ConversationId | undefined;
+				await runtime.commit(async (_tx, current) => {
+					prober = (current.state.checkpoint as ReviewCheckpoint).children[`${next.key}/prober`];
+					return undefined;
+				}, context);
 				// A probing level's planner may neither restate nor refute a carried finding: only what its prober reported
 				// stands for one, so a planner's reading never lowers a carried finding. The planner's own report still counts.
 				// Each conversation's lens document names the findings it reported, apart from its refutations.
