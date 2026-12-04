@@ -1541,6 +1541,35 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(await judgedFor("the planner", ["Alpha planning", "Beta probing"], unmetered)).toEqual(["probing"]);
 		});
 
+		// A claim's finder is part of its verification key, so a model ID holding ", " must not read as two models.
+		it("names each model that reported the claim apart, though a model ID holds a comma", async () => {
+			const fake = createFakeModels({
+				models: [
+					{ id: "planning", name: "Alpha planning" },
+					{ id: "probing, judging", name: "Beta probing" },
+				],
+			});
+			const at = (id: string) => `${fake.ref(id).provider}/${id}`;
+			const { run, changeset } = await review(
+				{ planner: [call("report_finding", read), ...plan], prober: restating({}) },
+				{
+					fake,
+					lens: probingWith({ prober: "light" }),
+					config: { models: { heavy: { model: at("planning") }, light: { model: at("probing, judging") } } },
+				},
+			);
+			await run.catch(() => undefined);
+			const reviewer = harness!.harness;
+			const root = await reviewer.root(backgroundContext);
+			const entry = (await reviewer.snapshot(ReviewIndex, root.id, backgroundContext))!.reviews[
+				Revision.key(changeset.revision)
+			]!;
+			const task = await reviewer.getTask(entry.verification!.task as TaskId, backgroundContext);
+			expect(
+				(task!.input as { candidates: { finder: unknown }[] }).candidates.map((candidate) => candidate.finder),
+			).toEqual([[at("planning"), at("probing, judging")]]);
+		});
+
 		it("still refuses a planner's refutation", async () => {
 			const { run, requests } = await review({
 				planner: [call("report_finding", { ...read, refuted: "0123456789abcdef" }), ...plan],

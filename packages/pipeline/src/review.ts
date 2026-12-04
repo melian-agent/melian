@@ -3358,7 +3358,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						? (outcome.probing?.model ?? outcome.model)!
 						: modelName((run.probe?.route ?? run.route)[0]!),
 				);
-			const finder = finders.join(", ");
+			// A key holds `finder`, so several models are a list, never names joined into one string.
+			const finder = finders.length === 1 ? finders[0]! : finders;
 			let route: RoutedModel[] | undefined = request.plan?.verifierRoute(...finders).map(({ model, thinking }) => ({
 				...parseModelReference(model, "verifier"),
 				...(thinking === undefined ? {} : { thinking }),
