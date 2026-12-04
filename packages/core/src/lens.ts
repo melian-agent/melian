@@ -1233,10 +1233,14 @@ export class Lens {
 		].join("\n\n");
 	}
 
-	// The severity scale, of the severities this lens may report alone, so it never asks for one the hook refuses.
+	// The severity scale, of the severities this lens may report and every level below its lowest, which it reports at its
+	// lowest, so it never asks for one the hook refuses.
 	#scale(): string {
-		const rated = severityScale.filter(([severity]) => this.severities.includes(severity));
-		const lowest = rated.at(-1)?.[0];
+		const lowest = severityScale.filter(([severity]) => this.severities.includes(severity)).at(-1)?.[0];
+		const below = lowest !== undefined && lowest !== "P3" && !this.severities.includes("nit");
+		const rated = severityScale.filter(
+			([severity]) => this.severities.includes(severity) || (below && severity > lowest),
+		);
 		const lower =
 			this.severities.includes("P1") && lowest !== undefined && lowest !== "P1" && lowest !== "P0"
 				? `: a later reader holds a merge for P1, so P1 on a small defect costs more than ${lowest} on it.`
@@ -1245,6 +1249,9 @@ export class Lens {
 			"Rate each finding by what happens once the change is merged, never by how sure you are or how much the code matters.",
 			...rated.map(([severity, meaning]) => `${severity}: ${meaning}`),
 			`When two levels fit, choose the lower${lower}`,
+			...(below
+				? [`A defect rated below ${lowest} is still a finding: report it at ${lowest}, and the verifier lowers it.`]
+				: []),
 		].join(" ");
 	}
 }

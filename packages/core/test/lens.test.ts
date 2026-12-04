@@ -1791,7 +1791,7 @@ describe("Lens.renderInstructions", () => {
 		}
 	});
 
-	it("rates findings on the scale of the severities the lens may report", async () => {
+	it("rates findings on the scale of the severities the lens may report, and every level below its lowest", async () => {
 		const lenses = await Lens.builtins();
 		const scale = (name: string) => {
 			const policy = named(lenses, name)[0]!.renderPolicy("careful");
@@ -1801,19 +1801,23 @@ describe("Lens.renderInstructions", () => {
 			);
 		};
 		const correctness = scale("correctness");
-		for (const severity of ["P0: ", "P1: ", "P2: "]) expect(correctness).toContain(severity);
-		expect(correctness).not.toContain("P3");
+		for (const severity of ["P0: ", "P1: ", "P2: ", "P3: "]) expect(correctness).toContain(severity);
 		expect(correctness).toContain("so P1 on a small defect costs more than P2 on it.");
+		expect(correctness).toContain(
+			"A defect rated below P2 is still a finding: report it at P2, and the verifier lowers it.",
+		);
 		const tests = scale("tests");
 		expect(tests).not.toContain("P0: ");
 		for (const severity of ["P1: ", "P2: ", "P3: "]) expect(tests).toContain(severity);
 		expect(tests).toContain("so P1 on a small defect costs more than P3 on it.");
+		expect(tests).not.toContain("is still a finding");
 		const conventions = scale("conventions");
 		expect(conventions).not.toContain("P0");
 		expect(conventions).not.toContain("P1");
 		expect(conventions).toContain("P2: ");
 		expect(conventions).toContain("P3: ");
 		expect(conventions).toContain("When two levels fit, choose the lower.");
+		expect(conventions).not.toContain("is still a finding");
 	});
 
 	it("renders the level's budget and reading scope, careful unless named", async () => {
