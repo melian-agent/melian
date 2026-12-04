@@ -372,6 +372,18 @@ describe("reports of one claim", () => {
 				choice: "lowered",
 			});
 		});
+
+		it("keeps a stored different answer when the late choice answers same, on replay too", () => {
+			const id = "0123456789abcdef";
+			const stored = { ...first, matches: { [id]: "different" } } as const;
+			const late = { ...kept, matches: { [id]: "same" } } as const;
+			expect(refusal(stored, late)).toBeUndefined();
+			expect(record(stored).chooses(late)).toBe(true);
+			const chosen = record(stored).after(late);
+			expect(chosen).toEqual({ ...stored, choice: "none" });
+			expect(refusal(chosen, late)).toBeUndefined();
+			expect(record(chosen).after(late)).toEqual(chosen);
+		});
 	});
 
 	describe("sameness answers", () => {
