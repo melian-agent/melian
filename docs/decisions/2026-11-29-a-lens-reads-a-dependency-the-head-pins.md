@@ -89,7 +89,7 @@ By passing `--trust-head`, a reviewer accepts that the head's configuration appl
 Also accepted:
 
 - A pin whose lockfile records no hash is served from whatever the configured registry answers, with a heading saying the lockfile recorded none.
-- The lens and verification keys leave out the user's configuration, which names the host's registries. A run that read a pin with no hash from one registry is reused after the user points at another. A pin with a strong hash reads the same content wherever it comes from.
+- The lens and verification keys hold the origin of every registry a read would use, npm's default and each scope's, and nothing else of the configuration, by the coordinator's answer on round six of [the pull request](https://github.com/melian-agent/melian/pull/678). A run made against one registry, or with no dependency source, is never reused against another. The rest of the configuration stays out: npm's loader folds in `npm_config_*` variables that differ by shell and worktree, and a login, proxy or certificate setting chooses no other bytes. Two registries under one origin, at different paths, share a key.
 
 ## What it gives up
 

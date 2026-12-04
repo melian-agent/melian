@@ -228,6 +228,7 @@ function source(ecosystem: string, pins: DependencyPin[] | "throws" | undefined)
 			return pins === undefined ? undefined : { pins };
 		},
 		fetch: async () => ({ unavailable: "unreachable" }),
+		registries: async () => [],
 	};
 }
 

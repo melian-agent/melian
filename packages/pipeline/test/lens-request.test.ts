@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import {
+	type DependencyRegistries,
 	type LensProbingWording,
 	type LensToolName,
 	lensProbingWording,
@@ -63,6 +64,7 @@ const sample = {
 	base: "b".repeat(40),
 	head: "c".repeat(40),
 	tree: "sanitised" as TreeConfiguration,
+	registries: [{ ecosystem: "npm", origins: ["default https://registry.npmjs.org"] }] as DependencyRegistries,
 	escalateAt: "P1" as Severity,
 	escalation: { next: "d".repeat(64) },
 	callers: "## Callers\nsrc/b.ts calls total()",
@@ -280,6 +282,18 @@ describe("lensRequest", () => {
 		expect(asWritten).not.toBe(sanitised);
 		expect(build({ ...sample, tree: "sanitised" }).key).toBe(sanitised);
 		expect(build({ ...sample, tree: "asWritten" }).key).toBe(asWritten);
+	});
+
+	it("keys the registries each dependency source reads from, so a run reads no other registry's answer", () => {
+		const under = (registries: DependencyRegistries) => build({ ...sample, registries }).key;
+		const keys = [
+			under([]),
+			under([{ ecosystem: "npm", origins: ["default https://x.example"] }]),
+			under([{ ecosystem: "npm", origins: ["default https://y.example"] }]),
+			under([{ ecosystem: "npm", origins: null }]),
+		];
+		expect(new Set(keys).size).toBe(4);
+		expect(under([{ ecosystem: "npm", origins: ["default https://x.example"] }])).toBe(keys[1]);
 	});
 
 	it("keys a capped escalation apart from one that moves on, and both apart from none", () => {

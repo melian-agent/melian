@@ -81,6 +81,7 @@ function storeSource(
 				? { unavailable: "registryError" }
 				: { repoRoot: store.root, commit, ...factsOf(pin) };
 		},
+		registries: async () => [],
 	};
 	return { source, fetched, heads, trees };
 }
@@ -852,6 +853,43 @@ describe("DependencyReads", () => {
 		ecosystem: "npm",
 		pins: async () => ({ pins }),
 		fetch,
+		registries: async () => [],
+	});
+
+	it("names each source's registries under the head and mode asked, by ecosystem, and none where it cannot read them", async () => {
+		const asked: string[] = [];
+		const named = (ecosystem: string, registries: DependencySource["registries"]): DependencySource => ({
+			...fake(async () => ({ unavailable: "unreachable" })),
+			ecosystem,
+			registries,
+		});
+		const reads = new DependencyReads([
+			named("pip", async (root, head, tree) => {
+				asked.push(`${root} ${head} ${tree}`);
+				return ["default https://pypi.example"];
+			}),
+			named("npm", async () => undefined),
+			named("cargo", async () => {
+				throw new Error("broken");
+			}),
+		]);
+		expect(await reads.registries("/r", "h", "asWritten")).toEqual([
+			{ ecosystem: "cargo", origins: null },
+			{ ecosystem: "npm", origins: null },
+			{ ecosystem: "pip", origins: ["default https://pypi.example"] },
+		]);
+		expect(asked).toEqual(["/r h asWritten"]);
+		expect(
+			await new DependencyReads([
+				named("a", async () => []),
+				named("c", async () => []),
+				named("b", async () => []),
+			]).registries("/r", "h", "sanitised"),
+		).toEqual([
+			{ ecosystem: "a", origins: [] },
+			{ ecosystem: "b", origins: [] },
+			{ ecosystem: "c", origins: [] },
+		]);
 	});
 
 	it("reads no pin through the default sources, and says no lockfile is read", async () => {

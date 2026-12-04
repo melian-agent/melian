@@ -142,6 +142,7 @@ export {
 	type DependencyPins,
 	type DependencyQuery,
 	type DependencyReason,
+	type DependencyRegistries,
 	type DependencySource,
 	dependencyReasons,
 	type FetchedDependency,

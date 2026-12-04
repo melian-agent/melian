@@ -1,4 +1,5 @@
 import {
+	type DependencyRegistries,
 	KeyedRequest,
 	type LensToolName,
 	type RecordJson,
@@ -64,6 +65,8 @@ export type LensRequestInput<Run extends LensRequestRun> = {
 	readonly head: string;
 	/** How the head's package configuration applies to the run's dependency reads. */
 	readonly tree: TreeConfiguration;
+	/** The registries the review's dependency sources read from. */
+	readonly registries: DependencyRegistries;
 	readonly escalateAt?: Severity;
 	/** The key of the run a quick run escalates to, or why it is capped; absent for a run that never escalates. */
 	readonly escalation?: { readonly next: string } | { readonly cap: string };
@@ -154,6 +157,7 @@ export function lensRequest<Run extends LensRequestRun>(
 			base: input.base,
 			head: input.head,
 			tree: input.tree,
+			registries: input.registries,
 			...(input.escalateAt === undefined ? {} : { escalateAt: input.escalateAt }),
 			...(input.escalation === undefined ? {} : { escalation: { ...input.escalation } }),
 			// A planner and prober read their lens's wording, the shared lines and its own. The run escalated to, which is

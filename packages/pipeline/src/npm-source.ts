@@ -127,16 +127,11 @@ export class NpmSource implements DependencySource {
 		const spec = registrySpec(pin);
 		const integrity = pin.hash === undefined ? undefined : readableHash(pin.hash);
 		const store = join(this.#root, "npm.git");
-		await mkdir(join(this.#root, "scratch"), { recursive: true });
-		this.#scratch ??= CacheScratch.open(this.#state);
-		const scratches = await this.#scratch;
-		await createStore(this.#root, store, scratches);
-		const scratch = await scratches.directory(join(this.#root, "scratch"), "fetch");
-		try {
-			const text = await treeNpmrc(repoRoot, head);
-			const written = text === undefined || tree === "asWritten" ? text : ini.stringify(allowedNpmrc(text));
+		await createStore(this.#root, store, await this.#scratches());
+		return this.#inScratch(async (scratch) => {
+			const { written, flat } = await this.#configuration(repoRoot, head, tree, scratch);
 			const options = {
-				...(await npmOptions(join(scratch, "project"), written, scratch, this.#environment)),
+				...flat,
 				// Set after the loaded configuration, so neither the user's nor the head's can change them.
 				cache: join(scratch, "cache"),
 				ignoreScripts: true,
@@ -177,10 +172,47 @@ export class NpmSource implements DependencySource {
 			const size = files.reduce((total, file) => total + file.content.length, 0);
 			if ((await storeBytes(store)) + size > this.#cacheBytes) throw new Refused("cacheFull");
 			return { repoRoot: store, commit: await importFiles(store, ref, files), ...facts };
+		});
+	}
+
+	async registries(repoRoot: string, head: string, tree: TreeConfiguration): Promise<readonly string[] | undefined> {
+		try {
+			return await this.#inScratch(async (scratch) => {
+				const { flat } = await this.#configuration(repoRoot, head, tree, scratch);
+				// A scope's registry is keyed `@scope:registry`, the default one `registry`.
+				return Object.entries(flat)
+					.flatMap(([key, value]) => {
+						const scope = key === "registry" ? "default" : /^(@[^:]+):registry$/.exec(key)?.[1];
+						return scope === undefined || typeof value !== "string" ? [] : [`${scope} ${new URL(value).origin}`];
+					})
+					.sort();
+			});
+		} catch {
+			return undefined;
+		}
+	}
+
+	async #scratches(): Promise<CacheScratch> {
+		await mkdir(join(this.#root, "scratch"), { recursive: true });
+		this.#scratch ??= CacheScratch.open(this.#state);
+		return this.#scratch;
+	}
+
+	async #inScratch<T>(use: (scratch: string) => Promise<T>): Promise<T> {
+		const scratch = await (await this.#scratches()).directory(join(this.#root, "scratch"), "fetch");
+		try {
+			return await use(scratch);
 		} finally {
 			// The client can still be writing its cache when a refusal ends the fetch.
 			await rm(scratch, { recursive: true, force: true, maxRetries: 5 });
 		}
+	}
+
+	// The configuration npm loads for `head`, with the head's `.npmrc` as `tree` applies it.
+	async #configuration(repoRoot: string, head: string, tree: TreeConfiguration, scratch: string) {
+		const text = await treeNpmrc(repoRoot, head);
+		const written = text === undefined || tree === "asWritten" ? text : ini.stringify(allowedNpmrc(text));
+		return { written, flat: await npmOptions(join(scratch, "project"), written, scratch, this.#environment) };
 	}
 }
 

@@ -1,6 +1,7 @@
 import {
 	type ChangedFile,
 	capSnippet,
+	type DependencyRegistries,
 	dependencyReasons,
 	type EnolaFact,
 	EnolaFacts,
@@ -141,6 +142,8 @@ export type ReviewState = {
 	files: ReviewFile[];
 	/** How the head's package configuration applies to a dependency read, fixed when the task was made; absent reads as sanitised. */
 	tree?: TreeConfiguration;
+	/** The registries the review's dependency sources read from, which its request keys hold; absent in a task stored before them. */
+	registries?: DependencyRegistries;
 };
 
 // A lens's findings name its version with the level it ran at, so one lens at two levels of a revision is two producers.

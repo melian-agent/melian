@@ -1,4 +1,10 @@
-import { KeyedRequest, type LensProbingWording, lensProbingWording, type RecordJson } from "@melian-agent/core";
+import {
+	type DependencyRegistries,
+	KeyedRequest,
+	type LensProbingWording,
+	lensProbingWording,
+	type RecordJson,
+} from "@melian-agent/core";
 import { keyCoverage } from "@melian-agent/core/testing";
 import { describe, expect, it } from "vitest";
 import { codeVersion, melianInstall } from "../src/code-version.ts";
@@ -115,6 +121,16 @@ describe("verificationRequest", () => {
 			verificationRequest({ ...sample, revision: { ...sample.revision, tree } }).key;
 		expect(under("asWritten")).not.toBe(under("sanitised"));
 		expect(under("sanitised")).not.toBe(verificationRequest(sample).key);
+	});
+
+	it("keys a verification against one registry apart from one against another, or with no dependency source", () => {
+		const under = (registries: DependencyRegistries) =>
+			verificationRequest({ ...sample, revision: { ...sample.revision, registries } }).key;
+		const x = under([{ ecosystem: "npm", origins: ["default https://x.example"] }]);
+		expect(new Set([under([]), x, under([{ ecosystem: "npm", origins: ["default https://y.example"] }])]).size).toBe(
+			3,
+		);
+		expect(under([{ ecosystem: "npm", origins: ["default https://x.example"] }])).toBe(x);
 	});
 
 	it("attaches the same review from another checkout or storage to the same task", () => {
