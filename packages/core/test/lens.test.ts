@@ -132,15 +132,15 @@ describe("built-in lenses", () => {
 		expect(Object.fromEntries(lenses.map((lens) => [lens.name, lens.version]))).toEqual({
 			contracts: "d8ddcb18f4e4",
 			conventions: "54dbd8c25ecd",
-			correctness: "8aabc458f9a9",
-			design: "e5078528d59b",
+			correctness: "1967ac3944a5",
+			design: "a43afccacee6",
 			"removed-behaviour": "130d3851040c",
 			tests: "54de35c769d7",
-			"trust-boundary": "2e0468420515",
+			"trust-boundary": "424df7275942",
 		});
 		const tuned = { ...defaultConfig, lenses: { correctness: { tier: "light" as const, paths: ["src/**"] } } };
 		const [correctness] = Lens.select(named(lenses, "correctness"), tuned, ["src/index.ts"]);
-		expect(correctness!.lens.version).toBe("c1b41596ea48");
+		expect(correctness!.lens.version).toBe("e2951d4766b4");
 	});
 
 	it("load the design lens heavy, over every path, reading whole functions at the one level it declares", async () => {
@@ -257,25 +257,25 @@ describe("built-in lenses", () => {
 		expect(Object.fromEntries(lenses.map((lens) => [lens.name, lens.version]))).toEqual({
 			contracts: "410c93295928",
 			conventions: "b90c3c10a547",
-			correctness: "966789e142c2",
-			design: "303ab91bd8dc",
+			correctness: "89db7636fdc8",
+			design: "8ef87345a0ca",
 			durability: "40f87ccab781",
 			"removed-behaviour": "43e08d26718c",
 			tests: "13eac94ce6b2",
-			"trust-boundary": "4abc2bf557ee",
-			"trust-boundary-probes": "f1af106c3b0d",
+			"trust-boundary": "b88b40f8a618",
+			"trust-boundary-probes": "5fc6a6f12197",
 		});
 		const { config } = await loadConfig(repo, { kind: "worktree" }, ".");
 		const selected = Lens.select(lenses, config, ["src/index.ts"]);
 		expect(Object.fromEntries(selected.map(({ lens }) => [lens.name, lens.version]))).toEqual({
 			contracts: "03d960ce30c8",
 			conventions: "942fbb2c4925",
-			correctness: "c106906ea1ab",
-			design: "d08bb01a7f9b",
+			correctness: "27b6c24907ae",
+			design: "7c5c3589437c",
 			"removed-behaviour": "35afcdf1ef17",
 			tests: "d29400a7b43a",
-			"trust-boundary": "e3b53474e56a",
-			"trust-boundary-probes": "4ee17a334ab3",
+			"trust-boundary": "d15c8c9fc1a0",
+			"trust-boundary-probes": "cc220c1d36c3",
 		});
 	});
 
@@ -1780,8 +1780,13 @@ describe("Lens.renderInstructions", () => {
 			expect(rendered).toContain(always);
 			expect(rendered).not.toContain("Report a suspicion");
 			expect(rendered).not.toContain("A verifier judges");
+			expect(rendered).not.toContain("could not trace");
 		}
-		expect(probes!.renderPolicy("deep")).not.toContain("could not trace");
+		for (const name of ["correctness", "design", "trust-boundary"]) {
+			const [lens] = named(await Lens.builtins(), name);
+			const instructions = lens!.renderInstructions([], "careful");
+			expect(instructions.indexOf("could not trace")).toBe(instructions.indexOf(suspicion) + suspicion.indexOf("could not trace"));
+		}
 	});
 
 	it("rates findings on the scale of the severities the lens may report", async () => {
