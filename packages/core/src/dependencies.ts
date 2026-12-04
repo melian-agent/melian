@@ -175,7 +175,15 @@ export class Dependencies {
 			(pin, index) =>
 				named.findIndex((other) => other.ecosystem === pin.ecosystem && other.version === pin.version) === index,
 		);
-		if (distinct.length === 1) return { pin: distinct[0]! };
+		if (distinct.length === 1) {
+			const pin = distinct[0]!;
+			// Two copies of one version can carry different hashes, and the read would serve whichever came first.
+			if (named.some((other) => other.refused === undefined && other.hash !== pin.hash))
+				return {
+					problem: `the head's lockfiles pin ${JSON.stringify(query.name)} ${pin.ecosystem} ${JSON.stringify(pin.version)} more than once with different hashes, so a read cannot tell which copy it means`,
+				};
+			return { pin };
+		}
 		if (distinct.length === 0) return { problem: `${JSON.stringify(query.name)}: ${dependencyReasons.notPinned}` };
 		const choices = distinct.map((pin) => `${pin.ecosystem} ${JSON.stringify(pin.version)}`).join(", ");
 		return {

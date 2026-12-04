@@ -268,6 +268,23 @@ describe("Dependencies", () => {
 		expect(only.find({ name: "yaml" })).toEqual({ pin: bundled });
 	});
 
+	it("refuses a version the head pins twice with different hashes, or with a hash and none, but not beside a bundle", async () => {
+		const problem = `the head's lockfiles pin "yaml" npm "2.8.1" more than once with different hashes, so a read cannot tell which copy it means`;
+		for (const other of [{ ...npmYaml, hash: "sha512-z" }, { ecosystem: "npm", name: "yaml", version: "2.8.1" }]) {
+			for (const order of [
+				[npmYaml, other],
+				[other, npmYaml],
+			]) {
+				const dependencies = await Dependencies.read("/r", "h", [source("npm", order)]);
+				expect(dependencies.find({ name: "yaml" })).toEqual({ problem });
+				expect(dependencies.find({ name: "yaml", ecosystem: "npm", version: "2.8.1" })).toEqual({ problem });
+			}
+		}
+		const bundled: DependencyPin = { ...npmYaml, hash: "sha512-z", refused: "bundled" };
+		const beside = await Dependencies.read("/r", "h", [source("npm", [bundled, npmYaml])]);
+		expect(beside.find({ name: "yaml" })).toEqual({ pin: npmYaml });
+	});
+
 	it("names a dependency the head does not pin", async () => {
 		const dependencies = await Dependencies.read("/r", "h", [source("npm", [npmYaml])]);
 		expect(dependencies.find({ name: "left-pad" })).toEqual({
