@@ -1,8 +1,8 @@
 {
 	"melianMutants": 2,
 	"range": {
-		"base": "61848c50397c612df1118e2e649b754fc2e4480e",
-		"head": "011b8fe74b7c595bd2c1fe4a42022b3f8f31bd5a"
+		"base": "92785b6004ebe8d51752f88b87ced9e71e27aabf",
+		"head": "01cda263f56c476fe92ecbc4b4c5e82d83c94b32"
 	},
 	"claimsIn": [
 		"packages/core/src/verification.ts",
@@ -128,14 +128,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 163,
+			"line": 162,
 			"column": 40,
-			"endLine": 172,
+			"endLine": 171,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "f2e8391b46def3e400f4c1d6e6e50293d8604108ce09851f5f0f58b54d78e50c",
+			"id": "45796c1e5e1fb47ad65c4e5775fc4ae69d7aa9ab75cac6e23ef78960bb538ad4",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -151,14 +151,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 165,
+			"line": 164,
 			"column": 6,
-			"endLine": 165,
+			"endLine": 164,
 			"endColumn": 94,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "f3323e2a6cade89a567bd25cd68a2d54dd7b8db0284aa19ce2f1e0fcf2aa4b7c",
+			"id": "83ddf921232d4a36c031987fc9db18bde7af4fbdf1b3204032a9de0494bf2d85",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -174,14 +174,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 165,
+			"line": 164,
 			"column": 6,
-			"endLine": 165,
+			"endLine": 164,
 			"endColumn": 94,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "fc9a9316ae3ae8cf50eafa52c125a23bc20977449cbb4c2a974b7d4e88a47cf0",
+			"id": "187ff4152700f7c78898ecea5f9a7384ef0555a7796740e985a9fb6287dcd0ed",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -196,14 +196,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 165,
+			"line": 164,
 			"column": 6,
-			"endLine": 165,
+			"endLine": 164,
 			"endColumn": 94,
 			"mutatorName": "LogicalOperator",
 			"replacement": "(stored === undefined || report.choice === undefined) && report.verdict !== stored.verdict",
 			"status": "generated",
-			"id": "69f1c6756e75491179949c6c9235ca0eebe810061605265a0e92ff7c516a8ea4",
+			"id": "14e6b1e478643c24d4702cfc70761f154b5956e341b9fb677a49c097f5a51fac",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -218,14 +218,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 165,
+			"line": 164,
 			"column": 6,
-			"endLine": 165,
+			"endLine": 164,
 			"endColumn": 57,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "06777d69359067b89e8139c089f49c433727401eeb3a9cf1e91bb519e08c480f",
+			"id": "1edd49650c08e3003cdef300809722e9b9df5b33d651fd9f78a61072b49ecd13",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -240,14 +240,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 165,
+			"line": 164,
 			"column": 6,
-			"endLine": 165,
+			"endLine": 164,
 			"endColumn": 57,
 			"mutatorName": "LogicalOperator",
 			"replacement": "stored === undefined && report.choice === undefined",
 			"status": "generated",
-			"id": "823952fd6f7301b326bc89f3684e40d49c3b448b37243873fcfdf0449c1cdd46",
+			"id": "59c03aa8e9ec25c313966e0e51980e9e9b6de5f8fbdc87dadf73945cca0cb775",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -262,14 +262,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 165,
+			"line": 164,
 			"column": 6,
-			"endLine": 165,
+			"endLine": 164,
 			"endColumn": 26,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "056b3b3df71a82d8584d5e62f22a9dc1cce5d5a0d30a9bb9fb7e1e88eacdc130",
+			"id": "a8c4189c8c3747cba3825654502ac2f29232a3587407995df69361cf2651f064",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -285,14 +285,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 165,
+			"line": 164,
 			"column": 6,
-			"endLine": 165,
+			"endLine": 164,
 			"endColumn": 26,
 			"mutatorName": "EqualityOperator",
 			"replacement": "stored !== undefined",
 			"status": "generated",
-			"id": "bbfbb40f01929a7ee0ad99ad735d7076cbe3ec2ae044352a0ee0093d19624c4e",
+			"id": "f1d0f0ec17eea671113c17f802dbe641bd6ab42bdb4817108eabf143cf3327c8",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -308,14 +308,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 165,
+			"line": 164,
 			"column": 30,
-			"endLine": 165,
+			"endLine": 164,
 			"endColumn": 57,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "b18dac69ade6ea2404cbdb465f66b9293d80aa676ccbe9b8db4bb80c901e9c5b",
+			"id": "14c466e9e400919404766c6ea49b4f156dd613ea36ae71f13a72aadc76285feb",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -330,14 +330,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 165,
+			"line": 164,
 			"column": 30,
-			"endLine": 165,
+			"endLine": 164,
 			"endColumn": 57,
 			"mutatorName": "EqualityOperator",
 			"replacement": "report.choice !== undefined",
 			"status": "generated",
-			"id": "1dd624861e623e4b374f5efb366568a82f5b1eade322b705bd18e53d291921e5",
+			"id": "85f55372c20ee4f4c04336b04cafd623cd276b019326aca427b1415a66163db5",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -352,14 +352,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 165,
+			"line": 164,
 			"column": 61,
-			"endLine": 165,
+			"endLine": 164,
 			"endColumn": 94,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "e1b1bf89b32026a93cc2a7e8c8837d3a1245c049c18c5d6221d93a40b42b0184",
+			"id": "f86fa37f8c5d86125ba4e94e92ca7dcdd21a406eb2eba792460e80d3c9c83cb9",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -375,14 +375,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 165,
+			"line": 164,
 			"column": 61,
-			"endLine": 165,
+			"endLine": 164,
 			"endColumn": 94,
 			"mutatorName": "EqualityOperator",
 			"replacement": "report.verdict === stored.verdict",
 			"status": "generated",
-			"id": "8870d0040bcdaaa06e7c0f62bdf486756d9f42c5abaf491702270e18becf65d6",
+			"id": "b4a938cc3d47e55c47bdf56228b0dbbb57bc401ae23bc80495bcec21815888c7",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -398,14 +398,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 165,
+			"line": 164,
 			"column": 103,
-			"endLine": 165,
+			"endLine": 164,
 			"endColumn": 108,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "true",
 			"status": "generated",
-			"id": "b5ae25541ab67891ae4569f800238e4c57d6c27ce354aadbe9a82929eaf4a8cd",
+			"id": "15aeeb4ba12fee051d1bb1702dc61fedd1e98f20dcf20395c35beae33d7f89fd",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -420,14 +420,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 166,
+			"line": 165,
 			"column": 6,
-			"endLine": 166,
+			"endLine": 165,
 			"endColumn": 33,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "2d67a38b8f4e67f6183e788f0bacaa19f96be80220e31152afa6d188abfcb06a",
+			"id": "a53c9b8793102115d04d9be3885a390a8d4ab37005f94ddaa0846a8b558330d6",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -443,14 +443,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 166,
+			"line": 165,
 			"column": 6,
-			"endLine": 166,
+			"endLine": 165,
 			"endColumn": 33,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "aa6d7ac81a826fc8bc03ba6db73e3373b816f2ae14a5cbf01d6b09dc4e779bc4",
+			"id": "03aab72a945c7067e1178d966fef8b398f08d2c5a0a84cb5559084a047eefab2",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -466,14 +466,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 166,
+			"line": 165,
 			"column": 6,
-			"endLine": 166,
+			"endLine": 165,
 			"endColumn": 33,
 			"mutatorName": "EqualityOperator",
 			"replacement": "stored.choice !== undefined",
 			"status": "generated",
-			"id": "b9ef45a473d147c448e2e8d339fdc2ac12452a82a69b2aef8d3af7f5ba4ca739",
+			"id": "31100b44f3c1cb03966e31c5a15ed0800a37a8027e093b939b7bace8b8d49708",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -489,14 +489,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 166,
+			"line": 165,
 			"column": 42,
-			"endLine": 166,
+			"endLine": 165,
 			"endColumn": 46,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "false",
 			"status": "generated",
-			"id": "9f59e8106787a7878e3d5aff10cc560c3bed737bbbcce088d425cb689a1bf52f",
+			"id": "1dca592037c7f3668865362769f1c3ee59eb25d1dddbc7849b3a0f5db9029d8a",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -512,14 +512,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 168,
+			"line": 167,
 			"column": 3,
-			"endLine": 170,
+			"endLine": 169,
 			"endColumn": 104,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "1d3e24a6a6406b2392c275788650dccb00cee7839536cbf01a062f914b4e6787",
+			"id": "1a4966342ff2d89204f2fd2cdf642869d5b6df2103cab9d9fb7383563a467d83",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -535,14 +535,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 168,
+			"line": 167,
 			"column": 3,
-			"endLine": 170,
+			"endLine": 169,
 			"endColumn": 104,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "48ce4130c3646a7678d786446efd5d7ba895b213569f1774a9e4ed110ac20641",
+			"id": "bcd0ad4e3acc57a128864f3324b67c252195c4791d7157bfd7679dfb20fab8a5",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -558,14 +558,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 168,
+			"line": 167,
 			"column": 3,
-			"endLine": 170,
+			"endLine": 169,
 			"endColumn": 104,
 			"mutatorName": "LogicalOperator",
 			"replacement": "stored.choice === report.choice && JSON.stringify(stored.lowered) === JSON.stringify(report.lowered) || report.lowered === undefined || JSON.stringify(stored.evidence) === JSON.stringify(report.evidence)",
 			"status": "generated",
-			"id": "78c2b13481e4bcf1a794a719068345385f19d803e608ae8525e308143d82b6a9",
+			"id": "8631dd323f043700e57c73a86a91e1655667e6a974bc67a0b0462b81f7c8be25",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -581,14 +581,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 168,
+			"line": 167,
 			"column": 3,
-			"endLine": 169,
+			"endLine": 168,
 			"endColumn": 68,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "424a5b7965ccddcf6bae4d5eb94d253f869bf80ef0e74ea89fe582d792130ab3",
+			"id": "3e0c9589d77ed56c60cf9a6bf34dd1cef704fbfb3afceef2f6af4841efa0083e",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -604,14 +604,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 168,
+			"line": 167,
 			"column": 3,
-			"endLine": 169,
+			"endLine": 168,
 			"endColumn": 68,
 			"mutatorName": "LogicalOperator",
 			"replacement": "stored.choice === report.choice || JSON.stringify(stored.lowered) === JSON.stringify(report.lowered)",
 			"status": "generated",
-			"id": "03969cc32ec2fe65eee9093c178b059da39e71ecf099d9fcd9398c748829575f",
+			"id": "6ba0a748be2d88de10322bb9efda1602e240e396d4889c2b1587db4155a6237e",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -627,14 +627,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 168,
+			"line": 167,
 			"column": 3,
-			"endLine": 168,
+			"endLine": 167,
 			"endColumn": 34,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "a9bbc7d9f4695133485fa165171276645345218e8826d711ae7fa60ddba9d253",
+			"id": "47f40bb8afce73c73c03797673f329a55a486bff21b99a9f0e183bf200229fb6",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -652,14 +652,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 168,
+			"line": 167,
 			"column": 3,
-			"endLine": 168,
+			"endLine": 167,
 			"endColumn": 34,
 			"mutatorName": "EqualityOperator",
 			"replacement": "stored.choice !== report.choice",
 			"status": "generated",
-			"id": "5da2f83b1cf4a497f5c8fb2f51d5a9da3ee252b6912f86b2a7eb0188289c6298",
+			"id": "f2c5613263e343d3c604822d9ddd820a4288a595821ab7a44ac8ec764e9c83b9",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -675,14 +675,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 169,
+			"line": 168,
 			"column": 3,
-			"endLine": 169,
+			"endLine": 168,
 			"endColumn": 68,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "38126c2a1fbf407731b3b9fb9f21f56ccfe6af97b96fd490ca8c734c5a87d4a9",
+			"id": "0d62615e07595c70652639ea7cc633fda06354b1acc882bc6c9ee780dca4949d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -698,14 +698,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 169,
+			"line": 168,
 			"column": 3,
-			"endLine": 169,
+			"endLine": 168,
 			"endColumn": 68,
 			"mutatorName": "EqualityOperator",
 			"replacement": "JSON.stringify(stored.lowered) !== JSON.stringify(report.lowered)",
 			"status": "generated",
-			"id": "37e63347f4db2b0c0c846447d22e0eaeb66ecc6ee73278ad32c0d62ae97960fc",
+			"id": "0537e83b25d460218d05f4e15eac1ff1a46475d57257ca61b1cdb354f03ce5cf",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -721,14 +721,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 170,
+			"line": 169,
 			"column": 4,
-			"endLine": 170,
+			"endLine": 169,
 			"endColumn": 103,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "690a8890c5253bced061b0640f3b1390844c9d2faac983503919bc0626fdb92b",
+			"id": "16c113a5777863b5a10a6ca6ef2f3c54701129699ab1eac90bbb7cb5687c68dc",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -744,14 +744,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 170,
+			"line": 169,
 			"column": 4,
-			"endLine": 170,
+			"endLine": 169,
 			"endColumn": 103,
 			"mutatorName": "LogicalOperator",
 			"replacement": "report.lowered === undefined && JSON.stringify(stored.evidence) === JSON.stringify(report.evidence)",
 			"status": "generated",
-			"id": "5eeb704be724ed2e168d25d7ab63f1e3e6e08dd9facb90c0e469f3969ea04636",
+			"id": "8e50824e65135abc8df51679937164c0c5361d802b83df22f099cfc45189486b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -767,14 +767,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 170,
+			"line": 169,
 			"column": 4,
-			"endLine": 170,
+			"endLine": 169,
 			"endColumn": 32,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "37397a286356f3bc346cdfe4bcdde4c7e3d9d28d3bde5a2866892474322d75b7",
+			"id": "895e15653b0b10991e440e039bc12d8c528c442255b8ff7a3c29a33214df3764",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -790,14 +790,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 170,
+			"line": 169,
 			"column": 4,
-			"endLine": 170,
+			"endLine": 169,
 			"endColumn": 32,
 			"mutatorName": "EqualityOperator",
 			"replacement": "report.lowered !== undefined",
 			"status": "generated",
-			"id": "43d59259667615d1686b4aa2caa527b8f181f3a1f5c0fce99014fcbfe8d1332a",
+			"id": "fe5cd04701289a6e25bd57a92347fd78c5ec008f6c0238867f60c5f5ea79ae22",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -813,14 +813,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 170,
+			"line": 169,
 			"column": 36,
-			"endLine": 170,
+			"endLine": 169,
 			"endColumn": 103,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "f2d645348df218812503cebf6a867a057625866735d74257628bd113545cbbb8",
+			"id": "caf865a7f18ab93f7db1120ae7d1aee07028b1fd5ff245becd3e62d8e323d0f2",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -836,14 +836,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 170,
+			"line": 169,
 			"column": 36,
-			"endLine": 170,
+			"endLine": 169,
 			"endColumn": 103,
 			"mutatorName": "EqualityOperator",
 			"replacement": "JSON.stringify(stored.evidence) !== JSON.stringify(report.evidence)",
 			"status": "generated",
-			"id": "de061dca19d2a775f54e6771e466be17c6ed4414c3d235c47e6f8c2acb09441f",
+			"id": "392a943f0e1a5d29f52acac6a9bd2c3da9d34c41a789f0da9af209c705d8d55e",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -859,14 +859,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 182,
+			"line": 181,
 			"column": 6,
-			"endLine": 182,
+			"endLine": 181,
 			"endColumn": 72,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "7a8c6ca8d30b09796ce6f200ae4489d6eef2b1fc747413e1b3ba1de89fe330f5",
+			"id": "483c21db414776d630769a336ae3763de17352d1489c07c40e69a39c7daa99a9",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -881,14 +881,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 182,
+			"line": 181,
 			"column": 6,
-			"endLine": 182,
+			"endLine": 181,
 			"endColumn": 72,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "7852b780ffc46034e7083f66582df61459b5325a3e40774873fc22169ce084c9",
+			"id": "ff767617ced6eeeadb7903b4deb082e7d78532a87d7c12e34e884e4e55805db9",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -903,14 +903,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 182,
+			"line": 181,
 			"column": 6,
-			"endLine": 182,
+			"endLine": 181,
 			"endColumn": 72,
 			"mutatorName": "LogicalOperator",
 			"replacement": "(stored === undefined || this.whole(report)) && this.chooses(report)",
 			"status": "generated",
-			"id": "a44205b5c1dadb4ac74d3c493e1081cb8810e7ff759d9fc5f222ac5f6034f31c",
+			"id": "4d11e987f8f211a09d5b2a7639d26e43ef0d0223f1736c772e8e5c862bc82868",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -925,14 +925,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 182,
+			"line": 181,
 			"column": 6,
-			"endLine": 182,
+			"endLine": 181,
 			"endColumn": 48,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "d1c7ea725852cd79ee900d94d5314108fb54bd69201253433e976d0588d5521b",
+			"id": "926baee9bbc25c19386655b9441d685d919b4d24106fcca8f49a7400a7e8e62a",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -947,14 +947,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 182,
+			"line": 181,
 			"column": 6,
-			"endLine": 182,
+			"endLine": 181,
 			"endColumn": 48,
 			"mutatorName": "LogicalOperator",
 			"replacement": "stored === undefined && this.whole(report)",
 			"status": "generated",
-			"id": "246a728188f5e16430613a45a028c77d0ef14e8585c43eaa643f495e985608d7",
+			"id": "481c14d0d917e3bfd1ef27ff1308b34dd8d67e4468e0c628fae5ef38bcee8651",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -969,14 +969,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 182,
+			"line": 181,
 			"column": 6,
-			"endLine": 182,
+			"endLine": 181,
 			"endColumn": 26,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "200c0ca787ea54ab5eb7ed6d632978d35655932cbbd22938baa66f3e18607ea9",
+			"id": "757f0c496744464ac5b588ce97c6595c1fceb818e5a731e5d23b8227b98e1e4a",
 			"claim": "equivalent",
 			"evidence": {
 				"reason": "whole() returns true when nothing is stored, so refusal() still returns undefined before reading stored when stored === undefined becomes false."
@@ -987,14 +987,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 182,
+			"line": 181,
 			"column": 6,
-			"endLine": 182,
+			"endLine": 181,
 			"endColumn": 26,
 			"mutatorName": "EqualityOperator",
 			"replacement": "stored !== undefined",
 			"status": "generated",
-			"id": "9e429e3317ffd727dc08a3218927ab8659779a403527795af1d60e707532b004",
+			"id": "f057adb79b926b596918f2472037a79c0e25ea86cade903ab5e46fe2f6d042d9",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1009,16 +1009,16 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 194,
+			"line": 193,
 			"column": 9,
-			"endLine": 194,
+			"endLine": 193,
 			"endColumn": 285,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "3a2e41599944995e8f8eed528df2d61b251fd398330c624dd6501aa58e13a03c",
+			"id": "e0c823db87516b8360eade97b5ede1a867dcb7f4b6489774afc6310178549b96",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1033,14 +1033,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 205,
+			"line": 204,
 			"column": 6,
-			"endLine": 205,
+			"endLine": 204,
 			"endColumn": 24,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "a5d832ebaf04d3799712b7a3886ade1b495423a1effaec1e32ddde5e1764ea20",
+			"id": "45b98cbc7664ffc8bde0a9dc31bf4f051c0830d5dd09ff730d626674ab8a97d4",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1056,14 +1056,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 205,
+			"line": 204,
 			"column": 6,
-			"endLine": 205,
+			"endLine": 204,
 			"endColumn": 24,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "40fa87130a30953e77d5f76f483e73bc2ee66e2845e83656e86611819fe7e76d",
+			"id": "42a083608dd038abf5b17a68f5dc52bc7b1f2264a276f5e1665fc2eb6f5f9cea",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1079,14 +1079,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 206,
+			"line": 205,
 			"column": 6,
-			"endLine": 206,
+			"endLine": 205,
 			"endColumn": 27,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "this.chooses(report)",
 			"status": "generated",
-			"id": "20b7b9b5108c4327c8fb6f8d849b36725f76a65a9cb7c0268c370447245c4a8d",
+			"id": "f0f29b75137bc83be7564bd8b97299b1836b5031dc2167ef42e10ccf15d58a25",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1102,14 +1102,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 206,
+			"line": 205,
 			"column": 6,
-			"endLine": 206,
+			"endLine": 205,
 			"endColumn": 27,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "c1a2f95724ad7fca00efd478f541296861a63ef7ad8b0e3bd86f2a12b8296622",
+			"id": "516c43c49b25c1c1bf86397090f84cacaa241f0e0da9235043a9e70c50a4eed1",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1125,14 +1125,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 206,
+			"line": 205,
 			"column": 6,
-			"endLine": 206,
+			"endLine": 205,
 			"endColumn": 27,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "143f2207ebe9bb35e2b418b41e6bb3746ded2f406cf40a512c8c4abd7d47b69f",
+			"id": "76e98b638927c70a175277019a31685d7916c87cabaf3e8bfc6639f722dc1896",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1148,14 +1148,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 209,
+			"line": 208,
 			"column": 3,
-			"endLine": 209,
+			"endLine": 208,
 			"endColumn": 101,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "7d725f0f88e4c15652e91195fcaec58b5417fcab0096123c607a6a6be2010a48",
+			"id": "a5c2c5555871bbc815d9124666a991fd74b655ccb90357a6267a370ff08ce139",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1171,14 +1171,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 209,
+			"line": 208,
 			"column": 37,
-			"endLine": 209,
+			"endLine": 208,
 			"endColumn": 58,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "7937be8f71ffd601839b6220a6e07834e57032909123e8ed7d3015b75087f27a",
+			"id": "244622a86d04085bb90c806c390695e803a10b076bebbfa3f0b79d186c2e4b38",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1194,14 +1194,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 209,
+			"line": 208,
 			"column": 37,
-			"endLine": 209,
+			"endLine": 208,
 			"endColumn": 58,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "ddf6500cccba204c30ca64f7e2458b19a9af254a3b463de39d8378b6cdc0cbd4",
+			"id": "7b6e3d157b31be3655d021aa1e1a9a6e81b6bab724e02235726d8e0a30060245",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1217,14 +1217,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 209,
+			"line": 208,
 			"column": 37,
-			"endLine": 209,
+			"endLine": 208,
 			"endColumn": 58,
 			"mutatorName": "EqualityOperator",
 			"replacement": "lowered !== undefined",
 			"status": "generated",
-			"id": "7bc0ee24ed898ed4a8033c52f6acca6b5bf73b2b770ae094688db452b366d69c",
+			"id": "a574ba4c7ec30eb4e1ca78f32b15018967d66716fb109166bf99adb004575b9a",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1240,14 +1240,14 @@
 		},
 		{
 			"file": "packages/core/src/verification.ts",
-			"line": 209,
+			"line": 208,
 			"column": 66,
-			"endLine": 209,
+			"endLine": 208,
 			"endColumn": 98,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "dcd7942e83bef21845f74be363f6ba1ce450af72a610d99cb8d55cc260ef6ef4",
+			"id": "8eed299e3628373ece80e0b1a0196c2d3a0f6fc669b6cf94c8cbbe049cee7110",
 			"claim": "killed",
 			"evidence": {
 				"test": {
