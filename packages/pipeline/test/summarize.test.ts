@@ -786,6 +786,29 @@ describe("walkthrough summaries", () => {
 			expect(written(doc, Revision.key(changeset.revision))?.summary).toBe("Changes a value.");
 			expect(await answered()).toEqual({ model: name("scripted"), refused: [name("scripted"), name("other")] });
 		});
+		it("asks a route of three at most twice over: two refused tasks make six calls and a third review none", async () => {
+			const used = routed([...Array.from({ length: 6 }, () => failed(limit)), success()]);
+			const [head, fallback] = [models.ref("scripted"), models.ref("other")];
+			const threeModels = {
+				...config,
+				models: {
+					light: {
+						model: `${head.provider}/${head.modelId}`,
+						fallbacks: [`${fallback.provider}/${fallback.modelId}`, `${head.provider}/${head.modelId}`],
+					},
+				},
+			};
+			const revision = Revision.key(changeset.revision);
+			const first = await summarize({ config: threeModels });
+			expect(used).toHaveLength(3);
+			expect(first?.walkthroughAttempts?.[revision]).toBe(1);
+			const second = await summarize({ config: threeModels });
+			expect(used).toHaveLength(6);
+			expect(second?.walkthroughAttempts?.[revision]).toBe(2);
+			const third = await summarize({ config: threeModels });
+			expect(used).toHaveLength(6);
+			expect(written(third, revision)).toBeUndefined();
+		});
 		it("stops at the first model when its request faults, whatever the fault says", async () => {
 			const getModel = models.models.getModel.bind(models.models);
 			let asked = 0;
