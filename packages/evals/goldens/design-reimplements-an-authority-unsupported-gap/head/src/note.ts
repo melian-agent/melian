@@ -3,7 +3,7 @@
 export type Header = Record<string, string>;
 
 export function readHeader(note: string): Header {
-	const block = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(note)?.[1] ?? "";
+	const block = /^---\r?\n(?:([\s\S]*?)\r?\n)??---(?:\r?\n|$)/.exec(note)?.[1] ?? "";
 	const header: Header = {};
 	for (const line of block.split(/\r?\n/)) {
 		const colon = line.indexOf(":");
