@@ -1,7 +1,13 @@
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Changeset, type LensProbingWording, lensProbingWording, Revision } from "@melian-agent/core";
+import {
+	Changeset,
+	type DependencySource,
+	type LensProbingWording,
+	lensProbingWording,
+	Revision,
+} from "@melian-agent/core";
 import { backgroundContext as context } from "@melian-agent/pipeline";
 import {
 	fauxAssistantMessage,
@@ -234,5 +240,43 @@ describe("a repeat review of a level that probes", { timeout: 60_000 }, () => {
 		} finally {
 			table.set("trust-boundary", original);
 		}
+	});
+});
+
+describe("a probing run whose prober could not read a dependency", { timeout: 60_000 }, () => {
+	it("is asked again by the next review, though its planner read none", async () => {
+		const unreachable: DependencySource = {
+			ecosystem: "npm",
+			pins: async () => ({ pins: [{ ecosystem: "npm", name: "left-pad", version: "1.0.0", hash: "sha512-x" }] }),
+			fetch: async () => ({ unavailable: "unreachable" }),
+			registries: async () => [],
+		};
+		const reading = () => {
+			const plan = planOne();
+			return {
+				...plan,
+				first: {
+					...plan.first,
+					prober: [
+						call("read_file", { path: "index.js", dependency: { name: "left-pad" } }),
+						...plan.first.prober,
+					],
+				},
+			};
+		};
+		const database = join(dir, "state.sqlite");
+		const asked: number[] = [];
+		for (const _ of [0, 1]) {
+			const { harness, review, requests } = await probingReview(repo, database, reading(), undefined, undefined, [
+				unreachable,
+			]);
+			try {
+				await review();
+				asked.push((requests[plannerMatch] ?? []).length);
+			} finally {
+				await harness.close(context);
+			}
+		}
+		expect(asked).toEqual([2, 2]);
 	});
 });
