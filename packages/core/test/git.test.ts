@@ -198,6 +198,9 @@ it("gives git an ended input when it is given none, so a command that reads it c
 describe("git with a deadline", () => {
 	// A transport that never answers, as a stalled remote does; it exits on its own after ten seconds.
 	const stalled = ["-c", "protocol.ext.allow=always", "fetch", "ext::sh -c sleep% 10"];
+	// A transport's lines that set `p` to git's pid: its ancestor whose parent is this process. Git 2.55 puts one more
+	// process between git and the transport than git 2.43, so the transport's grandparent is not always git.
+	const findGit = `p=$$\nwhile q=$(ps -o ppid= -p $p | tr -d ' ') && [ -n "$q" ] && [ "$q" -gt 1 ] && [ "$q" != ${process.pid} ]; do p=$q; done\n`;
 
 	it("stops git once the deadline passes, and says it timed out", async () => {
 		const start = Date.now();
@@ -209,11 +212,7 @@ describe("git with a deadline", () => {
 	it("reads the process table while git runs, and signals git and its transport by pid", async () => {
 		const recorded = join(repo, "pids");
 		const transport = join(repo, "transport.sh");
-		// git is the transport's ancestor whose parent is this process; git 2.55 puts one more process between them than 2.43.
-		writeFileSync(
-			transport,
-			`p=$$\nwhile q=$(ps -o ppid= -p $p | tr -d ' ') && [ -n "$q" ] && [ "$q" -gt 1 ] && [ "$q" != ${process.pid} ]; do p=$q; done\necho "$p $$" > ${recorded}\nexec sleep 10\n`,
-		);
+		writeFileSync(transport, `${findGit}echo "$p $$" > ${recorded}\nexec sleep 10\n`);
 		const processes = new RecordingTable();
 		const result = await git(repo, ["-c", "protocol.ext.allow=always", "fetch", `ext::sh ${transport}`], {
 			deadlineMs: 500,
@@ -229,11 +228,16 @@ describe("git with a deadline", () => {
 	it("stops git alone, and says the programs it started were not stopped, when the process table cannot be read", async () => {
 		const recorded = join(repo, "git-pid");
 		const transport = join(repo, "transport.sh");
-		writeFileSync(transport, `ps -o ppid= -p $PPID | tr -d ' ' > ${recorded}\nexec sleep 10\n`);
-		const result = await git(repo, ["-c", "protocol.ext.allow=always", "fetch", `ext::sh ${transport}`], {
-			deadlineMs: 500,
-			processes: unreadable,
-		});
+		writeFileSync(transport, `${findGit}echo $p > ${recorded}\nexec sleep 10\n`);
+		// The `sh -c` that does not exec puts a process between git's remote helper and the transport, as git 2.55 does.
+		const result = await git(
+			repo,
+			["-c", "protocol.ext.allow=always", "fetch", `ext::sh -c sh% ${transport};% true`],
+			{
+				deadlineMs: 500,
+				processes: unreadable,
+			},
+		);
 		expect(result).toMatchObject({ code: -1, timedOut: true, childrenLeft: true });
 		await expectEnded(Number(readFileSync(recorded, "utf8")));
 	});
