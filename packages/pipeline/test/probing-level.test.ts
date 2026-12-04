@@ -4805,7 +4805,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(record(verdict).reason).toContain("careful restated 1 finding quick carried");
 	});
 
-	it("counts a planner's restatement by reading of a finding a quick run carried, and keeps the carried one as reported", async () => {
+	it("keeps a finding a quick run carried as one finding with the planner's report of it by reading, at the stricter severity", async () => {
 		const fake = createFakeModels();
 		const { probe: _, ...read } = finding("p1");
 		const scripts = {
@@ -4815,13 +4815,19 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 				fauxAssistantMessage("Reported 0 findings."),
 			],
 			others: [
-				{ match: planner, replies: [call("report_finding", read), ...plan] },
+				{ match: planner, replies: [call("report_finding", { ...read, severity: "P2" }), ...plan] },
 				{ match: reviewer, replies: [call("report_finding", read), fauxAssistantMessage("Reported 1 finding.")] },
 			],
 		};
 		const { run } = await review(scripts, escalating(fake));
 		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
-		expect(verdict.counted().map((each) => each.ruleId)).toEqual(["path-traversal"]);
+		expect(
+			verdict.counted().map((each) => ({
+				rule: each.ruleId,
+				severity: each.properties.severity,
+				by: each.properties.reportedBy?.map(({ version }) => version.split("@")[1]),
+			})),
+		).toEqual([{ rule: "path-traversal", severity: "P1", by: ["careful", "quick"] }]);
 		expect(record(verdict).reason).toContain("which careful neither restated nor refuted, still counts");
 		expect(record(verdict).reason).toContain("1 of its findings rests on no probe");
 	});
