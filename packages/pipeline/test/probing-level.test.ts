@@ -1511,6 +1511,48 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(reply).not.toContain("your earlier finding");
 		});
 
+		// Line 2 is unchanged and line 3 changed, so a cause at line 2 alone predates the change and one at line 3 affects it.
+		const preExisting = { line: 2, evidence: [{ file: "src/load.ts", line: 2, role: "cause" }] };
+		const affecting = {
+			line: 2,
+			evidence: [
+				{ file: "src/load.ts", line: 2, role: "cause" },
+				{ file: "src/load.ts", line: 3, role: "cause" },
+			],
+		};
+
+		it("takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker", async () => {
+			const { run, requests } = await review({
+				planner: [call("report_finding", { ...read, ...preExisting, severity: "P1" }), ...plan],
+				prober: restating({ ...affecting, severity: "P2", failureScenario: probed }),
+			});
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(
+				verdict
+					.counted()
+					.map((each) => [each.properties.severity, each.properties.cause, each.properties.failureScenario]),
+			).toEqual([["P2", "affected", probed]]);
+			const reply = lastResults(requests[prober]![2]!);
+			expect(reply).toContain("as affected");
+			expect(reply).toContain("This replaced the planner's report of this finding at P1.");
+		});
+
+		it("keeps the planner's report that the change affects when the prober reports it pre-existing, though stricter", async () => {
+			const { run, requests } = await review({
+				planner: [call("report_finding", { ...read, ...affecting, severity: "P2" }), ...plan],
+				prober: restating({ ...preExisting, severity: "P1", failureScenario: probed }),
+			});
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(
+				verdict
+					.counted()
+					.map((each) => [each.properties.severity, each.properties.cause, each.properties.failureScenario]),
+			).toEqual([["P2", "affected", read.failureScenario]]);
+			const reply = lastResults(requests[prober]![2]!);
+			expect(reply).toContain("as affected");
+			expect(reply).toContain("the planner reported this finding at P2, so its report stands, and probe p");
+		});
+
 		it("lets the prober correct its own report of a finding to a lower severity", async () => {
 			let probe = "p0";
 			const { run, requests } = await review({

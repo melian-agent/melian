@@ -27,3 +27,4 @@ A fix pass after the first reviewed head, `a360500f4`:
 A fix pass after the round on `ab255d614`:
 
 - The reply to a prober's report that leaves the planner's standing names a probe only when the report carries one. A prober's injection attempt, which needs no probe, read "probe undefined is attached to it". `probing-level.test.ts` tests it.
+- When the planner and the prober report one finding ID, the report that shows the change caused the defect stands over one that predates it, whatever their severities; between two that agree, the stricter, and the planner's on a tie. Choosing by severity alone dropped a prober's proof that the change affected a planner's pre-existing finding, so the finding resolved as advisory. The reply names the cause of the report that stands. `probing-level.test.ts` tests each pairing.

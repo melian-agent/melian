@@ -1,4 +1,5 @@
 import {
+	type Cause,
 	type ChangedFile,
 	capSnippet,
 	type EnolaFact,
@@ -1628,6 +1629,7 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 	// The severity of the planner's finding a prober's first report of its ID left standing, or replaced as stricter.
 	let kept: Severity | undefined;
 	let planned: Severity | undefined;
+	let keptCause: Cause | undefined;
 	const recorded = await api.commit(async (tx) => {
 		// One storage holds every review of a changeset, so the budget counts this lens's sightings at its own revision.
 		// The lens task that runs this conversation: its policy names it, and for a conversation an older Melian spawned,
@@ -1685,10 +1687,20 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 			return true;
 		}
 		// The planner and the prober share a source, so until a prober replaces it, its sighting of an ID is the planner's.
-		// One no stricter leaves the planner's claim for the verifier, and the probe attaches to it.
+		// A report that shows the change caused the defect wins over one that does not; between two that agree, the
+		// stricter, and a tie leaves the planner's claim for the verifier, with the probe attached.
 		const found = document.spend.found ?? {};
 		planned = lens.role === "prober" && found[id] !== "replaced" ? earlier?.properties.severity : undefined;
-		if (planned !== undefined && stricter(planned, finding.properties.severity) === planned) kept = planned;
+		const ours = (cause: Cause) => cause !== "pre-existing";
+		const byCause =
+			Number(ours(earlier?.properties.cause ?? "pre-existing")) - Number(ours(finding.properties.cause));
+		if (
+			planned !== undefined &&
+			(byCause > 0 || (byCause === 0 && stricter(planned, finding.properties.severity) === planned))
+		) {
+			kept = planned;
+			keptCause = earlier!.properties.cause;
+		}
 		document.spend.found = { ...found, [id]: kept === undefined ? "replaced" : "kept" };
 		if (kept === undefined)
 			await upsertFinding(
@@ -1715,7 +1727,8 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 			`[not recorded: this lens has corrected finding ${id} ${maxCorrections} times, the most it may; report another finding or finish]`,
 		);
 	}
-	const { cause, evidence = [] } = finding.properties;
+	const { evidence = [] } = finding.properties;
+	const cause = keptCause ?? finding.properties.cause;
 	const unproven =
 		cause === "pre-existing"
 			? ": it is outside the change, and no cause location overlaps lines the change added, modified, or deleted, or names a file it only renamed while the finding's own file is one it edited or left alone"
