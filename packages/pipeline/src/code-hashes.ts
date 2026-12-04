@@ -58,7 +58,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
-	"packages/core/src/lens.ts": "884d51157d94f5fc404ddea4f2d222c3a146128460910ce9987a8a076bd79254",
+	"packages/core/src/lens.ts": "79282b5759dac00aa1764d829cc6fdf2cb8947abfb861caaccfd390bc58dc05b",
 
 	"packages/core/src/line-map.ts": "119eb57464d532345d3ec58f1e2a6c2f702174afb9e396dd7eafc51b2cf19f41",
 
@@ -118,7 +118,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/triage.ts": "d332193360aea9a0b764d772dcb79f87c1a4757d8b2ec8df12a153d2672fd38d",
 
-	"packages/core/src/verification.ts": "438a7a4fe981994107c34d9b6f3ed39d2a4a469f10e3cbee269672d18beedd4e",
+	"packages/core/src/verification.ts": "ea3c5a4d0c3c780859cee21d0616bac8dfb4f1bfd29b46c8b7d59e52fab690ea",
 
 	"packages/decisions/src/decision-files-error.ts": "d0d4c6bc8ed5dc1905f241bc85a19d20550857277f8fb7e33f452bb40bf92772",
 

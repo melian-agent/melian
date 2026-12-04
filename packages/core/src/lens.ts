@@ -1233,11 +1233,12 @@ export class Lens {
 		].join("\n\n");
 	}
 
-	// The severity scale, of the severities this lens may report and every level below its lowest, which it reports at its
-	// lowest, so it never asks for one the hook refuses.
+	// The severity scale, of the severities this lens may report and, when its lowest is P1 or P2, every level below it,
+	// which it reports at its lowest, so it never asks for one the hook refuses.
 	#scale(): string {
 		const lowest = severityScale.filter(([severity]) => this.severities.includes(severity)).at(-1)?.[0];
-		const below = lowest !== undefined && lowest !== "P3" && !this.severities.includes("nit");
+		// The verifier never lowers a P0, so only a lens whose lowest is P1 or P2 is asked to report below it.
+		const below = (lowest === "P1" || lowest === "P2") && !this.severities.includes("nit");
 		const rated = severityScale.filter(
 			([severity]) => this.severities.includes(severity) || (below && severity > lowest),
 		);
@@ -1250,7 +1251,9 @@ export class Lens {
 			...rated.map(([severity, meaning]) => `${severity}: ${meaning}`),
 			`When two levels fit, choose the lower${lower}`,
 			...(below
-				? [`A defect rated below ${lowest} is still a finding: report it at ${lowest}, and the verifier lowers it.`]
+				? [
+						`A defect rated below ${lowest} is still a finding: report it at ${lowest}, and the verifier may lower it one step.`,
+					]
 				: []),
 		].join(" ");
 	}

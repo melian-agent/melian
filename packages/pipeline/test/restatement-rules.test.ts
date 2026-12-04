@@ -353,6 +353,16 @@ describe("recording restatement links", () => {
 		{ name: "a probing trust-boundary claim", check: "lens.trust-boundary-probes", rule: "fail-open" },
 		{ name: "a tests claim", check: "lens.tests", rule: "fail-open" },
 		{ name: "an untested-behaviour claim", check: "lens.correctness", rule: "untested-behaviour" },
+		{
+			name: "a trust-boundary catch-all claim",
+			check: "lens.trust-boundary",
+			rule: "melian/other-defect:trust-boundary",
+		},
+		{
+			name: "a probing trust-boundary catch-all claim",
+			check: "lens.trust-boundary-probes",
+			rule: "melian/other-defect:trust-boundary-probes",
+		},
 	])("proposes, never inherits, for $name", async ({ check, rule }) => {
 		await seed();
 		await judge(first.id, correctness, { [oldRoot.id]: "same" });
@@ -390,10 +400,10 @@ describe("recording restatement links", () => {
 	});
 
 	it.each([
-		{ check: "lens.trust-boundary", rule: "melian/other-defect:trust-boundary" },
-		{ check: "lens.trust-boundary-probes", rule: "melian/other-defect:trust-boundary" },
 		{ check: "lens.tests", rule: "melian/other-defect:tests" },
-	])("inherits for a $check catch-all claim, which the trust floor does not hold", async ({ check, rule }) => {
+		{ check: "lens.my-trust", rule: "melian/other-defect:my-trust" },
+		{ check: "lens.my-trust", rule: "fail-open" },
+	])("inherits for a $check claim under $rule, which the trust floor does not hold", async ({ check, rule }) => {
 		await seed();
 		await judge(first.id, correctness, { [oldRoot.id]: "same" });
 		await judge(second.id, contracts, { [oldRoot.id]: "same" });

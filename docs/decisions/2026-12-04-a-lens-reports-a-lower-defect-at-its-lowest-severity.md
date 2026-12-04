@@ -12,7 +12,7 @@ Example: `correctness` may report P0, P1 and P2. It meets a wrong error message,
 
 ## Choice
 
-A lens whose severities stop above P3, and that may not report `nit`, reads the scale from its highest severity down to P3. It is told that a defect rated below its lowest severity is still a finding: it reports it at its lowest, and the verifier lowers it. The severities it may report do not widen, so `report_finding` still refuses P3 from `correctness`. A lens that may report P3 or `nit` reads the scale as before.
+A lens whose lowest severity is P1 or P2, and that may not report `nit`, reads the scale from its highest severity down to P3. It is told that a defect rated below its lowest severity is still a finding: it reports it at its lowest, and the verifier may lower it one step. A lens whose lowest severity is P0 reads only its own levels, as before, since the verifier never lowers a P0: a P3 defect reported at P0 would stay at P0 and block. The severities it may report do not widen, so `report_finding` still refuses P3 from `correctness`. A lens that may report P3 or `nit` reads the scale as before.
 
 ## Why
 
@@ -20,4 +20,4 @@ The verifier already lowers by one step a finding whose own scenario does not me
 
 ## What it costs
 
-A lower defect arrives one step high, and costs a verifier's read before it settles. Where the verifier does not run, it stays one step high.
+A lower defect arrives high, and costs a verifier's read before it settles. The verifier lowers one step, so a P3 defect a P1 lens reports settles at P2, and where the verifier does not run it stays at the lens's lowest.

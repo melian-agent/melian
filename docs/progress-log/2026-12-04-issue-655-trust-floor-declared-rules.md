@@ -1,6 +1,6 @@
 # The trust floor holds a trust lens's claim only under its own rules, and four review fixes
 
-[Issue #655](https://github.com/melian-agent/melian/issues/655), [pull request #659](https://github.com/melian-agent/melian/pull/659). The host round on `1120cc47f` and the maintainer's ruling of 2026-12-04 on [the trust floor](../decisions/2026-12-04-trust-floor-holds-declared-rules-only.md) led to these commits.
+[Issue #655](https://github.com/melian-agent/melian/issues/655), [pull request #659](https://github.com/melian-agent/melian/pull/659). The host round on `1120cc47f` and the maintainer's ruling of 2026-12-04 on [the trust floor](../decisions/2026-12-04-trust-floor-holds-the-trust-lenses-catch-alls.md) led to these commits.
 
 - `97a9fdad3`: the misses preflight in `packages/evals/src/probing.ts` refuses a miss under the bare `melian/other-defect`, even where a repository lens declares it, since `report_finding` stores every catch-all under the lens's name. The new case in `packages/evals/test/probing.test.ts` failed at line 2204 before the fix, reading `{ status: 1 }` where a refusal was due, and passed after it.
 - `fac2bec6b`: the reporting rules every level renders no longer invite a finding the lens could not trace; the suspicion sentence, at a verified level without probes, still does. The suspicion test in `packages/core/test/lens.test.ts` failed at line 1776 before the fix and passed after it.
