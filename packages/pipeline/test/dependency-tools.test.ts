@@ -246,47 +246,56 @@ describe("a lens reading a dependency", () => {
 		);
 	});
 
-	it("names the registry without the login, query or fragment its URL carries", async () => {
-		const made = store();
-		const answer = () => ({
-			repoRoot: made.root,
-			commit: made.commits.get("npm left-pad 1.0.0")!,
-			registry: "https://melian:hunter2@registry.example/npm/?token=hunter3#hunter4",
-			headConfigured: false,
-			hashAlgorithm: "sha512",
-		});
-		const tools = lensReadToolsFor(new DependencyReads([npm(made, answer).source]));
-		const result = await tools.read_file.execute(
-			{ path: "index.js", dependency: { name: "left-pad" } },
-			lensApi(pinning("1.0.0")).api,
-			context,
-		);
-		expect(textOf(result)).toContain(
-			quoted("dependency", 'npm package "left-pad" "1.0.0", from https://registry.example/npm, with a sha512 hash'),
-		);
-		expect(textOf(result)).not.toMatch(/hunter|melian:/);
-	});
+	it.each([
+		["https://melian:hunter2@registry.example/npm/?token=hunter3#hunter4", "https://registry.example/npm"],
+		["http://melian:hunter2@registry.example/npm//", "http://registry.example/npm"],
+	])(
+		"names the registry %s without the login, query, fragment or trailing slashes its URL carries",
+		async (url, named) => {
+			const made = store();
+			const answer = () => ({
+				repoRoot: made.root,
+				commit: made.commits.get("npm left-pad 1.0.0")!,
+				registry: url,
+				headConfigured: false,
+				hashAlgorithm: "sha512",
+			});
+			const tools = lensReadToolsFor(new DependencyReads([npm(made, answer).source]));
+			const result = await tools.read_file.execute(
+				{ path: "index.js", dependency: { name: "left-pad" } },
+				lensApi(pinning("1.0.0")).api,
+				context,
+			);
+			expect(textOf(result)).toContain(
+				quoted("dependency", `npm package "left-pad" "1.0.0", from ${named}, with a sha512 hash`),
+			);
+			expect(textOf(result)).not.toMatch(/hunter|melian:/);
+		},
+	);
 
-	it("refuses a dependency whose source names a registry that is not a URL, rather than quote it", async () => {
-		const made = store();
-		const answer = () => ({
-			repoRoot: made.root,
-			commit: made.commits.get("npm left-pad 1.0.0")!,
-			registry: "melian:hunter2@registry.example",
-			headConfigured: false,
-			hashAlgorithm: "sha512",
-		});
-		const tools = lensReadToolsFor(new DependencyReads([npm(made, answer).source]));
-		const result = await tools.read_file.execute(
-			{ path: "index.js", dependency: { name: "left-pad" } },
-			lensApi(pinning("1.0.0")).api,
-			context,
-		);
-		expect(textOf(result)).toContain(
-			`npm package "left-pad" "1.0.0" could not be read: ${dependencyReasons.registryError}`,
-		);
-		expect(textOf(result)).not.toMatch(/hunter/);
-	});
+	it.each(["melian:hunter2@registry.example", "registry.example hunter2"])(
+		"refuses a dependency whose source names a registry that is not a web URL, %s, rather than quote it",
+		async (url) => {
+			const made = store();
+			const answer = () => ({
+				repoRoot: made.root,
+				commit: made.commits.get("npm left-pad 1.0.0")!,
+				registry: url,
+				headConfigured: false,
+				hashAlgorithm: "sha512",
+			});
+			const tools = lensReadToolsFor(new DependencyReads([npm(made, answer).source]));
+			const result = await tools.read_file.execute(
+				{ path: "index.js", dependency: { name: "left-pad" } },
+				lensApi(pinning("1.0.0")).api,
+				context,
+			);
+			expect(textOf(result)).toContain(
+				`npm package "left-pad" "1.0.0" could not be read: ${dependencyReasons.registryError}`,
+			);
+			expect(textOf(result)).not.toMatch(/hunter/);
+		},
+	);
 
 	it.each(["sha256", "sha384", "sha512"])("counts a %s hash as one a forger cannot match", async (algorithm) => {
 		const made = store();
