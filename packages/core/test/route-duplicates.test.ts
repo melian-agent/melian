@@ -45,4 +45,18 @@ describe("a route that names one model twice", () => {
 	])("loads a route that names %s", async (_, route) => {
 		await expect(loaded(heavy(route))).resolves.toBeDefined();
 	});
+
+	it("names the file and key that set the repeated fallback", async () => {
+		await expect(
+			loaded({
+				"melian.local.yaml": "lenses:\n  correctness:\n    tier: heavy\n",
+				...heavy("    model: faux/a\n    fallbacks: [faux/a]\n"),
+			}),
+		).rejects.toMatchObject({
+			code: "invalidValue",
+			file: "melian.yaml",
+			key: "models.heavy.fallbacks",
+			message: expect.stringMatching(/^melian\.yaml: "models\.heavy\.fallbacks" names faux\/a twice/),
+		});
+	});
 });

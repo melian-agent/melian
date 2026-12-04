@@ -72,8 +72,52 @@ describe("the level each entry of a route runs at", () => {
 		});
 		expect(plan.judge("correctness", "careful", "faux/first").lineage).toMatchObject({
 			model: "faux/first",
-			thinking: { level: "high", wanted: "low" },
+			thinking: { level: "high", wanted: "low", by: "melian.yaml" },
 			answeredAt: "high",
 		});
+	});
+
+	it("leaves no level on an entry that names none", () => {
+		expect(
+			resolveModelForTier("heavy", {
+				heavy: {
+					model: "faux/first",
+					thinking: "low",
+					fallbacks: ["faux/second", { model: "faux/third", thinking: "high" }],
+				},
+			}),
+		).toStrictEqual({
+			tier: "heavy",
+			model: { provider: "faux", modelId: "first" },
+			fallbacks: [
+				{ provider: "faux", modelId: "second" },
+				{ provider: "faux", modelId: "third", thinking: "high" },
+			],
+		});
+	});
+
+	it("records the level a verifier ran a lens tier's model at when a preference relevels the verifier", async () => {
+		const plan = await planned({
+			"melian.yaml":
+				"models:\n  heavy:\n    model: faux/second\n  verifier:\n    model: faux/first\n    thinking: low\n",
+			"melian.local.yaml": "models:\n  verifier:\n    thinking: high\n",
+		});
+		expect(plan.verifierLineage("faux/second")?.thinking).toEqual({
+			level: "high",
+			wanted: "low",
+			by: "melian.local.yaml",
+		});
+	});
+
+	it("says a guarded tier refuses a model off its rerouted route at the level the lens route runs it", async () => {
+		const plan = await planned({
+			"melian.yaml":
+				"models:\n  heavy:\n    model: faux/first\n    thinking: low\n    accept: [faux/first, faux/second]\n    acceptOverridden: false\n",
+			"melian.local.yaml":
+				"models:\n  heavy:\n    model: faux/first\nlenses:\n  correctness:\n    route:\n      model: faux/third\n      thinking: high\n      fallbacks: [{ model: faux/second, thinking: low }]\n",
+		});
+		expect(plan.judge("correctness", "careful", "faux/second").refusal).toBe(
+			"models.heavy.acceptOverridden is false, and melian.local.yaml runs faux/second at thinking low; committed policy wants low",
+		);
 	});
 });
