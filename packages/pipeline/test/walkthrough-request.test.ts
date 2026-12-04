@@ -39,6 +39,13 @@ describe("walkthroughRequest", () => {
 		expect(walkthroughRequest(alone).key).toBe(walkthroughRequest({ ...alone, fallbacks: [] }).key);
 	});
 
+	it("keys each fallback's own level", () => {
+		const [other, third] = sample.fallbacks!;
+		expect(walkthroughRequest({ ...sample, fallbacks: [{ ...other!, thinking: "high" }, third!] }).key).not.toBe(
+			walkthroughRequest(sample).key,
+		);
+	});
+
 	it("keys the record tool the summariser is given", () => {
 		expect(walkthroughRequest(sample).request).toMatchObject({
 			tool: {

@@ -615,6 +615,42 @@ describe("walkthrough summaries", () => {
 			expect(await answered()).toEqual({ model: name("other"), refused: [name("scripted")] });
 			expect(JSON.stringify(doc)).not.toContain(message);
 		});
+		it.each([
+			["at its own level", "high", "high"],
+			["at the route's level when it names none", undefined, "low"],
+		] as const)("asks a fallback %s, and stores its walkthrough by that level", async (_label, own, level) => {
+			const levels: (string | undefined)[] = [];
+			const at =
+				(reply: ReturnType<typeof fauxAssistantMessage>) =>
+				(_messages: unknown, _model: string, reasoning?: string) => {
+					levels.push(reasoning);
+					return reply;
+				};
+			scriptConversations(models, [
+				{ match: "You write Melian's walkthrough", replies: [at(failed(limit)), at(success())] },
+			]);
+			const fallback = models.ref("other");
+			const revision = Revision.key(changeset.revision);
+			const doc = await summarize({
+				config: {
+					...onRoute(),
+					models: {
+						light: {
+							...onRoute().models.light,
+							thinking: "low",
+							fallbacks: [
+								{
+									model: `${fallback.provider}/${fallback.modelId}`,
+									...(own === undefined ? {} : { thinking: own }),
+								},
+							],
+						},
+					},
+				},
+			});
+			expect(levels).toEqual(["low", level]);
+			expect(writtenRoute(doc, revision)).toBe(`${name("other")}@${level}`);
+		});
 		// Records that the round was decided under a plan whose light route is `ids`, in order.
 		async function decidedOn(ids: readonly string[], walkthrough?: string) {
 			const plan = ReviewPlan.from({
@@ -2024,7 +2060,7 @@ describe("walkthrough summaries", () => {
 describe("the walkthrough publication posts", () => {
 	const revision = "base..head";
 	const walkthrough = { summary: "Changes a value.", files: [{ path: "src/a.ts", summary: "Changes a." }] };
-	const planned = (light: { model: string; thinking?: string }[]) => ({
+	const planned = (light: { model: string; thinking?: string; own?: string }[]) => ({
 		kind: "pull-request" as const,
 		policy: "revision:base",
 		manifest: [],
@@ -2034,7 +2070,11 @@ describe("the walkthrough publication posts", () => {
 				{
 					tier: "light",
 					status: "routed",
-					models: light.map(({ model }) => ({ model, credential: "test" })),
+					models: light.map(({ model, own }) => ({
+						model,
+						credential: "test",
+						...(own === undefined ? {} : { thinking: own }),
+					})),
 					...(light[0]?.thinking === undefined ? {} : { thinking: light[0].thinking }),
 				},
 			],
@@ -2103,6 +2143,20 @@ describe("the walkthrough publication posts", () => {
 			provenance: { [revision]: planned([{ model: "faux/first" }, { model: "faux/second" }]) },
 		};
 		expect(publishedWalkthrough(state as never, revision)).toEqual(walkthrough);
+	});
+	it("is the one a light fallback wrote at the level its own entry names, never at the tier's", () => {
+		const provenance = {
+			[revision]: planned([
+				{ model: "faux/first", thinking: "low" },
+				{ model: "faux/second", own: "high" },
+			]),
+		};
+		const at = (level: string) => ({
+			slotWalkthroughs: { [revision]: { [`faux/second@${level}`]: walkthrough } },
+			provenance,
+		});
+		expect(publishedWalkthrough(at("high") as never, revision)).toEqual(walkthrough);
+		expect(publishedWalkthrough(at("low") as never, revision)).toBeUndefined();
 	});
 	it("is the walkthrough of the round's first light model when its fallback wrote one too", () => {
 		const fallback = { ...walkthrough, summary: "Written on the fallback." };

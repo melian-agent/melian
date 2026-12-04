@@ -831,6 +831,20 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		expect(existsSync(join(repo, ".git/melian"))).toBe(false);
 	});
 
+	it("refuses a --model name with stray whitespace as a plain error, and stores no review", () => {
+		// Without the script variable, since a scripted review runs the fake model whatever --model names.
+		const { repo } = goldenCheckout(goldens["clean-rename"]!);
+
+		const review = melian(repo, ["review", "main", "--model", " faux/a"], {
+			PI_CODING_AGENT_DIR: join(repo, "no-pi-login"),
+		});
+
+		expect(review.status).toBe(2);
+		expect(review.stderr).toContain('melian: models.light: " faux/a" is not provider/model-id\n');
+		expect(review.stdout).toBe("");
+		expect(existsSync(join(repo, ".git/melian"))).toBe(false);
+	});
+
 	it("records each lens the scripted model ran off the committed route, and says so before the verdict", () => {
 		const opus = "    model: anthropic/claude-opus-5-5\n";
 		const { repo, env } = goldenCheckout(

@@ -8,9 +8,11 @@ import {
 	ReviewPlan,
 	Revision,
 	RevisionError,
+	type RoutedModel,
 	readRevisionFile,
 	requestJson,
 	resolveModelForTier,
+	routeInOrder,
 	type Walkthrough,
 } from "@melian-agent/core";
 import { type ReviewOrigin, type StoredVerdictState, VerdictDocument } from "./adjudication.ts";
@@ -106,8 +108,8 @@ type SummaryInput = {
 	revision: string;
 	prompt: string;
 	model: ModelReference;
-	/** The light route's credentialed models after `model`, asked in order when one refuses. */
-	fallbacks?: ModelReference[];
+	/** The light route's credentialed models after `model`, asked in order when one refuses, each at its own level. */
+	fallbacks?: RoutedModel[];
 	thinking?: ModelRoute["thinking"];
 	paths?: string[];
 	/** The request's key; a task an older Melian created has none. */
@@ -146,8 +148,9 @@ export function publishedWalkthrough(state: Stored | undefined, revision: string
 	const light = routes.light;
 	if (light?.model === undefined) return legacy;
 	const route = resolveModelForTier("light", routes);
-	for (const model of [route.model, ...route.fallbacks]) {
-		const written = routed[routeOf({ model, thinking: light.thinking })];
+	const models: RoutedModel[] = [route.model, ...route.fallbacks];
+	for (const model of models) {
+		const written = routed[routeOf({ model, thinking: model.thinking ?? light.thinking })];
 		if (written !== undefined) return written;
 	}
 	return legacy;
@@ -218,7 +221,7 @@ export const SummaryTask = defineTask<SummaryInput, SummaryCheckpoint, string>({
 			}
 			const checkpoint = task.state.checkpoint as { phase: "summarize"; child: ConversationId; attempt?: number };
 			const child = (await runtime.conversation(checkpoint.child, context))!;
-			const route = [task.input.model, ...(task.input.fallbacks ?? [])];
+			const route: RoutedModel[] = [task.input.model, ...(task.input.fallbacks ?? [])];
 			let attempt = checkpoint.attempt ?? 0;
 			let settled: Awaited<ReturnType<Awaited<ReturnType<typeof child.submit>>["wait"]>>;
 			// A model that refuses moves the walkthrough along its route, by the rule a lens follows.
@@ -243,7 +246,11 @@ export const SummaryTask = defineTask<SummaryInput, SummaryCheckpoint, string>({
 				}
 				attempt++;
 				await runtime.commit(async (tx) => {
-					await configure(tx, child.id, { model: next });
+					// A model the route names no level for runs at the route's, never at the level of the model it left.
+					await configure(tx, child.id, {
+						model: { provider: next.provider, modelId: next.modelId },
+						thinkingLevel: next.thinking ?? task.input.thinking ?? null,
+					});
 					return { status: "running", checkpoint: { phase: "summarize", child: child.id, attempt } };
 				}, context);
 			}
@@ -260,7 +267,8 @@ export const SummaryTask = defineTask<SummaryInput, SummaryCheckpoint, string>({
 				// Only the task the summary index names writes or removes a walkthrough, and only its own request's.
 				const { [key]: _own, ...others } = document.routedWalkthroughs?.[task.input.revision] ?? {};
 				if (wrote) {
-					const by = routeOf({ model: route[attempt]!, thinking: task.input.thinking });
+					const answered = route[attempt]!;
+					const by = routeOf({ model: answered, thinking: answered.thinking ?? task.input.thinking });
 					document.routedWalkthroughs = {
 						...document.routedWalkthroughs,
 						[task.input.revision]: { ...others, [key]: { walkthrough: structuredClone(result!), by } },
@@ -386,8 +394,8 @@ export type WalkthroughRequestInput = {
 	readonly revision: string;
 	readonly prompt: (nonce: string) => string;
 	readonly model: ModelReference;
-	/** The models asked in order after `model` when one refuses. */
-	readonly fallbacks?: readonly ModelReference[];
+	/** The models asked in order after `model` when one refuses, each at its own level. */
+	readonly fallbacks?: readonly RoutedModel[];
 	readonly thinking?: ModelRoute["thinking"];
 	readonly paths: readonly string[];
 	readonly nonce: string;
@@ -493,7 +501,7 @@ async function summarize(
 			(configured.thinking !== undefined && configured.model === undefined && configured.accept === undefined)
 				? undefined
 				: resolveModelForTier("light", routes);
-		const credentialed: ModelReference[] = [];
+		const credentialed: RoutedModel[] = [];
 		for (const candidate of route === undefined ? [] : [route.model, ...route.fallbacks]) {
 			if (
 				modelsOf(models).getModel(candidate.provider, candidate.modelId) !== undefined &&
@@ -502,7 +510,11 @@ async function summarize(
 			)
 				credentialed.push(candidate);
 		}
-		const [model, ...fallbacks] = credentialed;
+		// Each fallback keeps its own level, and the first model's becomes the route's.
+		const ordered = routeInOrder(credentialed, routes.light?.thinking);
+		const thinking = ordered.thinking;
+		const [first, ...fallbacks] = ordered.route;
+		const model = first === undefined ? undefined : { provider: first.provider, modelId: first.modelId };
 		const providers = [...new Set(credentialed.map(({ provider }) => provider))];
 		const rerun = options.rerun === true;
 		// A walkthrough an older Melian stored without its route stands.
@@ -521,7 +533,6 @@ async function summarize(
 			}, context);
 			return;
 		}
-		const thinking = routes.light?.thinking;
 		const read = await WalkthroughPrompt.read(changeset);
 		const request = walkthroughRequest({
 			revision,

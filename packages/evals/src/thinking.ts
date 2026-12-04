@@ -1,8 +1,11 @@
 import {
+	type FallbackEntry,
+	fallbackEntry,
 	type MelianConfig,
 	type ModelRoute,
 	type ModelTier,
 	modelTiers,
+	parseModelReference,
 	thinkingLevelSchema,
 	visibleText,
 } from "@melian-agent/core";
@@ -47,4 +50,31 @@ export class EvalThinking {
 			models[tier as ModelTier] = { ...models[tier as ModelTier], thinking };
 		return { ...config, models };
 	}
+}
+
+/**
+ * Parses MELIAN_EVAL_FALLBACK, comma-separated `provider/model-id` or `provider/model-id@level` entries, the fallbacks
+ * appended to every tier MELIAN_EVAL_MODEL fills.
+ */
+export function parseEvalFallbacks(value = ""): FallbackEntry[] {
+	return (value === "" ? [] : value.split(",")).map((entry) => {
+		// A model ID may hold "@", so only a known level after the last one is a level.
+		const at = entry.lastIndexOf("@");
+		const suffix = entry.slice(at + 1).trim();
+		const level = at >= 0 && Value.Check(thinkingLevelSchema, suffix) ? suffix : undefined;
+		const model = (level === undefined ? entry : entry.slice(0, at)).trim();
+		try {
+			parseModelReference(model, "fallback");
+		} catch {
+			throw invalidFallback(entry);
+		}
+		if (at >= 0 && suffix === "") throw invalidFallback(entry);
+		return fallbackEntry(model, level as ModelRoute["thinking"]);
+	});
+}
+
+function invalidFallback(entry: string): Error {
+	return new Error(
+		`MELIAN_EVAL_FALLBACK needs provider/model-id or provider/model-id@level entries; invalid entry ${visibleText(JSON.stringify(entry))}`,
+	);
 }

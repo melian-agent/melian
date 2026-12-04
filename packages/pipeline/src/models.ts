@@ -1,12 +1,13 @@
-import type {
-	CatalogModel,
-	ModelReference,
-	ModelRefusal,
-	ModelRoute,
-	TextAnswer,
-	TextModel,
-	ToolRequest,
-	UsageObserver,
+import {
+	type CatalogModel,
+	type ModelRefusal,
+	type ModelRoute,
+	type RoutedModel,
+	routeInOrder,
+	type TextAnswer,
+	type TextModel,
+	type ToolRequest,
+	type UsageObserver,
 } from "@melian-agent/core";
 import type { MelianCredentialStore } from "./credentials.ts";
 import {
@@ -139,32 +140,42 @@ export class RouteTextModel implements TextModel {
 	/** The providers of the route's models, each once, in route order: every provider a request may reach. */
 	readonly providers: readonly string[];
 	readonly #models: Models;
-	readonly #route: readonly Model<Api>[];
-	readonly #thinking: ModelRoute["thinking"];
+	readonly #route: readonly { readonly model: Model<Api>; readonly thinking: ModelRoute["thinking"] }[];
 
-	private constructor(models: Models, route: readonly Model<Api>[], thinking: ModelRoute["thinking"]) {
+	private constructor(
+		models: Models,
+		route: readonly { readonly model: Model<Api>; readonly thinking: ModelRoute["thinking"] }[],
+	) {
 		this.#models = models;
 		this.#route = route;
-		this.#thinking = thinking;
-		this.name = route.map((model) => this.#nameOf(model)).join(", ");
-		this.providers = [...new Set(route.map(({ provider }) => provider))];
+		this.name = route.map((entry) => RouteTextModel.#nameOf(entry)).join(", ");
+		this.providers = [...new Set(route.map(({ model }) => model.provider))];
 	}
 
 	/** The models of `route` that `models` knows and holds credentials for, in order, or `undefined` when there is none. */
 	static async create(
 		models: ReviewModels,
-		route: readonly ModelReference[],
+		route: readonly RoutedModel[],
 		thinking?: ModelRoute["thinking"],
 	): Promise<RouteTextModel | undefined> {
 		const collection = modelsOf(models);
-		const usable: Model<Api>[] = [];
+		const usable: RoutedModel[] = [];
 		for (const reference of route) {
 			const model = collection.getModel(reference.provider, reference.modelId);
 			if (model === undefined) continue;
 			// A store that cannot be read passes the provider over, so a later tier with its own credential still serves.
-			if (await hasCredentials(models, reference.provider).catch(() => false)) usable.push(model);
+			if (await hasCredentials(models, reference.provider).catch(() => false)) usable.push(reference);
 		}
-		return usable.length === 0 ? undefined : new RouteTextModel(collection, usable, thinking);
+		if (usable.length === 0) return undefined;
+		// Each model runs at its own level, or else at the route's, as a lens's route does.
+		const ordered = routeInOrder(usable, thinking);
+		return new RouteTextModel(
+			collection,
+			ordered.route.map((entry) => ({
+				model: collection.getModel(entry.provider, entry.modelId)!,
+				thinking: entry.thinking ?? ordered.thinking,
+			})),
+		);
 	}
 
 	/**
@@ -173,9 +184,9 @@ export class RouteTextModel implements TextModel {
 	 */
 	async answer(request: ToolRequest, signal?: AbortSignal, usage?: UsageObserver): Promise<TextAnswer> {
 		const refused: ModelRefusal[] = [];
-		for (const [at, model] of this.#route.entries()) {
-			const name = this.#nameOf(model);
-			const reply = await this.#ask(model, request, signal, usage);
+		for (const [at, entry] of this.#route.entries()) {
+			const name = RouteTextModel.#nameOf(entry);
+			const reply = await this.#ask(entry, request, signal, usage);
 			if (reply.stopReason === "error" || reply.stopReason === "aborted") {
 				const reason = reply.errorMessage ?? reply.stopReason;
 				const failed = `${name} failed: ${reason}`;
@@ -197,13 +208,18 @@ export class RouteTextModel implements TextModel {
 		throw new Error(`${this.name} has no model to ask`);
 	}
 
-	#nameOf(model: Model<Api>): string {
-		return `${model.provider}/${model.id}${this.#thinking === undefined ? "" : ` thinking=${this.#thinking}`}`;
+	static #nameOf({ model, thinking }: { model: Model<Api>; thinking: ModelRoute["thinking"] }): string {
+		return `${model.provider}/${model.id}${thinking === undefined ? "" : ` thinking=${thinking}`}`;
 	}
 
-	async #ask(model: Model<Api>, request: ToolRequest, signal: AbortSignal | undefined, usage?: UsageObserver) {
+	async #ask(
+		{ model, thinking }: { model: Model<Api>; thinking: ModelRoute["thinking"] },
+		request: ToolRequest,
+		signal: AbortSignal | undefined,
+		usage?: UsageObserver,
+	) {
 		if (usage?.started !== undefined) await usage.started();
-		const capture = new ReasoningCapture(model, this.#thinking ?? "unspecified");
+		const capture = new ReasoningCapture(model, thinking ?? "unspecified");
 		const input = {
 			systemPrompt: request.system,
 			messages: [{ role: "user" as const, content: request.prompt, timestamp: Date.now() }],
@@ -211,11 +227,11 @@ export class RouteTextModel implements TextModel {
 		};
 		const options = { ...capture.options(), ...(signal === undefined ? {} : { signal }) };
 		const reply =
-			this.#thinking === undefined
+			thinking === undefined
 				? await this.#models.complete(model, input, options)
 				: await this.#models.completeSimple(model, input, {
 						...options,
-						...(this.#thinking === "off" ? {} : { reasoning: this.#thinking }),
+						...(thinking === "off" ? {} : { reasoning: thinking }),
 					});
 		usage?.(`${reply.provider}/${reply.model}`, reply.usage, capture.finish(reply));
 		return reply;

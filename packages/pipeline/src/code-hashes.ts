@@ -2,7 +2,7 @@
 // A blank line parts every entry, so two pull requests that change different modules merge without a conflict.
 
 export const moduleHashes: Readonly<Record<string, string>> = {
-	"packages/core/src/adjudication.ts": "b79e7643d0d12d4792df120f5a00f766313b44f4f1813d6467c43c6bd7833388",
+	"packages/core/src/adjudication.ts": "58db62527cdbaa5bfe802c9e7e21b1d67be2013c712cdeccd6314289ebbdd156",
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
@@ -20,7 +20,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/comparison.ts": "1dce550182fa4e796ceab922817e24ef9c4f4c20823896ca10dd1e72e6116a7b",
 
-	"packages/core/src/config.ts": "a3e217b95b47694461ca5286fc4ccf0eaf0f8258390079e10146d93a2bde12a2",
+	"packages/core/src/config.ts": "d49394b2359a962c4e0945984f419c7cdab26893264e5a350584f9a2c3da183e",
 
 	"packages/core/src/coverage-artifacts.ts": "e917782d458832146c703ef0e8c35ce8b9eb3fb17d033721fdc28a5ab512aa4a",
 
@@ -54,7 +54,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "ad98a4088b5f8d90e49f8d5f786dc829b73f63179dd29b0ded4eaa79570c38cc",
 
-	"packages/core/src/index.ts": "87fd86bc7f7629b0a926772fa792ca816b22e91fa0aeceab8a3aaa6e2ba9d0e3",
+	"packages/core/src/index.ts": "a6dfa50d50c40b046733ebbd5595355e905b0ca24b26f1921d5b5898f3f8e288",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -64,7 +64,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/miss-cause.ts": "9a6eb40cf2ca3a974382dda220cb35bc9761bc169d89605b8c918eb8f1bbfe05",
 
-	"packages/core/src/models.ts": "6a58c6a77352840074c838045d32e4935cd034cdea0b50ac78bd6b37a9107b41",
+	"packages/core/src/models.ts": "b692a610d47a324d5290eed4f1b85481113f721bd739974998b1a35972af8aec",
 
 	"packages/core/src/mutation-inventory.ts": "ac42eac123bd6d0dbca7a44e18a3e1628c268730da422f24835bfaa9633f321d",
 
@@ -76,7 +76,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pattern.ts": "71f8a503d7ee9b25beed602d7c832a0fc26dcc0ca4159d1173a2008422d6f122",
 
-	"packages/core/src/plan.ts": "33fb2c5a5694ea6ee5c0c7247d23b9bd25163fa19f6f7af12deb28d69b8fd130",
+	"packages/core/src/plan.ts": "4ca5cf71c0245ed1a4b723550bb07f2a95f3b70c57c880dbbdf09f305b07b87d",
 
 	"packages/core/src/probing-wording.ts": "8b8c5cd3f990a1a0000817e8c4562572c6964e7eb049295bed89d28decf540ea",
 
@@ -86,13 +86,13 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "a13b600841c68d237ade46e1eb779a3e5b55ca83f59b1a168b4a808cc2ebb925",
+	"packages/core/src/record-payloads.ts": "5fd7d669c12df61c6a44398c4104b4d59dfda35fc233aeb12ca9f37594d9c9fa",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
 	"packages/core/src/record.ts": "4415fe0d0a45037e2ef5bed01d2f784d186f7c52426e31c3011b9c25a01bf459",
 
-	"packages/core/src/render.ts": "077901de265a2d245501c9851ecd8a8ed761952ff3d47db2a2147a3927667c10",
+	"packages/core/src/render.ts": "2f322eb211917ffac64a255b798487f6059fd2bdb35c0835ebe8bc385c3bb048",
 
 	"packages/core/src/request-key.ts": "f6f5073c852eed5b34a06395ac898cadb231f0af31ce116315d272ade8eb827e",
 
@@ -134,7 +134,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/decisions/src/recorded.ts": "825e8ee8644d8a7a2f5850ad335db0d181cb0dea136e417870753380f4b2446a",
 
-	"packages/pipeline/src/adjudication.ts": "0b55fe7ce2b1dcba64aa75590ab70de01a7f73046d27af40c6ff48f41d06cabd",
+	"packages/pipeline/src/adjudication.ts": "5b818648ea467f1ae3fbe5e955ffadfbaabd79c5146af955f28f379dc55b8b8c",
 
 	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
@@ -192,7 +192,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
-	"packages/pipeline/src/models.ts": "dfdb9b35d6cf24d3c8f25c34d80568e9cafc6813f82d8770c00cd8f9c03d9a20",
+	"packages/pipeline/src/models.ts": "5d745ccd2556703de91462b00669572df2a34015d31e7e2cab28b92f330ee06c",
 
 	"packages/pipeline/src/mutant-listing.ts": "ca5b3845bab4f5d22359cecbfef214c5453a9b5a090505d01b0ed02d42747335",
 
@@ -230,9 +230,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-index.ts": "61b5a5a0fa2dc128a2e6199bec9cde0bc924793590ef98a5cc6f592263ecad9d",
 
-	"packages/pipeline/src/review-records.ts": "6c3e541b72508f57ffff669a1aa38e721c0b933d2adef9f6ea95ed97b6302c66",
+	"packages/pipeline/src/review-records.ts": "2a9faace70f96b4d6719328bf8cec0b1fc1d9d0270ea96ed95828ac16eef1866",
 
-	"packages/pipeline/src/review.ts": "4e1e0c4d72279c20504e2c8684937ce3e468b40a39f9c4680e709fd9ddbd8508",
+	"packages/pipeline/src/review.ts": "471a21140cc7801f710870919c3e467a868e39275f075f39dd5a9e92c2619ae4",
 
 	"packages/pipeline/src/rounds.ts": "a24ef036f397590349fa64ea6a43a3b1a4018916dd942f78362bda23f36f7819",
 
@@ -242,7 +242,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/static.ts": "7ed2b5c656e5932ad7308b5e42e0ef732b7ce3a8abc2cb9ad59942fc20de8864",
 
-	"packages/pipeline/src/summarize.ts": "e59f39671201c14ff3aef66e97a17e407eb2e174cf459defa403b3b46d9a9924",
+	"packages/pipeline/src/summarize.ts": "bac72279f2ae87f3fc0902da8fab6a4eaf8de775bae80cdda5b6ffd984297150",
 
 	"packages/pipeline/src/supersession.ts": "5bc57a9f8c1d31f62eac8bf85d80eac78f47c885062de6255c052a346e4db321",
 
@@ -263,7 +263,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/verification-waves.ts": "740c08b81e6f8702862577142c05ab655f0e151c42f996eec530296bbbabb881",
 
-	"packages/pipeline/src/verification.ts": "0d17cd0c9235a5d262f5d9b18cd3db4979db56b357fca02955b07614e798a481",
+	"packages/pipeline/src/verification.ts": "4b8949c7debe73f196bbcf6e236bcfd87f150cedfcbe989fd9ce1dafd11672af",
 };
 
 export const producerModules: Readonly<Record<string, readonly string[]>> = {

@@ -250,6 +250,29 @@ describe("a route of several models", () => {
 		expect(model?.name).toBe(`${fake.ref("b").provider}/b`);
 	});
 
+	it("asks and names each model at its own level, or else at the route's", async () => {
+		const fake = createFakeModels({ models: [{ id: "a" }, { id: "b" }, { id: "c" }] });
+		const levels: (string | undefined)[] = [];
+		const complete = vi.spyOn(fake.models, "completeSimple").mockImplementation(async (model, _context, options) => {
+			levels.push(options?.reasoning);
+			return model.id === "c" ? answered : failed(limit);
+		});
+		try {
+			const model = (await RouteTextModel.create(
+				fake.review,
+				[fake.ref("a"), { ...fake.ref("b"), thinking: "high" }, fake.ref("c")],
+				"low",
+			))!;
+			const name = (id: string, level: string) => `${fake.ref(id).provider}/${id} thinking=${level}`;
+
+			await expect(model.answer(request)).resolves.toMatchObject({ model: name("c", "low") });
+			expect(levels).toEqual(["low", "high", "low"]);
+			expect(model.name).toBe(`${name("a", "low")}, ${name("b", "high")}, ${name("c", "low")}`);
+		} finally {
+			complete.mockRestore();
+		}
+	});
+
 	it("names its models with the route's thinking", async () => {
 		const fake = createFakeModels({ models: [{ id: "a" }] });
 		const model = await RouteTextModel.create(fake.review, [fake.ref("a")], "high");

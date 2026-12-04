@@ -18,9 +18,8 @@ import { createFakeModels } from "../src/testing.ts";
 
 // Each stored its walkthrough by the light route that wrote it; its README says how it was recorded.
 const fixtures = [
-	{ version: 15, directory: "verdicts-v15-main" },
-	// Pull request #536's branch until it merges; then one recorded from main replaces it.
-	{ version: 16, directory: "verdicts-v16-pr-536" },
+	{ version: 15, directory: "verdicts-v15-walkthrough-main" },
+	{ version: 16, directory: "verdicts-v16-main" },
 ];
 
 let directory: string | undefined;
