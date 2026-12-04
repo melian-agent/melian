@@ -565,6 +565,37 @@ describe("walkthrough summaries", () => {
 			expect(Object.keys(doc?.routedWalkthroughs?.[revision] ?? {})).toEqual([`${name("other")}@`]);
 			expect(publishedWalkthrough(doc, revision)?.summary).toBe("Written on other.");
 		});
+		it("keeps the fallback's walkthrough on a later review whose head is back, and asks no model", async () => {
+			const used = routed([failed(limit), success("Written on other."), success("Written on scripted.")]);
+			const revision = Revision.key(changeset.revision);
+			await summarize({ config: onRoute() });
+			const unlock = vi.fn(async () => {});
+			const doc = await summarize({ config: onRoute(), unlockModels: unlock });
+
+			expect(used).toEqual(["scripted", "other"]);
+			expect(unlock).not.toHaveBeenCalled();
+			expect(written(doc, revision)?.summary).toBe("Written on other.");
+		});
+		it("keeps a fallback's walkthrough stored between its reads and its commit, and asks no model", async () => {
+			const used = routed([success("Written on scripted.")]);
+			const revision = Revision.key(changeset.revision);
+			const root = await harness.root(context);
+			const doc = await summarize({
+				config: onRoute(),
+				unlockModels: async () => {
+					await root.commit(async (tx) => {
+						(await tx.doc(VerdictDocument, root.id)).routedWalkthroughs = {
+							[revision]: { [`${name("other")}@`]: { summary: "Written on other.", files: [] } },
+						};
+					}, context);
+				},
+			});
+
+			expect(used).toEqual([]);
+			expect(doc?.routedWalkthroughs?.[revision]).toEqual({
+				[`${name("other")}@`]: { summary: "Written on other.", files: [] },
+			});
+		});
 		it("hands the next model the prompt once, with a line saying the model before it failed", async () => {
 			const seen: unknown[][] = [];
 			scriptConversations(models, [
