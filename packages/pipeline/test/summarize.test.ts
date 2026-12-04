@@ -335,6 +335,17 @@ describe("walkthrough summaries", () => {
 			"No walkthrough available. The summariser failed.",
 		);
 	});
+	it("tells the host it asked no request when the walkthrough is disabled", async () => {
+		const asked = vi.fn();
+		await summarize({
+			config: {
+				...config,
+				publish: { ...config.publish, walkthrough: { ...config.publish.walkthrough, enabled: false } },
+			},
+			asked,
+		});
+		expect(asked.mock.calls).toEqual([[undefined]]);
+	});
 	it("skips disabled walkthroughs and range reviews", async () => {
 		const auth = vi.spyOn(models.models, "checkAuth");
 		await summarize({
@@ -1941,6 +1952,15 @@ describe("the walkthrough publication posts", () => {
 			"No walkthrough available. Another light route wrote it.",
 		);
 	});
+	it("is the one stored without a route when the request the verdict names finds none stored for its revision", () => {
+		const provenance = { [revision]: { ...planned([{ model: "faux/first" }]), walkthrough: "asked" } };
+		const walkthroughs = { [revision]: walkthrough };
+		expect(publishedWalkthrough({ walkthroughs, provenance } as never, revision)).toEqual(walkthrough);
+		const elsewhere = { "other..revision": { asked: keyed("Another revision's.") } };
+		expect(
+			publishedWalkthrough({ walkthroughs, routedWalkthroughs: elsewhere, provenance } as never, revision),
+		).toEqual(walkthrough);
+	});
 	it("is none for a verdict that names no request, though a request wrote one on its plan's model", () => {
 		const state = {
 			routedWalkthroughs: { [revision]: { asked: keyed("Asked.") } },
@@ -2126,6 +2146,30 @@ describe("the walkthrough a round exports", () => {
 		await decidedBeside(keys[0]);
 		expect(keys[0]).toMatch(/^[0-9a-f]{64}$/);
 		expect(await exported(keys[0])).toBeUndefined();
+	});
+
+	it("is none when the store holds walkthroughs of another revision alone, or no verdict document", async () => {
+		scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
+		await summarize({ asked });
+		await decidedBeside(keys[0]);
+		const root = await harness.root(context);
+		await root.commit(async (tx) => {
+			const document = await tx.doc(VerdictDocument, root.id);
+			document.routedWalkthroughs = { "other..revision": document.routedWalkthroughs![revision()]! };
+		}, context);
+		expect(await exported(keys[0])).toBeUndefined();
+
+		const empty = await openHarness(createMemoryStorage(), {
+			models: models.models,
+			registry: createReviewRegistry(),
+			settings: { retry: { enabled: false } },
+		});
+		try {
+			const id = (await empty.root(context)).id;
+			expect(await exportedWalkthrough(empty, id, revision(), context, keys[0])).toBeUndefined();
+		} finally {
+			await empty.close(context);
+		}
 	});
 
 	it("is none when the verdict names another request, whose walkthrough publication posts", async () => {

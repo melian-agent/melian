@@ -128,6 +128,7 @@ async function review(
 		rerun?: boolean;
 		unlockModels?: (providers: readonly string[]) => Promise<void>;
 		lensesStarted?: () => void;
+		walkthroughKey?: () => Promise<string | undefined>;
 	} = {},
 ): Promise<Review> {
 	return reviewChangeset({
@@ -151,6 +152,7 @@ async function review(
 		...(options.rerun === undefined ? {} : { rerun: options.rerun }),
 		...(options.unlockModels === undefined ? {} : { unlockModels: options.unlockModels }),
 		...(options.lensesStarted === undefined ? {} : { lensesStarted: options.lensesStarted }),
+		...(options.walkthroughKey === undefined ? {} : { walkthroughKey: options.walkthroughKey }),
 	});
 }
 
@@ -476,6 +478,17 @@ describe("triage", () => {
 
 		expect(seen).toEqual([{ asked: 1, requests: 0 }]);
 		expect(fake.provider.state.callCount).toBeGreaterThan(0);
+	});
+
+	it("records no walkthrough request, and waits for none, when the host started no walkthrough", async () => {
+		await open();
+		scriptConversations(fake, [{ match: correctness, replies: [done] }]);
+
+		await review({ walkthroughKey: () => new Promise(() => {}) });
+
+		const root = await harness.root(context);
+		const provenance = (await harness.snapshot(VerdictDocument, root.id, context))!.provenance![revision()]!;
+		expect(provenance).not.toHaveProperty("walkthrough");
 	});
 
 	it("tells the host once without a decider, before any lens asks a model", async () => {
