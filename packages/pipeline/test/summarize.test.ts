@@ -557,16 +557,22 @@ describe("walkthrough summaries", () => {
 			expect(used).toEqual(["scripted", "other", "scripted"]);
 			expect(publishedWalkthrough(doc, revision)?.summary).toBe("Written on scripted.");
 		});
-		it("never lets the first model's earlier walkthrough outrank the one its fallback wrote", async () => {
-			routed([success("Written on scripted."), failed(limit), success("Written on other.")]);
+		it.each([
+			["its first model answers", [success("Written on scripted.")]],
+			["every model refuses", [failed(limit), failed(limit)]],
+		])("keeps another plan's walkthrough under its fallback's route when %s", async (_label, replies) => {
+			routed(replies);
 			const revision = Revision.key(changeset.revision);
-			await summarize({ config: onRoute() });
-			await summarize({ config: onRoute(), rerun: true });
-			await decidedOn(["scripted", "other"]);
-			const doc = await stored();
+			const earlier = { summary: "Round A's walkthrough.", files: [] };
+			const root = await harness.root(context);
+			await root.commit(async (tx) => {
+				(await tx.doc(VerdictDocument, root.id)).routedWalkthroughs = {
+					[revision]: { [`${name("other")}@`]: earlier },
+				};
+			}, context);
+			const doc = await summarize({ config: onRoute(), rerun: true });
 
-			expect(Object.keys(doc?.routedWalkthroughs?.[revision] ?? {})).toEqual([`${name("other")}@`]);
-			expect(publishedWalkthrough(doc, revision)?.summary).toBe("Written on other.");
+			expect(doc?.routedWalkthroughs?.[revision]?.[`${name("other")}@`]).toEqual(earlier);
 		});
 		it("keeps the fallback's walkthrough on a later review whose head is back, and asks no model", async () => {
 			const used = routed([failed(limit), success("Written on other."), success("Written on scripted.")]);

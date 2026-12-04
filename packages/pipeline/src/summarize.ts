@@ -262,23 +262,24 @@ export const SummaryTask = defineTask<SummaryInput, SummaryCheckpoint, string>({
 				}, context);
 			}
 			const result = (await runtime.snapshot(SummaryResult, child.id, context))?.walkthrough;
-			const written = routeOf({ model: route[attempt]!, thinking: task.input.thinking });
+			const wrote = result !== undefined && settled.status === "done";
+			// A task writes the slot of the model that answered, or on failure removes its head's, and no other: any slot
+			// may hold the walkthrough of a plan whose light route is that one model.
+			const own = wrote ? routeOf({ model: route[attempt]!, thinking: task.input.thinking }) : routeOf(task.input);
 
 			await runtime.commit(async (tx) => {
 				// A later call replaced this task, so the walkthrough it wrote belongs to no review.
 				if ((await tx.doc(SummaryIndex, task.input.root)).tasks[task.input.revision] !== runtime.taskId)
 					return { status: "terminal", outcome: { status: "completed", result: "superseded" } };
 				const document = await tx.doc(VerdictDocument, task.input.root);
-				// Only the task the summary index names writes or removes a walkthrough, and only those of its own route's
-				// models, so an earlier one by a model before the one that answered never outranks it.
-				const slots = slotsOf(task.input);
+				// Only the task the summary index names writes or removes a walkthrough.
 				const others = Object.entries(document.routedWalkthroughs?.[task.input.revision] ?? {}).filter(
-					([slot]) => !slots.includes(slot),
+					([slot]) => slot !== own,
 				);
-				if (result !== undefined && settled.status === "done") {
+				if (wrote) {
 					document.routedWalkthroughs = {
 						...document.routedWalkthroughs,
-						[task.input.revision]: Object.fromEntries([...others, [written, structuredClone(result)]]),
+						[task.input.revision]: Object.fromEntries([...others, [own, structuredClone(result!)]]),
 					};
 					if (document.walkthroughNotes !== undefined) delete document.walkthroughNotes[task.input.revision];
 					if (document.walkthroughAttempts !== undefined) delete document.walkthroughAttempts[task.input.revision];
