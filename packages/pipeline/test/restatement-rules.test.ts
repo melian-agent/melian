@@ -389,6 +389,45 @@ describe("recording restatement links", () => {
 		});
 	});
 
+	it.each([
+		{ check: "lens.trust-boundary", rule: "melian/other-defect:trust-boundary" },
+		{ check: "lens.trust-boundary-probes", rule: "melian/other-defect:trust-boundary" },
+		{ check: "lens.tests", rule: "melian/other-defect:tests" },
+	])("inherits for a $check catch-all claim, which the trust floor does not hold", async ({ check, rule }) => {
+		await seed();
+		await judge(first.id, correctness, { [oldRoot.id]: "same" });
+		await judge(second.id, contracts, { [oldRoot.id]: "same" });
+		const caught = claims.map((claim, index) =>
+			index === 1 ? { ...claim, source: { ...claim.source, check }, ruleId: rule } : claim,
+		);
+		await commit(async (tx) => {
+			const moved = lens({ snippet: "second restated", source: { check, version: "1@careful" }, rule });
+			await upsertFinding(tx, root, moved, at);
+			await upsertVerification(
+				tx,
+				root,
+				at,
+				moved.id,
+				{ check, version: "1@careful" },
+				{
+					verdict: "confirmed",
+					reason: "Traced.",
+					matches: { [oldRoot.id]: "same" },
+					executor: "llm",
+					model: "faux/judge",
+					version: "v1",
+				},
+			);
+			caught[1] = { id: moved.id, source: { check, version: "1@careful" }, ruleId: rule };
+		});
+		await derive([oldRoot.id], "v1", caught);
+		expect((await links())?.[first.id]).toEqual({
+			from: oldRoot.id,
+			kind: "inherited",
+			dismissal: expect.stringMatching(/^[0-9a-f]{16}$/),
+		});
+	});
+
 	it("breaks a tie between roots dismissed at one time by the lower ID", async () => {
 		await seed();
 		const tied = lens({ snippet: "tied root" });

@@ -633,6 +633,7 @@ export {
 	type StoredLowering,
 	type StoredVerificationState,
 	trustFloorChecks,
+	trustFloorHolds,
 	type Verification,
 	VerificationRecord,
 	VerificationState,

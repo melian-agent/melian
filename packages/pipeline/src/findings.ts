@@ -15,7 +15,7 @@ import {
 	type StoredFinding,
 	snippetHash,
 	stricter,
-	trustFloorChecks,
+	trustFloorHolds,
 	type Verification,
 	VerificationRecord,
 } from "@melian-agent/core";
@@ -1195,7 +1195,7 @@ export type Restating = {
 
 // Claims the trust floor protects: the verifier alone must not silence them, so a match only proposes.
 function floored(claim: Restating["claims"][number]): boolean {
-	return trustFloorChecks.has(claim.source.check) || claim.ruleId === "untested-behaviour";
+	return trustFloorHolds(claim.source.check, claim.ruleId) || claim.ruleId === "untested-behaviour";
 }
 
 /**

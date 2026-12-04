@@ -97,6 +97,15 @@ export const trustFloorChecks: ReadonlySet<string> = new Set([
 	"lens.tests",
 ]);
 
+/**
+ * Whether the trust floor holds a claim `check` made under `rule`: one of {@link trustFloorChecks}, under a rule its lens
+ * declares. A catch-all claim, stored under {@link otherDefectRuleOf}, is judged as any other lens's is. A declared rule
+ * ID never holds a colon, so the prefix cannot name one.
+ */
+export function trustFloorHolds(check: string, rule: string): boolean {
+	return trustFloorChecks.has(check) && !rule.startsWith(`${otherDefectRuleId}:`);
+}
+
 /** A verifier's proposal to lower one claim's severity, held against the fence. */
 export class Lowering {
 	readonly fields: LoweringFields;

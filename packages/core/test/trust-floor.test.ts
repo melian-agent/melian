@@ -131,6 +131,20 @@ describe("step 29: lowered and refuted trust objections", () => {
 		expect(finding.properties.decidedBy?.trustFloor).toBeUndefined();
 	});
 
+	it.each([
+		["lens.trust-boundary", "melian/other-defect:trust-boundary"],
+		["lens.trust-boundary-probes", "melian/other-defect:trust-boundary"],
+		["lens.tests", "melian/other-defect:tests"],
+	] as const)("judges a %s catch-all claim like any other lens's", (check, rule) => {
+		const claim = { source: { check, version: "1@careful" }, rule };
+		const lowering = report(claim).resolved(defaultConfig).properties;
+		expect(lowering.resolution).toBe("advisory");
+		expect(lowering.decidedBy?.trustFloor).toBeUndefined();
+		expect(report(claim, refuted).resolved(defaultConfig).properties.decidedBy?.trustFloor).toBeUndefined();
+		// The same claim under a rule the lens declares stays held.
+		expect(report({ ...claim, rule: "fail-open" }).resolve(defaultConfig)).toBe("acknowledge");
+	});
+
 	it("leaves a lowered correctness finding advisory", () => {
 		expect(report({ source: { check: "lens.correctness" } }).resolve(defaultConfig)).toBe("advisory");
 	});

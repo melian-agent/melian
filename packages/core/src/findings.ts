@@ -28,7 +28,7 @@ import {
 import { lesser, type ResolutionClaim, type ResolutionSource, ResolutionWalk } from "./resolution.ts";
 import {
 	injectionAttemptRuleId,
-	trustFloorChecks,
+	trustFloorHolds,
 	type Verification,
 	VerificationState,
 	verificationSchema,
@@ -1673,7 +1673,7 @@ export class Finding {
 			const { source: producer, ruleId, verification } = claim;
 			if (
 				!(
-					trustFloorChecks.has(producer.check) ||
+					trustFloorHolds(producer.check, ruleId) ||
 					ruleId === "untested-behaviour" ||
 					ruleId === injectionAttemptRuleId
 				)
