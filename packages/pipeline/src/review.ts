@@ -1056,9 +1056,9 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				const prober = rerun.status === "done" ? rerun.probing?.prober : undefined;
 				// A probing level's planner may neither restate nor refute a carried finding: only what its prober reported
 				// stands for one, so a planner's reading never lowers a carried finding. The planner's own report still counts.
-				// Each conversation's lens document names the findings it reported.
+				// Each conversation's lens document names the findings it reported, apart from its refutations.
 				const reportedIn = async (conversation: ConversationId) =>
-					Object.keys((await runtime.snapshot(LensDocument, conversation, context))?.spend?.reports ?? {});
+					Object.keys((await runtime.snapshot(LensDocument, conversation, context))?.spend?.found ?? {});
 				const planned = next.probe === undefined ? [] : await reportedIn(child!);
 				const probed = prober === undefined ? [] : await reportedIn(prober);
 				// A restatement is the same finding by its ID, or by its file, rule, and overlapping lines, since a run that
@@ -3348,7 +3348,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					if (
 						conversation !== undefined &&
 						model !== undefined &&
-						(await harness.snapshot(LensDocument, conversation, context))?.spend?.reports?.[finderClaim.id] !==
+						(await harness.snapshot(LensDocument, conversation, context))?.spend?.found?.[finderClaim.id] !==
 							undefined
 					)
 						finders.push(model);

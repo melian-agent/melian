@@ -1593,6 +1593,45 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			).toEqual([[at("planning"), at("probing, judging")]]);
 		});
 
+		it("names only the planner as finder of its claim when the prober refutes that claim's ID", async () => {
+			const fake = createFakeModels({
+				models: [
+					{ id: "planning", name: "Alpha planning" },
+					{ id: "probing", name: "Beta probing" },
+				],
+			});
+			const at = (id: string) => `${fake.ref(id).provider}/${id}`;
+			let probe = "p0";
+			const { run, changeset } = await review(
+				{
+					planner: [call("report_finding", read), ...plan],
+					prober: [
+						call("run_probe", { attack: 1, script: passing }),
+						(messages) => {
+							probe = /probe (p[0-9]+)/.exec(lastResults(messages))?.[1] ?? probe;
+							return call("report_finding", { ...finding(probe), refuted: "0123456789abcdef" });
+						},
+						fauxAssistantMessage("Refuted 1 finding."),
+					],
+				},
+				{
+					fake,
+					lens: probingWith({ prober: "light" }),
+					config: { models: { heavy: { model: at("planning") }, light: { model: at("probing") } } },
+				},
+			);
+			await run.catch(() => undefined);
+			const reviewer = harness!.harness;
+			const root = await reviewer.root(backgroundContext);
+			const entry = (await reviewer.snapshot(ReviewIndex, root.id, backgroundContext))!.reviews[
+				Revision.key(changeset.revision)
+			]!;
+			const task = await reviewer.getTask(entry.verification!.task as TaskId, backgroundContext);
+			expect(
+				(task!.input as { candidates: { finder: unknown }[] }).candidates.map((candidate) => candidate.finder),
+			).toEqual([at("planning")]);
+		});
+
 		it("still refuses a planner's refutation", async () => {
 			const { run, requests } = await review({
 				planner: [call("report_finding", { ...read, refuted: "0123456789abcdef" }), ...plan],
@@ -5077,6 +5116,33 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		const { run } = await review(scripts, escalating(fake));
 		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
 		expect(record(verdict).reason).toContain("careful restated 1 finding quick carried");
+	});
+
+	it("counts the prober's refutation of a carried finding the planner also reported, as no restatement", async () => {
+		const fake = createFakeModels();
+		const { probe: _, ...read } = finding("p1");
+		let probe = "p0";
+		const refute: ScriptedReply = (messages) => {
+			probe = /probe (p[0-9]+)/.exec(lastResults(messages))?.[1] ?? probe;
+			const id = /([0-9a-f]{16}) P1 path-traversal/.exec(JSON.stringify(messages))?.[1] ?? "none";
+			return call("report_finding", { ...finding(probe), refuted: id });
+		};
+		const scripts = {
+			planner: [],
+			prober: [
+				call("run_probe", { attack: 1, script: passing }),
+				refute,
+				fauxAssistantMessage("Refuted 1 finding."),
+			],
+			others: [
+				{ match: planner, replies: [call("report_finding", read), ...plan] },
+				{ match: reviewer, replies: [call("report_finding", read), fauxAssistantMessage("Reported 1 finding.")] },
+			],
+		};
+		const { run } = await review(scripts, escalating(fake));
+		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(record(verdict).reason).toContain("careful refuted 1 finding quick carried");
+		expect(record(verdict).reason).not.toContain("restated");
 	});
 
 	it("keeps a finding a quick run carried as one finding with the planner's report of it by reading, at the stricter severity", async () => {
