@@ -342,6 +342,21 @@ describe("reports of one claim", () => {
 				expect(record(chosen).after(late)).toEqual(chosen);
 			},
 		);
+
+		it("leaves no choice on a stronger report that states none, so a later report at its verdict may state it", () => {
+			const plausibleNone = { ...first, verdict: "plausible", choice: "none" } as const;
+			const stronger = { ...first, reason: "Ran it." };
+			expect(refusal(plausibleNone, stronger)).toBeUndefined();
+			const middle = record(plausibleNone).after(stronger);
+			expect(middle).toEqual(stronger);
+			expect(refusal(middle, lowering)).toBeUndefined();
+			expect(record(middle).after(lowering)).toEqual({
+				...stronger,
+				lowered: lowering.lowered,
+				evidence: lowering.evidence,
+				choice: "lowered",
+			});
+		});
 	});
 
 	describe("sameness answers", () => {
