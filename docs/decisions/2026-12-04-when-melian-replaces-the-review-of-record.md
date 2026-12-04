@@ -2,7 +2,7 @@
 
 Amends: [2026-10-06-shadow-retirement-merged-window.md](2026-10-06-shadow-retirement-merged-window.md), this adds conditions for retiring the Claude review of record; the shadow rule's window and recall bar stand
 
-Status: ruled by the maintainer on 2026-12-04, in the coordinator's session. The coordinator asked whether to draft a retirement rule and whether Melian should replace the review of record in stages or in one switch. The maintainer answered "1. yes 2. one switch when met". The coordinator then put a draft with three choices marked as its own: the 0.75 bar, no precision bar, and the exception for Melian's own review code. The maintainer answered "agree". The wording below is the builder's.
+Status: ruled by the maintainer on 2026-12-04, in the coordinator's session. The coordinator asked whether to draft a retirement rule and whether Melian should replace the review of record in stages or in one switch. The maintainer answered "1. yes 2. one switch when met". The coordinator then put a draft with three choices marked as its own: the 0.75 bar, no precision bar, and the exception for Melian's own review code. The maintainer answered "agree". Both rulings were the maintainer's. The builder's wording was then reviewed three ways on its first head, which found seven changes to make. The maintainer answered "agree with both fixes" on 2026-12-04, in the coordinator's session, to those seven changes. The wording below is the builder's.
 
 ## Problem
 
@@ -20,7 +20,9 @@ The rule is modelled on [the shadow retirement rule](2026-10-06-shadow-retiremen
 
 **Window.** The ten most recent merged pull requests after [pull request #659](https://github.com/melian-agent/melian/pull/659), the lens rewrite, lands. Every merged pull request is eligible. A missing record or a pending adjudication in the window blocks the switch. Missing comparisons stay absent; never reconstruct them.
 
-**Measurement.** Melian is measured as it would run: one round, on the committed routes, at the first reviewed head, beside the review of record on that head.
+**Measurement.** Melian is measured as it would run: one round, on the committed routes, at the first reviewed head, beside the review of record on that head. A pull request that changes how Melian reviews is measured from the round its own build ran, since the default branch's build cannot exercise the change. It stays in the window, and its round counts under every condition.
+
+**Independent sample.** During the window the review of record does not read Melian's or Codex's findings on the pull request, so its findings are an independent sample and not a repeat of what Melian already said. The brief in [docs/review-of-record.md](../review-of-record.md) says so, by a change in a pull request of its own (link to follow).
 
 **Conditions.** All five must hold:
 
