@@ -107,13 +107,19 @@ export function routeEntries(route: ModelRoute | undefined): RouteEntry[] {
  * Parses `provider/model-id` into a {@link ModelReference}. The provider ends at the first slash, so a model ID may hold
  * slashes of its own, as OpenRouter's `openrouter/anthropic/claude-sonnet-4-5` does. `tier` names the route, a model tier
  * or a lens route's key, and `at` the key the message names. Throws {@link ModelRoutingError} `invalidModel` for text with
- * no provider or no model ID.
+ * no provider or no model ID, or with whitespace around either, so every name Melian compares is the one it requests.
  */
 export function parseModelReference(text: string, tier: string, at = `models.${tier}`): ModelReference {
 	const slash = text.indexOf("/");
-	const provider = text.slice(0, slash).trim();
-	const modelId = text.slice(slash + 1).trim();
-	if (slash === -1 || provider === "" || modelId === "") {
+	const provider = text.slice(0, slash);
+	const modelId = text.slice(slash + 1);
+	if (
+		slash === -1 ||
+		provider === "" ||
+		modelId === "" ||
+		provider.trim() !== provider ||
+		modelId.trim() !== modelId
+	) {
 		throw new ModelRoutingError("invalidModel", visibleText(`${at}: "${text}" is not provider/model-id`), {
 			tier,
 			model: text,

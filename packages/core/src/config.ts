@@ -5,6 +5,7 @@ import Type, { type Static, type TSchema } from "typebox";
 import Value from "typebox/value";
 import { type Document, isMap, isScalar, parseDocument } from "yaml";
 import { ConfigError, type ConfigErrorCode } from "./errors.ts";
+import { parseModelReference } from "./models.ts";
 import { anchorGlob, directoriesUpToRoot, globShapeProblem, melianPaths, repoPath } from "./paths.ts";
 import { compileGlob, compilePattern, Refused } from "./pattern.ts";
 import { messageContinuation, visibleText } from "./render.ts";
@@ -1176,6 +1177,32 @@ function checkRouteLevels(sites: readonly RouteSite[], layers: readonly { site: 
 	}
 }
 
+// A route compares models by name, and a request by the parsed reference, so a name with a second spelling would be
+// judged as one model and run as another; every name a file writes must be its own provider/model-id.
+function checkModelNames(sites: readonly RouteSite[], layers: readonly { site: Site; layer: MelianYaml }[]): void {
+	for (const { site, layer } of layers) {
+		for (const { key: at, of } of sites) {
+			const route = of(layer);
+			const names: [string, string][] = [
+				...(route?.model === undefined ? [] : [[`${at}.model`, route.model] as [string, string]]),
+				...(route?.fallbacks ?? []).map((each, index): [string, string] =>
+					typeof each === "string"
+						? [`${at}.fallbacks.${index}`, each]
+						: [`${at}.fallbacks.${index}.model`, each.model],
+				),
+				...(route?.accept ?? []).map((each, index): [string, string] => [`${at}.accept.${index}`, each]),
+			];
+			for (const [key, name] of names) {
+				try {
+					parseModelReference(name, at, key);
+				} catch {
+					throw configError("invalidValue", site, `"${key}": "${name}" is not provider/model-id`, { key });
+				}
+			}
+		}
+	}
+}
+
 // A route that names one model twice gives it two levels, and a check records the model it ran on by name, so it
 // could not say which level answered; by the maintainer's ruling of 2026-12-04 on pull request #536. Accept lists
 // names, not entries, so a fallback accept also lists is one entry.
@@ -1413,6 +1440,7 @@ async function loadLayers(
 	);
 	checkBands(config, layers);
 	checkGuardrailRules(config, layers);
+	checkModelNames(routeSites(config), layers);
 	const committed = layers
 		.slice(preferences)
 		.reduceRight(
