@@ -1,0 +1,170 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "70c215e2b162dd968161471c2411ddf4d156db92",
+    "head": "a2f64b43206427daf7ee482792d8494d5cc319f3"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/review.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+  "mutants": [
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 235,
+      "column": 36,
+      "endLine": 235,
+      "endColumn": 102,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ca312ed67c5e5bb50738943526d99100ad3265cc9588f8068b5c404f098465cc"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1061,
+      "column": 17,
+      "endLine": 1061,
+      "endColumn": 98,
+      "mutatorName": "LogicalOperator",
+      "replacement": "(await runtime.snapshot(LensDocument, conversation, context))?.spend?.found && {}",
+      "status": "generated",
+      "id": "cb7d8eed773312edd20e0998b70587a19e8e74a093223b80d7d94c32c63c8974",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "counts the prober's refutation of a carried finding the planner also reported, as no restatement"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1061,
+      "column": 17,
+      "endLine": 1061,
+      "endColumn": 92,
+      "mutatorName": "OptionalChaining",
+      "replacement": "(await runtime.snapshot(LensDocument, conversation, context))?.spend.found",
+      "status": "generated",
+      "id": "ec9a84154b10ecb08e25c8ee6994fef41ff21aefb03e40540a989e35ea9c1192",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "reads the restatements of an escalated level whose prober called no tool"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1061,
+      "column": 17,
+      "endLine": 1061,
+      "endColumn": 85,
+      "mutatorName": "OptionalChaining",
+      "replacement": "(await runtime.snapshot(LensDocument, conversation, context)).spend",
+      "status": "generated",
+      "id": "a691c2c243d80fc6bc526eef15f900bdae1e938e5d139414775e1a56983db1a2",
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "review.ts writes a LensDocument for the planner's conversation when it creates it (line 519) and for the prober's (line 580), so the snapshot of either is never absent"
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3351,
+      "column": 6,
+      "endLine": 3351,
+      "endColumn": 99,
+      "mutatorName": "OptionalChaining",
+      "replacement": "(await harness.snapshot(LensDocument, conversation, context))?.spend?.found[finderClaim.id]",
+      "status": "generated",
+      "id": "64b6b75a0b19b9b77d451ec49f2a16603c2e061e14709c3d8c09891ba5a22f53",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "counts the prober's refutation of a carried finding the planner also reported, as no restatement"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3351,
+      "column": 6,
+      "endLine": 3351,
+      "endColumn": 81,
+      "mutatorName": "OptionalChaining",
+      "replacement": "(await harness.snapshot(LensDocument, conversation, context))?.spend.found",
+      "status": "generated",
+      "id": "b06cd6cf529618ada513de9969e996b70cd947225bc5ca93c145a80832637925",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "chooses the verifier against the planner's model when its level meters neither conversation"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3351,
+      "column": 6,
+      "endLine": 3351,
+      "endColumn": 74,
+      "mutatorName": "OptionalChaining",
+      "replacement": "(await harness.snapshot(LensDocument, conversation, context)).spend",
+      "status": "generated",
+      "id": "f347bb579df696d3fd41839e814807c5d71cebd0547011aac96135c9ceee25df",
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "review.ts writes a LensDocument for the planner's conversation when it creates it (line 519) and for the prober's (line 580), so the snapshot of either is never absent"
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    }
+  ],
+  "total": 7,
+  "omitted": 0,
+  "unmutated": []
+}

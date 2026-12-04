@@ -5145,6 +5145,28 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(record(verdict).reason).not.toContain("restated");
 	});
 
+	it("reads the restatements of an escalated level whose prober called no tool", async () => {
+		const fake = createFakeModels();
+		const { probe: _, ...read } = finding("p1");
+		const scripts = {
+			planner: [],
+			prober: [fauxAssistantMessage("Nothing to probe."), fauxAssistantMessage("Still nothing.")],
+			others: [
+				{ match: planner, replies: [call("report_finding", read), ...plan] },
+				{ match: reviewer, replies: [call("report_finding", read), fauxAssistantMessage("Reported 1 finding.")] },
+			],
+		};
+		const { run } = await review(scripts, escalating(fake));
+		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(record(verdict)).toMatchObject({ status: "ended" });
+		expect(record(verdict).reason).toContain(
+			"its prober left attack 1 with no probe that showed anything, nor a skip; escalated from quick to careful",
+		);
+		expect(record(verdict).reason).toContain(
+			"1 finding quick carried at or above P1, which careful neither restated nor refuted",
+		);
+	});
+
 	it("keeps a finding a quick run carried as one finding with the planner's report of it by reading, at the stricter severity", async () => {
 		const fake = createFakeModels();
 		const { probe: _, ...read } = finding("p1");
