@@ -1172,7 +1172,7 @@ export interface ReviewHarnessOptions {
 	readonly decider?: Decider;
 	/** The sandbox probes run under, sandbox-runtime when absent; a test passes its own. */
 	readonly probeSandbox?: ProbeSandbox;
-	/** The sources lens tools read dependencies through, npm's when absent; a test passes its own. */
+	/** The sources lens tools read dependencies through, none when absent; the CLI passes npm's. */
 	readonly dependencySources?: readonly DependencySource[];
 }
 
