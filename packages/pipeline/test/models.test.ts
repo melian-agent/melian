@@ -228,9 +228,14 @@ describe("a route of several models", () => {
 		expect(reached).toEqual(["a", "b", "c"]);
 	});
 
-	it("skips a model of the route that has no credentials", async () => {
+	it("skips a model of the route that has no credentials, and one the collection does not hold", async () => {
 		const fake = createFakeModels({ models: [{ id: "a" }] });
-		const model = await RouteTextModel.create(fake.review, [{ provider: "absent", modelId: "x" }, fake.ref("a")]);
+		const locked = fake.withoutCredentials("x");
+		const model = await RouteTextModel.create(fake.review, [
+			{ provider: "absent", modelId: "x" },
+			locked,
+			fake.ref("a"),
+		]);
 
 		expect(model?.name).toBe(`${fake.ref("a").provider}/a`);
 	});
@@ -238,7 +243,7 @@ describe("a route of several models", () => {
 	it("is absent when no model of the route holds credentials", async () => {
 		const fake = createFakeModels({ models: [{ id: "a" }] });
 
-		await expect(RouteTextModel.create(fake.review, [{ provider: "absent", modelId: "x" }])).resolves.toBeUndefined();
+		await expect(RouteTextModel.create(fake.review, [fake.withoutCredentials("x")])).resolves.toBeUndefined();
 	});
 
 	it("passes over a model whose credential check throws", async () => {
