@@ -131,7 +131,7 @@ describe("built-in lenses", () => {
 		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
 		expect(Object.fromEntries(lenses.map((lens) => [lens.name, lens.version]))).toEqual({
 			contracts: "d8ddcb18f4e4",
-			conventions: "73ce6e2377d7",
+			conventions: "54dbd8c25ecd",
 			correctness: "e0297c124fee",
 			design: "e5078528d59b",
 			"removed-behaviour": "130d3851040c",
@@ -256,7 +256,7 @@ describe("built-in lenses", () => {
 		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
 		expect(Object.fromEntries(lenses.map((lens) => [lens.name, lens.version]))).toEqual({
 			contracts: "410c93295928",
-			conventions: "0e0be630e8bd",
+			conventions: "b90c3c10a547",
 			correctness: "d7b76753da2f",
 			design: "303ab91bd8dc",
 			durability: "40f87ccab781",
@@ -269,7 +269,7 @@ describe("built-in lenses", () => {
 		const selected = Lens.select(lenses, config, ["src/index.ts"]);
 		expect(Object.fromEntries(selected.map(({ lens }) => [lens.name, lens.version]))).toEqual({
 			contracts: "03d960ce30c8",
-			conventions: "b1b71649abf4",
+			conventions: "942fbb2c4925",
 			correctness: "a782f0b28e0f",
 			design: "d08bb01a7f9b",
 			"removed-behaviour": "35afcdf1ef17",
