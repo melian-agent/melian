@@ -1,0 +1,47 @@
+# When Melian replaces the review of record
+
+Status: ruled by the maintainer on 2026-12-04, in the coordinator's session. The coordinator asked whether to draft a retirement rule and whether Melian should replace the review of record in stages or in one switch. The maintainer answered "1. yes 2. one switch when met". The coordinator then put a draft with three choices marked as its own: the 0.75 bar, no precision bar, and the exception for Melian's own review code. The maintainer answered "agree". The wording below is the builder's.
+
+## Problem
+
+Every pull request gets a Claude review of record, as [Three reviews before ready](../../AGENTS.md#three-reviews-before-ready) says. Nothing says when Melian may do that job itself. Equal counts of findings do not settle it, because the two find largely different defects.
+
+Example, from the coordinator's holdout measurement of 2026-12-04. It covered five merged pull requests with 25 known defects. It ran the build of [pull request #659](https://github.com/melian-agent/melian/pull/659) at `9333b5847` on the committed routes, two Melian runs each, scored by a Sonnet agent. These are not adjudicated records. The Opus review found 11 of 25. Each Melian run also found 11 of 25. Yet Melian found only 4 of the 11 the Opus review found. Three of ten Melian runs blocked on a P1 a reader judged should not block.
+
+Melian's count matched the reviewer's, and it still missed most of what that reviewer caught. A rule must measure overlap with the review of record, and must count a block on noise against Melian.
+
+## The rule
+
+The rule is modelled on [the shadow retirement rule](2026-10-06-shadow-retirement-merged-window.md) for Codex's adversarial review. That rule stands, and this one is separate from it.
+
+**Window.** The ten most recent merged pull requests after [pull request #659](https://github.com/melian-agent/melian/pull/659), the lens rewrite, lands. Every merged pull request is eligible. A missing record or a pending adjudication in the window blocks the switch. Missing comparisons stay absent; never reconstruct them.
+
+**Measurement.** Melian is measured as it would run: one round, on the committed routes, at the first reviewed head, beside the review of record on that head.
+
+**Conditions.** All five must hold:
+
+1. Melian finds at least 0.75 of the distinct valid in-scope findings the review of record raised.
+2. Melian misses no finding the review of record rated P1 or P2 that adjudication upheld.
+3. No Melian round in the window blocks on a finding adjudicated as noise.
+4. No Melian round in the window reads not reviewed.
+5. The window holds at least five valid review-of-record findings, so recall is not measured on nothing.
+
+Count each distinct finding once, and each pull request once across rounds.
+
+**No precision bar.** Condition 3 is the only limit on Melian's noise. Melian may raise many findings the review of record did not, and the rule does not count them. The maintainer may add a precision bar.
+
+## One switch
+
+When the rule is met, Melian becomes the review of record for every pull request it covers, all at once. There is no staging by kind of change.
+
+## What does not switch
+
+A pull request that changes Melian's own review code, under `packages/` or `.melian/`, keeps an independent review of record. The build under review would otherwise be its own judge.
+
+## Who decides
+
+The maintainer makes the switch. Meeting the rule makes Melian eligible, and nothing retires by this decision. Until he does, the three reviews run as AGENTS.md says.
+
+## What it costs
+
+Until the rule is met, every pull request keeps its review of record, and the builder pays for it. The window needs ten merged pull requests, each with a review of record, a Melian round and an adjudication, so the switch cannot come sooner than that many merges.
