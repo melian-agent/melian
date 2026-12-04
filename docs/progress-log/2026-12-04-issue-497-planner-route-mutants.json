@@ -1,0 +1,264 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "5a9d69c6b13602dc2d33b15a476254e32471949d",
+    "head": "f465e527d85fa5accb3ba60f642d7bf12f2ebd70"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/review.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+  "mutants": [
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 235,
+      "column": 36,
+      "endLine": 235,
+      "endColumn": 102,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ca312ed67c5e5bb50738943526d99100ad3265cc9588f8068b5c404f098465cc"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3343,
+      "column": 31,
+      "endLine": 3343,
+      "endColumn": 33,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "29648354ff9018c1bcc9c054dc821490d073ff6c59940fa2495fea4fbef86e16",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "judges the planner's finding by reading on the planner's route when no verifier route is named"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3356,
+      "column": 6,
+      "endLine": 3356,
+      "endColumn": 27,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "12563e2a0ca47c87f1ea89fe4bc2f7ccdd2b0a1b7691044e7079da42f19673f8",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "judges the planner's finding by reading on the planner's route when no verifier route is named"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3381,
+      "column": 22,
+      "endLine": 3381,
+      "endColumn": 52,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "f91beae2dec7a59523c4371237ffbf22332f6dea708037deaad8901c83ddc23d",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "judges the prober's finding on the prober's route when no verifier route is named"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3381,
+      "column": 22,
+      "endLine": 3381,
+      "endColumn": 52,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "7ba9ae38f43ec3f98b37479f60343ac03df79e35cb7dda7bdefe34f57e7bc76e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "judges the planner's finding by reading on the planner's route when no verifier route is named"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3381,
+      "column": 22,
+      "endLine": 3381,
+      "endColumn": 52,
+      "mutatorName": "EqualityOperator",
+      "replacement": "reporters.join() !== \"planner\"",
+      "status": "generated",
+      "id": "22dd94f943c12bbd54857bfba5c5062304b935eba3d72df7590ad7567e08bf67",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "judges the planner's finding by reading on the planner's route when no verifier route is named"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3381,
+      "column": 43,
+      "endLine": 3381,
+      "endColumn": 52,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "d25b17b2de09be15f05e4e12ba4fab6056eb7408b8de37e7216a8d3d0fe79187"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3381,
+      "column": 68,
+      "endLine": 3381,
+      "endColumn": 97,
+      "mutatorName": "LogicalOperator",
+      "replacement": "run.probe?.route && run.route",
+      "status": "generated",
+      "id": "5f3ba378c5dcb7392a8afcea8ab0b7face7507be3641201f76778614c2cf2e5f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review.test.ts",
+          "path": [
+            "reviewChangeset",
+            "names the lens when it did not finish, and keeps what it reported"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3381,
+      "column": 68,
+      "endLine": 3381,
+      "endColumn": 84,
+      "mutatorName": "OptionalChaining",
+      "replacement": "run.probe.route",
+      "status": "generated",
+      "id": "de0e30b55250343d17a5791b01ffe6d56f163713d991fd0b8bc74287c0c5f351",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review.test.ts",
+          "path": [
+            "reviewChangeset",
+            "names the lens when it did not finish, and keeps what it reported"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3382,
+      "column": 26,
+      "endLine": 3382,
+      "endColumn": 76,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "3075b5f12da3c9aee73666f73cb1da5bd36975107e9d1d9e66b00d26e186e8d8",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "judges the planner's finding by reading on the planner's route when no verifier route is named"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3382,
+      "column": 54,
+      "endLine": 3382,
+      "endColumn": 75,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "440d9882e396abc513933224a84bcb8392440078c31a5cd90972d1d0d7a9a496",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "judges the planner's finding by reading on the planner's route when no verifier route is named"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    }
+  ],
+  "total": 11,
+  "omitted": 0,
+  "unmutated": []
+}
