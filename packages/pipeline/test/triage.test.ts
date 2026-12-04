@@ -1652,6 +1652,19 @@ describe("escalation", () => {
 		]);
 	});
 
+	it("lists a carried catch-all finding under the rule the escalated run may report it under", async () => {
+		const decider = choosing("quick");
+		await open(decider);
+		const other = call("report_finding", { ...crashFinding, rule: "melian/other-defect" });
+		const requests = scriptConversations(fake, [{ match: correctness, replies: [other, done, done] }]);
+
+		await review({ decider });
+
+		const input = textOf(requests[correctness]![2]!.find((message) => message.role === "user")!);
+		expect(input).toMatch(/\n[0-9a-f]{16} P1 melian\/other-defect at src\/user\.ts:7-7: /);
+		expect(input).not.toContain("melian/other-defect:correctness");
+	});
+
 	it.each([
 		["both runs read functions", true],
 		["only the escalated run reads functions", false],

@@ -1,0 +1,417 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "bb69678ca01382a89ff1c618deb405ab4abf3738",
+		"head": "5c22d3058b2fa4897ab23a21b1400013fd763cef"
+	},
+	"claimsIn": [
+		"packages/core/src/lens.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 792,
+			"column": 21,
+			"endLine": 792,
+			"endColumn": 37,
+			"mutatorName": "Regex",
+			"replacement": "/- (P[0-3]):/gm",
+			"status": "generated",
+			"id": "5073b8b19a62b9ea0031772d0399625114795f716c1bae9235fda506d464a3c6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"defines on the common scale only the levels the lens's own text leaves out",
+						"gives a lens whose list takes another form both definitions"
+					]
+				}
+			},
+			"survivorClasses": [
+				"negative-test"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 792,
+			"column": 21,
+			"endLine": 792,
+			"endColumn": 37,
+			"mutatorName": "Regex",
+			"replacement": "/^- (P[^0-3]):/gm",
+			"status": "generated",
+			"id": "e706a3d84df51224a06f2b9b95157d65ee65ad5f543035f41098ab3379d868e0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"defines on the common scale only the levels the lens's own text leaves out",
+						"gives a lens that defines some of its levels the rest"
+					]
+				}
+			},
+			"survivorClasses": [
+				"negative-test"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1218,
+			"column": 41,
+			"endLine": 1218,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "74c49c99c12f076d94efc23f28d1e2fafcbdb733acfbb962c793de8b0b5d92c6"
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1247,
+			"column": 66,
+			"endLine": 1247,
+			"endColumn": 92,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "41a6f218a264b44befc8d8b088f26f5cd9d04cd30bf55fdf00b084c8168bbda5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"defines on the common scale only the levels the lens's own text leaves out",
+						"gives a lens that defines some of its levels the rest"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1249,
+			"column": 3,
+			"endLine": 1249,
+			"endColumn": 113,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "7a6355401f6c4e21f9eb81bc908b234e71052c8fac63554d7d4bf5864b20094a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"defines on the common scale only the levels the lens's own text leaves out",
+						"gives a lens with no list the common P1 and P2, and the levels below"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1249,
+			"column": 19,
+			"endLine": 1249,
+			"endColumn": 113,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3b2302cd1a3fd11a24c316a6f6c20af6ab06e0591e17dddd641895bfc33307f8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"defines on the common scale only the levels the lens's own text leaves out",
+						"gives a lens with no list the common P1 and P2, and the levels below"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1249,
+			"column": 19,
+			"endLine": 1249,
+			"endColumn": 113,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "34d22de55b9973343d0693449f5612cce8bdc7932db967dd10c60b07e19766e6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"defines on the common scale only the levels the lens's own text leaves out",
+						"gives a lens with no list the common P1 and P2, and the levels below"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1249,
+			"column": 19,
+			"endLine": 1249,
+			"endColumn": 113,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!defined.has(severity) || this.severities.includes(severity) || below && severity > lowest",
+			"status": "generated",
+			"id": "5a5119369abcc91035af3f06bac44015330e79c574babe089d0d7e918524ef85",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"defines on the common scale only the levels the lens's own text leaves out",
+						"gives a lens that defines some of its levels the rest"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1249,
+			"column": 19,
+			"endLine": 1249,
+			"endColumn": 41,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "defined.has(severity)",
+			"status": "generated",
+			"id": "e8aadb88947a44c7b4736139e7f6ff88ea8783233f417e1c5f7cce98c699f74c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"defines on the common scale only the levels the lens's own text leaves out",
+						"gives a lens that defines some of its levels the rest"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1249,
+			"column": 46,
+			"endLine": 1249,
+			"endColumn": 112,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "742792590616f283fadbc6f3bab8adad56bf063e2a947048f3a1d09fd866407c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"defines on the common scale only the levels the lens's own text leaves out",
+						"gives a lens with no list the common P1 and P2, and the levels below"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1249,
+			"column": 46,
+			"endLine": 1249,
+			"endColumn": 112,
+			"mutatorName": "LogicalOperator",
+			"replacement": "this.severities.includes(severity) && below && severity > lowest",
+			"status": "generated",
+			"id": "742af3968158c9f3ed67b3fe36878ab6a52e54d8b898dd592ffa3ccd89edc165",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"defines on the common scale only the levels the lens's own text leaves out",
+						"gives a lens with no list the common P1 and P2, and the levels below"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1249,
+			"column": 85,
+			"endLine": 1249,
+			"endColumn": 111,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "929e1e257e0a254f4d550998b4873ad42fac18fb88347d756fec872f600122c5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"defines on the common scale only the levels the lens's own text leaves out",
+						"gives a lens with no list the common P1 and P2, and the levels below"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1249,
+			"column": 85,
+			"endLine": 1249,
+			"endColumn": 111,
+			"mutatorName": "LogicalOperator",
+			"replacement": "below || severity > lowest",
+			"status": "generated",
+			"id": "167ba9ae3e107522ec2e9471c3c62f65ce9aedc86a63415053e65736806fd82e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"shows the levels below a lens's lowest severity only when that is P1 or P2 and it holds no nit"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1249,
+			"column": 94,
+			"endLine": 1249,
+			"endColumn": 111,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "dd24df6b3f7d90910de9b1e8f705ee62f0005633ee4d8b4df3659289235a8869",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"defines on the common scale only the levels the lens's own text leaves out",
+						"gives a lens with no list the common P1 and P2, and the levels below"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1249,
+			"column": 94,
+			"endLine": 1249,
+			"endColumn": 111,
+			"mutatorName": "EqualityOperator",
+			"replacement": "severity >= lowest",
+			"status": "generated",
+			"id": "154d3ff6a54ada24d50ba785af66a0dfb1815b7bc6101e8a5d9583efb56137c6",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A level equal to the lowest is one the lens may report, so includes() already rates it and the bound changes nothing."
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1249,
+			"column": 94,
+			"endLine": 1249,
+			"endColumn": 111,
+			"mutatorName": "EqualityOperator",
+			"replacement": "severity <= lowest",
+			"status": "generated",
+			"id": "c1cb2bfa8d9db1f8640dea1b775a58b7ac8864082c27dc9d65c6fcd8d9db2fb1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"defines on the common scale only the levels the lens's own text leaves out",
+						"gives a lens with no list the common P1 and P2, and the levels below"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 61,
+			"column": 30,
+			"endLine": 61,
+			"endColumn": 96,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "70f3d26cb1d6edbc19473b0dc61822603c68b881e6c004d15305f2e4e9c23064"
+		}
+	],
+	"total": 17,
+	"omitted": 0,
+	"unmutated": []
+}

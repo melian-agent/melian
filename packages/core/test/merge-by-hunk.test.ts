@@ -290,6 +290,23 @@ describe("the design golden that supersedes its own decision", () => {
 		expect(groups(revision, [a, b])).toHaveLength(1);
 	});
 
+	it("keeps two lenses' catch-all reports on one hunk apart", () => {
+		const caught = (check: string, [startLine, endLine]: [number, number]) =>
+			Finding.create({
+				rule: `melian/other-defect:${check.slice(5)}`,
+				message: `${check} without a snippet`,
+				file: "src/publish.ts",
+				startLine,
+				endLine,
+				discriminator: check,
+				cause: "introduced",
+				severity: "P1",
+				explanation: { what: "w", whyHere: "y", whatToDo: "t" },
+				source: { check, version: "1" },
+			});
+		expect(groups(revision, [caught("lens.design", [6, 7]), caught("lens.trust-boundary", [5, 7])])).toHaveLength(2);
+	});
+
 	it("keeps a deterministic report on the hunk apart from the lens defect", () => {
 		const lens = report(revision, design);
 		// At line 6 the mutant's group comes before the lens report's, at line 7 after it.

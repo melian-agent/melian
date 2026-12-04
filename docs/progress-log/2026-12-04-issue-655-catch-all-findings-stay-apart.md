@@ -1,0 +1,7 @@
+# Two lenses' catch-all findings stay two defects
+
+[Issue #655](https://github.com/melian-agent/melian/issues/655), [pull request #659](https://github.com/melian-agent/melian/pull/659). The maintainer ruled on 2026-12-04, in the coordinator's session, that adjudication never merges two lenses' catch-all findings; [the decision](../decisions/2026-12-04-catch-all-findings-never-merge-across-lenses.md) records it.
+
+- `20fe391c7`: `distinct` in `packages/core/src/adjudication.ts` reads two `melian/other-defect:<lens>` rules as different defects, so neither the snippet merge nor the hunk merge joins them. A catch-all still merges with another lens's declared rule. The new case in `packages/core/test/adjudication.test.ts` failed at line 475 before the fix, finding one defect where two were due, and the new case in `packages/core/test/merge-by-hunk.test.ts` failed at line 307 the same way. Both passed after it, with the 111 tests of those two files and `merged-resolution.test.ts`.
+
+The change decides what counts as the same defect, so it guards trust. [The inventory](2026-12-04-issue-655-catch-all-merge-mutants.json) lists the mutants of `0b12cdaa7...20fe391c7`, with claims for `packages/core/src/adjudication.ts`. A scratch runner applied each of the 6 generated mutants at `20fe391c7`, checked the replaced text against the mutator, and ran the named test alone, which collected exactly one test and passed unmutated first. All 6 were killed. The configuration ignores the string mutant of the prefix and the one in `packages/pipeline/src/code-hashes.ts`.

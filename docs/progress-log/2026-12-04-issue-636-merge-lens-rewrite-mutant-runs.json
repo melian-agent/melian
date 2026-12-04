@@ -1,0 +1,290 @@
+[
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4118,
+		"column": 2,
+		"endLine": 4118,
+		"endColumn": 67,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"carriedFrom": {
+			"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+			"line": 4074
+		},
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "merge of 7022b5b13 and b8931fe7f, before commit",
+		"unmutated": "passed",
+		"mutated": "failed",
+		"result": "killed"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4118,
+		"column": 2,
+		"endLine": 4118,
+		"endColumn": 67,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"carriedFrom": {
+			"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+			"line": 4074
+		},
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store",
+				"exports each check, lens run and verification, the account, and a round that names them all"
+			]
+		},
+		"head": "merge of 7022b5b13 and b8931fe7f, before commit",
+		"unmutated": "passed",
+		"mutated": "failed",
+		"result": "killed"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4118,
+		"column": 2,
+		"endLine": 4118,
+		"endColumn": 27,
+		"mutatorName": "EqualityOperator",
+		"replacement": "walkthrough !== undefined",
+		"carriedFrom": {
+			"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+			"line": 4074
+		},
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "merge of 7022b5b13 and b8931fe7f, before commit",
+		"unmutated": "passed",
+		"mutated": "failed",
+		"result": "killed"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4118,
+		"column": 31,
+		"endLine": 4118,
+		"endColumn": 67,
+		"mutatorName": "EqualityOperator",
+		"replacement": "request.walkthroughKey !== undefined",
+		"carriedFrom": {
+			"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+			"line": 4074
+		},
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "merge of 7022b5b13 and b8931fe7f, before commit",
+		"unmutated": "passed",
+		"mutated": "failed",
+		"result": "killed"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4120,
+		"column": 24,
+		"endLine": 4120,
+		"endColumn": 90,
+		"mutatorName": "ArrayDeclaration",
+		"replacement": "[]",
+		"carriedFrom": {
+			"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+			"line": 4076
+		},
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "merge of 7022b5b13 and b8931fe7f, before commit",
+		"unmutated": "passed",
+		"mutated": "failed",
+		"result": "killed"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4247,
+		"column": 3,
+		"endLine": 4247,
+		"endColumn": 19,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"carriedFrom": {
+			"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+			"line": 4203
+		},
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"writes the round with no walkthrough once the wait has passed, though the walkthrough was stored"
+			]
+		},
+		"head": "merge of 7022b5b13 and b8931fe7f, before commit",
+		"unmutated": "passed",
+		"mutated": "failed",
+		"result": "killed"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4247,
+		"column": 3,
+		"endLine": 4247,
+		"endColumn": 19,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"carriedFrom": {
+			"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+			"line": 4203
+		},
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "merge of 7022b5b13 and b8931fe7f, before commit",
+		"unmutated": "passed",
+		"mutated": "failed",
+		"result": "killed"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4247,
+		"column": 3,
+		"endLine": 4247,
+		"endColumn": 19,
+		"mutatorName": "EqualityOperator",
+		"replacement": "written !== true",
+		"carriedFrom": {
+			"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+			"line": 4203
+		},
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "merge of 7022b5b13 and b8931fe7f, before commit",
+		"unmutated": "passed",
+		"mutated": "failed",
+		"result": "killed"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4247,
+		"column": 15,
+		"endLine": 4247,
+		"endColumn": 19,
+		"mutatorName": "BooleanLiteral",
+		"replacement": "false",
+		"carriedFrom": {
+			"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+			"line": 4203
+		},
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "merge of 7022b5b13 and b8931fe7f, before commit",
+		"unmutated": "passed",
+		"mutated": "failed",
+		"result": "killed"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4118,
+		"column": 2,
+		"endLine": 4118,
+		"endColumn": 67,
+		"mutatorName": "LogicalOperator",
+		"replacement": "walkthrough === undefined && request.walkthroughKey === undefined",
+		"carriedFrom": {
+			"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+			"line": 4074
+		},
+		"test": {
+			"file": "packages/pipeline/test/triage.test.ts",
+			"path": [
+				"triage",
+				"records no walkthrough request, and waits for none, when the host started no walkthrough"
+			]
+		},
+		"head": "merge of 7022b5b13 and b8931fe7f, before commit",
+		"unmutated": "passed",
+		"mutated": "failed",
+		"result": "killed"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4118,
+		"column": 2,
+		"endLine": 4118,
+		"endColumn": 27,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"carriedFrom": {
+			"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+			"line": 4074
+		},
+		"test": {
+			"file": "packages/pipeline/test/triage.test.ts",
+			"path": [
+				"triage",
+				"records no walkthrough request, and waits for none, when the host started no walkthrough"
+			]
+		},
+		"head": "merge of 7022b5b13 and b8931fe7f, before commit",
+		"unmutated": "passed",
+		"mutated": "failed",
+		"result": "killed"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4118,
+		"column": 31,
+		"endLine": 4118,
+		"endColumn": 67,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"carriedFrom": {
+			"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+			"line": 4074
+		},
+		"test": {
+			"file": "packages/pipeline/test/triage.test.ts",
+			"path": [
+				"triage",
+				"tells the host once without a decider, before any lens asks a model"
+			]
+		},
+		"head": "merge of 7022b5b13 and b8931fe7f, before commit",
+		"unmutated": "passed",
+		"mutated": "failed",
+		"result": "killed"
+	}
+]
