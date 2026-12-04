@@ -86,7 +86,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "5fd7d669c12df61c6a44398c4104b4d59dfda35fc233aeb12ca9f37594d9c9fa",
+	"packages/core/src/record-payloads.ts": "560444604eeeac54ebdc3e2415a8aebed3d82fdd3032a937b947d21cc8a4d9a7",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
@@ -232,7 +232,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "2a9faace70f96b4d6719328bf8cec0b1fc1d9d0270ea96ed95828ac16eef1866",
 
-	"packages/pipeline/src/review.ts": "4e71824162ece47f44f6d5ef1c31b620c8eddee0d8e1cb158b9653175085c63e",
+	"packages/pipeline/src/review.ts": "f2700739a56b3cdb244d5cb0aaa95d22174107bd3b3b3cda42accd9db4aa6ee7",
 
 	"packages/pipeline/src/rounds.ts": "a24ef036f397590349fa64ea6a43a3b1a4018916dd942f78362bda23f36f7819",
 

@@ -20,8 +20,8 @@ export const blindCallers =
 export const lightTriage =
 	"triage chose quick for every lens, so the whole review looked lightly, at a change that can steer triage";
 
-/** The caveat of a review in which triage was asked and gave no decision, so every lens ran at its default level. */
-export const noTriage = "triage gave no decision, so every lens ran at its default level";
+/** The caveat of a review in which triage was asked and gave no decision, so every lens was left at its default level. */
+export const noTriage = "triage gave no decision, so every lens was left at its default level";
 
 /**
  * The codes a record carries as they are, where a reason or an error would otherwise be text: a check error's, a task

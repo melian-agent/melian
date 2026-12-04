@@ -1445,6 +1445,24 @@ describe("triage under a review plan", () => {
 		});
 	}
 
+	it("says in the verdict that triage gave no decision when the plan refuses every lens", async () => {
+		const decider: Decider = {
+			name: "failing",
+			calibrated: false,
+			decide: async () => {
+				throw new Error("no model answered");
+			},
+		};
+		await open(decider);
+		const { planned, plan } = await refusingHeavy();
+
+		const reviewed = await reviewUnder(decider, planned, plan);
+
+		const noTriage = "triage gave no decision, so every lens was left at its default level";
+		expect(lensRecord(reviewed)).toMatchObject({ status: "failed", level: "careful", caveats: [noTriage] });
+		expect(reviewed.verdict.render(new Rendering())).toContain(`\n\nReach: ${noTriage}.\n\n`);
+	});
+
 	it("records a lens triaged to a level whose tier the plan refuses as failed, with the plan's reason", async () => {
 		const decider = choosing("careful");
 		await open(decider);
@@ -2429,7 +2447,7 @@ describe("the LLM fallback", () => {
 	describe("on a route whose first model refuses", () => {
 		const limit = "You have hit your ChatGPT usage limit (plus plan). Try again in ~5 min.";
 		const filtered = "The model refused to complete the request";
-		const noTriage = "triage gave no decision, so every lens ran at its default level";
+		const noTriage = "triage gave no decision, so every lens was left at its default level";
 		const failed = (errorMessage: string) => fauxAssistantMessage("", { stopReason: "error", errorMessage });
 		const answer = call("answer", {
 			answers: [{ question: "correctness", probabilities: [{ option: "deep", probability: 1 }] }],

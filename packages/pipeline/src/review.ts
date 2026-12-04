@@ -2337,18 +2337,6 @@ function settle(first: LensRun, result: LensResult | undefined, rule: Escalation
 // `notes` say why the lens ran where it did: hand-offs its instructions left out for size, a triage that failed, and
 // each escalation. A record of a lens that did not finish carries them after the reason it did not, and an `ended`
 // record carries them as its reason, which renders after the budget's description, so neither ever replaces it.
-function lensCheck(
-	lens: LensRun,
-	outcome: LensOutcome | undefined,
-	completed: boolean,
-	notes: string[],
-	handedBy: readonly string[],
-	caveats: readonly string[],
-): CheckRecord {
-	const record = lensRecord(lens, outcome, completed, notes, handedBy);
-	return { ...record, version: lens.version, ...(caveats.length === 0 ? {} : { caveats: [...caveats] }) };
-}
-
 // What a probing run did, for its record: the plan's size, the probes and their time, and the attacks it skipped.
 export function probingNote(probing: ProbingOutcome): string {
 	if (probing.attacks === 0) return "its planner found no attack to probe";
@@ -3814,9 +3802,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		};
 	});
 	const caveats = [...(callers.caveat === undefined ? [] : [callers.caveat]), ...light, ...untriaged];
+	// A review-wide caveat holds for every lens record, one triage skipped or the plan refused included.
 	const records = [
-		...settled.map(({ run, outcome, notes: noted }) =>
-			lensCheck(run, outcome, lensResult !== undefined, noted, handedBy.get(run.name) ?? [], caveats),
+		...settled.map(
+			({ run, outcome, notes: noted }): CheckRecord => ({
+				...lensRecord(run, outcome, lensResult !== undefined, noted, handedBy.get(run.name) ?? []),
+				version: run.version,
+			}),
 		),
 		...skipped.map(
 			(name): CheckRecord => ({
@@ -3826,7 +3818,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			}),
 		),
 		...refusals.values(),
-	];
+	].map((record) => (caveats.length === 0 ? record : { ...record, caveats: [...caveats] }));
 	// A probe the prober asked for that could not run leaves an attempt with no probe, which nothing else records. An
 	// attack whose every probe showed nothing, and that the prober did not skip, has no answer.
 	if (options.requireProbes === true)
