@@ -2624,6 +2624,26 @@ describe("lowering a severity through report_verdict", () => {
 		expect(resultsOf(requests)[1]).toContain("this claim is already judged confirmed");
 	});
 
+	// A replay restates the stored choice with a reason of its own, which the record does not take.
+	it.each([
+		["none", { lower: "none" as const }, "P1"],
+		["a lowering", { evidence: cited, lower: narrow }, "P2"],
+	])(
+		"tells a replay of %s with a new reason that the choice is recorded and the first reason stands",
+		async (_, stated, severity) => {
+			const requests = reporting([
+				{ reason: "Traced the null through both callers.", ...stated },
+				{ reason: "Replayed with another reason.", ...stated },
+			]);
+			const { findings } = await review();
+			expect(findings[0]!.properties.severity).toBe(severity);
+			expect(findings[0]!.properties.verification?.reason).toBe("Traced the null through both callers.");
+			expect(resultsOf(requests)[1]).toMatch(
+				/^the choice of severity for c1 is already recorded, so the first report stands with its reason\n<untrusted-/,
+			);
+		},
+	);
+
 	// Issue #657: on pull request #597 a verifier's second call for one claim stored "Duplicate placeholder".
 	it("keeps a claim's first reason when the verifier reports the claim again at the same verdict", async () => {
 		const requests = reporting([

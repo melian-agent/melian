@@ -1054,7 +1054,8 @@ export async function clearVerifications(
 }
 
 // Throws, writing nothing, when `verification` cannot follow the claim's stored report. Says what was kept of it: the
-// whole report, its choice of severity alone, or its `different` sameness answers alone.
+// whole report, its choice of severity alone, nothing new but a choice the stored report already holds, or its
+// `different` sameness answers alone.
 export async function upsertVerification(
 	tx: Tx,
 	root: ConversationId,
@@ -1062,7 +1063,7 @@ export async function upsertVerification(
 	id: string,
 	source: FindingSource,
 	verification: Verification,
-): Promise<"whole" | "choice" | "answers"> {
+): Promise<"whole" | "choice" | "chosen" | "answers"> {
 	const state = await tx.doc(FindingsDocument, root);
 	const record = state.items[id];
 	const producer = producerKey(source);
@@ -1074,7 +1075,13 @@ export async function upsertVerification(
 	const refusal = stored.refusal(verification);
 	if (refusal !== undefined) throw new Error(refusal);
 	const kept = stored.after(verification);
-	const taken = stored.whole(verification) ? "whole" : stored.chooses(verification) ? "choice" : "answers";
+	const taken = stored.whole(verification)
+		? "whole"
+		: stored.chooses(verification)
+			? previous?.choice === undefined
+				? "choice"
+				: "chosen"
+			: "answers";
 	if (JSON.stringify(previous) === JSON.stringify(kept)) return taken;
 	const { [verification.version]: _, ...rest } = before;
 	record.verifications = {

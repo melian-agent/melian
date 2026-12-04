@@ -148,8 +148,9 @@ export class VerificationRecord {
 	}
 
 	/**
-	 * Whether `report` states the choice of severity its claim's stored report left unstated, at the same verdict. A
-	 * replay of such a report finds its own choice stored and is taken again, changing nothing.
+	 * Whether `report` states the choice of severity its claim's stored report left unstated, at the same verdict, or
+	 * restates the choice, lowering and evidence the stored report holds. Such a replay changes nothing: its reason and
+	 * answers are not taken, and the first report's stand.
 	 */
 	chooses(report: Verification): boolean {
 		const { stored } = this;

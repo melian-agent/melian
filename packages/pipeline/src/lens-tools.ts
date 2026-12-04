@@ -1358,6 +1358,10 @@ export const reportVerdict = defineTool({
 						`recorded verdict for ${args.claim}`,
 						'only its "different" sameness answers were kept: this claim is already judged at an equal or stronger verdict, so the first report stands with its reason',
 					];
+				if (taken === "chosen")
+					return [
+						`the choice of severity for ${args.claim} is already recorded, so the first report stands with its reason`,
+					];
 				const heading =
 					taken === "choice"
 						? `recorded the choice of severity for ${args.claim}`
