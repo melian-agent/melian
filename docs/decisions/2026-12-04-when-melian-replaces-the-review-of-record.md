@@ -21,7 +21,7 @@ The rule is modelled on [the shadow retirement rule](2026-10-06-shadow-retiremen
 **Conditions.** All five must hold:
 
 1. Melian finds at least 0.75 of the distinct valid in-scope findings the review of record raised.
-2. Melian misses no finding the review of record rated P1 or P2 that adjudication upheld.
+2. Melian misses no upheld finding the review of record rated P2 or worse, P0 included.
 3. No Melian round in the window blocks on a finding adjudicated as noise.
 4. No Melian round in the window reads not reviewed.
 5. The window holds at least five valid review-of-record findings, so recall is not measured on nothing.
