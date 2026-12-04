@@ -1785,7 +1785,9 @@ describe("Lens.renderInstructions", () => {
 		for (const name of ["correctness", "design", "trust-boundary"]) {
 			const [lens] = named(await Lens.builtins(), name);
 			const instructions = lens!.renderInstructions([], "careful");
-			expect(instructions.indexOf("could not trace")).toBe(instructions.indexOf(suspicion) + suspicion.indexOf("could not trace"));
+			expect(instructions.indexOf("could not trace")).toBe(
+				instructions.indexOf(suspicion) + suspicion.indexOf("could not trace"),
+			);
 		}
 	});
 
