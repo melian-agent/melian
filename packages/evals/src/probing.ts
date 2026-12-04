@@ -8,6 +8,7 @@ import {
 	type FindingEvidence,
 	type FindingSource,
 	gitEnvironment,
+	injectionAttemptRuleId,
 	Lens,
 	type LensLevels,
 	type LensTier,
@@ -15,6 +16,8 @@ import {
 	loadConfig,
 	type MelianConfig,
 	type MemberClaim,
+	otherDefectRuleId,
+	otherDefectRuleOf,
 	parseModelReference,
 	RevisionError,
 	type RevisionErrorCode,
@@ -384,7 +387,12 @@ export class Miss {
 		const reviewing = review === "lens" ? `the ${probingLens} lens` : `a lens in ${whose} full tier`;
 		if (covering.length === 0)
 			return refused("file uncovered", `${whose} policy does not let ${reviewing} review ${this.file}`);
-		const declares = (lens: Lens, rule: string) => lens.rules.some(({ id }) => id === rule);
+		// The review adds the injection rule to every lens, and stores a catch-all finding under the lens's own name, even
+		// for a lens that declares the bare catch-all.
+		const declares = (lens: Lens, rule: string) =>
+			rule === injectionAttemptRuleId ||
+			rule === otherDefectRuleOf(lens.name) ||
+			(rule !== otherDefectRuleId && lens.rules.some(({ id }) => id === rule));
 		// Each mode checks the spelling against the whole tier, so one misses file serves both.
 		const undeclared = this.rules.find((rule) => !reviewable.some((lens) => declares(lens, rule)));
 		if (undeclared !== undefined)

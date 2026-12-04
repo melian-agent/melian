@@ -949,7 +949,10 @@ describe("reviewChangeset", () => {
 			"Tool call blocked: rule made-up is not one of this lens's rules: null-dereference (",
 		);
 		expect(results[2]).toMatch(/^recorded finding [0-9a-f]{16} as introduced\n/);
-		expect(results[3]).toBe(results[2]);
+		// A reworded repeat replaces the finding, and the reply says so.
+		expect(results[3]).toBe(
+			`${results[2]}\nThis replaced your earlier finding ${findings[0]!.id}. If that was a different defect, report it again at different lines or with a different snippet.`,
+		);
 		expect(findings).toHaveLength(1);
 		expect(findings[0]!.message.text).toBe("Reworded.");
 	});
@@ -989,6 +992,103 @@ describe("reviewChangeset", () => {
 		]);
 	});
 
+	it("accepts a real defect under melian/other-defect from a lens whose rules leave it out, within the lens's severities", async () => {
+		const otherDefect = {
+			...nullDeref,
+			rule: "melian/other-defect",
+			explanation: {
+				what: "The export drops the user's middle name.",
+				why: "The change formats only the first and last names.",
+				fix: "Include the middle name.",
+			},
+		};
+		const requests = scriptConversations(fake, [
+			{
+				match: correctness,
+				replies: [
+					call("report_finding", { ...otherDefect, severity: "P3" }),
+					call("report_finding", { ...otherDefect, rule: "melian/made-up" }),
+					call("report_finding", otherDefect),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+		]);
+
+		const findings = await review();
+
+		const results = requests[correctness]!.slice(1).map((messages) => toolResults(messages).at(-1));
+		expect(results[0]).toContain("Tool call blocked: severity P3 is outside this lens's severities: P0, P1, P2");
+		expect(results[1]).toContain(
+			"Tool call blocked: rule melian/made-up is not one of this lens's rules: null-dereference (",
+		);
+		expect(results[2]).toMatch(/^recorded finding [0-9a-f]{16} as introduced\n/);
+		expect(findings.map((finding) => [finding.ruleId, finding.properties.severity])).toEqual([
+			["melian/other-defect:correctness", "P1"],
+		]);
+		expect(systemPromptOf(requests[correctness]![0]!)).toContain(
+			"- `melian/other-defect`: A real defect in the change that none of this lens's other rules fits.",
+		);
+	});
+
+	it("keys a melian/other-defect finding by the lens that reported it, so two lenses on one line report two findings and one lens one, and keeps every other rule as reported", async () => {
+		const otherDefect = {
+			...nullDeref,
+			rule: "melian/other-defect",
+			explanation: {
+				what: "The export drops the user's middle name.",
+				why: "The change formats only the first and last names.",
+				fix: "Include the middle name.",
+			},
+		};
+		scriptConversations(fake, [
+			{
+				match: correctness,
+				replies: [
+					call("report_finding", otherDefect),
+					call("report_finding", {
+						...otherDefect,
+						explanation: { ...otherDefect.explanation, what: "The export loses the middle name." },
+					}),
+					call("report_finding", nullDeref),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ match: contracts, replies: [call("report_finding", otherDefect), fauxAssistantMessage("Done.")] },
+		]);
+
+		const findings = await review();
+
+		expect(findings.map((finding) => [finding.ruleId, finding.properties.source.check])).toEqual(
+			expect.arrayContaining([
+				["melian/other-defect:correctness", "lens.correctness"],
+				["melian/other-defect:contracts", "lens.contracts"],
+				["null-dereference", "lens.correctness"],
+			]),
+		);
+		expect(findings).toHaveLength(3);
+		expect(new Set(findings.map((finding) => finding.id)).size).toBe(3);
+	});
+
+	it("keeps a lens's own melian/other-defect rule, and adds it no second time", async () => {
+		const own = "A defect this lens reports outside its other rules.";
+		const declaring = lenses.map((lens) =>
+			lens.name === "correctness"
+				? Lens.from({ ...lens.toJSON(), rules: [...lens.rules, { id: "melian/other-defect", description: own }] })
+				: lens,
+		);
+		const requests = scriptConversations(fake, [
+			{ match: correctness, replies: [fauxAssistantMessage("Done.")] },
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+		]);
+
+		await review({ lenses: declaring });
+
+		const system = systemPromptOf(requests[correctness]![0]!);
+		expect(system).toContain(`- \`melian/other-defect\`: ${own}`);
+		expect(system).not.toContain("none of this lens's other rules fits");
+	});
+
 	it("refuses an injection attempt at a severity other than P1 from a lens whose severities leave it out", async () => {
 		const conventions = "You are the conventions reviewer";
 		const injection = {
@@ -1012,6 +1112,31 @@ describe("reviewChangeset", () => {
 
 		expect(toolResults(requests[conventions]![1]!).at(-1)).toContain(
 			"Tool call blocked: severity P0 is outside this lens's severities: P2, P3",
+		);
+		expect(findings).toEqual([]);
+	});
+
+	it("refuses melian/other-defect outside the lens's severities, since only the injection rule is exempt", async () => {
+		const conventions = "You are the conventions reviewer";
+		const defect = {
+			...nullDeref,
+			rule: "melian/other-defect",
+			severity: "P1",
+			explanation: {
+				what: "The loop reads one element past the end.",
+				why: "The bound uses <= on the length.",
+				fix: "Use < on the length.",
+			},
+		};
+		const requests = scriptConversations(fake, [
+			{ match: correctness, replies: [fauxAssistantMessage("Done.")] },
+			{ match: conventions, replies: [call("report_finding", defect), fauxAssistantMessage("Done.")] },
+		]);
+		const findings = await review({
+			config: { ...config, tiers: { ...defaultConfig.tiers, full: ["standard", "lens.conventions"] } },
+		});
+		expect(toolResults(requests[conventions]![1]!).at(-1)).toContain(
+			"Tool call blocked: severity P1 is outside this lens's severities: P2, P3",
 		);
 		expect(findings).toEqual([]);
 	});
@@ -1080,6 +1205,31 @@ describe("reviewChangeset", () => {
 			/^\[not recorded: this lens has corrected finding [0-9a-f]+ 3 times/,
 		);
 		expect(findings.map((finding) => finding.message.text)).toEqual(["Third."]);
+	});
+
+	it("says a report replaced the lens's earlier finding only when its explanation's what differs", async () => {
+		const requests = scriptConversations(fake, [
+			{
+				match: correctness,
+				replies: [
+					call("report_finding", nullDeref),
+					call("report_finding", { ...nullDeref, failureScenario: `${nullDeref.failureScenario} Again.` }),
+					call("report_finding", { ...nullDeref, explanation: { ...nullDeref.explanation, what: "Other." } }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+		]);
+
+		const findings = await review();
+
+		const [first, same, other] = [1, 2, 3].map((turn) => toolResults(requests[correctness]![turn]!).at(-1)!);
+		const id = findings[0]!.id;
+		for (const reply of [first, same]) expect(reply).not.toContain("replaced");
+		expect(other.split("\n").at(-1)).toBe(
+			`This replaced your earlier finding ${id}. If that was a different defect, report it again at different lines or with a different snippet.`,
+		);
+		expect(findings.map((finding) => finding.message.text)).toEqual(["Other."]);
 	});
 
 	it("holds a parallel round to the budget inside the commit", async () => {
@@ -1735,7 +1885,7 @@ describe("reviewChangeset", () => {
 		const handoffs = prompt.slice(prompt.indexOf("## Neighbouring lenses"), prompt.indexOf("## Rules, severities"));
 		expect(handoffs.split("\n").filter((line) => line.startsWith("- "))).toEqual([
 			"- `contracts`: A change to a function's declared contract, its signature, types, return shape, or thrown errors, and the callers it breaks.",
-			"- `removed-behaviour`: A cleanup, error path, or ordering the change deleted or moved with nothing in its place. Leave a deleted rethrow or error branch to it, even when a `catch` the change wrote now swallows the failure; `unhandled-error` keeps a failure that a line the change wrote drops or swallows. A deleted guard, a check that refused an input before an operation ran, is yours as well as its, so report what the input it refused now does.",
+			"- `removed-behaviour`: A cleanup, error path, or ordering the change deleted or moved with nothing in its place. Its focus includes a deleted rethrow or error branch, even when a `catch` the change wrote now swallows the failure; `unhandled-error` covers a failure that a line the change wrote drops or swallows. A deleted guard, a check that refused an input before an operation ran, is yours as well as its, so report what the input it refused now does.",
 			"- `trust-boundary`: A value an author or outside party controls that reaches a sink unescaped, makes a check pass, or carries a secret out.",
 			"- `tests`: A defect in a test.",
 		]);
@@ -2163,7 +2313,7 @@ describe("reviewChangeset", () => {
 			expect(prompt).toContain(
 				"- `trust-boundary`, in these files only: A value an author or outside party controls",
 			);
-			expect(prompt).toContain("report them under your own rules in every other file.");
+			expect(prompt).toContain("A lens whose entry lists files reviews only those of your files.");
 			// The standards stay this lens's own unless conventions reviews every one of its files.
 			expect(prompt).toContain(
 				"The repository's own conventions. A change that breaks one is a finding; cite the file.",
