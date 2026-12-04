@@ -134,6 +134,7 @@ describe("step 29: lowered and refuted trust objections", () => {
 	it.each([
 		["lens.trust-boundary", "melian/other-defect:trust-boundary"],
 		["lens.trust-boundary-probes", "melian/other-defect:trust-boundary-probes"],
+		["lens.tests", "melian/other-defect:tests"],
 	] as const)("holds a %s catch-all claim the verifier refuted at P1 at acknowledge", (check, rule) => {
 		const claim = { source: { check, version: "1@careful" }, rule, severity: "P1" as const };
 		expect(report(claim, refuted).resolved(defaultConfig).properties).toMatchObject({
@@ -144,18 +145,6 @@ describe("step 29: lowered and refuted trust objections", () => {
 			},
 		});
 		expect(report({ ...claim, severity: "P2" }).resolve(defaultConfig)).toBe("acknowledge");
-	});
-
-	it("judges a lens.tests catch-all claim like any other lens's, and holds its declared rule", () => {
-		const claim = { source: { check: "lens.tests", version: "1@careful" }, rule: "melian/other-defect:tests" };
-		const lowering = report(claim).resolved(defaultConfig).properties;
-		expect(lowering.resolution).toBe("advisory");
-		expect(lowering.decidedBy?.trustFloor).toBeUndefined();
-		expect(report(claim, refuted).resolved(defaultConfig).properties.decidedBy?.trustFloor).toBeUndefined();
-		expect(report({ ...claim, rule: "fail-open" }).resolve(defaultConfig)).toBe("acknowledge");
-		// The exemption is the tests lens's alone, so another trust check's claim under that rule stays held.
-		const trust = { ...claim, source: { check: "lens.trust-boundary", version: "1@careful" } };
-		expect(report(trust).resolve(defaultConfig)).toBe("acknowledge");
 	});
 
 	it.each(["fail-open", "melian/other-defect:my-trust"])(

@@ -363,6 +363,7 @@ describe("recording restatement links", () => {
 			check: "lens.trust-boundary-probes",
 			rule: "melian/other-defect:trust-boundary-probes",
 		},
+		{ name: "a tests catch-all claim", check: "lens.tests", rule: "melian/other-defect:tests" },
 	])("proposes, never inherits, for $name", async ({ check, rule }) => {
 		await seed();
 		await judge(first.id, correctness, { [oldRoot.id]: "same" });
@@ -400,7 +401,6 @@ describe("recording restatement links", () => {
 	});
 
 	it.each([
-		{ check: "lens.tests", rule: "melian/other-defect:tests" },
 		{ check: "lens.my-trust", rule: "melian/other-defect:my-trust" },
 		{ check: "lens.my-trust", rule: "fail-open" },
 	])("inherits for a $check claim under $rule, which the trust floor does not hold", async ({ check, rule }) => {
