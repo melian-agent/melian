@@ -1258,6 +1258,14 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(requests[planner]).toEqual([]);
 	});
 
+	it("asks a verified level that runs without probes to report suspicions, as a level with no probe does", async () => {
+		const { run, requests } = await withoutProbes({
+			writer: { trusted: false, detail: "octocat has read permission" },
+		});
+		expect(record((await run).verdict)).toMatchObject({ status: "ran", level: "deep" });
+		expect(systemPromptOf(requests[reviewer]![0]!)).toContain("Report a suspicion too:");
+	});
+
 	it("runs the prober on its own tier, model and time limit, and the planner on the level's", {
 		tags: ["macos"],
 	}, async () => {

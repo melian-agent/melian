@@ -3112,6 +3112,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							(text, label = "listing") => quoteUntrusted(label, text, boundary),
 							standardsSource,
 							callers ? options.callers?.render(covers, boundary) : undefined,
+							skipped === undefined,
 						) +
 						baseline(boundary) +
 						planning(boundary),

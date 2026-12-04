@@ -1060,6 +1060,7 @@ export class Lens {
 	 * {@link LensError} `unknownLevel` for a level the lens does not declare. Worktree standards use one quoted block
 	 * per section; revision standards stay plain. The quote callback receives the standards label for those blocks.
 	 * `context` adds advisory sections after the lens policy; the host must quote repository data they contain.
+	 * `probes` is false when a level that probes runs without them, so it reads as the level would without `probe`.
 	 */
 	renderInstructions(standards: readonly StandardsSection[], level?: ScrutinyLevel): string;
 	renderInstructions(
@@ -1069,6 +1070,7 @@ export class Lens {
 		quote: (text: string, label?: "listing" | "standards") => string,
 		standardsSource?: RepositorySource["kind"],
 		context?: string,
+		probes?: boolean,
 	): string;
 	renderInstructions(
 		standards: readonly StandardsSection[],
@@ -1077,11 +1079,13 @@ export class Lens {
 		quote: (text: string, label?: "listing" | "standards") => string = unquoted,
 		standardsSource: RepositorySource["kind"] = "revision",
 		context = "",
+		probes = true,
 	): string {
+		const { probe: _probe, ...unprobed } = this.level(level);
 		const instructions = [
 			this.instructions,
 			...this.#handoffs(neighbours, quote),
-			this.#policy(this.level(level)),
+			this.#policy(probes ? this.level(level) : unprobed),
 			...(context ? [context] : []),
 		].join("\n\n");
 		if (!this.standards || standards.length === 0) return instructions;

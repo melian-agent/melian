@@ -58,7 +58,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
-	"packages/core/src/lens.ts": "27d7eb4fa463f28d9ae825fd3e7fd93ca60d3e742fb8b2b0187b70d0452174ca",
+	"packages/core/src/lens.ts": "dedecf6ac19bb1f086297ae467a7b8410f16023bc0d55c666bd5a9c0d3c1e48d",
 
 	"packages/core/src/line-map.ts": "119eb57464d532345d3ec58f1e2a6c2f702174afb9e396dd7eafc51b2cf19f41",
 
@@ -232,7 +232,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "6c3e541b72508f57ffff669a1aa38e721c0b933d2adef9f6ea95ed97b6302c66",
 
-	"packages/pipeline/src/review.ts": "e2274e958d4042dc54cb03b356e3dac4499e582df41a0296cabb56b8a46fa124",
+	"packages/pipeline/src/review.ts": "68a22ae063447d2791a5c58930e0cec69013fada73ea2ea40c0ad09a36acfd56",
 
 	"packages/pipeline/src/rounds.ts": "a24ef036f397590349fa64ea6a43a3b1a4018916dd942f78362bda23f36f7819",
 
