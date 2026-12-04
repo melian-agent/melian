@@ -65,6 +65,7 @@ Nothing is installed, and no lifecycle, build or prepare script runs, for any he
 | Dependencies one lens conversation reads | 16 | `tooMany` |
 | A package's archive, packed, and its packument | 32 MiB each | `tooLarge`, and the download stops |
 | A package's files, unpacked | 32 MiB | `tooLarge` |
+| One fetch, its packument and its archive together | 120 seconds, however steadily the registry sends | `unreachable`, and the download stops |
 | A package's files | 10,000 | `tooLarge` |
 | A package's folders | 10,000 | `tooLarge` |
 | A path inside a package | 4,096 characters, Linux's own bound on a path; a folder is held once, deepest first, so checking that no file is also a folder costs no more than the folders held | `tooLarge` |

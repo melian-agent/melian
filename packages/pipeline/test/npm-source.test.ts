@@ -602,6 +602,44 @@ describe("the npm source", () => {
 		).toEqual({ unavailable: "unreachable" });
 	});
 
+	it("answers that the registry could not be reached when its answers outlast the fetch's deadline", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		// Each answer starts at once and trickles a byte at a time, so no idle timeout ever fires.
+		const slow = (every: number) =>
+			registry({ "left-pad@1.0.0": bytes }, "https", (response) => {
+				if (!response.req.url?.includes("/-/")) return false;
+				response.writeHead(200);
+				let at = 0;
+				const timer = setInterval(() => {
+					if (response.destroyed || at >= bytes.length) {
+						clearInterval(timer);
+						if (!response.destroyed) response.end();
+						return;
+					}
+					response.write(bytes.subarray(at, at + 1));
+					at += 1;
+				}, every);
+				return true;
+			});
+		const fetchFrom = async (served: Registry, deadline: number) => {
+			const at = head();
+			const started = Date.now();
+			const fetched = await new NpmSource(scratch(), user(`registry=${served.url}\n`), { deadline }).fetch(
+				pin("left-pad", "1.0.0", bytes),
+				at.repoRoot,
+				at.head,
+				"sanitised",
+			);
+			return { fetched, took: Date.now() - started };
+		};
+		const cut = await fetchFrom(await slow(20), 500);
+		expect(cut.fetched).toEqual({ unavailable: "unreachable" });
+		expect(cut.took).toBeLessThan(5_000);
+		// The same trickle, inside a deadline it fits, is served whole.
+		const fits = await fetchFrom(await slow(1), 30_000);
+		expect(show(fits.fetched, "index.js")).toBe("pad");
+	});
+
 	it("refuses a tarball the registry places on another host, and never asks that host", async () => {
 		const bytes = files({ "index.js": "pad\n" });
 		const elsewhere = await registry({ "left-pad@1.0.0": bytes });

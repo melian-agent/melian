@@ -39,6 +39,9 @@ export const maxPackagePathLength = 4096;
 /** The most Melian's store of fetched npm packages may hold. */
 export const maxDependencyCacheBytes = 2 * 1024 * 1024 * 1024;
 
+/** The longest one fetch of a package may take, its record and its archive together. */
+export const maxFetchMilliseconds = 120_000;
+
 /** The most of the head's `.npmrc` Melian reads. */
 export const maxNpmrcBytes = 1024 * 1024;
 
@@ -56,6 +59,7 @@ const registryKeys = [/^registry$/, /^@[^:/${}]+:registry$/];
 const loginKeys = [/^\/\/.+\/:(?:_authToken|_auth|username|_password)$/];
 
 const unreachableCodes = new Set([
+	"FETCH_ABORTED",
 	"ECONNREFUSED",
 	"ECONNRESET",
 	"ENOTFOUND",
@@ -88,17 +92,22 @@ export class NpmSource implements DependencySource {
 	#scratch?: Promise<CacheScratch>;
 	readonly #environment: NodeJS.ProcessEnv;
 	readonly #cacheBytes: number;
+	readonly #deadline: number;
 
-	/** `cacheBytes` bounds the store below {@link maxDependencyCacheBytes}, as a test of the bound needs. */
+	/**
+	 * `cacheBytes` bounds the store below {@link maxDependencyCacheBytes}, and `deadline` a fetch below
+	 * {@link maxFetchMilliseconds}, as a test of each bound needs.
+	 */
 	constructor(
 		root: string,
 		environment: NodeJS.ProcessEnv = process.env,
-		options: { readonly cacheBytes?: number } = {},
+		options: { readonly cacheBytes?: number; readonly deadline?: number } = {},
 	) {
 		this.#root = join(root, "dependencies");
 		this.#state = root;
 		this.#environment = environment;
 		this.#cacheBytes = Math.min(options.cacheBytes ?? maxDependencyCacheBytes, maxDependencyCacheBytes);
+		this.#deadline = Math.min(options.deadline ?? maxFetchMilliseconds, maxFetchMilliseconds);
 	}
 
 	pins(repoRoot: string, head: string): Promise<DependencyPins | undefined> {
@@ -138,6 +147,8 @@ export class NpmSource implements DependencySource {
 				offline: false,
 				preferOffline: false,
 				timeout: 30_000,
+				// The timeout ends a request only while it waits, so a registry trickling bytes would hold the fetch for good.
+				signal: AbortSignal.timeout(this.#deadline),
 				retry: { retries: 1, factor: 2, minTimeout: 1_000, maxTimeout: 5_000 },
 				spec,
 			};
