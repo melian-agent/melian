@@ -95,6 +95,7 @@ export {
 	maxNpmrcBytes,
 	maxPackageBytes,
 	maxPackageFiles,
+	maxPackagePathLength,
 	NpmSource,
 } from "./npm-source.ts";
 export {

@@ -26,8 +26,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync, zstdCompressSync } from "node:zlib";
 import type { DependencyPin } from "@melian-agent/core";
-import { maxPackageBytes, maxPackageFiles, NpmSource } from "@melian-agent/pipeline";
-import { Header, type types } from "tar";
+import { maxPackageBytes, maxPackageFiles, maxPackagePathLength, NpmSource } from "@melian-agent/pipeline";
+import { Header, Pax, type types } from "tar";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { allowedNpmrc } from "../src/npm-source.ts";
 import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
@@ -77,8 +77,11 @@ function archive(entries: readonly Entry[], level = 6): Buffer {
 	for (const { path, type = "File", body = "", linkpath } of entries) {
 		const content = Buffer.from(body);
 		const size = type === "File" ? content.length : 0;
+		// A path past the header's own field travels in a pax record, as tar writes it.
+		const long = Buffer.byteLength(path) > 100;
+		if (long) blocks.push(new Pax({ path }).encode());
 		const header = new Header({
-			path,
+			path: long ? "package/long" : path,
 			type,
 			size,
 			mode: 0o644,
@@ -1086,6 +1089,40 @@ describe("the npm source's archive check", () => {
 			{ path: "package/x/", type: "Directory" },
 		]);
 		expect(await fetchArchive(clash)).toEqual({ unavailable: "unsafeArchive" });
+	});
+
+	it("refuses a folder entry's file deeper down the path as much as a file's", async () => {
+		const clash = archive([
+			{ path: "package/a/b/c/", type: "Directory" },
+			{ path: "package/a", body: "file\n" },
+		]);
+		expect(await fetchArchive(clash)).toEqual({ unavailable: "unsafeArchive" });
+	});
+
+	it("serves a path at its length bound and refuses one past it, as too large", async () => {
+		const at = `${"a/".repeat(2047)}xx`;
+		expect(at).toHaveLength(maxPackagePathLength);
+		const fetched = await fetchArchive(archive([{ path: `package/${at}`, body: "deep\n" }]));
+		expect(show(fetched, at)).toBe("deep");
+		expect(await fetchArchive(archive([{ path: `package/${at}x`, body: "deep\n" }]))).toEqual({
+			unavailable: "tooLarge",
+		});
+	});
+
+	it("refuses a path far past its length bound at once", async () => {
+		const started = Date.now();
+		const deep = archive([{ path: `package/${"a/".repeat(100_000)}x` }]);
+		expect(await fetchArchive(deep)).toEqual({ unavailable: "tooLarge" });
+		expect(Date.now() - started).toBeLessThan(10_000);
+	});
+
+	it("serves as many folders as a package may hold files, and refuses one more", async () => {
+		const folders = (count: number) =>
+			archive(
+				Array.from({ length: count }, (_, index) => ({ path: `package/d${index}/`, type: "Directory" as const })),
+			);
+		expect(await fetchArchive(folders(maxPackageFiles))).toMatchObject({ commit: expect.any(String) });
+		expect(await fetchArchive(folders(maxPackageFiles + 1))).toEqual({ unavailable: "tooLarge" });
 	});
 
 	it("refuses an archive whose header fails its checksum", async () => {

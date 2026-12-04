@@ -29,8 +29,11 @@ import { CacheScratch } from "./cache-scratch.ts";
 /** The most a package's files may hold, unpacked, and the most its archive may hold, packed. */
 export const maxPackageBytes = 32 * 1024 * 1024;
 
-/** The most files one package may hold. */
+/** The most files one package may hold, and the most folders. */
 export const maxPackageFiles = 10_000;
+
+/** The longest path inside a package, in UTF-16 code units, Linux's own bound on a path. */
+export const maxPackagePathLength = 4096;
 
 /** The most Melian's store of fetched npm packages may hold. */
 export const maxDependencyCacheBytes = 2 * 1024 * 1024 * 1024;
@@ -319,6 +322,14 @@ function entries(packed: Buffer): PackageFile[] {
 	const refuse = (reason: DependencyReason) => {
 		refused ??= reason;
 	};
+	// Holds `folder` and each folder above it, deepest first, and stops at one already held, whose own are held with it,
+	// so the work is bounded by the folders a package holds rather than its paths' depth.
+	const hold = (folder: string) => {
+		for (let at = folder.length; at > 0 && !folders.has(folder.slice(0, at)); at = folder.lastIndexOf("/", at - 1)) {
+			if (folders.size >= maxPackageFiles) return refuse("tooLarge");
+			folders.add(folder.slice(0, at));
+		}
+	};
 	// The parser, not a reader: a reader inflates an inner layer itself, and skips an entry type tar ignores, which npm
 	// may read otherwise. Under `strict` every warning throws, so an archive tar programs read differently is refused.
 	const parser = new Parser({ strict: true });
@@ -347,16 +358,15 @@ function entries(packed: Buffer): PackageFile[] {
 			const file = ["File", "OldFile", "ContiguousFile"].includes(kind);
 			reading = undefined;
 			if (path === undefined || (file ? path === "" : kind !== "Directory")) refuse("unsafeArchive");
-			else if (kind === "Directory") {
-				if (path !== "") folders.add(path);
-			} else reading = { path, chunks: [] };
+			else if (path.length > maxPackagePathLength) refuse("tooLarge");
+			else if (kind === "Directory") hold(path);
+			else {
+				hold(path.slice(0, Math.max(path.lastIndexOf("/"), 0)));
+				reading = { path, chunks: [] };
+			}
 		}
 	} catch {
 		refuse("unsafeArchive");
-	}
-	for (const path of files.keys()) {
-		const parts = path.split("/");
-		for (let end = 1; end < parts.length; end++) folders.add(parts.slice(0, end).join("/"));
 	}
 	if ([...files.keys()].some((path) => folders.has(path))) refuse("unsafeArchive");
 	if (refused !== undefined) throw new Refused(refused);

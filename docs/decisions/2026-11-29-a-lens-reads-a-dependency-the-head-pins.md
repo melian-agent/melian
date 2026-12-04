@@ -66,6 +66,8 @@ Nothing is installed, and no lifecycle, build or prepare script runs, for any he
 | A package's archive, packed, and its packument | 32 MiB each | `tooLarge`, and the download stops |
 | A package's files, unpacked | 32 MiB | `tooLarge` |
 | A package's files | 10,000 | `tooLarge` |
+| A package's folders | 10,000 | `tooLarge` |
+| A path inside a package | 4,096 characters, Linux's own bound on a path; a folder is held once, deepest first, so checking that no file is also a folder costs no more than the folders held | `tooLarge` |
 | The store, as git counts it | 2 GiB | `cacheFull` |
 | The head's lockfile | 32 MiB | `unreadableLockfile` |
 | The head's `.npmrc` | 1 MiB | `unreadableConfig` |
