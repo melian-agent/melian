@@ -12,6 +12,7 @@ import {
 	defineTask,
 	type Harness,
 	openHarness,
+	openSqliteStorage,
 	summarizeReview,
 } from "@melian-agent/pipeline";
 import {
@@ -882,6 +883,90 @@ describe("walkthrough summaries", () => {
 			]);
 			await summarize({ config: onRoute() });
 			expect(await resumed).toEqual({ phase: "summarize", child: expect.any(Number), attempt: 1 });
+		});
+		it("resumes on the model its checkpoint names, under that attempt's request", async () => {
+			const scratch = mkdtempSync(join(tmpdir(), "melian-walkthrough-resume-"));
+			const reopen = async () =>
+				openHarness(await openSqliteStorage(join(scratch, "store.sqlite")), {
+					models: models.models,
+					registry: createReviewRegistry(),
+					settings: { retry: { enabled: false } },
+				});
+			try {
+				await harness.close(context);
+				harness = await reopen();
+				const revision = Revision.key(changeset.revision);
+				const seeded = await harness.root(context);
+				await seeded.commit(async (tx) => {
+					(await tx.doc(VerdictDocument, seeded.id)).provenance = {
+						[revision]: {
+							kind: "pull-request",
+							policy: `revision:${changeset.revision.base}`,
+							manifest: [],
+							lenses: [],
+						},
+					};
+				}, context);
+				// The first harness stops while the fallback's request is open, after the checkpoint names it.
+				let reached!: () => void;
+				const parked = new Promise<void>((resolve) => {
+					reached = resolve;
+				});
+				let release!: (reply: ReturnType<typeof fauxAssistantMessage>) => void;
+				scriptConversations(models, [
+					{
+						match: "You write Melian's walkthrough",
+						replies: [
+							failed(limit),
+							() => {
+								reached();
+								return new Promise((resolve) => {
+									release = resolve;
+								});
+							},
+						],
+					},
+				]);
+				const review = summarize({ config: onRoute() }).catch(() => undefined);
+				await parked;
+				const root = await harness.root(context);
+				const task = (await harness.snapshot(SummaryIndex, root.id, context))!.tasks[revision]! as TaskId;
+				const { child: conversation, ...checkpoint } = (await harness.getTask(task, context))!.state.checkpoint as {
+					child: ConversationId;
+				};
+				expect(checkpoint).toEqual({ phase: "summarize", attempt: 1 });
+				const closing = harness.close(context);
+				release(failed(limit));
+				await closing;
+				await review;
+
+				harness = await reopen();
+				const used: string[] = [];
+				scriptConversations(models, [
+					{
+						match: "You write Melian's walkthrough",
+						replies: [
+							(_messages, model) => {
+								used.push(model);
+								return success("Written on resume.");
+							},
+						],
+					},
+				]);
+				harness.resume();
+				expect((await harness.waitForTask(task, context)).state.outcome).toEqual({
+					status: "completed",
+					result: "recorded",
+				});
+				expect(used).toEqual(["other"]);
+				const submissions = await harness.snapshot(SummaryResult, conversation, context);
+				expect(submissions).toMatchObject({ model: name("other"), refused: [name("scripted")] });
+				const doc = await stored();
+				expect(written(doc, revision)?.summary).toBe("Written on resume.");
+				expect(writtenRoute(doc, revision)).toBe(`${name("other")}@`);
+			} finally {
+				rmSync(scratch, { recursive: true, force: true });
+			}
 		});
 		it("moves past a model the harness no longer knows", async () => {
 			const getModel = models.models.getModel.bind(models.models);
