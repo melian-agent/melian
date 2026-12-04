@@ -594,6 +594,27 @@ describe("a lens reading a dependency", () => {
 		expect(asked).toBe(3);
 	});
 
+	it("reads one ecosystem's lockfile again after git failed to, though another's gave pins", async () => {
+		const made = store();
+		made.add("fake serde 9.0.0", { "lib.rb": lines("SERDE = 1") });
+		let failures = 1;
+		const fake = storeSource("fake", made, (root, at) =>
+			failures-- > 0 ? Promise.reject(new RevisionError("gitFailed", "git cat-file failed")) : fakeLock(root, at),
+		);
+		const tools = lensReadToolsFor(new DependencyReads([npm(made).source, fake.source]));
+		const { api, document } = lensApi(
+			head({
+				"package-lock.json": lockfile({ "node_modules/left-pad": { version: "1.0.0", integrity: "sha512-x" } }),
+				"Fake.lock": "serde 9.0.0\n",
+			}),
+		);
+		const read = () =>
+			tools.read_file.execute({ path: "lib.rb", dependency: { name: "serde" } }, api, context).then(textOf);
+		expect(await read()).toContain(`"serde": the head's fake lockfile could not be read`);
+		expect(document.spend?.unread).toEqual(["lockfile"]);
+		expect(await read()).toContain("SERDE = 1");
+	});
+
 	it("says why dependencies cannot be read, for a head with no lockfile or one it cannot read", async () => {
 		const tools = lensReadToolsFor(new DependencyReads([npm(store()).source]));
 		const none = lensApi(head({})).api;

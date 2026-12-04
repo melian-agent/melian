@@ -155,9 +155,8 @@ export class Dependencies {
 		return this.#unavailable.map(({ ecosystem, reason }) => `${ecosystem}: ${dependencyReasons[reason]}`).join("; ");
 	}
 
-	/** The reason of the host's, one of {@link transientDependencyReasons}, that left no pin readable; else `undefined`. */
+	/** The reason of the host's, one of {@link transientDependencyReasons}, that left some lockfile unread; else `undefined`. */
 	transient(): DependencyReason | undefined {
-		if (this.#pins.length > 0) return undefined;
 		return this.#unavailable.find(({ reason }) => transientDependencyReasons.has(reason))?.reason;
 	}
 
@@ -193,7 +192,15 @@ export class Dependencies {
 				};
 			return { pin };
 		}
-		if (distinct.length === 0) return { problem: `${JSON.stringify(query.name)}: ${dependencyReasons.notPinned}` };
+		if (distinct.length === 0) {
+			// A lockfile that could not be read may pin it.
+			const unread = this.#unavailable.find(({ ecosystem }) => (query.ecosystem ?? ecosystem) === ecosystem);
+			if (unread === undefined) return { problem: `${JSON.stringify(query.name)}: ${dependencyReasons.notPinned}` };
+			return {
+				problem: `${JSON.stringify(query.name)}: the head's ${unread.ecosystem} lockfile could not be read: ${dependencyReasons[unread.reason]}`,
+				...(transientDependencyReasons.has(unread.reason) ? { reason: unread.reason } : {}),
+			};
+		}
 		const choices = distinct.map((pin) => `${pin.ecosystem} ${JSON.stringify(pin.version)}`).join(", ");
 		return {
 			problem: `the head's lockfiles pin ${JSON.stringify(query.name)} more than once, as ${choices}; name the ecosystem and version`,

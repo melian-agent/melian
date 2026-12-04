@@ -350,7 +350,7 @@ describe("Dependencies", () => {
 			});
 	});
 
-	it("answers no reason of the host's when git could not read one lockfile and another gives pins", async () => {
+	it("answers the host's reason when git could not read one lockfile, even beside another that gives pins", async () => {
 		const gitFailed = async () => Promise.reject(new RevisionError("gitFailed", "git cat-file failed"));
 		const alone = await Dependencies.read("/r", "h", [{ ...source("npm", undefined), pins: gitFailed }]);
 		expect(alone.transient()).toBe("lockfileUnreadByGit");
@@ -358,7 +358,28 @@ describe("Dependencies", () => {
 			{ ...source("npm", undefined), pins: gitFailed },
 			source("pypi", [pyYaml]),
 		]);
-		expect(beside.transient()).toBeUndefined();
+		expect(beside.transient()).toBe("lockfileUnreadByGit");
+		const faulty = await Dependencies.read("/r", "h", [source("npm", "throws"), source("pypi", [pyYaml])]);
+		expect(faulty.transient()).toBeUndefined();
+	});
+
+	it("says a name may be pinned in an ecosystem whose lockfile it could not read, with the host's reason", async () => {
+		const gitFailed = async () => Promise.reject(new RevisionError("gitFailed", "git cat-file failed"));
+		const beside = await Dependencies.read("/r", "h", [
+			{ ...source("npm", undefined), pins: gitFailed },
+			source("pypi", [pyYaml]),
+		]);
+		const problem = `"left-pad": the head's npm lockfile could not be read: ${dependencyReasons.lockfileUnreadByGit}`;
+		expect(beside.find({ name: "left-pad", ecosystem: "npm" })).toEqual({ problem, reason: "lockfileUnreadByGit" });
+		expect(beside.find({ name: "left-pad" })).toEqual({ problem, reason: "lockfileUnreadByGit" });
+		expect(beside.find({ name: "left-pad", ecosystem: "pypi" })).toEqual({
+			problem: `"left-pad": ${dependencyReasons.notPinned}`,
+		});
+		expect(beside.find({ name: "yaml", ecosystem: "pypi" })).toEqual({ pin: pyYaml });
+		const faulty = await Dependencies.read("/r", "h", [source("npm", "throws"), source("pypi", [pyYaml])]);
+		expect(faulty.find({ name: "left-pad" })).toStrictEqual({
+			problem: `"left-pad": the head's npm lockfile could not be read: ${dependencyReasons.unreadableLockfile}`,
+		});
 	});
 
 	it("reads pins when one ecosystem's lockfile is unreadable and another's gives some", async () => {

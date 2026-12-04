@@ -26,7 +26,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/decider.ts": "5aaa0bbfb9a044e360ccc94d920adaab7448710a8481a7a4ec84e33579802ce2",
 
-	"packages/core/src/dependencies.ts": "2c406d481a966e748ee1cbc64233a275b4aa7b59b968c71c1b92f51ccfe804b3",
+	"packages/core/src/dependencies.ts": "ccbad99298846f05bc77a2dc5e777bf3924dec32d8c5174d00057c22bae8c2ef",
 
 	"packages/core/src/diff.ts": "ab5040f505ee8aead0760d463f00dc9e4fb440663528b23f4f8ec631cc06b296",
 
