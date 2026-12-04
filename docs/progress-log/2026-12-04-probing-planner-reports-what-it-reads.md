@@ -8,4 +8,4 @@ The first of three pull requests for [issue #497](https://github.com/melian-agen
 - A carried finding is still replaced only by the prober's restatement; the planner's report of it counts as its own, one finding at the stricter severity when both name one defect at one site.
 - The captured-request goldens `trust-boundary-probing-turns.txt` and `trust-boundary-probing-wording.json` change with the planner's wording. `fixtures/probing-v10` is a store main's own code wrote at `b8931fe7`, and `probing-v10-reopen.test.ts` reopens it.
 
-`lens-tools.ts`, `probing.ts` and `review.ts` guard trust. The pull request's report records the hand mutation proof for their changed lines.
+`lens-tools.ts`, `probing.ts` and `review.ts` guard trust. [The inventory](2026-12-04-issue-497-planner-reads-mutants.json) claims each of their 52 mutants: 47 killed by a named test, run alone, and 5 equivalent with a reason.
