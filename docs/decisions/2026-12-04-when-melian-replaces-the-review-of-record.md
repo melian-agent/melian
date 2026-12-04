@@ -26,8 +26,8 @@ The rule is modelled on [the shadow retirement rule](2026-10-06-shadow-retiremen
 
 1. Melian finds at least 0.75 of the distinct valid in-scope findings the review of record and Codex's adversarial review raised together, counted as the shadow rule counts them: each finding once across both reviewers, noise, duplicates and out-of-scope findings outside the denominator.
 2. Melian misses no upheld finding the review of record rated P2 or worse, P0 included.
-3. No Melian round in the window blocks on a finding adjudicated as noise.
-4. No Melian round in the window reads not reviewed.
+3. No Melian round at the first reviewed head blocks on a finding adjudicated as noise. A `policy-change-review` notice is outside this condition: it blocks by design, for the maintainer to read, and is never noise.
+4. No Melian round at the first reviewed head reads not reviewed.
 5. The window holds at least five valid review-of-record findings, so recall is not measured on nothing.
 
 Count each distinct finding once, and each pull request once across rounds.
