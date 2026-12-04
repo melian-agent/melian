@@ -17,7 +17,7 @@ export interface TaskStore {
 }
 
 export function selectionKey(input: LensTaskInput): string {
-	return [input.lens, input.lensVersion, input.head, input.band, input.route].join(" ");
+	return JSON.stringify([input.lens, input.lensVersion, input.head, input.band, input.route]);
 }
 
 export async function runLens(store: TaskStore, input: LensTaskInput, converse: Conversation): Promise<LensResult> {
