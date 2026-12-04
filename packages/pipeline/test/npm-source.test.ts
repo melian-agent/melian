@@ -26,9 +26,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync, zstdCompressSync } from "node:zlib";
 import type { DependencyPin } from "@melian-agent/core";
-import { maxPackageBytes, maxPackageFiles, maxPackagePathLength, NpmSource } from "@melian-agent/pipeline";
+import {
+	backgroundContext,
+	maxPackageBytes,
+	maxPackageFiles,
+	maxPackagePathLength,
+	NpmSource,
+} from "@melian-agent/pipeline";
 import { Header, Pax, type types } from "tar";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { DependencyReads } from "../src/dependency-reads.ts";
+import type { ToolExecutionApi } from "../src/harness.ts";
+import { LensDocument, lensReadToolsFor } from "../src/lens-tools.ts";
 import { allowedNpmrc } from "../src/npm-source.ts";
 import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
 
@@ -761,6 +770,62 @@ describe("the npm source's store", () => {
 		);
 		expect(fetched.filter((one) => "unavailable" in one)).toEqual([]);
 		expect(fetched.map((one) => show(one, "index.js"))).toEqual(names.map((name) => `${name}\n`.trim()));
+	});
+
+	it("is searched inside a dependency when the user's git makes new repositories sha256", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const at = head({
+			"package-lock.json": JSON.stringify({
+				lockfileVersion: 3,
+				packages: { "": { name: "app" }, "node_modules/left-pad": { version: "1.0.0", integrity: sri(bytes) } },
+			}),
+		});
+		// As `init.defaultObjectFormat` does from git 2.45, and read by every git since 2.29.
+		vi.stubEnv("GIT_DEFAULT_HASH", "sha256");
+		try {
+			const tools = lensReadToolsFor(
+				new DependencyReads([new NpmSource(scratch(), user(`registry=${served.url}\n`))]),
+			);
+			const lens = {
+				name: "correctness",
+				version: "1",
+				review: 1,
+				tools: ["search"],
+				severities: ["P2"],
+				rules: [],
+				budget: 8,
+				coverage: { scope: "", paths: ["**"], nearer: [] },
+				revision: {
+					repoRoot: at.repoRoot,
+					nonce: "0123456789abcdef01234567",
+					base: at.head,
+					head: at.head,
+					files: [],
+				},
+			};
+			const api = {
+				conversationId: 1,
+				taskId: 1,
+				snapshot: async (kind: unknown) => (kind === LensDocument ? { lens } : undefined),
+				commit: async (write: (tx: unknown) => Promise<unknown>) => write({ doc: async () => ({ lens }) }),
+			} as unknown as ToolExecutionApi;
+			const found = await tools.search.execute(
+				{ pattern: "pad", dependency: { name: "left-pad" } },
+				api,
+				backgroundContext,
+			);
+			const { content, diagnostics } = found as {
+				content?: { text: string }[];
+				diagnostics?: { message: string }[];
+			};
+			expect({ content: content?.map((part) => part.text).join("\n"), diagnostics }).toEqual({
+				content: expect.stringContaining("index.js:1: pad"),
+				diagnostics: undefined,
+			});
+		} finally {
+			vi.unstubAllEnvs();
+		}
 	});
 });
 

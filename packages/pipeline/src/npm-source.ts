@@ -488,7 +488,8 @@ async function createStore(root: string, store: string, scratches: CacheScratch)
 	if (existsSync(store)) return;
 	const fresh = await scratches.directory(join(root, "scratch"), "fetch");
 	try {
-		await gitIn(root, ["init", "--quiet", "--bare", "--template=", fresh]);
+		// Search names git's SHA-1 empty tree, so a user's sha256 default would leave the store unsearchable.
+		await gitIn(root, ["init", "--quiet", "--bare", "--object-format=sha1", "--template=", fresh]);
 		await rename(fresh, store).catch((error: unknown) => {
 			if (!existsSync(store)) throw error;
 		});
