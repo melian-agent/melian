@@ -53,7 +53,7 @@ import {
 export type VerificationCandidate = {
 	key: string;
 	state: StoredVerificationState;
-	finder: string | string[];
+	finder: string;
 	route: RoutedModel[];
 	thinking?: ModelRoute["thinking"];
 	budget: { tokens: number; tools: number };

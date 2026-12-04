@@ -105,7 +105,7 @@ describe("doctor model routes", () => {
 		);
 		const result = await run(github());
 		expect(result.stdout.split("\n")).toContain(
-			`${accepted ? "ok  " : "warn"}  plan        a claim only ${finder} found could be judged by ${terra} (same family) if ${claude} fails${accepted ? ", by the maintainer's choice" : ""}`,
+			`${accepted ? "ok  " : "warn"}  plan        ${finder} could be judged by ${terra} (same family) if ${claude} fails${accepted ? ", by the maintainer's choice" : ""}`,
 		);
 		expect(fake.provider.state.callCount).toBe(0);
 	});

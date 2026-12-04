@@ -3336,36 +3336,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				return source.check === finderClaim.source.check && source.version === finderClaim.source.version;
 			})!;
 			const outcome = lensResult?.[run.key];
-			// A probing run's planner reports by reading and its prober on a probe, so the verifier is chosen against the
-			// model of each that reported the claim, and against the run's last model, or its route's first when it failed
-			// before naming one, when neither's report is on record.
-			const finders: string[] = [];
-			const reporters: string[] = [];
-			// A run that ended unanswered names no model, so each role borrows its route's first.
-			const done = outcome?.status === "done" ? outcome : undefined;
-			if (run.probe !== undefined)
-				for (const [role, conversation, model] of [
-					["planner", outcome?.conversation, done ? done.model : modelName(run.route[0]!)],
-					["prober", outcome?.prober, done ? done.probing?.model : modelName(run.probe.route[0]!)],
-				] as const)
-					if (
-						conversation !== undefined &&
-						model !== undefined &&
-						(await harness.snapshot(LensDocument, conversation, context))?.spend?.found?.[finderClaim.id] !==
-							undefined
-					) {
-						finders.push(model);
-						reporters.push(role);
-					}
-			if (finders.length === 0)
-				finders.push(
-					outcome?.status === "done" && (outcome.probing?.model ?? outcome.model) !== undefined
-						? (outcome.probing?.model ?? outcome.model)!
-						: modelName((run.probe?.route ?? run.route)[0]!),
-				);
-			// A key holds `finder`, so several models are a list, never names joined into one string.
-			const finder = finders.length === 1 ? finders[0]! : finders;
-			let route: RoutedModel[] | undefined = request.plan?.verifierRoute(...finders).map(({ model, thinking }) => ({
+			// A probing run's findings come from its prober, so the verifier is chosen against the prober's model, and against
+			// its route when the run failed before naming the model it finished on.
+			const finder =
+				outcome?.status === "done" && (outcome.probing?.model ?? outcome.model) !== undefined
+					? (outcome.probing?.model ?? outcome.model)!
+					: modelName((run.probe?.route ?? run.route)[0]!);
+			let route: RoutedModel[] | undefined = request.plan?.verifierRoute(finder).map(({ model, thinking }) => ({
 				...parseModelReference(model, "verifier"),
 				...(thinking === undefined ? {} : { thinking }),
 			}));
@@ -3378,10 +3355,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					const resolved = resolveModelForTier("verifier", config.models);
 					route = [resolved.model, ...resolved.fallbacks];
 				} else {
-					// A borrowed lens route runs at the verifier's level, not at a lens fallback's own. A claim only the planner
-					// reported borrows the planner's route; any other, the prober's.
-					const borrowed = reporters.join() === "planner" ? run.route : (run.probe?.route ?? run.route);
-					route = borrowed.map(({ provider, modelId }) => ({ provider, modelId }));
+					// A borrowed lens route runs at the verifier's level, not at a lens fallback's own.
+					route = (run.probe?.route ?? run.route).map(({ provider, modelId }) => ({ provider, modelId }));
 				}
 			}
 			const available: RoutedModel[] = [];

@@ -95,76 +95,9 @@
       "survivorClasses": [
         "optional-chain"
       ]
-    },
-    {
-      "file": "packages/pipeline/src/review.ts",
-      "line": 3351,
-      "column": 6,
-      "endLine": 3351,
-      "endColumn": 99,
-      "mutatorName": "OptionalChaining",
-      "replacement": "(await harness.snapshot(LensDocument, conversation, context))?.spend?.found[finderClaim.id]",
-      "status": "generated",
-      "id": "64b6b75a0b19b9b77d451ec49f2a16603c2e061e14709c3d8c09891ba5a22f53",
-      "claim": "killed",
-      "evidence": {
-        "test": {
-          "file": "packages/pipeline/test/probing-level.test.ts",
-          "path": [
-            "a level that probes",
-            "counts the prober's refutation of a carried finding the planner also reported, as no restatement"
-          ]
-        }
-      },
-      "survivorClasses": [
-        "optional-chain"
-      ]
-    },
-    {
-      "file": "packages/pipeline/src/review.ts",
-      "line": 3351,
-      "column": 6,
-      "endLine": 3351,
-      "endColumn": 81,
-      "mutatorName": "OptionalChaining",
-      "replacement": "(await harness.snapshot(LensDocument, conversation, context))?.spend.found",
-      "status": "generated",
-      "id": "b06cd6cf529618ada513de9969e996b70cd947225bc5ca93c145a80832637925",
-      "claim": "killed",
-      "evidence": {
-        "test": {
-          "file": "packages/pipeline/test/probing-level.test.ts",
-          "path": [
-            "a level that probes",
-            "a planner that reports what it reads",
-            "chooses the verifier against the planner's model when its level meters neither conversation"
-          ]
-        }
-      },
-      "survivorClasses": [
-        "optional-chain"
-      ]
-    },
-    {
-      "file": "packages/pipeline/src/review.ts",
-      "line": 3351,
-      "column": 6,
-      "endLine": 3351,
-      "endColumn": 74,
-      "mutatorName": "OptionalChaining",
-      "replacement": "(await harness.snapshot(LensDocument, conversation, context)).spend",
-      "status": "generated",
-      "id": "f347bb579df696d3fd41839e814807c5d71cebd0547011aac96135c9ceee25df",
-      "claim": "equivalent",
-      "evidence": {
-        "reason": "review.ts writes a LensDocument for the planner's conversation when it creates it (line 519) and for the prober's (line 580), so the snapshot of either is never absent"
-      },
-      "survivorClasses": [
-        "optional-chain"
-      ]
     }
   ],
-  "total": 7,
+  "total": 4,
   "omitted": 0,
   "unmutated": []
 }
