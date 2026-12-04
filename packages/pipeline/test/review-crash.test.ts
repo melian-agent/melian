@@ -175,7 +175,10 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 		const [replayed, correction] = requests["You are the correctness reviewer"]!;
 		const [first] = toolResults(replayed!);
 		expect(first).toMatch(/^recorded finding [0-9a-f]{16} as introduced\n/);
-		expect(toolResults(correction!).at(-1)).toBe(first);
+		const id = /^recorded finding ([0-9a-f]{16})/.exec(first!)![1];
+		expect(toolResults(correction!).at(-1)).toBe(
+			`${first}\nThis replaced your earlier finding ${id}. If that was a different defect, report it again at different lines or with a different snippet.`,
+		);
 		const root = await harness.root(context);
 		const findings = await readFindings(harness, root.id, reviewedRevision(), context);
 		expect(findings.map((finding) => finding.message.text)).toEqual(["Corrected."]);

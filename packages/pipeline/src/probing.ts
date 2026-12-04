@@ -5,6 +5,7 @@ import {
 	hostFacts,
 	type LensProbingWording,
 	lensProbingWording,
+	otherDefectRuleId,
 	visibleText,
 } from "@melian-agent/core";
 import type { WriterTrust } from "./checks.ts";
@@ -184,7 +185,8 @@ export function carriedFindings(findings: readonly CarriedFinding[], nonce: stri
 		fill(probingWording.carriedRow, {
 			id: finding.id,
 			severity: finding.severity,
-			rule: visibleText(finding.ruleId),
+			// A catch-all is stored under its lens's name, which report_finding refuses, so the row shows the rule it takes.
+			rule: visibleText(finding.ruleId.startsWith(`${otherDefectRuleId}:`) ? otherDefectRuleId : finding.ruleId),
 			path: visibleText(finding.path),
 			line: finding.line,
 			endLine: finding.endLine,

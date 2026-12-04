@@ -2146,9 +2146,13 @@ describe("measureProbing", { timeout: 60_000 }, () => {
 			const commit = (message: string) =>
 				git(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "-m", message);
 			// A base with its own policy, and a head on it that changes the miss's file.
-			const tiered = (branch: string, policy: string) => {
+			const tiered = (branch: string, policy: string, files: Record<string, string> = {}) => {
 				git(repo, "checkout", "--quiet", "-b", branch, head);
 				writeFileSync(join(repo, "melian.yaml"), policy);
+				for (const [path, text] of Object.entries(files)) {
+					mkdirSync(dirname(join(repo, path)), { recursive: true });
+					writeFileSync(join(repo, path), text);
+				}
 				git(repo, "add", "--all");
 				commit(branch);
 				const base = git(repo, "rev-parse", "HEAD");
@@ -2190,6 +2194,31 @@ describe("measureProbing", { timeout: 60_000 }, () => {
 			expect(await measured(correctness, "lens", "fail-open")).toEqual(accepted);
 			expect(await measured(correctness, "whole", "fail-open")).toEqual(undeclared("fail-open"));
 			expect(await measured(correctness, "whole", "wrong-result")).toEqual(accepted);
+			// The review stores a catch-all finding under the reporting lens's name, so only that lens's spelling scores.
+			expect(await measured(correctness, "whole", "melian/other-defect:correctness")).toEqual(accepted);
+			// A repository's own lens that declares neither runtime rule still reviews under both, as the review adds them.
+			const own = tiered("own", "tiers:\n  full: [lens.scan]\n", {
+				".melian/lenses/scan/LENS.md":
+					"---\nname: scan\ndescription: Scanning.\ntier: medium\nrules:\n  - id: scan-skip\n    description: A scan skips a file.\n---\nFind what breaks.\n",
+			});
+			expect(await measured(own, "whole", "scan-skip")).toEqual(accepted);
+			expect(await measured(own, "whole", "melian/injection-attempt")).toEqual(accepted);
+			expect(await measured(own, "whole", "melian/other-defect:scan")).toEqual(accepted);
+			expect(await measured(correctness, "whole", "melian/other-defect")).toEqual(undeclared("melian/other-defect"));
+			// A lens that declares the bare catch-all still has its findings stored under its own name, never the bare rule.
+			const bare = tiered("bare", "tiers:\n  full: [lens.scan]\n", {
+				".melian/lenses/scan/LENS.md":
+					"---\nname: scan\ndescription: Scanning.\ntier: medium\nrules:\n  - id: melian/other-defect\n    description: Any defect.\n---\nFind what breaks.\n",
+			});
+			expect(await measured(bare, "whole", "melian/other-defect")).toEqual(undeclared("melian/other-defect"));
+			expect(await measured(bare, "whole", "melian/other-defect:scan")).toEqual(accepted);
+			expect(await measured(correctness, "whole", "melian/other-defect:contracts")).toEqual(
+				undeclared("melian/other-defect:contracts"),
+			);
+			expect(await measured(correctness, "lens", "melian/other-defect:trust-boundary")).toEqual(accepted);
+			expect(await measured(correctness, "lens", "melian/other-defect:correctness")).toEqual(
+				refused("melian/other-defect:correctness is not a rule the base's trust-boundary lens declares"),
+			);
 			const boundary = tiered("boundary", "tiers:\n  full: [lens.trust-boundary]\n");
 			expect(await measured(boundary, "lens", "wrong-result")).toEqual(undeclared("wrong-result"));
 			const uncovered = tiered(

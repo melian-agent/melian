@@ -2,7 +2,7 @@
 // A blank line parts every entry, so two pull requests that change different modules merge without a conflict.
 
 export const moduleHashes: Readonly<Record<string, string>> = {
-	"packages/core/src/adjudication.ts": "4286a25e7261468ea88e3de751449c30f34bfbc71b4a46ca5ea46f123df7c93a",
+	"packages/core/src/adjudication.ts": "ce79ad899d3dc8280f4992f67e64004167798363b11049be96a06ebf37fc3c14",
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
@@ -54,11 +54,11 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "ad98a4088b5f8d90e49f8d5f786dc829b73f63179dd29b0ded4eaa79570c38cc",
 
-	"packages/core/src/index.ts": "29c7a3aadf5987db82f4a88fb124c5b42dbfaef2c5c39010b8ec043c5e538bc6",
+	"packages/core/src/index.ts": "66459a5ce2550cf30ce56786d815895550c953f3016b0a22e1850e0279a70b5c",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
-	"packages/core/src/lens.ts": "3a7916806e6ab465868bd1e7ce3f4d3aa2bc45b104bb1cb98459aa908b28263a",
+	"packages/core/src/lens.ts": "9dbf9937ef996fc8a5bae6acb43d70d6a8367193c9a3b28bb138d6d0bb8734b9",
 
 	"packages/core/src/line-map.ts": "119eb57464d532345d3ec58f1e2a6c2f702174afb9e396dd7eafc51b2cf19f41",
 
@@ -118,7 +118,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/triage.ts": "d332193360aea9a0b764d772dcb79f87c1a4757d8b2ec8df12a153d2672fd38d",
 
-	"packages/core/src/verification.ts": "19dd92a886cf13881b963294810bee42e54b747be55e5801a31c1346cd83d7eb",
+	"packages/core/src/verification.ts": "e693c1e85c6522eb30a5d672e923402734b67a31ff18dee987f000dd390ece4c",
 
 	"packages/decisions/src/decision-files-error.ts": "d0d4c6bc8ed5dc1905f241bc85a19d20550857277f8fb7e33f452bb40bf92772",
 
@@ -188,7 +188,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "e79574f90c27fa199bf0a95514988da909adf8038ec573283d5f60a5817f6497",
+	"packages/pipeline/src/lens-tools.ts": "7bd8cb1268eafd1bbef7fb00cf2becf34908d3d79d0e7954db1b9711c24a04eb",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -216,7 +216,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/probe.ts": "40052ac470b722e91983d3964bf37be73682dd75b64249f21facc8a1ed2fdb3e",
 
-	"packages/pipeline/src/probing.ts": "e4e88fe0f480ddcafa988cbe5c542f7e3f48a7a7ee2506a6bd192a3ca572226a",
+	"packages/pipeline/src/probing.ts": "6bc007140b61f9692c3c6503cea63791645a96af8bc709ab4270a4b59be854d1",
 
 	"packages/pipeline/src/publish.ts": "c2fb72bc237ae6967f787fb517c71dbf25801f07d81eb0916e05836e1c9a525a",
 
@@ -232,7 +232,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "2a9faace70f96b4d6719328bf8cec0b1fc1d9d0270ea96ed95828ac16eef1866",
 
-	"packages/pipeline/src/review.ts": "17b6cd37b20e54387e9f06611e6d109aa3e3e4470c0c36e2c3221fd4b07f6f54",
+	"packages/pipeline/src/review.ts": "31cc484009927775a1921f04a39273c30c3a4c6fa4c4854e98ac615b3638f9e9",
 
 	"packages/pipeline/src/rounds.ts": "a24ef036f397590349fa64ea6a43a3b1a4018916dd942f78362bda23f36f7819",
 
@@ -256,10 +256,10 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/triage-request.ts": "2c993602914b2baa5ec48af151227a97f610a44f14c7386357af68ef1ecf5ab0",
 
-	"packages/pipeline/src/untrusted.ts": "8cf13d2a40873d39f26ec76a8f310eda0b731f6aa3a8f849348414f169ced054",
+	"packages/pipeline/src/untrusted.ts": "b780dcef80cb5053a06354b1359565aacfe77881a137c49d53f58990c78ba44a",
 
 	"packages/pipeline/src/verification-instructions.ts":
-		"1394f83c0f8a5d5263c0994c14bac22a897821582dec9a210c7a970b46c131d4",
+		"01b530843d2f6f328417e431ec35a5e7f4999847661c6f4cfd327166a4e29f68",
 
 	"packages/pipeline/src/verification-waves.ts": "740c08b81e6f8702862577142c05ab655f0e151c42f996eec530296bbbabb881",
 
