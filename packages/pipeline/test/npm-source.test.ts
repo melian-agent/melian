@@ -436,7 +436,7 @@ describe("the npm source", () => {
 		expect(two.asked.map((each) => each.path)).toEqual(["/left-pad", "/left-pad/-/left-pad@1.0.0"]);
 	});
 
-	it.each(["sha512-", "md5", "not a hash"])(
+	it.each(["sha512-", "md5", "not a hash", "sha999-YWJj"])(
 		"refuses a hash it cannot read, %j, before asking the registry",
 		async (hash) => {
 			const served = await registry({});
@@ -1202,13 +1202,14 @@ describe("the npm source's archive check", () => {
 	});
 
 	it("counts a path the archive holds twice once, and serves its last entry", async () => {
-		const third = Math.floor(maxPackageBytes / 3) + 1;
+		// Either entry alone fits, and both together would not.
+		const half = Math.floor(maxPackageBytes / 2) + 1;
 		const twice = archive([
-			{ path: "package/a", body: Buffer.alloc(third, 97) },
-			{ path: "package/a", body: Buffer.alloc(third, 98) },
+			{ path: "package/a", body: Buffer.alloc(half, 97) },
+			{ path: "package/a", body: Buffer.alloc(half, 98) },
 		]);
 		const { repoRoot, commit } = (await fetchArchive(twice)) as { repoRoot: string; commit: string };
-		const last = Buffer.alloc(third, 98);
+		const last = Buffer.alloc(half, 98);
 		const blob = createHash("sha1").update(`blob ${last.length}\0`).update(last).digest("hex");
 		expect(gitIn(repoRoot, "rev-parse", `${commit}:a`)).toBe(blob);
 	});
