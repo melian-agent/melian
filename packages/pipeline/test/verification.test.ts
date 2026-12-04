@@ -2364,6 +2364,13 @@ describe("lowering a severity through report_verdict", () => {
 		);
 	});
 
+	it("answers a refuted report with its heading and no word of a choice, since a refutation keeps no severity", async () => {
+		const requests = reporting([{ verdict: "refuted", reason: "A guard prevents it.", evidence: cited }]);
+		await review();
+		expect(resultOf(requests).startsWith("recorded verdict for c1\n")).toBe(true);
+		expect(resultOf(requests)).not.toContain("no choice of severity");
+	});
+
 	it("stores a confirmed report with no choice when the same turn refutes it too", async () => {
 		const requests = reporting([{}, { verdict: "refuted", reason: "A guard prevents it.", evidence: cited }]);
 		const { findings } = await review();

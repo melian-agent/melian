@@ -294,6 +294,7 @@ describe("reports of one claim", () => {
 			],
 			["the same lowering on other evidence", { ...first, ...lowering }, { ...lowering, evidence: at(4) }],
 			["a lowering after a refused one", { ...first, choice: "refused" }, { ...lowering, choice: "refused" }],
+			["a refused lowering after a stated none", { ...first, choice: "none" }, { ...kept, choice: "refused" }],
 		] as const)("does not take %s as stating the choice", (_, stored, report) => {
 			expect(record(stored).chooses(report as Verification)).toBe(false);
 		});
@@ -310,6 +311,13 @@ describe("reports of one claim", () => {
 		] as const)("refuses %s, so the first report stands", (_, stored, report) => {
 			expect(refusal(stored as Verification, report as Verification)).toContain("this claim is already judged");
 			expect(record(stored as Verification).after(report as Verification)).toEqual(stored);
+		});
+
+		it("stores each choice of severity, and no other", () => {
+			for (const choice of ["none", "lowered", "refused"])
+				expect(Value.Check(verificationSchema, { ...verification, choice })).toBe(true);
+			expect(Value.Check(verificationSchema, { ...verification, choice: "" })).toBe(false);
+			expect(Value.Check(verificationSchema, { ...verification, choice: "kept" })).toBe(false);
 		});
 
 		it("keeps a stated none on a replay that states it with no lowering", () => {

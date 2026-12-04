@@ -168,4 +168,15 @@ describe("the lower argument of report_verdict", () => {
 		expect(accepts("none")).toBe(true);
 		expect(reportVerdict.prepareArguments!({ ...report, lower: "none" })).toEqual({ ...report, lower: "none" });
 	});
+
+	it('tells the verifier, in the tool and in its schema, that "none" keeps the severity', () => {
+		expect(reportVerdict.description).toContain(
+			'On a confirmed or plausible verdict, state lower: one step down, or "none" to keep the severity.',
+		);
+		const lower = reportVerdictSchema.properties.lower as { description?: string; anyOf: unknown[] };
+		expect(lower.description).toBe(
+			'Your choice of severity on a confirmed or plausible report: a lowering, or "none" to keep it',
+		);
+		expect(lower.anyOf[1]).toMatchObject({ const: "none", description: "Keep the lens's severity" });
+	});
 });

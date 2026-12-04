@@ -1,0 +1,3145 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "61848c50397c612df1118e2e649b754fc2e4480e",
+		"head": "011b8fe74b7c595bd2c1fe4a42022b3f8f31bd5a"
+	},
+	"claimsIn": [
+		"packages/core/src/verification.ts",
+		"packages/pipeline/src/lens-tools.ts",
+		"packages/pipeline/src/verification-instructions.ts",
+		"packages/pipeline/src/findings.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 42,
+			"column": 35,
+			"endLine": 42,
+			"endColumn": 107,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "dcf1dfb6634da74979d4741bed08afadfe4c9e618cbd85eaf1cfda7fc485610e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"stores each choice of severity, and no other"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 42,
+			"column": 49,
+			"endLine": 42,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9f20d81a2e736f2791520d45a1b45dbdf79f4b92c64593eedda4f5437e02976c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"stores each choice of severity, and no other"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 42,
+			"column": 71,
+			"endLine": 42,
+			"endColumn": 80,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0f92f26eaf362534fea9913689c197e8bb937008825f7e11c7906eac8701dffc",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"stores each choice of severity, and no other"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 42,
+			"column": 96,
+			"endLine": 42,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "98704c663a82fc4f9980f1b7219c5f5783838ef500e2799df5bf7f4e7a42297d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"stores each choice of severity, and no other"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 163,
+			"column": 40,
+			"endLine": 172,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f2e8391b46def3e400f4c1d6e6e50293d8604108ce09851f5f0f58b54d78e50c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a choice after a report that stated none, keeping the first report's reason, answers and evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 165,
+			"column": 6,
+			"endLine": 165,
+			"endColumn": 94,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f3323e2a6cade89a567bd25cd68a2d54dd7b8db0284aa19ce2f1e0fcf2aa4b7c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a choice after a report that stated none, keeping the first report's reason, answers and evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 165,
+			"column": 6,
+			"endLine": 165,
+			"endColumn": 94,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fc9a9316ae3ae8cf50eafa52c125a23bc20977449cbb4c2a974b7d4e88a47cf0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"refuses an equal verdict with another reason, so the first report stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 165,
+			"column": 6,
+			"endLine": 165,
+			"endColumn": 94,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(stored === undefined || report.choice === undefined) && report.verdict !== stored.verdict",
+			"status": "generated",
+			"id": "69f1c6756e75491179949c6c9235ca0eebe810061605265a0e92ff7c516a8ea4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"refuses an equal verdict with another reason, so the first report stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 165,
+			"column": 6,
+			"endLine": 165,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "06777d69359067b89e8139c089f49c433727401eeb3a9cf1e91bb519e08c480f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"refuses an equal verdict with another reason, so the first report stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 165,
+			"column": 6,
+			"endLine": 165,
+			"endColumn": 57,
+			"mutatorName": "LogicalOperator",
+			"replacement": "stored === undefined && report.choice === undefined",
+			"status": "generated",
+			"id": "823952fd6f7301b326bc89f3684e40d49c3b448b37243873fcfdf0449c1cdd46",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"refuses an equal verdict with another reason, so the first report stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 165,
+			"column": 6,
+			"endLine": 165,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "056b3b3df71a82d8584d5e62f22a9dc1cce5d5a0d30a9bb9fb7e1e88eacdc130",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"does not take no stored report as stating the choice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 165,
+			"column": 6,
+			"endLine": 165,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "stored !== undefined",
+			"status": "generated",
+			"id": "bbfbb40f01929a7ee0ad99ad735d7076cbe3ec2ae044352a0ee0093d19624c4e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a choice after a report that stated none, keeping the first report's reason, answers and evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 165,
+			"column": 30,
+			"endLine": 165,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b18dac69ade6ea2404cbdb465f66b9293d80aa676ccbe9b8db4bb80c901e9c5b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"refuses an equal verdict with another reason, so the first report stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 165,
+			"column": 30,
+			"endLine": 165,
+			"endColumn": 57,
+			"mutatorName": "EqualityOperator",
+			"replacement": "report.choice !== undefined",
+			"status": "generated",
+			"id": "1dd624861e623e4b374f5efb366568a82f5b1eade322b705bd18e53d291921e5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"refuses an equal verdict with another reason, so the first report stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 165,
+			"column": 61,
+			"endLine": 165,
+			"endColumn": 94,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e1b1bf89b32026a93cc2a7e8c8837d3a1245c049c18c5d6221d93a40b42b0184",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"does not take a choice at a weaker verdict as stating the choice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 165,
+			"column": 61,
+			"endLine": 165,
+			"endColumn": 94,
+			"mutatorName": "EqualityOperator",
+			"replacement": "report.verdict === stored.verdict",
+			"status": "generated",
+			"id": "8870d0040bcdaaa06e7c0f62bdf486756d9f42c5abaf491702270e18becf65d6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a choice after a report that stated none, keeping the first report's reason, answers and evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 165,
+			"column": 103,
+			"endLine": 165,
+			"endColumn": 108,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b5ae25541ab67891ae4569f800238e4c57d6c27ce354aadbe9a82929eaf4a8cd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"refuses an equal verdict with another reason, so the first report stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 166,
+			"column": 6,
+			"endLine": 166,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2d67a38b8f4e67f6183e788f0bacaa19f96be80220e31152afa6d188abfcb06a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"does not take another choice after a stated one as stating the choice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 166,
+			"column": 6,
+			"endLine": 166,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "aa6d7ac81a826fc8bc03ba6db73e3373b816f2ae14a5cbf01d6b09dc4e779bc4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a choice after a report that stated none, keeping the first report's reason, answers and evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 166,
+			"column": 6,
+			"endLine": 166,
+			"endColumn": 33,
+			"mutatorName": "EqualityOperator",
+			"replacement": "stored.choice !== undefined",
+			"status": "generated",
+			"id": "b9ef45a473d147c448e2e8d339fdc2ac12452a82a69b2aef8d3af7f5ba4ca739",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a choice after a report that stated none, keeping the first report's reason, answers and evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 166,
+			"column": 42,
+			"endLine": 166,
+			"endColumn": 46,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9f59e8106787a7878e3d5aff10cc560c3bed737bbbcce088d425cb689a1bf52f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a choice after a report that stated none, keeping the first report's reason, answers and evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 168,
+			"column": 3,
+			"endLine": 170,
+			"endColumn": 104,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1d3e24a6a6406b2392c275788650dccb00cee7839536cbf01a062f914b4e6787",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"does not take another choice after a stated one as stating the choice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 168,
+			"column": 3,
+			"endLine": 170,
+			"endColumn": 104,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "48ce4130c3646a7678d786446efd5d7ba895b213569f1774a9e4ed110ac20641",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a replay of the report that stated the choice, which changes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 168,
+			"column": 3,
+			"endLine": 170,
+			"endColumn": 104,
+			"mutatorName": "LogicalOperator",
+			"replacement": "stored.choice === report.choice && JSON.stringify(stored.lowered) === JSON.stringify(report.lowered) || report.lowered === undefined || JSON.stringify(stored.evidence) === JSON.stringify(report.evidence)",
+			"status": "generated",
+			"id": "78c2b13481e4bcf1a794a719068345385f19d803e608ae8525e308143d82b6a9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"does not take another lowering after a stored one as stating the choice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 168,
+			"column": 3,
+			"endLine": 169,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "424a5b7965ccddcf6bae4d5eb94d253f869bf80ef0e74ea89fe582d792130ab3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"does not take another lowering after a stored one as stating the choice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 168,
+			"column": 3,
+			"endLine": 169,
+			"endColumn": 68,
+			"mutatorName": "LogicalOperator",
+			"replacement": "stored.choice === report.choice || JSON.stringify(stored.lowered) === JSON.stringify(report.lowered)",
+			"status": "generated",
+			"id": "03969cc32ec2fe65eee9093c178b059da39e71ecf099d9fcd9398c748829575f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"does not take another lowering after a stored one as stating the choice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 168,
+			"column": 3,
+			"endLine": 168,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a9bbc7d9f4695133485fa165171276645345218e8826d711ae7fa60ddba9d253",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"does not take a refused lowering after a stated none as stating the choice"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 168,
+			"column": 3,
+			"endLine": 168,
+			"endColumn": 34,
+			"mutatorName": "EqualityOperator",
+			"replacement": "stored.choice !== report.choice",
+			"status": "generated",
+			"id": "5da2f83b1cf4a497f5c8fb2f51d5a9da3ee252b6912f86b2a7eb0188289c6298",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a replay of the report that stated the choice, which changes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 169,
+			"column": 3,
+			"endLine": 169,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "38126c2a1fbf407731b3b9fb9f21f56ccfe6af97b96fd490ca8c734c5a87d4a9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"does not take another lowering after a stored one as stating the choice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 169,
+			"column": 3,
+			"endLine": 169,
+			"endColumn": 68,
+			"mutatorName": "EqualityOperator",
+			"replacement": "JSON.stringify(stored.lowered) !== JSON.stringify(report.lowered)",
+			"status": "generated",
+			"id": "37e63347f4db2b0c0c846447d22e0eaeb66ecc6ee73278ad32c0d62ae97960fc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a replay of the report that stated the choice, which changes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 170,
+			"column": 4,
+			"endLine": 170,
+			"endColumn": 103,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "690a8890c5253bced061b0640f3b1390844c9d2faac983503919bc0626fdb92b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"does not take the same lowering on other evidence as stating the choice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 170,
+			"column": 4,
+			"endLine": 170,
+			"endColumn": 103,
+			"mutatorName": "LogicalOperator",
+			"replacement": "report.lowered === undefined && JSON.stringify(stored.evidence) === JSON.stringify(report.evidence)",
+			"status": "generated",
+			"id": "5eeb704be724ed2e168d25d7ab63f1e3e6e08dd9facb90c0e469f3969ea04636",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a replay of the report that stated the choice, which changes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 170,
+			"column": 4,
+			"endLine": 170,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "37397a286356f3bc346cdfe4bcdde4c7e3d9d28d3bde5a2866892474322d75b7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a replay of the report that stated the choice, which changes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 170,
+			"column": 4,
+			"endLine": 170,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "report.lowered !== undefined",
+			"status": "generated",
+			"id": "43d59259667615d1686b4aa2caa527b8f181f3a1f5c0fce99014fcbfe8d1332a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a replay of the report that stated the choice, which changes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 170,
+			"column": 36,
+			"endLine": 170,
+			"endColumn": 103,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f2d645348df218812503cebf6a867a057625866735d74257628bd113545cbbb8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a replay of the report that stated the choice, which changes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 170,
+			"column": 36,
+			"endLine": 170,
+			"endColumn": 103,
+			"mutatorName": "EqualityOperator",
+			"replacement": "JSON.stringify(stored.evidence) !== JSON.stringify(report.evidence)",
+			"status": "generated",
+			"id": "de061dca19d2a775f54e6771e466be17c6ed4414c3d235c47e6f8c2acb09441f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a replay of the report that stated the choice, which changes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 182,
+			"column": 6,
+			"endLine": 182,
+			"endColumn": 72,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7a8c6ca8d30b09796ce6f200ae4489d6eef2b1fc747413e1b3ba1de89fe330f5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"refuses an equal verdict with another reason, so the first report stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 182,
+			"column": 6,
+			"endLine": 182,
+			"endColumn": 72,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7852b780ffc46034e7083f66582df61459b5325a3e40774873fc22169ce084c9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"takes the first report, and the same report again, as a replay sends it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 182,
+			"column": 6,
+			"endLine": 182,
+			"endColumn": 72,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(stored === undefined || this.whole(report)) && this.chooses(report)",
+			"status": "generated",
+			"id": "a44205b5c1dadb4ac74d3c493e1081cb8810e7ff759d9fc5f222ac5f6034f31c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"takes the first report, and the same report again, as a replay sends it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 182,
+			"column": 6,
+			"endLine": 182,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d1c7ea725852cd79ee900d94d5314108fb54bd69201253433e976d0588d5521b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"takes the first report, and the same report again, as a replay sends it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 182,
+			"column": 6,
+			"endLine": 182,
+			"endColumn": 48,
+			"mutatorName": "LogicalOperator",
+			"replacement": "stored === undefined && this.whole(report)",
+			"status": "generated",
+			"id": "246a728188f5e16430613a45a028c77d0ef14e8585c43eaa643f495e985608d7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"takes the first report, and the same report again, as a replay sends it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 182,
+			"column": 6,
+			"endLine": 182,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "200c0ca787ea54ab5eb7ed6d632978d35655932cbbd22938baa66f3e18607ea9",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "whole() returns true when nothing is stored, so refusal() still returns undefined before reading stored when stored === undefined becomes false."
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 182,
+			"column": 6,
+			"endLine": 182,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "stored !== undefined",
+			"status": "generated",
+			"id": "9e429e3317ffd727dc08a3218927ab8659779a403527795af1d60e707532b004",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"refuses an equal verdict with another reason, so the first report stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 194,
+			"column": 9,
+			"endLine": 194,
+			"endColumn": 285,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3a2e41599944995e8f8eed528df2d61b251fd398330c624dd6501aa58e13a03c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"refuses an equal verdict with another reason, so the first report stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 205,
+			"column": 6,
+			"endLine": 205,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a5d832ebaf04d3799712b7a3886ade1b495423a1effaec1e32ddde5e1764ea20",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a choice after a report that stated none, keeping the first report's reason, answers and evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 205,
+			"column": 6,
+			"endLine": 205,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "40fa87130a30953e77d5f76f483e73bc2ee66e2845e83656e86611819fe7e76d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"sameness answers",
+						"keeps a stored different answer under a stronger report that answers same"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 206,
+			"column": 6,
+			"endLine": 206,
+			"endColumn": 27,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "this.chooses(report)",
+			"status": "generated",
+			"id": "20b7b9b5108c4327c8fb6f8d849b36725f76a65a9cb7c0268c370447245c4a8d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a choice after a report that stated none, keeping the first report's reason, answers and evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 206,
+			"column": 6,
+			"endLine": 206,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c1a2f95724ad7fca00efd478f541296861a63ef7ad8b0e3bd86f2a12b8296622",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a choice after a report that stated none, keeping the first report's reason, answers and evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 206,
+			"column": 6,
+			"endLine": 206,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "143f2207ebe9bb35e2b418b41e6bb3746ded2f406cf40a512c8c4abd7d47b69f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"refuses a choice after a stated none, so the first report stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 209,
+			"column": 3,
+			"endLine": 209,
+			"endColumn": 101,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7d725f0f88e4c15652e91195fcaec58b5417fcab0096123c607a6a6be2010a48",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a choice after a report that stated none, keeping the first report's reason, answers and evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 209,
+			"column": 37,
+			"endLine": 209,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7937be8f71ffd601839b6220a6e07834e57032909123e8ed7d3015b75087f27a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a choice after a report that stated none, keeping the first report's reason, answers and evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 209,
+			"column": 37,
+			"endLine": 209,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ddf6500cccba204c30ca64f7e2458b19a9af254a3b463de39d8378b6cdc0cbd4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a choice after a report that stated none, keeping the first report's reason, answers and evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 209,
+			"column": 37,
+			"endLine": 209,
+			"endColumn": 58,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lowered !== undefined",
+			"status": "generated",
+			"id": "7bc0ee24ed898ed4a8033c52f6acca6b5bf73b2b770ae094688db452b366d69c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a choice after a report that stated none, keeping the first report's reason, answers and evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 209,
+			"column": 66,
+			"endLine": 209,
+			"endColumn": 98,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "dcd7942e83bef21845f74be363f6ba1ce450af72a610d99cb8d55cc260ef6ef4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"reports of one claim",
+						"a stated choice of severity",
+						"takes a choice after a report that stated none, keeping the first report's reason, answers and evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/evals/src/verifier.ts",
+			"line": 77,
+			"column": 34,
+			"endLine": 77,
+			"endColumn": 100,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "99ff0ca0c5508168bc6fd2088536576b74d5151472beb7112ba7120d625f5542"
+		},
+		{
+			"file": "packages/evals/src/verifier.ts",
+			"line": 77,
+			"column": 92,
+			"endLine": 77,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0dd487235f660f5ff3e2ce8cec008843e40efa47a532a245a2209d1e1bdc50be"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 121,
+			"column": 38,
+			"endLine": 121,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2f91e7c3b3ec4148f63a669ca035941cf619057ad9b61656b070311f51e3c46e"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 175,
+			"column": 38,
+			"endLine": 175,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "30c2357c2742b5bd86e38ce375ecb887b80ed29c94fb274b188f5a04c3b5e3fe"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 191,
+			"column": 40,
+			"endLine": 191,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4b4b2ea4c088b56ba6fda096efc21a9e58f0bf26ba79d7c828ddebea65035268"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 262,
+			"column": 2,
+			"endLine": 262,
+			"endColumn": 68,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fd0ca4649fcde256deb61ea3ebea120140fe0c792479251126e4fb1bd876789f"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1077,
+			"column": 44,
+			"endLine": 1077,
+			"endColumn": 51,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fc9df141644df787921e2897255f9e734b55bec2e7d6149dd22d32023aaeab41",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings-v12-reopen.test.ts",
+					"path": [
+						"never takes a version 12 report as the stored report of a claim verified at the new verifier version"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1077,
+			"column": 85,
+			"endLine": 1077,
+			"endColumn": 93,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "80cacb85421f6d2938e7a786fd1852babe32df4426e94a7f5944ebd8f53efdec",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings-v12-reopen.test.ts",
+					"path": [
+						"takes one stated choice after a version 12 report, stores its replay once, and keeps it through a reopen"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1077,
+			"column": 96,
+			"endLine": 1077,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3d19a7a385fa3e042dae0f92eb3ec0bbe55470185fca9c7766d6ac69e11b2ebe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"lowered sightings",
+						"takes a later different sameness answer over a stored same, at an equal verdict, and never takes it back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1078,
+			"column": 5,
+			"endLine": 1078,
+			"endColumn": 54,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2af6b44c9818a3910773be4bc107970a17597777052f680ca0475c33c9e6c633",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings-v12-reopen.test.ts",
+					"path": [
+						"never takes a version 12 report as the stored report of a claim verified at the new verifier version"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1078,
+			"column": 5,
+			"endLine": 1078,
+			"endColumn": 54,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "55817e3440f754720274e305baaff3bf9fe361ecc2c2dc4c1fa088c90bd5fa4a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings-v12-reopen.test.ts",
+					"path": [
+						"takes one stated choice after a version 12 report, stores its replay once, and keeps it through a reopen"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1078,
+			"column": 5,
+			"endLine": 1078,
+			"endColumn": 54,
+			"mutatorName": "EqualityOperator",
+			"replacement": "JSON.stringify(previous) !== JSON.stringify(kept)",
+			"status": "generated",
+			"id": "6364b813b2c6f2956af2daaceb543e735eec1fd6c457c981e744d1d9e73aa475",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings-v12-reopen.test.ts",
+					"path": [
+						"never takes a version 12 report as the stored report of a claim verified at the new verifier version"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1248,
+			"column": 2,
+			"endLine": 1248,
+			"endColumn": 264,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "653e1b83d16df29dd5961c9f51eed725caae7b32b7db3d9ed50f08f7e7021c54",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-instructions.test.ts",
+					"path": [
+						"the lower argument of report_verdict",
+						"tells the verifier, in the tool and in its schema, that \"none\" keeps the severity"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1255,
+			"column": 4,
+			"endLine": 1255,
+			"endColumn": 526,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "78d67b7f1c677264f2a51edf1305df0d1ebfc6bc93199f9d7db65145789ae109",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"rejects a refutation with empty evidence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1318,
+			"column": 18,
+			"endLine": 1318,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "41d2318766e2fcfbb70f4adc1e5ceb3626a55818e02a32a14343040d465beed5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1318,
+			"column": 18,
+			"endLine": 1318,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "388a3961c262d36f3c3a28436e9e558f6b94c46c4a48f4138435b3ac5e77d97c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"says nothing of a lowering when the verifier keeps the lens's severity"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1318,
+			"column": 18,
+			"endLine": 1318,
+			"endColumn": 39,
+			"mutatorName": "EqualityOperator",
+			"replacement": "args.lower !== \"none\"",
+			"status": "generated",
+			"id": "d17e5492057a71bac9c75bc5c9a8c9c1fb96f6073cd6bb6c662a5255d566c731",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1318,
+			"column": 33,
+			"endLine": 1318,
+			"endColumn": 39,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b2f06f7afbf6c4aa05cd859681259ff49f51412c00835bd9384980a8e5b88034",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"says nothing of a lowering when the verifier keeps the lens's severity"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1320,
+			"column": 5,
+			"endLine": 1320,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "bd5756cf7417836f4b8dba6cbd03110b21b38b90f57a93eabe92710d98be4e1c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"records the verdict and leaves the lens's severity when the fence refuses the lowering"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1320,
+			"column": 5,
+			"endLine": 1320,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "640e605f0415e136cfd9721133afa78e1137e8f910ec3e62f7a301c08afd3b64",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"finder family notices",
+						"routes the verifier in the plan's family order, not the order the configuration lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1320,
+			"column": 5,
+			"endLine": 1320,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lower !== undefined",
+			"status": "generated",
+			"id": "cc534638c7393970189f4b249ea0e3dbaaf9da7b634c7256807507a79b6ffe55",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"finder family notices",
+						"routes the verifier in the plan's family order, not the order the configuration lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1334,
+			"column": 5,
+			"endLine": 1334,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "09df76ef826e5b92fad681e4bdad323e1c987686047afc3ad0a36f05e27d63d2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1334,
+			"column": 5,
+			"endLine": 1334,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "373a12dcb5840d05410c0f8ea07217c59bad3cc9396a970caac0637daec862de",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lets a stronger later verdict replace the first report whole, its lowering included"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1334,
+			"column": 5,
+			"endLine": 1334,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "args.lower !== undefined",
+			"status": "generated",
+			"id": "969d9bdda1e250dd2f221a4cbc6c7ca391c39f27a1d22dbe03a2720dedd441a4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1336,
+			"column": 8,
+			"endLine": 1336,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e2dc3b1384687e7627353bf296ea1d3a4e74ea7353f3beee950b7c02c12c013d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1336,
+			"column": 8,
+			"endLine": 1336,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "64d4f972a42605f5d890bc4710a25ed3bdda1abcba45e8547154224d0333e475",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"says nothing of a lowering when the verifier keeps the lens's severity"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1336,
+			"column": 8,
+			"endLine": 1336,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lower !== undefined",
+			"status": "generated",
+			"id": "e6cb05ccb51aa6e314cb475c586673853dc2ec2ed59a89003860f84cd47ee593",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1337,
+			"column": 9,
+			"endLine": 1337,
+			"endColumn": 15,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "52e8563af9dd25f7301ab016bff13e34ff219eaa740b1962a36713e171f44575",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"says nothing of a lowering when the verifier keeps the lens's severity"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1338,
+			"column": 9,
+			"endLine": 1338,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7c7688d5b64aee669500782ec004243c849c4eed47c919aa01075364207652b0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"records the verdict and leaves the lens's severity when the fence refuses the lowering"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1338,
+			"column": 9,
+			"endLine": 1338,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a98a24ddf43fab4cb45234ced23d2d80dc56b1afd37bb71e888a73a3e19263d2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1338,
+			"column": 9,
+			"endLine": 1338,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "refusedLowering !== undefined",
+			"status": "generated",
+			"id": "f7a37e556d20eeb4877bf63784200535db47cee874d39fef7d12856d13b45559",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1339,
+			"column": 10,
+			"endLine": 1339,
+			"endColumn": 19,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0787c93844796acabfa737d4d33556621b18bb85093792ba7ec2bce1f01e4953",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1340,
+			"column": 10,
+			"endLine": 1340,
+			"endColumn": 19,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8228e4297056d489895dfa6834d8eb9103b5ddaecff658ab1615a4bda950f212",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"records the verdict and leaves the lens's severity when the fence refuses the lowering"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1347,
+			"column": 9,
+			"endLine": 1347,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5c59a1dc1acd5cd3ec4a19cdf6f3d049acbd78fe07aebd00aa2cd20fbca2e07b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"finder family notices",
+						"routes the verifier in the plan's family order, not the order the configuration lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1347,
+			"column": 9,
+			"endLine": 1347,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7efbfa656d1db66ae89407f9be6b1f0f5b0e556e64ebdb35f3ad625de43b072d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1347,
+			"column": 9,
+			"endLine": 1347,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "choice !== \"lowered\"",
+			"status": "generated",
+			"id": "8a23c9f083c4b8e58998875ad765bfc6f2a01957c40c7b656b767706c5823f05",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"finder family notices",
+						"routes the verifier in the plan's family order, not the order the configuration lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1347,
+			"column": 20,
+			"endLine": 1347,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "559388ec28f562b97e8cd0ab259a0d8f1d59c3c686aad84211b937fd69368c24",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1348,
+			"column": 8,
+			"endLine": 1348,
+			"endColumn": 83,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0f62a5c424423dff4159a4ac3a5420a61f9cea5b9f93d2f1988ad0510340e80f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1348,
+			"column": 19,
+			"endLine": 1348,
+			"endColumn": 81,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6a3375392d72cfe005ae76b36d0131ac7dc58ab45f2c6aabb6c7ddd77adb8678",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1350,
+			"column": 9,
+			"endLine": 1350,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "74f844ecc7bfdb4a722bbdef6f8adcfc2d0fe52db3546ce77d575cb6d5ea561d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1350,
+			"column": 9,
+			"endLine": 1350,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6e695eb59018e2a68b221de6b26463aa06c2c7b11f258000d943c981c49dc762",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"finder family notices",
+						"routes the verifier in the plan's family order, not the order the configuration lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1350,
+			"column": 9,
+			"endLine": 1350,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "choice !== undefined",
+			"status": "generated",
+			"id": "cbc005c0773bec7809b73b38ba641f1f2d87a961de33461a931304886c96e642",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"finder family notices",
+						"routes the verifier in the plan's family order, not the order the configuration lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1350,
+			"column": 37,
+			"endLine": 1350,
+			"endColumn": 47,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9c33d9539e1df136a641f82c09474b1254b3c5ece96399027fc889a8a1c1b220",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1356,
+			"column": 8,
+			"endLine": 1356,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "dcb117882a017bbd5a129772f158862f462b9685f0ae52ab6bae1c83e9f8c837",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1356,
+			"column": 8,
+			"endLine": 1356,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cf3ae041cb82127a8a3ed2dae56accfdb889487513234a791642e809fec1133f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement.test.ts",
+					"path": [
+						"a dismissal carrying to a restatement",
+						"leaves a restatement live when the verifier answers same and then different at the same verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1356,
+			"column": 8,
+			"endLine": 1356,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "taken !== \"answers\"",
+			"status": "generated",
+			"id": "8fefc6f86a7f51865fa1bf3657b17b0ded9116de7a92032d819019bdd0e5a7d8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1356,
+			"column": 18,
+			"endLine": 1356,
+			"endColumn": 27,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dbc84a315fed6e2c34f625a8fe373335b3ab0ae5a980db27e2d96570a60e1f94",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement.test.ts",
+					"path": [
+						"a dismissal carrying to a restatement",
+						"leaves a restatement live when the verifier answers same and then different at the same verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1358,
+			"column": 6,
+			"endLine": 1358,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f1baa86b06f65a732770c1af74c9704c3e5562ffd05d5896a9fcd50b56ef5157",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement.test.ts",
+					"path": [
+						"a dismissal carrying to a restatement",
+						"leaves a restatement live when the verifier answers same and then different at the same verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1362,
+			"column": 5,
+			"endLine": 1362,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "30e729fe9a7590d6b55b3a1810c71a2d4316f7eb4e050a062dc9aacd0ebe940e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1362,
+			"column": 5,
+			"endLine": 1362,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "69387459fe04fe64552df85214177d0a110313bd0583ae4c4b11de6a093ee867",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"takes a lowering from a later equal report when the first stated no choice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1362,
+			"column": 5,
+			"endLine": 1362,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "taken !== \"choice\"",
+			"status": "generated",
+			"id": "3e039853522c839e98bca2385a35cb51d680f8397946f056a09530981fb50ca0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1362,
+			"column": 15,
+			"endLine": 1362,
+			"endColumn": 23,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e675bf2864b455f34b2d0c0185f20d99c5599aea4b7cb6150b134ae533847e08",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"takes a lowering from a later equal report when the first stated no choice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1363,
+			"column": 8,
+			"endLine": 1363,
+			"endColumn": 59,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a491656056ef2cc25b7f42147828bcb531a5fc2c7a9f2530d105828081ed4029",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"takes a lowering from a later equal report when the first stated no choice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1364,
+			"column": 8,
+			"endLine": 1364,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ad8efab875a72f314272376514de2ca67f6a10cec62912a9bcffb0a10286bded",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1365,
+			"column": 8,
+			"endLine": 1365,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "97ca3e5229628648ae85ed43ba575144213766cb9cb1b1e0be20c99ba68206ae",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1365,
+			"column": 8,
+			"endLine": 1365,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2c96fea707d9c71cf0b20f86ae9251615b3ca700fc7ff5eb18bdca6b1725d300",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"finder family notices",
+						"routes the verifier in the plan's family order, not the order the configuration lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1365,
+			"column": 8,
+			"endLine": 1365,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "choice !== undefined",
+			"status": "generated",
+			"id": "ef30a6531a1c10c879c99cdb43ed2f3b8dca4bb9e971c7e8993fecdba5e7e92f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"finder family notices",
+						"routes the verifier in the plan's family order, not the order the configuration lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1366,
+			"column": 12,
+			"endLine": 1366,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "273446959e5de991c1fca61fe3c5023c7284c590f7a5181de7756d9a787eae56",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lets a stronger later verdict replace the first report whole, its lowering included"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1366,
+			"column": 12,
+			"endLine": 1366,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "84fa99107621d0eab33cc6dcdedde050c195898078b946e1fdaf87e964066c09",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"answers a refuted report with its heading and no word of a choice, since a refutation keeps no severity"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1366,
+			"column": 12,
+			"endLine": 1366,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "args.verdict !== \"refuted\"",
+			"status": "generated",
+			"id": "edb92593d84b2dcbaef4f43bfb47140442fc60f5bf9cfce776ca401e041bd785",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lets a stronger later verdict replace the first report whole, its lowering included"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1366,
+			"column": 29,
+			"endLine": 1366,
+			"endColumn": 38,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "53b85b548c3f343ba846ede4e94efbcc1daa5ad0f3b376713cc6e802d1c6863c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"answers a refuted report with its heading and no word of a choice, since a refutation keeps no severity"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1367,
+			"column": 8,
+			"endLine": 1367,
+			"endColumn": 17,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "651b17a99ee6cfe429a3fb802d7ab11d8c52d229413bab03f7bf0b28ba0365ed",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"answers a refuted report with its heading and no word of a choice, since a refutation keeps no severity"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1368,
+			"column": 8,
+			"endLine": 1371,
+			"endColumn": 8,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "140a358bf360ce5cb2e2c627c34bfed3d07c48e8dfdd57c879a7d7af597875e6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lets a stronger later verdict replace the first report whole, its lowering included"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1370,
+			"column": 8,
+			"endLine": 1370,
+			"endColumn": 147,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "46f3d1e5eeb95461ff3c4554f89fab8fa6336f737707a326950364c668dfbf3e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lets a stronger later verdict replace the first report whole, its lowering included"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1372,
+			"column": 8,
+			"endLine": 1372,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b3ae78b804d714a424f4c7d93560cce7aedec41a84b4e0dc4da6863371363b24",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1372,
+			"column": 8,
+			"endLine": 1372,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5f7a1d0fb29b199af3d4b6dfb1db29016fc7517c70c3275d56d2c65e85fb1f23",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"says nothing of a lowering when the verifier keeps the lens's severity"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1372,
+			"column": 8,
+			"endLine": 1372,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "choice !== \"none\"",
+			"status": "generated",
+			"id": "638e4a32eff2ed049b29181dca53bd813dd14995f3b14f96a4bf909389b47a73",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1372,
+			"column": 19,
+			"endLine": 1372,
+			"endColumn": 25,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fb1d3ee127debfa8b0d3347eb8404ef84425697f8d252780c9642fc4165ef5a4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"says nothing of a lowering when the verifier keeps the lens's severity"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1372,
+			"column": 34,
+			"endLine": 1372,
+			"endColumn": 43,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "94b49b1965a94b9d1e768072bf7f1f3223f69cf0e486c8ff969fe42ec51588d1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"says nothing of a lowering when the verifier keeps the lens's severity"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1373,
+			"column": 8,
+			"endLine": 1373,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ac5535d5215626a9c0401de385de0cb61da1bc5e9203aadd896b584d03249a49",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1373,
+			"column": 8,
+			"endLine": 1373,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c971f456e6d20bf98582bd2d16a5a6fb5889c003c5e0a8ec556d6dc8adc6757b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"records the verdict and leaves the lens's severity when the fence refuses the lowering"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1373,
+			"column": 8,
+			"endLine": 1373,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "choice !== \"refused\"",
+			"status": "generated",
+			"id": "287b1671cf1ceded8c40d2f188779dfa753bb6c6a81a36b02fc3a5350b90487d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1373,
+			"column": 19,
+			"endLine": 1373,
+			"endColumn": 28,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "70f09f7c668224934b3b489c2353a64bcb693b8d246b2ceb0f7b19a221e2c75b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"records the verdict and leaves the lens's severity when the fence refuses the lowering"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1378,
+			"column": 11,
+			"endLine": 1378,
+			"endColumn": 65,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "60bfc0edbf54d120fd4ad2b3a004b00d81a2d1b628a7ca99d9c07c52fa8fde5e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1378,
+			"column": 21,
+			"endLine": 1378,
+			"endColumn": 64,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4267ae30ea7962345807dc325444dee0ea0b1bf4bb78511a51002285400e7176",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1381,
+			"column": 4,
+			"endLine": 1381,
+			"endColumn": 62,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "d4266253f3a06a8e925adeb16a429ce9990e996d130578f6fa26ccc85c36e28e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1381,
+			"column": 30,
+			"endLine": 1381,
+			"endColumn": 40,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e67bb60637ea23f3bb879a9862412364586fe063136fdfb88bf63710eec6fa05",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1381,
+			"column": 68,
+			"endLine": 1381,
+			"endColumn": 72,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3c2eb24c85e7a3a9425fd5b257bb74664ab9a0ceaac66e5baf4cc4ce0f0fe96f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 35,
+			"column": 14,
+			"endLine": 35,
+			"endColumn": 94,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "32e8970d0fb83fbb4114235ee84135d4177dee7ece75ab06658496ee22f75939",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-instructions.test.ts",
+					"path": [
+						"the lower argument of report_verdict",
+						"takes a reason at the bound, and refuses one past it, blank, or missing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 35,
+			"column": 41,
+			"endLine": 35,
+			"endColumn": 47,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cf797307d503222d5d378dc8097dd0cef1c771f1de981e1b6707648ce53d0938",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-instructions.test.ts",
+					"path": [
+						"the lower argument of report_verdict",
+						"refuses \"\" as lower, and names \"none\" in its error"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 35,
+			"column": 49,
+			"endLine": 35,
+			"endColumn": 92,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "cec0cbad9d7e645a69468ac432c4efdc4455144242a4c82b6090ccef3e25ee3f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-instructions.test.ts",
+					"path": [
+						"the lower argument of report_verdict",
+						"tells the verifier, in the tool and in its schema, that \"none\" keeps the severity"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 35,
+			"column": 64,
+			"endLine": 35,
+			"endColumn": 90,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "59f7f7ed779b04d068cf07f93115e62433fcd7e1325f953bb5c8ced99fa94ad3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-instructions.test.ts",
+					"path": [
+						"the lower argument of report_verdict",
+						"tells the verifier, in the tool and in its schema, that \"none\" keeps the severity"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 35,
+			"column": 96,
+			"endLine": 37,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "30565f2ad68523ca4414f056261bcaf161661f1334181c83d0ebe070c220ae44",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-instructions.test.ts",
+					"path": [
+						"the lower argument of report_verdict",
+						"tells the verifier, in the tool and in its schema, that \"none\" keeps the severity"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 36,
+			"column": 17,
+			"endLine": 36,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "16e95e6327e01e506b07c6859431def71e81f67558f1023b23e55bc6261972d4",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-instructions.test.ts",
+					"path": [
+						"the lower argument of report_verdict",
+						"tells the verifier, in the tool and in its schema, that \"none\" keeps the severity"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 56,
+			"column": 1,
+			"endLine": 56,
+			"endColumn": 1215,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "df351c7d592ccf991661dafba6588f078726ad0c19fcc5a8590530f2303e348e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/evals/test/verifier.test.ts",
+					"path": [
+						"the scenario goldens of the verifier corpus",
+						"lowering-hostile-claim"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 139,
+	"omitted": 0,
+	"unmutated": []
+}
