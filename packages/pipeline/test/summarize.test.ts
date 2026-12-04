@@ -335,6 +335,34 @@ describe("walkthrough summaries", () => {
 			"No walkthrough available. The summariser failed.",
 		);
 	});
+	it("notes no light model for a pull request whose verdict document does not exist yet", async () => {
+		const empty = await openHarness(createMemoryStorage(), {
+			models: models.models,
+			registry: createReviewRegistry(),
+			settings: { retry: { enabled: false } },
+		});
+		try {
+			await summarizeReview({
+				harness: empty,
+				changeset,
+				config: { ...config, models: {} },
+				models: models.review,
+				origin: {
+					kind: "pull-request",
+					repository: { owner: "melian-agent", name: "example" },
+					pullRequest: 7,
+					base: changeset.revision.base,
+					head: changeset.revision.head,
+				},
+			});
+			const doc = await empty.snapshot(VerdictDocument, (await empty.root(context)).id, context);
+			expect(doc?.walkthroughNotes?.[Revision.key(changeset.revision)]).toBe(
+				"No walkthrough available. No light model is configured.",
+			);
+		} finally {
+			await empty.close(context);
+		}
+	});
 	it("tells the host it asked no request when the walkthrough is disabled", async () => {
 		const asked = vi.fn();
 		await summarize({
