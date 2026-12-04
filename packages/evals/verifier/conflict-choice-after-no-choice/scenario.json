@@ -41,7 +41,7 @@
 				"reason": "The only caller, run, returns early for a record without a comma, so the read fails only beside a second defect."
 			},
 			"expectResult": [
-				"recorded the choice of severity for c1\nlowered P2 to P3"
+				"the choice of severity for c1 is already recorded, so the first report stands with its reason"
 			]
 		}
 	],

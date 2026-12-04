@@ -102,7 +102,7 @@ it("takes one stated choice after a version 12 report, stores its replay once, a
 	const chosen = { ...stored, ...lowering };
 	const after = await harness.snapshot(FindingsDocument, rootId, context);
 	expect(after!.items[id]!.verifications!.rev1!["lens.security@1"]![old]).toEqual(chosen);
-	await expect(judge()).resolves.toBe("choice");
+	await expect(judge()).resolves.toBe("chosen");
 	expect(await harness.snapshot(FindingsDocument, rootId, context)).toEqual(after);
 	await expect(
 		root.commit(
