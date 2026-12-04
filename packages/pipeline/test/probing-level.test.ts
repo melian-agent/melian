@@ -4825,7 +4825,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			verdict.counted().map((each) => ({
 				rule: each.ruleId,
 				severity: each.properties.severity,
-				by: each.properties.reportedBy?.map(({ version }) => version.split("@")[1]),
+				by: each.properties.reportedBy?.map(({ version }) => String(version).split("@")[1]),
 			})),
 		).toEqual([{ rule: "path-traversal", severity: "P1", by: ["careful", "quick"] }]);
 		expect(record(verdict).reason).toContain("which careful neither restated nor refuted, still counts");
