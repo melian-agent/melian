@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { Changeset } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
 import type * as Pipeline from "@melian-agent/pipeline";
+import { NpmSource } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
@@ -17,6 +18,7 @@ let calls: string;
 
 // Who each review is told vouches for the head, which decides how the head's package configuration applies.
 const writers = vi.hoisted(() => [] as unknown[]);
+const sources = vi.hoisted(() => [] as unknown[]);
 
 vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 	const actual = await importOriginal<typeof Pipeline>();
@@ -26,12 +28,17 @@ vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 			writers.push(options.writer);
 			return actual.reviewChangeset(options);
 		},
+		openReviewHarness: (...args: Parameters<typeof actual.openReviewHarness>) => {
+			sources.push(args[2]?.dependencySources);
+			return actual.openReviewHarness(...args);
+		},
 	};
 });
 
 beforeEach(() => {
 	fakeMutationProcesses();
 	writers.length = 0;
+	sources.length = 0;
 	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
 });
 
@@ -479,6 +486,7 @@ describe("the head's package configuration and who vouches for the head", { time
 		const { io } = await open("octocat", { octocat: "write" });
 		expect(await review(io, "#7", { rerun: false, walkthrough: false })).toBe(0);
 		expect(writers).toEqual([expect.objectContaining({ trusted: true, by: "writer" })]);
+		expect(sources).toEqual([[expect.any(NpmSource)]]);
 	});
 
 	it("tells the review the reviewer does not vouch for a range without --trust-head", async () => {

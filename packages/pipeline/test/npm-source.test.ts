@@ -527,6 +527,22 @@ describe("the npm source", () => {
 		expect(show(await read(second, two), "index.js")).toBe("two");
 	});
 
+	it("never answers a pin from what one registry stored under another hash of the version", async () => {
+		const one = files({ "index.js": "one\n" });
+		const served = await registry({ "left-pad@1.0.0": one });
+		const root = scratch();
+		const at = head();
+		const read = (bytes: Buffer) =>
+			new NpmSource(root, user(`registry=${served.url}\n`)).fetch(
+				pin("left-pad", "1.0.0", bytes),
+				at.repoRoot,
+				at.head,
+				"sanitised",
+			);
+		expect(show(await read(one), "index.js")).toBe("one");
+		expect(await read(files({ "index.js": "two\n" }))).toEqual({ unavailable: "hashMismatch" });
+	});
+
 	it("retries a registry that fails once", async () => {
 		const bytes = files({ "index.js": "pad\n" });
 		let failed = false;
