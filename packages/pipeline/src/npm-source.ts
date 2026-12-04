@@ -1,4 +1,4 @@
-import { createHash, getHashes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -206,7 +206,8 @@ async function tarballUrl(pin: DependencyPin, registry: string, options: Record<
 
 function readableHash(hash: string): Integrity {
 	const parsed = ssri.parse(hash);
-	if (parsed === null || !getHashes().includes(parsed.pickAlgorithm())) throw new Refused("unreadableHash");
+	// ssri answers null for a hash in an algorithm Node cannot compute.
+	if (parsed === null) throw new Refused("unreadableHash");
 	return parsed;
 }
 
