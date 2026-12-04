@@ -2196,6 +2196,13 @@ describe("measureProbing", { timeout: 60_000 }, () => {
 			expect(await measured(own, "whole", "melian/injection-attempt")).toEqual(accepted);
 			expect(await measured(own, "whole", "melian/other-defect:scan")).toEqual(accepted);
 			expect(await measured(correctness, "whole", "melian/other-defect")).toEqual(undeclared("melian/other-defect"));
+			// A lens that declares the bare catch-all still has its findings stored under its own name, never the bare rule.
+			const bare = tiered("bare", "tiers:\n  full: [lens.scan]\n", {
+				".melian/lenses/scan/LENS.md":
+					"---\nname: scan\ndescription: Scanning.\ntier: medium\nrules:\n  - id: melian/other-defect\n    description: Any defect.\n---\nFind what breaks.\n",
+			});
+			expect(await measured(bare, "whole", "melian/other-defect")).toEqual(undeclared("melian/other-defect"));
+			expect(await measured(bare, "whole", "melian/other-defect:scan")).toEqual(accepted);
 			expect(await measured(correctness, "whole", "melian/other-defect:contracts")).toEqual(
 				undeclared("melian/other-defect:contracts"),
 			);
