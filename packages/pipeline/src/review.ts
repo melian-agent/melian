@@ -3340,18 +3340,21 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			// model of each that reported the claim, and against the run's last model, or its route's first when it failed
 			// before naming one, when neither's report is on record.
 			const finders: string[] = [];
+			const reporters: string[] = [];
 			if (outcome?.status === "done" && outcome.probing !== undefined)
-				for (const [conversation, model] of [
-					[outcome.conversation, outcome.model],
-					[outcome.prober, outcome.probing.model],
+				for (const [role, conversation, model] of [
+					["planner", outcome.conversation, outcome.model],
+					["prober", outcome.prober, outcome.probing.model],
 				] as const)
 					if (
 						conversation !== undefined &&
 						model !== undefined &&
 						(await harness.snapshot(LensDocument, conversation, context))?.spend?.found?.[finderClaim.id] !==
 							undefined
-					)
+					) {
 						finders.push(model);
+						reporters.push(role);
+					}
 			if (finders.length === 0)
 				finders.push(
 					outcome?.status === "done" && (outcome.probing?.model ?? outcome.model) !== undefined
@@ -3373,8 +3376,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					const resolved = resolveModelForTier("verifier", config.models);
 					route = [resolved.model, ...resolved.fallbacks];
 				} else {
-					// A borrowed lens route runs at the verifier's level, not at a lens fallback's own.
-					route = (run.probe?.route ?? run.route).map(({ provider, modelId }) => ({ provider, modelId }));
+					// A borrowed lens route runs at the verifier's level, not at a lens fallback's own. A claim only the planner
+					// reported borrows the planner's route; any other, the prober's.
+					const borrowed = reporters.join() === "planner" ? run.route : (run.probe?.route ?? run.route);
+					route = borrowed.map(({ provider, modelId }) => ({ provider, modelId }));
 				}
 			}
 			const available: RoutedModel[] = [];
