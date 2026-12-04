@@ -36,7 +36,10 @@ export const maxPackageFiles = 10_000;
 /** The longest path inside a package, in UTF-16 code units, Linux's own bound on a path. */
 export const maxPackagePathLength = 4096;
 
-/** The most Melian's store of fetched npm packages may hold. */
+/**
+ * The most Melian's store of fetched npm packages may hold, approximately: a package is charged its files and a fixed
+ * overhead for each, and fetches that run at once can each pass the check.
+ */
 export const maxDependencyCacheBytes = 2 * 1024 * 1024 * 1024;
 
 /** The longest one fetch of a package may take, its record and its archive together. */
@@ -49,6 +52,8 @@ export const maxNpmrcBytes = 1024 * 1024;
 const packumentType = "application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8, */*";
 
 const defaultRegistry = "https://registry.npmjs.org";
+
+const storedFileOverhead = 128;
 
 // A header and its padding per entry, with room for a long name's extended header.
 const archiveOverhead = maxPackageFiles * 2048;
@@ -180,7 +185,8 @@ export class NpmSource implements DependencySource {
 			const packed = await collect((await npmFetch(await tarballUrl(pin, registry, options), options)).body);
 			if (integrity !== undefined && ssri.checkData(packed, integrity) === false) throw new Refused("hashMismatch");
 			const files = entries(packed);
-			const size = files.reduce((total, file) => total + file.content.length, 0);
+			// A file's object and tree entry take about 70 bytes in a pack, so 128 a file keeps many small files in the bound.
+			const size = files.reduce((total, file) => total + file.content.length + storedFileOverhead, 0);
 			if ((await storeBytes(store)) + size > this.#cacheBytes) throw new Refused("cacheFull");
 			return { repoRoot: store, commit: await importFiles(store, ref, files), ...facts };
 		});

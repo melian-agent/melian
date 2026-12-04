@@ -69,7 +69,7 @@ Nothing is installed, and no lifecycle, build or prepare script runs, for any he
 | A package's files | 10,000 | `tooLarge` |
 | A package's folders | 10,000 | `tooLarge` |
 | A path inside a package | 4,096 characters, Linux's own bound on a path; a folder is held once, deepest first, so checking that no file is also a folder costs no more than the folders held | `tooLarge` |
-| The store, as git counts it | 2 GiB | `cacheFull` |
+| The store, as git counts it, approximately: a package is charged its files' bytes and 128 bytes a file, and each import's own pack, about 16 KiB, is not charged. Fetches that run at once can each pass the check, so the store can pass the bound by one package per concurrent fetch; [issue #701](https://github.com/melian-agent/melian/issues/701) tracks it | 2 GiB | `cacheFull` |
 | The head's lockfile | 32 MiB | `unreadableLockfile` |
 | The head's `.npmrc` | 1 MiB | `unreadableConfig` |
 

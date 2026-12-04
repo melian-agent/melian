@@ -1336,8 +1336,9 @@ describe("the npm source's archive check", () => {
 			["size", "size-pack", "size-garbage"]
 				.map((field) => Number(new RegExp(`^${field}: (\\d+)$`, "m").exec(stored)![1]))
 				.reduce((total, kib) => total + kib, 0) * 1024;
-		const body = "b".repeat(100);
-		const second = files({ "b.js": body });
+		// Each file is charged its bytes and 128 more, which its object and tree entry take in a pack.
+		const second = files({ "b.js": "b".repeat(70), "c.js": "c".repeat(30) });
+		const charged = 100 + 2 * 128;
 		const served = await registry({ "left-pad@2.0.0": second });
 		const at = head();
 		const bounded = (bytes: number) =>
@@ -1347,8 +1348,8 @@ describe("the npm source's archive check", () => {
 				at.head,
 				"sanitised",
 			);
-		expect(await bounded(used + body.length - 1)).toEqual({ unavailable: "cacheFull" });
-		expect(await bounded(used + body.length)).toEqual(fetchedFrom(served.url, false));
+		expect(await bounded(used + charged - 1)).toEqual({ unavailable: "cacheFull" });
+		expect(await bounded(used + charged)).toEqual(fetchedFrom(served.url, false));
 	});
 });
 
