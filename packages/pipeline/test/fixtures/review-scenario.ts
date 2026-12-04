@@ -36,6 +36,16 @@ export const crashFinding = {
 	evidence: [{ file: "src/user.ts", line: 7, role: "cause" }],
 };
 
+// crashFinding under one of trust-boundary's rules, as a planner reports it by reading.
+export const plannerFinding = { ...crashFinding, rule: "melian/other-defect" };
+
+// plannerFinding as a prober restates it: one step weaker, with its probe's own failure scenario.
+export const proberRestatement = {
+	...plannerFinding,
+	severity: "P2",
+	failureScenario: "The probe called managerName on a user with no manager, and it threw.",
+};
+
 // crashFinding as an older Melian's report_finding took it: one evidence location, and no failure scenario.
 export const legacyCrashFinding = {
 	file: crashFinding.file,

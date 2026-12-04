@@ -221,6 +221,9 @@ type LensSpend = {
 	capped?: number;
 	reports?: Record<string, number[]>;
 	refuted?: string[];
+	// Each finding ID this conversation reported, and whether its report kept the planner's stricter sighting or
+	// replaced it, so a replay and a later report decide as the first did.
+	found?: Record<string, "kept" | "replaced">;
 };
 
 export const LensDocument = defineDoc<{ lens?: LensPolicy; spend?: LensSpend }>({
@@ -1670,8 +1673,6 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 		const answers = probe !== undefined && refuted === undefined && !probing!.answered?.includes(probe.attack);
 		document.spend.reports ??= {};
 		const calls = document.spend.reports[id] ?? [];
-		// The planner and the prober share a source, so a prober's first report of an ID holds the planner's sighting.
-		if (lens.role === "prober" && earlier !== undefined && calls.length === 0) planned = earlier.properties.severity;
 		if (!calls.includes(api.taskId)) {
 			if (calls.length > maxCorrections && !answers) return false;
 			document.spend.reports[id] = [...calls, api.taskId];
@@ -1683,9 +1684,13 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 			if (!listed.includes(refuted)) document.spend.refuted = [...listed, refuted];
 			return true;
 		}
+		// The planner and the prober share a source, so until a prober replaces it, its sighting of an ID is the planner's.
 		// One no stricter leaves the planner's claim for the verifier, and the probe attaches to it.
+		const found = document.spend.found ?? {};
+		planned = lens.role === "prober" && found[id] !== "replaced" ? earlier?.properties.severity : undefined;
 		if (planned !== undefined && stricter(planned, finding.properties.severity) === planned) kept = planned;
-		else
+		document.spend.found = { ...found, [id]: kept === undefined ? "replaced" : "kept" };
+		if (kept === undefined)
 			await upsertFinding(
 				tx,
 				lens.review,

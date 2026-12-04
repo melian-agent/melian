@@ -1437,6 +1437,29 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			},
 		);
 
+		it("keeps the planner's stricter finding when the prober reports its ID again, still weaker", async () => {
+			let probe = "p0";
+			const { run, requests } = await review({
+				planner: [call("report_finding", { ...read, severity: "P0" }), ...plan],
+				prober: [
+					call("run_probe", { attack: 1, script: failing }),
+					(messages) => {
+						probe = /probe (p[0-9]+)/.exec(lastResults(messages))?.[1] ?? "p0";
+						return call("report_finding", { ...finding(probe), severity: "P1", failureScenario: probed });
+					},
+					() => call("report_finding", { ...finding(probe), severity: "P2", failureScenario: probed }),
+					fauxAssistantMessage("Reported 1 finding."),
+				],
+			});
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(verdict.counted().map((each) => [each.properties.severity, each.properties.failureScenario])).toEqual([
+				["P0", read.failureScenario],
+			]);
+			expect(lastResults(requests[prober]![3]!)).toContain(
+				"the planner reported this finding at P0, so its report stands",
+			);
+		});
+
 		it("takes the prober's report when it first reports the planner's finding ID at a stricter severity", async () => {
 			const { run, requests } = await review({
 				planner: [call("report_finding", { ...read, severity: "P2" }), ...plan],

@@ -9,13 +9,14 @@ import {
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { TaskId } from "../src/harness.ts";
+import type { ConversationId, TaskId } from "../src/harness.ts";
+import { LensDocument } from "../src/lens-tools.ts";
 import { probingNote } from "../src/review.ts";
 
 // A store main wrote at version 10 of the lens task, before a probing outcome could count findings no probe backs.
 const fixture = join(import.meta.dirname, "fixtures", "probing-v10");
 const recorded = JSON.parse(readFileSync(join(fixture, "recorded.json"), "utf8")) as {
-	lensTask: { id: number; version: number };
+	lensTask: { id: number; version: number; result: Record<string, { probing: { prober: number } }> };
 	record: { status: string; reason: string };
 };
 
@@ -47,5 +48,14 @@ describe("a probing outcome main wrote at version 10 of the lens task", () => {
 		expect(probing).not.toHaveProperty("unplanned");
 		expect(recorded.record.status).toBe("ran");
 		expect(probingNote(probing!)).toBe(recorded.record.reason);
+	});
+
+	it("reads the prober's spend main wrote, which records no finding as kept or replaced", async () => {
+		const storage = await openSqliteStorage(join(directory, "state.sqlite"));
+		harness = await openReviewHarness(storage, createFakeModels().review, { retry: false });
+		const [run] = Object.values(recorded.lensTask.result);
+		const document = await harness.harness.snapshot(LensDocument, run!.probing.prober as ConversationId, context);
+		expect(document?.lens?.role).toBe("prober");
+		expect(document?.spend).toEqual({ calls: [42, 46, 50], reports: { cd185a20c365e248: [46] } });
 	});
 });
