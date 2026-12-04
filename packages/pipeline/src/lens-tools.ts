@@ -36,6 +36,7 @@ import {
 	searchRevisionFiles,
 	snippetHash,
 	snippetOccurrence,
+	stricter,
 	visibleText,
 } from "@melian-agent/core";
 import type { TSchema } from "typebox";
@@ -1621,6 +1622,9 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 	const { refuted } = args;
 	// The prose of the finding this report replaces, when the lens already reported its ID at this head.
 	let replaced: string | undefined;
+	// The severity of the planner's finding a prober's first report of its ID left standing, or replaced as stricter.
+	let kept: Severity | undefined;
+	let planned: Severity | undefined;
 	const recorded = await api.commit(async (tx) => {
 		// One storage holds every review of a changeset, so the budget counts this lens's sightings at its own revision.
 		// The lens task that runs this conversation: its policy names it, and for a conversation an older Melian spawned,
@@ -1636,7 +1640,8 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 			throw new Error("superseded: a later review of this revision replaced this run; stop reporting and finish");
 		}
 		const own = hasSighting(state, id, at, source);
-		replaced = sightingIn(state, at, id, source)?.properties.explanation.what;
+		const earlier = sightingIn(state, at, id, source);
+		replaced = earlier?.properties.explanation.what;
 		// A finding of a probing level rests on a probe this prober ran that failed; read before any write.
 		const probing = args.probe === undefined ? undefined : await tx.doc(ProbingDocument, api.conversationId);
 		const probe = probing?.probes?.[args.probe!];
@@ -1665,6 +1670,8 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 		const answers = probe !== undefined && refuted === undefined && !probing!.answered?.includes(probe.attack);
 		document.spend.reports ??= {};
 		const calls = document.spend.reports[id] ?? [];
+		// The planner and the prober share a source, so a prober's first report of an ID holds the planner's sighting.
+		if (lens.role === "prober" && earlier !== undefined && calls.length === 0) planned = earlier.properties.severity;
 		if (!calls.includes(api.taskId)) {
 			if (calls.length > maxCorrections && !answers) return false;
 			document.spend.reports[id] = [...calls, api.taskId];
@@ -1676,13 +1683,16 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 			if (!listed.includes(refuted)) document.spend.refuted = [...listed, refuted];
 			return true;
 		}
-		await upsertFinding(
-			tx,
-			lens.review,
-			finding,
-			at,
-			review.files.flatMap((file) => file.hunks.map(provingHunk)),
-		);
+		// One no stricter leaves the planner's claim for the verifier, and the probe attaches to it.
+		if (planned !== undefined && stricter(planned, finding.properties.severity) === planned) kept = planned;
+		else
+			await upsertFinding(
+				tx,
+				lens.review,
+				finding,
+				at,
+				review.files.flatMap((file) => file.hunks.map(provingHunk)),
+			);
 		if (probe !== undefined) {
 			// A finding rests on the probe that first showed it; issue #545 would keep every one.
 			if (probing!.findings?.[id] === undefined) probing!.findings = { ...probing!.findings, [id]: args.probe! };
@@ -1714,12 +1724,18 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 		(body) =>
 			[
 				`recorded finding ${id} as ${cause}${unproven}\nThe first line of each evidence location:\n${quoteUntrusted("evidence", body, review.nonce)}`,
-				// Issue #676: one ID cannot tell a correction from a second defect on the same code.
-				...(replaced === undefined || replaced === finding.properties.explanation.what
-					? []
-					: [
-							`This replaced your earlier finding ${id}. If that was a different defect, report it again at different lines or with a different snippet.`,
-						]),
+				...(kept !== undefined
+					? [
+							`the planner reported this finding at ${kept}, so its report stands, and probe ${args.probe} is attached to it.`,
+						]
+					: planned !== undefined
+						? [`This replaced the planner's report of this finding at ${planned}.`]
+						: // Issue #676: one ID cannot tell a correction from a second defect on the same code.
+							replaced === undefined || replaced === finding.properties.explanation.what
+							? []
+							: [
+									`This replaced your earlier finding ${id}. If that was a different defect, report it again at different lines or with a different snippet.`,
+								]),
 			].join("\n"),
 	);
 }

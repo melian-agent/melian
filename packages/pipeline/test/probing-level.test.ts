@@ -1402,6 +1402,56 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(record(verdict).reason).not.toContain("on no probe");
 		});
 
+		// The prober's turns when it reports the planner's finding ID on its failing probe, with `changes` to the report.
+		const restating = (changes: Record<string, unknown>): ScriptedReply[] => [
+			call("run_probe", { attack: 1, script: failing }),
+			(messages) => {
+				const id = /probe (p[0-9]+)/.exec(lastResults(messages))?.[1] ?? "p0";
+				return call("report_finding", { ...finding(id), ...changes });
+			},
+			fauxAssistantMessage("Reported 1 finding."),
+		];
+		const probed = "the probe read fixture/leak.txt through load";
+
+		it.each([
+			["P1", "P2"],
+			["P1", "P1"],
+		])(
+			"keeps the planner's %s finding when the prober first reports its ID at %s, and attaches the probe",
+			async (planned, reported) => {
+				const { run, requests } = await review({
+					planner: [call("report_finding", { ...read, severity: planned }), ...plan],
+					prober: restating({ severity: reported, failureScenario: probed }),
+				});
+				const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+				expect(
+					verdict.counted().map((each) => [each.properties.severity, each.properties.failureScenario]),
+				).toEqual([[planned, read.failureScenario]]);
+				expect(systemPromptOf(requests["Melian adversarial verifier"]![0]!)).toContain("Claim c1 rests on probe p");
+				expect(record(verdict).reason).not.toContain("on no probe");
+				const reply = lastResults(requests[prober]![2]!);
+				expect(reply).toContain(
+					`the planner reported this finding at ${planned}, so its report stands, and probe p`,
+				);
+				expect(reply).not.toContain("This replaced");
+			},
+		);
+
+		it("takes the prober's report when it first reports the planner's finding ID at a stricter severity", async () => {
+			const { run, requests } = await review({
+				planner: [call("report_finding", { ...read, severity: "P2" }), ...plan],
+				prober: restating({ severity: "P1", failureScenario: probed }),
+			});
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(verdict.counted().map((each) => [each.properties.severity, each.properties.failureScenario])).toEqual([
+				["P1", probed],
+			]);
+			expect(systemPromptOf(requests["Melian adversarial verifier"]![0]!)).toContain("Claim c1 rests on probe p");
+			const reply = lastResults(requests[prober]![2]!);
+			expect(reply).toContain("This replaced the planner's report of this finding at P2.");
+			expect(reply).not.toContain("your earlier finding");
+		});
+
 		it("still refuses a planner's refutation", async () => {
 			const { run, requests } = await review({
 				planner: [call("report_finding", { ...read, refuted: "0123456789abcdef" }), ...plan],
