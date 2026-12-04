@@ -3341,10 +3341,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			// before naming one, when neither's report is on record.
 			const finders: string[] = [];
 			const reporters: string[] = [];
-			if (outcome?.status === "done" && outcome.probing !== undefined)
+			// A run that ended unanswered names no model, so each role borrows its route's first.
+			const done = outcome?.status === "done" ? outcome : undefined;
+			if (run.probe !== undefined)
 				for (const [role, conversation, model] of [
-					["planner", outcome.conversation, outcome.model],
-					["prober", outcome.prober, outcome.probing.model],
+					["planner", outcome?.conversation, done ? done.model : modelName(run.route[0]!)],
+					["prober", outcome?.prober, done ? done.probing?.model : modelName(run.probe.route[0]!)],
 				] as const)
 					if (
 						conversation !== undefined &&

@@ -5497,6 +5497,31 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(judged[0]).toBe("plan");
 	});
 
+	it("judges the planner's finding on the planner's route when its prober fails before reporting", async () => {
+		const fake = createFakeModels({ models: [{ id: "plan" }, { id: "probe" }] });
+		const provider = fake.ref("plan").provider;
+		const { probe: _, ...read } = finding("p1");
+		const judged: string[] = [];
+		const judge: ScriptedReply = (messages, model) => {
+			judged.push(model);
+			return scriptVerifier(messages);
+		};
+		const { run } = await review(
+			{
+				planner: [call("report_finding", read), ...plan],
+				prober: probing(failing).slice(0, 1),
+				others: [{ match: "Melian adversarial verifier", replies: [judge, judge] }],
+			},
+			{
+				fake,
+				lens: probingWith({ prober: "light" }),
+				config: { models: { heavy: { model: `${provider}/plan` }, light: { model: `${provider}/probe` } } },
+			},
+		);
+		expect((await failure(run)).code).toBe("lensFailed");
+		expect(judged[0]).toBe("plan");
+	});
+
 	it("judges the prober's finding on the prober's route when no verifier route is named", async () => {
 		const fake = createFakeModels({ models: [{ id: "plan" }, { id: "probe" }] });
 		const provider = fake.ref("plan").provider;
