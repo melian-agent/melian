@@ -270,7 +270,10 @@ describe("Dependencies", () => {
 
 	it("refuses a version the head pins twice with different hashes, or with a hash and none, but not beside a bundle", async () => {
 		const problem = `the head's lockfiles pin "yaml" npm "2.8.1" more than once with different hashes, so a read cannot tell which copy it means`;
-		for (const other of [{ ...npmYaml, hash: "sha512-z" }, { ecosystem: "npm", name: "yaml", version: "2.8.1" }]) {
+		for (const other of [
+			{ ...npmYaml, hash: "sha512-z" },
+			{ ecosystem: "npm", name: "yaml", version: "2.8.1" },
+		]) {
 			for (const order of [
 				[npmYaml, other],
 				[other, npmYaml],

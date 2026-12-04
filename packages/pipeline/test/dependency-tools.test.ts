@@ -494,7 +494,11 @@ describe("a lens reading a dependency", () => {
 		const second = gitIn(repo, "commit-tree", `${first}^{tree}`, "-p", first, "-m", "two");
 		for (const at of [first, second, first]) {
 			gitIn(repo, "update-ref", "refs/heads/feature", at);
-			await tools.read_file.execute({ path: "index.js", dependency: { name: "left-pad" } }, lensApi(repo).api, context);
+			await tools.read_file.execute(
+				{ path: "index.js", dependency: { name: "left-pad" } },
+				lensApi(repo).api,
+				context,
+			);
 		}
 		expect(fetched).toEqual(["left-pad 1.0.0", "left-pad 1.0.0"]);
 		expect(heads).toEqual([`${repo} ${first}`, `${repo} ${second}`]);
