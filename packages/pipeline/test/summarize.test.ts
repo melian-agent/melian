@@ -386,6 +386,33 @@ describe("walkthrough summaries", () => {
 		expect(written(result, revision)?.summary).toBe("Changes a value.");
 		expect(unlock.mock.calls).toEqual([[[head.provider]]]);
 	});
+	it("unlocks every provider of its light route, a fallback's on another provider included", async () => {
+		const other = createFakeModels({ provider: "walk-fallback", models: [{ id: "fallback-light" }] });
+		const fallback = other.ref();
+		const head = models.ref("scripted");
+		const headAuth = await models.models.checkAuth(head.provider);
+		vi.spyOn(models.models, "getModel").mockImplementation((provider, id) =>
+			provider === fallback.provider ? other.models.getModel(provider, id) : models.provider.getModel(id),
+		);
+		vi.spyOn(models.models, "checkAuth").mockResolvedValue(headAuth);
+		scriptConversations(models, [{ match: "You write Melian's walkthrough", replies: [success()] }]);
+		const unlock = vi.fn(async () => {});
+		const result = await summarize({
+			config: {
+				...config,
+				models: {
+					light: {
+						model: `${head.provider}/${head.modelId}`,
+						fallbacks: [`${fallback.provider}/${fallback.modelId}`],
+					},
+				},
+			},
+			unlockModels: unlock,
+		});
+
+		expect(written(result, Revision.key(changeset.revision))?.summary).toBe("Changes a value.");
+		expect(unlock.mock.calls).toEqual([[[head.provider, fallback.provider]]]);
+	});
 	it("unlocks, uses and records a credentialed fallback when the first light model has no credentials", async () => {
 		const unavailable = createFakeModels({
 			provider: "uncredentialed",
