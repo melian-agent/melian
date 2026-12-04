@@ -192,7 +192,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
-	"packages/pipeline/src/models.ts": "e0404c374321e3d78e5b984a81386b15dae72a25f543c564dc0dfed5421c1ead",
+	"packages/pipeline/src/models.ts": "dfdb9b35d6cf24d3c8f25c34d80568e9cafc6813f82d8770c00cd8f9c03d9a20",
 
 	"packages/pipeline/src/mutant-listing.ts": "ca5b3845bab4f5d22359cecbfef214c5453a9b5a090505d01b0ed02d42747335",
 

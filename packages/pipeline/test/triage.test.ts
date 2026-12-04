@@ -2445,14 +2445,14 @@ describe("the LLM fallback", () => {
 			expect(stored!.failure).toBeUndefined();
 			expect(stored!.decision!.toJSON()).toEqual({
 				questionSet: expect.any(Object),
-				decider: `llm-fallback:${light()}`,
+				decider: `llm-fallback:${light()}, ${medium()}`,
 				calibrated: false,
 				model: medium(),
 				refused: [{ model: light(), reason: message }],
 				answers: [{ question: "correctness", distribution: { quick: 0, careful: 0, deep: 1 }, chosen: "deep" }],
 			});
-			// The route's head names the question, so a failover keeps the decider, and so the decision's key.
-			expect(decider.name).toBe(`llm-fallback:${light()}`);
+			// The whole route names the question, so a failover keeps the decider, and so the decision's key.
+			expect(decider.name).toBe(`llm-fallback:${light()}, ${medium()}`);
 		});
 
 		it("stops at the first model on a failure that is no reason to move", async () => {
@@ -2505,17 +2505,33 @@ describe("the LLM fallback", () => {
 			answers: [{ question: "correctness", probabilities: [{ option: "careful", probability: 1 }] }],
 		});
 
-		// Two reviews of one revision on one storage, the second with a fallback on `second`; how often triage asked.
-		async function asked(first: string, second: string): Promise<number> {
+		// Two reviews of one revision on one storage, triage routed to `first` and then `second`; the models triage asked.
+		async function asked(
+			first: readonly string[],
+			second: readonly string[],
+			replies: readonly ReturnType<typeof fauxAssistantMessage>[] = [answer, answer, answer],
+		): Promise<string[]> {
 			const dir = mkdtempSync(join(tmpdir(), "melian-triage-"));
 			try {
-				const requests = scriptConversations(fake, [
-					{ match: fallback, replies: [answer, answer, answer] },
+				const reached: string[] = [];
+				scriptConversations(fake, [
+					{
+						match: fallback,
+						replies: replies.map((reply) => (_messages: readonly Message[], model: string) => {
+							reached.push(model);
+							return reply;
+						}),
+					},
 					{ match: correctness, replies: [done, done, done] },
 				]);
-				for (const id of [first, second]) {
+				for (const route of [first, second]) {
 					await reviewHarness?.close(context);
-					const decider = new FallbackDecider((await RouteTextModel.create(fake.review, [fake.ref(id)]))!);
+					const decider = new FallbackDecider(
+						(await RouteTextModel.create(
+							fake.review,
+							route.map((id) => fake.ref(id)),
+						))!,
+					);
 					reviewHarness = await ReviewHarness.open(await openSqliteStorage(join(dir, "db.sqlite")), fake.review, {
 						retry: false,
 						decider,
@@ -2524,18 +2540,37 @@ describe("the LLM fallback", () => {
 					await harness.root(context, { agent: { model: fake.ref("orchestrator") } });
 					await review({ decider });
 				}
-				return requests[fallback]!.length;
+				return reached;
 			} finally {
 				rmSync(dir, { recursive: true, force: true });
 			}
 		}
 
 		it("asks again when a later review routes triage to another model", async () => {
-			expect(await asked("light", "medium")).toBe(2);
+			expect(await asked(["light"], ["medium"])).toEqual(["light", "medium"]);
 		});
 
 		it("asks once when a later review routes triage to the same model", async () => {
-			expect(await asked("light", "light")).toBe(1);
+			expect(await asked(["light"], ["light"])).toEqual(["light"]);
+		});
+
+		it("asks again when a later review drops the fallback that answered", async () => {
+			const limit = fauxAssistantMessage("", { stopReason: "error", errorMessage: "Monthly usage limit reached" });
+
+			expect(await asked(["light", "medium"], ["light"], [limit, answer, answer])).toEqual([
+				"light",
+				"medium",
+				"light",
+			]);
+		});
+
+		it("asks once when a later review keeps the route whose fallback answered", async () => {
+			const limit = fauxAssistantMessage("", { stopReason: "error", errorMessage: "Monthly usage limit reached" });
+
+			expect(await asked(["light", "medium"], ["light", "medium"], [limit, answer, answer])).toEqual([
+				"light",
+				"medium",
+			]);
 		});
 	});
 

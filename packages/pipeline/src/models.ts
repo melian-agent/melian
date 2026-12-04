@@ -131,6 +131,10 @@ export async function unlockCredentials(models: ReviewModels, providers: readonl
  * importing Pi.
  */
 export class RouteTextModel implements TextModel {
+	/**
+	 * Every model the route may ask, in order, separated by ", ": any of them may answer, so a key built from the name
+	 * holds the whole route. A route of one model is named for that model alone.
+	 */
 	readonly name: string;
 	/** The providers of the route's models, each once, in route order: every provider a request may reach. */
 	readonly providers: readonly string[];
@@ -142,7 +146,7 @@ export class RouteTextModel implements TextModel {
 		this.#models = models;
 		this.#route = route;
 		this.#thinking = thinking;
-		this.name = this.#nameOf(route[0]!);
+		this.name = route.map((model) => this.#nameOf(model)).join(", ");
 		this.providers = [...new Set(route.map(({ provider }) => provider))];
 	}
 

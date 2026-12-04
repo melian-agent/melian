@@ -155,7 +155,7 @@ describe("a route of several models", () => {
 	const failed = (errorMessage: string, stopReason: "error" | "aborted" = "error") =>
 		fauxAssistantMessage("", { stopReason, errorMessage });
 
-	it("is named for the route's head and answers on the first model that does", async () => {
+	it("is named for its whole route and answers on the first model that does", async () => {
 		const { model, reached, name } = await route([failed(limit), failed("503 overloaded_error"), answered]);
 
 		await expect(model.answer(request)).resolves.toEqual({
@@ -167,7 +167,7 @@ describe("a route of several models", () => {
 			],
 		});
 		expect(reached).toEqual(["a", "b", "c"]);
-		expect(model.name).toBe(name("a"));
+		expect(model.name).toBe(`${name("a")}, ${name("b")}, ${name("c")}`);
 	});
 
 	it("records no refusal when the head answers", async () => {
