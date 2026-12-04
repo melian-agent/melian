@@ -123,6 +123,24 @@ describe("CLI walkthrough beside the review", { timeout: 60_000 }, () => {
 		expect(plan).toBeDefined();
 	});
 
+	it("hands the review the request its walkthrough asked, which the verdict records", async () => {
+		vi.spyOn(pipeline, "summarizeReview").mockImplementation(async ({ asked }) => {
+			asked?.("the walkthrough's request");
+		});
+		const actual = pipeline.reviewChangeset;
+		vi.spyOn(pipeline, "reviewChangeset").mockImplementation(async (request) => {
+			// This repository runs no lens, so the wrapper calls the hook as reviewChangeset does once its lenses start.
+			request.lensesStarted?.();
+			return actual(request);
+		});
+		const io = { cwd: repo, env, stdout: () => {}, stderr: () => {}, color: false };
+
+		expect(await review(io, "#7", { rerun: false })).toBe(0);
+		expect((await recorded())?.provenance?.[Revision.key(changeset.revision)]?.walkthrough).toBe(
+			"the walkthrough's request",
+		);
+	});
+
 	it("hands the review its walkthrough, so a review that exports records can wait for it", async () => {
 		const written = Promise.resolve();
 		vi.spyOn(pipeline, "summarizeReview").mockReturnValue(written);
