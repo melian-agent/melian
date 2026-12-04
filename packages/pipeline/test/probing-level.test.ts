@@ -1346,6 +1346,42 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(record(verdict).reason).toMatch(/, and skipped attack 1; 2 of its findings rest on no probe$/);
 		});
 
+		it("says the planner's finding rests on no probe when its plan is empty", async () => {
+			const { run, requests } = await review({
+				planner: [call("report_finding", read), call("record_plan", { attacks: [] }), plan[1]!],
+				prober: [],
+			});
+			const { verdict } = await run;
+			expect(verdict.counted().map((each) => each.ruleId)).toEqual(["path-traversal"]);
+			expect(record(verdict).reason).toMatch(
+				/its planner found no attack to probe; 1 of its findings rests on no probe$/,
+			);
+			expect(requests[prober]).toEqual([]);
+		});
+
+		it("says the planner's finding rests on no probe when its budget ends before any plan", async () => {
+			const { run, requests } = await review(
+				{
+					planner: [
+						round([
+							["report_finding", read],
+							["read_file", { path: "src/load.ts" }],
+							["read_file", { path: "src/load.ts" }],
+						]),
+						fauxAssistantMessage("Out of reads."),
+					],
+					prober: [],
+				},
+				{ lens: probingWith({}, { tools: 2 }) },
+			);
+			const { verdict } = await run;
+			expect(verdict.counted().map((each) => each.ruleId)).toEqual(["path-traversal"]);
+			expect(record(verdict).reason).toMatch(
+				/its planner recorded no attack plan before its budget ended, so nothing was probed; 1 of its findings rests on no probe$/,
+			);
+			expect(requests[prober]).toEqual([]);
+		});
+
 		it("counts only the planner's findings no probe backs when the prober backs one of two", async () => {
 			const other = { ...read, rule: "melian/other-defect" };
 			const { run } = await review({
