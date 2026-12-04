@@ -29,6 +29,12 @@ const report = (...vias) => ({
 const found = (...vias) => ({ status: 1, stdout: JSON.stringify(report(...vias)) });
 const clean = { status: 0, stdout: JSON.stringify(report()) };
 const exception = { id: "GHSA-aaaa-bbbb-cccc", reason: "no fixed release; dev tools only", added: "2026-11-18" };
+// The exception the repository held until 2026-12-04, which matches the advisory npm's real report in the fixtures holds.
+const picomatch = {
+	id: "GHSA-fc5q-39xc-vjpf",
+	reason: "A ReDoS in picomatch that covers every released version, so no upgrade fixes it.",
+	added: "2026-11-18",
+};
 
 const read = (...vias) => readAudit(found(...vias));
 const judge = ({ advisories, shipped = [], exceptions = [] }) => judgeAudit({ advisories, shipped, exceptions });
@@ -132,7 +138,7 @@ describe("readExceptions", () => {
 	it("reads the committed exceptions", () => {
 		const committed = JSON.parse(readFileSync(new URL("../.audit-exceptions.json", import.meta.url), "utf8"));
 		expect(readExceptions(committed)).toEqual(committed);
-		expect(committed.map((entry) => entry.id)).toEqual(["GHSA-fc5q-39xc-vjpf"]);
+		expect(committed).toEqual([]);
 	});
 
 	it("fails on a file that is not an array", () => {
@@ -247,10 +253,8 @@ describe("judgeAudit", () => {
 		});
 	});
 
-	it("passes the committed exception against npm's real report", () => {
-		const committed = readExceptions(
-			JSON.parse(readFileSync(new URL("../.audit-exceptions.json", import.meta.url), "utf8")),
-		);
+	it("passes an exception against npm's real report", () => {
+		const committed = readExceptions([picomatch]);
 		const advisories = readAudit({ status: 1, stdout: fixture("full.json") });
 		const shipped = readAudit({ status: 0, stdout: fixture("shipped.json") });
 		const { blocking, excepted, unused } = judgeAudit({ advisories, shipped, exceptions: committed });
@@ -282,7 +286,7 @@ describe("check-audit.mjs", { timeout: 60_000 }, () => {
 	const script = fileURLToPath(new URL("check-audit.mjs", import.meta.url));
 	const full = fileURLToPath(new URL("fixtures/npm-audit/full.json", import.meta.url));
 	const shipped = fileURLToPath(new URL("fixtures/npm-audit/shipped.json", import.meta.url));
-	const committed = JSON.parse(readFileSync(new URL("../.audit-exceptions.json", import.meta.url), "utf8"));
+	const committed = [picomatch];
 	let root;
 
 	beforeEach(() => {
@@ -306,7 +310,7 @@ describe("check-audit.mjs", { timeout: 60_000 }, () => {
 		});
 	};
 
-	it("passes npm's real report under the committed exception, and says it used it", () => {
+	it("passes npm's real report under an exception, and says it used it", () => {
 		const result = run({ exceptions: committed });
 		expect(result.stdout).toContain("audit exception used: GHSA-fc5q-39xc-vjpf in picomatch");
 		expect(result.stderr).toBe("");
