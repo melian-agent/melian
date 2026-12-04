@@ -788,6 +788,9 @@ const severityScale: readonly (readonly [Severity, string])[] = [
 	],
 ];
 
+// A level a lens's own text defines, on a line of its own as every built-in lens's severity list does: `- P1: ...`.
+const definedLevel = /^- (P[0-3]):/gm;
+
 const handoffsIntro = `These lenses review this change beside you, each with its own focus, listed here. Let your own focus decide what you read. Report every real defect you meet while reading, whichever lens it would belong to: under one of your own rules when one fits, and otherwise under \`${otherDefectRuleId}\`.`;
 const partialHandoffs = "A lens whose entry lists files reviews only those of your files.";
 
@@ -1085,7 +1088,7 @@ export class Lens {
 		const instructions = [
 			this.instructions,
 			...this.#handoffs(neighbours, quote),
-			this.#policy(probes ? this.level(level) : unprobed),
+			this.#policy(probes ? this.level(level) : unprobed, this.instructions),
 			...(context ? [context] : []),
 		].join("\n\n");
 		if (!this.standards || standards.length === 0) return instructions;
@@ -1209,14 +1212,15 @@ export class Lens {
 	/**
 	 * The lens's rules, severities, budget, reading scope and reporting rules at `level`, as {@link Lens.renderInstructions}
 	 * renders them after the body: for a conversation that reports under the lens's rules without its body, such as the
-	 * prober of a level that probes. Throws {@link LensError} `unknownLevel` for a level the lens does not declare.
+	 * prober of a level that probes. Without the body, the scale defines each level on the common scale. Throws {@link LensError} `unknownLevel` for a level the lens does not declare.
 	 */
 	renderPolicy(level: ScrutinyLevel): string {
-		return this.#policy(this.level(level));
+		return this.#policy(this.level(level), "");
 	}
 
 	// The lens's policy as the model must follow it, so it never guesses a rule ID the hook would refuse.
-	#policy(level: LensLevel): string {
+	// `body` is the lens's own text shown before the policy, whose `- P<n>:` lines define those levels instead.
+	#policy(level: LensLevel, body: string): string {
 		return [
 			"## Rules, severities, and budget",
 			[
@@ -1224,7 +1228,7 @@ export class Lens {
 				// A planner and a prober cannot report a suspicion, and nothing judges a finding at a level that does not verify.
 				...(level.verify && level.probe === undefined ? [suspicions] : []),
 			].join(" "),
-			this.#scale(),
+			this.#scale(body),
 			this.rules.map((rule) => `- \`${rule.id}\`: ${rule.description}`).join("\n"),
 			`Severities you may report: ${this.severities.join(", ")}.`,
 			renderBudget(level.budget),
@@ -1233,14 +1237,16 @@ export class Lens {
 		].join("\n\n");
 	}
 
-	// The severity scale, of the severities this lens may report and, when its lowest is P1 or P2, every level below it,
-	// which it reports at its lowest, so it never asks for one the hook refuses.
-	#scale(): string {
+	// The common severity scale, of the severities this lens may report and, when its lowest is P1 or P2, every level
+	// below it, which it reports at its lowest, so it never asks for one the hook refuses. A level `body` defines keeps
+	// that definition alone, so no level is defined twice.
+	#scale(body: string): string {
 		const lowest = severityScale.filter(([severity]) => this.severities.includes(severity)).at(-1)?.[0];
 		// The verifier never lowers a P0, so only a lens whose lowest is P1 or P2 is asked to report below it.
 		const below = (lowest === "P1" || lowest === "P2") && !this.severities.includes("nit");
+		const defined = new Set(Array.from(body.matchAll(definedLevel), ([, severity]) => severity));
 		const rated = severityScale.filter(
-			([severity]) => this.severities.includes(severity) || (below && severity > lowest),
+			([severity]) => !defined.has(severity) && (this.severities.includes(severity) || (below && severity > lowest)),
 		);
 		const lower =
 			this.severities.includes("P1") && lowest !== undefined && lowest !== "P1" && lowest !== "P0"
