@@ -1343,6 +1343,35 @@ describe("a retiered lens under a guarded tier whose fallback names a level", ()
 		}
 	});
 
+	// Round on #536, 01753db6: light's own override, low to medium, decided the judgement, though heavy runs opus at medium.
+	it("runs a tier a preference relevelled when the guarded fallback lands at its committed level", () => {
+		const light: ModelRoute = { model: gpt, thinking: "low", fallbacks: [{ model: opus, thinking: "low" }] };
+		const resolved = plan(
+			{ heavy, light },
+			{ anthropic: "test" },
+			{
+				retier: { correctness: "light" },
+				preferences: { light: { ...light, fallbacks: [{ model: opus, thinking: "medium" }] } },
+			},
+		);
+		expect(resolved.judge("correctness", "careful", opus).refusal).toBeUndefined();
+	});
+
+	it("still refuses a tier a preference relevelled when the guarded fallback lands off its committed level", () => {
+		const light: ModelRoute = { model: gpt, thinking: "low", fallbacks: [{ model: opus, thinking: "medium" }] };
+		const resolved = plan(
+			{ heavy, light },
+			{ anthropic: "test" },
+			{
+				retier: { correctness: "light" },
+				preferences: { light: { ...light, fallbacks: [{ model: opus, thinking: "high" }] } },
+			},
+		);
+		expect(resolved.judge("correctness", "careful", opus).refusal).toBe(
+			`models.heavy.acceptOverridden is false, and melian.local.yaml runs ${opus} at thinking high; committed policy wants medium`,
+		);
+	});
+
 	it("runs a tier at the same level that gives the guarded fallback its committed level", () => {
 		const resolved = plan(
 			{ heavy, light: { model: gpt, thinking: "low", fallbacks: [{ model: opus, thinking: "medium" }] } },

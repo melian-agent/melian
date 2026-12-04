@@ -673,18 +673,19 @@ export class ReviewPlan {
 		const wantedThinking = ReviewPlan.committedAt(policy, model);
 		const level = ReviewPlan.runsAt(planned, model);
 		const answering = planned.models.find((each) => each.model === model);
+		// The answering entry's own override names the file that set its level; only `policy` decides whether it changed.
 		const thinking: CheckLineage["thinking"] =
-			answering?.thinkingOverride ??
-			(level === wantedThinking
+			level === wantedThinking
 				? undefined
 				: {
 						level,
 						wanted: wantedThinking,
 						by:
-							answering?.thinking === undefined
+							answering?.thinkingOverride?.by ??
+							(answering?.thinking === undefined
 								? (planned.thinkingOverride?.by ?? planned.thinkingBy ?? "melian.yaml")
-								: (planned.by ?? "melian.yaml"),
-					});
+								: (planned.by ?? "melian.yaml")),
+					};
 		if (
 			thinking === undefined &&
 			(model === wanted || (by === undefined && !outside) || (wanted === undefined && !outside))
