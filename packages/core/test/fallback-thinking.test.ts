@@ -91,9 +91,9 @@ describe("a fallback's own thinking level", () => {
 		await expect(
 			loaded({
 				"melian.yaml":
-					"models:\n  heavy:\n    model: faux/first\n    fallbacks: [{ model: faux/second, thinking: highest }]\n",
+					"models:\n  heavy:\n    model: faux/first\n    thinking: low\n    fallbacks: [{ model: faux/second, thinking: highest }]\n",
 			}),
-		).rejects.toBeInstanceOf(ConfigError);
+		).rejects.toThrow(/"models\.heavy\.fallbacks\.0"/);
 	});
 
 	it("plans each model with its own level, and the route's elsewhere", () => {
