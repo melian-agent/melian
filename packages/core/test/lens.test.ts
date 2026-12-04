@@ -1804,7 +1804,7 @@ describe("Lens.renderInstructions", () => {
 		for (const severity of ["P0: ", "P1: ", "P2: ", "P3: "]) expect(correctness).toContain(severity);
 		expect(correctness).toContain("so P1 on a small defect costs more than P2 on it.");
 		expect(correctness).toContain(
-			"A defect rated below P2 is still a finding: report it at P2, and the verifier lowers it.",
+			"A defect rated below P2 is still a finding: report it at P2, and the verifier may lower it one step.",
 		);
 		const tests = scale("tests");
 		expect(tests).not.toContain("P0: ");
@@ -1820,7 +1820,7 @@ describe("Lens.renderInstructions", () => {
 		expect(conventions).not.toContain("is still a finding");
 	});
 
-	it("shows the levels below a lens's lowest severity only when its severities stop above P3 and hold no nit", () => {
+	it("shows the levels below a lens's lowest severity only when that is P1 or P2 and it holds no nit", () => {
 		const scale = (severities: LensFields["severities"]) => {
 			const policy = Lens.from({
 				name: "custom",
@@ -1842,11 +1842,23 @@ describe("Lens.renderInstructions", () => {
 				policy.indexOf("\n\n", policy.indexOf("Rate each finding")),
 			);
 		};
+		const top = scale(["P0"]);
+		expect(top).toContain("P0: ");
+		expect(top).not.toContain("P1: ");
+		expect(top).not.toContain("is still a finding");
+		const one = scale(["P1"]);
+		for (const severity of ["P1: ", "P2: ", "P3: "]) expect(one).toContain(severity);
+		expect(one).toContain(
+			"A defect rated below P1 is still a finding: report it at P1, and the verifier may lower it one step.",
+		);
+		const bottom = scale(["P2", "P3"]);
+		expect(bottom).not.toContain("P1: ");
+		expect(bottom).not.toContain("is still a finding");
 		const middle = scale(["P1", "P2"]);
 		expect(middle).not.toContain("P0: ");
 		for (const severity of ["P1: ", "P2: ", "P3: "]) expect(middle).toContain(severity);
 		expect(middle).toContain(
-			"A defect rated below P2 is still a finding: report it at P2, and the verifier lowers it.",
+			"A defect rated below P2 is still a finding: report it at P2, and the verifier may lower it one step.",
 		);
 		const nit = scale(["P0", "P1", "P2", "nit"]);
 		expect(nit).toContain("P2: ");

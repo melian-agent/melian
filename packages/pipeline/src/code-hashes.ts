@@ -58,7 +58,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
-	"packages/core/src/lens.ts": "884d51157d94f5fc404ddea4f2d222c3a146128460910ce9987a8a076bd79254",
+	"packages/core/src/lens.ts": "79282b5759dac00aa1764d829cc6fdf2cb8947abfb861caaccfd390bc58dc05b",
 
 	"packages/core/src/line-map.ts": "119eb57464d532345d3ec58f1e2a6c2f702174afb9e396dd7eafc51b2cf19f41",
 
