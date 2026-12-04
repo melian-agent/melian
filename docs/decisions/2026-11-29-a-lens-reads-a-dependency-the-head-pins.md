@@ -25,7 +25,7 @@ A lens reads the repository as git holds it. A dependency's files under `node_mo
   | Whether the head's configuration had a say | yes or no | yes when the head's `.npmrc`, as the mode applies it, holds any setting at all, under either mode | a fixed sentence |
   | The lockfile hash the bytes matched | its algorithm, or none | the lockfile | the algorithm inside the quoted block; a fixed sentence says whether that algorithm can be forged, as sha1 and md5 can, or the lockfile recorded none |
 
-  The store keys each package by all three: name, version, the lockfile's hash, the registry, and whether the head had a say. A stored package therefore carries the facts it was fetched under, and a later head that would fetch it under other facts fetches it again. The fixed sentences are Melian's own text, chosen from a closed set; everything a head can choose sits inside the quoted block.
+  Each read reports its own facts, worked out before the store is asked. The store keeps a package by what decides its bytes. For a pin with a sha256, sha384 or sha512 hash, that is name, version and hash, since no registry or setting can serve other bytes that match. For a pin with no hash, or only a sha1 or md5 one, which a forger can match, it is name, version, hash and the registry's origin, so what one registry served never answers a read from another. The fixed sentences are Melian's own text, chosen from a closed set; everything a head can choose sits inside the quoted block.
 
 ### The npm adapter
 

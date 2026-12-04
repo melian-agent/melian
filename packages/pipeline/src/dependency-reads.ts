@@ -23,8 +23,8 @@ type Fetched = Exclude<FetchedDependency, { readonly unavailable: unknown }>;
 /** A dependency a lens may read: where its verified content is stored as a commit, the facts it was fetched under, and the pin it answers. */
 export type ReadableDependency = Fetched & { readonly pin: DependencyPin };
 
-// Hashes a forger cannot match: a sha1 or md5 hash is checked but says little.
-const strongHashes = new Set(["sha256", "sha384", "sha512"]);
+/** Hash algorithms a forger cannot match: a sha1 or md5 hash is checked but says little. */
+export const strongHashes: ReadonlySet<string> = new Set(["sha256", "sha384", "sha512"]);
 
 /** Why a dependency read was refused, with whether a later review could succeed where this one failed. */
 export class DependencyRefusal extends Error {

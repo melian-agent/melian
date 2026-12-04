@@ -168,7 +168,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/decisions.ts": "f2f405b1f34f48f0c143f13e9b9646ded3695b75d9301f6347cbf3b72f30214b",
 
-	"packages/pipeline/src/dependency-reads.ts": "4811f4b05ab80adc38bd062900a0fef4326e5d8f0e6506d6e199c66d4b1f9b4a",
+	"packages/pipeline/src/dependency-reads.ts": "8c374b8dff93bc5084cb52c65d99c1fc139a7a87838176e9ae55347f2079fed0",
 
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 
@@ -214,7 +214,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/mutation-vitest.ts": "7a6be8ecf9901249038d3d4cdbd0e05ea58991a6e268287ab742077a686c9591",
 
-	"packages/pipeline/src/npm-source.ts": "7f5b5d5be5c5eb1d252f1abf5500cb674f95d876c14fcad8620beabad1e76f3c",
+	"packages/pipeline/src/npm-source.ts": "fc943dcb66c03b3afa4b5b8c5a1c901968158a1d346533aa4d24150a439b733c",
 
 	"packages/pipeline/src/probe-git.ts": "a5b7d1a249b9a9f44593dcff15e375f6dc428f7fab385aa20b0ff0aae11b4226",
 

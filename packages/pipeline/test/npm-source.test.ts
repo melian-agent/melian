@@ -288,39 +288,42 @@ describe("the npm source", () => {
 		expect(show(await read(second), "index.js")).toBe("two");
 	});
 
-	it("reuses a stored pin without asking the registry only when a read would be made under the same facts", async () => {
+	it("reuses a pin its strong hash vouches for from any registry or mode, and reports each read's own facts", async () => {
 		const bytes = files({ "index.js": "pad\n" });
-		const served = await registry({ "left-pad@1.0.0": bytes });
+		const named = await registry({ "left-pad@1.0.0": bytes });
+		const own = await registry({ "left-pad@1.0.0": bytes });
 		const root = scratch();
-		const read = (at: { repoRoot: string; head: string }) =>
-			new NpmSource(root, user(`registry=${served.url}\n`)).fetch(
+		const read = (at: { repoRoot: string; head: string }, tree: "sanitised" | "asWritten" = "sanitised") =>
+			new NpmSource(root, user(`registry=${own.url}\n`)).fetch(
 				pin("left-pad", "1.0.0", bytes),
 				at.repoRoot,
 				at.head,
-				"sanitised",
-			);
-		await read(head());
-		const asked = served.asked.length;
-		expect(await read(head({ "other.txt": "x\n" }))).toEqual(fetchedFrom(served.url, false));
-		expect(served.asked.length).toBe(asked);
-		expect(await read(head({ ".npmrc": `registry=${served.url}\n` }))).toEqual(fetchedFrom(served.url, true));
-		expect(served.asked.length).toBeGreaterThan(asked);
-	});
-
-	it("answers a later head from what its own facts fetch, not from what a head-chosen registry served", async () => {
-		const forged = files({ "index.js": "forged\n" });
-		const named = await registry({ "left-pad@1.0.0": forged });
-		const honest = await registry({ "left-pad@1.0.0": files({ "index.js": "pad\n" }) });
-		const root = scratch();
-		const read = (at: { repoRoot: string; head: string }) =>
-			new NpmSource(root, user(`registry=${honest.url}\n`)).fetch(
-				pin("left-pad", "1.0.0", forged),
-				at.repoRoot,
-				at.head,
-				"sanitised",
+				tree,
 			);
 		expect(await read(head({ ".npmrc": `registry=${named.url}\n` }))).toEqual(fetchedFrom(named.url, true));
-		expect(await read(head())).toEqual({ unavailable: "hashMismatch" });
+		const fetched = await read(head());
+		expect(fetched).toEqual(fetchedFrom(own.url, false));
+		expect(show(fetched, "index.js")).toBe("pad");
+		expect(await read(head(), "asWritten")).toEqual(fetchedFrom(own.url, false));
+		expect(own.asked).toEqual([]);
+	});
+
+	it("keeps a pin with no hash apart by its registry's origin, not the login its URL carries", async () => {
+		const served = await registry({ "left-pad@1.0.0": files({ "index.js": "pad\n" }) });
+		const root = scratch();
+		const read = (url: string) => {
+			const at = head({ ".npmrc": `registry=${url}\n` });
+			return new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head, "sanitised");
+		};
+		expect(show(await read(served.url), "index.js")).toBe("pad");
+		const asked = served.asked.length;
+		const login = new URL(served.url);
+		login.username = "melian";
+		login.password = "hunter2";
+		expect(show(await read(login.href), "index.js")).toBe("pad");
+		expect(served.asked.length).toBe(asked);
+		const refs = gitIn(join(root, "dependencies", "npm.git"), "for-each-ref", "--format=%(refname)");
+		expect(refs.split("\n")).toHaveLength(1);
 	});
 
 	it("answers that the registry could not be reached when nothing listens, at once", async () => {

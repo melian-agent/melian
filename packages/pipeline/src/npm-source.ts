@@ -25,6 +25,7 @@ import npmFetch, { type Body } from "npm-registry-fetch";
 import ssri, { type Integrity } from "ssri";
 import { Parser } from "tar/core";
 import { CacheScratch } from "./cache-scratch.ts";
+import { strongHashes } from "./dependency-reads.ts";
 
 /** The most a package's files may hold, unpacked, and the most its archive may hold, packed. */
 export const maxPackageBytes = 32 * 1024 * 1024;
@@ -158,10 +159,16 @@ export class NpmSource implements DependencySource {
 			const origins = [new URL(registry).origin, defaultRegistry];
 			if (pin.resolved !== undefined && !origins.includes(URL.parse(pin.resolved)?.origin ?? ""))
 				throw new Refused("notFromRegistry");
-			// The ref is keyed by every fact a read reports, so a stored package answers only a read made under the same facts.
-			const ref = `refs/melian/npm/${createHash("sha256")
-				.update(JSON.stringify([pin.name, pin.version, integrity?.toString() ?? "", registry, headConfigured]))
-				.digest("hex")}`;
+			// A strong hash fixes the bytes whatever served them. Without one, a sha1 or md5 hash included, the registry decides
+			// them too, by its origin: a login, proxy or certificate setting chooses no other bytes. The facts are each read's own.
+			const vouched = integrity !== undefined && strongHashes.has(integrity.pickAlgorithm());
+			const key = [
+				pin.name,
+				pin.version,
+				integrity?.toString() ?? "",
+				...(vouched ? [] : [new URL(registry).origin]),
+			];
+			const ref = `refs/melian/npm/${createHash("sha256").update(JSON.stringify(key)).digest("hex")}`;
 			const cached = await git(store, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
 			if (cached.code === 0) return { repoRoot: store, commit: cached.stdout.trim(), ...facts };
 			const packed = await collect((await npmFetch(await tarballUrl(pin, registry, options), options)).body);
