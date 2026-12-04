@@ -1176,6 +1176,25 @@ function checkRouteLevels(sites: readonly RouteSite[], layers: readonly { site: 
 	}
 }
 
+// A route that names one model twice gives it two levels, and a check records the model it ran on by name, so it
+// could not say which level answered; by the maintainer's ruling of 2026-12-04 on pull request #536. Accept lists
+// names, not entries, so a fallback accept also lists is one entry.
+function checkDuplicates(sites: readonly RouteSite[], layers: readonly { site: Site; layer: MelianYaml }[]): void {
+	for (const { key: at, route, of } of sites) {
+		const names = [
+			...(route?.model === undefined ? [] : [route.model]),
+			...(route?.fallbacks ?? []).map((each) => (typeof each === "string" ? each : each.model)),
+		];
+		const twice = names.find((name, index) => names.indexOf(name) !== index);
+		if (twice === undefined) continue;
+		const site = layers.find(({ layer }) => of(layer)?.fallbacks !== undefined)!.site;
+		const key = `${at}.fallbacks`;
+		throw configError("invalidValue", site, `"${key}" names ${visibleText(twice)} twice; name each model once`, {
+			key,
+		});
+	}
+}
+
 // A lens route exists only where it names a model or an accept; one that names neither would run the lens on nothing.
 function checkLensRoutes(lenses: MelianConfig["lenses"], layers: readonly { site: Site; layer: MelianYaml }[]): void {
 	for (const [lens, { route }] of Object.entries(lenses)) {
@@ -1414,6 +1433,7 @@ async function loadLayers(
 		layers.slice(preferences),
 	);
 	checkRouteLevels(routeSites(config), layers);
+	checkDuplicates(routeSites(config), layers);
 	const lensTiers: Record<string, LensTier> = {};
 	for (const [name, settings] of Object.entries(committed.lenses as MelianConfig["lenses"])) {
 		if (settings.tier !== undefined) lensTiers[name] = settings.tier;
