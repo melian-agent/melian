@@ -1,0 +1,1218 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "738ba3b07c77b5fb89dab6c0cc2b3028f97297a8",
+		"head": "b5dfcb92da2f45de4196a562bb41c162ec990012"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/summarize.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 245,
+			"column": 39,
+			"endLine": 245,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "560572705fde5a4f55fd5d4d1c42e50827e0f56b50ecb245f34ea296b397f259"
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 131,
+			"column": 16,
+			"endLine": 132,
+			"endColumn": 103,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "4062d0ae637332c63b1718a0793cbe76a3051c0405bcf3f5541af110cdb55b07",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"writes its own walkthrough when another route's lands between its reads and its commit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 132,
+			"column": 1,
+			"endLine": 132,
+			"endColumn": 42,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "517b45cdcc3fd6501e1c75202919034f7fff1c613b552baf7625ecf59b879309",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"removes a walkthrough's route with the walkthrough when a rerun fails"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 132,
+			"column": 19,
+			"endLine": 132,
+			"endColumn": 40,
+			"mutatorName": "LogicalOperator",
+			"replacement": "input.fallbacks && []",
+			"status": "generated",
+			"id": "5ff1fbe6446855419c919697f78aae3a5c5c9e861fb8fbab2605e24a95c76fc9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 132,
+			"column": 38,
+			"endLine": 132,
+			"endColumn": 40,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "e405ccbbd2b260b2cfaa89d6056e6dbff8e6c9128269e2f3854d7c41182e5452",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "An absent `fallbacks` adds one slot named `undefined/undefined@`, which no stored walkthrough's route can be, so it matches nothing."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 132,
+			"column": 47,
+			"endLine": 132,
+			"endColumn": 102,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "4b47702676c42ff739f531f0a5bf96d07eeb626ed4e2cb1ffe10d003be8a242e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"removes a walkthrough's route with the walkthrough when a rerun fails"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 132,
+			"column": 66,
+			"endLine": 132,
+			"endColumn": 101,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c6ee5bf8b0f47704a3e944b3ce29d0be1ffafd0df4b78461b9d823ebda53589c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 193,
+			"column": 16,
+			"endLine": 193,
+			"endColumn": 59,
+			"mutatorName": "LogicalOperator",
+			"replacement": "state?.routedWalkthroughs?.[revision] && {}",
+			"status": "generated",
+			"id": "fb824dba09a113f3e12efb974f4c25fa667f5235ceb20b2fd8264dc79ac85909",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"on a light route whose first model refuses",
+						"files the fallback's walkthrough under its own route, so a plan that drops it publishes none and asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 193,
+			"column": 16,
+			"endLine": 193,
+			"endColumn": 53,
+			"mutatorName": "OptionalChaining",
+			"replacement": "state?.routedWalkthroughs[revision]",
+			"status": "generated",
+			"id": "8c776ffdc82f70a7802551b2e381532fd1e3ba902816de3e2057d1ed2216a490",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"the walkthrough a round exports",
+						"is none when the summariser recorded no walkthrough"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 193,
+			"column": 16,
+			"endLine": 193,
+			"endColumn": 41,
+			"mutatorName": "OptionalChaining",
+			"replacement": "state.routedWalkthroughs",
+			"status": "generated",
+			"id": "26a4a7f66d3213a4f01843ed27d0ca387e22a7e6c0851e67306b458ac2c8f14e",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The index names a task only until it ends, and a completed task it names has written the verdict document in its terminal commit, so the snapshot is never absent here."
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 194,
+			"column": 35,
+			"endLine": 194,
+			"endColumn": 71,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "58636d8fee74d2da93a4585f1395717e58db04d0855bd028dc2527921a73adc5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"on a light route whose first model refuses",
+						"files the fallback's walkthrough under its own route, so a plan that drops it publishes none and asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 194,
+			"column": 45,
+			"endLine": 194,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "21a41243bf7d26368d57c0a3adf64674b66418092ef24be54a8e4307099c12c7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"on a light route whose first model refuses",
+						"files the fallback's walkthrough under its own route, so a plan that drops it publishes none and asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 194,
+			"column": 45,
+			"endLine": 194,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "32fea13eb9dbd43adb600eb9c056ca7eb86d1cd93405afc460501a621244fdbd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"on a light route whose first model refuses",
+						"files the fallback's walkthrough under its own route, so a plan that drops it publishes none and asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 194,
+			"column": 45,
+			"endLine": 194,
+			"endColumn": 71,
+			"mutatorName": "EqualityOperator",
+			"replacement": "routed[slot] === undefined",
+			"status": "generated",
+			"id": "0846e48863dd6bc479f9d2c7bcddbd54be8a2cdfe85fd8c5f6d1a7101a400e34",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"on a light route whose first model refuses",
+						"files the fallback's walkthrough under its own route, so a plan that drops it publishes none and asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 195,
+			"column": 21,
+			"endLine": 195,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d992aa1eace45ed0e52248cc3e1a34cc754af5f85d91bc7a887dafd4e2546cb4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"on a light route whose first model refuses",
+						"files the fallback's walkthrough under its own route, so a plan that drops it publishes none and asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 195,
+			"column": 21,
+			"endLine": 195,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "726a8260662f5dc124338f56316bb3833ddecd8d0881770da4cd0cc47474e2fa",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "`route` is undefined only when no slot holds a walkthrough, and then `routed[route]` reads `routed[\"undefined\"]`, which is undefined too."
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 195,
+			"column": 21,
+			"endLine": 195,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "route !== undefined",
+			"status": "generated",
+			"id": "213a09b2daedacb2caeacfca3e6144f4c54635be0c8efd1f1397188c0caeaf7d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"on a light route whose first model refuses",
+						"files the fallback's walkthrough under its own route, so a plan that drops it publishes none and asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 196,
+			"column": 5,
+			"endLine": 196,
+			"endColumn": 110,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5d3bd288aeb681d877e6abc76b47783b0e6dbf685b9fddc1c2a2a0b6fc36d9cd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"on a light route whose first model refuses",
+						"files the fallback's walkthrough under its own route, so a plan that drops it publishes none and asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 196,
+			"column": 5,
+			"endLine": 196,
+			"endColumn": 110,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "63a56dca601e9cb4049440fc329af4da706305a1d2ce663caee486665096edaa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"the walkthrough a round exports",
+						"is none when the summariser recorded no walkthrough"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 196,
+			"column": 5,
+			"endLine": 196,
+			"endColumn": 110,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(route === undefined || walkthrough === undefined) && walkthrough !== publishedWalkthrough(state, revision)",
+			"status": "generated",
+			"id": "2de6ce19cda487138904bd483568ad0c72ae0df033ec36677a4fee53be47d6ef",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"the walkthrough a round exports",
+						"is none when the summariser recorded no walkthrough"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 196,
+			"column": 5,
+			"endLine": 196,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "446d8eb3f0ac93b7f67d45440474467cdf2aacbbc4990bee80d63ccc4b04b06c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"the walkthrough a round exports",
+						"is none when the summariser recorded no walkthrough"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 196,
+			"column": 5,
+			"endLine": 196,
+			"endColumn": 53,
+			"mutatorName": "LogicalOperator",
+			"replacement": "route === undefined && walkthrough === undefined",
+			"status": "generated",
+			"id": "ed13c64e74fbeb2d17664af9955aca607e287fa71f1f856acd0f66383581e655",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "`find` returns a slot only where a walkthrough is stored, so `route` and `walkthrough` are undefined together and either test alone decides."
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 196,
+			"column": 5,
+			"endLine": 196,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2c2e9a1317d2889d580f187b8cc19f494eeb0ac9125f8245fe9a148353f4ae31",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "`find` returns a slot only where a walkthrough is stored, so `route` and `walkthrough` are undefined together and either test alone decides."
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 196,
+			"column": 5,
+			"endLine": 196,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "route !== undefined",
+			"status": "generated",
+			"id": "50b6fa9a3a6b417883ded9e5c892b2ae93dc1e86b71751f2afd5eabfb3681a4b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"on a light route whose first model refuses",
+						"files the fallback's walkthrough under its own route, so a plan that drops it publishes none and asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 196,
+			"column": 28,
+			"endLine": 196,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "64bfc775d67defa93c11f7fe257b9ac2b85c808cda5dfd90e2c95d50d04b6530",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "`find` returns a slot only where a walkthrough is stored, so `route` and `walkthrough` are undefined together and either test alone decides."
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 196,
+			"column": 28,
+			"endLine": 196,
+			"endColumn": 53,
+			"mutatorName": "EqualityOperator",
+			"replacement": "walkthrough !== undefined",
+			"status": "generated",
+			"id": "8ae65eec4dc2c0b3d8ef2556e483eb707e6f4c602dab974a3358a98e4ceac23f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"on a light route whose first model refuses",
+						"files the fallback's walkthrough under its own route, so a plan that drops it publishes none and asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 196,
+			"column": 57,
+			"endLine": 196,
+			"endColumn": 110,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "03073a4ccec69eb6c8bc88d88fdd18cdbc9ee8ecf245ced1de42639f7332a2e7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"the walkthrough a round exports",
+						"is none when publication would post no walkthrough of the route the task wrote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 196,
+			"column": 57,
+			"endLine": 196,
+			"endColumn": 110,
+			"mutatorName": "EqualityOperator",
+			"replacement": "walkthrough === publishedWalkthrough(state, revision)",
+			"status": "generated",
+			"id": "2eebd99ada24d0b2982aa3b992d424c73a4b541c4af14c68a1724c77419443be",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"on a light route whose first model refuses",
+						"files the fallback's walkthrough under its own route, so a plan that drops it publishes none and asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 265,
+			"column": 27,
+			"endLine": 265,
+			"endColumn": 84,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a4d9febb51c301e7d3585b82fad935775ed3a0f912dcdaf2453bd4f6280300c7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"writes nothing from a walkthrough task the index no longer names"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 276,
+			"column": 5,
+			"endLine": 276,
+			"endColumn": 38,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ed5e111a6db9c0032acfd54585064f3fb80cb2063b56d65e865cf9618fa1e6a5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"writes its own walkthrough when another route's lands between its reads and its commit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 276,
+			"column": 17,
+			"endLine": 276,
+			"endColumn": 38,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "slots.includes(slot)",
+			"status": "generated",
+			"id": "634ba98789fd8cae56b0922e03eec886fb21e950c898c311d4659f58c1a467a9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"writes its own walkthrough when another route's lands between its reads and its commit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 281,
+			"column": 48,
+			"endLine": 281,
+			"endColumn": 95,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "52ccba8aa5720ffb9fe56a530b23b856515bdebfe8fabec7dcf468e897d38c65",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 281,
+			"column": 60,
+			"endLine": 281,
+			"endColumn": 94,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "5018f5a48341df7a80f8a809a4bbcbab8934412655f629976e34fb1da81ab3dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 501,
+			"column": 33,
+			"endLine": 501,
+			"endColumn": 101,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "b8ee4a0ed32f09ae50c4f55073ac59b139ba93ed9ba99e4e9451ea8dd580059f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"summarises once across two reviews and reads the stored walkthrough the second time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 501,
+			"column": 51,
+			"endLine": 501,
+			"endColumn": 100,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f64e72b33c17044c4f7883f75116b9286a8d6e359cac55ea03ba12d93fb00c7a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 501,
+			"column": 76,
+			"endLine": 501,
+			"endColumn": 98,
+			"mutatorName": "OptionalChaining",
+			"replacement": "routes.light.thinking",
+			"status": "generated",
+			"id": "7aa3d4aaf480414d817aa2344537c6c95055780c3b922d05e79ca1d7761020d3",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The callback runs only for a credentialed model, and a review has one only when `routes.light` is set, so `light` is never absent there."
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 508,
+			"column": 4,
+			"endLine": 508,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "75c9d46983ac87cbc7f5ea33ea0edf62ed286ee1c1119900edc4d7292972fc3c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"on a light route whose first model refuses",
+						"files the fallback's walkthrough under its own route, so a plan that drops it publishes none and asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 508,
+			"column": 4,
+			"endLine": 508,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "11d1f106d6edbe0afba64c3a25af0dca790e5af84cc712f028cdc4460d9b64b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"started alongside the review, before its verdict records a provenance",
+						"keeps a walkthrough another route wrote while no light model has credentials"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 508,
+			"column": 4,
+			"endLine": 508,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "wanted !== undefined",
+			"status": "generated",
+			"id": "87c4a317e7037906d72c299bc0a8041ca1e0713f11785c5589072cf34e976050",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"on a light route whose first model refuses",
+						"files the fallback's walkthrough under its own route, so a plan that drops it publishes none and asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 508,
+			"column": 27,
+			"endLine": 508,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e7bc6d3911bfa44e5abb545be7a127ee3bb6c597244274eb012e34d2563050c0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"distinguishes a thinking-only light route from an empty legacy route"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 508,
+			"column": 27,
+			"endLine": 508,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d0193af38ff6e5e54bce3529a37faa675323bcf02eeab35af127b11292b51f20",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"started alongside the review, before its verdict records a provenance",
+						"keeps a walkthrough another route wrote while no light model has credentials"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 508,
+			"column": 27,
+			"endLine": 508,
+			"endColumn": 57,
+			"mutatorName": "EqualityOperator",
+			"replacement": "Object.keys(routed).length >= 0",
+			"status": "generated",
+			"id": "e5e5ec779e3390488f5eb0b1344f01b1039f8ff1e5ebd1ce91dbee985ab29dce",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"distinguishes a thinking-only light route from an empty legacy route"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 508,
+			"column": 27,
+			"endLine": 508,
+			"endColumn": 57,
+			"mutatorName": "EqualityOperator",
+			"replacement": "Object.keys(routed).length <= 0",
+			"status": "generated",
+			"id": "dd619da94bf53741dc89166f73222c28be89dbaf9904aca16fb911b58e090311",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"distinguishes a thinking-only light route from an empty legacy route"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 508,
+			"column": 60,
+			"endLine": 508,
+			"endColumn": 108,
+			"mutatorName": "MethodExpression",
+			"replacement": "slots.every(slot => routed[slot] !== undefined)",
+			"status": "generated",
+			"id": "f3987b28f003fe851df49db9f165e90e79943188c3d1e2c184847d77124d41bf",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"on a light route whose first model refuses",
+						"keeps the fallback's walkthrough on a later review whose head is back, and asks no model"
+					]
+				}
+			},
+			"survivorClasses": [
+				"some-every"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 508,
+			"column": 71,
+			"endLine": 508,
+			"endColumn": 107,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "7dcaa82b22f0ce8b3ef07054e26ae75d0ae76ff12a2bba1983b4368451f3a2b0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"unlocks credentials once, before the first request, and not for a review that reads a stored walkthrough"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 508,
+			"column": 81,
+			"endLine": 508,
+			"endColumn": 107,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7167068ab0dd912f28b125c1bcdb6f12bb34634b172c40e5c70ea4ecd644fe68",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 508,
+			"column": 81,
+			"endLine": 508,
+			"endColumn": 107,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b3e38f55a7489cecf3a1874d5981f33fe1fee0ecd43dc90b2ab2aad8ba073501",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"unlocks credentials once, before the first request, and not for a review that reads a stored walkthrough"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 508,
+			"column": 81,
+			"endLine": 508,
+			"endColumn": 107,
+			"mutatorName": "EqualityOperator",
+			"replacement": "routed[slot] === undefined",
+			"status": "generated",
+			"id": "24f17dceff4ba51ca8d2afeebe4e019d1c08a56a71ece737d98c806c010d3c74",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 572,
+			"column": 5,
+			"endLine": 572,
+			"endColumn": 88,
+			"mutatorName": "MethodExpression",
+			"replacement": "slots.every(slot => document.routedWalkthroughs?.[revision]?.[slot] !== undefined)",
+			"status": "generated",
+			"id": "7192bbd5fec484724f34c66d3493b71e2a44f2dad418c61285e31ed01e64d586",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"on a light route whose first model refuses",
+						"keeps a fallback's walkthrough stored between its reads and its commit, and asks no model"
+					]
+				}
+			},
+			"survivorClasses": [
+				"some-every"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 572,
+			"column": 16,
+			"endLine": 572,
+			"endColumn": 87,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "7a57886ccd4edb5259b8f9fcc99a5c6b92f70aecf69bb7142ac68065c89b937b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"resumes an indexed pending task even when the old start counter reached the limit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 572,
+			"column": 26,
+			"endLine": 572,
+			"endColumn": 87,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ae4648d4c67f60cbec3dc842b9e2d446b12b619849d5fff7c0b0181713c3debf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 572,
+			"column": 26,
+			"endLine": 572,
+			"endColumn": 87,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a1e26e0f5f45b9242c07f6a26889639d0c2a5b52a290c9d89352d34db3d59d36",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"resumes an indexed pending task even when the old start counter reached the limit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 572,
+			"column": 26,
+			"endLine": 572,
+			"endColumn": 87,
+			"mutatorName": "EqualityOperator",
+			"replacement": "document.routedWalkthroughs?.[revision]?.[slot] === undefined",
+			"status": "generated",
+			"id": "aef2df96c6ad7425f5f7db1c62d556acbf88cb596567e0c6c794e7e69f95d551",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 572,
+			"column": 26,
+			"endLine": 572,
+			"endColumn": 73,
+			"mutatorName": "OptionalChaining",
+			"replacement": "document.routedWalkthroughs?.[revision][slot]",
+			"status": "generated",
+			"id": "2770b432c1fba437d7e8ad0cf16617ad63805c0d58e8445f45847daff0a2bcb4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"writes its own walkthrough beside another revision's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 572,
+			"column": 26,
+			"endLine": 572,
+			"endColumn": 65,
+			"mutatorName": "OptionalChaining",
+			"replacement": "document.routedWalkthroughs[revision]",
+			"status": "generated",
+			"id": "c67c010dd7797e2209deae9f76c868c064bed42ba0b822a7095684cf4cb704ee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 55,
+	"omitted": 0,
+	"unmutated": []
+}
