@@ -10,7 +10,7 @@ Choice:
 2. A confirmed or plausible report with no `lower` is recorded, and the lens's severity stands. The tool says no choice of severity was stated, and that one later report at this verdict may state it. Nothing is refused for a missing `lower`, and a refuted report needs no choice.
 3. A later report at the same verdict that states a choice is taken when no earlier report of the claim stated one. `Lowering.refusal()` judges its lowering as before. The stored report keeps its verdict, reason, answers and evidence; it takes only the choice, and with a lowering, the lowering and the evidence it rests on. The tool answers `recorded the choice of severity for c1`.
 4. Once a report has stated a choice, `"none"`, a lowering, or a lowering the fence refused, no later report at the same verdict changes it, as the first-report decision says. A stronger verdict still replaces the record whole.
-5. The stored verification records the stated choice as `choice`: `none`, `lowered` or `refused`. The findings document goes to version 13. A version 12 record has no `choice` and counts as stating none.
+5. The stored verification records the stated choice as `choice`: `none`, `lowered` or `refused`. The findings document goes to version 13. A version 12 record has no `choice` and counts as one that stated no choice.
 
 ## Problem
 

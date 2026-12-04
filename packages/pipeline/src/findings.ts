@@ -97,8 +97,8 @@ export type FindingsState = {
 };
 
 // Version 13 lets a verification record hold the choice of severity its report stated. A version 12 record holds none,
-// reads unchanged, and counts as stating none; an older Melian refuses version 13, so it never reads a record whose
-// choice it would ignore.
+// reads unchanged, and counts as one that stated no choice; an older Melian refuses version 13, so it never reads a
+// record whose choice it would ignore.
 // Version 12 lets a revision hold, per check, the check task that wrote its sightings and its request key, and a dismissal
 // hold the key that stood for its sighting. A version 11 document holds neither and reads unchanged; an older Melian
 // refuses version 12, so it never writes a sighting under a stamp it would leave standing.
