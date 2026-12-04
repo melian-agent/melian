@@ -905,7 +905,10 @@ describe("reviewChangeset", () => {
 			"Tool call blocked: rule made-up is not one of this lens's rules: null-dereference (",
 		);
 		expect(results[2]).toMatch(/^recorded finding [0-9a-f]{16} as introduced\n/);
-		expect(results[3]).toBe(results[2]);
+		// A reworded repeat replaces the finding, and the reply says so.
+		expect(results[3]).toBe(
+			`${results[2]}\nThis replaced your earlier finding ${findings[0]!.id}. If that was a different defect, report it again at different lines or with a different snippet.`,
+		);
 		expect(findings).toHaveLength(1);
 		expect(findings[0]!.message.text).toBe("Reworded.");
 	});
@@ -1158,6 +1161,31 @@ describe("reviewChangeset", () => {
 			/^\[not recorded: this lens has corrected finding [0-9a-f]+ 3 times/,
 		);
 		expect(findings.map((finding) => finding.message.text)).toEqual(["Third."]);
+	});
+
+	it("says a report replaced the lens's earlier finding only when its explanation's what differs", async () => {
+		const requests = scriptConversations(fake, [
+			{
+				match: correctness,
+				replies: [
+					call("report_finding", nullDeref),
+					call("report_finding", { ...nullDeref, failureScenario: `${nullDeref.failureScenario} Again.` }),
+					call("report_finding", { ...nullDeref, explanation: { ...nullDeref.explanation, what: "Other." } }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+		]);
+
+		const findings = await review();
+
+		const [first, same, other] = [1, 2, 3].map((turn) => toolResults(requests[correctness]![turn]!).at(-1)!);
+		const id = findings[0]!.id;
+		for (const reply of [first, same]) expect(reply).not.toContain("replaced");
+		expect(other.split("\n").at(-1)).toBe(
+			`This replaced your earlier finding ${id}. If that was a different defect, report it again at different lines or with a different snippet.`,
+		);
+		expect(findings.map((finding) => finding.message.text)).toEqual(["Other."]);
 	});
 
 	it("holds a parallel round to the budget inside the commit", async () => {

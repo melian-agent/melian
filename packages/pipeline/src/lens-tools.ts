@@ -1619,6 +1619,8 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 	const finding = await findingFromCall(args, lens, review);
 	const id = finding.properties.id;
 	const { refuted } = args;
+	// The prose of the finding this report replaces, when the lens already reported its ID at this head.
+	let replaced: string | undefined;
 	const recorded = await api.commit(async (tx) => {
 		// One storage holds every review of a changeset, so the budget counts this lens's sightings at its own revision.
 		// The lens task that runs this conversation: its policy names it, and for a conversation an older Melian spawned,
@@ -1634,6 +1636,7 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 			throw new Error("superseded: a later review of this revision replaced this run; stop reporting and finish");
 		}
 		const own = hasSighting(state, id, at, source);
+		replaced = sightingIn(state, at, id, source)?.properties.explanation.what;
 		// A finding of a probing level rests on a probe this prober ran that failed; read before any write.
 		const probing = args.probe === undefined ? undefined : await tx.doc(ProbingDocument, api.conversationId);
 		const probe = probing?.probes?.[args.probe!];
@@ -1709,7 +1712,15 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 				`${role} ${visibleText(file)}:${startLine}${revision === "base" ? " at base" : ""}: ${snippet.split("\n")[0]}`,
 		),
 		(body) =>
-			`recorded finding ${id} as ${cause}${unproven}\nThe first line of each evidence location:\n${quoteUntrusted("evidence", body, review.nonce)}`,
+			[
+				`recorded finding ${id} as ${cause}${unproven}\nThe first line of each evidence location:\n${quoteUntrusted("evidence", body, review.nonce)}`,
+				// Issue #676: one ID cannot tell a correction from a second defect on the same code.
+				...(replaced === undefined || replaced === finding.properties.explanation.what
+					? []
+					: [
+							`This replaced your earlier finding ${id}. If that was a different defect, report it again at different lines or with a different snippet.`,
+						]),
+			].join("\n"),
 	);
 }
 
