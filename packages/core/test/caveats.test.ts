@@ -38,3 +38,25 @@ it("hashes a verdict recorded before verdicts kept the checks that ran", () => {
 	expect(legacy.fingerprint()).toMatch(/^[0-9a-f]{16}$/);
 	expect(legacy.fingerprint()).not.toBe(verdictOf().fingerprint());
 });
+
+it("hashes a verdict alike with or without unreached attacks, which the reason restates", () => {
+	const stopped = (unreached?: number[]) =>
+		new Adjudication({
+			findings: [],
+			manifest: [],
+			checks: [
+				{
+					name: "lens.trust-boundary",
+					status: "ran",
+					level: "deep",
+					budgetEnded: { budget: "tools", limit: 1, tokens: 900, tools: 1 },
+					reason: "its prober left attack 2 open",
+					...(unreached === undefined ? {} : { unreached }),
+				},
+			],
+			config: defaultConfig,
+		}).adjudicate();
+	expect(stopped([2]).toJSON().ran![0]).toMatchObject({ unreached: [2] });
+	expect(stopped([2]).fingerprint()).toBe(stopped().fingerprint());
+	expect(stopped([2, 3]).fingerprint()).toBe(stopped([2]).fingerprint());
+});

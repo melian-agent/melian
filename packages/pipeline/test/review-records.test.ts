@@ -53,7 +53,7 @@ describe("ReviewRecords", () => {
 			kind: "lens",
 			key: request,
 			payload: {
-				v: 1,
+				v: 2,
 				name: "security",
 				version: "0123456789ab",
 				level: "careful",

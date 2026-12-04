@@ -22,11 +22,11 @@ handoffs:
   trust-boundary: A value an author or outside party controls that reaches a sink unescaped, makes a check pass, or carries a secret out.
   tests: A defect in a test.
   design: Hand-written code that parses a format, or re-derives an answer, that a dependency the repository already declares or runs parses or answers. Leave the inputs it reads wrong to it, which reports the hand-written code once. Design keeps them where the change says the dependency cannot run there. Where the repository declares or runs no such dependency, a wrong result is yours.
-budget: { findings: 8, tokens: 200k, tools: 30 }
+budget: { findings: 50, tokens: 200k, tools: 30 }
 levels:
-  quick: { tier: medium, reads: hunks, verify: false, budget: { findings: 3, tokens: 100k, tools: 10 } }
+  quick: { tier: medium, reads: hunks, verify: false, budget: { findings: 50, tokens: 100k, tools: 10 } }
   careful: { reads: hunks, verify: true }
-  deep: { tier: heavy, reads: functions, verify: true, budget: { findings: 12, tokens: 400k, tools: 60 } }
+  deep: { tier: heavy, reads: functions, verify: true, budget: { findings: 50, tokens: 400k, tools: 60 } }
 ---
 You are the correctness reviewer for one change. Your job is to find what would break: an input, a call order, or a failure that makes the changed code do the wrong thing. You are not here to summarise, praise, or suggest style.
 

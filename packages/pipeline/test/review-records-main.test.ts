@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { type RecordEnvelope, reviewPayloads, SharedRecord } from "@melian-agent/core";
+import { RecordedRound } from "@melian-agent/pipeline";
 import { describe, expect, it } from "vitest";
 
 // Records main's build wrote at e6ed960bd, one of each shape, captured from its own tests that build records. Captures
@@ -47,4 +48,26 @@ describe("a record main's build wrote", () => {
 			expect(() => SharedRecord.parse(record, reviewPayloads)).not.toThrow();
 		},
 	);
+});
+
+describe("a lens record main's build wrote before lens records named what a prober never reached", () => {
+	const recorded = JSON.parse(
+		readFileSync(new URL("./fixtures/lens-payload-v1/recorded.json", import.meta.url), "utf8"),
+	) as { commit: string; records: RecordEnvelope[] };
+	const lenses = recorded.records.filter(({ kind }) => kind === "lens");
+
+	it("reads each lens record under version 1, whose check names no unreached attack", () => {
+		expect(recorded.commit).toBe("90c90a143");
+		expect(lenses.filter(({ payload }) => (payload as { check: unknown }).check !== null)).toHaveLength(2);
+		for (const record of lenses) {
+			expect(record.payload).toMatchObject({ v: 1 });
+			const { check } = SharedRecord.parse(record, reviewPayloads).payload as { check: object | null };
+			if (check !== null) expect(check).not.toHaveProperty("unreached");
+		}
+	});
+
+	it("stands the round those records make", () => {
+		const round = SharedRecord.parseEnvelope(recorded.records.find(({ kind }) => kind === "round")!).id;
+		expect(RecordedRound.of(recorded.records, round, () => true).refusal()).toBeUndefined();
+	});
 });
