@@ -430,3 +430,30 @@ describe("a shared record's classed fields", () => {
 			expect(check("bare", at(samples.bare.payload, "version", version))).toBeUndefined();
 	});
 });
+
+describe("a verification record's choice of severity", () => {
+	const claim = (choice?: string) => ({
+		id: findingId,
+		source: { check: "static.biome", version: withheld },
+		verification: { ...verification, ...(choice === undefined ? {} : { choice }) },
+	});
+	const payload = (v: number, choice?: string) => ({
+		...samples.verification.payload,
+		v,
+		claims: [claim(choice)],
+		...(v === 1 ? {} : { check: null }),
+	});
+
+	// A build before version 3 wrote no choice, so a claim that names one was never its record.
+	it.each([1, 2])("refuses a choice in a version-%i record, and reads the record without it", (v) => {
+		expect(check("verification", payload(v))).toBeUndefined();
+		expect(check("verification", payload(v, "none"))).toBe(
+			"does not match its schema at /claims/0/verification/*: schema is false",
+		);
+	});
+
+	it.each(["none", "lowered", "refused"])("reads a version-3 record whose claim chose %s", (choice) => {
+		expect(check("verification", payload(3, choice))).toBeUndefined();
+		expect(check("verification", payload(3))).toBeUndefined();
+	});
+});
