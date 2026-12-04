@@ -36,7 +36,7 @@ When the rule is met, Melian becomes the review of record for every pull request
 
 ## What does not switch
 
-A pull request that changes Melian's own review code, under `packages/` or `.melian/`, keeps an independent review of record. The build under review would otherwise be its own judge.
+A pull request that changes how Melian reviews keeps an independent review of record. The build under review would otherwise be its own judge. That covers `packages/`, `.melian/`, the review workflows under `.github/workflows/`, the scripts they run, and `melian.yaml`. A change confined to one of the scripts, such as the one that decides whether a round may post `melian/review`, changes what Melian trusts and blocks, so it counts.
 
 ## Who decides
 
