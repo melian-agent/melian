@@ -364,14 +364,22 @@ describe("the escalation rule", () => {
 		});
 	});
 
-	it("escalates a quick lens a budget ended before it reported anything", () => {
+	it("escalates a quick lens a budget ended, whatever it reported first", () => {
 		expect(rule.trigger({ level: "quick", severities: [], budgetEnded: "tools" })).toEqual({
 			kind: "budget",
 			budget: "tools",
 		});
-		// It reported something before the budget ended it, so it did look.
-		expect(rule.trigger({ level: "quick", severities: ["P3"], budgetEnded: "tokens" })).toBeUndefined();
+		// A finding below escalateAt does not say the quick look reached the rest of the change.
+		expect(rule.trigger({ level: "quick", severities: ["P3"], budgetEnded: "tokens" })).toEqual({
+			kind: "budget",
+			budget: "tokens",
+		});
+		expect(rule.trigger({ level: "quick", severities: ["P0"], budgetEnded: "tools" })).toEqual({
+			kind: "severity",
+			severity: "P0",
+		});
 		expect(rule.trigger({ level: "quick", severities: [] })).toBeUndefined();
+		expect(rule.trigger({ level: "quick", severities: ["P3"] })).toBeUndefined();
 	});
 
 	it("says which severities reach escalateAt", () => {
@@ -394,7 +402,7 @@ describe("the escalation rule", () => {
 			"escalated from quick to careful: at quick it reported a P0 finding, at or above P1",
 		);
 		expect(rule.describe({ kind: "budget", budget: "tools" }, "quick", undefined)).toBe(
-			"escalation capped at quick, its ceiling: at quick its tools budget ended it before it reported anything",
+			"escalation capped at quick, its ceiling: at quick its tools budget ended it before it finished",
 		);
 		expect(
 			rule.describe({ kind: "severity", severity: "P1" }, "quick", undefined, "since careful's tier has no model"),

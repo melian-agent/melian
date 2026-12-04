@@ -36,6 +36,7 @@ import {
 	capitalised,
 	describeBudgetEnd,
 	describeLineage,
+	describeStoppedShort,
 	plural,
 	prose,
 	Rendering,
@@ -311,10 +312,14 @@ export interface CheckRecord {
 	/** The scrutiny level a lens ran at, or was to run at when it failed. Other checks have none. */
 	readonly level?: ScrutinyLevel;
 	/**
-	 * The budget that ended a lens's conversation before the lens finished on its own, with what it had used: on an
-	 * `ended` record, or on a `ran` record when the lens's level counts a budget's end as a run.
+	 * The budget that ended a lens's conversation before the lens finished on its own, with what it had used. A lens a
+	 * budget ended counts as run, so this sits on a `ran` record, or on an `ended` one that ended for another cause too.
 	 */
 	readonly budgetEnded?: BudgetEnd;
+	/** The findings budget a lens reached, on a `ran` record: a defect it found past it went unreported. */
+	readonly capped?: number;
+	/** The attacks a budget stopped a lens's prober before it answered, on a `ran` record. `reason` says the same. */
+	readonly unreached?: readonly number[];
 	/** Why a lens ran, or was to run, on a model other than the one the committed routes chose. */
 	readonly lineage?: CheckLineage;
 	/**
@@ -438,6 +443,8 @@ export type StoredCheckRecord = {
 	coverage?: { graph?: string; review?: string; test?: string };
 	level?: ScrutinyLevel;
 	budgetEnded?: { budget: "tokens" | "tools"; limit: number; tokens: number; tools: number };
+	capped?: number;
+	unreached?: number[];
 	lineage?: {
 		thinking?: {
 			level: NonNullable<ModelRoute["thinking"]> | "unset";
@@ -454,11 +461,12 @@ export type StoredCheckRecord = {
 };
 
 function storedCheck(record: CheckRecord): StoredCheckRecord {
-	const { snapshots, caveats, ...fields } = record;
+	const { snapshots, caveats, unreached, ...fields } = record;
 	return {
 		...fields,
 		...(snapshots === undefined ? {} : { snapshots: snapshots.map((snapshot) => ({ ...snapshot })) }),
 		...(caveats === undefined ? {} : { caveats: [...caveats] }),
+		...(unreached === undefined ? {} : { unreached: [...unreached] }),
 	};
 }
 
@@ -769,6 +777,12 @@ export class Verdict {
 			});
 			return { state: "error", description: `Not reviewed: ${reasons.join("; ") || "the review did not complete"}` };
 		}
+		// A lens a budget stopped short counts, and the status says so, though it decides nothing.
+		const short = (this.ran ?? []).filter(
+			({ budgetEnded, capped }) => budgetEnded !== undefined || capped !== undefined,
+		);
+		const stopped =
+			short.length === 0 ? "" : `; ${short.length === 1 ? "1 lens" : `${short.length} lenses`} stopped short`;
 		const counted = this.counted();
 		const shown = counted.length;
 		const blocks = counted.filter((finding) => finding.properties.resolution === "block").length;
@@ -776,22 +790,24 @@ export class Verdict {
 		if (blocks + acknowledges > 0) {
 			return {
 				state: "failure",
-				description: `${count(shown, "finding")}, ${blocks} blocking, ${count(acknowledges, "unresolved acknowledgement")}`,
+				description: `${count(shown, "finding")}, ${blocks} blocking, ${count(acknowledges, "unresolved acknowledgement")}${stopped}`,
 			};
 		}
 		if (shown === 0) {
-			if (this.dismissed.length === 0) return { state: "success", description: "Passed" };
+			if (this.dismissed.length === 0) return { state: "success", description: `Passed${stopped}` };
 			const description = `0 findings, ${this.dismissed.length} dismissed`;
 			const inherited = this.dismissed.flatMap(({ properties }) => properties.dismissal?.inheritedFrom ?? []);
-			if (inherited.length === 0) return { state: "success", description };
+			if (inherited.length === 0) return { state: "success", description: `${description}${stopped}` };
 			const roots = [...new Set(inherited)];
 			const naming = (named: number) =>
-				`${description}, ${inherited.length} inherited from ${roots.slice(0, named).join(", ")}${named === roots.length ? "" : ` and ${roots.length - named} more`}`;
+				`${description}, ${inherited.length} inherited from ${roots.slice(0, named).join(", ")}${named === roots.length ? "" : ` and ${roots.length - named} more`}${stopped}`;
 			// Each further root lengthens the text, so the counts that fit run from one up to the largest.
 			const named = roots.filter((_, index) => naming(index + 1).length <= statusRoom).length;
+			if (named === 0)
+				return { state: "success", description: `${description}, ${inherited.length} inherited${stopped}` };
 			return { state: "success", description: naming(named) };
 		}
-		return { state: "success", description: `${count(shown, "finding")}, none blocking` };
+		return { state: "success", description: `${count(shown, "finding")}, none blocking${stopped}` };
 	}
 
 	/**
@@ -819,8 +835,9 @@ export class Verdict {
 		const findings = Object.fromEntries(
 			Object.entries(this.findings).map(([resolution, group]) => [resolution, group.map(bare)]),
 		);
-		// Caveats restate notes the reason already holds, so a verdict upgraded to carry them hashes as it did.
-		const plain = ({ caveats: _, ...check }: StoredCheckRecord) => check;
+		// Caveats and unreached attacks restate notes the reason already holds, so a verdict upgraded to carry them hashes
+		// as it did.
+		const plain = ({ caveats: _, unreached: __, ...check }: StoredCheckRecord) => check;
 		const stored = this.toJSON();
 		const kept = {
 			...stored,
@@ -869,8 +886,8 @@ export class Verdict {
 
 	/**
 	 * The verdict as plain text for a terminal: a header with its status and whether it blocks; the checks that did not
-	 * run and why, a lens its budget ended among them; each lens that ran with its scrutiny level and any budget that
-	 * ended it while its level counted it as run; each check that left the committed routes, as `describeLineage` says it;
+	 * run and why; each lens that ran with its scrutiny level and, where a budget stopped it, that it stopped short and
+	 * which budget ran out; each check that left the committed routes, as `describeLineage` says it;
 	 * then its findings grouped by resolution, strictest first, each group by
 	 * file as {@link FindingsLog.files} groups them. Silent and dismissed findings are counted, not shown, unless the
 	 * rendering's `all` is set; then they follow, each dismissed one with who dismissed it and why.
@@ -907,10 +924,10 @@ export class Verdict {
 		if (verifier !== undefined) parts.push(`verifier  ran: ${this.verificationSummary()}`);
 		const lenses = (this.ran ?? []).filter((check) => check.level !== undefined);
 		if (lenses.length > 0) {
-			const checks = lenses.map(
-				({ name, level, budgetEnded }) =>
-					`  ${visibleText(name)}  ${level}${budgetEnded === undefined ? "" : `, ended and counted: ${describeBudgetEnd(budgetEnded)}`}`,
-			);
+			const checks = lenses.map((check) => {
+				const short = describeStoppedShort(check);
+				return `  ${visibleText(check.name)}  ${check.level}${short.length === 0 ? "" : `, stopped short: ${prose(short.join("; "), "    ")}`}`;
+			});
 			parts.push([`${plural(lenses.length, "lens", "lenses")} ran:`, ...checks].join("\n"));
 		}
 		// A caveat narrows the whole review, so it shows without the lenses' notes, as a publication shows it.
@@ -1073,7 +1090,7 @@ export class Adjudication {
 	 * Decides the review: merges findings two checks reported for one problem ({@link Adjudication.defects}), resolves
 	 * each under its path's configuration ({@link Finding.resolved}), and derives the status. Every finding is resolved
 	 * here, whether it arrives without a resolution, as a producer stores it, or with one, which is replaced; none is
-	 * dropped or counted as `silent` for lacking one. A failed check, one its budget ended, a skipped one not allowed to
+	 * dropped or counted as `silent` for lacking one. A failed or `ended` check, a skipped one not allowed to
 	 * skip, or a check of the manifest with no record makes the review `not-reviewed`, even with no findings. Otherwise
 	 * a finding above `silent` makes it `findings`, and nothing does `passed`. A dismissed finding counts toward neither.
 	 */

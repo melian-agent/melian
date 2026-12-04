@@ -439,6 +439,8 @@ type ProbingOutcome = {
 	readonly unanswered: readonly number[];
 	// Absent from an earlier build's outcome, which only `runStands` reads, since request keys hold the build's lens code.
 	readonly left?: readonly OpenProbe[];
+	// The prober conversation's own budget end. Absent from an earlier build's outcome, which then reads as unspent.
+	readonly budgetEnded?: StoredBudgetEnd;
 	readonly closed?: readonly { readonly attack: number; readonly probe: string; readonly reason: string }[];
 };
 
@@ -861,6 +863,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				);
 				if (answered.status !== "done") return answered;
 				open = await unanswered(prober!, plan.length);
+				const spent = await budgetEnded(runtime, prober!, context);
 				const state = (await runtime.snapshot(ProbingDocument, prober!, context)) ?? {};
 				const probes = Object.values(state.probes ?? {});
 				return {
@@ -878,6 +881,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 						),
 					unanswered: open.attacks,
 					left: open.left,
+					...(spent === undefined ? {} : { budgetEnded: spent }),
 					// skip_attack closes only a probe it read from this document, so every closed ID names a stored probe.
 					closed: Object.entries(state.closed ?? {}).map(([id, reason]) => ({
 						attack: state.probes![id]!.attack,
@@ -961,7 +965,10 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					...(budget === undefined ? {} : { budgetEnded: budget }),
 				});
 				if (trigger === undefined) return undefined;
-				const carried = reported.filter((finding) => rule.reaches(finding.severity)).map((finding) => finding.id);
+				// A budget's end carries every finding, since the lens counts with all it reported, whatever triggered the escalation.
+				const carried = reported
+					.filter((finding) => budget !== undefined || rule.reaches(finding.severity))
+					.map((finding) => finding.id);
 				return { trigger: { ...trigger }, carried };
 			};
 			// A lens's first run, then the run the escalation rule moves it to. The escalated run is asked to confirm or
@@ -1508,7 +1515,11 @@ export function runStands(
 	refused: (key: string, model: string) => boolean,
 	tried: ProbesTried | undefined,
 ): boolean {
-	if (lensRecord(run, outcome, true, [], []).status !== "ran" || !probesConclusive(tried)) return false;
+	const record = lensRecord(run, outcome, true, [], []);
+	if (record.status !== "ran" || !probesConclusive(tried)) return false;
+	// A run that stopped short counts for its own review but never for a later one. An attack its prober never reached
+	// is one its own budget stopped, which the record carries as `budgetEnded`.
+	if (record.budgetEnded !== undefined || record.capped !== undefined) return false;
 	// Only a done outcome's record reads ran.
 	const done = outcome as Extract<LensOutcome, { status: "done" }>;
 	return !judgedModels(done, run.probe).some((model) => refused(run.key, model));
@@ -2281,7 +2292,7 @@ function settle(first: LensRun, result: LensResult | undefined, rule: Escalation
 		notes.push(`${next.level} refuted ${plural(refuted.length, "finding")} ${first.level} carried`);
 	if (kept.length > 0) {
 		notes.push(
-			`${plural(kept.length, "finding")} ${first.level} carried at or above ${rule.escalateAt}, which ${next.level} neither restated nor refuted, still ${kept.length === 1 ? "counts" : "count"} as ${first.level} reported ${kept.length === 1 ? "it" : "them"}`,
+			`${plural(kept.length, "finding")} ${first.level} carried${outcome?.status === "done" && outcome.budgetEnded !== undefined ? "" : ` at or above ${rule.escalateAt}`}, which ${next.level} neither restated nor refuted, still ${kept.length === 1 ? "counts" : "count"} as ${first.level} reported ${kept.length === 1 ? "it" : "them"}`,
 		);
 	}
 	const source = lensSource(first.name, first.version, first.level);
@@ -2349,6 +2360,15 @@ function unansweredNote(open: readonly number[], left: readonly OpenProbe[]): st
 	].join("; ");
 }
 
+// How the attacks a prober left open decide its lens, by the table in docs/decisions/2026-11-29-a-budget-end-counts-with-a-note.md.
+// An open attack is excused only when the prober's own budget stopped it: a budget of the planner's, or the findings
+// cap, leaves the prober free to answer it, and a failed probe is evidence whatever stopped the prober.
+function openAttacks(probing: ProbingOutcome | undefined): "none" | "unreached" | "ends" {
+	if ((probing?.left ?? []).length > 0) return "ends";
+	if ((probing?.unanswered ?? []).length === 0) return "none";
+	return probing!.budgetEnded === undefined ? "ends" : "unreached";
+}
+
 function lensRecord(
 	lens: LensRun,
 	outcome: LensOutcome | undefined,
@@ -2371,40 +2391,36 @@ function lensRecord(
 	const failed = (why: string) => [why, ...notes].join("; ");
 	if (!completed) return { name, status: "failed", level, reason: failed("the lens task did not complete") };
 	if (outcome?.status === "done") {
-		const { budgetEnded } = outcome;
+		const { budgetEnded, capped } = outcome;
 		// An attack with neither a skip nor a probe that showed anything is one the review never answered.
 		const open = probing?.unanswered ?? [];
 		const lost =
-			outcome.capped === undefined
-				? undefined
+			capped === undefined
+				? []
 				: handedBy.length === 0
-					? `its findings budget of ${outcome.capped} ran out, so defects may be unreported`
-					: `its findings budget of ${outcome.capped} ran out while ${handedBy.map((name) => `\`${name}\``).join(", ")} could have handed it defects, so one may be unreported`;
-		if (open.length > 0) {
-			const left = unansweredNote(open, probing?.left ?? []);
-			return {
-				name,
-				status: "ended",
-				level,
-				...(budgetEnded === undefined ? {} : { budgetEnded }),
-				reason: failed(lost === undefined ? left : `${lost}; ${left}`),
-			};
-		}
-		if (lost !== undefined) {
-			return {
-				name,
-				status: "ended",
-				level,
-				...(budgetEnded === undefined ? {} : { budgetEnded }),
-				reason: [lost, ...notes].join("; "),
-			};
-		}
-		if (lens.standardsOmitted)
-			return { name, status: "ended", level, ...(budgetEnded === undefined ? {} : { budgetEnded }), ...noted };
-		if (budgetEnded === undefined) return { name, status: "ran", level, ...noted };
-		// A budget's end is reduced coverage, so it leaves the review not reviewed unless the level counts it.
-		if (lens.budget.ended === "count") return { name, status: "ran", level, budgetEnded, ...noted };
-		return { name, status: "ended", level, budgetEnded, ...noted };
+					? [`its findings budget of ${capped} ran out, so defects may be unreported`]
+					: [
+							`its findings budget of ${capped} ran out while ${handedBy.map((name) => `\`${name}\``).join(", ")} could have handed it defects, so one may be unreported`,
+						];
+		const left = open.length === 0 ? [] : [unansweredNote(open, probing?.left ?? [])];
+		const ended = budgetEnded === undefined ? {} : { budgetEnded };
+		const said = [...lost, ...left, ...notes];
+		const reason = said.length === 0 ? {} : { reason: said.join("; ") };
+		// A budget is a cost control: its end says the lens stopped short, never that the change went unreviewed, so the
+		// lens counts with what it found, and its record says what it did not reach.
+		const stopped = budgetEnded !== undefined || capped !== undefined;
+		if (lens.standardsOmitted || openAttacks(probing) === "ends")
+			return { name, status: "ended", level, ...ended, ...reason };
+		if (!stopped) return { name, status: "ran", level, ...noted };
+		return {
+			name,
+			status: "ran",
+			level,
+			...ended,
+			...(capped === undefined ? {} : { capped }),
+			...(open.length === 0 ? {} : { unreached: [...open] }),
+			...reason,
+		};
 	}
 	if (outcome?.status === "exhausted") {
 		const error = `tried ${outcome.tried.join(", ")}; the last said: ${outcome.reason}`;
@@ -2648,7 +2664,7 @@ async function triage(
  * decision task that stores the whole distribution; without one, or when it gives no usable answer, every lens runs at
  * its default level, `careful`. Either way the level stays within the band policy sets for the files the lens reviews,
  * `lenses.<name>.level`, `quick` to `deep` by default. Only a floor of `skip` and complete triage input let triage skip a lens. A lens at
- * `quick` that reports a finding at or above `triage.escalateAt`, or that a budget ended before it reported anything,
+ * `quick` that reports a finding at or above `triage.escalateAt`, or that a budget ended,
  * runs again at its next level the band allows, in a conversation of its own, and that run's record and findings stand
  * for the lens. Each lens starts on its tier's first configured model that has credentials, moves to the next when a
  * provider failure outlasts pi-ai's retries or authentication fails, and becomes a check named `lens.<name>` beside

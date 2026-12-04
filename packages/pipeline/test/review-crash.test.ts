@@ -1323,11 +1323,11 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 			});
 
 			expect(requests["You are the correctness reviewer"]).toHaveLength(0);
-			const ended = verdict.notRun.find((check) => check.name === "lens.correctness");
+			const ended = verdict.ran?.find((check) => check.name === "lens.correctness");
 			expect(ended).toMatchObject(
 				scenario === "spent"
-					? { status: "ended", budgetEnded: { budget: "tools", limit: 1, tools: 1 } }
-					: { status: "ended", budgetEnded: { budget: "tokens", limit: 1, tools: 0 } },
+					? { status: "ran", budgetEnded: { budget: "tools", limit: 1, tools: 1 } }
+					: { status: "ran", budgetEnded: { budget: "tokens", limit: 1, tools: 0 } },
 			);
 			// The tokens are the killed process's: its one response, recorded before the crash, spent the budget.
 			expect(ended?.budgetEnded?.tokens).toBeGreaterThan(1);
