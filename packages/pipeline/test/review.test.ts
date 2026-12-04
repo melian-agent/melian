@@ -1907,12 +1907,17 @@ describe("reviewChangeset", () => {
 				correctnessDone,
 				{ match: contracts, replies: [call("report_finding", changedReturn), fauxAssistantMessage("Done.")] },
 			]);
-			await reviewed({ lenses: capped(1) });
+			const first = await reviewed({ lenses: capped(1) });
 			const calls = fake.provider.state.callCount;
 
 			const { verdict } = await reviewed({ lenses: capped(1) });
 
-			expect(verdict.status).toBe("not-reviewed");
+			expect(first.verdict.status).toBe("findings");
+			expect(verdict.status).toBe("findings");
+			expect(verdict.ran?.find((check) => check.name === "lens.contracts")).toMatchObject({
+				status: "ran",
+				capped: 1,
+			});
 			expect(fake.provider.state.callCount).toBe(calls);
 		});
 
