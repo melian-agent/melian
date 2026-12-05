@@ -28,6 +28,7 @@ import { gzipSync, zstdCompressSync } from "node:zlib";
 import type { DependencyPin } from "@melian-agent/core";
 import {
 	backgroundContext,
+	maxNpmrcBytes,
 	maxPackageBytes,
 	maxPackageFiles,
 	maxPackagePathLength,
@@ -970,6 +971,20 @@ describe("the npm source's configuration", () => {
 		).toEqual({
 			unavailable: "unreadableConfig",
 		});
+	});
+
+	it("reads a head's .npmrc of exactly its bound", async () => {
+		const bytes = files({ "index.js": "pad" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const line = `registry=${served.url}\n`;
+		const at = head({ ".npmrc": `${line}${"#".repeat(maxNpmrcBytes - line.length - 1)}\n` });
+		const fetched = await new NpmSource(scratch(), user()).fetch(
+			pin("left-pad", "1.0.0", bytes),
+			at.repoRoot,
+			at.head,
+			"sanitised",
+		);
+		expect(show(fetched, "index.js")).toBe("pad");
 	});
 
 	it("refuses a head whose .npmrc is past its bound", async () => {
