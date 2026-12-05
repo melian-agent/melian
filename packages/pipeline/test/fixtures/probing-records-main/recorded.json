@@ -1,0 +1,311 @@
+{
+	"commit": "6b35bc527",
+	"changeset": "range-8fb67dfe2bac6ead",
+	"status": "findings",
+	"records": [
+		{
+			"changeset": "range-8fb67dfe2bac6ead",
+			"key": "1248906ff4e2a53c967caf336f26c47dbc4a16011f34883dbe5cea90c9222b2f",
+			"kind": "lens",
+			"payload": {
+				"check": null,
+				"delivery": null,
+				"level": "deep",
+				"name": "trust-boundary",
+				"outcome": {
+					"budgetEnded": null,
+					"capped": null,
+					"escalation": null,
+					"model": "faux/faux-1",
+					"status": "done",
+					"usage": {
+						"costMicros": 0,
+						"models": [
+							"faux/faux-1"
+						],
+						"tokens": 43333
+					}
+				},
+				"probe": true,
+				"sightings": [
+					{
+						"level": "error",
+						"locations": [
+							{
+								"physicalLocation": {
+									"artifactLocation": {
+										"uri": "src/load.ts"
+									},
+									"region": {
+										"snippet": {
+											"text": "\treturn readFileSync(path, \"utf8\");"
+										},
+										"startLine": 3
+									}
+								}
+							}
+						],
+						"message": {
+							"text": "load reads any path"
+						},
+						"partialFingerprints": {
+							"melian/v1": "cd185a20c365e248"
+						},
+						"properties": {
+							"cause": "introduced",
+							"evidence": [
+								{
+									"file": "src/load.ts",
+									"proves": true,
+									"revision": "head",
+									"role": "cause",
+									"snippet": "\treturn readFileSync(path, \"utf8\");",
+									"startLine": 3
+								}
+							],
+							"explanation": {
+								"what": "load reads any path",
+								"whatToDo": "confine it",
+								"whyHere": "the path is the author's"
+							},
+							"failureScenario": "load(\"../secret\") returns a file the caller never meant to expose",
+							"id": "cd185a20c365e248",
+							"occurrence": 0,
+							"path": "src/load.ts",
+							"severity": "P1",
+							"source": {
+								"check": "lens.trust-boundary",
+								"version": "424df7275942@deep"
+							},
+							"status": "new",
+							"trigger": {
+								"file": "src/load.ts",
+								"hash": "1247b000fb04df6a61e91ba5a07f4997773c3ed3ce8f8ffc196eec2edcf9d288",
+								"index": 1,
+								"snippet": "\treturn readFileSync(path, \"utf8\");"
+							}
+						},
+						"ruleId": "path-traversal"
+					}
+				],
+				"v": 3,
+				"version": "424df7275942"
+			},
+			"revision": "327377b3d8d0b25e379768e1239f0c98af03a32d..c1e0ec8a0d1afbbaa82f0f8139fffa532d506783",
+			"v": 1
+		},
+		{
+			"changeset": "range-8fb67dfe2bac6ead",
+			"key": "1248906ff4e2a53c967caf336f26c47dbc4a16011f34883dbe5cea90c9222b2f",
+			"kind": "lens",
+			"payload": {
+				"check": {
+					"budgetEnded": null,
+					"caveats": null,
+					"coverage": null,
+					"error": null,
+					"level": "deep",
+					"lineage": null,
+					"name": "lens.trust-boundary",
+					"reason": "Melian shares none of this text, which the reviewing host's store and terminal hold",
+					"status": "ran",
+					"unreached": null,
+					"version": "424df7275942"
+				},
+				"delivery": null,
+				"level": "deep",
+				"name": "trust-boundary",
+				"outcome": {
+					"budgetEnded": null,
+					"capped": null,
+					"escalation": null,
+					"model": "faux/faux-1",
+					"status": "done",
+					"usage": {
+						"costMicros": 0,
+						"models": [
+							"faux/faux-1"
+						],
+						"tokens": 43333
+					}
+				},
+				"probe": true,
+				"sightings": [
+					{
+						"level": "error",
+						"locations": [
+							{
+								"physicalLocation": {
+									"artifactLocation": {
+										"uri": "src/load.ts"
+									},
+									"region": {
+										"snippet": {
+											"text": "\treturn readFileSync(path, \"utf8\");"
+										},
+										"startLine": 3
+									}
+								}
+							}
+						],
+						"message": {
+							"text": "load reads any path"
+						},
+						"partialFingerprints": {
+							"melian/v1": "cd185a20c365e248"
+						},
+						"properties": {
+							"cause": "introduced",
+							"evidence": [
+								{
+									"file": "src/load.ts",
+									"proves": true,
+									"revision": "head",
+									"role": "cause",
+									"snippet": "\treturn readFileSync(path, \"utf8\");",
+									"startLine": 3
+								}
+							],
+							"explanation": {
+								"what": "load reads any path",
+								"whatToDo": "confine it",
+								"whyHere": "the path is the author's"
+							},
+							"failureScenario": "load(\"../secret\") returns a file the caller never meant to expose",
+							"id": "cd185a20c365e248",
+							"occurrence": 0,
+							"path": "src/load.ts",
+							"severity": "P1",
+							"source": {
+								"check": "lens.trust-boundary",
+								"version": "424df7275942@deep"
+							},
+							"status": "new",
+							"trigger": {
+								"file": "src/load.ts",
+								"hash": "1247b000fb04df6a61e91ba5a07f4997773c3ed3ce8f8ffc196eec2edcf9d288",
+								"index": 1,
+								"snippet": "\treturn readFileSync(path, \"utf8\");"
+							}
+						},
+						"ruleId": "path-traversal"
+					}
+				],
+				"v": 3,
+				"version": "424df7275942"
+			},
+			"revision": "327377b3d8d0b25e379768e1239f0c98af03a32d..c1e0ec8a0d1afbbaa82f0f8139fffa532d506783",
+			"v": 1
+		},
+		{
+			"changeset": "range-8fb67dfe2bac6ead",
+			"key": "3cd1d108a841edf1ce95fc2c5d4a425a019b30a73a59406c221a85834307caf8",
+			"kind": "verification",
+			"payload": {
+				"check": {
+					"budgetEnded": null,
+					"caveats": null,
+					"coverage": null,
+					"error": null,
+					"level": null,
+					"lineage": null,
+					"name": "verifier",
+					"reason": null,
+					"status": "ran",
+					"version": "b6e9bef5c5d8c3b4"
+				},
+				"claims": [
+					{
+						"id": "cd185a20c365e248",
+						"source": {
+							"check": "lens.trust-boundary",
+							"version": "424df7275942@deep"
+						},
+						"verification": {
+							"answers": {
+								"base": "no",
+								"code": "yes",
+								"guard": "no"
+							},
+							"executor": "llm",
+							"model": "faux/faux-1",
+							"reason": "It holds.",
+							"verdict": "confirmed",
+							"version": "b6e9bef5c5d8c3b4"
+						}
+					}
+				],
+				"dismissals": [],
+				"outcomes": [
+					{
+						"candidate": "cd185a20c365e248",
+						"outcome": {
+							"model": "faux/faux-1",
+							"status": "done"
+						}
+					}
+				],
+				"v": 3
+			},
+			"revision": "327377b3d8d0b25e379768e1239f0c98af03a32d..c1e0ec8a0d1afbbaa82f0f8139fffa532d506783",
+			"v": 1
+		},
+		{
+			"changeset": "range-8fb67dfe2bac6ead",
+			"key": "54e7f584d1b520fcd612d2a91412a5f781b8efcfe5b7477f1660b7fa6abf97d3",
+			"kind": "account",
+			"payload": {
+				"allowSkip": [],
+				"checks": [
+					"lens.trust-boundary",
+					"verifier"
+				],
+				"filled": [],
+				"producers": [
+					{
+						"check": "lens.trust-boundary",
+						"ids": null,
+						"version": "424df7275942@deep"
+					}
+				],
+				"records": [
+					"5bc20ff80609e54921fb6c4da413f850ff547f121b5b543fb2ab8ac3854f9093",
+					"b92500740a86af7d5f997cdc5ef9b18098ae30074b64a123704c825c2422791c"
+				],
+				"resolutionPolicy": null,
+				"v": 2
+			},
+			"revision": "327377b3d8d0b25e379768e1239f0c98af03a32d..c1e0ec8a0d1afbbaa82f0f8139fffa532d506783",
+			"v": 1
+		},
+		{
+			"changeset": "range-8fb67dfe2bac6ead",
+			"key": "a489199b7599fb1cb55a097fcfaf45e0d5fe86074f21c3d195b148f25e8a5299",
+			"kind": "round",
+			"payload": {
+				"before": [],
+				"read": [
+					{
+						"id": "5bc20ff80609e54921fb6c4da413f850ff547f121b5b543fb2ab8ac3854f9093",
+						"key": "1248906ff4e2a53c967caf336f26c47dbc4a16011f34883dbe5cea90c9222b2f",
+						"kind": "lens"
+					},
+					{
+						"id": "a269ab15322ad4c4c558d15c47b1c4195236a0f0a909fe1bb1cb0a68da29af98",
+						"key": "54e7f584d1b520fcd612d2a91412a5f781b8efcfe5b7477f1660b7fa6abf97d3",
+						"kind": "account"
+					},
+					{
+						"id": "b92500740a86af7d5f997cdc5ef9b18098ae30074b64a123704c825c2422791c",
+						"key": "3cd1d108a841edf1ce95fc2c5d4a425a019b30a73a59406c221a85834307caf8",
+						"kind": "verification"
+					}
+				],
+				"replaces": [],
+				"walkthrough": null
+			},
+			"revision": "327377b3d8d0b25e379768e1239f0c98af03a32d..c1e0ec8a0d1afbbaa82f0f8139fffa532d506783",
+			"v": 1
+		}
+	]
+}

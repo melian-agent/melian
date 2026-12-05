@@ -118,15 +118,18 @@ function checkVersion(name: string, version: string): boolean {
 	return version === withheld || isToolVersion(version);
 }
 
+// A probing run's planner reports under the run's version and level with this role after them, a producer of its own.
+const plannerRole = "planner";
 // A finding's source as a record holds it: a lens's version at its level, or a check's version as `checkVersion` has.
 // A version 1 lens task resumes with no level, so its findings name the lens's version alone.
 function sourceVersion(check: string, version: string): boolean {
 	if (!check.startsWith("lens.")) return checkVersion(check, version);
-	const [hash, level, ...rest] = version.split("@");
+	const [hash, level, role, ...rest] = version.split("@");
 	return (
 		rest.length === 0 &&
 		lensVersion.test(hash ?? "") &&
-		(level === undefined || scrutinyLevels.includes(level as never))
+		(level === undefined || scrutinyLevels.includes(level as never)) &&
+		(role === undefined || role === plannerRole)
 	);
 }
 
@@ -536,13 +539,17 @@ function finding(value: unknown, where: string): StoredFinding | string {
 	}
 }
 
-// Each sighting must be a finding, and must name the producer the record is for, so a record cannot carry another's.
-function sightingsOf(values: readonly unknown[], check: string, version: string | undefined): string | undefined {
+// Each sighting must be a finding, and must name a producer the record is for, so a record cannot carry another's.
+function sightingsOf(
+	values: readonly unknown[],
+	check: string,
+	versions: readonly (string | undefined)[],
+): string | undefined {
 	for (const [index, value] of values.entries()) {
 		const parsed = finding(value, `/sightings/${index}`);
 		if (typeof parsed === "string") return parsed;
 		const { source } = parsed.properties;
-		if (source.check !== check || source.version !== version)
+		if (source.check !== check || !versions.includes(source.version))
 			return `holds a sighting at /sightings/${index} from another producer than the record's`;
 	}
 	return undefined;
@@ -588,17 +595,19 @@ export const reviewPayloads: PayloadChecks = {
 		if (unread !== -1) return `names a version at /result/snapshots/${unread}/receipt that is not one Melian writes`;
 		if ((result.status === "skipped" || result.status === "failed") && sightings.length > 0)
 			return `holds sightings for a check that ${result.status === "skipped" ? "was skipped" : "failed"}`;
-		return sightingsOf(sightings, result.name, "version" in result ? (result.version ?? undefined) : undefined);
+		return sightingsOf(sightings, result.name, ["version" in result ? (result.version ?? undefined) : undefined]);
 	},
 	lens: (payload) => {
 		const named = versioned(payload);
 		const schema = named === 1 ? legacyLensPayloadSchema : named === 2 ? lensPayloadV2Schema : lensPayloadSchema;
 		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
-		const { name, version, level, sightings, check } = payload as LensPayload | LegacyLensPayload;
+		const { name, version, level, probe, sightings, check } = payload as LensPayload | LegacyLensPayload;
 		if (check !== null && (check.name !== `lens.${name}` || check.version !== version || check.level !== level))
 			return "holds the check of another lens, version or level than its own";
-		return sightingsOf(sightings, `lens.${name}`, `${version}@${level}`);
+		// Only a run that probes has a planner of its own, so only its record holds the planner's sightings.
+		const run = `${version}@${level}`;
+		return sightingsOf(sightings, `lens.${name}`, probe ? [run, `${run}@${plannerRole}`] : [run]);
 	},
 	verification: (payload) => {
 		const named = versioned(payload);
