@@ -1,0 +1,1373 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "c409a152cdae1f88a9d46d6aa752a91523af42d7",
+		"head": "fe0ea28fff6cb98e9b18a9e0245fcd2cf65678a1"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/review.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 235,
+			"column": 36,
+			"endLine": 235,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ca312ed67c5e5bb50738943526d99100ad3265cc9588f8068b5c404f098465cc"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 420,
+			"column": 12,
+			"endLine": 420,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fc165b968b1fea778c6aefbf915bb884a932553cdf6e2d43e04e0e146e644ebf"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3849,
+			"column": 20,
+			"endLine": 3849,
+			"endColumn": 50,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "29bb836ea7ff2683256b4e954827c427cb9931c3c124e9540fdc82b9a45a617f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails as the lens failed when its task ended with no result"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3849,
+			"column": 20,
+			"endLine": 3849,
+			"endColumn": 50,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cc847ea1c0df7f175faf1efc17f5a8fd20193015fa29431fc3c065af08b9ef51",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"fails the level when probes are required and the planner's budget ends before any plan, keeping its findings"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3849,
+			"column": 20,
+			"endLine": 3849,
+			"endColumn": 50,
+			"mutatorName": "EqualityOperator",
+			"replacement": "ran.outcome?.status !== \"done\"",
+			"status": "generated",
+			"id": "2d44c9090de5cc5c2a652bdecdba66f49fbb412d09ce302584e67d718ca7b9d2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"fails the level when probes are required and the planner's budget ends before any plan, keeping its findings"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3849,
+			"column": 20,
+			"endLine": 3849,
+			"endColumn": 39,
+			"mutatorName": "OptionalChaining",
+			"replacement": "ran.outcome.status",
+			"status": "generated",
+			"id": "4b91ca9ab06c8a6c6a154304932be118a030784781a9ee9ef263f295b45a1be8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails as the lens failed when its task ended with no result"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3849,
+			"column": 44,
+			"endLine": 3849,
+			"endColumn": 50,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b23a39239ee3e9790ab0040978e5c6fc3d4ddf07e4771d016048be50cc5c384e"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3851,
+			"column": 8,
+			"endLine": 3851,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "883ca46a60dd203914901200ee065cc1021e49acf508cc05050e9160b61c0f73",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober asked for a probe that could not run, keeping the level's own reason"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3851,
+			"column": 8,
+			"endLine": 3851,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d15f2df5845763fc0a73cc712d324916a0289b60ff8f472f96f6f374274c4538",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"fails the level when probes are required and the planner's budget ends before any plan, keeping its findings"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3851,
+			"column": 8,
+			"endLine": 3851,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "probing?.unplanned !== true",
+			"status": "generated",
+			"id": "f230a6c0d163c4fabb17839fc51793c915c610aac10a23d1257478ab80ea4b42",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"fails the level when probes are required and the planner's budget ends before any plan, keeping its findings"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3851,
+			"column": 8,
+			"endLine": 3851,
+			"endColumn": 26,
+			"mutatorName": "OptionalChaining",
+			"replacement": "probing.unplanned",
+			"status": "generated",
+			"id": "108b0d3b620b49a68478f897a34062230413feab1b4ff3eb0c4b90cda97f7335",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails as the lens failed when its task ended with no result"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3851,
+			"column": 31,
+			"endLine": 3851,
+			"endColumn": 35,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0390e0c46675a8fea3732d81d141ad4625f4300c14ab6eac3ec9ed4c43da26f4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"fails the level when probes are required and the planner's budget ends before any plan, keeping its findings"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3852,
+			"column": 11,
+			"endLine": 3855,
+			"endColumn": 6,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "83fb8aee8f01fee7dcd429ab1f8ecf77d96652aba7edba1945d22b80df43de70",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"fails the level when probes are required and the planner's budget ends before any plan, keeping its findings"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3853,
+			"column": 13,
+			"endLine": 3853,
+			"endColumn": 22,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cb5fe58c7560bc028277f8610459914e50b136910882f63e2a060027978550d1"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3854,
+			"column": 14,
+			"endLine": 3854,
+			"endColumn": 76,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "680f97a9b68ce5255959e35832de4057f1c31eef8d7950e54980baf63754838c"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3856,
+			"column": 13,
+			"endLine": 3856,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0216b2d5d4ed0021e616f8c29e2c4d02bdb5c466315a6ef6b8897b61f8cb679f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"passes a level whose probes ran, and one whose planner found nothing to probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3856,
+			"column": 13,
+			"endLine": 3856,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6eb14df5ab7e747e4d7401ef1dd4877c697b49991c7ed540764d0f8e74796977",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober asked for a probe that could not run, keeping the level's own reason"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3856,
+			"column": 13,
+			"endLine": 3856,
+			"endColumn": 42,
+			"mutatorName": "EqualityOperator",
+			"replacement": "probing?.prober === undefined",
+			"status": "generated",
+			"id": "470c1a5c3f1f2870a680b64cd058b1518eef8dd587e455f6ba6224e51d68e30a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober asked for a probe that could not run, keeping the level's own reason"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3856,
+			"column": 13,
+			"endLine": 3856,
+			"endColumn": 28,
+			"mutatorName": "OptionalChaining",
+			"replacement": "probing.prober",
+			"status": "generated",
+			"id": "68d79b12dec1bfd8d354097f2d4d620f14158985e1df2411455e6df5fe32b11f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails as the lens failed when its task ended with no result"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3856,
+			"column": 44,
+			"endLine": 3877,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0afbd9af1d8ccad98eb7f2212b2ba802627b3a5419846fb5641facc2f5c683e8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober asked for a probe that could not run, keeping the level's own reason"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3857,
+			"column": 19,
+			"endLine": 3857,
+			"endColumn": 91,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(await harness.snapshot(ProbingDocument, probing.prober, context)) && {}",
+			"status": "generated",
+			"id": "bc420acdb10ef73b2aa17a56bd46f6c634156fc321d6c0d3b86880e39a940c86",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober asked for a probe that could not run, keeping the level's own reason"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3858,
+			"column": 21,
+			"endLine": 3858,
+			"endColumn": 92,
+			"mutatorName": "MethodExpression",
+			"replacement": "state.attempts ?? []",
+			"status": "generated",
+			"id": "dfb18969aabad741606972a1000f0b5f2689ead83a8323d6308c4ce1de33d9f1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober asked for a probe that could not run, keeping the level's own reason"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3858,
+			"column": 22,
+			"endLine": 3858,
+			"endColumn": 42,
+			"mutatorName": "LogicalOperator",
+			"replacement": "state.attempts && []",
+			"status": "generated",
+			"id": "21530f95855e1ea3aa49fbdae4b2ce651413ae7ff2d4c6fddd8cc45f977fe376",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober asked for a probe that could not run, keeping the level's own reason"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3858,
+			"column": 40,
+			"endLine": 3858,
+			"endColumn": 42,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "95f115ecdcd7a605ef5c231bf775d6d3a4f110964499213bf423d8614267ae38",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"passes a level whose prober skipped every attack without asking for a probe"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3858,
+			"column": 51,
+			"endLine": 3858,
+			"endColumn": 91,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "80f3142cf1fae8634c37bf11a8fdbd3fee95a620d1c769ae52cd4e0920606979",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober asked for a probe that could not run, keeping the level's own reason"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3858,
+			"column": 59,
+			"endLine": 3858,
+			"endColumn": 91,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d35815176fb8da1ebf0caea340f463cbc86585b83138eeb692f1367d9bbade19",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level that answered one attack while every probe of another showed nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3858,
+			"column": 59,
+			"endLine": 3858,
+			"endColumn": 91,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7730c8340a4b95d44924abf39fe398ee20bd897f119743228642a837dc1934b8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober asked for a probe that could not run, keeping the level's own reason"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3858,
+			"column": 59,
+			"endLine": 3858,
+			"endColumn": 91,
+			"mutatorName": "EqualityOperator",
+			"replacement": "state.probes?.[id] !== undefined",
+			"status": "generated",
+			"id": "1e8a5cd65c4d4d0077334049439fbba37bafc352f7617b97071f54334f0c75f6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober asked for a probe that could not run, keeping the level's own reason"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3858,
+			"column": 59,
+			"endLine": 3858,
+			"endColumn": 77,
+			"mutatorName": "OptionalChaining",
+			"replacement": "state.probes[id]",
+			"status": "generated",
+			"id": "f6e6e7da054042cfb94e8e2874f68704a2f6730a99e7048ba7265ce64c3e2cf3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober asked for a probe that could not run, keeping the level's own reason"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3859,
+			"column": 34,
+			"endLine": 3859,
+			"endColumn": 52,
+			"mutatorName": "LogicalOperator",
+			"replacement": "state.probes && {}",
+			"status": "generated",
+			"id": "c0f0e452474d5b033e4dde2e972484ca2ce5ab23469f96f27d2e28b629a658e1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober asked for a probe that could not run, keeping the level's own reason"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3860,
+			"column": 30,
+			"endLine": 3863,
+			"endColumn": 6,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "b1c1c196c3ecf36e2dca0126d87ef28256d8c78753322ec262be41019725a5e8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level that answered one attack while every probe of another showed nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3861,
+			"column": 21,
+			"endLine": 3861,
+			"endColumn": 38,
+			"mutatorName": "LogicalOperator",
+			"replacement": "state.skips && {}",
+			"status": "generated",
+			"id": "5b4f2561acb6235520b0ab8e2ae8d3d5dddad8707cd1393497f6202e0a5a6101",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level that answered one attack while every probe of another showed nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3862,
+			"column": 9,
+			"endLine": 3862,
+			"endColumn": 64,
+			"mutatorName": "MethodExpression",
+			"replacement": "probes",
+			"status": "generated",
+			"id": "7886999abd385174c177858c69a59c4ee2a0f13482882ee1924016cb583e0fcf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level that answered one attack while every probe of another showed nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3862,
+			"column": 23,
+			"endLine": 3862,
+			"endColumn": 63,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ea23b9f71136c927c66dabdeb418fc345fa10d58e3d170d577f27a8811f2e65c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level that answered one attack while every probe of another showed nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3862,
+			"column": 69,
+			"endLine": 3862,
+			"endColumn": 92,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "2af0b2b46a3bcc546a10189eca8092688ce0d98fe1a9b5af5f780aae2b18d504",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level that answered one attack while every probe of another showed nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3865,
+			"column": 6,
+			"endLine": 3865,
+			"endColumn": 83,
+			"mutatorName": "MethodExpression",
+			"replacement": "probes.map(probe => probe.attack)",
+			"status": "generated",
+			"id": "ad5bbdb684180104987a2dd9fabb140f72f8d5e5b8795fe6b1423114bc3c6484",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level that answered one attack while every probe of another showed nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3865,
+			"column": 17,
+			"endLine": 3865,
+			"endColumn": 40,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "13f46470e7b93258c8a52bdbafc70c0d7df14917a4af15aef3054acc49a99cc3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"passes a level whose probes ran, and one whose planner found nothing to probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3865,
+			"column": 49,
+			"endLine": 3865,
+			"endColumn": 82,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "54e1519cf8188b5c1cc1278bdadc543e4406302cfa3e26e15316a37d24555dd0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level that answered one attack while every probe of another showed nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3865,
+			"column": 61,
+			"endLine": 3865,
+			"endColumn": 82,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "answered.has(attack)",
+			"status": "generated",
+			"id": "98b04a04f0163728bb5a0aba6d60480e6a447d77ff8870ef8dbc59008ea53eed",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"passes a level whose probes ran, and one whose planner found nothing to probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3867,
+			"column": 9,
+			"endLine": 3867,
+			"endColumn": 20,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5fcf4bd76fe79a526127e2f250eb434f983fed9ad37e95f4c3d424149edf3dbc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level that answered one attack while every probe of another showed nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3867,
+			"column": 9,
+			"endLine": 3867,
+			"endColumn": 20,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "610ad5d1f6ba6407e9777359fed6ce2ac0fad1153855ab08129049e6aaecea00",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober asked for a probe that could not run, keeping the level's own reason"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3867,
+			"column": 9,
+			"endLine": 3867,
+			"endColumn": 20,
+			"mutatorName": "EqualityOperator",
+			"replacement": "refused >= 0",
+			"status": "generated",
+			"id": "7325bcada875d6a3d8a9919dc595f1efe34d220a0630ff8751cc9aa62beb1594",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level that answered one attack while every probe of another showed nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3867,
+			"column": 9,
+			"endLine": 3867,
+			"endColumn": 20,
+			"mutatorName": "EqualityOperator",
+			"replacement": "refused <= 0",
+			"status": "generated",
+			"id": "6f7c8c447228e35eb6652b54915266dfd838c429aa31c1ffb85b7d8a4ef17fca",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober asked for a probe that could not run, keeping the level's own reason"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3868,
+			"column": 12,
+			"endLine": 3871,
+			"endColumn": 7,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f6d5f0841c0d06034035bcac82f3a84f67dd0ebb0eb602daf1c3a2e0152ca474",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober asked for a probe that could not run, keeping the level's own reason"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3869,
+			"column": 14,
+			"endLine": 3869,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "73468ffa87cbe55814dedef15cc1533c2fb4d44651afc5ad453be441bfcd1019"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3870,
+			"column": 15,
+			"endLine": 3870,
+			"endColumn": 117,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fa5bd2e7646c9dde4d9276adc37dd4877f0a97fe823c39c0fcfd899862b3fda9"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3870,
+			"column": 59,
+			"endLine": 3870,
+			"endColumn": 66,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3cfc86d11ae46296d63f62b2298e0a87ef97654587aa71b96576a25cef0b0280"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3872,
+			"column": 14,
+			"endLine": 3872,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5656fa7fd05b029fdf05db4844c7f54962bde1a03826a5b9557f9c10e26f4ce3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"passes a level whose probes ran, and one whose planner found nothing to probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3872,
+			"column": 14,
+			"endLine": 3872,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "88d4600b5127283dda321a1010c1c6cfa10093914e3600e011d87b7758de93a7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level that answered one attack while every probe of another showed nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3872,
+			"column": 14,
+			"endLine": 3872,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "inconclusive >= 0",
+			"status": "generated",
+			"id": "7d6be97e35bc08c9949fa12b0d678b7f798873bb0e1e179d41a0629fcb117832",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"passes a level whose probes ran, and one whose planner found nothing to probe"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3872,
+			"column": 14,
+			"endLine": 3872,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "inconclusive <= 0",
+			"status": "generated",
+			"id": "ad9a5f7678cb1820b7a91dc8ffd09055da4dd0ab2d9e375a3a96a3107299ddd3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level that answered one attack while every probe of another showed nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3873,
+			"column": 12,
+			"endLine": 3876,
+			"endColumn": 7,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "aeb5e50b5245785c85a83b672908f25a8d8b6d482a77c9b73253ffd5b240b111",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level that answered one attack while every probe of another showed nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3874,
+			"column": 14,
+			"endLine": 3874,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b7933ff15b67bc58e1898a6427984d1bb33b709cd46cf1032542517c6561a28b"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3875,
+			"column": 15,
+			"endLine": 3875,
+			"endColumn": 134,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a3aa2072840a8b73cf203562566a7a03549767c85d53c6d28580bc71b1548e02"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3875,
+			"column": 108,
+			"endLine": 3875,
+			"endColumn": 116,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "608e1b5a65c0a3750d989eced6652b2f4f5ace8ed1d1bd9a6a1bbf3e920d90f4"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3878,
+			"column": 8,
+			"endLine": 3878,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ff904e38218fee10544193f43e456c322995e0677cd68b9a74ace14fcb8dbaef",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"fails the level when probes are required and the planner's budget ends before any plan, keeping its findings"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3878,
+			"column": 8,
+			"endLine": 3878,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5ef10fc61e30e1ff181e0b526b1a739c57936856a28b6334c84fa9c82ea66d57",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"passes a level whose probes ran, and one whose planner found nothing to probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3878,
+			"column": 8,
+			"endLine": 3878,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "gap !== undefined",
+			"status": "generated",
+			"id": "b324ca32937c555c1ab9cb4230858c6989587627762dd68a06ce35823d600a19",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"fails the level when probes are required and the planner's budget ends before any plan, keeping its findings"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3883,
+			"column": 13,
+			"endLine": 3883,
+			"endColumn": 68,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "e650f14499b2b734449e2359745ad0ac01c7e13f2db85eff16d92424c7b2c00b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"fails the level when probes are required and the planner's budget ends before any plan, keeping its findings"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3883,
+			"column": 46,
+			"endLine": 3883,
+			"endColumn": 61,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "6869cd8cb313dff7099424aa46f8fff6fe97d0c4629adb2c7e74602e56080add",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"fails the level when probes are required and the planner's budget ends before any plan, keeping its findings"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3883,
+			"column": 64,
+			"endLine": 3883,
+			"endColumn": 66,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "c1f05ea7a6a4cc8cd82bda2b2b6da75deaf0a75406fbb03eebade5815f89aa78",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "a done probing record always carries its probing note as a reason, so the seed is never read"
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3883,
+			"column": 74,
+			"endLine": 3883,
+			"endColumn": 78,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "484496acae9edace097d65fdafc28b709de29d8af0d9eaad6b64cfa0de10d441"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3885,
+			"column": 4,
+			"endLine": 3885,
+			"endColumn": 82,
+			"mutatorName": "OptionalChaining",
+			"replacement": "options.probeGap({\n  check: record.name,\n  level: ran.level,\n  cause: gap.cause\n})",
+			"status": "generated",
+			"id": "d2b12cbebbdff253db034d86af9e84721f6e5e7a2d6edca42dfeb5ad4c234fbc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"fails a level whose prober's probe could not run when the host takes no gaps"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3885,
+			"column": 23,
+			"endLine": 3885,
+			"endColumn": 81,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2332d991a1cdd0e0c299b67b0f56c2ff720734121b893b6a9e0ec86f2057412c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"fails the level when probes are required and the planner's budget ends before any plan, keeping its findings"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		}
+	],
+	"total": 64,
+	"omitted": 0,
+	"unmutated": []
+}
