@@ -146,7 +146,7 @@ it("reports doctor checks outside a git repository", async () => {
 	await rm(join(repo, ".git"), { recursive: true });
 	const io = output();
 	expect(await main(["doctor"], io)).toBe(0);
-	expect(io.lines.join("")).toContain("Melian needs 22.19.0 or later");
+	expect(io.lines.join("")).toContain("Melian needs Node ^22.22.2 || ^24.15.0 || >=26.0.0");
 	expect(io.errors).toEqual([]);
 });
 

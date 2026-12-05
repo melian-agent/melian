@@ -54,9 +54,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/guardrails.ts": "2770627aa7b5495a6ab3d9a57058e6d00c477247d7cb701a3ebfd829aacdd323",
 
-	"packages/core/src/host.ts": "ad98a4088b5f8d90e49f8d5f786dc829b73f63179dd29b0ded4eaa79570c38cc",
+	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "2de9c883a093042bfdbd888e2692b86b590d889a846f4eb78855166f0be9404b",
+	"packages/core/src/index.ts": "e967e5f038e2506ae625e3d2610ed2df6260d5ddad03f785773e337c9ecbe0fc",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
