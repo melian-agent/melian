@@ -183,7 +183,8 @@ const pin = (name: string, version: string, bytes?: Buffer): DependencyPin => ({
 	ecosystem: "npm",
 	name,
 	version,
-	...(bytes === undefined ? {} : { hash: sri(bytes) }),
+	// A strong hash of no bytes stands in where a test reaches no archive.
+	hash: sri(bytes ?? Buffer.alloc(0)),
 });
 
 // What a successful fetch answers: the stored commit, with the facts it was fetched under.
@@ -283,18 +284,24 @@ describe("the npm source", () => {
 		expect(fetched).toEqual(fetchedFrom(served.url, true));
 	});
 
-	it("serves a pin with no hash, saying so, and keeps what two registries serve apart", async () => {
-		const one = await registry({ "left-pad@1.0.0": files({ "index.js": "one\n" }) });
-		const two = await registry({ "left-pad@1.0.0": files({ "index.js": "two\n" }) });
-		const root = scratch();
-		const first = head({ ".npmrc": `registry=${one.url}\n` });
-		const second = head({ ".npmrc": `registry=${two.url}\n` });
-		const read = (at: { repoRoot: string; head: string }) =>
-			new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head, "sanitised");
-		const fetched = await read(first);
-		expect(fetched).toEqual(fetchedFrom(one.url, true, null));
-		expect(show(fetched, "index.js")).toBe("one");
-		expect(show(await read(second), "index.js")).toBe("two");
+	it("refuses a pin with no sha256, sha384 or sha512 hash before asking the registry, and serves one with any", async () => {
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
+		const at = head({ ".npmrc": `registry=${served.url}\n` });
+		const read = (hash?: string) =>
+			new NpmSource(scratch(), user()).fetch(
+				{ ecosystem: "npm", name: "left-pad", version: "1.0.0", ...(hash === undefined ? {} : { hash }) },
+				at.repoRoot,
+				at.head,
+				"sanitised",
+			);
+		const digest = (algorithm: string) => `${algorithm}-${createHash(algorithm).update(bytes).digest("base64")}`;
+		for (const hash of [undefined, digest("sha1"), digest("md5")])
+			expect(await read(hash)).toEqual({ unavailable: "noStrongHash" });
+		expect(served.asked).toEqual([]);
+		for (const algorithm of ["sha256", "sha384", "sha512"])
+			expect(show(await read(digest(algorithm)), "index.js")).toBe("pad");
+		expect(show(await read(`${digest("sha1")} ${digest("sha512")}`), "index.js")).toBe("pad");
 	});
 
 	it("reuses a pin its strong hash vouches for from any registry or mode, and reports each read's own facts", async () => {
@@ -315,24 +322,6 @@ describe("the npm source", () => {
 		expect(show(fetched, "index.js")).toBe("pad");
 		expect(await read(head(), "asWritten")).toEqual(fetchedFrom(own.url, false));
 		expect(own.asked).toEqual([]);
-	});
-
-	it("keeps a pin with no hash apart by its registry's origin, not the login its URL carries", async () => {
-		const served = await registry({ "left-pad@1.0.0": files({ "index.js": "pad\n" }) });
-		const root = scratch();
-		const read = (url: string) => {
-			const at = head({ ".npmrc": `registry=${url}\n` });
-			return new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head, "sanitised");
-		};
-		expect(show(await read(served.url), "index.js")).toBe("pad");
-		const asked = served.asked.length;
-		const login = new URL(served.url);
-		login.username = "melian";
-		login.password = "hunter2";
-		expect(show(await read(login.href), "index.js")).toBe("pad");
-		expect(served.asked.length).toBe(asked);
-		const refs = gitIn(join(root, "dependencies", "npm.git"), "for-each-ref", "--format=%(refname)");
-		expect(refs.split("\n")).toHaveLength(1);
 	});
 
 	it("answers that the registry could not be reached when nothing listens, at once", async () => {
@@ -395,59 +384,6 @@ describe("the npm source", () => {
 		expect(gitIn(join(root, "dependencies", "npm.git"), "for-each-ref")).toBe("");
 	});
 
-	it("checks a sha1 hash against the bytes itself, and names the algorithm a match used", async () => {
-		const bytes = files({ "index.js": "pad\n" });
-		const served = await registry({ "left-pad@1.0.0": bytes });
-		const at = head({ ".npmrc": `registry=${served.url}\n` });
-		const hash = `sha1-${createHash("sha1").update(bytes).digest("base64")}`;
-		const fetched = await new NpmSource(scratch(), user()).fetch(
-			{ ...pin("left-pad", "1.0.0"), hash },
-			at.repoRoot,
-			at.head,
-			"sanitised",
-		);
-		expect(fetched).toEqual(fetchedFrom(served.url, true, "sha1"));
-		expect(show(fetched, "index.js")).toBe("pad");
-	});
-
-	it("refuses a package that does not match the lockfile's sha1 hash, though the registry vouches for it", async () => {
-		const served = await registry({ "left-pad@1.0.0": files({ "index.js": "evil\n" }) });
-		const at = head({ ".npmrc": `registry=${served.url}\n` });
-		const root = scratch();
-		const hash = `sha1-${createHash("sha1")
-			.update(files({ "index.js": "pad\n" }))
-			.digest("base64")}`;
-		expect(
-			await new NpmSource(root, user()).fetch(
-				{ ...pin("left-pad", "1.0.0"), hash },
-				at.repoRoot,
-				at.head,
-				"sanitised",
-			),
-		).toEqual({ unavailable: "hashMismatch" });
-		expect(gitIn(join(root, "dependencies", "npm.git"), "for-each-ref")).toBe("");
-	});
-
-	it("keeps a pin with a sha1 hash that one registry served apart from another registry's", async () => {
-		const bytes = files({ "index.js": "pad\n" });
-		const hash = `sha1-${createHash("sha1").update(bytes).digest("base64")}`;
-		const one = await registry({ "left-pad@1.0.0": bytes });
-		const two = await registry({ "left-pad@1.0.0": bytes });
-		const root = scratch();
-		const read = (url: string) => {
-			const at = head({ ".npmrc": `registry=${url}\n` });
-			return new NpmSource(root, user()).fetch(
-				{ ...pin("left-pad", "1.0.0"), hash },
-				at.repoRoot,
-				at.head,
-				"sanitised",
-			);
-		};
-		expect(show(await read(one.url), "index.js")).toBe("pad");
-		expect(show(await read(two.url), "index.js")).toBe("pad");
-		expect(two.asked.map((each) => each.path)).toEqual(["/left-pad", "/left-pad/-/left-pad@1.0.0"]);
-	});
-
 	it.each(["sha512-", "md5", "not a hash", "sha999-YWJj"])(
 		"refuses a hash it cannot read, %j, before asking the registry",
 		async (hash) => {
@@ -505,10 +441,11 @@ describe("the npm source", () => {
 		["the registry in use", (url: string) => `${url}left-pad/-/left-pad-1.0.0.tgz`],
 		["npm's default registry, which npm replaces with the one in use", () => "https://registry.npmjs.org/x.tgz"],
 	])("fetches a pin the lockfile resolves on %s", async (_, resolved) => {
-		const served = await registry({ "left-pad@1.0.0": files({ "index.js": "pad\n" }) });
+		const bytes = files({ "index.js": "pad\n" });
+		const served = await registry({ "left-pad@1.0.0": bytes });
 		const at = head({ ".npmrc": `registry=${served.url}\n` });
 		const fetched = await new NpmSource(scratch(), user()).fetch(
-			{ ...pin("left-pad", "1.0.0"), resolved: resolved(served.url) },
+			{ ...pin("left-pad", "1.0.0", bytes), resolved: resolved(served.url) },
 			at.repoRoot,
 			at.head,
 			"sanitised",
@@ -745,19 +682,6 @@ describe("the npm source", () => {
 		await read(served.url);
 		const fetched = await read(`${served.url}//`);
 		expect(fetched).toEqual(fetchedFrom(served.url, false));
-	});
-
-	it("stores a pin with no hash once for a registry however many slashes end its URL", async () => {
-		const served = await registry({ "left-pad@1.0.0": files({ "index.js": "pad\n" }) });
-		const root = scratch();
-		const read = (url: string) => {
-			const at = head({ ".npmrc": `registry=${url}\n` });
-			return new NpmSource(root, user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head, "sanitised");
-		};
-		expect(show(await read(served.url), "index.js")).toBe("pad");
-		const asked = served.asked.length;
-		expect(show(await read(`${served.url}//`), "index.js")).toBe("pad");
-		expect(served.asked.length).toBe(asked);
 	});
 
 	it("stores a package's git and npm configuration files as files, and none reaches the store's own", async () => {

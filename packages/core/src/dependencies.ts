@@ -20,6 +20,8 @@ export const dependencyReasons = {
 	registryError: "the registry answered with an error",
 	hashMismatch: "the package the registry served does not match the hash the head's lockfile records",
 	unreadableHash: "the head's lockfile records a hash for it that Melian cannot read",
+	noStrongHash:
+		"the head's lockfile records no sha256, sha384 or sha512 hash for it, so nothing vouches for what a registry would serve",
 	unreadableConfig: "the package manager's configuration could not be read",
 	unsafeArchive:
 		"the package's archive holds an entry Melian does not serve, such as a link, a device, or a path outside the package",

@@ -140,6 +140,8 @@ export class NpmSource implements DependencySource {
 	): Promise<FetchedDependency> {
 		const spec = registrySpec(pin);
 		const integrity = pin.hash === undefined ? undefined : readableHash(pin.hash);
+		// A strong hash fixes the bytes whatever registry serves them; without one, the registry would decide them.
+		if (integrity === undefined || !strongHashes.has(integrity.pickAlgorithm())) throw new Refused("noStrongHash");
 		const store = join(this.#root, "npm.git");
 		await createStore(this.#root, store, await this.#scratches());
 		return this.#inScratch(async (scratch) => {
@@ -170,20 +172,13 @@ export class NpmSource implements DependencySource {
 			const origins = [new URL(registry).origin, defaultRegistry];
 			if (pin.resolved !== undefined && !origins.includes(URL.parse(pin.resolved)?.origin ?? ""))
 				throw new Refused("notFromRegistry");
-			// A strong hash fixes the bytes whatever served them. Without one, a sha1 or md5 hash included, the registry decides
-			// them too, by its origin: a login, proxy or certificate setting chooses no other bytes. The facts are each read's own.
-			const vouched = integrity !== undefined && strongHashes.has(integrity.pickAlgorithm());
-			const key = [
-				pin.name,
-				pin.version,
-				integrity?.toString() ?? "",
-				...(vouched ? [] : [new URL(registry).origin]),
-			];
+			// The facts are each read's own.
+			const key = [pin.name, pin.version, integrity.toString()];
 			const ref = `refs/melian/npm/${createHash("sha256").update(JSON.stringify(key)).digest("hex")}`;
 			const cached = await git(store, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
 			if (cached.code === 0) return { repoRoot: store, commit: cached.stdout.trim(), ...facts };
 			const packed = await collect((await npmFetch(await tarballUrl(pin, registry, options), options)).body);
-			if (integrity !== undefined && ssri.checkData(packed, integrity) === false) throw new Refused("hashMismatch");
+			if (ssri.checkData(packed, integrity) === false) throw new Refused("hashMismatch");
 			const files = entries(packed);
 			// A file's object and tree entry take about 70 bytes in a pack, so 128 a file keeps many small files in the bound.
 			const size = files.reduce((total, file) => total + file.content.length + storedFileOverhead, 0);
