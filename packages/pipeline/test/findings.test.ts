@@ -531,16 +531,30 @@ describe("the findings document", () => {
 			const id = evalFinding.properties.id;
 			await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev1"), context);
 			await root.commit(async (tx) => {
-				await addProof(tx, root.id, id, "introduced", trigger);
-				await addProof(tx, root.id, id, "affected", undefined);
+				await addProof(tx, root.id, id, "rev1", "introduced", trigger);
+				await addProof(tx, root.id, id, "rev1", "affected", undefined);
 			}, context);
 			expect((await lifecycle(harness, id))?.proof).toBeUndefined();
-			await root.commit((tx) => addProof(tx, root.id, "absent", "affected", trigger), context);
+			await root.commit((tx) => addProof(tx, root.id, "absent", "rev1", "affected", trigger), context);
 			expect(Object.keys((await harness.snapshot(FindingsDocument, root.id, context))!.items)).toEqual([id]);
-			await root.commit((tx) => addProof(tx, root.id, id, "affected", trigger), context);
+			await root.commit((tx) => addProof(tx, root.id, id, "rev1", "affected", trigger), context);
 			expect((await lifecycle(harness, id))?.proof).toEqual([b]);
-			await root.commit((tx) => addProof(tx, root.id, id, "affected", { ...trigger, proof: [a] }), context);
+			await root.commit((tx) => addProof(tx, root.id, id, "rev1", "affected", { ...trigger, proof: [a] }), context);
 			expect((await lifecycle(harness, id))?.proof).toEqual([a, b]);
+		});
+
+		it("adds no proof from a review older than the finding's last sighting, unless a dismissal records its trigger", async () => {
+			const b = { file: "src/util.ts", hash: snippetHash("+export const parse = JSON.parse;") };
+			const trigger = { file: "src/util.ts", index: 0, snippet: "export const parse = JSON.parse;", proof: [b] };
+			const id = evalFinding.properties.id;
+			await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev1"), context);
+			await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev2"), context);
+			await root.commit((tx) => addProof(tx, root.id, id, "rev1", "affected", trigger), context);
+			expect((await lifecycle(harness, id))?.proof).toBeUndefined();
+			await root.commit((tx) => dismissFinding(tx, root.id, id, dismissal), context);
+			expect((await lifecycle(harness, id))?.dismissedTrigger).toBeDefined();
+			await root.commit((tx) => addProof(tx, root.id, id, "rev1", "affected", trigger), context);
+			expect((await lifecycle(harness, id))?.proof).toEqual([b]);
 		});
 
 		it("reopens, as the host does, a dismissal of an introduced finding sighted later as affected with a new trigger", async () => {
