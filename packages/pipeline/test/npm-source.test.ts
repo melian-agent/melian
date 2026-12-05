@@ -988,7 +988,8 @@ describe("the npm source's configuration", () => {
 	});
 
 	it("refuses a head whose .npmrc is past its bound", async () => {
-		const at = head({ ".npmrc": `registry=http://r/\n${"#".repeat(1024 * 1024)}\n` });
+		const line = "registry=http://r/\n";
+		const at = head({ ".npmrc": `${line}${"#".repeat(maxNpmrcBytes - line.length)}\n` });
 		expect(
 			await new NpmSource(scratch(), user()).fetch(pin("left-pad", "1.0.0"), at.repoRoot, at.head, "sanitised"),
 		).toEqual({
