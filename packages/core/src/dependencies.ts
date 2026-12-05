@@ -86,21 +86,12 @@ export type TreeConfiguration = "asWritten" | "sanitised";
  * the lockfile's that a forger cannot match, and refuses a pin with none; it never installs the package or runs any of
  * its code, and answers a reason, never a throw, when it cannot. It takes the head because the head's own
  * configuration can name the registry, and `tree`, how that configuration applies, which the task reading it fixed.
- * `registries` names, sorted, each registry a fetch for that head would read from, by what it serves and its origin
- * alone, never a login, and answers `undefined` when the configuration cannot be read; a review's request keys hold it.
  */
 export interface DependencySource {
 	readonly ecosystem: string;
 	pins(repoRoot: string, head: string): Promise<DependencyPins | undefined>;
 	fetch(pin: DependencyPin, repoRoot: string, head: string, tree: TreeConfiguration): Promise<FetchedDependency>;
-	registries(repoRoot: string, head: string, tree: TreeConfiguration): Promise<readonly string[] | undefined>;
 }
-
-/**
- * The registries each of a review's dependency sources reads from, by ecosystem, `null` where its configuration could
- * not be read.
- */
-export type DependencyRegistries = { ecosystem: string; origins: string[] | null }[];
 
 /** A lens's request for one dependency: the name its lockfile gives it, and the ecosystem and version when two match. */
 export type DependencyQuery = { readonly name: string; readonly ecosystem?: string; readonly version?: string };

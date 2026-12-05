@@ -249,7 +249,6 @@ describe("a probing run whose prober could not read a dependency", { timeout: 60
 			ecosystem: "npm",
 			pins: async () => ({ pins: [{ ecosystem: "npm", name: "left-pad", version: "1.0.0", hash: "sha512-x" }] }),
 			fetch: async () => ({ unavailable: "unreachable" }),
-			registries: async () => [],
 		};
 		const reading = () => {
 			const plan = planOne();

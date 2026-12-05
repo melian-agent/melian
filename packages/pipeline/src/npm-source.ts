@@ -180,23 +180,6 @@ export class NpmSource implements DependencySource {
 		});
 	}
 
-	async registries(repoRoot: string, head: string, tree: TreeConfiguration): Promise<readonly string[] | undefined> {
-		try {
-			return await this.#inScratch(async (scratch) => {
-				const flat = await this.#configuration(repoRoot, head, tree, scratch);
-				// A scope's registry is keyed `@scope:registry`, the default one `registry`.
-				return Object.entries(flat)
-					.flatMap(([key, value]) => {
-						const scope = key === "registry" ? "default" : /^(@[^:]+):registry$/.exec(key)?.[1];
-						return scope === undefined || typeof value !== "string" ? [] : [`${scope} ${new URL(value).origin}`];
-					})
-					.sort();
-			});
-		} catch {
-			return undefined;
-		}
-	}
-
 	async #scratches(): Promise<CacheScratch> {
 		await mkdir(join(this.#root, "scratch"), { recursive: true });
 		this.#scratch ??= CacheScratch.open(this.#state);

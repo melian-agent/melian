@@ -39,7 +39,6 @@ let fake: FakeModels;
 let reviewHarness: ReviewHarness | undefined;
 let fetched: FetchedDependency;
 let packageCommit: string;
-let origins: readonly string[] | undefined;
 
 beforeEach(() => {
 	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
@@ -49,7 +48,6 @@ beforeEach(() => {
 	gitIn(repo, "add", "--all");
 	gitIn(repo, "commit", "--quiet", "-m", "package");
 	packageCommit = gitIn(repo, "rev-parse", "HEAD");
-	origins = ["default https://registry.example"];
 	gitIn(repo, "checkout", "--quiet", "--orphan", "main");
 	gitIn(repo, "rm", "-rqf", ".");
 	writeFiles(repo, {
@@ -78,7 +76,6 @@ const npm: DependencySource = {
 	ecosystem: "npm",
 	pins: async () => ({ pins: [{ ecosystem: "npm", name: "left-pad", version: "1.0.0", hash: "sha512-x" }] }),
 	fetch: async () => fetched,
-	registries: async () => origins,
 };
 
 const ran: CheckRecord[] = [
@@ -296,8 +293,8 @@ describe("a verification whose verifier read a dependency", () => {
 	});
 });
 
-// By the coordinator's answer on round six of pull request #678, a review's keys hold the registries its sources read.
-describe("a review whose dependency sources read from another registry", () => {
+// By the maintainer's ruling of 2026-12-05, a review's keys hold no registry: every read's bytes match a strong hash.
+describe("a review that gains a dependency source", () => {
 	const store = () => join(repo, ".git", "melian.sqlite");
 	const open = async (dependencySources?: readonly DependencySource[]) => {
 		await reviewHarness?.close(context);
@@ -315,29 +312,10 @@ describe("a review whose dependency sources read from another registry", () => {
 		};
 	});
 
-	it("asks the lens and the verifier again, and again once its configuration cannot be read", async () => {
-		await open([npm]);
-		const first = await review(true);
-		expect([first.lensAsked.length > 0, first.verifierAsked > 0]).toEqual([true, true]);
-		// The revision the verifier's key reads is the one the lens task stores.
-		expect((await lensTask()).input.revision.registries).toEqual([
-			{ ecosystem: "npm", origins: ["default https://registry.example"] },
-		]);
-		const again = await review(true);
-		expect([again.lensAsked.length, again.verifierAsked]).toEqual([0, 0]);
-		origins = ["default https://other.example"];
-		const other = await review(true);
-		expect([other.lensAsked.length > 0, other.verifierAsked > 0]).toEqual([true, true]);
-		origins = undefined;
-		const unread = await review(true);
-		expect([unread.lensAsked.length > 0, unread.verifierAsked > 0]).toEqual([true, true]);
-	});
-
-	it("asks the lens again once a source exists, after a review with none", async () => {
+	it("reuses a run that read no dependency once a source exists", async () => {
 		await open();
 		expect((await review(false, [fauxAssistantMessage("Done.")])).lensAsked.length).toBeGreaterThan(0);
-		expect((await review(false, [fauxAssistantMessage("Done.")])).lensAsked.length).toBe(0);
 		await open([npm]);
-		expect((await review(false, [fauxAssistantMessage("Done.")])).lensAsked.length).toBeGreaterThan(0);
+		expect((await review(false, [fauxAssistantMessage("Done.")])).lensAsked.length).toBe(0);
 	});
 });

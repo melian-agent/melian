@@ -3,7 +3,6 @@ import {
 	type DependencyPin,
 	type DependencyQuery,
 	type DependencyReason,
-	type DependencyRegistries,
 	type DependencySource,
 	dependencyReasons,
 	type FetchedDependency,
@@ -66,21 +65,6 @@ export class DependencyReads {
 				if (error instanceof Unheld) return error.dependencies;
 				throw error;
 			});
-	}
-
-	/**
-	 * The registries each source reads from for `head` under `tree`, sorted by ecosystem. A review's request keys hold
-	 * them, so an answer made against one registry, or with no source, is never reused against another.
-	 */
-	async registries(repoRoot: string, head: string, tree: TreeConfiguration): Promise<DependencyRegistries> {
-		const named = await Promise.all(
-			this.#sources.map(async (source) => ({
-				ecosystem: source.ecosystem,
-				origins: (await source.registries(repoRoot, head, tree).catch(() => undefined))?.slice() ?? null,
-			})),
-		);
-		// No two sources share an ecosystem, as `fetch` reads through the first that names it.
-		return named.sort((a, b) => (a.ecosystem < b.ecosystem ? -1 : 1));
 	}
 
 	/** The pin `query` names at `head`, refused with the sentence a lens reads when none, several, or a refused one does. */

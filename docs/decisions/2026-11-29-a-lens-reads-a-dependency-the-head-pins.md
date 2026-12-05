@@ -81,7 +81,7 @@ By passing `--trust-head`, a reviewer accepts that the head's configuration appl
 
 Also accepted:
 
-- The lens and verification keys hold the origin of every registry a read would use, npm's default and each scope's, and nothing else of the configuration, by the coordinator's answer on round six of [the pull request](https://github.com/melian-agent/melian/pull/678). A run made against one registry, or with no dependency source, is never reused against another. The rest of the configuration stays out: npm's loader folds in `npm_config_*` variables that differ by shell and worktree, and a login, proxy or certificate setting chooses no other bytes. Two registries under one origin, at different paths, share a key.
+- The lens and verification keys hold no registry and nothing else of the configuration but its mode, since [the amendment of 2026-12-05](2026-12-05-a-dependency-read-needs-a-strong-hash.md): every read's bytes match a strong hash, so no registry chooses them. Until then they held the origin of every registry a read would use, by the coordinator's answer on round six of [the pull request](https://github.com/melian-agent/melian/pull/678).
 
 ## What it gives up
 

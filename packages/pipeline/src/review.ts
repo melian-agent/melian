@@ -89,7 +89,7 @@ import {
 	decisionTaskName,
 	readRecordedDecision,
 } from "./decisions.ts";
-import { DependencyReads, defaultDependencySources } from "./dependency-reads.ts";
+import { DependencyReads } from "./dependency-reads.ts";
 import { cutDiffNote, EnclosingFunctions } from "./enclosing-functions.ts";
 import { DismissError, ReviewError, type UnsharedCode } from "./errors.ts";
 import {
@@ -1188,19 +1188,11 @@ export class ReviewHarness {
 	readonly checksAvailable: boolean;
 	/** The sandbox its probes run under, when it is not sandbox-runtime. */
 	readonly probeSandbox: ProbeSandbox | undefined;
-	/** The sources its lens tools read dependencies through. */
-	readonly dependencies: DependencyReads;
 
-	private constructor(
-		harness: Harness,
-		checksAvailable: boolean,
-		probeSandbox: ProbeSandbox | undefined,
-		dependencies: DependencyReads,
-	) {
+	private constructor(harness: Harness, checksAvailable: boolean, probeSandbox: ProbeSandbox | undefined) {
 		this.harness = harness;
 		this.checksAvailable = checksAvailable;
 		this.probeSandbox = probeSandbox;
-		this.dependencies = dependencies;
 	}
 
 	/**
@@ -1238,12 +1230,7 @@ export class ReviewHarness {
 		// would resume one on the old route. The summariser creates its own task.
 		for (const { record } of (await harness.inspect(context)).tasks)
 			if (record.kind === SummaryTask.definition.name) await harness.abortTask(record.id, context);
-		return new ReviewHarness(
-			harness,
-			checkout !== undefined,
-			probeSandbox,
-			new DependencyReads(dependencySources ?? defaultDependencySources),
-		);
+		return new ReviewHarness(harness, checkout !== undefined, probeSandbox);
 	}
 
 	/**
@@ -2793,11 +2780,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	// Only a head the reviewer vouches for has its own package configuration applied as written.
 	const tree: TreeConfiguration =
 		options.writer?.trusted === true && options.writer.by === "reviewer" ? "asWritten" : "sanitised";
-	// A raw harness's lens tools read through no source the review can name.
-	const registries =
-		request.harness instanceof ReviewHarness
-			? await request.harness.dependencies.registries(changeset.repoRoot, changeset.revision.head, tree)
-			: [];
 	let headFunctions: Promise<EnclosingFunctions> | undefined;
 	const enclosing = () => (headFunctions ??= spans.time("functions", () => EnclosingFunctions.read(changeset)));
 	const { unlockModels } = options;
@@ -3203,7 +3185,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				base,
 				head,
 				tree,
-				registries,
 				standards: quoted,
 				...(lens.tools.includes("list_mutants") ? { mutants: await mutantLister() } : {}),
 				...(config.triage.escalateAt === undefined ? {} : { escalateAt: config.triage.escalateAt }),
@@ -3274,7 +3255,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		head,
 		files: reviewFiles(revision.files),
 		tree,
-		registries,
 	};
 	const { escalateAt } = config.triage;
 	const coverageSource = options.callers?.coverageSource();
