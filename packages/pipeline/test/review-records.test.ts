@@ -100,9 +100,37 @@ describe("ReviewRecords", () => {
 		});
 		expect(SharedRecord.parse(verification.toJSON(), reviewPayloads).id).toBe(verification.id);
 		expect(verification.toJSON().payload).toMatchObject({
-			v: 2,
+			v: 3,
 			check: { lineage: { ...expected, answeredAt: "high" } },
 		});
+	});
+
+	it("writes each claim's stated choice of severity, which the shared record reads back", () => {
+		const judged = {
+			verdict: "confirmed",
+			reason: "Traced it.",
+			executor: "llm",
+			model: "openai/sol",
+			version: "0123456789abcdef",
+		} as const;
+		const lowered = { from: "P1", to: "P2", reason: "One caller." } as const;
+		const claims = [
+			{ id: "1".repeat(16), verification: { ...judged, choice: "none" } },
+			{ id: "2".repeat(16), verification: { ...judged, lowered, choice: "lowered" } },
+			{ id: "3".repeat(16), verification: { ...judged, choice: "refused" } },
+		] as const;
+		const record = records().verification(request, {
+			claims: claims.map((claim) => ({
+				...claim,
+				source: { check: "lens.security", version: "0123456789ab@careful" },
+			})),
+			dismissals: [],
+			outcomes: [],
+		});
+		const read = SharedRecord.parse(record.toJSON(), reviewPayloads).toJSON().payload as {
+			claims: { id: string; verification: unknown }[];
+		};
+		expect(read.claims.map(({ id, verification }) => ({ id, verification }))).toEqual(claims);
 	});
 
 	it("writes an account's lineage as version 1 did, and refuses one that names the level its model answered at", () => {

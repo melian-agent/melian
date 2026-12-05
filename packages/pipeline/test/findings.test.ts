@@ -1006,7 +1006,7 @@ describe("version 7 findings and verdicts", () => {
 		const { harness, root } = await open(createMemoryStorage());
 		await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev1"), context);
 		await expect(harness.snapshot(legacy("melian.findings"), root.id, context)).rejects.toThrow(
-			/newer version 12 than 7/,
+			/newer version 13 than 7/,
 		);
 	});
 
@@ -1287,15 +1287,15 @@ describe("lowered sightings", () => {
 		await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev1"), context);
 		await judge(root, { ...lowered, matches: { [dismissed]: "same" } });
 		const correction = { ...record, reason: "Another path.", matches: { [dismissed]: "different" } } as const;
-		await expect(judge(root, correction)).resolves.toBe(false);
+		await expect(judge(root, correction)).resolves.toBe("answers");
 		const kept = { ...lowered, matches: { [dismissed]: "different" } };
 		// A replay of the correction finds its answer stored, and is refused with a message that says so.
 		await expect(judge(root, correction)).rejects.toThrow(
-			"this claim is already judged confirmed, lowered P1 to P2, and a later report of it is taken only at a stronger verdict or for a different sameness answer it lacks, so the first report stands with its reason; its different sameness answers are recorded",
+			"this claim is already judged confirmed, lowered P1 to P2, and a later report of it is taken only at a stronger verdict, to state a choice of severity no earlier report stated, or for a different sameness answer it lacks, so the first report stands with its reason; its different sameness answers are recorded",
 		);
 		expect((await readFindings(harness, root.id, "rev1", context))[0]!.properties.verification).toEqual(kept);
 		const version = await findingsVersion(harness, root.id, "rev1", context);
-		await expect(judge(root, { ...lowered, matches: { [dismissed]: "same" } })).resolves.toBe(true);
+		await expect(judge(root, { ...lowered, matches: { [dismissed]: "same" } })).resolves.toBe("whole");
 		await expect(
 			judge(root, { ...lowered, reason: "Same after all.", matches: { [dismissed]: "same" } }),
 		).rejects.toThrow("this claim is already judged confirmed");

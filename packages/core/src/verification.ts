@@ -28,7 +28,8 @@ export const loweringSchema = Type.Object({ from: severitySchema, to: severitySc
 /**
  * The verifier's judgement, distinct from calibrated confidence. `answers` and `evidence`, the locations Melian read
  * back, are absent from a record written before Melian kept them. `lowered` is present only when the verifier proposed
- * a lowering and Melian accepted it.
+ * a lowering and Melian accepted it. `choice` is present only when a report stated a choice of severity: `none` to keep
+ * the lens's, `lowered` when Melian took the lowering, and `refused` when it refused it.
  */
 export const verificationSchema = Type.Object(
 	{
@@ -38,6 +39,7 @@ export const verificationSchema = Type.Object(
 		answers: Type.Optional(verificationAnswersSchema),
 		evidence: Type.Optional(Type.Array(evidenceLocationSchema, { minItems: 1 })),
 		lowered: Type.Optional(loweringSchema),
+		choice: Type.Optional(Type.Union([Type.Literal("none"), Type.Literal("lowered"), Type.Literal("refused")])),
 		matches: Type.Optional(verificationMatchesSchema),
 		executor: Type.Literal("llm"),
 		model: Type.String({ pattern: "^[^/\\s]+/[^\\s]+$" }),
@@ -146,13 +148,30 @@ export class VerificationRecord {
 	}
 
 	/**
+	 * Whether `report` states the choice of severity its claim's stored report left unstated, at the same verdict, or
+	 * restates the choice, lowering and evidence the stored report holds. Such a replay changes nothing: its reason and
+	 * answers are not taken, and the first report's stand.
+	 */
+	chooses(report: Verification): boolean {
+		const { stored } = this;
+		if (stored === undefined || report.choice === undefined || report.verdict !== stored.verdict) return false;
+		if (stored.choice === undefined) return true;
+		return (
+			stored.choice === report.choice &&
+			JSON.stringify(stored.lowered) === JSON.stringify(report.lowered) &&
+			(report.lowered === undefined || JSON.stringify(stored.evidence) === JSON.stringify(report.evidence))
+		);
+	}
+
+	/**
 	 * Why `report` cannot follow the stored report of its claim, or `undefined` when it may: it replaces the stored
-	 * report, or it answers `different` for a dismissed finding the stored report did not. Otherwise the first report
-	 * stands, so a second call cannot overwrite its reason or undo its lowering.
+	 * report, it states the choice of severity the stored report did not, or it answers `different` for a dismissed
+	 * finding the stored report did not. Otherwise the first report stands, so a second call cannot overwrite its reason
+	 * or undo its lowering.
 	 */
 	refusal(report: Verification): string | undefined {
 		const { stored } = this;
-		if (stored === undefined || this.whole(report)) return undefined;
+		if (stored === undefined || this.whole(report) || this.chooses(report)) return undefined;
 		if (
 			Object.entries(report.matches ?? {}).some(
 				([id, answer]) => answer === "different" && stored.matches?.[id] !== "different",
@@ -164,17 +183,24 @@ export class VerificationRecord {
 		const recorded = Object.values(report.matches ?? {}).includes("different")
 			? "; its different sameness answers are recorded"
 			: "";
-		return `this claim is already judged ${stored.verdict}${lowered}, and a later report of it is taken only at a stronger verdict or for a different sameness answer it lacks, so the first report stands with its reason${recorded}`;
+		return `this claim is already judged ${stored.verdict}${lowered}, and a later report of it is taken only at a stronger verdict, to state a choice of severity no earlier report stated, or for a different sameness answer it lacks, so the first report stands with its reason${recorded}`;
 	}
 
 	/**
-	 * The record that stands once `refusal` takes `report`: `report` when it replaces the stored report, and the stored
-	 * report otherwise. A `different` sameness answer from either wins, so no report takes one back.
+	 * The record that stands once `refusal` takes `report`: `report` when it replaces the stored report; the stored
+	 * report with `report`'s choice, and the lowering and evidence that choice carries, when it states the choice; and
+	 * the stored report otherwise. A `different` sameness answer from either wins, so no report takes one back.
 	 */
 	after(report: Verification): Verification {
 		const { stored } = this;
 		if (stored === undefined) return report;
-		return this.whole(report) ? withDifferent(report, stored) : withDifferent(stored, report);
+		if (this.whole(report)) return withDifferent(report, stored);
+		if (!this.chooses(report)) return withDifferent(stored, report);
+		const { lowered, evidence, choice } = report;
+		return withDifferent(
+			{ ...stored, choice: choice!, ...(lowered === undefined ? {} : { lowered, evidence: evidence! }) },
+			report,
+		);
 	}
 }
 

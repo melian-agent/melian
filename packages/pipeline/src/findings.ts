@@ -96,6 +96,9 @@ export type FindingsState = {
 	checkRuns?: Record<string, Record<string, CheckStamp>>;
 };
 
+// Version 13 lets a verification record hold the choice of severity its report stated. A version 12 record holds none,
+// reads unchanged, and counts as one that stated no choice; an older Melian refuses version 13, so it never reads a
+// record whose choice it would ignore.
 // Version 12 lets a revision hold, per check, the check task that wrote its sightings and its request key, and a dismissal
 // hold the key that stood for its sighting. A version 11 document holds neither and reads unchanged; an older Melian
 // refuses version 12, so it never writes a sighting under a stamp it would leave standing.
@@ -111,7 +114,7 @@ export type FindingsState = {
 // records. Version 5 made evidence a list of locations; a sighting stored before reads with its one location as a cause.
 export const FindingsDocument = defineDoc<FindingsState>({
 	kind: "melian.findings",
-	version: 12,
+	version: 13,
 	scope: "conversation",
 	history: "rewindable",
 	fork: "asOf",
@@ -1067,8 +1070,9 @@ export async function clearVerifications(
 	if (cleared) bump(state, [revision]);
 }
 
-// Throws, writing nothing, when `verification` cannot follow the claim's stored report. False when only its `different`
-// sameness answers were kept.
+// Throws, writing nothing, when `verification` cannot follow the claim's stored report. Says what was kept of it: the
+// whole report, its choice of severity alone, nothing new but a choice the stored report already holds, or its
+// `different` sameness answers alone.
 export async function upsertVerification(
 	tx: Tx,
 	root: ConversationId,
@@ -1076,7 +1080,7 @@ export async function upsertVerification(
 	id: string,
 	source: FindingSource,
 	verification: Verification,
-): Promise<boolean> {
+): Promise<"whole" | "choice" | "chosen" | "answers"> {
 	const state = await tx.doc(FindingsDocument, root);
 	const record = state.items[id];
 	const producer = producerKey(source);
@@ -1088,7 +1092,14 @@ export async function upsertVerification(
 	const refusal = stored.refusal(verification);
 	if (refusal !== undefined) throw new Error(refusal);
 	const kept = stored.after(verification);
-	if (JSON.stringify(previous) === JSON.stringify(kept)) return stored.whole(verification);
+	const taken = stored.whole(verification)
+		? "whole"
+		: stored.chooses(verification)
+			? previous?.choice === undefined
+				? "choice"
+				: "chosen"
+			: "answers";
+	if (JSON.stringify(previous) === JSON.stringify(kept)) return taken;
 	const { [verification.version]: _, ...rest } = before;
 	record.verifications = {
 		...record.verifications,
@@ -1098,7 +1109,7 @@ export async function upsertVerification(
 		},
 	};
 	bump(state, [revision]);
-	return stored.whole(verification);
+	return taken;
 }
 
 export async function sightingVerification(
