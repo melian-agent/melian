@@ -1,12 +1,13 @@
 # Melian replaces the review of record by score, not overlap
 
 Amends: [2026-12-04-when-melian-replaces-the-review-of-record.md](2026-12-04-when-melian-replaces-the-review-of-record.md), conditions 1 and 2
+Amends: [2026-10-06-shadow-retirement-merged-window.md](2026-10-06-shadow-retirement-merged-window.md), its 0.75 recall bar, as it applies to retiring the Claude review of record
 
 Status: draft, for the maintainer's ruling. On 2026-12-05, in the coordinator's session, the maintainer said of the current rule: "I think misses nothing is too harsh... overall level of findings is at least equivalent perhaps?" He then proposed: "scoring model, weighted on adjudicated severity. positive for correct finding, negative for incorrect, proportional for when the severity difference is the mistake, goal is achieve at least the same score as review of record." After a debate and a trial he said "draft it". He has not ruled on the wording or the numbers below. Every term that goes beyond his words is the coordinator's proposal, and is marked so. The builder wrote the text.
 
 ## What stands
 
-This decision replaces conditions 1 and 2 of [the decision of 2026-12-04](2026-12-04-when-melian-replaces-the-review-of-record.md), and lengthens its window when the P2 sample is short, as the rule below sets out. These clauses stand unchanged: the measurement, the independent sample, condition 3 (no block on a finding adjudicated as noise, with `policy-change-review` outside it), condition 4 (no round reads not reviewed), condition 5 (at least five valid review-of-record findings), the one switch, what does not switch, and who decides. The window of ten stands as a minimum. Meeting the rule still makes Melian eligible and retires nothing; the maintainer makes the switch.
+This decision replaces conditions 1 and 2 of [the decision of 2026-12-04](2026-12-04-when-melian-replaces-the-review-of-record.md), and lengthens its window when the P2 sample is short, as the rule below sets out. These clauses stand unchanged: the measurement, the independent sample, condition 3 (no block on a finding adjudicated as noise, with `policy-change-review` outside it), condition 4 (no round reads not reviewed), condition 5 (at least five valid review-of-record findings), the one switch, what does not switch, and who decides. The window of ten stands as a minimum. The shadow retirement rule's 0.75 recall bar also stands for Codex's adversarial review, which still retires under it, unchanged. This decision lifts that bar only for retiring the Claude review of record, where the score replaces it. Meeting the rule still makes Melian eligible and retires nothing; the maintainer makes the switch.
 
 ## Problem
 
