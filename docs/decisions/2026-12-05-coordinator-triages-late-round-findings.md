@@ -1,5 +1,6 @@
 # The coordinator triages late-round findings
 
+Amends: [an Actions round sets melian/review](2026-11-07-actions-round-sets-melian-review.md), the maintainer's read before the queue, for a triaged finding
 Amends: [what the coordinator may do for the maintainer](2026-11-28-what-the-coordinator-may-do-for-the-maintainer.md), "Choice", which allows the coordinator one act only; this adds a second, for lens findings reported at P2 or lower, in lines a fix commit added, after a pull request's second fix round
 
 The maintainer ruled on 2026-12-05, in the coordinator's session, after the coordinator put the problem below and three options to him. He answered "a".
@@ -33,6 +34,7 @@ The maintainer tightened the rule the same day, 2026-12-05, in the coordinator's
 4. **Protected sources stay the maintainer's.** They are defined by source, not by the floor's effect: every finding with a claim from `lens.trust-boundary`, `lens.trust-boundary-probes` or `lens.tests`, or with the rule `untested-behaviour` or `melian/injection-attempt`. This replaces the earlier "trust-floor finding".
 5. **No dismissal.** A triage is a comment on the pull request, by the coordinator, beginning "Coordinator:". It quotes the finding with its ID and links the follow-up issue. Nothing is written to Melian's store, so the finding stays listed and no record says a person dismissed it.
 6. **Whose ratings count** for "changes a verdict, a trust decision or stored data": the finding's own claims, the verifier's reason and the review of record. If any of them says so, or the coordinator is unsure, the finding stays the maintainer's.
+7. **What the coordinator reads first.** The round comment of an Actions round does not carry a finding's other merged claims, their lenses and rules, or their severities before lowering. Before triaging, the coordinator reads the finding's full claims, each claim's source and reported severity, and the verifier's reason from a host round at the same head (`melian findings --json` on the host's store). When it cannot, the finding stays the maintainer's.
 
 The rule never applies on a pull request the coordinator wrote, as for the first act, and the coordinator's comment does not present the triage as the maintainer's ruling.
 
@@ -40,13 +42,13 @@ The rule never applies on a pull request the coordinator wrote, as for the first
 
 `melian dismiss` records the git author, which is the maintainer's login, so a dismissal would say the maintainer made a call the coordinator made. A human dismissal is also a root that later restatements of the finding inherit, as [the restatement decision](2026-11-08-dismissal-carries-to-restatement.md) sets out, which would count a real defect out in later rounds.
 
-What follows: a workflow round's `melian/review` does not fail on an acknowledge finding, by [the actions-round decision](2026-11-07-actions-round-sets-melian-review.md), so a pull request queues on that status with the triaged finding still listed. A host round's status would still list the finding as unresolved. A builder checks the comment, as AGENTS.md says.
+What follows: a workflow round's `melian/review` does not fail on an acknowledge finding, by [the actions-round decision](2026-11-07-actions-round-sets-melian-review.md), so a pull request queues on that status with the triaged finding still listed. A host round's status would still list the finding as unresolved. A builder never decides that a finding was triaged. The coordinator tells it, in a message from its session, which findings it triaged, as it relays the maintainer's reads today. The comment on the pull request is the record, not the authority, since builders, the coordinator and the maintainer share one login and a comment prefix proves nothing.
 
 ### A judgement, knowingly
 
 Rule 6 is a judgement the coordinator makes. It knowingly relaxes the principle of [the 2026-11-28 decision](2026-11-28-what-the-coordinator-may-do-for-the-maintainer.md) that a delegation is safe only where a written proof decides it. The maintainer accepted that cost in his ruling: "I make calls that are yours today, and a wrong call lands a real defect on main with an issue against it."
 
-With no dismissal, this decision changes neither the acknowledge rule nor the restatement decision. It amends only the 2026-11-28 decision's choice of what the coordinator may do.
+This decision changes who reads an acknowledge finding before the queue, for a triaged finding only. It leaves the restatement decision and what `melian dismiss` means untouched. It amends the 2026-11-28 decision's choice of what the coordinator may do.
 
 ### What it covers
 
