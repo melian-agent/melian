@@ -2,6 +2,7 @@
 
 Amends: [Restore the triage clauses that partial supersessions retired](2026-11-08-restore-triage-clauses.md), "Its findings' `source.version` is `<version>@<level>`", for a probing run's planner, whose findings' version is `<version>@<level>@planner`
 Amends: [A probing planner reports what it reads](2026-12-04-a-probing-planner-reports-what-it-reads.md), item 3's "The planner and the prober share one source"
+Amends: [A shared record's classed fields refuse free text when it is read](2026-11-17-shared-record-classes-checked-on-read.md), "A lens finding's source is that version, `@`, and a scrutiny level, or the version alone", for a probing run's planner, whose source may also end `@planner` after the level
 
 Choice: a probing run's planner reports under a source of its own, `lens.<name>` at `<version>@<level>@planner`. A shared record accepts that source from this change on. The record checks in `packages/core/src/record-payloads.ts` accept it, the readers of a recorded round read it, and nothing writes it until the second pull request of [issue #713](https://github.com/melian-agent/melian/issues/713). The coordinator chose this shape on 2026-12-05, as a choice of approach and not a ruling, so this decision goes to the maintainer through its pull request.
 
