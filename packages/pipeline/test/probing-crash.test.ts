@@ -6,16 +6,18 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { Changeset, Revision } from "@melian-agent/core";
 import { backgroundContext as context, type ReviewError, TelemetryReader } from "@melian-agent/pipeline";
-import { fauxAssistantMessage, fauxToolCall, type ScriptedReply } from "@melian-agent/pipeline/testing";
+import { fauxAssistantMessage, fauxToolCall, type ScriptedReply, textOf } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { readFindings } from "../src/findings.ts";
 import { type ConversationId, openSqliteStorage, type TaskId } from "../src/harness.ts";
 import { ProbingDocument } from "../src/probing.ts";
 import { ReviewIndex } from "../src/review-index.ts";
-import { probingReview } from "./fixtures/probing-scenario.ts";
-import { crashFinding, crashRepository } from "./fixtures/review-scenario.ts";
+import { proberMatch, probingReview } from "./fixtures/probing-scenario.ts";
+import { crashFinding, crashRepository, plannerFinding } from "./fixtures/review-scenario.ts";
 import { count, readEvents } from "./fixtures/spike.ts";
 
 const crashScript = fileURLToPath(new URL("./fixtures/probing-crash.ts", import.meta.url));
+const reportCrashScript = fileURLToPath(new URL("./fixtures/probing-report-crash.ts", import.meta.url));
 const reminderCrashScript = fileURLToPath(new URL("./fixtures/probing-reminder-crash.ts", import.meta.url));
 const planReminderCrashScript = fileURLToPath(new URL("./fixtures/probing-plan-reminder-crash.ts", import.meta.url));
 const reminderFailoverCrashScript = fileURLToPath(
@@ -66,6 +68,36 @@ async function crashInProber(
 }
 
 describe("a level that probes across a crash", { timeout: 60_000 }, () => {
+	// A replay must decide as the first run did, so a crash never lowers the planner's stricter report.
+	it("keeps the planner's stricter report when the prober's first report of its ID is replayed after a crash", async () => {
+		const database = join(dir, "state.sqlite");
+		const log = join(dir, "events.jsonl");
+		await crashInProber(database, log, reportCrashScript, "prober-report-committed");
+		const { harness, requests } = await probingReview(repo, database, {
+			first: { planner: [], prober: [fauxAssistantMessage("Reported 1 finding.")] },
+			second: { planner: [], prober: [] },
+		});
+		try {
+			harness.harness.resume();
+			const lenses = (await harness.harness.inspect(context)).tasks.find(
+				(task) => task.record.kind === "melian.lenses",
+			);
+			await harness.harness.waitForTask(lenses!.record.id as TaskId, context);
+			const replayed = requests[proberMatch]!.at(-1)!
+				.filter((message) => message.role === "toolResult")
+				.map(textOf);
+			const { revision } = await Changeset.resolve(repo, "main...feature");
+			const root = await harness.harness.root(context);
+			const findings = await readFindings(harness.harness, root.id, Revision.key(revision), context);
+			expect(findings.map((each) => [each.properties.severity, each.properties.failureScenario])).toEqual([
+				["P1", plannerFinding.failureScenario],
+			]);
+			expect(replayed.at(-1)).toContain("the planner reported this finding at P1, so its report stands");
+		} finally {
+			await harness.close(context);
+		}
+	});
+
 	it("resumes the planner and the prober on the models they failed over to, and creates no second prober", async () => {
 		const database = join(dir, "state.sqlite");
 		const log = join(dir, "events.jsonl");
