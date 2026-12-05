@@ -88,6 +88,7 @@ export type VerdictProvenance = ReviewOrigin & {
 	readonly lenses: readonly string[];
 	readonly plan?: StoredPlan;
 	readonly verifierVersion?: string;
+	readonly walkthrough?: string;
 };
 
 type StoredProvenance = {
@@ -101,6 +102,8 @@ type StoredProvenance = {
 	lenses: string[];
 	plan?: StoredPlan;
 	verifierVersion?: string;
+	// The key of the walkthrough request the review asked beside its verdict, whose walkthrough publication posts.
+	walkthrough?: string;
 };
 
 // The adjudication task that recorded a verdict, and the findings version it read before deciding. Absent for a verdict
@@ -118,9 +121,13 @@ export type StoredVerdictState = {
 	walkthroughNotes?: Record<string, string>;
 	// Finished or replaced summariser attempts since the last success; pending tasks spend no attempt.
 	walkthroughAttempts?: Record<string, number>;
-	// Each revision's walkthroughs by the light route that wrote them, as `provider/model@thinking`, so a review on one
-	// route never replaces the walkthrough another round's route wrote. `walkthroughs` holds those an older Melian stored.
-	routedWalkthroughs?: Record<string, Record<string, Walkthrough>>;
+	// Each revision's walkthroughs by the key of the request that wrote them, with the light route, as
+	// `provider/model@thinking`, of the model that answered, so a review never replaces another request's walkthrough.
+	// `walkthroughs` holds those an older Melian stored without a route.
+	routedWalkthroughs?: Record<string, Record<string, { walkthrough: Walkthrough; by: string }>>;
+	// Walkthroughs a version 15 or 16 Melian stored by the light route that wrote them, which only a verdict that names
+	// no request posts.
+	slotWalkthroughs?: Record<string, Record<string, Walkthrough>>;
 };
 
 class VerdictState {
@@ -148,8 +155,14 @@ class VerdictState {
 				return [revision, from >= 13 ? upgraded : verdictWithLegacyCaveats(upgraded)];
 			}),
 		);
+		// Only a document older than version 17 reaches here. Version 15 and 16 store walkthroughs by route alike, so
+		// both move aside with one conversion; an older document has none.
+		const { routedWalkthroughs, ...rest } = state as StoredVerdictState & {
+			routedWalkthroughs?: Record<string, Record<string, Walkthrough>>;
+		};
 		return new VerdictState({
-			...state,
+			...rest,
+			...(routedWalkthroughs === undefined ? {} : { slotWalkthroughs: routedWalkthroughs }),
 			verdicts,
 			...(state.walkthroughs === undefined ? {} : { walkthroughs }),
 			...(Object.keys(walkthroughNotes).length === 0 ? {} : { walkthroughNotes }),
@@ -163,7 +176,10 @@ class VerdictState {
 
 export const VerdictDocument = defineDoc<StoredVerdictState>({
 	kind: "melian.verdicts",
-	version: 16,
+	version: 17,
+	// Version 17 keeps walkthroughs by the key of the request that wrote them, and the verdict's provenance names the
+	// request it was decided beside; a version 15 or 16 document's walkthroughs move to `slotWalkthroughs`, and a version
+	// 16 reader refuses this one.
 	// Version 16 lets a check's lineage name `answeredAt`, the level its model's own route entry ran it at, so an older
 	// build refuses a store this one wrote rather than drop that level; a version 15 document reads unchanged.
 	// Version 15 keeps walkthroughs by the light route that wrote them, so an older build refuses a store this one wrote
@@ -382,6 +398,8 @@ export function adjudicationInput(options: {
 	verifierVersion?: string;
 	verificationRan?: boolean;
 	files?: readonly ChangedFile[];
+	/** The key of the walkthrough request the review asked, which publication posts beside the verdict. */
+	walkthrough?: string | undefined;
 }): AdjudicationTaskInput {
 	const { root, repoRoot, base, head, policy, config, manifest, checks, findingsVersion, allowSkip, producers } =
 		options;
@@ -401,6 +419,7 @@ export function adjudicationInput(options: {
 		manifest: [...manifest],
 		lenses: [...options.lenses].sort(),
 		...(options.plan === undefined ? {} : { plan: options.plan.toJSON() }),
+		...(options.walkthrough === undefined ? {} : { walkthrough: options.walkthrough }),
 	};
 	return {
 		root,

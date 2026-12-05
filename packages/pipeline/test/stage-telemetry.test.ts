@@ -303,9 +303,9 @@ describe("stage telemetry contract", { timeout: 60_000 }, () => {
 	});
 
 	it.each([
-		["posts the walkthrough the round's own light route wrote", undefined, true],
-		["omits a walkthrough another plan's light model wrote", "faux/other@", false],
-	])("%s", async (_name, route, posted) => {
+		["posts the walkthrough the round's own request wrote", true],
+		["omits a walkthrough another request wrote", false],
+	])("%s", async (_name, posted) => {
 		const database = join(repo, "walkthrough-route.sqlite");
 		const { options, fake, harness } = await setup(database);
 		await reviewChangeset(options);
@@ -314,15 +314,11 @@ describe("stage telemetry contract", { timeout: 60_000 }, () => {
 		const revision = Revision.key(options.changeset.revision);
 		const stored = (await harness.snapshot(VerdictDocument, root.id, context))!;
 		const [written] = Object.entries(stored.routedWalkthroughs?.[revision] ?? {});
-		expect(written?.[0]).toBe("faux/scripted@");
-		// The plan the verdict was decided under routes light to the model that wrote the summary, faux/scripted.
+		expect(written?.[1].by).toBe("faux/scripted@");
+		// The verdict names the request its review asked: this one's, or another's that wrote nothing.
 		await root.commit(async (tx) => {
 			const document = await tx.doc(VerdictDocument, root.id);
-			document.provenance![revision]!.plan = {
-				tiers: [{ tier: "light", status: "routed", models: [{ model: "faux/scripted", credential: "test" }] }],
-				lenses: [],
-			};
-			if (route !== undefined) document.routedWalkthroughs = { [revision]: { [route]: written![1] } };
+			document.provenance![revision]!.walkthrough = posted ? written![0] : "another request";
 		}, context);
 		const state = pullRequestState();
 		moveTo(state, options.changeset);

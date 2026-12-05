@@ -1,0 +1,103 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "b288de7035ed7e081a3e3134b511928d68864b97",
+		"head": "a87726de0480ed3ecb4d923749aab5e54735ba78"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/summarize.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 245,
+			"column": 39,
+			"endLine": 245,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "560572705fde5a4f55fd5d4d1c42e50827e0f56b50ecb245f34ea296b397f259"
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 427,
+			"column": 10,
+			"endLine": 427,
+			"endColumn": 51,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "836dc7a77d0cd6aad5372563005b94ef9244a4cd95921518de0e89791ce18c27",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/walkthrough-request.test.ts",
+					"path": [
+						"walkthroughRequest",
+						"keys the route in order, so one that drops, adds or reorders a fallback asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 427,
+			"column": 28,
+			"endLine": 427,
+			"endColumn": 49,
+			"mutatorName": "LogicalOperator",
+			"replacement": "input.fallbacks && []",
+			"status": "generated",
+			"id": "1dba3d11a0e5906b825628449570977739a7724302561cc23cfa044489f46d47",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/walkthrough-request.test.ts",
+					"path": [
+						"walkthroughRequest",
+						"keys the route in order, so one that drops, adds or reorders a fallback asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 427,
+			"column": 47,
+			"endLine": 427,
+			"endColumn": 49,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "d1e500648a629b1cd395026210533056afca1efb5ba2723dca7fab46984e9b76",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/walkthrough-request.test.ts",
+					"path": [
+						"walkthroughRequest",
+						"keys the route in order, so one that drops, adds or reorders a fallback asks again"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 4,
+	"omitted": 0,
+	"unmutated": []
+}

@@ -71,7 +71,7 @@ import {
 } from "./adjudication.ts";
 import { type BuiltBy, builtBy, builtHere } from "./built-by.ts";
 import { CallerContext, type CoverageSource } from "./callers.ts";
-import { blindCallers, callersWithLegacyCaveat, lightTriage } from "./caveats.ts";
+import { blindCallers, callersWithLegacyCaveat, lightTriage, noTriage } from "./caveats.ts";
 import { ChangeLenses } from "./change-lenses.ts";
 import { type CheckRun, type CheckRunRecord, checksExtensionFor, runChecks, type WriterTrust } from "./checks.ts";
 import { melianInstall } from "./code-version.ts";
@@ -1184,6 +1184,11 @@ export interface ReviewHarnessOptions {
 	readonly environment?: NodeJS.ProcessEnv;
 	/** The decider triage asks, installed as `decisionExtension`; without it, every lens runs at its default level. */
 	readonly decider?: Decider;
+	/**
+	 * Every provider `decider` may ask, which {@link ReviewHarness.resumedProviders} names for a live decision task this
+	 * decider runs. Without it, a decision task names the provider of the model its decider's name ends with.
+	 */
+	readonly deciderProviders?: readonly string[];
 	/** The sandbox probes run under, sandbox-runtime when absent; a test passes its own. */
 	readonly probeSandbox?: ProbeSandbox;
 }
@@ -1200,11 +1205,18 @@ export class ReviewHarness {
 	readonly checksAvailable: boolean;
 	/** The sandbox its probes run under, when it is not sandbox-runtime. */
 	readonly probeSandbox: ProbeSandbox | undefined;
+	readonly #decider: { readonly name: string; readonly providers: readonly string[] } | undefined;
 
-	private constructor(harness: Harness, checksAvailable: boolean, probeSandbox: ProbeSandbox | undefined) {
+	private constructor(
+		harness: Harness,
+		checksAvailable: boolean,
+		probeSandbox: ProbeSandbox | undefined,
+		decider: { readonly name: string; readonly providers: readonly string[] } | undefined,
+	) {
 		this.harness = harness;
 		this.checksAvailable = checksAvailable;
 		this.probeSandbox = probeSandbox;
+		this.#decider = decider;
 	}
 
 	/**
@@ -1242,7 +1254,11 @@ export class ReviewHarness {
 		// would resume one on the old route. The summariser creates its own task.
 		for (const { record } of (await harness.inspect(context)).tasks)
 			if (record.kind === SummaryTask.definition.name) await harness.abortTask(record.id, context);
-		return new ReviewHarness(harness, checkout !== undefined, probeSandbox);
+		const asks =
+			decider === undefined || options.deciderProviders === undefined
+				? undefined
+				: { name: decider.name, providers: options.deciderProviders };
+		return new ReviewHarness(harness, checkout !== undefined, probeSandbox, asks);
 	}
 
 	/**
@@ -1290,6 +1306,8 @@ export class ReviewHarness {
 			}
 			if (record.kind === decisionTaskName) {
 				const { name } = deciderOf(record.input as unknown as DecisionTaskInput);
+				// The task asks this harness's decider only when it names it, and then may reach any model of its route.
+				if (name === this.#decider?.name) return this.#decider.providers;
 				return /^llm-fallback:([^/]+)\//.exec(name)?.slice(1) ?? [];
 			}
 			return [];
@@ -1661,6 +1679,12 @@ interface ReviewSettings {
 	 * waits for what that call returned before it exports a round with no walkthrough. Three minutes by default.
 	 */
 	readonly walkthroughWait?: number;
+	/**
+	 * The key of the walkthrough request the host's {@link ReviewOptions.lensesStarted} asked, or `undefined` when it
+	 * asked none. A review that called it waits for this, or for what that call returned to settle, before it decides,
+	 * and records the key with its verdict, so publication posts that request's walkthrough.
+	 */
+	readonly walkthroughKey?: () => Promise<string | undefined>;
 	/**
 	 * Where the revision came from, recorded with the verdict. Only a `pull-request` review whose policy came from a
 	 * revision can be published. A range by default.
@@ -2345,18 +2369,6 @@ function settle(first: LensRun, result: LensResult | undefined, rule: Escalation
 // `notes` say why the lens ran where it did: hand-offs its instructions left out for size, a triage that failed, and
 // each escalation. A record of a lens that did not finish carries them after the reason it did not, and an `ended`
 // record carries them as its reason, which renders after the budget's description, so neither ever replaces it.
-function lensCheck(
-	lens: LensRun,
-	outcome: LensOutcome | undefined,
-	completed: boolean,
-	notes: string[],
-	handedBy: readonly string[],
-	caveats: readonly string[],
-): CheckRecord {
-	const record = lensRecord(lens, outcome, completed, notes, handedBy);
-	return { ...record, version: lens.version, ...(caveats.length === 0 ? {} : { caveats: [...caveats] }) };
-}
-
 // What a probing run did, for its record: the plan's size, the probes and their time, and the attacks it skipped.
 export function probingNote(probing: ProbingOutcome): string {
 	const unprobed =
@@ -3769,6 +3781,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		settling.every(({ run }) => run.level === "quick")
 			? [lightTriage]
 			: [];
+	// Its note names why on each lens; the caveat tells a reader of the verdict.
+	const untriaged = triaged.failure === undefined ? [] : [noTriage];
 	spans.step("callers.coverage");
 	// The task's own input says what its lenses read, so a call that attached to another's task records that call's.
 	const rendered = ran.callers;
@@ -3825,10 +3839,14 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			],
 		};
 	});
-	const caveats = [...(callers.caveat === undefined ? [] : [callers.caveat]), ...light];
+	const caveats = [...(callers.caveat === undefined ? [] : [callers.caveat]), ...light, ...untriaged];
+	// A review-wide caveat holds for every lens record, one triage skipped or the plan refused included.
 	const records = [
-		...settled.map(({ run, outcome, notes: noted }) =>
-			lensCheck(run, outcome, lensResult !== undefined, noted, handedBy.get(run.name) ?? [], caveats),
+		...settled.map(
+			({ run, outcome, notes: noted }): CheckRecord => ({
+				...lensRecord(run, outcome, lensResult !== undefined, noted, handedBy.get(run.name) ?? []),
+				version: run.version,
+			}),
 		),
 		...skipped.map(
 			(name): CheckRecord => ({
@@ -3838,7 +3856,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			}),
 		),
 		...refusals.values(),
-	];
+	].map((record) => (caveats.length === 0 ? record : { ...record, caveats: [...caveats] }));
 	// A probe the prober asked for that could not run leaves an attempt with no probe, which nothing else records. An
 	// attack whose every probe showed nothing, and that the prober did not skip, has no answer. A planner whose budget
 	// ended before any plan probed nothing, which fails the level here by the maintainer's ruling of 2026-12-05.
@@ -4136,6 +4154,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	};
 	const lineageOf = (name: string, level: ScrutinyLevel) =>
 		checks.find((check) => check.name === `lens.${name}` && check.level === level)?.lineage;
+	// A host whose walkthrough settled without naming a request asked none.
+	const walkthroughKey =
+		walkthrough === undefined || request.walkthroughKey === undefined
+			? undefined
+			: await Promise.race([request.walkthroughKey(), walkthrough.done.then(() => undefined)]);
 	const input = adjudicationInput({
 		root,
 		repoRoot,
@@ -4156,6 +4179,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		plan: request.plan,
 		// Only the files the findings name: the review index stores this input for every revision.
 		files: changeset.revision.outline(storedFindings),
+		walkthrough: walkthroughKey,
 	});
 	// Recorded with the verdict by the adjudication task, so a run that a later review replaced leaves none behind.
 	input.details = {
@@ -4260,7 +4284,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							resolve(true);
 						});
 					});
-		const summary = written === true ? await exportedWalkthrough(harness, root, reviewed, context) : undefined;
+		const summary =
+			written === true ? await exportedWalkthrough(harness, root, reviewed, context, walkthroughKey) : undefined;
 		unshared = await exportRound(
 			request.records,
 			run,

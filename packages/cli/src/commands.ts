@@ -381,9 +381,17 @@ export async function review(
 					spans,
 				)
 			: undefined;
-		// The walkthrough needs the change, not the verdict, so it runs beside the lenses once their run is recorded.
+		// The walkthrough needs the change, not the verdict, so it runs beside the lenses once their run is recorded. It
+		// names the request it asks before asking a model, and the verdict records that key.
+		let asked: (key: string | undefined) => void = () => {};
+		const walkthroughKey = new Promise<string | undefined>((resolve) => {
+			asked = resolve;
+		});
 		const summarize = () => {
-			if (target.kind !== "pullRequest" || options.walkthrough === false) return;
+			if (target.kind !== "pullRequest" || options.walkthrough === false) {
+				asked(undefined);
+				return;
+			}
 			walkthrough ??= summarizeReview({
 				harness,
 				changeset,
@@ -392,6 +400,7 @@ export async function review(
 				origin,
 				plan,
 				rerun: options.rerun,
+				asked,
 				// The walkthrough is published, so it never names a credential; the terminal does. It runs beside the review,
 				// so its unlock is a span of its own rather than part of whichever review step is open.
 				unlockModels: async (providers) => {
@@ -429,6 +438,7 @@ export async function review(
 				origin,
 				writer,
 				lensesStarted: summarize,
+				walkthroughKey: () => walkthroughKey,
 				...(options.requireProbes === true ? { requireProbes: true, probeGap: (gap) => gaps.push(gap) } : {}),
 				...(records === undefined ? {} : { records }),
 			}));

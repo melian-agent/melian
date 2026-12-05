@@ -128,6 +128,7 @@ async function review(
 		rerun?: boolean;
 		unlockModels?: (providers: readonly string[]) => Promise<void>;
 		lensesStarted?: () => void;
+		walkthroughKey?: () => Promise<string | undefined>;
 	} = {},
 ): Promise<Review> {
 	return reviewChangeset({
@@ -151,6 +152,7 @@ async function review(
 		...(options.rerun === undefined ? {} : { rerun: options.rerun }),
 		...(options.unlockModels === undefined ? {} : { unlockModels: options.unlockModels }),
 		...(options.lensesStarted === undefined ? {} : { lensesStarted: options.lensesStarted }),
+		...(options.walkthroughKey === undefined ? {} : { walkthroughKey: options.walkthroughKey }),
 	});
 }
 
@@ -476,6 +478,17 @@ describe("triage", () => {
 
 		expect(seen).toEqual([{ asked: 1, requests: 0 }]);
 		expect(fake.provider.state.callCount).toBeGreaterThan(0);
+	});
+
+	it("records no walkthrough request, and waits for none, when the host started no walkthrough", async () => {
+		await open();
+		scriptConversations(fake, [{ match: correctness, replies: [done] }]);
+
+		await review({ walkthroughKey: () => new Promise(() => {}) });
+
+		const root = await harness.root(context);
+		const provenance = (await harness.snapshot(VerdictDocument, root.id, context))!.provenance![revision()]!;
+		expect(provenance).not.toHaveProperty("walkthrough");
 	});
 
 	it("tells the host once without a decider, before any lens asks a model", async () => {
@@ -1431,6 +1444,24 @@ describe("triage under a review plan", () => {
 			plan,
 		});
 	}
+
+	it("says in the verdict that triage gave no decision when the plan refuses every lens", async () => {
+		const decider: Decider = {
+			name: "failing",
+			calibrated: false,
+			decide: async () => {
+				throw new Error("no model answered");
+			},
+		};
+		await open(decider);
+		const { planned, plan } = await refusingHeavy();
+
+		const reviewed = await reviewUnder(decider, planned, plan);
+
+		const noTriage = "triage gave no decision, so every lens was left at its default level";
+		expect(lensRecord(reviewed)).toMatchObject({ status: "failed", level: "careful", caveats: [noTriage] });
+		expect(reviewed.verdict.render(new Rendering())).toContain(`\n\nReach: ${noTriage}.\n\n`);
+	});
 
 	it("records a lens triaged to a level whose tier the plan refuses as failed, with the plan's reason", async () => {
 		const decider = choosing("careful");
@@ -2413,22 +2444,138 @@ describe("the LLM fallback", () => {
 		});
 	});
 
+	describe("on a route whose first model refuses", () => {
+		const limit = "You have hit your ChatGPT usage limit (plus plan). Try again in ~5 min.";
+		const filtered = "The model refused to complete the request";
+		const noTriage = "triage gave no decision, so every lens was left at its default level";
+		const failed = (errorMessage: string) => fauxAssistantMessage("", { stopReason: "error", errorMessage });
+		const answer = call("answer", {
+			answers: [{ question: "correctness", probabilities: [{ option: "deep", probability: 1 }] }],
+		});
+		const light = () => `${fake.ref("light").provider}/light`;
+		const medium = () => `${fake.ref("medium").provider}/medium`;
+
+		// Triage on light, then medium; each reply records the model the request reached.
+		async function triageOn(replies: readonly (() => ReturnType<typeof fauxAssistantMessage>)[]) {
+			const decider = new FallbackDecider(
+				(await RouteTextModel.create(fake.review, [fake.ref("light"), fake.ref("medium")]))!,
+			);
+			await open(decider);
+			const reached: string[] = [];
+			scriptConversations(fake, [
+				{
+					match: fallback,
+					replies: replies.map((reply) => (_messages: readonly Message[], model: string) => {
+						reached.push(model);
+						return reply();
+					}),
+				},
+				{ match: correctness, replies: [done] },
+			]);
+			const reviewed = await review({ decider });
+			const root = (await harness.root(context)).id;
+			const stored = await readRecordedDecision(harness, root, revision(), "triage", context);
+			return { decider, reviewed, reached, stored };
+		}
+
+		it.each([
+			["a usage limit", limit],
+			["a content filter", filtered],
+		])("moves to the next model on %s, and records which refused and which answered", async (_, message) => {
+			const { decider, reviewed, reached, stored } = await triageOn([() => failed(message), () => answer]);
+
+			expect(reached).toEqual(["light", "medium"]);
+			expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "deep" });
+			expect(stored!.failure).toBeUndefined();
+			expect(stored!.decision!.toJSON()).toEqual({
+				questionSet: expect.any(Object),
+				decider: `llm-fallback:${light()}, ${medium()}`,
+				calibrated: false,
+				model: medium(),
+				refused: [{ model: light(), reason: message }],
+				answers: [{ question: "correctness", distribution: { quick: 0, careful: 0, deep: 1 }, chosen: "deep" }],
+			});
+			// The whole route names the question, so a failover keeps the decider, and so the decision's key.
+			expect(decider.name).toBe(`llm-fallback:${light()}, ${medium()}`);
+		});
+
+		it("stops at the first model on a failure that is no reason to move", async () => {
+			const { reached, stored, reviewed } = await triageOn([
+				() => failed("400 invalid_request_error"),
+				() => answer,
+			]);
+
+			expect(reached).toEqual(["light"]);
+			expect(stored!.decision).toBeUndefined();
+			expect(stored!.failure).toBe(`${light()} failed: 400 invalid_request_error`);
+			expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "careful", caveats: [noTriage] });
+		});
+
+		it("says triage gave no decision when a fallback answers with an option the question lacks", async () => {
+			const unknown = call("answer", {
+				answers: [{ question: "correctness", probabilities: [{ option: "deepest", probability: 1 }] }],
+			});
+			const { reached, stored, reviewed } = await triageOn([() => failed(limit), () => unknown]);
+
+			expect(reached).toEqual(["light", "medium"]);
+			expect(stored!.decision).toBeUndefined();
+			expect(stored!.failure).toEqual(expect.any(String));
+			expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "careful", caveats: [noTriage] });
+			expect(reviewed.verdict.render(new Rendering())).toContain(`\n\nReach: ${noTriage}.\n\n`);
+		});
+
+		it("says in the verdict that triage gave no decision when every model refuses", async () => {
+			const { reached, stored, reviewed } = await triageOn([() => failed(limit), () => failed(filtered)]);
+
+			expect(reached).toEqual(["light", "medium"]);
+			expect(stored!.decision).toBeUndefined();
+			expect(stored!.failure).toBe(
+				`every model of the route refused: ${light()} failed: ${limit}; ${medium()} failed: ${filtered}`,
+			);
+			expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "careful", caveats: [noTriage] });
+			expect(reviewed.verdict.render(new Rendering())).toContain(`\n\nReach: ${noTriage}.\n\n`);
+		});
+
+		it("adds no such line when triage answered", async () => {
+			const { reviewed } = await triageOn([() => failed(limit), () => answer]);
+
+			expect(lensRecord(reviewed)?.caveats ?? []).not.toContain(noTriage);
+			expect(reviewed.verdict.render(new Rendering())).not.toContain(noTriage);
+		});
+	});
+
 	describe("across reviews", () => {
 		const answer = call("answer", {
 			answers: [{ question: "correctness", probabilities: [{ option: "careful", probability: 1 }] }],
 		});
 
-		// Two reviews of one revision on one storage, the second with a fallback on `second`; how often triage asked.
-		async function asked(first: string, second: string): Promise<number> {
+		// Two reviews of one revision on one storage, triage routed to `first` and then `second`; the models triage asked.
+		async function asked(
+			first: readonly string[],
+			second: readonly string[],
+			replies: readonly ReturnType<typeof fauxAssistantMessage>[] = [answer, answer, answer],
+		): Promise<string[]> {
 			const dir = mkdtempSync(join(tmpdir(), "melian-triage-"));
 			try {
-				const requests = scriptConversations(fake, [
-					{ match: fallback, replies: [answer, answer, answer] },
+				const reached: string[] = [];
+				scriptConversations(fake, [
+					{
+						match: fallback,
+						replies: replies.map((reply) => (_messages: readonly Message[], model: string) => {
+							reached.push(model);
+							return reply;
+						}),
+					},
 					{ match: correctness, replies: [done, done, done] },
 				]);
-				for (const id of [first, second]) {
+				for (const route of [first, second]) {
 					await reviewHarness?.close(context);
-					const decider = new FallbackDecider((await RouteTextModel.create(fake.review, [fake.ref(id)]))!);
+					const decider = new FallbackDecider(
+						(await RouteTextModel.create(
+							fake.review,
+							route.map((id) => fake.ref(id)),
+						))!,
+					);
 					reviewHarness = await ReviewHarness.open(await openSqliteStorage(join(dir, "db.sqlite")), fake.review, {
 						retry: false,
 						decider,
@@ -2437,18 +2584,37 @@ describe("the LLM fallback", () => {
 					await harness.root(context, { agent: { model: fake.ref("orchestrator") } });
 					await review({ decider });
 				}
-				return requests[fallback]!.length;
+				return reached;
 			} finally {
 				rmSync(dir, { recursive: true, force: true });
 			}
 		}
 
 		it("asks again when a later review routes triage to another model", async () => {
-			expect(await asked("light", "medium")).toBe(2);
+			expect(await asked(["light"], ["medium"])).toEqual(["light", "medium"]);
 		});
 
 		it("asks once when a later review routes triage to the same model", async () => {
-			expect(await asked("light", "light")).toBe(1);
+			expect(await asked(["light"], ["light"])).toEqual(["light"]);
+		});
+
+		it("asks again when a later review drops the fallback that answered", async () => {
+			const limit = fauxAssistantMessage("", { stopReason: "error", errorMessage: "Monthly usage limit reached" });
+
+			expect(await asked(["light", "medium"], ["light"], [limit, answer, answer])).toEqual([
+				"light",
+				"medium",
+				"light",
+			]);
+		});
+
+		it("asks once when a later review keeps the route whose fallback answered", async () => {
+			const limit = fauxAssistantMessage("", { stopReason: "error", errorMessage: "Monthly usage limit reached" });
+
+			expect(await asked(["light", "medium"], ["light", "medium"], [limit, answer, answer])).toEqual([
+				"light",
+				"medium",
+			]);
 		});
 	});
 

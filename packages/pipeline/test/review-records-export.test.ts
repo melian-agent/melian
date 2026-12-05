@@ -57,6 +57,7 @@ import { type ConversationId, StorageRejected, type Tx } from "../src/harness.ts
 import { provingHunk, reviewFiles } from "../src/lens-tools.ts";
 import { RelayBatch } from "../src/record-relay.ts";
 import { ReviewRecords } from "../src/review-records.ts";
+import { publishedWalkthrough, publishedWalkthroughNote } from "../src/summarize.ts";
 import { provenRun } from "./fixtures/proven-run.ts";
 import { baseAndHead, commit, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 import { twoLensTiers } from "./fixtures/review-scenario.ts";
@@ -117,7 +118,13 @@ async function review(
 	given: typeof checks = checks,
 	walkthrough?: Walkthrough,
 	named: readonly string[] = ["correctness", "contracts"],
-	run: { readonly checkRun?: CheckRun; readonly proven?: true; readonly policy?: RepositorySource } = {},
+	run: {
+		readonly checkRun?: CheckRun;
+		readonly proven?: true;
+		readonly policy?: RepositorySource;
+		// The walkthrough finds its light model with no credentials.
+		readonly lightLocked?: true;
+	} = {},
 ) {
 	const fake = createFakeModels({ models: [{ id: "orchestrator" }, { id: "heavy" }, { id: "light" }] });
 	const heavy = fake.ref("heavy");
@@ -147,12 +154,19 @@ async function review(
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const checkRun = run.proven ? await provenRun(harness, changeset, given) : run.checkRun;
 	const open = harness;
-	const summarize = (origin: "pull-request" | "range") =>
-		summarizeReview({
+	let asked: (key: string | undefined) => void = () => {};
+	const walkthroughKey = new Promise<string | undefined>((resolve) => {
+		asked = resolve;
+	});
+	let summarized = false;
+	const summarize = (origin: "pull-request" | "range") => {
+		summarized = true;
+		return summarizeReview({
 			harness: open,
 			changeset,
 			config,
-			models: fake.review,
+			models: run.lightLocked ? locked() : fake.review,
+			asked,
 			origin:
 				origin === "range"
 					? { kind: "range" }
@@ -164,6 +178,7 @@ async function review(
 							head: changeset.revision.head,
 						},
 		});
+	};
 	const result = await reviewChangeset({
 		harness,
 		changeset,
@@ -182,7 +197,17 @@ async function review(
 				}),
 		...(store === undefined ? {} : { records: store }),
 		...(run.policy === undefined ? {} : { policy: run.policy }),
-		...(walkthrough === undefined ? {} : { lensesStarted: () => walkthrough.started(summarize) }),
+		...(walkthrough === undefined
+			? {}
+			: {
+					lensesStarted: () => {
+						const started = walkthrough.started(summarize);
+						// As the CLI does, a walkthrough that never summarises names no request.
+						if (!summarized) asked(undefined);
+						return started;
+					},
+					walkthroughKey: () => walkthroughKey,
+				}),
 		...(walkthrough?.wait === undefined ? {} : { walkthroughWait: walkthrough.wait }),
 	});
 	return {
@@ -191,6 +216,12 @@ async function review(
 		unshared: result.unshared,
 		stored: (await store?.list(changeset.id)) ?? [],
 	};
+}
+
+function locked() {
+	const models = createFakeModels({ models: [{ id: "light" }] });
+	vi.spyOn(models.models, "checkAuth").mockResolvedValue(undefined);
+	return models.review;
 }
 
 const roundOf = (stored: RecordEnvelope[]) =>
@@ -1000,6 +1031,27 @@ describe("a review that names a record store and writes a walkthrough", () => {
 			note: null,
 		});
 		expect(roundOf(stored).walkthrough).toEqual({ key: written!.key, id: SharedRecord.parseEnvelope(written!).id });
+		const root = (await harness!.root(context)).id;
+		const { provenance } = (await harness!.snapshot(VerdictDocument, root, context))!;
+		expect(Object.values(provenance ?? {}).map(({ walkthrough }) => walkthrough)).toEqual([written!.key]);
+	});
+
+	it("keeps the stored walkthrough for publication when a later review of the head finds no light credential", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const first = await review(store, checks, { started: (summarize) => summarize("pull-request") });
+		const [written] = first.stored.filter(({ kind }) => kind === "walkthrough");
+		const second = await review(store, checks, { started: (summarize) => summarize("pull-request") }, undefined, {
+			lightLocked: true,
+		});
+
+		const revision = Revision.key(second.changeset.revision);
+		const state = await harness!.snapshot(VerdictDocument, (await harness!.root(context)).id, context);
+		expect(state?.provenance?.[revision]?.walkthrough).toBe(written!.key);
+		expect(publishedWalkthrough(state, revision)).toEqual({
+			summary: "Changes a.",
+			files: [{ path: "src/a.ts", summary: "Sets a to 2." }],
+		});
+		expect(publishedWalkthroughNote(state, revision)).toBeUndefined();
 	});
 
 	it("exports the walkthrough of a review that runs no lens", async () => {

@@ -1,0 +1,71 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "be1eeebeca1214cb30e22db70cbdeba08a0d3a23",
+		"head": "738ba3b07c77b5fb89dab6c0cc2b3028f97297a8"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/models.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 195,
+			"column": 36,
+			"endLine": 195,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "302e225fa7998eda973c76b55285d1b9c03e8f14d6478263e5ff72cc58e66b4c"
+		},
+		{
+			"file": "packages/pipeline/src/models.ts",
+			"line": 149,
+			"column": 24,
+			"endLine": 149,
+			"endColumn": 54,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "bdd2aa82af6f57f29e65eff0518ae85e2a6d88943308996b4b5468638e0cb8d9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/triage-name-reopen.test.ts",
+					"path": [
+						"asks triage on a route of two models under a name that holds both"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/models.ts",
+			"line": 149,
+			"column": 61,
+			"endLine": 149,
+			"endColumn": 65,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9c53378fa329b3a88f69c45c3bf1df8fec8ccdcb5c7cf6abe9c478083fb4d780"
+		}
+	],
+	"total": 3,
+	"omitted": 0,
+	"unmutated": []
+}

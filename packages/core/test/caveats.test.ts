@@ -1,4 +1,4 @@
-import { Adjudication, defaultConfig, Verdict } from "@melian-agent/core";
+import { Adjudication, defaultConfig, Rendering, Verdict } from "@melian-agent/core";
 import { expect, it } from "vitest";
 
 const verdictOf = (caveats?: string[]) =>
@@ -59,4 +59,28 @@ it("hashes a verdict alike with or without unreached attacks, which the reason r
 	expect(stopped([2]).toJSON().ran![0]).toMatchObject({ unreached: [2] });
 	expect(stopped([2]).fingerprint()).toBe(stopped().fingerprint());
 	expect(stopped([2, 3]).fingerprint()).toBe(stopped([2]).fingerprint());
+});
+
+it("prints each caveat once as a Reach line, from a check that ran and from one that did not", () => {
+	const rendered = new Adjudication({
+		findings: [],
+		manifest: [],
+		checks: [
+			{ name: "lens.correctness", status: "ran", level: "careful", caveats: ["shared reach", "ran reach"] },
+			{
+				name: "lens.contracts",
+				status: "skipped",
+				reason: "triage skipped it",
+				caveats: ["shared reach", "skipped reach"],
+			},
+		],
+		config: defaultConfig,
+	})
+		.adjudicate()
+		.render(new Rendering());
+	expect(rendered.match(/^Reach: .*$/gm)).toEqual([
+		"Reach: shared reach.",
+		"Reach: ran reach.",
+		"Reach: skipped reach.",
+	]);
 });
