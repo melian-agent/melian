@@ -21,7 +21,7 @@ The coordinator proposes these. The maintainer said "apply them" on 2026-12-05, 
 
 - The rule cannot be applied until the severity scale is settled ([issue #691](https://github.com/melian-agent/melian/issues/691)). A scale that moves changes every score.
 - Every finding is adjudicated blind. The adjudicator sees the finding's text, location and evidence, with the reviewer's name, the lens names and the printed severity removed. It assigns valid, noise, duplicate or style breach and, when valid, a true severity.
-- An agent adjudicates and the maintainer spot-checks a sample, as the comparison record already works: [the evals guideline](../guidelines/evals.md#comparisons) has an agent record each adjudication with `melian compare adjudicate`, and the maintainer reads it. That command takes valid, noise and duplicate with a severity today. Style breach, and the blinding, are what this rule asks of it; this decision adds no command.
+- An agent adjudicates and the maintainer spot-checks a sample. This is a change: [the evals guideline](../guidelines/evals.md#comparisons) names the maintainer as the adjudicator. [The comparison record](../../AGENTS.md#the-comparison-record) lets an agent record adjudications with `melian compare adjudicate`, but not decide them. For the retirement window, this decision moves the deciding to an agent. That command takes valid, noise and duplicate with a severity today. Style breach, and the blinding, are what this rule asks of it; this decision adds no command.
 
 ## The rule
 
