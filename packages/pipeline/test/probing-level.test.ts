@@ -1239,8 +1239,8 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 	});
 
 	// Issue #497, the maintainer's ruling of 2026-12-04: a planner whose budget ends before it records a plan counts as
-	// run, stopped short with no plan, whether or not the review requires probes.
-	it.each([false, true])(
+	// run, stopped short with no plan. His ruling of 2026-12-05 fails it when the review requires probes.
+	it.each([false, undefined])(
 		"counts a lens whose planner's budget ended before it recorded a plan as run, stopped short with no plan, with requireProbes %s",
 		async (requireProbes) => {
 			const reads = round([
@@ -1250,7 +1250,11 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			const gaps: unknown[] = [];
 			const { run, requests } = await review(
 				{ planner: [reads, fauxAssistantMessage("Out of reads.")], prober: [] },
-				{ lens: probingWith({}, { tools: 1 }), requireProbes, probeGap: (gap) => gaps.push(gap) },
+				{
+					lens: probingWith({}, { tools: 1 }),
+					...(requireProbes === undefined ? {} : { requireProbes }),
+					probeGap: (gap) => gaps.push(gap),
+				},
 			);
 			const { verdict } = await run;
 			const ran = record(verdict);
@@ -1380,6 +1384,39 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(record(verdict).reason).toMatch(
 				/its planner recorded no attack plan before its budget ended, so nothing was probed; 1 of its findings rests on no probe$/,
 			);
+			expect(requests[prober]).toEqual([]);
+		});
+
+		// The maintainer's ruling of 2026-12-05: under requireProbes, a planner whose budget ends before any plan fails
+		// its level, and the findings it reported by reading are kept and shown on it.
+		it("fails the level when probes are required and the planner's budget ends before any plan, keeping its findings", async () => {
+			const gaps: unknown[] = [];
+			const { run, requests } = await review(
+				{
+					planner: [
+						round([
+							["report_finding", read],
+							["read_file", { path: "src/load.ts" }],
+							["read_file", { path: "src/load.ts" }],
+						]),
+						fauxAssistantMessage("Out of reads."),
+					],
+					prober: [],
+				},
+				{ lens: probingWith({}, { tools: 2 }), requireProbes: true, probeGap: (gap) => gaps.push(gap) },
+			);
+			const { verdict } = await run;
+			const failed = record(verdict);
+			expect([failed.status, failed.level, failed.reason?.split("; ")[0]]).toEqual([
+				"failed",
+				"deep",
+				"probes are required, and the deep level ran no probe",
+			]);
+			expect(failed.reason).toContain("1 of its findings rests on no probe");
+			expect(gaps).toEqual([{ check: "lens.trust-boundary", level: "deep", cause: "no-plan" }]);
+			expect(failed.reason).toContain("its planner recorded no attack plan before its budget ended");
+			expect(verdict.counted().map((each) => each.ruleId)).toEqual(["path-traversal"]);
+			expect(verdict.render()).toContain("path-traversal");
 			expect(requests[prober]).toEqual([]);
 		});
 

@@ -402,7 +402,8 @@ export type ProbeGapCause =
 	| "prober-tier-refused"
 	| "prober-tier-unrouted"
 	| "probe-refused"
-	| "probe-inconclusive";
+	| "probe-inconclusive"
+	| "no-plan";
 
 /** One fixed sentence for each {@link ProbeGapCause}, which a host may print where the reason's text may not go. */
 export const probeGapSentences: Readonly<Record<ProbeGapCause, string>> = {
@@ -416,6 +417,7 @@ export const probeGapSentences: Readonly<Record<ProbeGapCause, string>> = {
 	"probe-refused": "a probe the prober asked for could not open, run, stop or clean up",
 	"probe-inconclusive":
 		"every probe the prober ran for an attack showed nothing, by timing out, being cut, being ended by a signal, ending with no record of how or exiting 125, and it did not skip the attack",
+	"no-plan": "the planner's budget ended before it recorded an attack plan, so nothing was probed",
 };
 
 /** A level that probes and could not, under {@link ReviewSettings.requireProbes}: its check, level and cause. */
@@ -3838,38 +3840,49 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		...refusals.values(),
 	];
 	// A probe the prober asked for that could not run leaves an attempt with no probe, which nothing else records. An
-	// attack whose every probe showed nothing, and that the prober did not skip, has no answer.
+	// attack whose every probe showed nothing, and that the prober did not skip, has no answer. A planner whose budget
+	// ended before any plan probed nothing, which fails the level here by the maintainer's ruling of 2026-12-05.
 	if (options.requireProbes === true)
 		for (let index = 0; index < settled.length; index++) {
 			const { run, outcome, escalatedFrom } = settled[index]!;
 			for (const ran of [...(escalatedFrom === undefined ? [] : [escalatedFrom]), { level: run.level, outcome }]) {
-				const prober = ran.outcome?.status === "done" ? ran.outcome.probing?.prober : undefined;
-				if (prober === undefined) continue;
-				const state = (await harness.snapshot(ProbingDocument, prober, context)) ?? {};
-				const refused = (state.attempts ?? []).filter((id) => state.probes?.[id] === undefined).length;
-				const probes = Object.values(state.probes ?? {});
-				const answered = new Set([
-					...Object.keys(state.skips ?? {}).map(Number),
-					...probes.filter((probe) => probeConclusive(probe.result)).map((probe) => probe.attack),
-				]);
-				const inconclusive = new Set(probes.map((probe) => probe.attack).filter((attack) => !answered.has(attack)))
-					.size;
-				if (refused === 0 && inconclusive === 0) continue;
+				const probing = ran.outcome?.status === "done" ? ran.outcome.probing : undefined;
+				let gap: ProbeGapReason | undefined;
+				if (probing?.unplanned === true)
+					gap = {
+						cause: "no-plan",
+						reason: `probes are required, and the ${ran.level} level ran no probe`,
+					};
+				else if (probing?.prober !== undefined) {
+					const state = (await harness.snapshot(ProbingDocument, probing.prober, context)) ?? {};
+					const refused = (state.attempts ?? []).filter((id) => state.probes?.[id] === undefined).length;
+					const probes = Object.values(state.probes ?? {});
+					const answered = new Set([
+						...Object.keys(state.skips ?? {}).map(Number),
+						...probes.filter((probe) => probeConclusive(probe.result)).map((probe) => probe.attack),
+					]);
+					const inconclusive = new Set(
+						probes.map((probe) => probe.attack).filter((attack) => !answered.has(attack)),
+					).size;
+					if (refused > 0)
+						gap = {
+							cause: "probe-refused",
+							reason: `probes are required, and ${plural(refused, "probe")} the ${ran.level} prober asked for could not run`,
+						};
+					else if (inconclusive > 0)
+						gap = {
+							cause: "probe-inconclusive",
+							reason: `probes are required, and every probe the ${ran.level} prober ran for ${plural(inconclusive, "attack")} showed nothing`,
+						};
+				}
+				if (gap === undefined) continue;
 				const record = records[index]!;
-				const why =
-					refused > 0
-						? `probes are required, and ${plural(refused, "probe")} the ${ran.level} prober asked for could not run`
-						: `probes are required, and every probe the ${ran.level} prober ran for ${plural(inconclusive, "attack")} showed nothing`;
 				records[index] = {
 					...record,
 					status: "failed",
-					reason: [why, ...(record.reason ? [record.reason] : [])].join("; "),
+					reason: [gap.reason, ...(record.reason ? [record.reason] : [])].join("; "),
 				};
-				options.probeGap?.({
-					check: record.name,
-					level: ran.level,
-					cause: refused > 0 ? "probe-refused" : "probe-inconclusive",
-				});
+				options.probeGap?.({ check: record.name, level: ran.level, cause: gap.cause });
 				break;
 			}
 		}
