@@ -6,7 +6,7 @@ Status: draft, for the maintainer's ruling. On 2026-12-05, in the coordinator's 
 
 ## What stands
 
-This decision replaces conditions 1 and 2 of [the decision of 2026-12-04](2026-12-04-when-melian-replaces-the-review-of-record.md) and nothing else. These clauses of that decision stand unchanged: the window, the measurement, the independent sample, condition 3 (no block on a finding adjudicated as noise, with `policy-change-review` outside it), condition 4 (no round reads not reviewed), condition 5 (at least five valid review-of-record findings), the one switch, what does not switch, and who decides. Meeting the rule still makes Melian eligible and retires nothing; the maintainer makes the switch.
+This decision replaces conditions 1 and 2 of [the decision of 2026-12-04](2026-12-04-when-melian-replaces-the-review-of-record.md), and lengthens its window when the P2 sample is short, as the rule below sets out. These clauses stand unchanged: the measurement, the independent sample, condition 3 (no block on a finding adjudicated as noise, with `policy-change-review` outside it), condition 4 (no round reads not reviewed), condition 5 (at least five valid review-of-record findings), the one switch, what does not switch, and who decides. The window of ten stands as a minimum. Meeting the rule still makes Melian eligible and retires nothing; the maintainer makes the switch.
 
 ## Problem
 
@@ -14,11 +14,19 @@ Conditions 1 and 2 measure overlap with the other reviewers. Melian must find 0.
 
 Example, from the coordinator's holdout measurement of 2026-12-04: five merged pull requests, 25 known defects. These are not adjudicated records. The Opus review found 11 of 25 and missed 14. Each Melian run found 11 or 12. Melian found only 4 of the 11 Opus found, so it sits at about 0.31 by the current rule, though it found as many real defects as Opus did.
 
+## Conditions of use
+
+The coordinator proposes these. The maintainer said "apply them" on 2026-12-05, in the coordinator's session, to the coordinator's list of six changes to this draft. That agrees to put them in the draft and does not rule on the rule.
+
+- The rule cannot be applied until the severity scale is settled ([issue #691](https://github.com/melian-agent/melian/issues/691)). A scale that moves changes every score.
+- Every finding is adjudicated blind. The adjudicator sees the finding's text, location and evidence, with the reviewer's name, the lens names and the printed severity removed. It assigns valid, noise, duplicate or style breach and, when valid, a true severity.
+- An agent adjudicates and the maintainer spot-checks a sample, as the comparison record already works: [the evals guideline](../guidelines/evals.md#comparisons) has an agent record each adjudication with `melian compare adjudicate`, and the maintainer reads it. That command takes valid, noise and duplicate with a severity today. Style breach, and the blinding, are what this rule asks of it; this decision adds no command.
+
 ## The rule
 
-The maintainer proposed the model: score each reviewer on adjudicated severity, reward a correct finding, penalise an incorrect one, penalise in proportion when the severity was the mistake, and require Melian to score at least what the review of record does. The weights, the penalties and the three conditions below are the coordinator's proposal.
+The maintainer proposed the model: score each reviewer on adjudicated severity, reward a correct finding, penalise an incorrect one, penalise in proportion when the severity was the mistake, and require Melian to score at least what the review of record does. The weights, the penalties, the sampling and the conditions below are the coordinator's proposal.
 
-Every finding each reviewer raised at the first reviewed head is adjudicated: valid, noise, duplicate or style breach and, when valid, its true severity on Melian's scale ([the severity definitions in the design](../design.md); the scale is still unsettled, see [issue #691](https://github.com/melian-agent/melian/issues/691)). Each reviewer, Melian, Codex and the review of record, is scored the same way.
+Every finding each reviewer raised at the first reviewed head is adjudicated as above. Each reviewer, Melian, Codex and the review of record, is scored the same way.
 
 **Weights by severity (coordinator's proposal).** P0 is 27, P1 is 9, P2 is 3, P3 is 1.
 
@@ -26,18 +34,26 @@ Every finding each reviewer raised at the first reviewed head is adjudicated: va
 
 - A valid finding earns the weight of the less severe of the severity the reviewer gave it and its true severity. A true P1 reported as P3 earns a P3's credit, because nobody had to answer it.
 - An over-claim costs half the gap between the claimed weight and the true weight.
-- Noise costs half the weight it claimed. A finding the verifier refuted and still printed costs a quarter.
-- A duplicate of a finding the same reviewer already raised costs 0.1.
 - A breach of a writing or style rule scores zero: no credit and no penalty. In the trial Melian raised about 25 real style breaches a run, and counting each as a P3 alone decides the comparison.
-- A reviewer that gives no severity is scored at the true severity for a valid finding, and at P3 for noise.
+- Noise and duplicates cost by what they asked of a person. For Melian, whose findings carry a resolution:
+  - Noise costs half its claimed weight, with a floor of 1 when it needed acknowledgement, and the full claimed weight when it blocked. A finding the verifier refuted and still printed costs a quarter of its claimed weight.
+  - A duplicate of a finding Melian already raised costs 0.1 when advisory, and 0.5 when it needed acknowledgement or blocked.
+- For a reviewer with no resolutions, the review of record and Codex, a duplicate costs 0.5 and noise costs half its claimed weight.
+- A reviewer that prints no P-level is scored on a mapping. Codex's high, medium and low count as P1, P2 and P3. Codex's score is reported for information; the conditions compare Melian with the review of record alone.
 
-**Conditions replacing 1 and 2 (coordinator's proposal):**
+Example of why a resolution changes the price: on [pull request #678](https://github.com/melian-agent/melian/pull/678), one defect arrived as nine findings in one round, each needing the maintainer's read. Nine advisory duplicates at 0.1 would cost 0.9. Nine that asked for acknowledgement cost 4.5, nearer what they cost the person.
+
+**Sampling (coordinator's proposal).** Two runs over ten pull requests is about 360 Melian findings, too many to adjudicate by hand. Every finding above advisory is adjudicated in full. Of Melian's advisory findings, a fifth is adjudicated: order them by a hash of the finding ID and take the first 20%, at least five per run. Their score is multiplied by the inverse of the fraction sampled.
+
+**Window (coordinator's proposal).** The window must hold at least five valid findings, across all reviewers, whose true severity is P2 or worse. If the ten most recent merged pull requests hold fewer, the window extends back one merged pull request at a time until it does. This lengthens the window for the whole rule, so every condition below reads over one set of pull requests. The 2026-12-04 decision's ten becomes a minimum, and its condition 5 is measured over the longer window.
+
+**Conditions replacing 1 and 2 (coordinator's proposal).** Melian is measured on two runs per pull request. Each run must meet all three:
 
 1. Over the window, Melian's total score is at least the review of record's.
 2. Melian's score counted over findings whose true severity is P2 or worse, with the over-claims and noise it placed at P2 or worse, is at least the review of record's on the same count. This replaces "misses nothing" without letting many P3s pay for a missed P1.
-3. Melian is measured on two runs per pull request, and each run's window total must meet both conditions. In the trial, two runs of one build scored 54 and 32.
+3. Melian's score is at least the review of record's on at least seven of every ten pull requests in the window, rounded up for a longer window. A total can hide a bad week behind one large pull request.
 
-Condition 3 of the 2026-12-04 decision, the block-on-noise rule, and its condition 4, the not-reviewed rule, stay as they are. The numbering above is this decision's own, and is not the old decision's.
+Condition 3 of the 2026-12-04 decision, the block-on-noise rule, and its condition 4, the not-reviewed rule, stay as they are. The numbering above is this decision's own, and is not the old decision's. In the trial, two runs of one build scored 54 and 32, which is why each run must pass.
 
 ## Evidence
 
@@ -61,6 +77,16 @@ What it shows. The score sees the verifier fix, which the overlap rule did not. 
 - Every finding of every reviewer needs a severity adjudication: about 18 Melian findings a pull request against 3 to 5 for the review of record. Adjudicating severity is harder than adjudicating validity.
 - It depends on a settled severity scale ([issue #691](https://github.com/melian-agent/melian/issues/691)). A scale that moves changes every score.
 - The weights, penalties and style-breach rule are judgements, and the answer is sensitive to the style rule.
+
+## Known limit
+
+The score credits Melian by the severity it printed. What a person must do follows the resolution, and the trust floor can hold a P3 at acknowledge. So a true P1 that Melian under-rated and the floor still surfaced is scored as nearly missed. Scoring by resolution would be truer and harder to explain. It is left as written, on purpose.
+
+## What the coordinator would not change
+
+- The weights. In the trial the answer barely moved between flat and steep weights.
+- Style breaches at zero.
+- Two runs each passing.
 
 ## Options not taken
 
