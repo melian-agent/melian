@@ -255,6 +255,28 @@ describe("Dependencies", () => {
 		expect(once.find({ name: "yaml" })).toEqual({ pin: npmYaml });
 	});
 
+	// A head's lockfile under its bound can pin one name at 100,000 versions; comparing each pair took minutes.
+	it("answers a name pinned at 100,000 versions within the test's timeout", { timeout: 5_000 }, async () => {
+		const pins = Array.from({ length: 100_000 }, (_, index) => ({ ...npmYaml, version: `0.0.${index}` }));
+		const dependencies = await Dependencies.read("/r", "h", [source("npm", pins)]);
+		const answer = dependencies.find({ name: "yaml" });
+		expect("problem" in answer && answer.problem).toMatch(
+			/^the head's lockfiles pin "yaml" more than once, as npm "0\.0\.0", npm "0\.0\.1", .*npm "0\.0\.99999"; name the ecosystem and version$/,
+		);
+		expect(dependencies.find({ name: "yaml", version: "0.0.99999" })).toEqual({ pin: pins[99_999] });
+	});
+
+	it("reads two versions of one name as ambiguous however many copies of the first the head holds", async () => {
+		const copies = Array.from({ length: 99_999 }, () => npmYaml);
+		const old = { ...npmYaml, version: "1.10.2" };
+		const dependencies = await Dependencies.read("/r", "h", [source("npm", [...copies, old])]);
+		expect(dependencies.find({ name: "yaml" })).toEqual({
+			problem: `the head's lockfiles pin "yaml" more than once, as npm "1.10.2", npm "2.8.1"; name the ecosystem and version`,
+		});
+		const same = await Dependencies.read("/r", "h", [source("npm", [...copies, npmYaml])]);
+		expect(same.find({ name: "yaml" })).toEqual({ pin: npmYaml });
+	});
+
 	it("answers the fetchable copy of a version the head also pins inside a bundle, in either order", async () => {
 		const bundled: DependencyPin = { ...npmYaml, refused: "bundled" };
 		for (const order of [

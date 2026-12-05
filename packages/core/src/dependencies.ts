@@ -165,10 +165,13 @@ export class Dependencies {
 			)
 			// A version pinned both inside a bundle and on its own is served from its own copy.
 			.toSorted((a, b) => Number(a.refused !== undefined) - Number(b.refused !== undefined));
-		const distinct = named.filter(
-			(pin, index) =>
-				named.findIndex((other) => other.ecosystem === pin.ecosystem && other.version === pin.version) === index,
-		);
+		const seen = new Set<string>();
+		const distinct = named.filter((pin) => {
+			const key = JSON.stringify([pin.ecosystem, pin.version]);
+			if (seen.has(key)) return false;
+			seen.add(key);
+			return true;
+		});
 		if (distinct.length === 1) {
 			const pin = distinct[0]!;
 			// Two copies of one version can carry different hashes, and the read would serve whichever came first.
