@@ -1,7 +1,7 @@
 # Melian replaces the review of record by score, not overlap
 
 Amends: [2026-12-04-when-melian-replaces-the-review-of-record.md](2026-12-04-when-melian-replaces-the-review-of-record.md), conditions 1 and 2, in force only once the maintainer rules and the severity scale is settled
-Amends: [2026-10-06-shadow-retirement-merged-window.md](2026-10-06-shadow-retirement-merged-window.md), its 0.75 recall bar, as it applies to retiring the Claude review of record, in force on the same terms
+Amends: [2026-10-06-shadow-retirement-merged-window.md](2026-10-06-shadow-retirement-merged-window.md), its 0.75 recall bar: for the Claude review of record the score replaces it, in force on the same terms; for Codex's adversarial review it is measured against Codex's own findings, in force once the maintainer rules
 
 Status: draft, for the maintainer's ruling. On 2026-12-05, in the coordinator's session, the maintainer said of the current rule: "I think misses nothing is too harsh... overall level of findings is at least equivalent perhaps?" He then proposed: "scoring model, weighted on adjudicated severity. positive for correct finding, negative for incorrect, proportional for when the severity difference is the mistake, goal is achieve at least the same score as review of record." After a debate and a trial he said "draft it". He has not ruled on the wording or the numbers below. Every term that goes beyond his words is the coordinator's proposal, and is marked so. The builder wrote the text.
 
@@ -9,11 +9,13 @@ On 2026-12-06, in the coordinator's session, the maintainer answered four choice
 
 A round on the fixed draft then found that the score credits Melian for findings it makes whether or not the review of record runs. The coordinator put three options. On 2026-12-06, in the coordinator's session, the maintainer answered "a": keep the score, and add the guard that is condition 4 below. That too is agreement on what the draft says.
 
+A third round found that the draft did not say what Codex's retirement is measured against once the two reviewers retire on different rules. The coordinator put two options: keep the bar joint over whichever reviews ran, or measure Codex's retirement against Codex's own findings. On 2026-12-06, in the coordinator's session, the maintainer answered "b", Codex's own findings. That too is agreement on what the draft says.
+
 This pull request merges only after the maintainer rules on the rule. Until it merges, and until the severity scale is settled ([issue #691](https://github.com/melian-agent/melian/issues/691)), conditions 1 and 2 of the 2026-12-04 decision and the shadow rule's 0.75 bar stay in force, so the retirement rule is never without usable conditions. A reader of the decision index should read this decision as pending until then.
 
 ## What stands
 
-From the day it takes effect, this decision replaces conditions 1 and 2 of [the decision of 2026-12-04](2026-12-04-when-melian-replaces-the-review-of-record.md), and lengthens its window when the P2 sample is short, as the rule below sets out. These clauses stand unchanged: the measurement, the independent sample, condition 3 (no block on a finding adjudicated as noise, with `policy-change-review` outside it), condition 4 (no round reads not reviewed), condition 5 (at least five valid review-of-record findings), the one switch, what does not switch, and who decides. Until it takes effect, those two conditions and the shadow rule's bar stand as they are. The window of ten stands as a minimum. The shadow retirement rule's 0.75 recall bar also stands for Codex's adversarial review, which still retires under it, unchanged. This decision lifts that bar only for retiring the Claude review of record, where the score replaces it. Meeting the rule still makes Melian eligible and retires nothing; the maintainer makes the switch.
+From the day it takes effect, this decision replaces conditions 1 and 2 of [the decision of 2026-12-04](2026-12-04-when-melian-replaces-the-review-of-record.md), and lengthens its window when the P2 sample is short, as the rule below sets out. These clauses stand unchanged: the measurement, the independent sample, condition 3 (no block on a finding adjudicated as noise, with `policy-change-review` outside it), condition 4 (no round reads not reviewed), condition 5 (at least five valid review-of-record findings), the one switch, what does not switch, and who decides. Until it takes effect, those two conditions and the shadow rule's bar stand as they are. The window of ten stands as a minimum. For retiring the Claude review of record, the score replaces the shadow retirement rule's 0.75 recall bar. Codex's adversarial review keeps a 0.75 recall bar, measured differently, as Codex's retirement below says. Meeting the rule still makes Melian eligible and retires nothing; the maintainer makes the switch.
 
 ## Problem
 
@@ -26,8 +28,8 @@ Example, from the coordinator's holdout measurement of 2026-12-04: five merged p
 The coordinator proposes these. The maintainer said "apply them" on 2026-12-05, in the coordinator's session, to the coordinator's list of six changes to this draft. That agrees to put them in the draft and does not rule on the rule.
 
 - The rule cannot be applied until the severity scale is settled ([issue #691](https://github.com/melian-agent/melian/issues/691)). A scale that moves changes every score.
-- Every finding is adjudicated blind (coordinator's proposal). Removing names is not enough: Melian's rule IDs, its cause and context evidence labels and failure-scenario layout, and Codex's confidence score, each give the reviewer away. Before adjudication, every reviewer's finding is rewritten into one neutral shape: a description, the locations, and what goes wrong, with no rule ID, no role label, no severity and no confidence. The adjudicator assigns valid, noise, duplicate or style breach and, when valid, a true severity. A limit remains: prose style can still hint at the reviewer.
-- An agent adjudicates and the maintainer spot-checks a sample. This is a change: [the evals guideline](../guidelines/evals.md#comparisons) names the maintainer as the adjudicator. [The comparison record](../../AGENTS.md#the-comparison-record) lets an agent record adjudications with `melian compare adjudicate`, but not decide them. For the retirement window, this decision moves the deciding to an agent. That command takes valid, noise and duplicate with a severity today. Style breach, and the blinding, are what this rule asks of it; this decision adds no command.
+- Every finding is adjudicated blind (coordinator's proposal). Removing names is not enough: Melian's rule IDs, its cause and context evidence labels and failure-scenario layout, and Codex's confidence score, each give the reviewer away. Before adjudication, every reviewer's finding is rewritten into one neutral shape: a description, the locations, and what goes wrong, with no rule ID, no role label, no severity and no confidence. The adjudicator assigns valid, noise, duplicate, style breach or out of scope and, when valid, a true severity. Out of scope means what it means in [the evals guideline](../guidelines/evals.md#comparisons): a real defect in a kind of change Melian does not review. A limit remains: prose style can still hint at the reviewer.
+- An agent adjudicates and the maintainer spot-checks a sample. This is a change: [the evals guideline](../guidelines/evals.md#comparisons) names the maintainer as the adjudicator. [The comparison record](../../AGENTS.md#the-comparison-record) lets an agent record adjudications with `melian compare adjudicate`, but not decide them. For the retirement window, this decision moves the deciding to an agent. That command takes valid, noise and duplicate with a severity today. It records out of scope as a miss reason, not as an outcome. Style breach, out of scope as an outcome, and the blinding, are what this rule asks of it; this decision adds no command.
 
 ## The rule
 
@@ -42,6 +44,7 @@ Every finding each reviewer raised at the first reviewed head is adjudicated as 
 - A valid finding earns the weight of the less severe of the severity the reviewer gave it and its true severity. A true P1 reported as P3 earns a P3's credit, because nobody had to answer it.
 - An over-claim costs half the gap between the claimed weight and the true weight.
 - A breach of a writing or style rule scores zero: no credit and no penalty. In the trial Melian raised about 25 real style breaches a run, and counting each as a P3 alone decides the comparison.
+- An out-of-scope finding scores zero for every reviewer, and is outside condition 4 below. The 2026-12-04 decision's condition 1 left such findings out of its count, and this keeps that.
 - Noise and duplicates cost by what they asked of a person. For Melian, whose findings carry a resolution:
   - Noise costs half its claimed weight, with a floor of 1 when it needed acknowledgement, and the full claimed weight when it blocked. A finding the verifier refuted and still printed costs a quarter of its claimed weight.
   - A duplicate of a finding Melian already raised costs 0.1 when advisory, and 0.5 when it needed acknowledgement or blocked.
@@ -63,11 +66,17 @@ The seed is the merge commit because a finding ID is computed from the head's ow
 1. Over the window, Melian's total score is at least the review of record's.
 2. Melian's score counted over findings whose true severity is P2 or worse, with the over-claims and noise it placed at P2 or worse, is at least the review of record's on the same count. This replaces "misses nothing" without letting many P3s pay for a missed P1.
 3. Melian's score is at least the review of record's on at least seven of every ten pull requests in the window, rounded up for a longer window. A total can hide a bad week behind one large pull request.
-4. Melian misses no valid finding of true P0 or P1 that the review of record raised. The adjudicated severity decides, so a finding the review of record rated P1 and the adjudicator lowered is outside the guard.
+4. Melian misses no valid, in-scope finding of true P0 or P1 that the review of record raised. The adjudicated severity decides, so a finding the review of record rated P1 and the adjudicator lowered is outside the guard.
 
 **Why condition 4.** Melian runs beside the review of record on every pull request today. Retiring the review of record loses one thing: the defects it alone finds. Melian's own extra findings arrive either way, and a sum lets them pay for that loss. Example: over a window the review of record alone finds two true P1s, worth 18. Melian misses both and alone finds eight true P2s, worth 24. Conditions 1 to 3 pass, and after the switch that kind of P1 merges unreviewed. Below P1 the score stands alone: there the bar is a reviewer at least as good, and overlap with the review of record is given up. The 2026-12-04 decision says a rule "must measure overlap"; this decision keeps that for true P0 and P1 and drops it below.
 
 Condition 3 of the 2026-12-04 decision, the block-on-noise rule, and its condition 4, the not-reviewed rule, stay as they are. The numbering above is this decision's own, and is not the old decision's.
+
+## Codex's retirement
+
+The shadow rule measured one recall against both reviewers' findings together. Once the Claude review of record retires on a score, that joint measure has no clear meaning: later pull requests carry no Claude review, and the rule blocks on a missing record. So the two retire apart.
+
+From the day this decision merges, Codex's adversarial review may retire when Melian finds at least 0.75 of Codex's own distinct, valid, in-scope findings. The shadow rule's window and its other terms stand: the ten most recent eligible merged pull requests, a missing Codex record or a pending adjudication blocks, and the window needs at least one such finding. The Claude review of record's findings are outside this count, and a pull request with no Claude review is not a missing record for it. Either reviewer may retire first. This part needs no severity scale, so it does not wait for [issue #691](https://github.com/melian-agent/melian/issues/691).
 
 ## Evidence
 
