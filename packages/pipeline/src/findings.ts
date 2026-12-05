@@ -498,6 +498,23 @@ export async function upsertFinding(
 }
 
 /**
+ * Adds the hunks an affected `cause` and `trigger` proved to the proof of finding `id`, when the sighting that showed
+ * them is not stored, so a dismissal reopens when any of those hunks changes. Changes nothing else, so a replay is safe.
+ */
+export async function addProof(
+	tx: Tx,
+	rootConversationId: ConversationId,
+	id: string,
+	cause: Cause,
+	trigger: FindingTrigger | undefined,
+): Promise<void> {
+	const proved = proofOf(cause, trigger);
+	const item = (await tx.doc(FindingsDocument, rootConversationId)).items[id];
+	if (proved.length === 0 || item === undefined) return;
+	item.lifecycle.proof = unionOf([...(item.lifecycle.proof ?? []), ...proved]);
+}
+
+/**
  * Makes `findings` the whole of what `check` sights at `revision`, a {@link Revision.key}: removes the check's earlier sightings there, of any
  * version, then upserts each. A finding left with no sighting at any revision is removed too, unless it was dismissed,
  * so its dismissal survives if it returns. Call it in the commit that records the check's outcome, with no findings for

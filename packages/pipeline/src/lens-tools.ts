@@ -43,6 +43,7 @@ import {
 import type { TSchema } from "typebox";
 import Value from "typebox/value";
 import {
+	addProof,
 	FindingsDocument,
 	hasSighting,
 	sightingCount,
@@ -1710,6 +1711,8 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 				at,
 				review.files.flatMap((file) => file.hunks.map(provingHunk)),
 			);
+		// The kept report stands, but a dismissal of it must still reopen when code the prober proved changes.
+		else await addProof(tx, lens.review, id, finding.properties.cause, finding.properties.trigger);
 		if (probe !== undefined) {
 			// A finding rests on the probe that first showed it; issue #545 would keep every one.
 			if (probing!.findings?.[id] === undefined) probing!.findings = { ...probing!.findings, [id]: args.probe! };

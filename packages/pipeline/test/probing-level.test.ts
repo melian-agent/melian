@@ -5,6 +5,7 @@ import {
 	Changeset,
 	type CheckRecord,
 	defaultConfig,
+	Finding,
 	Lens,
 	type LensBudget,
 	type LensProbing,
@@ -48,7 +49,7 @@ import {
 	unconfinedSandbox,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { FindingsDocument } from "../src/findings.ts";
+import { dismissFinding, FindingsDocument, upsertFinding } from "../src/findings.ts";
 import type { ConversationId, TaskId } from "../src/harness.ts";
 import { handoverWording } from "../src/lens-request.ts";
 import { injectionPolicySection, type ReviewState, recordPlan } from "../src/lens-tools.ts";
@@ -1552,6 +1553,85 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(reply).toContain("as affected");
 			expect(reply).toContain("the planner reported this finding at P2, so its report stands, and probe p");
 		});
+
+		// A changed file of its own, so the prober can blame a hunk the planner did not.
+		const withCaller = () => {
+			rmSync(repo, { recursive: true, force: true });
+			repo = baseAndHead(
+				{ ...baseFiles, "src/caller.ts": "export const root = 1;\n" },
+				{ ...headFiles, "src/caller.ts": "export const root = 2;\n" },
+			);
+		};
+		const byCaller = {
+			line: 2,
+			evidence: [
+				{ file: "src/load.ts", line: 2, role: "cause" },
+				{ file: "src/caller.ts", line: 1, role: "cause" },
+			],
+		};
+		// The one finding's stored record: the files its proof names, and the record itself.
+		const stored = async () => {
+			const reviewer = harness!.harness;
+			const owner = (await reviewer.root(backgroundContext)).id;
+			const items = (await reviewer.snapshot(FindingsDocument, owner, backgroundContext))!.items;
+			const [id, item] = Object.entries(items)[0]!;
+			return { id, owner, item, files: (item.lifecycle.proof ?? []).map((hunk) => hunk.file) };
+		};
+
+		it("adds the prober's proving hunks to the finding's proof when the planner's report stands", async () => {
+			withCaller();
+			const { run, changeset } = await review({
+				planner: [call("report_finding", { ...read, ...affecting, severity: "P1" }), ...plan],
+				prober: restating({ ...byCaller, severity: "P2", failureScenario: probed }),
+			});
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(verdict.counted().map((each) => [each.properties.severity, each.properties.cause])).toEqual([
+				["P1", "affected"],
+			]);
+			const { id, owner, item, files } = await stored();
+			expect(files).toEqual(["src/caller.ts", "src/load.ts"]);
+			// Dismissed now, the finding reopens when only the prober's cause changes, though the planner's still stands.
+			const at = Revision.key(changeset.revision);
+			const sighting = Object.values(item.sightings[at]!)[0]!;
+			const load = item.lifecycle.proof!.find((hunk) => hunk.file === "src/load.ts")!;
+			const reviewer = harness!.harness;
+			const root = await reviewer.root(backgroundContext);
+			await root.commit(async (tx) => {
+				await dismissFinding(
+					tx,
+					owner,
+					id,
+					{ by: "reviewer", reason: "the caller bounds the path", at: "now" },
+					at,
+				);
+				await upsertFinding(
+					tx,
+					owner,
+					Finding.from({ ...sighting, properties: { ...sighting.properties, status: "new" } }),
+					"next",
+					[load, { file: "src/caller.ts", hash: "changed" }],
+				);
+			}, backgroundContext);
+			expect((await stored()).item.lifecycle.status).toBe("new");
+		});
+
+		it.each([
+			["pre-existing", preExisting, ["src/load.ts"]],
+			["introduced", {}, []],
+		] as const)(
+			"leaves the finding's proof as the planner's when the prober's kept-over report is %s",
+			async (_, at, files) => {
+				withCaller();
+				const planned = "line" in at ? { ...affecting, severity: "P1" } : { severity: "P1" };
+				const { run } = await review({
+					planner: [call("report_finding", { ...read, ...planned }), ...plan],
+					prober: restating({ ...at, severity: "P2", failureScenario: probed }),
+				});
+				const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+				expect(verdict.counted().map((each) => each.properties.severity)).toEqual(["P1"]);
+				expect((await stored()).files).toEqual(files);
+			},
+		);
 
 		it("lets the prober correct its own report of a finding to a lower severity", async () => {
 			let probe = "p0";
