@@ -2298,6 +2298,7 @@ describe("lowering a severity through report_verdict", () => {
 				},
 			],
 			lowered: { from: "P1", to: "P2", reason: narrow.reason },
+			choice: "lowered",
 			executor: "llm",
 			model: "faux/judge",
 			version: verifierVersion,
@@ -2316,6 +2317,7 @@ describe("lowering a severity through report_verdict", () => {
 			verdict: "confirmed",
 			reason: "Traced it.",
 			answers: { code: "yes", guard: "no", base: "no" },
+			choice: "refused",
 			executor: "llm",
 			model: "faux/judge",
 			version: verifierVersion,
@@ -2385,7 +2387,7 @@ describe("lowering a severity through report_verdict", () => {
 		const { findings } = await review();
 		expect(findings[0]!.properties.severity).toBe("P1");
 		expect(findings[0]!.properties.verification).not.toHaveProperty("lowered");
-		expect(resultOf(requests)).not.toContain("lower");
+		expect(resultOf(requests)).not.toMatch(/lowered|lowering/);
 	});
 
 	it("lowers such a claim only by the verifier's own report, and then by one step, never to what the claim asked", async () => {
@@ -2407,9 +2409,11 @@ describe("lowering a severity through report_verdict", () => {
 		);
 	});
 
-	it("says nothing of a lowering the verifier did not ask for", async () => {
-		const requests = judging({ verdict: "confirmed", reason: "Traced it." });
-		await review();
+	it("says nothing of a lowering when the verifier keeps the lens's severity", async () => {
+		const requests = judging({ verdict: "confirmed", reason: "Traced it.", lower: "none" });
+		const { findings } = await review();
+		expect(findings[0]!.properties.severity).toBe("P1");
+		expect(findings[0]!.properties.verification?.choice).toBe("none");
 		expect(resultOf(requests)).toMatch(/^recorded verdict for c1\n<untrusted-/);
 	});
 
@@ -2451,7 +2455,7 @@ describe("lowering a severity through report_verdict", () => {
 		expect(findings[0]!.properties).toMatchObject({ severity: "P2", originalSeverity: "P1" });
 		expect(findings[0]!.properties.verification?.verdict).toBe("confirmed");
 		expect(resultOf(requests)).toContain(
-			"this claim is already judged confirmed, lowered P1 to P2, and a later report of it is taken only at a stronger verdict or for a different sameness answer it lacks, so the first report stands with its reason",
+			"this claim is already judged confirmed, lowered P1 to P2, and a later report of it is taken only at a stronger verdict, to state a choice of severity no earlier report stated, or for a different sameness answer it lacks, so the first report stands with its reason",
 		);
 		expect(resultOf(requests)).not.toContain("recorded verdict");
 	});
@@ -2471,7 +2475,9 @@ describe("lowering a severity through report_verdict", () => {
 		expect(findings[0]!.properties.verification).not.toHaveProperty("lowered");
 		expect(resultsOf(requests)).toEqual([
 			expect.stringMatching(/^recorded verdict for c1\nlowered P1 to P2\n/),
-			expect.stringMatching(/^recorded verdict for c1\n<untrusted-/),
+			expect.stringMatching(
+				/^recorded verdict for c1\nno choice of severity was stated, so the claim stands at P1;/,
+			),
 		]);
 	});
 
@@ -2553,16 +2559,90 @@ describe("lowering a severity through report_verdict", () => {
 		expect(findings[0]!.properties).toMatchObject({ severity: "P1", cause: "introduced" });
 	});
 
-	it("refuses a lowering that an equal later report asks for, so the claim stays at the lens's severity", async () => {
-		const requests = reporting([{}, { evidence: cited, lower: narrow }]);
+	// Issue #688: a report that states no choice leaves one later report at its verdict to state it.
+	it("takes a lowering from a later equal report when the first stated no choice", async () => {
+		const requests = reporting([
+			{ reason: "Traced the null through both callers." },
+			{ reason: "Duplicate placeholder.", evidence: cited, lower: narrow },
+		]);
+		const { findings } = await review();
+		expect(findings[0]!.properties).toMatchObject({ severity: "P2", originalSeverity: "P1" });
+		expect(findings[0]!.properties.verification).toMatchObject({
+			reason: "Traced the null through both callers.",
+			lowered: { from: "P1", to: "P2", reason: narrow.reason },
+			choice: "lowered",
+		});
+		expect(resultsOf(requests)).toEqual([
+			expect.stringContaining("no choice of severity was stated"),
+			expect.stringMatching(/^recorded the choice of severity for c1\nlowered P1 to P2\n/),
+		]);
+	});
+
+	it("keeps the lens's severity when the first report stated none and a later one lowers", async () => {
+		const requests = reporting([{ lower: "none" }, { evidence: cited, lower: narrow }]);
 		const { findings } = await review();
 		expect(findings[0]!.properties.severity).toBe("P1");
 		expect(findings[0]!.properties.verification).not.toHaveProperty("lowered");
-		expect(resultOf(requests)).toContain(
-			"this claim is already judged confirmed, and a later report of it is taken only at a stronger verdict or for a different sameness answer it lacks, so the first report stands with its reason",
+		expect(findings[0]!.properties.verification?.choice).toBe("none");
+		expect(resultsOf(requests)[1]).toContain(
+			"this claim is already judged confirmed, and a later report of it is taken only at a stronger verdict, to state a choice of severity no earlier report stated, or for a different sameness answer it lacks, so the first report stands with its reason",
 		);
-		expect(resultOf(requests)).not.toContain("lowered P1 to P2");
 	});
+
+	it("keeps the lens's severity when a refused lowering is followed by another", async () => {
+		const requests = reporting([{ lower: narrow }, { evidence: cited, lower: narrow }]);
+		const { findings } = await review();
+		expect(findings[0]!.properties.severity).toBe("P1");
+		expect(findings[0]!.properties.verification).not.toHaveProperty("lowered");
+		expect(findings[0]!.properties.verification?.choice).toBe("refused");
+		expect(resultsOf(requests)[1]).toContain("this claim is already judged confirmed, and a later report");
+	});
+
+	it("keeps the lens's severity, and reviews the round, when no report states a choice", async () => {
+		const requests = reporting([{}]);
+		const { findings, verdict } = await review();
+		expect(findings[0]!.properties.severity).toBe("P1");
+		expect(findings[0]!.properties.verification).not.toHaveProperty("choice");
+		expect(verdict.status).toBe("findings");
+		expect(resultOf(requests)).toContain(
+			'recorded verdict for c1\nno choice of severity was stated, so the claim stands at P1; one later report at this verdict may state it, with lower or "none"',
+		);
+	});
+
+	it("answers a refuted report with its heading and no word of a choice, since a refutation keeps no severity", async () => {
+		const requests = reporting([{ verdict: "refuted", reason: "A guard prevents it.", evidence: cited }]);
+		await review();
+		expect(resultOf(requests).startsWith("recorded verdict for c1\n")).toBe(true);
+		expect(resultOf(requests)).not.toContain("no choice of severity");
+	});
+
+	it("stores a confirmed report with no choice when the same turn refutes it too", async () => {
+		const requests = reporting([{}, { verdict: "refuted", reason: "A guard prevents it.", evidence: cited }]);
+		const { findings } = await review();
+		expect(findings[0]!.properties.verification?.verdict).toBe("confirmed");
+		expect(findings[0]!.properties.severity).toBe("P1");
+		expect(resultsOf(requests)[1]).toContain("this claim is already judged confirmed");
+	});
+
+	// A replay restates the stored choice with a reason of its own, which the record does not take.
+	it.each([
+		["none", { lower: "none" as const }, "P1"],
+		["a lowering", { evidence: cited, lower: narrow }, "P2"],
+	])(
+		"tells a replay of %s with a new reason that the choice is recorded and the first reason stands",
+		async (_, stated, severity) => {
+			const requests = reporting([
+				{ reason: "Traced the null through both callers.", ...stated },
+				{ reason: "Replayed with another reason.", ...stated },
+			]);
+			const { findings } = await review();
+			expect(findings[0]!.properties.severity).toBe(severity);
+			expect(findings[0]!.properties.verification?.reason).toBe("Traced the null through both callers.");
+			expect(resultsOf(requests)[1]).toMatch(
+				/^the choice of severity for c1 is already recorded, so the first report stands with its reason\n<untrusted-/,
+			);
+		},
+	);
 
 	// Issue #657: on pull request #597 a verifier's second call for one claim stored "Duplicate placeholder".
 	it("keeps a claim's first reason when the verifier reports the claim again at the same verdict", async () => {

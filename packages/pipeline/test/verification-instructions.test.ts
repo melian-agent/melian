@@ -146,10 +146,37 @@ describe("the lower argument of report_verdict", () => {
 		const cited = { ...report, evidence: [{ file: "src/user.ts", line: 7, role: "context" }] };
 		expect(prepare({ ...cited, lower })).toEqual({ ...cited, lower });
 		expect(() => prepare({ ...cited, lower: { ...lower, reason: "x".repeat(2001) } })).toThrow(
-			/It takes an optional lower \{ severity, reason \}: \/lower\/reason /,
+			/It takes an optional lower, \{ severity, reason \} to lower one step or "none" to keep the severity: \/lower\/reason /,
 		);
 		expect(() => prepare({ ...cited, lower: { ...lower, from: "P1" } })).toThrow(
-			/optional lower \{ severity, reason \}/,
+			/optional lower, \{ severity, reason \} to lower one step or "none"/,
 		);
+	});
+
+	it.each([["None"], [" none"], ["none "], [null], [{}], ["keep"], [""]])(
+		'refuses %j as lower, and names "none" in its error',
+		(value) => {
+			expect(accepts(value)).toBe(false);
+			const cited = { ...report, evidence: [{ file: "src/user.ts", line: 7, role: "context" }] };
+			expect(() => reportVerdict.prepareArguments!({ ...cited, lower: value })).toThrow(
+				/It takes an optional lower, \{ severity, reason \} to lower one step or "none" to keep the severity: \/lower /,
+			);
+		},
+	);
+
+	it('takes "none" as lower', () => {
+		expect(accepts("none")).toBe(true);
+		expect(reportVerdict.prepareArguments!({ ...report, lower: "none" })).toEqual({ ...report, lower: "none" });
+	});
+
+	it('tells the verifier, in the tool and in its schema, that "none" keeps the severity', () => {
+		expect(reportVerdict.description).toContain(
+			'On a confirmed or plausible verdict, state lower: one step down, or "none" to keep the severity.',
+		);
+		const lower = reportVerdictSchema.properties.lower as { description?: string; anyOf: unknown[] };
+		expect(lower.description).toBe(
+			'Your choice of severity on a confirmed or plausible report: a lowering, or "none" to keep it',
+		);
+		expect(lower.anyOf[1]).toMatchObject({ const: "none", description: "Keep the lens's severity" });
 	});
 });

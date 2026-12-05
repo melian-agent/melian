@@ -196,7 +196,7 @@ export class ReviewRecords {
 	/** A verification's record, keyed by its request's key. */
 	verification(key: string, facts: VerificationFacts): SharedRecord {
 		const payload: VerificationPayload = {
-			v: 2,
+			v: 3,
 			claims: [...facts.claims]
 				.sort((a, b) => compare(claimOrder(a), claimOrder(b)))
 				.map(({ id, source, verification }) => ({
