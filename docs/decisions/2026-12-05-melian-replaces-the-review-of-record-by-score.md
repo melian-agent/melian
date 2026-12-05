@@ -54,7 +54,7 @@ For a progress report, a sample may be taken. Order Melian's advisory findings b
 
 The seed is the merge commit because a finding ID is computed from the head's own content, so a build under measurement could shape which findings a sample takes. It cannot shape the merge commit that lands after the round.
 
-**Window (coordinator's proposal).** The window must hold at least five valid findings, across all reviewers, whose true severity is P2 or worse. If the ten most recent merged pull requests hold fewer, the window extends back one merged pull request at a time until it does. This lengthens the window for the whole rule, so every condition below reads over one set of pull requests. The 2026-12-04 decision's ten becomes a minimum, and its condition 5 is measured over the longer window.
+**Window (coordinator's proposal).** The window must hold at least five valid findings, across all reviewers, whose true severity is P2 or worse. If the ten most recent merged pull requests hold fewer, the window extends back one merged pull request at a time until it does. The window never extends back past [pull request #659](https://github.com/melian-agent/melian/pull/659), where the 2026-12-04 window starts. If it reaches that floor without five valid findings of true P2 or worse, the rule waits for more merges. This lengthens the window for the whole rule, so every condition below reads over one set of pull requests. The 2026-12-04 decision's ten becomes a minimum, and its condition 5 is measured over the longer window.
 
 **Conditions replacing 1 and 2 (coordinator's proposal).** Melian is measured on one run per pull request, as the 2026-12-04 measurement clause says. That run must meet all three:
 
