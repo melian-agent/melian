@@ -7,6 +7,8 @@ Status: draft, for the maintainer's ruling. On 2026-12-05, in the coordinator's 
 
 On 2026-12-06, in the coordinator's session, the maintainer answered four choices on the draft with "1. a 2. a 3. b 4. a". He agreed that: (1) the score replaces the overlap bar for retiring the Claude review of record, and Codex still retires under the 0.75 bar; (2) sampling is for progress reports only, with every finding adjudicated before eligibility; (3) Melian is measured on one run per pull request; (4) this decision moves adjudication to an agent, with the maintainer spot-checking a sample. That is agreement on what the draft says, not a ruling on the rule. The coordinator's own proposals stay marked as such.
 
+A round on the fixed draft then found that the score credits Melian for findings it makes whether or not the review of record runs. The coordinator put three options. On 2026-12-06, in the coordinator's session, the maintainer answered "a": keep the score, and add the guard that is condition 4 below. That too is agreement on what the draft says.
+
 This pull request merges only after the maintainer rules on the rule. Until it merges, and until the severity scale is settled ([issue #691](https://github.com/melian-agent/melian/issues/691)), conditions 1 and 2 of the 2026-12-04 decision and the shadow rule's 0.75 bar stay in force, so the retirement rule is never without usable conditions. A reader of the decision index should read this decision as pending until then.
 
 ## What stands
@@ -56,11 +58,14 @@ The seed is the merge commit because a finding ID is computed from the head's ow
 
 **Window (coordinator's proposal).** The window must hold at least five valid findings, across all reviewers, whose true severity is P2 or worse. If the ten most recent merged pull requests hold fewer, the window extends back one merged pull request at a time until it does. The window never extends back past [pull request #659](https://github.com/melian-agent/melian/pull/659), where the 2026-12-04 window starts. If it reaches that floor without five valid findings of true P2 or worse, the rule waits for more merges. This lengthens the window for the whole rule, so every condition below reads over one set of pull requests. The 2026-12-04 decision's ten becomes a minimum, and its condition 5 is measured over the longer window.
 
-**Conditions replacing 1 and 2 (coordinator's proposal).** Melian is measured on one run per pull request, as the 2026-12-04 measurement clause says. That run must meet all three:
+**Conditions replacing 1 and 2 (coordinator's proposal).** Melian is measured on one run per pull request, as the 2026-12-04 measurement clause says. That run must meet all four:
 
 1. Over the window, Melian's total score is at least the review of record's.
 2. Melian's score counted over findings whose true severity is P2 or worse, with the over-claims and noise it placed at P2 or worse, is at least the review of record's on the same count. This replaces "misses nothing" without letting many P3s pay for a missed P1.
 3. Melian's score is at least the review of record's on at least seven of every ten pull requests in the window, rounded up for a longer window. A total can hide a bad week behind one large pull request.
+4. Melian misses no valid finding of true P0 or P1 that the review of record raised. The adjudicated severity decides, so a finding the review of record rated P1 and the adjudicator lowered is outside the guard.
+
+**Why condition 4.** Melian runs beside the review of record on every pull request today. Retiring the review of record loses one thing: the defects it alone finds. Melian's own extra findings arrive either way, and a sum lets them pay for that loss. Example: over a window the review of record alone finds two true P1s, worth 18. Melian misses both and alone finds eight true P2s, worth 24. Conditions 1 to 3 pass, and after the switch that kind of P1 merges unreviewed. Below P1 the score stands alone: there the bar is a reviewer at least as good, and overlap with the review of record is given up. The 2026-12-04 decision says a rule "must measure overlap"; this decision keeps that for true P0 and P1 and drops it below.
 
 Condition 3 of the 2026-12-04 decision, the block-on-noise rule, and its condition 4, the not-reviewed rule, stay as they are. The numbering above is this decision's own, and is not the old decision's.
 
@@ -89,7 +94,7 @@ What it shows. The score sees the verifier fix, which the overlap rule did not. 
 
 ## Known limit
 
-One run can pass or fail by luck. In the trial, two runs of one build scored 54 and 32 on the tuned set. The coordinator proposed two runs, each passing; the maintainer chose one, on 2026-12-06, in the coordinator's session.
+Condition 4 fails the window on one missed P1, and one run can miss by luck. One run can pass or fail by luck. In the trial, two runs of one build scored 54 and 32 on the tuned set. The coordinator proposed two runs, each passing; the maintainer chose one, on 2026-12-06, in the coordinator's session.
 
 The score credits Melian by the severity it printed. What a person must do follows the resolution, and the trust floor can hold a P3 at acknowledge. So a true P1 that Melian under-rated and the floor still surfaced is scored as nearly missed. Scoring by resolution would be truer and harder to explain. It is left as written, on purpose.
 
@@ -102,4 +107,5 @@ The score credits Melian by the severity it printed. What a person must do follo
 
 - Keep the overlap rule. It scores Melian at 0.31 for finding as many real defects as the review of record, and gives it nothing for a defect the others missed.
 - A flat count of valid findings. Many P3s would buy a missed P1.
-- Zero tolerance for any miss. The maintainer's objection, in his words: "I think misses nothing is too harsh."
+- Zero tolerance for any miss. The maintainer's objection, in his words: "I think misses nothing is too harsh." Condition 4 keeps zero tolerance at true P0 and P1 alone.
+- A weighted bar on the review of record's own findings, such as half their score. It is softer than condition 4 and adds a number to defend.
