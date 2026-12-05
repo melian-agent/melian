@@ -1,0 +1,121 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"head": "de8a9bda8638b7e36844de94afb952a0b9963437"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/adjudication.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 164,
+			"column": 7,
+			"endLine": 164,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f194ed0ad31f2b415a1f072425678c1e69462d2f7971415c504df201214b1be2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verdicts-v17-reopen.test.ts",
+					"path": [
+						"moves a version-15 document's walkthroughs aside, still publishes its walkthrough, and a version-15 reader refuses it once this build writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 164,
+			"column": 7,
+			"endLine": 164,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cebe9cc6e28194af67cf4c9ad716c711a3f38d7c7f625d43a6c633da41bde5ae",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-routes-reopen.test.ts",
+					"path": [
+						"reopens main's verdicts and rounds twice, reading each stored plan as it did"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 164,
+			"column": 7,
+			"endLine": 164,
+			"endColumn": 39,
+			"mutatorName": "EqualityOperator",
+			"replacement": "routedWalkthroughs !== undefined",
+			"status": "generated",
+			"id": "5a16e58f5a3b5ad98e1e72d42c82221574f721d25b6e497b6953f98770de636c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verdicts-v17-reopen.test.ts",
+					"path": [
+						"moves a version-15 document's walkthroughs aside, still publishes its walkthrough, and a version-15 reader refuses it once this build writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 164,
+			"column": 47,
+			"endLine": 164,
+			"endColumn": 87,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7daa193c7739a34fdfd0045879954b37c3d5429a9b817bd8e3c060b841472b7e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verdicts-v17-reopen.test.ts",
+					"path": [
+						"moves a version-15 document's walkthroughs aside, still publishes its walkthrough, and a version-15 reader refuses it once this build writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 137,
+			"column": 42,
+			"endLine": 137,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "00d2dae6ecb8236c7a5df8f65fb19e4307142e8a8b46213019cbbe64e8be9645"
+		}
+	],
+	"total": 5,
+	"omitted": 0,
+	"unmutated": []
+}

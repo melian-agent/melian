@@ -1,14 +1,23 @@
 import {
 	type CatalogModel,
+	type ModelRefusal,
 	type ModelRoute,
 	type RoutedModel,
 	routeInOrder,
+	type TextAnswer,
 	type TextModel,
 	type ToolRequest,
 	type UsageObserver,
 } from "@melian-agent/core";
 import type { MelianCredentialStore } from "./credentials.ts";
-import { type Api, isContextOverflow, type Model, type Models, type MutableModels } from "./harness.ts";
+import {
+	type Api,
+	isContextOverflow,
+	isFailoverError,
+	type Model,
+	type Models,
+	type MutableModels,
+} from "./harness.ts";
 import { ReasoningCapture } from "./reasoning.ts";
 
 /** Whether a model failure's recorded text is pi-ai's reading of a request too long for the model's context window. */
@@ -117,43 +126,100 @@ export async function unlockCredentials(models: ReviewModels, providers: readonl
 }
 
 /**
- * Core's {@link TextModel} over a review's models: one model, asked one request that it must answer by calling the
- * request's tool. The decision adapters ask a model through it without importing Pi.
+ * Core's {@link TextModel} over a review's models: a route's models that hold credentials, asked one request that the
+ * model must answer by calling the request's tool. A model that fails as a lens's would move it, by
+ * {@link isFailoverError}, passes the request to the next; the decision adapters ask a model through it without
+ * importing Pi.
  */
 export class RouteTextModel implements TextModel {
+	/**
+	 * Every model the route may ask, in order, separated by ", ": any of them may answer, so a key built from the name
+	 * holds the whole route. A route of one model is named for that model alone.
+	 */
 	readonly name: string;
+	/** The providers of the route's models, each once, in route order: every provider a request may reach. */
+	readonly providers: readonly string[];
 	readonly #models: Models;
-	readonly #model: Model<Api>;
-	readonly #thinking: ModelRoute["thinking"];
+	readonly #route: readonly { readonly model: Model<Api>; readonly thinking: ModelRoute["thinking"] }[];
 
-	private constructor(models: Models, model: Model<Api>, thinking: ModelRoute["thinking"]) {
+	private constructor(
+		models: Models,
+		route: readonly { readonly model: Model<Api>; readonly thinking: ModelRoute["thinking"] }[],
+	) {
 		this.#models = models;
-		this.#model = model;
-		this.#thinking = thinking;
-		this.name = `${model.provider}/${model.id}${thinking === undefined ? "" : ` thinking=${thinking}`}`;
+		this.#route = route;
+		this.name = route.map((entry) => RouteTextModel.#nameOf(entry)).join(", ");
+		this.providers = [...new Set(route.map(({ model }) => model.provider))];
 	}
 
-	/** The first model of `route` that `models` knows and holds credentials for, or `undefined` when there is none. */
+	/** The models of `route` that `models` knows and holds credentials for, in order, or `undefined` when there is none. */
 	static async create(
 		models: ReviewModels,
 		route: readonly RoutedModel[],
 		thinking?: ModelRoute["thinking"],
 	): Promise<RouteTextModel | undefined> {
 		const collection = modelsOf(models);
+		const usable: RoutedModel[] = [];
 		for (const reference of route) {
 			const model = collection.getModel(reference.provider, reference.modelId);
 			if (model === undefined) continue;
 			// A store that cannot be read passes the provider over, so a later tier with its own credential still serves.
-			if (await hasCredentials(models, reference.provider).catch(() => false))
-				return new RouteTextModel(collection, model, routeInOrder([reference], thinking).thinking);
+			if (await hasCredentials(models, reference.provider).catch(() => false)) usable.push(reference);
 		}
-		return undefined;
+		if (usable.length === 0) return undefined;
+		// Each model runs at its own level, or else at the route's, as a lens's route does.
+		const ordered = routeInOrder(usable, thinking);
+		return new RouteTextModel(
+			collection,
+			ordered.route.map((entry) => ({
+				model: collection.getModel(entry.provider, entry.modelId)!,
+				thinking: entry.thinking ?? ordered.thinking,
+			})),
+		);
 	}
 
-	/** The arguments of the model's call to `request.tool`. Throws when the request fails or the model calls no tool. */
-	async answer(request: ToolRequest, signal?: AbortSignal, usage?: UsageObserver): Promise<unknown> {
+	/**
+	 * The model's call to `request.tool`, from the first model of the route that answers. Throws when a model fails in a
+	 * way that moves no request, when every model refuses, or when the model that answers calls no tool.
+	 */
+	async answer(request: ToolRequest, signal?: AbortSignal, usage?: UsageObserver): Promise<TextAnswer> {
+		const refused: ModelRefusal[] = [];
+		for (const [at, entry] of this.#route.entries()) {
+			const name = RouteTextModel.#nameOf(entry);
+			const reply = await this.#ask(entry, request, signal, usage);
+			if (reply.stopReason === "error" || reply.stopReason === "aborted") {
+				const reason = reply.errorMessage ?? reply.stopReason;
+				const failed = `${name} failed: ${reason}`;
+				const moves = reply.stopReason === "error" && !signal?.aborted && isFailoverError(reason);
+				if (!moves) throw new Error(failed);
+				refused.push({ model: name, reason });
+				if (at === this.#route.length - 1)
+					throw new Error(
+						refused.length === 1
+							? failed
+							: `every model of the route refused: ${refused.map((each) => `${each.model} failed: ${each.reason}`).join("; ")}`,
+					);
+				continue;
+			}
+			const call = reply.content.find((part) => part.type === "toolCall" && part.name === request.tool.name);
+			if (call?.type !== "toolCall") throw new Error(`${name} answered without calling ${request.tool.name}`);
+			return { arguments: call.arguments, model: name, ...(refused.length === 0 ? {} : { refused }) };
+		}
+		throw new Error(`${this.name} has no model to ask`);
+	}
+
+	static #nameOf({ model, thinking }: { model: Model<Api>; thinking: ModelRoute["thinking"] }): string {
+		return `${model.provider}/${model.id}${thinking === undefined ? "" : ` thinking=${thinking}`}`;
+	}
+
+	async #ask(
+		{ model, thinking }: { model: Model<Api>; thinking: ModelRoute["thinking"] },
+		request: ToolRequest,
+		signal: AbortSignal | undefined,
+		usage?: UsageObserver,
+	) {
 		if (usage?.started !== undefined) await usage.started();
-		const capture = new ReasoningCapture(this.#model, this.#thinking ?? "unspecified");
+		const capture = new ReasoningCapture(model, thinking ?? "unspecified");
 		const input = {
 			systemPrompt: request.system,
 			messages: [{ role: "user" as const, content: request.prompt, timestamp: Date.now() }],
@@ -161,18 +227,13 @@ export class RouteTextModel implements TextModel {
 		};
 		const options = { ...capture.options(), ...(signal === undefined ? {} : { signal }) };
 		const reply =
-			this.#thinking === undefined
-				? await this.#models.complete(this.#model, input, options)
-				: await this.#models.completeSimple(this.#model, input, {
+			thinking === undefined
+				? await this.#models.complete(model, input, options)
+				: await this.#models.completeSimple(model, input, {
 						...options,
-						...(this.#thinking === "off" ? {} : { reasoning: this.#thinking }),
+						...(thinking === "off" ? {} : { reasoning: thinking }),
 					});
 		usage?.(`${reply.provider}/${reply.model}`, reply.usage, capture.finish(reply));
-		if (reply.stopReason === "error" || reply.stopReason === "aborted") {
-			throw new Error(`${this.name} failed: ${reply.errorMessage ?? reply.stopReason}`);
-		}
-		const call = reply.content.find((part) => part.type === "toolCall" && part.name === request.tool.name);
-		if (call?.type !== "toolCall") throw new Error(`${this.name} answered without calling ${request.tool.name}`);
-		return call.arguments;
+		return reply;
 	}
 }

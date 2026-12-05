@@ -308,6 +308,13 @@ describe("the triage model", () => {
 		}
 	});
 
+	it("names every provider its route may ask, the fallbacks' too", async () => {
+		const second = createFakeModels({ provider: "triage-fallback", models: [{ id: "spare" }] }, fake.review);
+		const spare = `${second.ref("spare").provider}/spare`;
+		const chosen = await choose({ light: { ...route("light"), fallbacks: [route("medium").model, spare] } });
+		expect(chosen).toMatchObject({ providers: [fake.ref("light").provider, "triage-fallback"] });
+	});
+
 	it("says why no decider runs when no tier reaches a model", async () => {
 		const chosen = await choose({ light: { model: "claude-haiku" }, medium: { model: "nowhere/medium" } });
 		expect(chosen).toEqual({
@@ -359,6 +366,19 @@ describe("Triage", () => {
 		return { triage, marker, lensMarker, plan };
 	}
 
+	it("unlocks every provider the decider's route may ask, for the review and a resumed decision", async () => {
+		const { triage, marker, lensMarker } = await opened({
+			scripted: false,
+			decide: async () => ({ decider, model: "openai/gpt-5.5", providers: ["openai", "anthropic"] }),
+		});
+
+		expect(triage.harnessOptions()).toEqual({ decider, deciderProviders: ["openai", "anthropic"] });
+		expect(triage.reviewOptions().triageProviders).toEqual(["openai", "anthropic"]);
+		await triage.reviewOptions().unlockModels(triage.reviewOptions().triageProviders);
+		expect(existsSync(marker)).toBe(true);
+		expect(existsSync(lensMarker)).toBe(true);
+	});
+
 	it("hands the decider to the harness and the review, and unlocks the providers triage may ask on demand", async () => {
 		const configs: MelianConfig[] = [];
 		const { triage, marker, lensMarker, plan } = await opened({
@@ -369,7 +389,7 @@ describe("Triage", () => {
 			},
 		});
 
-		expect(triage.harnessOptions()).toEqual({ decider });
+		expect(triage.harnessOptions()).toEqual({ decider, deciderProviders: ["openai"] });
 		expect(triage.reviewOptions()).toEqual({
 			decider,
 			triageProviders: ["openai"],
@@ -423,11 +443,16 @@ describe("Triage", () => {
 		expect(triage.reviewOptions().triageProviders).toEqual([]);
 	});
 
+	it("unlocks no provider for a model reference with nothing before its slash", async () => {
+		const { triage } = await opened({ scripted: false, decide: async () => ({ decider, model: "/x/y" }) });
+		expect(triage.reviewOptions().triageProviders).toEqual([]);
+	});
+
 	it("says why triage did not run to the review, and gives the harness no decider", async () => {
 		const { triage } = await opened({ scripted: false, decide: async () => ({ skipped: "no model" }) });
 
-		expect(triage.harnessOptions()).toEqual({});
-		expect(triage.reviewOptions()).toEqual({
+		expect(triage.harnessOptions()).toStrictEqual({});
+		expect(triage.reviewOptions()).toStrictEqual({
 			triageSkipped: "no model",
 			triageProviders: [],
 			unlockModels: expect.any(Function),
