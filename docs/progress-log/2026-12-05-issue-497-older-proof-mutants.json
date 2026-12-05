@@ -1,0 +1,271 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "f81fc0f519cb180baef22551c44a71aa3da2f661",
+		"head": "e4987b28c275e46fc381809877552457c949460c"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/findings.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 175,
+			"column": 38,
+			"endLine": 175,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "30c2357c2742b5bd86e38ce375ecb887b80ed29c94fb274b188f5a04c3b5e3fe"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 191,
+			"column": 40,
+			"endLine": 191,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4b4b2ea4c088b56ba6fda096efc21a9e58f0bf26ba79d7c828ddebea65035268"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 521,
+			"column": 15,
+			"endLine": 521,
+			"endColumn": 107,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2d8c388811b11d1b76f982360f7d12d591cee4fc0b1660e90afcbee3c25caba5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds only an affected cause's proving hunks, and only to a finding the document holds"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 521,
+			"column": 15,
+			"endLine": 521,
+			"endColumn": 107,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c74eb51efee7c87c0a4be7b2a2d7a4608b64cc539ed04c245c2f62c506c34afa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds no proof from a review older than the finding's last sighting, unless a dismissal records its trigger"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 521,
+			"column": 15,
+			"endLine": 521,
+			"endColumn": 107,
+			"mutatorName": "EqualityOperator",
+			"replacement": "state.revisions.indexOf(revision) <= state.revisions.indexOf(item.lifecycle.lastSeenRevision)",
+			"status": "generated",
+			"id": "63895bedda0fde52b33ad32e391ac8fa33f410c4dd4de55d814d7a3c27b0bc41",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds only an affected cause's proving hunks, and only to a finding the document holds"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 521,
+			"column": 15,
+			"endLine": 521,
+			"endColumn": 107,
+			"mutatorName": "EqualityOperator",
+			"replacement": "state.revisions.indexOf(revision) >= state.revisions.indexOf(item.lifecycle.lastSeenRevision)",
+			"status": "generated",
+			"id": "4ec249b207c142d6f04c6f7559a074e281c776d264ded7ae6f7a9f93fda18001",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds no proof from a review older than the finding's last sighting, unless a dismissal records its trigger"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 522,
+			"column": 5,
+			"endLine": 522,
+			"endColumn": 59,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "600bd436ea601bedd69ca66dd93c73952c224b5063a231003ea3eb97f62890db",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds no proof from a review older than the finding's last sighting, unless a dismissal records its trigger"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 522,
+			"column": 5,
+			"endLine": 522,
+			"endColumn": 59,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "929087ae1fb638c1de8e4888c91b5a6b58bfba8c05ac1309b5f241cdee35613a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds no proof from a review older than the finding's last sighting, unless a dismissal records its trigger"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 522,
+			"column": 5,
+			"endLine": 522,
+			"endColumn": 59,
+			"mutatorName": "LogicalOperator",
+			"replacement": "older || item.lifecycle.dismissedTrigger === undefined",
+			"status": "generated",
+			"id": "126523190df24469b12f60468251331aec5e9f5923c59d99aa6c073628945afc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds no proof from a review older than the finding's last sighting, unless a dismissal records its trigger"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 522,
+			"column": 14,
+			"endLine": 522,
+			"endColumn": 59,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7f164736367e78e6153f49dbdafd6964ea1fd9c67a9df4ce0f3214bb1e9980b8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds no proof from a review older than the finding's last sighting, unless a dismissal records its trigger"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 522,
+			"column": 14,
+			"endLine": 522,
+			"endColumn": 59,
+			"mutatorName": "EqualityOperator",
+			"replacement": "item.lifecycle.dismissedTrigger !== undefined",
+			"status": "generated",
+			"id": "2c45ca9daca138f367deaaa1bec7997da8002ca8ed9e46fea6c07e82d5ec5982",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds no proof from a review older than the finding's last sighting, unless a dismissal records its trigger"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		}
+	],
+	"total": 11,
+	"omitted": 0,
+	"unmutated": []
+}
