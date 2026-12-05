@@ -5,3 +5,5 @@ Builder agent: a draft [decision](../decisions/2026-12-05-melian-replaces-the-re
 Builder agent: a fix pass on the first reviewed head, 5925ee6ce, answered nine review findings in seven commits: the shadow rule's bar amended for the Claude review of record, sampling for progress reports only, one run per pull request, adjudication by an agent named as a change, a transition clause, neutral blinding, and a window floor at pull request #659. The wording and the numbers still await the maintainer's ruling.
 
 Builder agent: a round on 4105fb96b found that the score credits Melian for findings it makes whether or not the review of record runs, and that this entry wrongly said the evals guideline was unchanged. The draft gains a fourth condition, that Melian misses no true P0 or P1 the review of record raised, and this entry is corrected.
+
+Builder agent: a round on ff0d6da95 found that the draft left Codex's retirement bar unclear and dropped the out-of-scope outcome. The draft now retires Codex's review against Codex's own findings, and scores an out-of-scope finding at zero for every reviewer.
