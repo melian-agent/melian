@@ -23,7 +23,7 @@
 						"models": [
 							"faux/faux-1"
 						],
-						"tokens": 43333
+						"tokens": 42622
 					}
 				},
 				"probe": true,
@@ -46,7 +46,66 @@
 							}
 						],
 						"message": {
-							"text": "load reads any path"
+							"text": "load returns a file outside the repository"
+						},
+						"partialFingerprints": {
+							"melian/v1": "c305e439d77ec951"
+						},
+						"properties": {
+							"cause": "introduced",
+							"evidence": [
+								{
+									"file": "src/load.ts",
+									"proves": true,
+									"revision": "head",
+									"role": "cause",
+									"snippet": "\treturn readFileSync(path, \"utf8\");",
+									"startLine": 3
+								}
+							],
+							"explanation": {
+								"what": "load returns a file outside the repository",
+								"whatToDo": "confine it",
+								"whyHere": "the path is the author's"
+							},
+							"failureScenario": "load(\"../secret\") returns a file the caller never meant to expose",
+							"id": "c305e439d77ec951",
+							"occurrence": 0,
+							"path": "src/load.ts",
+							"severity": "P1",
+							"source": {
+								"check": "lens.trust-boundary",
+								"version": "424df7275942@deep"
+							},
+							"status": "new",
+							"trigger": {
+								"file": "src/load.ts",
+								"hash": "1247b000fb04df6a61e91ba5a07f4997773c3ed3ce8f8ffc196eec2edcf9d288",
+								"index": 1,
+								"snippet": "\treturn readFileSync(path, \"utf8\");"
+							}
+						},
+						"ruleId": "secret-exposure"
+					},
+					{
+						"level": "error",
+						"locations": [
+							{
+								"physicalLocation": {
+									"artifactLocation": {
+										"uri": "src/load.ts"
+									},
+									"region": {
+										"snippet": {
+											"text": "\treturn readFileSync(path, \"utf8\");"
+										},
+										"startLine": 3
+									}
+								}
+							}
+						],
+						"message": {
+							"text": "load reads a path it never checks"
 						},
 						"partialFingerprints": {
 							"melian/v1": "cd185a20c365e248"
@@ -64,7 +123,7 @@
 								}
 							],
 							"explanation": {
-								"what": "load reads any path",
+								"what": "load reads a path it never checks",
 								"whatToDo": "confine it",
 								"whyHere": "the path is the author's"
 							},
@@ -126,7 +185,7 @@
 						"models": [
 							"faux/faux-1"
 						],
-						"tokens": 43333
+						"tokens": 42622
 					}
 				},
 				"probe": true,
@@ -149,7 +208,66 @@
 							}
 						],
 						"message": {
-							"text": "load reads any path"
+							"text": "load returns a file outside the repository"
+						},
+						"partialFingerprints": {
+							"melian/v1": "c305e439d77ec951"
+						},
+						"properties": {
+							"cause": "introduced",
+							"evidence": [
+								{
+									"file": "src/load.ts",
+									"proves": true,
+									"revision": "head",
+									"role": "cause",
+									"snippet": "\treturn readFileSync(path, \"utf8\");",
+									"startLine": 3
+								}
+							],
+							"explanation": {
+								"what": "load returns a file outside the repository",
+								"whatToDo": "confine it",
+								"whyHere": "the path is the author's"
+							},
+							"failureScenario": "load(\"../secret\") returns a file the caller never meant to expose",
+							"id": "c305e439d77ec951",
+							"occurrence": 0,
+							"path": "src/load.ts",
+							"severity": "P1",
+							"source": {
+								"check": "lens.trust-boundary",
+								"version": "424df7275942@deep"
+							},
+							"status": "new",
+							"trigger": {
+								"file": "src/load.ts",
+								"hash": "1247b000fb04df6a61e91ba5a07f4997773c3ed3ce8f8ffc196eec2edcf9d288",
+								"index": 1,
+								"snippet": "\treturn readFileSync(path, \"utf8\");"
+							}
+						},
+						"ruleId": "secret-exposure"
+					},
+					{
+						"level": "error",
+						"locations": [
+							{
+								"physicalLocation": {
+									"artifactLocation": {
+										"uri": "src/load.ts"
+									},
+									"region": {
+										"snippet": {
+											"text": "\treturn readFileSync(path, \"utf8\");"
+										},
+										"startLine": 3
+									}
+								}
+							}
+						],
+						"message": {
+							"text": "load reads a path it never checks"
 						},
 						"partialFingerprints": {
 							"melian/v1": "cd185a20c365e248"
@@ -167,7 +285,7 @@
 								}
 							],
 							"explanation": {
-								"what": "load reads any path",
+								"what": "load reads a path it never checks",
 								"whatToDo": "confine it",
 								"whyHere": "the path is the author's"
 							},
@@ -199,7 +317,7 @@
 		},
 		{
 			"changeset": "range-8fb67dfe2bac6ead",
-			"key": "3cd1d108a841edf1ce95fc2c5d4a425a019b30a73a59406c221a85834307caf8",
+			"key": "2bbff44e88d60ffea0a5ab118fdcd43d332d7926cc7f5ce4014f4b5593cbd0f5",
 			"kind": "verification",
 			"payload": {
 				"check": {
@@ -215,6 +333,25 @@
 					"version": "b6e9bef5c5d8c3b4"
 				},
 				"claims": [
+					{
+						"id": "c305e439d77ec951",
+						"source": {
+							"check": "lens.trust-boundary",
+							"version": "424df7275942@deep"
+						},
+						"verification": {
+							"answers": {
+								"base": "no",
+								"code": "yes",
+								"guard": "no"
+							},
+							"executor": "llm",
+							"model": "faux/faux-1",
+							"reason": "It holds.",
+							"verdict": "confirmed",
+							"version": "b6e9bef5c5d8c3b4"
+						}
+					},
 					{
 						"id": "cd185a20c365e248",
 						"source": {
@@ -238,6 +375,13 @@
 				"dismissals": [],
 				"outcomes": [
 					{
+						"candidate": "c305e439d77ec951",
+						"outcome": {
+							"model": "faux/faux-1",
+							"status": "done"
+						}
+					},
+					{
 						"candidate": "cd185a20c365e248",
 						"outcome": {
 							"model": "faux/faux-1",
@@ -252,7 +396,7 @@
 		},
 		{
 			"changeset": "range-8fb67dfe2bac6ead",
-			"key": "54e7f584d1b520fcd612d2a91412a5f781b8efcfe5b7477f1660b7fa6abf97d3",
+			"key": "5616e317d81a17fef7ced0cd722f98c5bf7929b8e4bd4da32bff842bf2bd990e",
 			"kind": "account",
 			"payload": {
 				"allowSkip": [],
@@ -269,8 +413,8 @@
 					}
 				],
 				"records": [
-					"5bc20ff80609e54921fb6c4da413f850ff547f121b5b543fb2ab8ac3854f9093",
-					"b92500740a86af7d5f997cdc5ef9b18098ae30074b64a123704c825c2422791c"
+					"8774035c589068052dc2590f9ae67cd7e32dff80ccb3a95b5040ae62698ef63d",
+					"d0ea9e36624b1535fe257dad897882db9a23ac107e18fda957c285811146be82"
 				],
 				"resolutionPolicy": null,
 				"v": 2
@@ -280,24 +424,24 @@
 		},
 		{
 			"changeset": "range-8fb67dfe2bac6ead",
-			"key": "a489199b7599fb1cb55a097fcfaf45e0d5fe86074f21c3d195b148f25e8a5299",
+			"key": "acb48f58d0e78bf4e0e1212a71c3ee901c3cfc29f9b6ee2db5378d0751f4ca3f",
 			"kind": "round",
 			"payload": {
 				"before": [],
 				"read": [
 					{
-						"id": "5bc20ff80609e54921fb6c4da413f850ff547f121b5b543fb2ab8ac3854f9093",
+						"id": "1ebb5f7c58d62436143b35c7d80034209d72996414f5cde29cd4224f020a648d",
+						"key": "5616e317d81a17fef7ced0cd722f98c5bf7929b8e4bd4da32bff842bf2bd990e",
+						"kind": "account"
+					},
+					{
+						"id": "8774035c589068052dc2590f9ae67cd7e32dff80ccb3a95b5040ae62698ef63d",
 						"key": "1248906ff4e2a53c967caf336f26c47dbc4a16011f34883dbe5cea90c9222b2f",
 						"kind": "lens"
 					},
 					{
-						"id": "a269ab15322ad4c4c558d15c47b1c4195236a0f0a909fe1bb1cb0a68da29af98",
-						"key": "54e7f584d1b520fcd612d2a91412a5f781b8efcfe5b7477f1660b7fa6abf97d3",
-						"kind": "account"
-					},
-					{
-						"id": "b92500740a86af7d5f997cdc5ef9b18098ae30074b64a123704c825c2422791c",
-						"key": "3cd1d108a841edf1ce95fc2c5d4a425a019b30a73a59406c221a85834307caf8",
+						"id": "d0ea9e36624b1535fe257dad897882db9a23ac107e18fda957c285811146be82",
+						"key": "2bbff44e88d60ffea0a5ab118fdcd43d332d7926cc7f5ce4014f4b5593cbd0f5",
 						"kind": "verification"
 					}
 				],

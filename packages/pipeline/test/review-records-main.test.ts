@@ -135,12 +135,28 @@ describe("records main's build wrote for a level that probes, before its planner
 	type Sighting = { properties: { source: { check: string; version: string } } };
 	type Probing = { probe: boolean; sightings: Sighting[] };
 
+	it("holds the planner's report from reading and the prober's report resting on its probe", () => {
+		const reports = lenses.flatMap((record) =>
+			(record.payload as { sightings: { ruleId: string; message: { text: string } }[] }).sightings.map(
+				({ ruleId, message }) => [ruleId, message.text],
+			),
+		);
+		expect(new Set(reports.map((report) => report.join(": ")))).toEqual(
+			new Set([
+				"path-traversal: load reads a path it never checks",
+				"secret-exposure: load returns a file outside the repository",
+			]),
+		);
+	});
+
 	it("reads each record, the lens records' sightings under the run's own source", () => {
 		expect(recorded.commit).toBe("6b35bc527");
 		for (const record of recorded.records) expect(() => SharedRecord.parse(record, reviewPayloads)).not.toThrow();
 		const read = lenses.map((record) => SharedRecord.parse(record, reviewPayloads).payload as Probing);
 		expect(read.map(({ probe }) => probe)).toEqual([true, true]);
 		expect(read.flatMap(({ sightings }) => sightings.map(({ properties }) => properties.source))).toEqual([
+			{ check: "lens.trust-boundary", version: "424df7275942@deep" },
+			{ check: "lens.trust-boundary", version: "424df7275942@deep" },
 			{ check: "lens.trust-boundary", version: "424df7275942@deep" },
 			{ check: "lens.trust-boundary", version: "424df7275942@deep" },
 		]);
