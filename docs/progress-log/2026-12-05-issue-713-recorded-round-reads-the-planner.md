@@ -8,7 +8,7 @@ Problem: the record checks accepted a planner's sighting, but two readers on the
 - `verifyingAt` in `packages/pipeline/src/recorded-round.ts` keys every source `lensSources` returns, so a planner's unverified finding at a level that does not verify is capped, as the writing host caps it.
 - `configsFor` in `packages/pipeline/src/configurations.ts` lists every such source as a lens variant, so a planner's finding resolves and fingerprints as its run's does, a moved file's included.
 
-Both new tests failed on `96d5f61a5`, for the reported reasons, and pass after the fix:
+Both new tests failed on `1e3f272e2`, whose code is the first reviewed head's, for the reported reasons, and pass after the fix:
 
 - `packages/pipeline/test/recorded-round.test.ts`, "is capped as on the host when a probing run's planner alone reported it, at a level that does not verify": the finding read `acknowledge` where the host caps it at `advisory`.
 - `packages/pipeline/test/configurations.test.ts`, "is the same for a probing planner's report of a moved file as for its run's, and resolves alike": the fingerprints were `3:f2562c04e4f72161` and `3:d4c4702eb7533cb3`.
@@ -16,3 +16,13 @@ Both new tests failed on `96d5f61a5`, for the reported reasons, and pass after t
 One existing assertion changed with the fix: the variants `configsFor` lists may now end `@planner`.
 
 The same pass links the decision's bare issue number, splits the long sentences the round flagged, and adds the decision's two `Amends:` edges.
+
+## Mutants
+
+All three changed source files guard trust or durability, since they decide what a recorded round blocks. `melian mutants list 1e3f272e2...0a222b495 --claims-in` each of them `--json --all` lists 15 mutants: 10 generated and 5 string literals the configuration ignores. A scratch runner applied each generated mutant at `0a222b495`, checked the text it replaced, and ran candidate tests alone, each collecting exactly one test that passed unmutated. All 10 were killed:
+
+- 7 by the configurations test of a planner's moved file, among them every mutant that drops the planner's source or its variant.
+- 2 by "resolves a report under the variant that made it", which kills a planner's source for a run with no level.
+- 1 by the recorded-round test of a planner's sighting alone, which kills the dropped `verifies.set`.
+
+The inventory is [2026-12-05-issue-713-recorded-round-reads-the-planner-mutants.json](2026-12-05-issue-713-recorded-round-reads-the-planner-mutants.json).
