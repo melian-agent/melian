@@ -150,6 +150,19 @@ it("reports doctor checks outside a git repository", async () => {
 	expect(io.errors).toEqual([]);
 });
 
+it("fails doctor on a Node release outside the engines range", async () => {
+	await rm(join(repo, ".git"), { recursive: true });
+	const running = Object.getOwnPropertyDescriptor(process.versions, "node")!;
+	Object.defineProperty(process.versions, "node", { ...running, value: "22.22.1" });
+	try {
+		const io = output();
+		expect(await main(["doctor"], io)).toBe(1);
+		expect(io.lines.join("")).toMatch(/^fail {2}node {8}22\.22\.1; Melian needs Node /m);
+	} finally {
+		Object.defineProperty(process.versions, "node", running);
+	}
+});
+
 it.each([new Error("inventory unavailable"), "inventory unavailable"])(
 	"reports inventory read failures in doctor: %s",
 	async (failure) => {
