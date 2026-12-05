@@ -694,6 +694,58 @@ describe("a lens finding the verifier was never asked about", () => {
 		expectSharedVerdict(verdict.toJSON(), reviewed.verdict.toJSON());
 	});
 
+	it("is capped as on the host when a probing run's planner alone reported it, at a level that does not verify", async () => {
+		const reviewed = await reportedAtQuick();
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ id }) => id === roundOf(reviewed.stored))!;
+		const lens = sighting(records, round);
+		const payload = lens.payload as { sightings: StoredFinding[] };
+		const [seen] = payload.sightings;
+		const run = seen!.properties.source;
+		const planner = { ...run, version: `${run.version}@planner` };
+		// The records the writer of issue #713's second pull request makes: the run probed, and its planner reported.
+		const probed = SharedRecord.parseEnvelope({
+			...lens.toJSON(),
+			payload: {
+				...payload,
+				probe: true,
+				sightings: [{ ...seen!, properties: { ...seen!.properties, source: planner, reportedBy: [planner] } }],
+			} as unknown as RecordJson,
+		});
+		const account = namedOf(records, round, "account");
+		const counted = account.payload as AccountPayload;
+		const order = ({ check, version }: { check: string; version: string | null }) => `${check}@${version ?? ""}`;
+		const producers = [...counted.producers, { ...planner, ids: null }].sort((x, y) =>
+			order(x) < order(y) ? -1 : 1,
+		);
+		const withPlanner = (resolutionPolicy: string | null) => {
+			const held = {
+				...counted,
+				producers,
+				resolutionPolicy,
+				records: counted.records.map((id) => (id === lens.id ? probed.id : id)).sort(),
+			};
+			const nextAccount = SharedRecord.parseEnvelope({
+				...account.toJSON(),
+				key: accountKey(account.revision ?? null, held),
+				payload: held,
+			});
+			const changed = renamed(
+				reviewed,
+				[...records.filter((each) => each !== account && each !== lens), nextAccount, probed],
+				round,
+				(read) => read.map((each) => (each === account ? nextAccount : each === lens ? probed : each)),
+				[...records, nextAccount, probed],
+			);
+			return read(reviewed, changed.records, changed.round);
+		};
+		// The host fingerprints the policy its findings resolve under, and a planner's report resolves as its run's does.
+		const verdict = await withPlanner(counted.resolutionPolicy);
+		expect(verdict.notRun.map(({ name }) => name)).toEqual(["decisions.fast"]);
+		expect(Object.values(verdict.findings).flat()[0]?.properties.reportedBy).toEqual([planner]);
+		expect(resolutions(verdict)).toEqual([[seen!.properties.id, "new", "advisory"]]);
+	});
+
 	it("is not capped when a level that verifies reported it beside one that does not", async () => {
 		const scenario: Scenario = { contracts: [reports(blocks), quiet, quiet], verifier: [] };
 		const store = exported();

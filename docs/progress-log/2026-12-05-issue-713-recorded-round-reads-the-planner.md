@@ -1,0 +1,18 @@
+# Issue 713, first pull request: a recorded round reads the planner's source it accepts
+
+Builder agent: a fix pass on [pull request #714](https://github.com/melian-agent/melian/pull/714), for the own-build round's design finding `b282aacee60ea123` on the first reviewed head, `96d5f61a5`. The coordinator chose the fix on 2026-12-05 as a matter of approach.
+
+Problem: the record checks accepted a planner's sighting, but two readers on the recorded-round path still listed each run under its own source alone. A build holding this change but not [issue #713](https://github.com/melian-agent/melian/issues/713)'s second pull request would read that pull request's records into a verdict that differs from the writing host's, where today's build refuses them.
+
+- `lensSources(name, version, level)` in `packages/pipeline/src/lens-tools.ts` returns a run's source and, at a level, its planner's.
+- `verifyingAt` in `packages/pipeline/src/recorded-round.ts` keys every source `lensSources` returns, so a planner's unverified finding at a level that does not verify is capped, as the writing host caps it.
+- `configsFor` in `packages/pipeline/src/configurations.ts` lists every such source as a lens variant, so a planner's finding resolves and fingerprints as its run's does, a moved file's included.
+
+Both new tests failed on `96d5f61a5`, for the reported reasons, and pass after the fix:
+
+- `packages/pipeline/test/recorded-round.test.ts`, "is capped as on the host when a probing run's planner alone reported it, at a level that does not verify": the finding read `acknowledge` where the host caps it at `advisory`.
+- `packages/pipeline/test/configurations.test.ts`, "is the same for a probing planner's report of a moved file as for its run's, and resolves alike": the fingerprints were `3:f2562c04e4f72161` and `3:d4c4702eb7533cb3`.
+
+One existing assertion changed with the fix: the variants `configsFor` lists may now end `@planner`.
+
+The same pass links the decision's bare issue number, splits the long sentences the round flagged, and adds the decision's two `Amends:` edges.

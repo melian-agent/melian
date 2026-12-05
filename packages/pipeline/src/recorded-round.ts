@@ -34,7 +34,7 @@ import {
 	sharedDismissalHolds,
 	type VerificationClaim,
 } from "./findings.ts";
-import { lensSource, provingHunk, reviewFiles } from "./lens-tools.ts";
+import { lensSources, provingHunk, reviewFiles } from "./lens-tools.ts";
 import { accountKey, inManifestOrder } from "./review-records.ts";
 
 /** What a recorded round's verdict is decided under, which its records do not hold. */
@@ -226,8 +226,8 @@ export class RecordedRound {
 
 // The lenses the policy defines for the revision's paths, as the host's review loaded them; none when they fail to load,
 // so no finding is capped.
-// Whether each declared level of every lens the policy defines verifies, keyed by the source a run at that level
-// reports under, as the lens loads and as the root's settings tune it, which `configsFor` lists the same way.
+// Whether each declared level of every lens the policy defines verifies, keyed by each source a run at that level
+// reports under, its planner's included, as the lens loads and as the root's settings tune it, which `configsFor` lists the same way.
 async function verifyingAt(repoRoot: string, policy: RepositorySource): Promise<ReadonlyMap<string, boolean>> {
 	let lenses: Lens[];
 	try {
@@ -244,8 +244,8 @@ async function verifyingAt(repoRoot: string, policy: RepositorySource): Promise<
 			for (const level of scrutinyLevels) {
 				const declared = lens.levels[level];
 				if (declared === undefined) continue;
-				const { check, version } = lensSource(lens.name, lens.version, level);
-				verifies.set(`${check}@${version}`, declared.verify);
+				for (const { check, version } of lensSources(lens.name, lens.version, level))
+					verifies.set(`${check}@${version}`, declared.verify);
 			}
 	}
 	return verifies;
