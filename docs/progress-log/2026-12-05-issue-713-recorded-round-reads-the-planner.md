@@ -26,3 +26,5 @@ All three changed source files guard trust or durability, since they decide what
 - 1 by the recorded-round test of a planner's sighting alone, which kills the dropped `verifies.set`.
 
 The inventory is [2026-12-05-issue-713-recorded-round-reads-the-planner-mutants.json](2026-12-05-issue-713-recorded-round-reads-the-planner-mutants.json).
+
+The coordinator's host round on `17aa56413` asked for a test that a planner's finding at a level that verifies stays uncapped. "is not capped when a probing run's planner alone reported it, at a level that verifies" reads a second review's unjudged P1 at careful with the planner as its only reporter, and expects `block`. Under the coordinator's mutant, `version?.endsWith('@planner') ? false : declared.verify` in `verifyingAt`, it read `advisory` and failed; unmutated it passes, alone, as the one test collected. The two planner tests share a helper, `plannerAlone`, that rewrites a round's sighting as the planner's.
