@@ -45,6 +45,7 @@ import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { VerdictDocument } from "../src/adjudication.ts";
 import {
+	addProof,
 	clearVerifications,
 	FindingsDocument,
 	findingsVersion,
@@ -521,6 +522,25 @@ describe("the findings document", () => {
 			const last = affected([a]);
 			await root.commit((tx) => upsertFinding(tx, root.id, last, "rev3", changed), context);
 			expect((await lifecycle(harness, first.properties.id))?.status).toBe("new");
+		});
+
+		it("adds only an affected cause's proving hunks, and only to a finding the document holds", async () => {
+			const a = { file: "src/lib.ts", hash: snippetHash("+export const run = eval;") };
+			const b = { file: "src/util.ts", hash: snippetHash("+export const parse = JSON.parse;") };
+			const trigger = { file: "src/util.ts", index: 0, snippet: "export const parse = JSON.parse;", proof: [b] };
+			const id = evalFinding.properties.id;
+			await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev1"), context);
+			await root.commit(async (tx) => {
+				await addProof(tx, root.id, id, "introduced", trigger);
+				await addProof(tx, root.id, id, "affected", undefined);
+			}, context);
+			expect((await lifecycle(harness, id))?.proof).toBeUndefined();
+			await root.commit((tx) => addProof(tx, root.id, "absent", "affected", trigger), context);
+			expect(Object.keys((await harness.snapshot(FindingsDocument, root.id, context))!.items)).toEqual([id]);
+			await root.commit((tx) => addProof(tx, root.id, id, "affected", trigger), context);
+			expect((await lifecycle(harness, id))?.proof).toEqual([b]);
+			await root.commit((tx) => addProof(tx, root.id, id, "affected", { ...trigger, proof: [a] }), context);
+			expect((await lifecycle(harness, id))?.proof).toEqual([a, b]);
 		});
 
 		it("reopens, as the host does, a dismissal of an introduced finding sighted later as affected with a new trigger", async () => {
