@@ -1888,6 +1888,29 @@ describe("a lens route", () => {
 		});
 	});
 
+	it("tries a verifier of another family before one whose family a stored route lost", () => {
+		const sonnet = "anthropic/claude-sonnet-5-5";
+		const verifier = plan({ heavy: { model: opus }, verifier: { model: sonnet, fallbacks: [gpt] } }, both).toJSON();
+		const stored = {
+			...verifier,
+			tiers: verifier.tiers.map((tier) =>
+				tier.tier === "verifier"
+					? {
+							...tier,
+							models: tier.models.map(({ family, ...model }) =>
+								model.model === sonnet ? model : { ...model, family },
+							),
+						}
+					: tier,
+			),
+		};
+		expect(
+			ReviewPlan.from(stored)
+				.verifierRoute(opus)
+				.map(({ model }) => model),
+		).toEqual([gpt, sonnet]);
+	});
+
 	it("refuses a moved route whose thinking differs from a guarded committed tier's", () => {
 		const committed = { heavy: { model: opus, accept: [opus], acceptOverridden: false } };
 		const resolved = plan(committed, both, {

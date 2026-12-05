@@ -8,7 +8,6 @@ import {
 	type Decision,
 	type DependencySource,
 	defaultScrutinyLevel,
-	describeBudgetEnd,
 	describeLineage,
 	EscalationRule,
 	type EscalationTrigger,
@@ -412,7 +411,8 @@ export type ProbeGapCause =
 	| "prober-tier-refused"
 	| "prober-tier-unrouted"
 	| "probe-refused"
-	| "probe-inconclusive";
+	| "probe-inconclusive"
+	| "no-plan";
 
 /** One fixed sentence for each {@link ProbeGapCause}, which a host may print where the reason's text may not go. */
 export const probeGapSentences: Readonly<Record<ProbeGapCause, string>> = {
@@ -426,6 +426,7 @@ export const probeGapSentences: Readonly<Record<ProbeGapCause, string>> = {
 	"probe-refused": "a probe the prober asked for could not open, run, stop or clean up",
 	"probe-inconclusive":
 		"every probe the prober ran for an attack showed nothing, by timing out, being cut, being ended by a signal, ending with no record of how or exiting 125, and it did not skip the attack",
+	"no-plan": "the planner's budget ended before it recorded an attack plan, so nothing was probed",
 };
 
 /** A level that probes and could not, under {@link ReviewSettings.requireProbes}: its check, level and cause. */
@@ -454,6 +455,10 @@ type ProbingOutcome = {
 	readonly left?: readonly OpenProbe[];
 	// The prober conversation's own budget end. Absent from an earlier build's outcome, which then reads as unspent.
 	readonly budgetEnded?: StoredBudgetEnd;
+	// The findings the run reported that no probe backs, the planner's from reading; absent when there are none.
+	readonly unprobed?: number;
+	// Set when the planner's budget ended before it recorded a plan, so nothing was probed; an empty plan leaves it absent.
+	readonly unplanned?: true;
 	readonly closed?: readonly { readonly attack: number; readonly probe: string; readonly reason: string }[];
 };
 
@@ -837,12 +842,24 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 			): Promise<ProbingOutcome | Exclude<LensOutcome, { status: "done" }>> => {
 				let plan = (await runtime.snapshot(ProbingDocument, planner, context))?.plan;
 				if (plan === undefined) {
-					const ended = await budgetEnded(runtime, planner, context);
-					const reason =
-						ended === undefined
-							? "the planner recorded no attack plan"
-							: `${describeBudgetEnd(ended)}, before the planner recorded an attack plan`;
-					return { status: "unanswered", reason };
+					// A budget is a cost control, so a planner it stopped before any plan counts with what it found, by the
+					// maintainer's ruling of 2026-12-04; one that was reminded, wherever its budget then ended, did not do its job.
+					let reminded = false;
+					await runtime.commit(async (tx) => {
+						reminded = (await tx.submissionByRequest(planner, `lens:${lens.key}:plan`)) !== undefined;
+						return undefined;
+					}, context);
+					if (!reminded && (await budgetEnded(runtime, planner, context)) !== undefined)
+						return {
+							attacks: 0,
+							probes: 0,
+							milliseconds: 0,
+							skipped: [],
+							unanswered: [],
+							left: [],
+							unplanned: true,
+						};
+					return { status: "unanswered", reason: "the planner recorded no attack plan" };
 				}
 				const key = `${lens.key}/prober`;
 				let prober = started.children[key];
@@ -952,6 +969,15 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					return planned.refused === undefined
 						? probed
 						: { ...probed, planner: { refused: planned.refused, model: planned.model } };
+				// Each finding this run reported that no probe of its prober backs: the planner's, from reading.
+				const backed =
+					probed?.prober === undefined
+						? {}
+						: ((await runtime.snapshot(ProbingDocument, probed.prober, context))?.findings ?? {});
+				const unprobed =
+					probed === undefined
+						? 0
+						: (await sighted(lens)).filter((finding) => backed[finding.id] === undefined).length;
 				const conversations = [id, ...(probed?.prober === undefined ? [] : [probed.prober])];
 				let ended: StoredBudgetEnd | undefined;
 				let refused: number | undefined;
@@ -979,7 +1005,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					usage,
 					...(ended === undefined ? {} : { budgetEnded: ended }),
 					...(capped === undefined ? {} : { capped }),
-					...(probed === undefined ? {} : { probing: probed }),
+					...(probed === undefined ? {} : { probing: unprobed === 0 ? probed : { ...probed, unprobed } }),
 					...(unread.size === 0 ? {} : { unread: [...unread].sort() }),
 				};
 			};
@@ -1041,11 +1067,17 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				const listed = carried.length === 0 ? undefined : carriedFindings(carried, input.revision.nonce);
 				const prompt = listed === undefined ? next.prompt : `${next.prompt}\n\n${listed}`;
 				const rerun = await run(next, child!, prompt, listed);
-				const prober = rerun.status === "done" ? rerun.probing?.prober : undefined;
+				// The checkpoint names the prober however the run ended, so a prober that reported and then failed still counts.
+				let prober: ConversationId | undefined;
+				await runtime.commit(async (_tx, current) => {
+					prober = (current.state.checkpoint as ReviewCheckpoint).children[`${next.key}/prober`];
+					return undefined;
+				}, context);
 				// A probing level's planner may neither restate nor refute a carried finding: only what its prober reported
-				// stands for one. Each conversation's lens document names the findings it reported.
+				// stands for one, so a planner's reading never lowers a carried finding. The planner's own report still counts.
+				// Each conversation's lens document names the findings it reported, apart from its refutations.
 				const reportedIn = async (conversation: ConversationId) =>
-					Object.keys((await runtime.snapshot(LensDocument, conversation, context))?.spend?.reports ?? {});
+					Object.keys((await runtime.snapshot(LensDocument, conversation, context))?.spend?.found ?? {});
 				const planned = next.probe === undefined ? [] : await reportedIn(child!);
 				const probed = prober === undefined ? [] : await reportedIn(prober);
 				// A restatement is the same finding by its ID, or by its file, rule, and overlapping lines, since a run that
@@ -2365,7 +2397,13 @@ function settle(first: LensRun, result: LensResult | undefined, rule: Escalation
 // record carries them as its reason, which renders after the budget's description, so neither ever replaces it.
 // What a probing run did, for its record: the plan's size, the probes and their time, and the attacks it skipped.
 export function probingNote(probing: ProbingOutcome): string {
-	if (probing.attacks === 0) return "its planner found no attack to probe";
+	const unprobed =
+		(probing.unprobed ?? 0) === 0
+			? ""
+			: `; ${probing.unprobed} of its findings ${probing.unprobed === 1 ? "rests" : "rest"} on no probe`;
+	if (probing.unplanned === true)
+		return `its planner recorded no attack plan before its budget ended, so nothing was probed${unprobed}`;
+	if (probing.attacks === 0) return `its planner found no attack to probe${unprobed}`;
 	// A probe that ran took some time, however fast the machine: never "0.0 s".
 	const seconds = (probing.milliseconds / 1000).toFixed(1);
 	const time = probing.probes > 0 && seconds === "0.0" ? "under 0.1" : seconds;
@@ -2382,7 +2420,7 @@ export function probingNote(probing: ProbingOutcome): string {
 				`, and closed attack ${attack} with no finding, since probe ${probe} never exercised it: "${visibleText(reason)}"`,
 		)
 		.join("");
-	return `it planned ${plural(probing.attacks, "attack")} and ran ${plural(probing.probes, "probe")} in ${time} s${skipped}${closed}`;
+	return `it planned ${plural(probing.attacks, "attack")} and ran ${plural(probing.probes, "probe")} in ${time} s${skipped}${closed}${unprobed}`;
 }
 
 // Why a probing run's open attacks are open: each failed probe the prober left, with a probe of its attack that passed,
@@ -3851,38 +3889,49 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		...refusals.values(),
 	].map((record) => (caveats.length === 0 ? record : { ...record, caveats: [...caveats] }));
 	// A probe the prober asked for that could not run leaves an attempt with no probe, which nothing else records. An
-	// attack whose every probe showed nothing, and that the prober did not skip, has no answer.
+	// attack whose every probe showed nothing, and that the prober did not skip, has no answer. A planner whose budget
+	// ended before any plan probed nothing, which fails the level here by the maintainer's ruling of 2026-12-05.
 	if (options.requireProbes === true)
 		for (let index = 0; index < settled.length; index++) {
 			const { run, outcome, escalatedFrom } = settled[index]!;
 			for (const ran of [...(escalatedFrom === undefined ? [] : [escalatedFrom]), { level: run.level, outcome }]) {
-				const prober = ran.outcome?.status === "done" ? ran.outcome.probing?.prober : undefined;
-				if (prober === undefined) continue;
-				const state = (await harness.snapshot(ProbingDocument, prober, context)) ?? {};
-				const refused = (state.attempts ?? []).filter((id) => state.probes?.[id] === undefined).length;
-				const probes = Object.values(state.probes ?? {});
-				const answered = new Set([
-					...Object.keys(state.skips ?? {}).map(Number),
-					...probes.filter((probe) => probeConclusive(probe.result)).map((probe) => probe.attack),
-				]);
-				const inconclusive = new Set(probes.map((probe) => probe.attack).filter((attack) => !answered.has(attack)))
-					.size;
-				if (refused === 0 && inconclusive === 0) continue;
+				const probing = ran.outcome?.status === "done" ? ran.outcome.probing : undefined;
+				let gap: ProbeGapReason | undefined;
+				if (probing?.unplanned === true)
+					gap = {
+						cause: "no-plan",
+						reason: `probes are required, and the ${ran.level} level ran no probe`,
+					};
+				else if (probing?.prober !== undefined) {
+					const state = (await harness.snapshot(ProbingDocument, probing.prober, context)) ?? {};
+					const refused = (state.attempts ?? []).filter((id) => state.probes?.[id] === undefined).length;
+					const probes = Object.values(state.probes ?? {});
+					const answered = new Set([
+						...Object.keys(state.skips ?? {}).map(Number),
+						...probes.filter((probe) => probeConclusive(probe.result)).map((probe) => probe.attack),
+					]);
+					const inconclusive = new Set(
+						probes.map((probe) => probe.attack).filter((attack) => !answered.has(attack)),
+					).size;
+					if (refused > 0)
+						gap = {
+							cause: "probe-refused",
+							reason: `probes are required, and ${plural(refused, "probe")} the ${ran.level} prober asked for could not run`,
+						};
+					else if (inconclusive > 0)
+						gap = {
+							cause: "probe-inconclusive",
+							reason: `probes are required, and every probe the ${ran.level} prober ran for ${plural(inconclusive, "attack")} showed nothing`,
+						};
+				}
+				if (gap === undefined) continue;
 				const record = records[index]!;
-				const why =
-					refused > 0
-						? `probes are required, and ${plural(refused, "probe")} the ${ran.level} prober asked for could not run`
-						: `probes are required, and every probe the ${ran.level} prober ran for ${plural(inconclusive, "attack")} showed nothing`;
 				records[index] = {
 					...record,
 					status: "failed",
-					reason: [why, ...(record.reason ? [record.reason] : [])].join("; "),
+					reason: [gap.reason, ...(record.reason ? [record.reason] : [])].join("; "),
 				};
-				options.probeGap?.({
-					check: record.name,
-					level: ran.level,
-					cause: refused > 0 ? "probe-refused" : "probe-inconclusive",
-				});
+				options.probeGap?.({ check: record.name, level: ran.level, cause: gap.cause });
 				break;
 			}
 		}

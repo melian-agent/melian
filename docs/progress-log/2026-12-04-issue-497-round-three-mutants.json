@@ -1,0 +1,790 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "ab255d6147beda2b8edd8b44206e45476c9e3f44",
+    "head": "1782b814a3ee39c29a010881f11dd7ea88022272"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/lens-tools.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+  "mutants": [
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1694,
+      "column": 15,
+      "endLine": 1694,
+      "endColumn": 57,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "1af62e7183e639a44cad1e721d8087118f2f2dc6058b8112d29960f56dec15ee",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "keeps the planner's report that the change affects when the prober reports it pre-existing, though stricter"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1694,
+      "column": 33,
+      "endLine": 1694,
+      "endColumn": 57,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "8967156053d62a3b1d3f2aafa553a09a9e853f3f89af7a09b7572aeafaa406a5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1694,
+      "column": 33,
+      "endLine": 1694,
+      "endColumn": 57,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "44b23dbbb68d287caa18ee8e724ce1577d89f1a94352b8e9343c7710a83aca92",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1694,
+      "column": 33,
+      "endLine": 1694,
+      "endColumn": 57,
+      "mutatorName": "EqualityOperator",
+      "replacement": "cause === \"pre-existing\"",
+      "status": "generated",
+      "id": "8eedb2fc5201386d060a60f155a35b1bdfa136ee77a65ad9794519a1f694da6f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1694,
+      "column": 43,
+      "endLine": 1694,
+      "endColumn": 57,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "33f173f7d613f2420fb443211e1682982bb8d4f82a9b6267727279cd4c76ddc8"
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1696,
+      "column": 3,
+      "endLine": 1696,
+      "endColumn": 101,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "Number(ours(earlier?.properties.cause ?? \"pre-existing\")) + Number(ours(finding.properties.cause))",
+      "status": "generated",
+      "id": "bc72ebefe70a61a00078706f893b535ad24139a6c3f48fb962cb8f45da1af2ac",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1696,
+      "column": 15,
+      "endLine": 1696,
+      "endColumn": 58,
+      "mutatorName": "LogicalOperator",
+      "replacement": "earlier?.properties.cause && \"pre-existing\"",
+      "status": "generated",
+      "id": "f96bb4c9ac148f4934dc96386527c9a16021c05617cc38dbdc809b3f13be3836",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "keeps the planner's report that the change affects when the prober reports it pre-existing, though stricter"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1696,
+      "column": 15,
+      "endLine": 1696,
+      "endColumn": 34,
+      "mutatorName": "OptionalChaining",
+      "replacement": "earlier.properties",
+      "status": "generated",
+      "id": "69d205db7d76fa2c49dbb1d75bca573870a8b577b553c63d339e7a1995cfe36c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1696,
+      "column": 44,
+      "endLine": 1696,
+      "endColumn": 58,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "91c132985145c218ebbca5141b6de418e082832a75e730352e1097a7a50d084f"
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1698,
+      "column": 3,
+      "endLine": 1699,
+      "endColumn": 97,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "8634e5f22edd821b995a6230855cba6d423701c17360ebd8d1f3aa7fa3d21036",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1698,
+      "column": 3,
+      "endLine": 1699,
+      "endColumn": 97,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "d0a3f7daae9429b99bccb58f1aef166a8edc742d5fea16517350aa8e23d73740",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "keeps the planner's report that the change affects when the prober reports it pre-existing, though stricter"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1698,
+      "column": 3,
+      "endLine": 1699,
+      "endColumn": 97,
+      "mutatorName": "LogicalOperator",
+      "replacement": "planned !== undefined || byCause > 0 || byCause === 0 && stricter(planned, finding.properties.severity) === planned",
+      "status": "generated",
+      "id": "463a1993b6fbde09526809c4b01ae9059a595b7beb27eaef69f6bf36e90b5798",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1698,
+      "column": 3,
+      "endLine": 1698,
+      "endColumn": 24,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "6b96b79574e9d36901f9591be365b4151c026b03df3d9504f56b821d3ddd0cf9",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1698,
+      "column": 3,
+      "endLine": 1698,
+      "endColumn": 24,
+      "mutatorName": "EqualityOperator",
+      "replacement": "planned === undefined",
+      "status": "generated",
+      "id": "694adedadaa05fabd4d62c64d102d04d0f57995218eb66b846652070e317e75c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1699,
+      "column": 4,
+      "endLine": 1699,
+      "endColumn": 96,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "237f784895022e909d633c4db1a57e0f2d14b78d7ee885bb1c58434a674dacfe",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1699,
+      "column": 4,
+      "endLine": 1699,
+      "endColumn": 96,
+      "mutatorName": "LogicalOperator",
+      "replacement": "byCause > 0 && byCause === 0 && stricter(planned, finding.properties.severity) === planned",
+      "status": "generated",
+      "id": "6b8bd6e7c66a6216205de153741b2ee8b2137ea0ba8c5f8543510e3ea8cb51e8",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "keeps the planner's report that the change affects when the prober reports it pre-existing, though stricter"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1699,
+      "column": 4,
+      "endLine": 1699,
+      "endColumn": 15,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "6e8aee94eb1840580cdddd88396546ab86f2cafff0d5f29e7866c1efc6bf4b89",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "keeps the planner's report that the change affects when the prober reports it pre-existing, though stricter"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1699,
+      "column": 4,
+      "endLine": 1699,
+      "endColumn": 15,
+      "mutatorName": "EqualityOperator",
+      "replacement": "byCause >= 0",
+      "status": "generated",
+      "id": "9f4fa69464c6192d7a58508b7498bafbf14e61db4bd59cc3f74f4bf422b2634d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it first reports the planner's finding ID at a stricter severity"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1699,
+      "column": 4,
+      "endLine": 1699,
+      "endColumn": 15,
+      "mutatorName": "EqualityOperator",
+      "replacement": "byCause <= 0",
+      "status": "generated",
+      "id": "cabc9004dc5154ef25a0bf4c53f18fdaf76e5c7bd13af9e108ca0a5335c835f9",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1699,
+      "column": 20,
+      "endLine": 1699,
+      "endColumn": 95,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "b29e8e7a9e0cb9d3bc05df5d69ca8dc0459f9d6ce77249f2f73e43cbf8abdc72",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "keeps the planner's P1 finding when the prober first reports its ID at P2, and attaches the probe"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1699,
+      "column": 20,
+      "endLine": 1699,
+      "endColumn": 95,
+      "mutatorName": "LogicalOperator",
+      "replacement": "byCause === 0 || stricter(planned, finding.properties.severity) === planned",
+      "status": "generated",
+      "id": "04c4e6ead28b19bc0881bf8a528479dd4db23e12bd6c2bd5066dd88ba1506b6f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1699,
+      "column": 20,
+      "endLine": 1699,
+      "endColumn": 33,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "562175acfa3cedd26fba9aabf202a9dbf488b5e591d2b0afcf24872330444fde",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1699,
+      "column": 20,
+      "endLine": 1699,
+      "endColumn": 33,
+      "mutatorName": "EqualityOperator",
+      "replacement": "byCause !== 0",
+      "status": "generated",
+      "id": "983b890627a9d11fadcd8a0ddfd30d9ad3beb0313acdbdde064b2703e19460c7",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1699,
+      "column": 37,
+      "endLine": 1699,
+      "endColumn": 95,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "3dec64ea8809891d3502800447f2eae386ab7397889501927cb33d4c47e2b16e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it first reports the planner's finding ID at a stricter severity"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1699,
+      "column": 37,
+      "endLine": 1699,
+      "endColumn": 95,
+      "mutatorName": "EqualityOperator",
+      "replacement": "stricter(planned, finding.properties.severity) !== planned",
+      "status": "generated",
+      "id": "e84d84a90819fe3eb135b7b60caedb1963864238b29d3abfb139a29680f2fd66",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "keeps the planner's P1 finding when the prober first reports its ID at P2, and attaches the probe"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1700,
+      "column": 4,
+      "endLine": 1703,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "7ffa791ac3415e3453762c7f845683415db23b009723d5c161ee414e0c9d8465",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "keeps the planner's report that the change affects when the prober reports it pre-existing, though stricter"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1730,
+      "column": 20,
+      "endLine": 1730,
+      "endColumn": 22,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "47e2c994fc31bc6847186f496b37bc4f7809ef68f489aab49a7e07f13a35c5a4",
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "findingFromCall (lens-tools.ts:1199) always passes Finding.create the array evidenceFrom returns, so the default never applies; this pass only took cause out of the destructuring."
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1731,
+      "column": 15,
+      "endLine": 1731,
+      "endColumn": 52,
+      "mutatorName": "LogicalOperator",
+      "replacement": "keptCause && finding.properties.cause",
+      "status": "generated",
+      "id": "972c8d389edee8495a4f9e3be120081f9bdabdf0111fe5c6d58544cf6f90065c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1747,
+      "column": 7,
+      "endLine": 1747,
+      "endColumn": 156,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "518710ae4f1979cac9e99298e5fd350a3b8671413e46326425ed89f864f823cd"
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1747,
+      "column": 76,
+      "endLine": 1747,
+      "endColumn": 100,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "8446efa3b606358963aef9039f0272506d928c49262d498860030c3a2b3d78b8",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "keeps the planner's report that the change affects when the prober reports it pre-existing, though stricter"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1747,
+      "column": 76,
+      "endLine": 1747,
+      "endColumn": 100,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "3cc3ec01256fbeccabe14d10876800aa76288896f52f861f872229dde4a9b0a9",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "names no probe in the reply when the prober's report of the planner's injection attempt carries none"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1747,
+      "column": 76,
+      "endLine": 1747,
+      "endColumn": 100,
+      "mutatorName": "EqualityOperator",
+      "replacement": "args.probe !== undefined",
+      "status": "generated",
+      "id": "51fb520587f5ef8fc19c054623f75592befad13e66d310cd41e65927e40d5bb6",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "a planner that reports what it reads",
+            "keeps the planner's report that the change affects when the prober reports it pre-existing, though stricter"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1747,
+      "column": 103,
+      "endLine": 1747,
+      "endColumn": 105,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "eb8cb3d08267edc80dc9d49769fd3ea9d75f395fca4defd0ccbd4827b813091e"
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1747,
+      "column": 108,
+      "endLine": 1747,
+      "endColumn": 153,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "38f7f79701119462dc9206755a24b24c65f7f5baa6a19ed45b077709eafc66dc"
+    }
+  ],
+  "total": 34,
+  "omitted": 0,
+  "unmutated": []
+}
