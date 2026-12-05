@@ -1283,35 +1283,44 @@ describe("the npm source's archive check", () => {
 		expect(gitIn(repoRoot, "rev-parse", `${commit}:a`)).toBe(blob);
 	});
 
-	it("closes the connection of a tarball past its packed bound rather than read the rest", async () => {
+	it("closes the connection of a tarball past its packed bound rather than read the rest", {
+		timeout: 30_000,
+	}, async () => {
 		const bytes = files({ "index.js": "pad" });
-		const total = 16 * maxPackageBytes;
-		let finished: Promise<boolean> | undefined;
-		const served = await registry({ "left-pad@1.0.0": bytes }, "https", (response) => {
-			if (!response.req.url?.includes("/-/")) return false;
-			response.writeHead(200);
-			finished = new Promise((resolve) => response.on("close", () => resolve(response.writableFinished)));
+		let response: ServerResponse | undefined;
+		let closed: Promise<true> | undefined;
+		const served = await registry({ "left-pad@1.0.0": bytes }, "https", (answer) => {
+			if (!answer.req.url?.includes("/-/")) return false;
+			response = answer;
+			answer.writeHead(200);
+			closed = new Promise((resolve) => answer.on("close", () => resolve(true)));
 			const chunk = Buffer.alloc(64 * 1024, 97);
-			let at = 0;
 			const next = () => {
-				if (response.destroyed) return;
-				if (at >= total) return void response.end();
-				at += chunk.length;
-				response.write(chunk, next);
+				if (!answer.destroyed) answer.write(chunk, next);
 			};
 			next();
 			return true;
 		});
 		const at = head();
-		expect(
-			await new NpmSource(scratch(), user(`registry=${served.url}\n`)).fetch(
-				pin("left-pad", "1.0.0", bytes),
-				at.repoRoot,
-				at.head,
-				"sanitised",
-			),
-		).toEqual({ unavailable: "tooLarge" });
-		expect(await finished).toBe(false);
+		let waited: NodeJS.Timeout | undefined;
+		try {
+			expect(
+				await new NpmSource(scratch(), user(`registry=${served.url}\n`)).fetch(
+					pin("left-pad", "1.0.0", bytes),
+					at.repoRoot,
+					at.head,
+					"sanitised",
+				),
+			).toEqual({ unavailable: "tooLarge" });
+			// The body never ends, so only the source closing the connection settles this before the wait does.
+			const open = new Promise<false>((resolve) => {
+				waited = setTimeout(() => resolve(false), 10_000);
+			});
+			expect(await Promise.race([closed, open])).toBe(true);
+		} finally {
+			clearTimeout(waited);
+			response?.destroy();
+		}
 	});
 
 	it("serves an archive at its packed size bound and refuses one byte more", async () => {
