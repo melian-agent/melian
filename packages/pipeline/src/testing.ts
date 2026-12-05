@@ -224,8 +224,11 @@ export type VerifierScript = Readonly<
 					role: "cause" | "context";
 					revision?: "head" | "base";
 				}[];
-				/** Passed to `report_verdict` as its `lower`, whatever it holds, so a script can try the fence. */
-				lower?: Readonly<Record<string, unknown>>;
+				/**
+				 * Passed to `report_verdict` as its `lower`, whatever it holds, so a script can try the fence; `"none"` keeps the
+				 * lens's severity.
+				 */
+				lower?: Readonly<Record<string, unknown>> | "none";
 				/**
 				 * Sameness answers by dismissed finding ID, for each the prompt lists; `different` for any it leaves out.
 				 * Every key is passed as given, listed or not, so a script can try the refusal.
@@ -352,7 +355,9 @@ export function scriptVerifier(messages: readonly Message[], verdicts: VerifierS
 			reason,
 			...("correction" in outcome && outcome.correction !== undefined ? { correction: outcome.correction } : {}),
 			...("evidence" in outcome && outcome.evidence !== undefined ? { evidence: [...outcome.evidence] } : {}),
-			...("lower" in outcome && outcome.lower !== undefined ? { lower: { ...outcome.lower } } : {}),
+			...("lower" in outcome && outcome.lower !== undefined
+				? { lower: outcome.lower === "none" ? "none" : { ...outcome.lower } }
+				: {}),
 			...(Object.keys(matches).length === 0 ? {} : { matches }),
 		} as Parameters<typeof fauxToolCall>[1]);
 	});

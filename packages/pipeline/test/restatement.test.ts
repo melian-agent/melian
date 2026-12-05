@@ -917,7 +917,12 @@ describe("a dismissal carrying to a restatement", () => {
 		const results = requests[verifierMarker]!.flat()
 			.filter((message) => message.role === "toolResult")
 			.map(textOf);
-		expect(results).toContainEqual(expect.stringContaining('only its "different" sameness answers were kept'));
+		// Issue #688: the second report states the choice the first left out, so it is taken for that choice and its answer.
+		expect(results).toContainEqual(
+			expect.stringMatching(
+				/^recorded the choice of severity for c1\nlowering refused, and the claim stands at P1:/,
+			),
+		);
 	});
 
 	// Pull request #658's round at a3f14d278, finding cdde99bc6cbfa97e: a first report refused for its lowering stored

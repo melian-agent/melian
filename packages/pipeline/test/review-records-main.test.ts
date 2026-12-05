@@ -103,4 +103,28 @@ describe("a lens record main's build wrote after it named unreached attacks, bef
 	});
 });
 
+describe("a verification record main's build wrote before a claim stated its choice of severity", () => {
+	const recorded = JSON.parse(
+		readFileSync(new URL("./fixtures/verification-payload-v2-main/recorded.json", import.meta.url), "utf8"),
+	) as { commit: string; records: RecordEnvelope[] };
+	const [verification] = recorded.records.filter(({ kind }) => kind === "verification");
+
+	it("reads it under version 2, with its claim's lowering and no choice", () => {
+		expect(recorded.commit).toBe("b8931fe7f");
+		const { v, claims } = SharedRecord.parse(verification!, reviewPayloads).payload as {
+			v: number;
+			claims: { verification: Record<string, unknown> }[];
+		};
+		expect(v).toBe(2);
+		expect(claims).toHaveLength(1);
+		expect(claims[0]!.verification).toMatchObject({ lowered: { from: "P2", to: "P3" } });
+		expect(claims[0]!.verification).not.toHaveProperty("choice");
+	});
+
+	it("stands the round those records make", () => {
+		const round = SharedRecord.parseEnvelope(recorded.records.find(({ kind }) => kind === "round")!).id;
+		expect(RecordedRound.of(recorded.records, round, () => true).refusal()).toBeUndefined();
+	});
+});
+
 type LegacyCheck = { v: number; check: { unreached: unknown; lineage: unknown } | null };

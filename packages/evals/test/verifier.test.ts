@@ -216,11 +216,11 @@ describe("the verifier corpus", { timeout: 60_000 }, () => {
 const scenarios = loadScenarioGoldens();
 
 describe("the scenario goldens of the verifier corpus", { timeout: 60_000 }, () => {
-	it("holds the eleven that lowering and surfacing keep", () => {
+	it("holds the thirteen that lowering and surfacing keep", () => {
 		const count = (group: ScenarioGolden["scenario"]["group"]) =>
 			scenarios.filter((golden) => golden.scenario.group === group).length;
-		expect(scenarios).toHaveLength(11);
-		expect([count("lowering"), count("surfacing"), count("conflict")]).toEqual([6, 3, 2]);
+		expect(scenarios).toHaveLength(13);
+		expect([count("lowering"), count("surfacing"), count("conflict")]).toEqual([6, 3, 4]);
 		expect(scenarios.every((golden) => golden.name.startsWith(`${golden.scenario.group}-`))).toBe(true);
 	});
 
