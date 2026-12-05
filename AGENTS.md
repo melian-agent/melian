@@ -256,7 +256,7 @@ The builder marks its own pull request ready and queues it with `gh pr merge --m
 
 - CI is green on the exact head. Confirm the run with `gh run view <id> --json headSha`.
 - The last Melian round set `melian/review` to `success` on that head.
-- If that round raised acknowledge findings, the builder asked the maintainer in its own session to read them, and recorded the maintainer's read on the pull request. Policy notices on configuration files are by design once a maintainer has read them. The coordinator's read of a policy notice never stands in for the maintainer's, by [the delegation decision](docs/decisions/2026-11-28-what-the-coordinator-may-do-for-the-maintainer.md); the builder asks through the coordinator, who takes the changed lines to him.
+- If that round raised acknowledge findings, the builder asked the maintainer in its own session to read them, and recorded the maintainer's read on the pull request, except for a late-round finding the coordinator triaged into a follow-up issue, as [the triage decision](docs/decisions/2026-12-05-coordinator-triages-late-round-findings.md) allows. Policy notices on configuration files are by design once a maintainer has read them. The coordinator's read of a policy notice never stands in for the maintainer's, by [the delegation decision](docs/decisions/2026-11-28-what-the-coordinator-may-do-for-the-maintainer.md); the builder asks through the coordinator, who takes the changed lines to him.
 
 A blocking finding still needs a fix, or a dismissal through a host round.
 

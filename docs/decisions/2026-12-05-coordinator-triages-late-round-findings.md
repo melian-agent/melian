@@ -21,7 +21,7 @@ Only #693 had converged.
 
 ## The rule
 
-After a pull request's second fix round, a finding the verifier left at P2 or lower, that no reviewer rates as changing a verdict, a trust decision or stored data, becomes a follow-up issue by the coordinator's triage, recorded on the pull request with the finding quoted. The maintainer still reads every P1, every policy notice, every trust-floor finding and anything he is unsure of.
+After a pull request's second fix round, a finding the verifier left at P2 or lower, that no reviewer rates as changing a verdict, a trust decision or stored data, becomes a follow-up issue by the coordinator's triage, recorded on the pull request with the finding quoted. The maintainer still reads every P1, every policy notice, every trust-floor finding and anything the coordinator is unsure of.
 
 This is a second act for the coordinator, beside dismissing an equivalent mutant. The limits:
 
@@ -31,7 +31,7 @@ This is a second act for the coordinator, beside dismissing an equivalent mutant
 - A finding the coordinator is unsure of stays the maintainer's.
 - The coordinator's comment on the pull request begins "Coordinator:", quotes each triaged finding and links its follow-up issue. It does not present the triage as the maintainer's ruling.
 
-The coordinator's interpretation, not the ruling's: the coordinator records each triage on the host as a dismissal whose reason names the follow-up issue, since that is how a host round honours it. A round on the pull request's own head then no longer holds a status on that finding, and the follow-up issue keeps it.
+The coordinator's interpretation, not the ruling's: the coordinator records each triage on the host as a dismissal whose reason names the follow-up issue, since that is how a host round honours it. The round's verdict then no longer waits on that finding, and the follow-up issue holds it.
 
 ## What it costs
 
