@@ -1,0 +1,82 @@
+[
+  {
+    "file": "packages/pipeline/src/summarize.ts",
+    "line": 225,
+    "column": 20,
+    "endLine": 225,
+    "endColumn": 33,
+    "mutatorName": "ConditionalExpression",
+    "replacement": "true",
+    "test": {
+      "file": "packages/pipeline/test/summarize.test.ts",
+      "path": [
+        "walkthrough summaries",
+        "on a light route whose first model refuses",
+        "hands the next model the prompt once, with a line saying the model before it failed"
+      ]
+    },
+    "head": "732ecc68a6a0f1f82d95b699b3251daeeaac4120",
+    "unmutated": "passed, 1 collected",
+    "mutated": "failed, 1 collected"
+  },
+  {
+    "file": "packages/pipeline/src/summarize.ts",
+    "line": 225,
+    "column": 20,
+    "endLine": 225,
+    "endColumn": 33,
+    "mutatorName": "ConditionalExpression",
+    "replacement": "false",
+    "test": {
+      "file": "packages/pipeline/test/summarize.test.ts",
+      "path": [
+        "walkthrough summaries",
+        "on a light route whose first model refuses",
+        "hands the next model the prompt once, with a line saying the model before it failed"
+      ]
+    },
+    "head": "732ecc68a6a0f1f82d95b699b3251daeeaac4120",
+    "unmutated": "passed, 1 collected",
+    "mutated": "failed, 1 collected"
+  },
+  {
+    "file": "packages/pipeline/src/summarize.ts",
+    "line": 225,
+    "column": 20,
+    "endLine": 225,
+    "endColumn": 33,
+    "mutatorName": "EqualityOperator",
+    "replacement": "attempt !== 0",
+    "test": {
+      "file": "packages/pipeline/test/summarize.test.ts",
+      "path": [
+        "walkthrough summaries",
+        "on a light route whose first model refuses",
+        "hands the next model the prompt once, with a line saying the model before it failed"
+      ]
+    },
+    "head": "732ecc68a6a0f1f82d95b699b3251daeeaac4120",
+    "unmutated": "passed, 1 collected",
+    "mutated": "failed, 1 collected"
+  },
+  {
+    "file": "packages/pipeline/src/summarize.ts",
+    "line": 226,
+    "column": 40,
+    "endLine": 226,
+    "endColumn": 77,
+    "mutatorName": "ObjectLiteral",
+    "replacement": "{}",
+    "test": {
+      "file": "packages/pipeline/test/summarize.test.ts",
+      "path": [
+        "walkthrough summaries",
+        "on a light route whose first model refuses",
+        "hands the next model the prompt once, with a line saying the model before it failed"
+      ]
+    },
+    "head": "732ecc68a6a0f1f82d95b699b3251daeeaac4120",
+    "unmutated": "passed, 1 collected",
+    "mutated": "failed, 1 collected"
+  }
+]

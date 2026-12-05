@@ -142,7 +142,7 @@ async function review(shape: (typeof shapes)[number], planned: boolean) {
 			config,
 			...(plan === undefined ? {} : { plan }),
 		});
-		// Triage and the walkthrough pick the first model they reach, so they must pick the first a failover asks.
+		// Triage and the walkthrough ask the models they reach in order, so they must ask what a failover asks, at its levels.
 		const routes = plan === undefined ? config.models : plan.routes();
 		const resolved = resolveModelRoute(routes.verifier, "verifier", "models.verifier", "the verifier");
 		const text = await RouteTextModel.create(
@@ -167,7 +167,10 @@ describe.each([
 			expect(asked.filter(([id]) => id.startsWith(`${caller}-`))).toEqual(
 				shape.asked.map(([model, level]) => [`${caller}-${model}`, level]),
 			);
-		const [first, level] = shape.asked[0]!;
-		expect(picked).toBe(`faux/judge-${first}${level === undefined ? "" : ` thinking=${level}`}`);
+		expect(picked).toBe(
+			shape.asked
+				.map(([model, level]) => `faux/judge-${model}${level === undefined ? "" : ` thinking=${level}`}`)
+				.join(", "),
+		);
 	});
 });

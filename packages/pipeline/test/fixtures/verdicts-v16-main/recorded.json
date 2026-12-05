@@ -1,0 +1,44 @@
+{
+  "commit": "d069e185",
+  "revision": "bfa84c8663bda55a39084b563c42ecba74a2894c..5b68700370691a5b033d20a9962960924f72debb",
+  "root": 1,
+  "document": {
+    "verdicts": {},
+    "provenance": {
+      "bfa84c8663bda55a39084b563c42ecba74a2894c..5b68700370691a5b033d20a9962960924f72debb": {
+        "kind": "pull-request",
+        "policy": "revision:bfa84c8663bda55a39084b563c42ecba74a2894c",
+        "manifest": [],
+        "lenses": [],
+        "plan": {
+          "tiers": [
+            {
+              "tier": "light",
+              "status": "routed",
+              "models": [
+                {
+                  "model": "faux/scripted",
+                  "credential": "test"
+                }
+              ]
+            }
+          ],
+          "lenses": []
+        }
+      }
+    },
+    "routedWalkthroughs": {
+      "bfa84c8663bda55a39084b563c42ecba74a2894c..5b68700370691a5b033d20a9962960924f72debb": {
+        "faux/scripted@": {
+          "summary": "Written by version 16.",
+          "files": [
+            {
+              "path": "src/a.ts",
+              "summary": "Sets a to 2."
+            }
+          ]
+        }
+      }
+    }
+  }
+}

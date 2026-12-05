@@ -1,0 +1,45 @@
+[
+	{
+		"file": "packages/cli/src/commands.ts",
+		"line": 441,
+		"column": 20,
+		"endLine": 441,
+		"endColumn": 40,
+		"mutatorName": "ArrowFunction",
+		"replacement": "() => undefined",
+		"test": {
+			"file": "packages/cli/test/walkthrough.test.ts",
+			"path": [
+				"CLI walkthrough beside the review",
+				"hands the review the request its walkthrough asked, which the verdict records"
+			]
+		},
+		"head": "09811306a40fbb5ba864b306fea21926ce826a97",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 222,
+		"column": 17,
+		"endLine": 222,
+		"endColumn": 40,
+		"mutatorName": "hand",
+		"replacement": "0",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"resumes on the model its checkpoint names, under that attempt's request"
+			]
+		},
+		"head": "00d0f4f1c74c85ed58a24aec63cad05317fabccd",
+		"unmutated": "passed, 1 collected",
+		"mutated": "passed, 1 collected",
+		"claim": "equivalent",
+		"evidence": {
+			"reason": "A resume from attempt 0 resubmits request \"walkthrough\"; Pi Durable returns its stored, settled failover failure by request ID without calling a model, so the loop fails over to attempt 1 and reattaches to the open \"walkthrough:1\" request. The named test shows no second call to the head model."
+		}
+	}
+]
