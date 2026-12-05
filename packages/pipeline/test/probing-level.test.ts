@@ -6152,6 +6152,42 @@ describe("a review that requires probes", { timeout: 60_000 }, () => {
 		expect(gaps).toEqual([{ check: "lens.trust-boundary", level: "quick", cause: "probe-refused" }]);
 	});
 
+	it("fails a level whose quick run's planner made no plan, though the level it escalated to probed", async () => {
+		const options = escalating(createFakeModels());
+		const { probe: _, ...read } = finding("p1");
+		const gaps: unknown[] = [];
+		const { run } = await review(
+			{
+				planner: [
+					round([
+						["report_finding", read],
+						["read_file", { path: "src/load.ts" }],
+						["read_file", { path: "src/load.ts" }],
+					]),
+					fauxAssistantMessage("Out of reads."),
+					...plan,
+				],
+				prober: probing(failing),
+			},
+			{
+				...options,
+				lens: (lens) =>
+					Lens.from({
+						...lens.toJSON(),
+						levels: {
+							...lens.levels,
+							quick: { ...lens.level("quick"), probe: {}, budget: { ...lens.level("quick").budget, tools: 2 } },
+							careful: { ...lens.level("careful"), probe: {} },
+						},
+					}),
+				requireProbes: true,
+				probeGap: (gap) => gaps.push(gap),
+			},
+		);
+		expect(await settled(run)).toMatchObject({ status: "failed", level: "careful" });
+		expect(gaps).toEqual([{ check: "lens.trust-boundary", level: "quick", cause: "no-plan" }]);
+	});
+
 	it("fails as the lens failed when its task ended with no result", async () => {
 		const aborted: ScriptedReply = async () => {
 			const root = await harness!.harness.root(backgroundContext);
