@@ -52,13 +52,13 @@ The seed is the merge commit because a finding ID is computed from the head's ow
 
 **Window (coordinator's proposal).** The window must hold at least five valid findings, across all reviewers, whose true severity is P2 or worse. If the ten most recent merged pull requests hold fewer, the window extends back one merged pull request at a time until it does. This lengthens the window for the whole rule, so every condition below reads over one set of pull requests. The 2026-12-04 decision's ten becomes a minimum, and its condition 5 is measured over the longer window.
 
-**Conditions replacing 1 and 2 (coordinator's proposal).** Melian is measured on two runs per pull request. Each run must meet all three:
+**Conditions replacing 1 and 2 (coordinator's proposal).** Melian is measured on one run per pull request, as the 2026-12-04 measurement clause says. That run must meet all three:
 
 1. Over the window, Melian's total score is at least the review of record's.
 2. Melian's score counted over findings whose true severity is P2 or worse, with the over-claims and noise it placed at P2 or worse, is at least the review of record's on the same count. This replaces "misses nothing" without letting many P3s pay for a missed P1.
 3. Melian's score is at least the review of record's on at least seven of every ten pull requests in the window, rounded up for a longer window. A total can hide a bad week behind one large pull request.
 
-Condition 3 of the 2026-12-04 decision, the block-on-noise rule, and its condition 4, the not-reviewed rule, stay as they are. The numbering above is this decision's own, and is not the old decision's. In the trial, two runs of one build scored 54 and 32, which is why each run must pass.
+Condition 3 of the 2026-12-04 decision, the block-on-noise rule, and its condition 4, the not-reviewed rule, stay as they are. The numbering above is this decision's own, and is not the old decision's.
 
 ## Evidence
 
@@ -85,13 +85,14 @@ What it shows. The score sees the verifier fix, which the overlap rule did not. 
 
 ## Known limit
 
+One run can pass or fail by luck. In the trial, two runs of one build scored 54 and 32 on the tuned set. The coordinator proposed two runs, each passing; the maintainer chose one, on 2026-12-06, in the coordinator's session.
+
 The score credits Melian by the severity it printed. What a person must do follows the resolution, and the trust floor can hold a P3 at acknowledge. So a true P1 that Melian under-rated and the floor still surfaced is scored as nearly missed. Scoring by resolution would be truer and harder to explain. It is left as written, on purpose.
 
 ## What the coordinator would not change
 
 - The weights. In the trial the answer barely moved between flat and steep weights.
 - Style breaches at zero.
-- Two runs each passing.
 
 ## Options not taken
 
