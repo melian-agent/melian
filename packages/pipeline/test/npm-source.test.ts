@@ -1283,6 +1283,37 @@ describe("the npm source's archive check", () => {
 		expect(gitIn(repoRoot, "rev-parse", `${commit}:a`)).toBe(blob);
 	});
 
+	it("closes the connection of a tarball past its packed bound rather than read the rest", async () => {
+		const bytes = files({ "index.js": "pad" });
+		const total = 16 * maxPackageBytes;
+		let finished: Promise<boolean> | undefined;
+		const served = await registry({ "left-pad@1.0.0": bytes }, "https", (response) => {
+			if (!response.req.url?.includes("/-/")) return false;
+			response.writeHead(200);
+			finished = new Promise((resolve) => response.on("close", () => resolve(response.writableFinished)));
+			const chunk = Buffer.alloc(64 * 1024, 97);
+			let at = 0;
+			const next = () => {
+				if (response.destroyed) return;
+				if (at >= total) return void response.end();
+				at += chunk.length;
+				response.write(chunk, next);
+			};
+			next();
+			return true;
+		});
+		const at = head();
+		expect(
+			await new NpmSource(scratch(), user(`registry=${served.url}\n`)).fetch(
+				pin("left-pad", "1.0.0", bytes),
+				at.repoRoot,
+				at.head,
+				"sanitised",
+			),
+		).toEqual({ unavailable: "tooLarge" });
+		expect(await finished).toBe(false);
+	});
+
 	it("serves an archive at its packed size bound and refuses one byte more", async () => {
 		// Stored uncompressed, the archive packs larger than it unpacks, so only the packed bound decides. A tar grows in
 		// 512-byte blocks, so the gzip header's name field, which no checksum covers, sets the length to the byte.
