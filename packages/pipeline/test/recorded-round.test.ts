@@ -660,6 +660,53 @@ async function reportedAtQuick(extra: Scenario = {}) {
 	return review(exported(), { triage, escalateAt: "P1", contracts: [reports(changedReturn), quiet], ...extra });
 }
 
+// The round read back with its one lens sighting reported by the run's probing planner alone, as the writer of issue
+// #713's second pull request records it: the run probed, and its planner reported.
+async function plannerAlone(reviewed: Awaited<ReturnType<typeof review>>) {
+	const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+	const round = records.find(({ id }) => id === roundOf(reviewed.stored))!;
+	const lens = sighting(records, round);
+	const payload = lens.payload as { sightings: StoredFinding[] };
+	const [seen] = payload.sightings;
+	const run = seen!.properties.source;
+	const planner = { ...run, version: `${run.version}@planner` };
+	const probed = SharedRecord.parseEnvelope({
+		...lens.toJSON(),
+		payload: {
+			...payload,
+			probe: true,
+			sightings: [{ ...seen!, properties: { ...seen!.properties, source: planner, reportedBy: [planner] } }],
+		} as unknown as RecordJson,
+	});
+	const account = namedOf(records, round, "account");
+	const counted = account.payload as AccountPayload;
+	const order = ({ check, version }: { check: string; version: string | null }) => `${check}@${version ?? ""}`;
+	const producers = [...counted.producers, { ...planner, ids: null }].sort((x, y) => (order(x) < order(y) ? -1 : 1));
+	const withPlanner = (resolutionPolicy: string | null) => {
+		const held = {
+			...counted,
+			producers,
+			resolutionPolicy,
+			records: counted.records.map((id) => (id === lens.id ? probed.id : id)).sort(),
+		};
+		const nextAccount = SharedRecord.parseEnvelope({
+			...account.toJSON(),
+			key: accountKey(account.revision ?? null, held),
+			payload: held,
+		});
+		const changed = renamed(
+			reviewed,
+			[...records.filter((each) => each !== account && each !== lens), nextAccount, probed],
+			round,
+			(read) => read.map((each) => (each === account ? nextAccount : each === lens ? probed : each)),
+			[...records, nextAccount, probed],
+		);
+		return read(reviewed, changed.records, changed.round);
+	};
+	// The host fingerprints the policy its findings resolve under, and a planner's report resolves as its run's does.
+	return { verdict: await withPlanner(counted.resolutionPolicy), seen: seen!, planner };
+}
+
 describe("a lens finding the verifier was never asked about", () => {
 	it("is capped at advisory on the reader, as on the host, when its lens ran only at a level that does not verify", async () => {
 		const reviewed = await reportedAtQuick();
@@ -692,6 +739,33 @@ describe("a lens finding the verifier was never asked about", () => {
 		const verdict = await read(reviewed);
 		expect(resolutions(verdict)).toEqual([[reported!.properties.id, "new", "advisory"]]);
 		expectSharedVerdict(verdict.toJSON(), reviewed.verdict.toJSON());
+	});
+
+	it("is capped as on the host when a probing run's planner alone reported it, at a level that does not verify", async () => {
+		const { verdict, seen, planner } = await plannerAlone(await reportedAtQuick());
+		expect(verdict.notRun.map(({ name }) => name)).toEqual(["decisions.fast"]);
+		expect(Object.values(verdict.findings).flat()[0]?.properties.reportedBy).toEqual([planner]);
+		expect(resolutions(verdict)).toEqual([[seen.properties.id, "new", "advisory"]]);
+	});
+
+	it("is not capped when a probing run's planner alone reported it, at a level that verifies", async () => {
+		// A second review after a dismissal reports the finding at careful again without asking the verifier about it.
+		const scenario: Scenario = { contracts: [reports(blocks), quiet, quiet], verifier: [] };
+		const store = exported();
+		const first = await review(store, scenario);
+		const [{ properties }] = first.verdict.findings.advisory as [Finding];
+		await recordDismissal({
+			harness: harness!,
+			revision: first.changeset.revision,
+			id: properties.id,
+			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" },
+			repoRoot: repo,
+		});
+		const reviewed = await review(store, scenario);
+		expect(resolutions(await read(reviewed))).toEqual([[properties.id, "new", "block"]]);
+		const { verdict, seen, planner } = await plannerAlone(reviewed);
+		expect(Object.values(verdict.findings).flat()[0]?.properties.reportedBy).toEqual([planner]);
+		expect(resolutions(verdict)).toEqual([[seen.properties.id, "new", "block"]]);
 	});
 
 	it("is not capped when a level that verifies reported it beside one that does not", async () => {

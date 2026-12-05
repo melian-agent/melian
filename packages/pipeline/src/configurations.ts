@@ -12,7 +12,7 @@ import {
 	scrutinyLevels,
 } from "@melian-agent/core";
 
-import { lensSource } from "./lens-tools.ts";
+import { lensSources } from "./lens-tools.ts";
 
 const policyReview = "guardrail/policy-change-review";
 // Raised whenever the fingerprint's computation changes, so a stored fingerprint says which computation made it.
@@ -58,7 +58,7 @@ export async function configsFor(
 	);
 	// A moved file is reviewed by the lens of the folder it left, which may be any folder, so every variant the source
 	// defines may have reported anywhere. Each is listed under the versions a finding's source can name it by: as it
-	// loaded and as the root's settings tune it, bare and at every level. No prototype, so a lens named `constructor`
+	// loaded and as the root's settings tune it, bare and at every level, a probing planner's included. No prototype, so a lens named `constructor`
 	// is looked up like any other.
 	const [variants, tuning] =
 		lensPaths.size === 0
@@ -70,9 +70,11 @@ export async function configsFor(
 		const settings = Object.hasOwn(tuning, lens.name) ? tuning[lens.name] : undefined;
 		for (const { version } of [lens, lens.configured(settings)]) {
 			for (const level of [undefined, ...scrutinyLevels]) {
-				const variant = `${lens.name}@${lensSource(lens.name, version, level).version}`;
-				lensVariants[variant] = lens.resolution ?? null;
-				variantScopes[variant] = lens.scope;
+				for (const source of lensSources(lens.name, version, level)) {
+					const variant = `${lens.name}@${source.version}`;
+					lensVariants[variant] = lens.resolution ?? null;
+					variantScopes[variant] = lens.scope;
+				}
 			}
 		}
 	}

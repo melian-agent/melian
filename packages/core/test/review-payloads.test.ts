@@ -602,6 +602,28 @@ describe("review payload checks", () => {
 		);
 	});
 
+	// Issue #713: only a run that probes has a planner, so only its record holds the planner's sightings.
+	it("takes the planner's sighting of its own run in a record of a run that probes, and refuses it elsewhere", () => {
+		const payload = samples.find(([kind]) => kind === "lens")?.[1] as Record<string, RecordJson>;
+		const holding = (probe: boolean, ...versions: string[]) =>
+			check("lens", { ...payload, probe, sightings: versions.map((version) => finding("lens.security", version)) });
+		const refusal = (index: number) =>
+			`holds a sighting at /sightings/${index} from another producer than the record's`;
+		expect(holding(true, `${lensVersion}@careful`, `${lensVersion}@careful@planner`)).toBeUndefined();
+		expect(holding(true, `${lensVersion}@careful@planner`)).toBeUndefined();
+		expect(holding(false, `${lensVersion}@careful`, `${lensVersion}@careful@planner`)).toBe(refusal(1));
+		expect(holding(true, `${lensVersion}@careful`, `${lensVersion}@deep@planner`)).toBe(refusal(1));
+		expect(holding(true, `${lensVersion}@careful`, "0123456789ac@careful@planner")).toBe(refusal(1));
+		expect(holding(true, `${lensVersion}@careful`, `${lensVersion}@careful@prober`)).toBe(refusal(1));
+		expect(
+			check("lens", {
+				...payload,
+				probe: true,
+				sightings: [finding("lens.tests", `${lensVersion}@careful@planner`)],
+			}),
+		).toBe(refusal(0));
+	});
+
 	it("refuses a lens record that holds another lens's check, or one at another version or level", () => {
 		const payload = samples.find(([kind]) => kind === "lens")?.[1] as Record<string, RecordJson>;
 		const holding = (name: string, version: string | null, level: string | null) =>
@@ -637,6 +659,45 @@ describe("review payload checks", () => {
 		expect(naming(`${lensVersion}@`)).toBe(refusal);
 		expect(naming("0123456789a")).toBe(refusal);
 		expect(naming("0123456789a@careful")).toBe(refusal);
+	});
+
+	// Issue #713: a probing run's planner reports under its run's version and level, with its role after them.
+	it("takes a planner's source only as the planner after a level, once", () => {
+		const payload = samples.find(([kind]) => kind === "account")?.[1] as Record<string, RecordJson>;
+		const naming = (version: string) =>
+			check("account", { ...payload, producers: [{ check: "lens.security", version, ids: null }] });
+		const refusal = "names a version at /producers/0/version that is not one Melian writes";
+		expect(naming(`${lensVersion}@careful@planner`)).toBeUndefined();
+		expect(naming(`${lensVersion}@planner`)).toBe(refusal);
+		expect(naming(`${lensVersion}@careful@plan`)).toBe(refusal);
+		expect(naming(`${lensVersion}@careful@prober`)).toBe(refusal);
+		expect(naming(`${lensVersion}@careful@planner@planner`)).toBe(refusal);
+		expect(naming(`${lensVersion}@careful@`)).toBe(refusal);
+		expect(naming(`${lensVersion}@loud@planner`)).toBe(refusal);
+	});
+
+	it("takes a dismissal of a planner's sighting", () => {
+		const payload = samples.find(([kind]) => kind === "dismissal")?.[1] as Record<string, RecordJson>;
+		const dismissing = (version: string) =>
+			check("dismissal", { ...payload, sighting: { revision, finding: finding("lens.security", version) } });
+		expect(dismissing(`${lensVersion}@careful@planner`)).toBeUndefined();
+		expect(dismissing(`${lensVersion}@careful@plan`)).toBe(
+			"names a version at /sighting/finding/properties/source/version that is not one Melian writes",
+		);
+	});
+
+	it("takes a verification claim from a planner's source", () => {
+		const payload = samples.find(([kind]) => kind === "verification")?.[1] as Record<string, RecordJson>;
+		const claims = payload.claims as Record<string, RecordJson>[];
+		const claiming = (version: string) =>
+			check("verification", {
+				...payload,
+				claims: claims.map((claim) => ({ ...claim, source: { check: "lens.security", version } })),
+			});
+		expect(claiming(`${lensVersion}@careful@planner`)).toBeUndefined();
+		expect(claiming(`${lensVersion}@careful@plan`)).toBe(
+			"names a version at /claims/0/source/version that is not one Melian writes",
+		);
 	});
 
 	it("refuses a verification that matches a claim against a dismissal it does not name", () => {

@@ -1,0 +1,324 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "1e3f272e2559d5082b9bac76f9c0b19d6c075ef8",
+		"head": "0a222b495cceaaca476be599d1230bb89cfd4e57"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/lens-tools.ts",
+		"packages/pipeline/src/recorded-round.ts",
+		"packages/pipeline/src/configurations.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 159,
+			"column": 44,
+			"endLine": 159,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e17c69c6ed2ac71786df8478d64ef09532eb4f66d5975efac6c2f5b5890622b6"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 191,
+			"column": 40,
+			"endLine": 191,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4b4b2ea4c088b56ba6fda096efc21a9e58f0bf26ba79d7c828ddebea65035268"
+		},
+		{
+			"file": "packages/pipeline/src/configurations.ts",
+			"line": 73,
+			"column": 65,
+			"endLine": 77,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "21dbebc56695431a2dd8b4cdd4c728ef0bafc7766e6cb0d98437121273bfef14",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/configurations.test.ts",
+					"path": [
+						"configsFor",
+						"the fingerprint's lens entries",
+						"is the same for a probing planner's report of a moved file as for its run's, and resolves alike"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/configurations.ts",
+			"line": 74,
+			"column": 21,
+			"endLine": 74,
+			"endColumn": 53,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "59e3cad124ab81431d8fc2060a1233eec13fe43de549a4632c45ad5e4f5ab20f"
+		},
+		{
+			"file": "packages/pipeline/src/configurations.ts",
+			"line": 75,
+			"column": 29,
+			"endLine": 75,
+			"endColumn": 52,
+			"mutatorName": "LogicalOperator",
+			"replacement": "lens.resolution && null",
+			"status": "generated",
+			"id": "db24c51f2f72c5c02a54ee205dff167ad5b40b4c9db9e474cf51e61afb033aad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/configurations.test.ts",
+					"path": [
+						"configsFor",
+						"the fingerprint's lens entries",
+						"is the same for a probing planner's report of a moved file as for its run's, and resolves alike"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 137,
+			"column": 110,
+			"endLine": 140,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "fa51216255eae22013f99edd223c80d581877717a20fd9e4ba0744b322890356",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/configurations.test.ts",
+					"path": [
+						"configsFor",
+						"the fingerprint's lens entries",
+						"is the same for a probing planner's report of a moved file as for its run's, and resolves alike"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 139,
+			"column": 8,
+			"endLine": 139,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "879f9db67b611266d413cac83b2fadaec19fb8ed2a42c1f80d63bdeb22101934",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/configurations.test.ts",
+					"path": [
+						"configsFor",
+						"the fingerprint's lens entries",
+						"is the same for a probing planner's report of a moved file as for its run's, and resolves alike"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 139,
+			"column": 8,
+			"endLine": 139,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5183fac88b61c9308b0fab79a5e75b2fed1b48ada5a8fbf13792eed502539429",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/configurations.test.ts",
+					"path": [
+						"configsFor",
+						"resolves a report under the variant that made it, for a file a nearer variant also covers"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 139,
+			"column": 8,
+			"endLine": 139,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "level !== undefined",
+			"status": "generated",
+			"id": "103f9fdc9096d1bb9b7336163d3e9c5f3152422d14120881ce9a72dac252b689",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/configurations.test.ts",
+					"path": [
+						"configsFor",
+						"the fingerprint's lens entries",
+						"is the same for a probing planner's report of a moved file as for its run's, and resolves alike"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 139,
+			"column": 30,
+			"endLine": 139,
+			"endColumn": 35,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "5c0e65d8b54088c95f7be14aaf8487ca1780a87b902d22f17593a4b51e0b0d6a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/configurations.test.ts",
+					"path": [
+						"configsFor",
+						"resolves a report under the variant that made it, for a file a nearer variant also covers"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 139,
+			"column": 38,
+			"endLine": 139,
+			"endColumn": 90,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "fa66dce037cde2ef7420c0d171c816ab835dfe95d3f0e232f78de2ecdf82d1b4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/configurations.test.ts",
+					"path": [
+						"configsFor",
+						"the fingerprint's lens entries",
+						"is the same for a probing planner's report of a moved file as for its run's, and resolves alike"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 139,
+			"column": 44,
+			"endLine": 139,
+			"endColumn": 89,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3cc68732731cf5da112ad5eab500024655f36d21973e1291a02086fa26adf06b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/configurations.test.ts",
+					"path": [
+						"configsFor",
+						"the fingerprint's lens entries",
+						"is the same for a probing planner's report of a moved file as for its run's, and resolves alike"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 139,
+			"column": 63,
+			"endLine": 139,
+			"endColumn": 87,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cd35f2e1ef27d0b8b373dc95ff7ac7113b61995b428c8f997ff0cc4e70431299"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 248,
+			"column": 5,
+			"endLine": 248,
+			"endColumn": 58,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "dc4cec28438d896f80b9a227c80a65783cdf68acdefa6fb5ec70b5a8283177e8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a lens finding the verifier was never asked about",
+						"is capped as on the host when a probing run's planner alone reported it, at a level that does not verify"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 248,
+			"column": 18,
+			"endLine": 248,
+			"endColumn": 39,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2d7b77e4b444f8cc8738a11a52e4e99d5317edbc6c08e4e65424e3287e1a0b19"
+		}
+	],
+	"total": 15,
+	"omitted": 0,
+	"unmutated": []
+}
