@@ -1,6 +1,6 @@
 # The coordinator triages late-round findings
 
-Amends: [what the coordinator may do for the maintainer](2026-11-28-what-the-coordinator-may-do-for-the-maintainer.md), "Choice", which allows the coordinator one act only; this adds a second, for lens findings at P2 or lower after a pull request's second fix round
+Amends: [what the coordinator may do for the maintainer](2026-11-28-what-the-coordinator-may-do-for-the-maintainer.md), "Choice", which allows the coordinator one act only; this adds a second, for lens findings reported at P2 or lower, in lines a fix commit added, after a pull request's second fix round
 
 The maintainer ruled on 2026-12-05, in the coordinator's session, after the coordinator put the problem below and three options to him. He answered "a".
 
@@ -19,19 +19,38 @@ Four pull requests were in that loop on 2026-12-05. Host rounds and cost since t
 
 Only #693 had converged.
 
-## The rule
+## The rule as ruled
 
 After a pull request's second fix round, a finding the verifier left at P2 or lower, that no reviewer rates as changing a verdict, a trust decision or stored data, becomes a follow-up issue by the coordinator's triage, recorded on the pull request with the finding quoted. The maintainer still reads every P1, every policy notice, every trust-floor finding and anything the coordinator is unsure of.
 
-This is a second act for the coordinator, beside dismissing an equivalent mutant. The limits:
+## The rule as it now stands
 
-- It never applies on a pull request the coordinator wrote, as for the first act.
-- P1 and above stay the maintainer's.
-- Every policy notice, every trust-floor finding (one a lens's minimum resolution holds at acknowledge) and every injection flag stay the maintainer's, as the 2026-11-28 decision says.
-- A finding the coordinator is unsure of stays the maintainer's.
-- The coordinator's comment on the pull request begins "Coordinator:", quotes each triaged finding and links its follow-up issue. It does not present the triage as the maintainer's ruling.
+The maintainer tightened the rule the same day, 2026-12-05, in the coordinator's session, after reading three reviews of the first draft: Codex's adversarial review, Melian's round and a review of record. Those reviews found the wording too loose in six ways. The rule is now:
 
-The coordinator's interpretation, not the ruling's: the coordinator records each triage on the host as a dismissal whose reason names the follow-up issue, since that is how a host round honours it. The round's verdict then no longer waits on that finding, and the follow-up issue holds it.
+1. **Lens findings only.** Mutation survivors, static findings, guardrail findings and policy notices stay the maintainer's. The delegation to dismiss an equivalent mutant is unchanged.
+2. **Severity is the highest any lens reported for the finding**, before the verifier lowered it. The finding qualifies only if that was P2 or lower. A finding any lens reported at P1 or above stays the maintainer's, whatever the verifier did.
+3. **Only a finding caused by lines a fix commit added after the pull request's first reviewed head**, compared by location against `<first reviewed head>..HEAD`, and only from a round after the second fix round. Any other finding stays the maintainer's, whatever the round count.
+4. **Protected sources stay the maintainer's.** They are defined by source, not by the floor's effect: every finding with a claim from `lens.trust-boundary`, `lens.trust-boundary-probes` or `lens.tests`, or with the rule `untested-behaviour` or `melian/injection-attempt`. This replaces the earlier "trust-floor finding".
+5. **No dismissal.** A triage is a comment on the pull request, by the coordinator, beginning "Coordinator:". It quotes the finding with its ID and links the follow-up issue. Nothing is written to Melian's store, so the finding stays listed and no record says a person dismissed it.
+6. **Whose ratings count** for "changes a verdict, a trust decision or stored data": the finding's own claims, the verifier's reason and the review of record. If any of them says so, or the coordinator is unsure, the finding stays the maintainer's.
+
+The rule never applies on a pull request the coordinator wrote, as for the first act, and the coordinator's comment does not present the triage as the maintainer's ruling.
+
+### Why no dismissal
+
+`melian dismiss` records the git author, which is the maintainer's login, so a dismissal would say the maintainer made a call the coordinator made. A human dismissal is also a root that later restatements of the finding inherit, as [the restatement decision](2026-11-08-dismissal-carries-to-restatement.md) sets out, which would count a real defect out in later rounds.
+
+What follows: a workflow round's `melian/review` does not fail on an acknowledge finding, by [the actions-round decision](2026-11-07-actions-round-sets-melian-review.md), so a pull request queues on that status with the triaged finding still listed. A host round's status would still list the finding as unresolved. A builder checks the comment, as AGENTS.md says.
+
+### A judgement, knowingly
+
+Rule 6 is a judgement the coordinator makes. It knowingly relaxes the principle of [the 2026-11-28 decision](2026-11-28-what-the-coordinator-may-do-for-the-maintainer.md) that a delegation is safe only where a written proof decides it. The maintainer accepted that cost in his ruling: "I make calls that are yours today, and a wrong call lands a real defect on main with an issue against it."
+
+With no dismissal, this decision changes neither the acknowledge rule nor the restatement decision. It amends only the 2026-11-28 decision's choice of what the coordinator may do.
+
+### What it covers
+
+With these limits the rule covers a minority of late findings. The severity discussion in [issue #691](https://github.com/melian-agent/melian/issues/691) remains the real answer.
 
 ## What it costs
 
