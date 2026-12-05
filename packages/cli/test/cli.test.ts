@@ -1666,7 +1666,9 @@ describe("melian doctor", { timeout: 60_000 }, () => {
 		const doctor = { status, stdout };
 
 		expect(doctor.status, doctor.stdout).toBe(0);
-		expect(doctor.stdout).toMatch(/^ok {4}node {12}\d+\.\d+\.\d+; Melian needs 22\.19\.0 or later$/m);
+		expect(doctor.stdout).toMatch(
+			/^ok {4}node {12}\d+\.\d+\.\d+; Melian needs Node \^22\.22\.2 \|\| \^24\.15\.0 \|\| >=26\.0\.0$/m,
+		);
 		expect(doctor.stdout).toMatch(/^ok {4}git {13}\d+\.\d+(\.\d+)?, --attr-source supported$/m);
 		expect(doctor.stdout).toContain(`${join(home, "auth.json")} not found`);
 		expect(doctor.stdout).toMatch(/^ok {4}github {10}token from GITHUB_TOKEN$/m);
