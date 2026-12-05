@@ -47,7 +47,7 @@
 		"test": "vitest --run --root ../.. --passWithNoTests packages/pipeline/"
 	},
 	"engines": {
-		"node": ">=22.19.0"
+		"node": "^22.22.2 || ^24.15.0 || >=26.0.0"
 	},
 	"dependencies": {
 		"@anthropic-ai/sandbox-runtime": "0.0.81",

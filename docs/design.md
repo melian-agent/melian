@@ -567,7 +567,7 @@ Match Pi's conventions unless there is a reason not to.
 
 | Concern | Choice |
 |---|---|
-| Runtime | Node 22.19 or later, ESM only, TypeScript |
+| Runtime | Node 22.22.2 or a later 22, 24.15.0 or a later 24, or 26 and later; ESM only, TypeScript |
 | Repository | npm workspaces, Biome, tsc project references, Vitest; the CLI's committed bin shim runs the source in a checkout and `dist` in the published package, and `dist` is built only to publish |
 | Schemas | TypeBox, pinned to pi-durable's version; JSON Schema for editor validation (planned) |
 | Config | YAML for `melian.yaml`, Markdown with front matter for lenses, plain Markdown for standards |
@@ -587,7 +587,7 @@ Match Pi's conventions unless there is a reason not to.
 
 Laid out in milestone 1. `pi-extension/` is a skeleton that exports only its package name. Milestone 2 filled `decisions/` with the recorded and LLM fallback adapters behind core's `Decider` port, and `state-git/` with the state branch, since rebuilt as the record store's git adapter, and milestone 4 adds the Jev and Clef adapters. The Pi extension is not yet scheduled.
 
-Packages publish under the `@melian-agent` npm scope. The Node floor is 22.19.0, the same as pi-durable, which needs it for default type stripping and the built-in SQLite module.
+Packages publish under the `@melian-agent` npm scope. Melian runs on `^22.22.2 || ^24.15.0 || >=26.0.0`, by the maintainer's ruling of 2026-12-05: the npm libraries a dependency read uses, `@npmcli/config` and `npm-registry-fetch` among them, need it. Pi Durable alone would need only 22.19.0, for default type stripping and the built-in SQLite module. [The decision](decisions/2026-12-05-node-floor-follows-the-npm-libraries.md) says why.
 
 ```text
 packages/
