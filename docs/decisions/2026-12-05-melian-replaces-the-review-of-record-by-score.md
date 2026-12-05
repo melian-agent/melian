@@ -44,7 +44,11 @@ Every finding each reviewer raised at the first reviewed head is adjudicated as 
 
 Example of why a resolution changes the price: on [pull request #678](https://github.com/melian-agent/melian/pull/678), one defect arrived as nine findings in one round, each needing the maintainer's read. Nine advisory duplicates at 0.1 would cost 0.9. Nine that asked for acknowledgement cost 4.5, nearer what they cost the person.
 
-**Sampling (coordinator's proposal).** Two runs over ten pull requests is about 360 Melian findings, too many to adjudicate by hand. Every finding above advisory is adjudicated in full. Of Melian's advisory findings, a fifth is adjudicated: order them by a hash of the finding ID and take the first 20%, at least five per run. Their score is multiplied by the inverse of the fraction sampled.
+**Sampling (coordinator's proposal).** Sampling serves progress reports only. Before Melian is declared eligible, every finding of every reviewer in the window is adjudicated, and no condition is ever read from a sampled score.
+
+For a progress report, a sample may be taken. Order Melian's advisory findings by the SHA-256 of the pull request's merge commit SHA followed by the finding ID, and take the first fifth, at least five. Multiply the sample's score by the inverse of the fraction taken, and label it provisional. Every finding above advisory is adjudicated in full.
+
+The seed is the merge commit because a finding ID is computed from the head's own content, so a build under measurement could shape which findings a sample takes. It cannot shape the merge commit that lands after the round.
 
 **Window (coordinator's proposal).** The window must hold at least five valid findings, across all reviewers, whose true severity is P2 or worse. If the ten most recent merged pull requests hold fewer, the window extends back one merged pull request at a time until it does. This lengthens the window for the whole rule, so every condition below reads over one set of pull requests. The 2026-12-04 decision's ten becomes a minimum, and its condition 5 is measured over the longer window.
 
@@ -75,7 +79,7 @@ What it shows. The score sees the verifier fix, which the overlap rule did not. 
 
 ## What it costs
 
-- Every finding of every reviewer needs a severity adjudication: about 18 Melian findings a pull request against 3 to 5 for the review of record. Adjudicating severity is harder than adjudicating validity.
+- Full adjudication is the cost. Every finding of every reviewer in the window needs a severity adjudication: about 18 Melian findings a pull request against 3 to 5 for the review of record. Adjudicating severity is harder than adjudicating validity. The trial adjudicated 645 rows by agent.
 - It depends on a settled severity scale ([issue #691](https://github.com/melian-agent/melian/issues/691)). A scale that moves changes every score.
 - The weights, penalties and style-breach rule are judgements, and the answer is sensitive to the style rule.
 
