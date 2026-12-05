@@ -1415,14 +1415,14 @@ export const reportVerdict = defineTool({
 	name: "report_verdict",
 	executionMode: "sequential",
 	description:
-		"Judge one labelled claim with code, guard and base answers, a verdict, reason, optional correction, and evidence locations required for a refutation or a lowering. Optionally lower the severity one step.",
+		'Judge one labelled claim with code, guard and base answers, a verdict, reason, optional correction, and evidence locations required for a refutation or a lowering. On a confirmed or plausible verdict, state lower: one step down, or "none" to keep the severity.',
 	parameters: reportVerdictSchema,
 	outputLimits,
 	prepareArguments: (args) => {
 		const error = [...Value.Errors(reportVerdictSchema, args)][0];
 		if (error !== undefined)
 			throw new Error(
-				`report_verdict needs claim c1 (or another supplied label), answers { code, guard, base } each yes, no or unknown, verdict confirmed, plausible or refuted, reason (1–2000 characters), optional correction (1–2000 characters), and evidence locations { file, line, endLine?, role, revision? }, and matches { <dismissed finding ID>: same or different } for each dismissed finding listed. It takes an optional lower { severity, reason }: ${error.instancePath} ${error.message}`,
+				`report_verdict needs claim c1 (or another supplied label), answers { code, guard, base } each yes, no or unknown, verdict confirmed, plausible or refuted, reason (1–2000 characters), optional correction (1–2000 characters), and evidence locations { file, line, endLine?, role, revision? }, and matches { <dismissed finding ID>: same or different } for each dismissed finding listed. It takes an optional lower, { severity, reason } to lower one step or "none" to keep the severity: ${error.instancePath} ${error.message}`,
 			);
 		const prepared = args as ReportVerdictInput;
 		if (prepared.verdict === "refuted" && (prepared.evidence?.length ?? 0) === 0)
@@ -1485,12 +1485,13 @@ export const reportVerdict = defineTool({
 				const sighting = sightingIn(await tx.doc(FindingsDocument, lens.review), at, claim.id, claim.source);
 				if (sighting === undefined) throw new Error("the claim no longer has a sighting");
 				const { severity } = sighting.properties;
+				const lower = args.lower === "none" ? undefined : args.lower;
 				const refusedLowering =
-					args.lower === undefined
+					lower === undefined
 						? undefined
 						: new Lowering({
 								from: severity,
-								to: args.lower.severity,
+								to: lower.severity,
 								verdict: args.verdict,
 								rule: sighting.ruleId,
 								coReported: claim.fence?.coReported ?? false,
@@ -1499,32 +1500,59 @@ export const reportVerdict = defineTool({
 								evidence: evidence.filter((location) => location.revision === "head").length,
 								executor: "llm",
 							}).refusal();
-				const lowers = args.lower !== undefined && refusedLowering === undefined;
-				const whole = await upsertVerification(tx, lens.review, at, claim.id, claim.source, {
+				const choice =
+					args.lower === undefined
+						? undefined
+						: lower === undefined
+							? "none"
+							: refusedLowering === undefined
+								? "lowered"
+								: "refused";
+				const taken = await upsertVerification(tx, lens.review, at, claim.id, claim.source, {
 					verdict: args.verdict,
 					reason: args.reason,
 					...(args.correction === undefined ? {} : { correction: args.correction }),
 					answers: { ...args.answers },
 					...(evidence.length === 0 ? {} : { evidence }),
-					...(lowers ? { lowered: { from: severity, to: args.lower!.severity, reason: args.lower!.reason } } : {}),
+					...(choice === "lowered"
+						? { lowered: { from: severity, to: lower!.severity, reason: lower!.reason } }
+						: {}),
+					...(choice === undefined ? {} : { choice }),
 					...(listed.length === 0 ? {} : { matches: { ...args.matches } }),
 					executor: "llm",
 					model: lens.model!,
 					version: lens.version,
 				});
-				if (!whole)
+				if (taken === "answers")
 					return [
+						`recorded verdict for ${args.claim}`,
 						'only its "different" sameness answers were kept: this claim is already judged at an equal or stronger verdict, so the first report stands with its reason',
 					];
-				if (args.lower === undefined) return [];
-				if (refusedLowering !== undefined)
+				if (taken === "chosen")
 					return [
+						`the choice of severity for ${args.claim} is already recorded, so the first report stands with its reason`,
+					];
+				const heading =
+					taken === "choice"
+						? `recorded the choice of severity for ${args.claim}`
+						: `recorded verdict for ${args.claim}`;
+				if (choice === undefined)
+					return args.verdict === "refuted"
+						? [heading]
+						: [
+								heading,
+								`no choice of severity was stated, so the claim stands at ${severity}; one later report at this verdict may state it, with lower or "none"`,
+							];
+				if (choice === "none") return [heading];
+				if (choice === "refused")
+					return [
+						heading,
 						`lowering refused, and the claim stands at ${severity}: ${refusedLowering}. No further lowering of this claim will be taken at this verdict.`,
 					];
-				return [`lowered ${severity} to ${args.lower.severity}`];
+				return [heading, `lowered ${severity} to ${lower!.severity}`];
 			}, context);
 			return text(JSON.stringify(evidence), (body) =>
-				[`recorded verdict for ${args.claim}`, ...notes, quoteUntrusted("evidence", body, review.nonce)].join("\n"),
+				[...notes, quoteUntrusted("evidence", body, review.nonce)].join("\n"),
 			);
 		})().catch((error: unknown) => failed(error, context, lens.revision.nonce));
 		return ending(result, lens, spent);

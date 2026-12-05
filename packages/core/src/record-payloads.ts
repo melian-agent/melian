@@ -310,7 +310,7 @@ const source = Type.Object({ check: text, version: nullable(text) }, strict);
  */
 export const verificationPayloadSchema = Type.Object(
 	{
-		v: Type.Literal(2),
+		v: Type.Literal(3),
 		claims: Type.Array(Type.Object({ id: findingId, source, verification: verificationSchema }, strict)),
 		dismissals: Type.Array(Type.Object({ finding: findingId, record: recordId }, strict)),
 		outcomes: Type.Array(
@@ -334,9 +334,29 @@ export const verificationPayloadSchema = Type.Object(
 	strict,
 );
 
-/** A verification record's payload as version 1 wrote it, whose check's lineage names no `answeredAt`. */
+const unchosenClaims = Type.Array(
+	Type.Object(
+		{
+			id: findingId,
+			source,
+			verification: Type.Object(Type.Omit(verificationSchema, ["choice"]).properties, strict),
+		},
+		strict,
+	),
+);
+
+/** A verification record's payload as version 2 wrote it, whose claims state no choice of severity. */
+const verificationPayloadV2Schema = Type.Object(
+	{ ...verificationPayloadSchema.properties, v: Type.Literal(2), claims: unchosenClaims },
+	strict,
+);
+
+/**
+ * A verification record's payload as version 1 wrote it, whose claims state no choice of severity and whose check's
+ * lineage names no `answeredAt`.
+ */
 export const legacyVerificationPayloadSchema = Type.Object(
-	{ ...verificationPayloadSchema.properties, v, check: nullable(legacyDecidedCheckSchema) },
+	{ ...verificationPayloadSchema.properties, v, claims: unchosenClaims, check: nullable(legacyDecidedCheckSchema) },
 	strict,
 );
 
@@ -578,10 +598,14 @@ export const reviewPayloads: PayloadChecks = {
 		return sightingsOf(sightings, `lens.${name}`, `${version}@${level}`);
 	},
 	verification: (payload) => {
-		const refused = shape(
-			versioned(payload) === 1 ? legacyVerificationPayloadSchema : verificationPayloadSchema,
-			payload,
-		);
+		const named = versioned(payload);
+		const schema =
+			named === 1
+				? legacyVerificationPayloadSchema
+				: named === 2
+					? verificationPayloadV2Schema
+					: verificationPayloadSchema;
+		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
 		const { claims, dismissals, check } = payload as VerificationPayload | LegacyVerificationPayload;
 		if (check !== null && check.name !== "verifier") return "holds the check of another check than the verifier";

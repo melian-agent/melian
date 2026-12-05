@@ -1,0 +1,85 @@
+{
+	"verifierVersion": "99ad713f6541bc24",
+	"findings": {
+		"revisions": [
+			"rev1"
+		],
+		"items": {
+			"c0dc5445aa6ee891": {
+				"lifecycle": {
+					"status": "new",
+					"firstSeenRevision": "rev1",
+					"lastSeenRevision": "rev1",
+					"history": []
+				},
+				"sightings": {
+					"rev1": {
+						"lens.security@1": {
+							"ruleId": "no-eval",
+							"level": "error",
+							"message": {
+								"text": "eval runs request input"
+							},
+							"partialFingerprints": {
+								"melian/v1": "c0dc5445aa6ee891"
+							},
+							"locations": [
+								{
+									"physicalLocation": {
+										"artifactLocation": {
+											"uri": "src/run.ts"
+										},
+										"region": {
+											"startLine": 12,
+											"snippet": {
+												"text": "eval(input)"
+											}
+										}
+									}
+								}
+							],
+							"properties": {
+								"id": "c0dc5445aa6ee891",
+								"path": "src/run.ts",
+								"occurrence": 0,
+								"cause": "introduced",
+								"severity": "P1",
+								"resolution": "block",
+								"explanation": {
+									"what": "The handler passes the request body to eval.",
+									"whyHere": "This change routes the body into run().",
+									"whatToDo": "Parse the body with JSON.parse."
+								},
+								"source": {
+									"check": "lens.security",
+									"version": "1"
+								}
+							}
+						}
+					}
+				},
+				"verifications": {
+					"rev1": {
+						"lens.security@1": {
+							"99ad713f6541bc24": {
+								"verdict": "confirmed",
+								"reason": "Traced the body into eval.",
+								"answers": {
+									"code": "yes",
+									"guard": "no",
+									"base": "no"
+								},
+								"executor": "llm",
+								"model": "fake/judge",
+								"version": "99ad713f6541bc24"
+							}
+						}
+					}
+				}
+			}
+		},
+		"versions": {
+			"rev1": 2
+		}
+	}
+}

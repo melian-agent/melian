@@ -182,12 +182,12 @@ describe("verificationRequest", () => {
 // dismissed root now keys that root's dismissal record, so only a candidate with none keeps, less the build, the key
 // main's code gives it. Issue #493 changed the shared evidence wording on purpose, for a probe that ended with no record
 // of how and one that exited 125, so these values moved again. Issue #655 changed the verifier's instructions, and so
-// its version and the key, once more. Issue #674 moved the key again, by offering the verifier's read tools a dependency
-// argument.
+// its version and the key, once more, and issue #688 did again by letting the verifier state "none". Issue #674 moved the
+// key again, by offering the verifier's read tools a dependency argument.
 describe("a verification no probe evidence reaches", () => {
 	it("keeps, less the build, the key and the verifier's version main gave it", () => {
 		const { dismissed: _dismissed, dismissals: _dismissals, ...undismissed } = candidate;
-		expect(verifierVersion).toBe("99ad713f6541bc24");
+		expect(verifierVersion).toBe("b6e9bef5c5d8c3b4");
 		const { code, packages, identified, ...rest } = verificationRequest({ ...sample, candidates: [undismissed] })
 			.request as { [key: string]: RecordJson };
 		expect({ code, packages, identified }).toEqual({
@@ -196,7 +196,7 @@ describe("a verification no probe evidence reaches", () => {
 			identified: melianInstall().identified,
 		});
 		expect(KeyedRequest.of("verification", rest).key).toBe(
-			"c4767fd93c84186fa77465a12b3738c6030ea1bb785fcb24dbea30f05548b048",
+			"39a4ac38fb20de207afa95fa4cc994e77f774d1f54f2f03420aeadea3e8581be",
 		);
 	});
 });
