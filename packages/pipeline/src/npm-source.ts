@@ -25,7 +25,6 @@ import npmFetch, { type Body } from "npm-registry-fetch";
 import ssri, { type Integrity } from "ssri";
 import { Parser } from "tar/core";
 import { CacheScratch } from "./cache-scratch.ts";
-import { strongHashes } from "./dependency-reads.ts";
 
 /** The most a package's files may hold, unpacked, and the most its archive may hold, packed. */
 export const maxPackageBytes = 32 * 1024 * 1024;
@@ -75,6 +74,9 @@ const unreachableCodes = new Set([
 	"ECONNABORTED",
 	"EPIPE",
 ]);
+
+/** Hash algorithms a forger cannot match; a pin with only a sha1 or md5 hash is refused. */
+const strongHashes: ReadonlySet<string> = new Set(["sha256", "sha384", "sha512"]);
 
 class Refused extends Error {
 	readonly reason: DependencyReason;
@@ -145,9 +147,8 @@ export class NpmSource implements DependencySource {
 		const store = join(this.#root, "npm.git");
 		await createStore(this.#root, store, await this.#scratches());
 		return this.#inScratch(async (scratch) => {
-			const { written, flat } = await this.#configuration(repoRoot, head, tree, scratch);
 			const options = {
-				...flat,
+				...(await this.#configuration(repoRoot, head, tree, scratch)),
 				// Set after the loaded configuration, so neither the user's nor the head's can change them.
 				cache: join(scratch, "cache"),
 				ignoreScripts: true,
@@ -160,37 +161,29 @@ export class NpmSource implements DependencySource {
 				spec,
 			};
 			const registry = npmFetch.pickRegistry(spec, options).replace(/\/+$/, "");
-			// Any setting the head's configuration applies, a proxy or certificate as much as a registry, can choose the bytes.
-			const headConfigured = written !== undefined && Object.keys(ini.parse(written)).length > 0;
-			const facts = {
-				registry,
-				headConfigured,
-				...(integrity === undefined ? {} : { hashAlgorithm: integrity.pickAlgorithm() }),
-			};
 			// npm writes a tarball URL dependency's entry as it writes a registry one, so only its origin tells them apart.
 			// npm swaps its own default registry for the one in use, so a lockfile written against it reads from this one.
 			const origins = [new URL(registry).origin, defaultRegistry];
 			if (pin.resolved !== undefined && !origins.includes(URL.parse(pin.resolved)?.origin ?? ""))
 				throw new Refused("notFromRegistry");
-			// The facts are each read's own.
 			const key = [pin.name, pin.version, integrity.toString()];
 			const ref = `refs/melian/npm/${createHash("sha256").update(JSON.stringify(key)).digest("hex")}`;
 			const cached = await git(store, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
-			if (cached.code === 0) return { repoRoot: store, commit: cached.stdout.trim(), ...facts };
+			if (cached.code === 0) return { repoRoot: store, commit: cached.stdout.trim() };
 			const packed = await collect((await npmFetch(await tarballUrl(pin, registry, options), options)).body);
 			if (ssri.checkData(packed, integrity) === false) throw new Refused("hashMismatch");
 			const files = entries(packed);
 			// A file's object and tree entry take about 70 bytes in a pack, so 128 a file keeps many small files in the bound.
 			const size = files.reduce((total, file) => total + file.content.length + storedFileOverhead, 0);
 			if ((await storeBytes(store)) + size > this.#cacheBytes) throw new Refused("cacheFull");
-			return { repoRoot: store, commit: await importFiles(store, ref, files), ...facts };
+			return { repoRoot: store, commit: await importFiles(store, ref, files) };
 		});
 	}
 
 	async registries(repoRoot: string, head: string, tree: TreeConfiguration): Promise<readonly string[] | undefined> {
 		try {
 			return await this.#inScratch(async (scratch) => {
-				const { flat } = await this.#configuration(repoRoot, head, tree, scratch);
+				const flat = await this.#configuration(repoRoot, head, tree, scratch);
 				// A scope's registry is keyed `@scope:registry`, the default one `registry`.
 				return Object.entries(flat)
 					.flatMap(([key, value]) => {
@@ -224,7 +217,7 @@ export class NpmSource implements DependencySource {
 	async #configuration(repoRoot: string, head: string, tree: TreeConfiguration, scratch: string) {
 		const text = await treeNpmrc(repoRoot, head);
 		const written = text === undefined || tree === "asWritten" ? text : ini.stringify(allowedNpmrc(text));
-		return { written, flat: await npmOptions(join(scratch, "project"), written, scratch, this.#environment) };
+		return npmOptions(join(scratch, "project"), written, scratch, this.#environment);
 	}
 }
 

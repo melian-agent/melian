@@ -26,7 +26,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/decider.ts": "5aaa0bbfb9a044e360ccc94d920adaab7448710a8481a7a4ec84e33579802ce2",
 
-	"packages/core/src/dependencies.ts": "6c01d5c7e7b5c49ae56d08b6d8f73a18e22a007d2e651a2c5d4592aa3f42f524",
+	"packages/core/src/dependencies.ts": "a9942f6da0caa70b42f9ed16d2219bad14014b759a1a995267674aa65f970d72",
 
 	"packages/core/src/diff.ts": "ab5040f505ee8aead0760d463f00dc9e4fb440663528b23f4f8ec631cc06b296",
 
@@ -168,7 +168,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/decisions.ts": "f2f405b1f34f48f0c143f13e9b9646ded3695b75d9301f6347cbf3b72f30214b",
 
-	"packages/pipeline/src/dependency-reads.ts": "e2adb8e6044329867c56a0e9f6243678e8457514886ae0eda7eca8435a6418f4",
+	"packages/pipeline/src/dependency-reads.ts": "3745ac4a3402142010157f0c607e833a9af210d84a24e943874a20ae9ee12272",
 
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 
@@ -214,7 +214,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/mutation-vitest.ts": "7a6be8ecf9901249038d3d4cdbd0e05ea58991a6e268287ab742077a686c9591",
 
-	"packages/pipeline/src/npm-source.ts": "b85bfcf1eadf5697a9d3bf35ad1edd23e53ef9123b557df23c21c59fa797a197",
+	"packages/pipeline/src/npm-source.ts": "6746cae96a315c3687393df5c1703116987baefec95d5fe240fc84a639d9b8b0",
 
 	"packages/pipeline/src/probe-git.ts": "a5b7d1a249b9a9f44593dcff15e375f6dc428f7fab385aa20b0ff0aae11b4226",
 

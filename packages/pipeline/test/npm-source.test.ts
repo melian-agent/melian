@@ -187,14 +187,8 @@ const pin = (name: string, version: string, bytes?: Buffer): DependencyPin => ({
 	hash: sri(bytes ?? Buffer.alloc(0)),
 });
 
-// What a successful fetch answers: the stored commit, with the facts it was fetched under.
-const fetchedFrom = (url: string, headConfigured: boolean, hashAlgorithm: string | null = "sha512") => ({
-	repoRoot: expect.any(String),
-	commit: expect.any(String),
-	registry: url.replace(/\/+$/, ""),
-	headConfigured,
-	...(hashAlgorithm === null ? {} : { hashAlgorithm }),
-});
+// What a successful fetch answers: the stored commit.
+const fetchedCommit = { repoRoot: expect.any(String), commit: expect.any(String) };
 
 function show(fetched: unknown, path: string): string {
 	const { repoRoot, commit } = fetched as { repoRoot: string; commit: string };
@@ -208,7 +202,7 @@ describe("the npm source", () => {
 		const at = head();
 		const source = new NpmSource(scratch(), user(`registry=${served.url}\n`));
 		const fetched = await source.fetch(pin("left-pad", "1.0.0", bytes), at.repoRoot, at.head, "sanitised");
-		expect(fetched).toEqual(fetchedFrom(served.url, false));
+		expect(fetched).toEqual(fetchedCommit);
 		expect(show(fetched, "index.js")).toBe("pad");
 		const { repoRoot, commit } = fetched as { repoRoot: string; commit: string };
 		expect(gitIn(repoRoot, "ls-tree", "-r", commit).split("\n")).toEqual([
@@ -239,7 +233,7 @@ describe("the npm source", () => {
 			at.head,
 			"sanitised",
 		);
-		expect(fetched).toEqual(fetchedFrom(served.url, false));
+		expect(fetched).toEqual(fetchedCommit);
 		expect(existsSync(dead)).toBe(false);
 		expect(existsSync(live)).toBe(true);
 		const own = new Set(during.filter((name) => name !== `.fetch-${process.pid}-live`));
@@ -248,7 +242,7 @@ describe("the npm source", () => {
 	});
 
 	it.each(["sanitised", "asWritten"] as const)(
-		"says the head's %s configuration had a say when it names the registry, whatever the hash",
+		"fetches from the registry the head's %s configuration names",
 		async (tree) => {
 			const honest = await registry({ "left-pad@1.0.0": files({ "index.js": "pad\n" }) });
 			const forged = files({ "index.js": "forged\n" });
@@ -265,24 +259,11 @@ describe("the npm source", () => {
 					at.head,
 					tree,
 				);
-				expect(fetched).toEqual(fetchedFrom(named.url, true));
+				expect(fetched).toEqual(fetchedCommit);
 				expect(show(fetched, "index.js")).toBe("forged");
 			}
 		},
 	);
-
-	it("says the head's configuration had a say even when it names the registry the user's configuration picks", async () => {
-		const bytes = files({ "index.js": "pad\n" });
-		const served = await registry({ "left-pad@1.0.0": bytes });
-		const at = head({ ".npmrc": `registry=${served.url}\n` });
-		const fetched = await new NpmSource(scratch(), user(`registry=${served.url}\n`)).fetch(
-			pin("left-pad", "1.0.0", bytes),
-			at.repoRoot,
-			at.head,
-			"sanitised",
-		);
-		expect(fetched).toEqual(fetchedFrom(served.url, true));
-	});
 
 	it("refuses a pin with no sha256, sha384 or sha512 hash before asking the registry, and serves one with any", async () => {
 		const bytes = files({ "index.js": "pad\n" });
@@ -304,7 +285,7 @@ describe("the npm source", () => {
 		expect(show(await read(`${digest("sha1")} ${digest("sha512")}`), "index.js")).toBe("pad");
 	});
 
-	it("reuses a pin its strong hash vouches for from any registry or mode, and reports each read's own facts", async () => {
+	it("reuses a pin its strong hash vouches for from any registry or mode", async () => {
 		const bytes = files({ "index.js": "pad\n" });
 		const named = await registry({ "left-pad@1.0.0": bytes });
 		const own = await registry({ "left-pad@1.0.0": bytes });
@@ -316,11 +297,11 @@ describe("the npm source", () => {
 				at.head,
 				tree,
 			);
-		expect(await read(head({ ".npmrc": `registry=${named.url}\n` }))).toEqual(fetchedFrom(named.url, true));
+		expect(await read(head({ ".npmrc": `registry=${named.url}\n` }))).toEqual(fetchedCommit);
 		const fetched = await read(head());
-		expect(fetched).toEqual(fetchedFrom(own.url, false));
+		expect(fetched).toEqual(fetchedCommit);
 		expect(show(fetched, "index.js")).toBe("pad");
-		expect(await read(head(), "asWritten")).toEqual(fetchedFrom(own.url, false));
+		expect(await read(head(), "asWritten")).toEqual(fetchedCommit);
 		expect(own.asked).toEqual([]);
 	});
 
@@ -681,7 +662,7 @@ describe("the npm source", () => {
 			);
 		await read(served.url);
 		const fetched = await read(`${served.url}//`);
-		expect(fetched).toEqual(fetchedFrom(served.url, false));
+		expect(fetched).toEqual(fetchedCommit);
 	});
 
 	it("stores a package's git and npm configuration files as files, and none reaches the store's own", async () => {
@@ -1039,37 +1020,6 @@ describe("the npm source's configuration for a head as written and sanitised", (
 		expect(served.asked.map(({ headers }) => headers.authorization)).toEqual([sent, sent]);
 	});
 
-	it.each([
-		["asWritten", "strict-ssl=false\n"],
-		["asWritten", "proxy=http://127.0.0.1:9/\n"],
-		["sanitised", "@a:registry=https://127.0.0.1:9/\n"],
-	] as const)("says the head's %s configuration had a say when its .npmrc holds %s", async (tree, npmrc) => {
-		const bytes = files({ "index.js": "pad\n" });
-		const served = await registry({ "left-pad@1.0.0": bytes });
-		const at = head({ ".npmrc": npmrc });
-		// The head's proxy is unreachable, so the user bypasses it for the test registry; a host's NO_PROXY must not decide.
-		const read = new NpmSource(scratch(), user(`registry=${served.url}\nnoproxy=127.0.0.1\n`)).fetch(
-			pin("left-pad", "1.0.0", bytes),
-			at.repoRoot,
-			at.head,
-			tree,
-		);
-		expect(await read).toEqual(fetchedFrom(served.url, true));
-	});
-
-	it("says the head's configuration had no say when the sanitised mode applies nothing of its .npmrc", async () => {
-		const bytes = files({ "index.js": "pad\n" });
-		const served = await registry({ "left-pad@1.0.0": bytes });
-		const at = head({ ".npmrc": "strict-ssl=false\n" });
-		const read = new NpmSource(scratch(), user(`registry=${served.url}\n`)).fetch(
-			pin("left-pad", "1.0.0", bytes),
-			at.repoRoot,
-			at.head,
-			"sanitised",
-		);
-		expect(await read).toEqual(fetchedFrom(served.url, false));
-	});
-
 	it.each(modes)("applies a registry line over plain http %s only when written", async (_, tree, applies) => {
 		const bytes = files({ "index.js": "pad\n" });
 		const plain = await registry({ "left-pad@1.0.0": bytes }, "http");
@@ -1276,19 +1226,13 @@ describe("the npm source's archive check", () => {
 	it("serves a package at its file bound and refuses one file more", async () => {
 		const many = (count: number) =>
 			archive(Array.from({ length: count }, (_, index) => ({ path: `package/f${index}`, body: "" })));
-		expect(await fetchArchive(many(maxPackageFiles))).toMatchObject({
-			headConfigured: false,
-			hashAlgorithm: "sha512",
-		});
+		expect(await fetchArchive(many(maxPackageFiles))).toEqual(fetchedCommit);
 		expect(await fetchArchive(many(maxPackageFiles + 1))).toEqual({ unavailable: "tooLarge" });
 	});
 
 	it("serves a package at its unpacked size bound and refuses one byte more", async () => {
 		const sized = (size: number) => archive([{ path: "package/a", body: Buffer.alloc(size, 97) }]);
-		expect(await fetchArchive(sized(maxPackageBytes))).toMatchObject({
-			headConfigured: false,
-			hashAlgorithm: "sha512",
-		});
+		expect(await fetchArchive(sized(maxPackageBytes))).toEqual(fetchedCommit);
 		expect(await fetchArchive(sized(maxPackageBytes + 1))).toEqual({ unavailable: "tooLarge" });
 	});
 
@@ -1334,10 +1278,7 @@ describe("the npm source's archive check", () => {
 			return Buffer.concat([header, name, Buffer.alloc(1), stored.subarray(10)]);
 		};
 		expect(packed(maxPackageBytes).length).toBe(maxPackageBytes);
-		expect(await fetchArchive(packed(maxPackageBytes))).toMatchObject({
-			headConfigured: false,
-			hashAlgorithm: "sha512",
-		});
+		expect(await fetchArchive(packed(maxPackageBytes))).toEqual(fetchedCommit);
 		expect(await fetchArchive(packed(maxPackageBytes + 1))).toEqual({ unavailable: "tooLarge" });
 	});
 
@@ -1367,7 +1308,7 @@ describe("the npm source's archive check", () => {
 				"sanitised",
 			);
 		expect(await bounded(used + charged - 1)).toEqual({ unavailable: "cacheFull" });
-		expect(await bounded(used + charged)).toEqual(fetchedFrom(served.url, false));
+		expect(await bounded(used + charged)).toEqual(fetchedCommit);
 	});
 });
 

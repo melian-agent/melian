@@ -21,11 +21,8 @@ export const maxDependenciesPerLens = 16;
 
 type Fetched = Exclude<FetchedDependency, { readonly unavailable: unknown }>;
 
-/** A dependency a lens may read: where its verified content is stored as a commit, the facts it was fetched under, and the pin it answers. */
+/** A dependency a lens may read: where its verified content is stored as a commit, and the pin it answers. */
 export type ReadableDependency = Fetched & { readonly pin: DependencyPin };
-
-/** Hash algorithms a forger cannot match: a sha1 or md5 hash is checked but says little. */
-export const strongHashes: ReadonlySet<string> = new Set(["sha256", "sha384", "sha512"]);
 
 /** Why a dependency read was refused, with whether a later review could succeed where this one failed. */
 export class DependencyRefusal extends Error {
@@ -113,15 +110,7 @@ export class DependencyReads {
 				.fetch(pin, repoRoot, head, tree)
 				.catch(() => ({ unavailable: "registryError" as const }));
 			if ("unavailable" in result) throw unread(pin, result.unavailable);
-			// A registry URL can carry the user's login, in its userinfo or its query, and the lens reads what it names.
-			const url = URL.parse(result.registry);
-			if (url === null || (url.protocol !== "https:" && url.protocol !== "http:"))
-				throw unread(pin, "registryError");
-			url.username = "";
-			url.password = "";
-			url.search = "";
-			url.hash = "";
-			return { ...result, registry: url.href.replace(/\/+$/, "") };
+			return result;
 		});
 		return { pin, ...fetched };
 	}
@@ -143,24 +132,10 @@ function describe(pin: DependencyPin): string {
 	return `${pin.ecosystem} package ${JSON.stringify(pin.name)}${pin.version === "" ? "" : ` ${JSON.stringify(pin.version)}`}`;
 }
 
-/**
- * The lines a dependency read's result opens with: the package, the registry that served it and its lockfile hash's
- * algorithm, quoted, since the head can choose each, then the facts it was fetched under in Melian's own fixed words.
- */
+/** The lines a dependency read's result opens with: the package, quoted, since the head names it, then Melian's own words. */
 export function dependencyHeading(dependency: ReadableDependency, nonce: string): string[] {
-	const { registry, hashAlgorithm, headConfigured } = dependency;
-	const hash = hashAlgorithm === undefined ? "no hash" : `a ${hashAlgorithm} hash`;
-	const configured = headConfigured
-		? "The head's own package configuration had a say in how it was fetched."
-		: "Only the user's own package configuration decided how it was fetched.";
-	const matched =
-		hashAlgorithm === undefined
-			? "The head's lockfile records no hash for it."
-			: strongHashes.has(hashAlgorithm)
-				? "Its bytes match the head's lockfile hash."
-				: "Its bytes match the head's lockfile hash, in an algorithm that can be forged.";
 	return [
-		quoteUntrusted("dependency", `${describe(dependency.pin)}, from ${registry}, with ${hash}`, nonce),
-		`[The dependency quoted above, as the head's lockfile pins it, from the registry quoted. ${configured} ${matched}]`,
+		quoteUntrusted("dependency", describe(dependency.pin), nonce),
+		"[The dependency quoted above, as the head's lockfile pins it. Its bytes match the head's lockfile hash.]",
 	];
 }

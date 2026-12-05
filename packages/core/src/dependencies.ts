@@ -65,19 +65,11 @@ export type DependencyPin = {
 export type DependencyPins = { readonly pins: readonly DependencyPin[] } | { readonly unavailable: DependencyReason };
 
 /**
- * A fetched dependency, verified and stored as a commit of a git repository, so it is read as a revision is; or why it
- * could not be. The facts beside it are fixed when it is fetched, and the store keys it by them, so a later read never
- * recomputes them: the registry that served it, whether the head's own configuration had any say in the fetch, and the
- * algorithm of the lockfile hash its bytes matched, absent when the lockfile recorded none.
+ * A fetched dependency, its bytes matching the lockfile's strong hash, stored as a commit of a git repository, so it is
+ * read as a revision is; or why it could not be.
  */
 export type FetchedDependency =
-	| {
-			readonly repoRoot: string;
-			readonly commit: string;
-			readonly registry: string;
-			readonly headConfigured: boolean;
-			readonly hashAlgorithm?: string;
-	  }
+	| { readonly repoRoot: string; readonly commit: string }
 	| { readonly unavailable: DependencyReason };
 
 /**
@@ -90,8 +82,9 @@ export type TreeConfiguration = "asWritten" | "sanitised";
 
 /**
  * The port an ecosystem's adapter implements. `pins` reads the head's lockfile from git and answers `undefined` when the
- * head holds no lockfile of this ecosystem. `fetch` fetches one pin of that head, verified, without installing it or
- * running any of its code, and answers a reason, never a throw, when it cannot. It takes the head because the head's own
+ * head holds no lockfile of this ecosystem. `fetch` fetches one pin of that head, its bytes checked against a hash of
+ * the lockfile's that a forger cannot match, and refuses a pin with none; it never installs the package or runs any of
+ * its code, and answers a reason, never a throw, when it cannot. It takes the head because the head's own
  * configuration can name the registry, and `tree`, how that configuration applies, which the task reading it fixed.
  * `registries` names, sorted, each registry a fetch for that head would read from, by what it serves and its origin
  * alone, never a login, and answers `undefined` when the configuration cannot be read; a review's request keys hold it.

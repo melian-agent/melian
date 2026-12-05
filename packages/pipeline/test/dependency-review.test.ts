@@ -184,9 +184,6 @@ describe("a lens run that read a dependency", () => {
 		fetched = {
 			repoRoot: repo,
 			commit: packageCommit,
-			registry: "https://registry.example",
-			headConfigured: false,
-			hashAlgorithm: "sha512",
 		};
 		await review();
 		expect(await lensOutcome()).not.toHaveProperty("unread");
@@ -203,9 +200,6 @@ describe("a lens run that read a dependency", () => {
 		fetched = {
 			repoRoot: repo,
 			commit: packageCommit,
-			registry: "https://registry.example",
-			headConfigured: false,
-			hashAlgorithm: "sha512",
 		};
 		await review();
 		expect(fake.provider.state.callCount).toBeGreaterThan(calls);
@@ -268,9 +262,6 @@ describe("a verification whose verifier read a dependency", () => {
 		fetched = {
 			repoRoot: repo,
 			commit: packageCommit,
-			registry: "https://registry.example",
-			headConfigured: false,
-			hashAlgorithm: "sha512",
 		};
 		expect((await review(true)).verifierAsked).toBeGreaterThan(0);
 		expect((await review(true)).verifierAsked).toBe(0);
@@ -280,9 +271,6 @@ describe("a verification whose verifier read a dependency", () => {
 		fetched = {
 			repoRoot: repo,
 			commit: packageCommit,
-			registry: "https://registry.example",
-			headConfigured: false,
-			hashAlgorithm: "sha512",
 		};
 		const read = (await review(true)).verifierAsked;
 		await reviewHarness!.close(context);
@@ -303,9 +291,6 @@ describe("a verification whose verifier read a dependency", () => {
 		fetched = {
 			repoRoot: repo,
 			commit: packageCommit,
-			registry: "https://registry.example",
-			headConfigured: false,
-			hashAlgorithm: "sha512",
 		};
 		expect((await review(true)).verifierAsked).toBeGreaterThan(0);
 	});
@@ -327,9 +312,6 @@ describe("a review whose dependency sources read from another registry", () => {
 		fetched = {
 			repoRoot: repo,
 			commit: packageCommit,
-			registry: "https://registry.example",
-			headConfigured: false,
-			hashAlgorithm: "sha512",
 		};
 	});
 
