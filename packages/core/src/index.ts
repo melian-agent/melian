@@ -138,6 +138,22 @@ export {
 	type ToolRequest,
 	type UsageObserver,
 } from "./decider.ts";
+export {
+	Dependencies,
+	type DependencyPin,
+	type DependencyPins,
+	type DependencyQuery,
+	type DependencyReason,
+	type DependencySource,
+	dependencyReasons,
+	type FetchedDependency,
+	maxLockfileBytes,
+	npmEcosystem,
+	parseNpmLockfile,
+	readNpmLockfile,
+	type TreeConfiguration,
+	transientDependencyReasons,
+} from "./dependencies.ts";
 export type { ChangedFile, FileKind, FileStatus, Hunk } from "./diff.ts";
 export {
 	checkMarks,
@@ -493,7 +509,7 @@ export {
 	type ImportEdge,
 	type SymbolSite,
 } from "./graph-coverage.ts";
-export { type HostFacts, hostFacts } from "./host.ts";
+export { type HostFacts, hostFacts, nodeSupported, supportedNode } from "./host.ts";
 export { Lease, LeaseError, type LeaseHolder, type StoredLease } from "./lease.ts";
 export { LineMap, type LineMapSides, type LineSpan } from "./line-map.ts";
 export {

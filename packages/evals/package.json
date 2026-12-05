@@ -36,7 +36,7 @@
 		"eval:parity": "node --conditions=@melian-agent/source src/parity-live.ts"
 	},
 	"engines": {
-		"node": ">=22.19.0"
+		"node": "^22.22.2 || ^24.15.0 || >=26.0.0"
 	},
 	"dependencies": {
 		"@melian-agent/core": "0.0.0",

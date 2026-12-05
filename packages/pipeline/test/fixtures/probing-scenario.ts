@@ -1,6 +1,6 @@
 // A review of a level that probes over SQLite, for a crash test: trust-boundary at deep with a prober on its own level's
 // route, which holds two providers, `first` and `second`, so a failover is visible in the providers a task resumes.
-import { Changeset, defaultConfig, Lens, type MelianConfig } from "@melian-agent/core";
+import { Changeset, type DependencySource, defaultConfig, Lens, type MelianConfig } from "@melian-agent/core";
 import { openSqliteStorage } from "../../src/harness.ts";
 import type { ProbeSandbox } from "../../src/probe.ts";
 import { ReviewHarness, reviewChangeset } from "../../src/review.ts";
@@ -25,6 +25,7 @@ export async function probingReview(
 	sandbox: ProbeSandbox = unconfinedSandbox(),
 	// A lens that does not probe, which answers once; `extra` is added to its instructions, which changes its request.
 	plain?: { readonly lens: string; readonly match: string; readonly extra?: string },
+	dependencySources?: readonly DependencySource[],
 ) {
 	const first = createFakeModels({ provider: "first", models: [{ id: "a" }] });
 	const second = createFakeModels({ provider: "second", models: [{ id: "b" }] }, first.review);
@@ -43,6 +44,7 @@ export async function probingReview(
 	const harness = await ReviewHarness.open(await openSqliteStorage(database), first.review, {
 		retry: false,
 		probeSandbox: sandbox,
+		...(dependencySources === undefined ? {} : { dependencySources }),
 	});
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const lenses = (await Lens.load(repo, { kind: "revision", commit: changeset.revision.base }, [])).map((lens) => {

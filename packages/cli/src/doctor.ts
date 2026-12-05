@@ -9,10 +9,12 @@ import {
 	loadConfig,
 	loadSecrets,
 	melianPaths,
+	nodeSupported,
 	resolutionOverrides,
 	StandardsInventory,
 	type StaticTool,
 	standardsLimits,
+	supportedNode,
 	userFiles,
 	visibleText,
 } from "@melian-agent/core";
@@ -674,8 +676,8 @@ export async function doctor(io: Io, options: { readonly fetch?: typeof globalTh
 	const checks: Check[] = [
 		{
 			name: "node",
-			state: atLeast(nodeVersion, [22, 19]) ? "ok" : "fail",
-			detail: `${nodeVersion}; Melian needs 22.19.0 or later`,
+			state: nodeSupported(nodeVersion) ? "ok" : "fail",
+			detail: `${nodeVersion}; Melian needs Node ${supportedNode}`,
 		},
 		await gitCheck(io.cwd),
 		existsSync(authPath)

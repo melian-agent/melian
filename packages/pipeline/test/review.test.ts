@@ -45,6 +45,7 @@ import {
 	reviewChangeset,
 	type TaskId,
 	upsertFinding,
+	type WriterTrust,
 } from "@melian-agent/pipeline";
 import {
 	createFakeModels,
@@ -76,6 +77,7 @@ import { EnclosingFunctions } from "../src/enclosing-functions.ts";
 import { strykerNotInstalled } from "../src/mutation-static.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { RoundsDocument } from "../src/rounds.ts";
+import { verifierMarker } from "../src/verification-instructions.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, lines, writeFiles } from "./fixtures/repo.ts";
 import { twoLensTiers, withBudget } from "./fixtures/review-scenario.ts";
 
@@ -163,6 +165,7 @@ type ReviewWith = {
 	unlockModels?: (providers: readonly string[]) => Promise<void>;
 	decider?: Decider;
 	spans?: PrepareSpans;
+	writer?: WriterTrust;
 };
 
 // The default tiers' checks that run without a model, recorded as ran: `static` expands to each static tool.
@@ -197,6 +200,7 @@ async function reviewed(options: ReviewWith = {}): Promise<Review> {
 		...(options.unlockModels === undefined ? {} : { unlockModels: options.unlockModels }),
 		...(options.decider === undefined ? {} : { decider: options.decider }),
 		...(options.spans === undefined ? {} : { spans: options.spans }),
+		...(options.writer === undefined ? {} : { writer: options.writer }),
 	});
 }
 
@@ -409,6 +413,46 @@ describe("reviewChangeset", () => {
 			await reviewed();
 
 			expect(fake.provider.state.callCount).toBeGreaterThan(calls);
+		});
+
+		const reviewer: WriterTrust = { trusted: true, by: "reviewer" };
+		const writer: WriterTrust = { trusted: true, by: "writer" };
+		const storedTree = async () => {
+			const entry = (await harness.snapshot(ReviewIndex, (await harness.root(context)).id, context))!.reviews[
+				reviewedRevision()
+			]!;
+			const input = (await harness.getTask(entry.task as TaskId, context))!.input as { revision: { tree?: string } };
+			return input.revision.tree;
+		};
+
+		it.each<[string, WriterTrust | undefined, WriterTrust | undefined, string, string]>([
+			["the reviewer's word, then none", reviewer, undefined, "asWritten", "sanitised"],
+			["none, then the reviewer's word", undefined, reviewer, "sanitised", "asWritten"],
+		])(
+			"asks the lenses again after a review under %s, and stores each run's mode",
+			async (_name, first, second, before, after) => {
+				script();
+				await reviewed({ ...(first === undefined ? {} : { writer: first }) });
+				expect(await storedTree()).toBe(before);
+				const asked = script();
+
+				await reviewed({ ...(second === undefined ? {} : { writer: second }) });
+
+				expect([asked[correctness]!.length, asked[contracts]!.length]).toEqual([2, 1]);
+				expect(asked[verifierMarker]!.length).toBeGreaterThan(0);
+				expect(await storedTree()).toBe(after);
+			},
+		);
+
+		it("attaches a review a writer vouches for to the one no one vouched for, both sanitised", async () => {
+			script();
+			await reviewed();
+			const calls = fake.provider.state.callCount;
+
+			await reviewed({ writer });
+
+			expect(fake.provider.state.callCount).toBe(calls);
+			expect(await storedTree()).toBe("sanitised");
 		});
 
 		it("ends aborted, asking no model, a lens task another build's lens code created", async () => {
@@ -2006,6 +2050,25 @@ describe("reviewChangeset", () => {
 				reason:
 					"its findings budget of 1 ran out while `correctness` could have handed it defects, so one may be unreported",
 			});
+		});
+
+		it("shows a repeat review the lens its budget ended, asking no model again", async () => {
+			scriptConversations(fake, [
+				correctnessDone,
+				{ match: contracts, replies: [call("report_finding", changedReturn), fauxAssistantMessage("Done.")] },
+			]);
+			const first = await reviewed({ lenses: capped(1) });
+			const calls = fake.provider.state.callCount;
+
+			const { verdict } = await reviewed({ lenses: capped(1) });
+
+			expect(first.verdict.status).toBe("findings");
+			expect(verdict.status).toBe("findings");
+			expect(verdict.ran?.find((check) => check.name === "lens.contracts")).toMatchObject({
+				status: "ran",
+				capped: 1,
+			});
+			expect(fake.provider.state.callCount).toBe(calls);
 		});
 
 		it("counts a lens that reported under its budget as run", async () => {

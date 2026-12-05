@@ -1,0 +1,585 @@
+[
+	{
+		"key": "[\"packages/cli/src/commands.ts\", 328, 21, 328, 84, \"ArrayDeclaration\", \"[]\"]",
+		"outcome": "killed",
+		"discovery": 0,
+		"test": {
+			"file": "packages/cli/test/writer-trust.test.ts",
+			"path": [
+				"the head's package configuration and who vouches for the head",
+				"tells the review a writer, not the reviewer, vouches for a head a writer pushed"
+			]
+		},
+		"byHand": "9de35db5b; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\", 83, 71, 83, 85, \"LogicalOperator\", \"pin.hash && \\\"\\\"\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"DependencyReads",
+				"fetches one pin once per hash"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\", 110, 14, 110, 41, \"ConditionalExpression\", \"false\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"says when the head's lockfile records no hash to vouch for the package"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\", 115, 2, 115, 29, \"ConditionalExpression\", \"true\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\", 115, 2, 115, 29, \"EqualityOperator\", \"hashAlgorithm !== undefined\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 133, 19, 133, 61, \"ConditionalExpression\", \"true\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"ignores a registry the head's .npmrc names over plain http, so no login reaches it unencrypted"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 133, 19, 133, 61, \"LogicalOperator\", \"text === undefined && tree === \\\"asWritten\\\"\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 133, 19, 133, 37, \"EqualityOperator\", \"text !== undefined\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 133, 41, 133, 61, \"EqualityOperator\", \"tree !== \\\"asWritten\\\"\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"ignores a registry the head's .npmrc names over plain http, so no login reaches it unencrypted"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 147, 26, 147, 93, \"ConditionalExpression\", \"false\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"says the head's sanitised configuration had a say when it names the registry, whatever the hash"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 147, 26, 147, 47, \"ConditionalExpression\", \"true\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 147, 51, 147, 93, \"ConditionalExpression\", \"true\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration for a head as written and sanitised",
+				"says the head's configuration had no say when the sanitised mode applies nothing of its .npmrc"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 147, 51, 147, 93, \"EqualityOperator\", \"Object.keys(ini.parse(written)).length <= 0\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"says the head's sanitised configuration had a say when it names the registry, whatever the hash"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 151, 8, 151, 31, \"ConditionalExpression\", \"true\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 151, 8, 151, 31, \"EqualityOperator\", \"integrity !== undefined\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 160, 27, 160, 105, \"ArrayDeclaration\", \"[]\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, saying so, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 160, 51, 160, 70, \"OptionalChaining\", \"integrity.toString\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, saying so, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 163, 7, 163, 24, \"ConditionalExpression\", \"false\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"reuses a stored pin without asking the registry only when a read would be made under the same facts"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 163, 33, 163, 92, \"ObjectLiteral\", \"{}\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"reuses a stored pin without asking the registry only when a read would be made under the same facts"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 169, 10, 169, 85, \"ObjectLiteral\", \"{}\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/review.ts\", 2743, 2, 2743, 70, \"ConditionalExpression\", \"false\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/review.test.ts",
+			"path": [
+				"reviewChangeset",
+				"on a repeat review at the same head and inputs",
+				"asks the lenses again after a review under the reviewer's word, then none, and stores each run's mode"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/review.ts\", 2743, 2, 2743, 34, \"ConditionalExpression\", \"true\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/lens-reuse-review.test.ts",
+			"path": [
+				"a repeat review copies each lens run whose request is unchanged",
+				"asks only the lens whose instructions changed, keeps the copied lens's finding, and charges it nothing"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/review.ts\", 2743, 2, 2743, 25, \"OptionalChaining\", \"options.writer.trusted\"]",
+		"discovery": 2,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-review.test.ts",
+			"path": [
+				"a lens run that read a dependency",
+				"is reused by the next review when the dependency was read"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/review.ts\", 2743, 38, 2743, 70, \"ConditionalExpression\", \"true\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/review.test.ts",
+			"path": [
+				"reviewChangeset",
+				"on a repeat review at the same head and inputs",
+				"attaches a review a writer vouches for to the one no one vouched for, both sanitised"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\", 27, 29, 27, 59, \"ArrayDeclaration\", \"[]\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\", 110, 14, 110, 41, \"ConditionalExpression\", \"true\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\", 110, 14, 110, 41, \"EqualityOperator\", \"hashAlgorithm !== undefined\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\", 115, 2, 115, 29, \"ConditionalExpression\", \"false\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"says when the head's lockfile records no hash to vouch for the package"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 641, 55, 641, 81, \"LogicalOperator\", \"review.tree && \\\"sanitised\\\"\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"fetches under the mode the lens task stored: asWritten"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 133, 19, 133, 61, \"ConditionalExpression\", \"false\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 133, 19, 133, 37, \"ConditionalExpression\", \"false\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 133, 41, 133, 61, \"ConditionalExpression\", \"false\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration for a head as written and sanitised",
+				"applies a line of another key as written only when written"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 147, 26, 147, 93, \"ConditionalExpression\", \"true\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 147, 26, 147, 93, \"LogicalOperator\", \"written !== undefined || Object.keys(ini.parse(written)).length > 0\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 147, 26, 147, 47, \"EqualityOperator\", \"written === undefined\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 147, 51, 147, 93, \"EqualityOperator\", \"Object.keys(ini.parse(written)).length >= 0\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration for a head as written and sanitised",
+				"says the head's configuration had no say when the sanitised mode applies nothing of its .npmrc"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 148, 17, 152, 4, \"ObjectLiteral\", \"{}\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 151, 8, 151, 31, \"ConditionalExpression\", \"false\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, saying so, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 151, 39, 151, 83, \"ObjectLiteral\", \"{}\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 160, 51, 160, 78, \"LogicalOperator\", \"integrity?.toString() && \\\"\\\"\"]",
+		"outcome": "killed",
+		"discovery": 0,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"never answers a pin from what one registry stored under another hash of the version"
+			]
+		},
+		"byHand": "9de35db5b; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 163, 7, 163, 24, \"ConditionalExpression\", \"true\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 163, 7, 163, 24, \"EqualityOperator\", \"cached.code !== 0\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 163, 60, 163, 80, \"MethodExpression\", \"cached.stdout\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"stores a pin with no hash once for a registry however many slashes end its URL"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/review.ts\", 2743, 2, 2743, 70, \"ConditionalExpression\", \"true\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/review.test.ts",
+			"path": [
+				"reviewChangeset",
+				"on a repeat review at the same head and inputs",
+				"asks the lenses again after a review under the reviewer's word, then none, and stores each run's mode"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/review.ts\", 2743, 2, 2743, 70, \"LogicalOperator\", \"options.writer?.trusted === true || options.writer.by === \\\"reviewer\\\"\"]",
+		"discovery": 2,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/lens-reuse-review.test.ts",
+			"path": [
+				"a repeat review copies each lens run whose request is unchanged",
+				"asks only the lens whose instructions changed, keeps the copied lens's finding, and charges it nothing"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/review.ts\", 2743, 2, 2743, 34, \"EqualityOperator\", \"options.writer?.trusted !== true\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-review.test.ts",
+			"path": [
+				"a lens run that read a dependency",
+				"is reused by the next review when the dependency was read"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/review.ts\", 2743, 30, 2743, 34, \"BooleanLiteral\", \"false\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/review.test.ts",
+			"path": [
+				"reviewChangeset",
+				"on a repeat review at the same head and inputs",
+				"asks the lenses again after a review under the reviewer's word, then none, and stores each run's mode"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/review.ts\", 2743, 38, 2743, 70, \"EqualityOperator\", \"options.writer.by !== \\\"reviewer\\\"\"]",
+		"discovery": 1,
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/review.test.ts",
+			"path": [
+				"reviewChangeset",
+				"on a repeat review at the same head and inputs",
+				"asks the lenses again after a review under the reviewer's word, then none, and stores each run's mode"
+			]
+		}
+	}
+]
