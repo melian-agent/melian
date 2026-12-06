@@ -1808,7 +1808,7 @@ function probeSandboxOf(request: ReviewOptions): ProbeSandbox {
 }
 
 // A name the base policy's `probe.tools` holds that Melian's manifest does not pin is a configuration error, checked
-// against the manifest alone, before anything decides whether probes run, so a typo fails the review wherever it is read.
+// against the manifest alone, once for every review, so a typo fails it whether or not a lens comes to probe.
 async function checkProbeToolNames(request: ReviewOptions, config: MelianConfig, policy: string): Promise<void> {
 	const names = config.probe.tools;
 	if (names.length === 0) return;
@@ -1859,9 +1859,8 @@ async function provisionProbeTools(
 async function probeRefusal(
 	request: ReviewOptions,
 	config: MelianConfig,
-	revision: { readonly repoRoot: string; readonly head: string; readonly policy: string },
+	revision: { readonly repoRoot: string; readonly head: string },
 ): Promise<ProbeGapReason | { readonly tools: ProbeTool[] }> {
-	await checkProbeToolNames(request, config, revision.policy);
 	const { writer } = request;
 	if (writer === undefined) return { cause: "no-writer", reason: "the host did not say whose head this is" };
 	if (!writer.trusted) return { cause: "untrusted-writer", reason: writer.detail };
@@ -2938,6 +2937,15 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const { repoRoot, revision } = changeset;
 	const { base, head } = revision;
 	const reviewed = Revision.key(revision);
+	let basePolicy: Promise<MelianConfig> | undefined;
+	// The base is the policy revision the host named, as a pull request's base tip, or the merge base; never a worktree.
+	const policyBase = options.policy?.kind === "revision" ? options.policy.commit : base;
+	const baseConfig = () =>
+		(basePolicy ??= loadConfig(repoRoot, { kind: "revision", commit: policyBase }, ".").then(
+			({ config: policy }) => policy,
+		));
+	// A name the manifest does not pin fails every review, whether or not a lens comes to probe.
+	await checkProbeToolNames(request, await baseConfig(), policyBase);
 	let decisionIndexWarning: string | undefined;
 	const loadDecisions = async () => {
 		const index = await DecisionFiles.load(repoRoot, base);
@@ -3043,13 +3051,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	// allows, under trusting policy, on a sandbox that runs here.
 	// What a probe may read and whether policy trusts writers come from the base, never from the change, whoever vouches
 	// for it: the allowlist decides what of the reviewer's machine a probe reads, by the maintainer's ruling of 2026-11-10.
-	let basePolicy: Promise<MelianConfig> | undefined;
-	// The base is the policy revision the host named, as a pull request's base tip, or the merge base; never a worktree.
-	const policyBase = options.policy?.kind === "revision" ? options.policy.commit : base;
-	const baseConfig = () =>
-		(basePolicy ??= loadConfig(repoRoot, { kind: "revision", commit: policyBase }, ".").then(
-			({ config: policy }) => policy,
-		));
 	// The instrumenter list_mutants asks, resolved as the tool resolves it, once and only for a lens offered the tool.
 	let lister: Promise<MutantLister> | undefined;
 	const mutantLister = () =>
@@ -3070,9 +3071,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		));
 	let probesAsked: Promise<ProbeGapReason | { readonly tools: ProbeTool[] }> | undefined;
 	const probeRefused = () =>
-		(probesAsked ??= baseConfig().then((policy) =>
-			probeRefusal(request, policy, { repoRoot, head, policy: policyBase }),
-		));
+		(probesAsked ??= baseConfig().then((policy) => probeRefusal(request, policy, { repoRoot, head })));
 	// Why a level that probes runs without them here: probes may not run, or its prober's tier reaches no model, or the
 	// plan refuses that tier. It then runs as it would without `probe`, and its record says why.
 	const withoutProbes = async (

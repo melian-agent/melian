@@ -5133,6 +5133,43 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			});
 		});
 
+		// Triage keeps the lens at quick, and no level up to its ceiling probes, so nothing asks whether probes may run.
+		const neverProbing = (fake: FakeModels) => ({
+			fake,
+			decider: new RecordedDecider(
+				{ triage: { version: "1", answers: { "trust-boundary": { distribution: { quick: 1 } } } } },
+				{ name: "recorded" },
+			),
+			config: {
+				lenses: { "trust-boundary": { level: { floor: "quick" as const, ceiling: "careful" as const } } },
+				models: {
+					heavy: { model: `${fake.ref().provider}/${fake.ref().modelId}` },
+					medium: { model: `${fake.ref().provider}/${fake.ref().modelId}` },
+				},
+			},
+		});
+
+		it("fails the review on a tool the manifest does not pin when triage runs no level that probes", async () => {
+			withBasePolicy("probe:\n  tools: [enloa]\n");
+			const { run } = await withoutProbes(neverProbing(createFakeModels()));
+			await expect(run).rejects.toMatchObject({ name: "ConfigError", key: "probe.tools.0" });
+		});
+
+		it("fails the review on a tool the manifest does not pin for a range that changes nothing", async () => {
+			rmSync(repo, { recursive: true, force: true });
+			repo = baseAndHead(baseFiles, { ...headFiles, "melian.yaml": "probe:\n  tools: [enloa]\n" });
+			const { run } = await withoutProbes({ range: "feature..feature" });
+			await expect(run).rejects.toMatchObject({ name: "ConfigError", key: "probe.tools.0" });
+		});
+
+		it("checks pinned names it does pin without asking for any tool's bytes, when triage runs no level that probes", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			const { run } = await withoutProbes({ ...neverProbing(createFakeModels()), tools: source });
+			expect(record((await run).verdict)).toMatchObject({ status: "ran", level: "quick" });
+			expect(source.member).not.toHaveBeenCalled();
+		});
+
 		// The name check runs before every early return of probeRefusal, so a typo fails the review wherever it is read.
 		it.each([
 			["an untrusted writer's head", { writer: { trusted: false, detail: "octocat has read permission" } }],
