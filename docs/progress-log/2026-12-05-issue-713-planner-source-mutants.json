@@ -1,0 +1,579 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "6b35bc527c4db5f2dc9c2fae046347f6f5031a78",
+		"head": "1ee709893f5e5f95541f657e6ca00d8acf76ea3c"
+	},
+	"claimsIn": [
+		"packages/core/src/record-payloads.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 122,
+			"column": 20,
+			"endLine": 122,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b08484eeb5f81b73573e8bfbd69ad57b865cc593e2f96551ec37e81fe4a30f96"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 127,
+			"column": 52,
+			"endLine": 127,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "150664353ec26fdf1dfd3a43c24b72e65fdc5d2bc52d91e6fee06b297cfc5ff4"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 131,
+			"column": 3,
+			"endLine": 131,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1e511c11709327019ac1bafaa23ba39da1ca60a15d1184753b88e1e82c16d235",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes a planner's source only as the planner after a level, once"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 131,
+			"column": 3,
+			"endLine": 131,
+			"endColumn": 65,
+			"mutatorName": "LogicalOperator",
+			"replacement": "level === undefined && scrutinyLevels.includes(level as never)",
+			"status": "generated",
+			"id": "165e6c905e4d94ed905fa27e028cd1d3e136b85569a2c7cfeb96db1cbdfdd4a5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes a planner's source only as the planner after a level, once"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 131,
+			"column": 3,
+			"endLine": 131,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5921e94a3e3faa90256f7dab84ce24c9802ece2b1bfa0e9daec003fc525019f6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes a lens source's version bare or at a level, and refuses any other"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 131,
+			"column": 3,
+			"endLine": 131,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "level !== undefined",
+			"status": "generated",
+			"id": "9cf1716ee71f84f5dc4b72b5c287e77029207783d7c3926e6b4ed6594dce03c6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes a planner's source only as the planner after a level, once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 132,
+			"column": 3,
+			"endLine": 132,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d2e4f5425283e01cc63eabe48e4a0bf16eed39f8dfbf684c28ba31c001cbfda0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes a planner's source only as the planner after a level, once"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 132,
+			"column": 3,
+			"endLine": 132,
+			"endColumn": 45,
+			"mutatorName": "LogicalOperator",
+			"replacement": "role === undefined && role === plannerRole",
+			"status": "generated",
+			"id": "b74407a3480c3117f71870cd1439efdd7d79e3f87af7229b643e0efddbaae77a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes a planner's source only as the planner after a level, once"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 132,
+			"column": 3,
+			"endLine": 132,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3da2954c9bb4c1e53a5bec61db3fd3e2b457f5e90afdf0812ddad9b6fef59012",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes a lens source's version bare or at a level, and refuses any other"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 132,
+			"column": 3,
+			"endLine": 132,
+			"endColumn": 21,
+			"mutatorName": "EqualityOperator",
+			"replacement": "role !== undefined",
+			"status": "generated",
+			"id": "5c397214e67fba1d1c005b24f9903e1375b337914441390071dcdd975c155c4a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes a planner's source only as the planner after a level, once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 132,
+			"column": 25,
+			"endLine": 132,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "20b57f65ec80b08aa6f33d8fb969288f3a390fa7ad5f5adbfa8e5613621c3ff6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes a planner's source only as the planner after a level, once"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 132,
+			"column": 25,
+			"endLine": 132,
+			"endColumn": 45,
+			"mutatorName": "EqualityOperator",
+			"replacement": "role !== plannerRole",
+			"status": "generated",
+			"id": "0be3dbbffae9fbe08670cc8b3e78e1b590cfe2b6041a68dd0d390a6b3f030e55",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes a planner's source only as the planner after a level, once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 552,
+			"column": 6,
+			"endLine": 552,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0ec3fceaad4f19b58d42b5522f43b1f634cc331f568bb6cfcb1078eb9b66021b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes the planner's sighting of its own run in a record of a run that probes, and refuses it elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 552,
+			"column": 6,
+			"endLine": 552,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "591858166fbdaeb6327ba86f4372d2a02663e7956ff9ffe848364cb75d8e8307",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes the planner's sighting of its own run in a record of a run that probes, and refuses it elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 552,
+			"column": 6,
+			"endLine": 552,
+			"endColumn": 66,
+			"mutatorName": "LogicalOperator",
+			"replacement": "source.check !== check && !versions.includes(source.version)",
+			"status": "generated",
+			"id": "90f77fe17ca4082c3af120518e494188c7e8e928806166d734195f080075e4b5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes the planner's sighting of its own run in a record of a run that probes, and refuses it elsewhere"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 552,
+			"column": 6,
+			"endLine": 552,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1d96b2ee694dec63bdbd2ea30aaa79ef147b4ef913ded9d438cc774df6d241fe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes the planner's sighting of its own run in a record of a run that probes, and refuses it elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 552,
+			"column": 6,
+			"endLine": 552,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "source.check === check",
+			"status": "generated",
+			"id": "8d76e7e6d423cd8926821e5fb6a2ca5bdcd891d2ba03dfe1ced31a11fcaf1018",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes the planner's sighting of its own run in a record of a run that probes, and refuses it elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 552,
+			"column": 32,
+			"endLine": 552,
+			"endColumn": 66,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "versions.includes(source.version)",
+			"status": "generated",
+			"id": "ec7e5c6f4e8a42ab3e3bf45e0b9b1526a97b392ee3b7281297477298e6a52f8b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes the planner's sighting of its own run in a record of a run that probes, and refuses it elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 598,
+			"column": 45,
+			"endLine": 598,
+			"endColumn": 110,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "fa62d9b81f68b72686eb1a30fd583f649329e90e4f0ec9d02c37766faf8ed54f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"matches a check with no version to a sighting with none"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 598,
+			"column": 46,
+			"endLine": 598,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "db14098d94f7a2b3822ce16a6d6c8ff43448dc9e2d8ed7eae4035739b3e846ea"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 598,
+			"column": 69,
+			"endLine": 598,
+			"endColumn": 96,
+			"mutatorName": "LogicalOperator",
+			"replacement": "result.version && undefined",
+			"status": "generated",
+			"id": "688a5c554ae64662317de95eb7a96a5da4dbc0370b2066898afdf391bc38cc87",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"names a sighting with no version against a check with one"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 609,
+			"column": 14,
+			"endLine": 609,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "98f349cb2af26d24d9631b1c8ef03b40d9ebe47f5392c0590ea47b71e3350244"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 610,
+			"column": 32,
+			"endLine": 610,
+			"endColumn": 46,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3b91a9716ef174995debf9f3adcb0f692ff05c64839f8857be94abf196bada90"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 610,
+			"column": 56,
+			"endLine": 610,
+			"endColumn": 86,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "1c6ce6b72458ae31716600e250a31fd9486755d5cb968467e1d6d4de3aac0d15",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes the planner's sighting of its own run in a record of a run that probes, and refuses it elsewhere"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 610,
+			"column": 62,
+			"endLine": 610,
+			"endColumn": 85,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "536526399989fe90c00ac5def2c5499400c8f75c11db886937dd648d204873bd"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 610,
+			"column": 89,
+			"endLine": 610,
+			"endColumn": 94,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "69310c5b02c6c01a4b1ab29983b6efc61fd5d82c7c250904c5664833df21c152",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"takes the planner's sighting of its own run in a record of a run that probes, and refuses it elsewhere"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 89,
+			"column": 41,
+			"endLine": 89,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0ba148f08102d27af768aa929a7c5498c98af6abd9e67deebd36196db4f1e9b1"
+		}
+	],
+	"total": 27,
+	"omitted": 0,
+	"unmutated": []
+}

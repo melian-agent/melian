@@ -88,7 +88,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "400abd0bd9f28a9e003719f455353459fe605435e8dedeb15c30759ab422f0c3",
+	"packages/core/src/record-payloads.ts": "539db80edcfc200b96ba4de092d399c56aab1a4ea03af1394873148c1869e112",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
@@ -158,7 +158,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/compiler-graph.ts": "f175d30c1fe731313099481b25f93eb3d7b91e80fea6dbd8d91220fbbae76f2d",
 
-	"packages/pipeline/src/configurations.ts": "7b4ac90ce8d882b91050c1f49f391bf27cb99d9f1a354e91b0ef77eb35d495c6",
+	"packages/pipeline/src/configurations.ts": "009d7cca9a54d9383b34b18e584d612a7878c1a5ec58264aa2929b59f7bc6d8a",
 
 	"packages/pipeline/src/coverage-cache.ts": "51e98d40c06cb5eeaaad094d67f3d696686ad90fd498efc818e8a91fdb051fa3",
 
@@ -192,7 +192,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "c48d6be28c4ea56df7657c2871d3395bbe07032768aace560bdbf402a50ad3c6",
+	"packages/pipeline/src/lens-tools.ts": "a4dfd3b01648f78170545847801ee714903e0927830dce8e15077f2e79534fd4",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 

@@ -151,6 +151,13 @@ export function lensSource(name: string, version: string, level: ScrutinyLevel |
 	return { check: `lens.${name}`, version: level === undefined ? version : `${version}@${level}` };
 }
 
+// Every source a run at `level` reports under: its own and, at a level, its probing planner's, which core's record
+// checks accept as `<version>@<level>@planner`.
+export function lensSources(name: string, version: string, level: ScrutinyLevel | undefined): FindingSource[] {
+	const run = lensSource(name, version, level);
+	return level === undefined ? [run] : [run, { ...run, version: `${run.version}@planner` }];
+}
+
 // The fields of `files` that the review document keeps.
 export function reviewFiles(files: readonly ChangedFile[]): ReviewFile[] {
 	return files.map(({ path, oldPath, status, binary, hunks }) => ({

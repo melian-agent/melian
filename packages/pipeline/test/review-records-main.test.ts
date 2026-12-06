@@ -127,4 +127,68 @@ describe("a verification record main's build wrote before a claim stated its cho
 	});
 });
 
+describe("records main's build wrote for a level that probes, before its planner reported under a key of its own", () => {
+	const recorded = JSON.parse(
+		readFileSync(new URL("./fixtures/probing-records-main/recorded.json", import.meta.url), "utf8"),
+	) as { commit: string; records: RecordEnvelope[] };
+	const lenses = recorded.records.filter(({ kind }) => kind === "lens");
+	type Sighting = { properties: { source: { check: string; version: string } } };
+	type Probing = { probe: boolean; sightings: Sighting[] };
+
+	it("holds the planner's report from reading and the prober's report resting on its probe", () => {
+		const reports = lenses.flatMap((record) =>
+			(record.payload as { sightings: { ruleId: string; message: { text: string } }[] }).sightings.map(
+				({ ruleId, message }) => [ruleId, message.text],
+			),
+		);
+		expect(new Set(reports.map((report) => report.join(": ")))).toEqual(
+			new Set([
+				"path-traversal: load reads a path it never checks",
+				"secret-exposure: load returns a file outside the repository",
+			]),
+		);
+	});
+
+	it("reads each record, the lens records' sightings under the run's own source", () => {
+		expect(recorded.commit).toBe("6b35bc527");
+		for (const record of recorded.records) expect(() => SharedRecord.parse(record, reviewPayloads)).not.toThrow();
+		const read = lenses.map((record) => SharedRecord.parse(record, reviewPayloads).payload as Probing);
+		expect(read.map(({ probe }) => probe)).toEqual([true, true]);
+		expect(read.flatMap(({ sightings }) => sightings.map(({ properties }) => properties.source))).toEqual([
+			{ check: "lens.trust-boundary", version: "424df7275942@deep" },
+			{ check: "lens.trust-boundary", version: "424df7275942@deep" },
+			{ check: "lens.trust-boundary", version: "424df7275942@deep" },
+			{ check: "lens.trust-boundary", version: "424df7275942@deep" },
+		]);
+	});
+
+	it("stands the round those records make", () => {
+		const round = SharedRecord.parseEnvelope(recorded.records.find(({ kind }) => kind === "round")!).id;
+		expect(RecordedRound.of(recorded.records, round, () => true).refusal()).toBeUndefined();
+	});
+
+	// Issue #713: a probing run's planner reports under `<version>@<level>@planner`, beside the prober's run source.
+	it("takes the planner's sighting beside the prober's in a record of that run, and refuses it once the run did not probe", () => {
+		const [record] = lenses as [RecordEnvelope];
+		const payload = record.payload as Probing;
+		const [sighting] = payload.sightings as [Sighting];
+		const planner = {
+			...sighting,
+			properties: {
+				...sighting.properties,
+				source: { check: "lens.trust-boundary", version: "424df7275942@deep@planner" },
+			},
+		};
+		const holding = (probe: boolean) =>
+			({
+				...record,
+				payload: { ...payload, probe, sightings: [sighting, planner] },
+			}) as unknown as RecordEnvelope;
+		expect(() => SharedRecord.parse(holding(true), reviewPayloads)).not.toThrow();
+		expect(() => SharedRecord.parse(holding(false), reviewPayloads)).toThrow(
+			"holds a sighting at /sightings/1 from another producer than the record's",
+		);
+	});
+});
+
 type LegacyCheck = { v: number; check: { unreached: unknown; lineage: unknown } | null };
