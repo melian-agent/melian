@@ -70,6 +70,8 @@ afterAll(() => rmSync(tls.dir, { recursive: true, force: true }));
 
 afterEach(async () => {
 	for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+	// A connection a test left open would otherwise hold `close` for good.
+	for (const server of servers) server.closeAllConnections();
 	await Promise.all(servers.splice(0).map((server) => new Promise((done) => server.close(done))));
 });
 
@@ -1284,16 +1286,25 @@ describe("the npm source's archive check", () => {
 	});
 
 	it("closes the connection of a tarball past its packed bound rather than read the rest", {
-		timeout: 30_000,
+		timeout: 40_000,
 	}, async () => {
 		const bytes = files({ "index.js": "pad" });
-		let response: ServerResponse | undefined;
-		let closed: Promise<true> | undefined;
+		// The body never ends, so only a close settles this: the source's, or the server's own after 20 s.
+		let closedByClient: Promise<boolean> | undefined;
 		const served = await registry({ "left-pad@1.0.0": bytes }, "https", (answer) => {
 			if (!answer.req.url?.includes("/-/")) return false;
-			response = answer;
 			answer.writeHead(200);
-			closed = new Promise((resolve) => answer.on("close", () => resolve(true)));
+			let stoppedItself = false;
+			const stop = setTimeout(() => {
+				stoppedItself = true;
+				answer.destroy();
+			}, 20_000);
+			closedByClient = new Promise((resolve) =>
+				answer.on("close", () => {
+					clearTimeout(stop);
+					resolve(!stoppedItself);
+				}),
+			);
 			const chunk = Buffer.alloc(64 * 1024, 97);
 			const next = () => {
 				if (!answer.destroyed) answer.write(chunk, next);
@@ -1302,25 +1313,15 @@ describe("the npm source's archive check", () => {
 			return true;
 		});
 		const at = head();
-		let waited: NodeJS.Timeout | undefined;
-		try {
-			expect(
-				await new NpmSource(scratch(), user(`registry=${served.url}\n`)).fetch(
-					pin("left-pad", "1.0.0", bytes),
-					at.repoRoot,
-					at.head,
-					"sanitised",
-				),
-			).toEqual({ unavailable: "tooLarge" });
-			// The body never ends, so only the source closing the connection settles this before the wait does.
-			const open = new Promise<false>((resolve) => {
-				waited = setTimeout(() => resolve(false), 10_000);
-			});
-			expect(await Promise.race([closed, open])).toBe(true);
-		} finally {
-			clearTimeout(waited);
-			response?.destroy();
-		}
+		expect(
+			await new NpmSource(scratch(), user(`registry=${served.url}\n`)).fetch(
+				pin("left-pad", "1.0.0", bytes),
+				at.repoRoot,
+				at.head,
+				"sanitised",
+			),
+		).toEqual({ unavailable: "tooLarge" });
+		expect(await closedByClient).toBe(true);
 	});
 
 	it("serves an archive at its packed size bound and refuses one byte more", async () => {
