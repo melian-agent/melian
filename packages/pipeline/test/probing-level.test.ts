@@ -6216,3 +6216,51 @@ describe("a review that requires probes", { timeout: 60_000 }, () => {
 		expect(requests[reviewer]).toEqual([]);
 	});
 });
+
+// Issue #713: a probing run's planner reports under `<version>@<level>@planner`, a source of its own. Every reader
+// learns that source before the writer moves to it, so these tests plant a sighting under it by hand.
+describe("a sighting under a probing planner's own source", { timeout: 60_000 }, () => {
+	const { probe: _, ...read } = finding("p1");
+	const skip = [
+		call("skip_attack", { attack: 1, reason: "no probe can run a workflow" }),
+		fauxAssistantMessage("Reported 0 findings."),
+	];
+
+	// Moves every lens sighting at the reviewed head to the planner's source, as `report_finding` writes it once the
+	// planner reports under its own, and bumps the head's findings version so the next review adjudicates again.
+	async function plantAsPlanner(changeset: Changeset) {
+		const at = Revision.key(changeset.revision);
+		const root = await harness!.harness.root(backgroundContext);
+		await root.commit(async (tx) => {
+			const state = await tx.doc(FindingsDocument, root.id);
+			for (const item of Object.values(state.items)) {
+				const sightings = item.sightings[at] ?? {};
+				for (const [key, sighting] of Object.entries(sightings)) {
+					const { source } = sighting.properties;
+					if (!source.check.startsWith("lens.") || source.version?.endsWith("@planner")) continue;
+					const planned = { ...source, version: `${source.version}@planner` };
+					delete sightings[key];
+					sightings[`${planned.check}@${planned.version}`] = {
+						...sighting,
+						properties: { ...sighting.properties, source: planned },
+					};
+				}
+			}
+			state.versions[at] = (state.versions[at] ?? 0) + 1;
+		}, backgroundContext);
+	}
+
+	it("keeps a finding that only a planted planner sighting holds", async () => {
+		const fake = createFakeModels();
+		const first = await review({ planner: [call("report_finding", read), ...plan], prober: skip }, { fake });
+		const found = (await first.run.catch((error: ReviewError) => ({ verdict: error.verdict! }))).verdict;
+		expect(found.counted().map((each) => each.ruleId)).toEqual(["path-traversal"]);
+		await plantAsPlanner(first.changeset);
+		const again = await review({ planner: [call("report_finding", read), ...plan], prober: skip }, { fake });
+		const { verdict } = await again.run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(again.requests[planner]).toHaveLength(0);
+		expect(verdict.counted().map((each) => [each.ruleId, each.properties.source])).toEqual([
+			["path-traversal", { check: "lens.trust-boundary", version: expect.stringMatching(/@deep@planner$/) }],
+		]);
+	});
+});

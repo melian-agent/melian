@@ -146,6 +146,7 @@ import {
 	lensPolicyHook,
 	lensReadToolsFor,
 	lensSource,
+	lensSources,
 	provingHunk,
 	type ReviewState,
 	recordPlan,
@@ -2563,8 +2564,9 @@ function suppliedChecks(options: Pick<ReviewOptions, "checks">): CheckRecord[] {
 	);
 }
 
-// The sources whose findings the review counts: each lens at the level of the run that stands for it, and every other
-// check the tier names or the host recorded, at the tool version its record names.
+// The sources whose findings the review counts: each lens at the level of the run that stands for it, under both of a
+// probing run's sources, and every other check the tier names or the host recorded, at the tool version its record
+// names.
 function producersOf(
 	checks: readonly string[],
 	settled: readonly SettledLens[],
@@ -2577,7 +2579,7 @@ function producersOf(
 	);
 	return [
 		...settled.flatMap(({ run, kept }) => [
-			lensSource(run.name, run.version, run.level),
+			...lensSources(run.name, run.version, run.level),
 			...(kept === undefined ? [] : [kept]),
 		]),
 		...others.map((check) => {
