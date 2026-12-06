@@ -1,0 +1,1871 @@
+{
+ "base": "998d65f44",
+ "mutants": [
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 326,
+   "column": 14,
+   "endLine": 326,
+   "endColumn": 54,
+   "mutatorName": "MethodExpression",
+   "replacement": "normalised.slice(match[0].length)",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 326,
+   "column": 14,
+   "endLine": 326,
+   "endColumn": 47,
+   "mutatorName": "MethodExpression",
+   "replacement": "normalised",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 328,
+   "column": 8,
+   "endLine": 328,
+   "endColumn": 97,
+   "mutatorName": "ObjectLiteral",
+   "replacement": "{}",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 328,
+   "column": 56,
+   "endLine": 328,
+   "endColumn": 76,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 328,
+   "column": 56,
+   "endLine": 328,
+   "endColumn": 76,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is absent without the heading, with a heading that only resembles it, and in a code fence",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is absent without the heading, with a heading that only resembles it, and in a code fence"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 328,
+   "column": 56,
+   "endLine": 328,
+   "endColumn": 76,
+   "mutatorName": "EqualityOperator",
+   "replacement": "prober !== undefined",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 328,
+   "column": 84,
+   "endLine": 328,
+   "endColumn": 94,
+   "mutatorName": "ObjectLiteral",
+   "replacement": "{}",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 331,
+   "column": 22,
+   "endLine": 331,
+   "endColumn": 38,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "status": "Ignored",
+   "claim": "ignored"
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 338,
+   "column": 31,
+   "endLine": 345,
+   "endColumn": 7,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 339,
+   "column": 2,
+   "endLine": 343,
+   "endColumn": 44,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 339,
+   "column": 2,
+   "endLine": 343,
+   "endColumn": 44,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 339,
+   "column": 2,
+   "endLine": 343,
+   "endColumn": 44,
+   "mutatorName": "LogicalOperator",
+   "replacement": "block.type === \"heading\" && block.depth === 2 && block.children.length === 1 && block.children[0]!.type === \"text\" || block.children[0]!.value === proberHeading",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is absent without the heading, with a heading that only resembles it, and in a code fence",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is absent without the heading, with a heading that only resembles it, and in a code fence"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 339,
+   "column": 2,
+   "endLine": 342,
+   "endColumn": 36,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is absent without the heading, with a heading that only resembles it, and in a code fence",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is absent without the heading, with a heading that only resembles it, and in a code fence"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 339,
+   "column": 2,
+   "endLine": 342,
+   "endColumn": 36,
+   "mutatorName": "LogicalOperator",
+   "replacement": "block.type === \"heading\" && block.depth === 2 && block.children.length === 1 || block.children[0]!.type === \"text\"",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is absent without the heading, with a heading that only resembles it, and in a code fence",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is absent without the heading, with a heading that only resembles it, and in a code fence"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 339,
+   "column": 2,
+   "endLine": 341,
+   "endColumn": 29,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is absent without the heading, with a heading that only resembles it, and in a code fence",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is absent without the heading, with a heading that only resembles it, and in a code fence"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 339,
+   "column": 2,
+   "endLine": 341,
+   "endColumn": 29,
+   "mutatorName": "LogicalOperator",
+   "replacement": "block.type === \"heading\" && block.depth === 2 || block.children.length === 1",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is absent without the heading, with a heading that only resembles it, and in a code fence",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is absent without the heading, with a heading that only resembles it, and in a code fence"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 339,
+   "column": 2,
+   "endLine": 340,
+   "endColumn": 19,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is absent without the heading, with a heading that only resembles it, and in a code fence",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is absent without the heading, with a heading that only resembles it, and in a code fence"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 339,
+   "column": 2,
+   "endLine": 340,
+   "endColumn": 19,
+   "mutatorName": "LogicalOperator",
+   "replacement": "block.type === \"heading\" || block.depth === 2",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is absent without the heading, with a heading that only resembles it, and in a code fence",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is absent without the heading, with a heading that only resembles it, and in a code fence"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 339,
+   "column": 2,
+   "endLine": 339,
+   "endColumn": 26,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "equivalent",
+   "evidence": "Only an mdast heading has a depth, so a block of another type fails `block.depth === 2` whatever its type check says.",
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 339,
+   "column": 2,
+   "endLine": 339,
+   "endColumn": 26,
+   "mutatorName": "EqualityOperator",
+   "replacement": "block.type !== \"heading\"",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 339,
+   "column": 17,
+   "endLine": 339,
+   "endColumn": 26,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "status": "Ignored",
+   "claim": "ignored"
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 340,
+   "column": 2,
+   "endLine": 340,
+   "endColumn": 19,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is absent without the heading, with a heading that only resembles it, and in a code fence",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is absent without the heading, with a heading that only resembles it, and in a code fence"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 340,
+   "column": 2,
+   "endLine": 340,
+   "endColumn": 19,
+   "mutatorName": "EqualityOperator",
+   "replacement": "block.depth !== 2",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 341,
+   "column": 2,
+   "endLine": 341,
+   "endColumn": 29,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is absent without the heading, with a heading that only resembles it, and in a code fence",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is absent without the heading, with a heading that only resembles it, and in a code fence"
+    ],
+    "newTest": "children"
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 341,
+   "column": 2,
+   "endLine": 341,
+   "endColumn": 29,
+   "mutatorName": "EqualityOperator",
+   "replacement": "block.children.length !== 1",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 342,
+   "column": 2,
+   "endLine": 342,
+   "endColumn": 36,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is absent without the heading, with a heading that only resembles it, and in a code fence",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is absent without the heading, with a heading that only resembles it, and in a code fence"
+    ],
+    "newTest": "inlineCode"
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 342,
+   "column": 2,
+   "endLine": 342,
+   "endColumn": 36,
+   "mutatorName": "EqualityOperator",
+   "replacement": "block.children[0]!.type !== \"text\"",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 342,
+   "column": 30,
+   "endLine": 342,
+   "endColumn": 36,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "status": "Ignored",
+   "claim": "ignored"
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 343,
+   "column": 2,
+   "endLine": 343,
+   "endColumn": 44,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is absent without the heading, with a heading that only resembles it, and in a code fence",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is absent without the heading, with a heading that only resembles it, and in a code fence"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 343,
+   "column": 2,
+   "endLine": 343,
+   "endColumn": 44,
+   "mutatorName": "EqualityOperator",
+   "replacement": "block.children[0]!.value !== proberHeading",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 344,
+   "column": 5,
+   "endLine": 344,
+   "endColumn": 12,
+   "mutatorName": "ArrayDeclaration",
+   "replacement": "[]",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 345,
+   "column": 5,
+   "endLine": 345,
+   "endColumn": 7,
+   "mutatorName": "ArrayDeclaration",
+   "replacement": "[\"Stryker was here\"]",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 347,
+   "column": 5,
+   "endLine": 347,
+   "endColumn": 22,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 347,
+   "column": 5,
+   "endLine": 347,
+   "endColumn": 22,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is refused when a file has the heading twice",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is refused when a file has the heading twice"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 347,
+   "column": 5,
+   "endLine": 347,
+   "endColumn": 22,
+   "mutatorName": "EqualityOperator",
+   "replacement": "marked.length >= 1",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 347,
+   "column": 5,
+   "endLine": 347,
+   "endColumn": 22,
+   "mutatorName": "EqualityOperator",
+   "replacement": "marked.length <= 1",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 347,
+   "column": 24,
+   "endLine": 353,
+   "endColumn": 2,
+   "mutatorName": "BlockStatement",
+   "replacement": "{}",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is refused when a file has the heading twice",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is refused when a file has the heading twice"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 348,
+   "column": 2,
+   "endLine": 352,
+   "endColumn": 4,
+   "mutatorName": "CallExpression",
+   "replacement": ";",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is refused when a file has the heading twice",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is refused when a file has the heading twice"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 349,
+   "column": 3,
+   "endLine": 349,
+   "endColumn": 17,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "status": "Ignored",
+   "claim": "ignored"
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 351,
+   "column": 3,
+   "endLine": 351,
+   "endColumn": 83,
+   "mutatorName": "StringLiteral",
+   "replacement": "``",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "status": "Ignored",
+   "claim": "ignored"
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 355,
+   "column": 5,
+   "endLine": 355,
+   "endColumn": 21,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 355,
+   "column": 5,
+   "endLine": 355,
+   "endColumn": 21,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is absent without the heading, with a heading that only resembles it, and in a code fence",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is absent without the heading, with a heading that only resembles it, and in a code fence"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 355,
+   "column": 5,
+   "endLine": 355,
+   "endColumn": 21,
+   "mutatorName": "EqualityOperator",
+   "replacement": "at !== undefined",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 356,
+   "column": 14,
+   "endLine": 356,
+   "endColumn": 34,
+   "mutatorName": "MethodExpression",
+   "replacement": "blocks",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 356,
+   "column": 27,
+   "endLine": 356,
+   "endColumn": 33,
+   "mutatorName": "ArithmeticOperator",
+   "replacement": "at - 1",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 356,
+   "column": 40,
+   "endLine": 356,
+   "endColumn": 95,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 356,
+   "column": 51,
+   "endLine": 356,
+   "endColumn": 95,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 356,
+   "column": 51,
+   "endLine": 356,
+   "endColumn": 95,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 356,
+   "column": 51,
+   "endLine": 356,
+   "endColumn": 95,
+   "mutatorName": "LogicalOperator",
+   "replacement": "block.type === \"heading\" || block.depth <= 2",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 356,
+   "column": 51,
+   "endLine": 356,
+   "endColumn": 75,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "equivalent",
+   "evidence": "Only an mdast heading has a depth, so a block of another type fails `block.depth <= 2` whatever its type check says.",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": false,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 356,
+   "column": 51,
+   "endLine": 356,
+   "endColumn": 75,
+   "mutatorName": "EqualityOperator",
+   "replacement": "block.type !== \"heading\"",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 356,
+   "column": 66,
+   "endLine": 356,
+   "endColumn": 75,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "status": "Ignored",
+   "claim": "ignored"
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 356,
+   "column": 79,
+   "endLine": 356,
+   "endColumn": 95,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 356,
+   "column": 79,
+   "endLine": 356,
+   "endColumn": 95,
+   "mutatorName": "EqualityOperator",
+   "replacement": "block.depth < 2",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 356,
+   "column": 79,
+   "endLine": 356,
+   "endColumn": 95,
+   "mutatorName": "EqualityOperator",
+   "replacement": "block.depth > 2",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 357,
+   "column": 13,
+   "endLine": 357,
+   "endColumn": 31,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 357,
+   "column": 13,
+   "endLine": 357,
+   "endColumn": 31,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > runs to the end of the file when no heading follows, and ends at a top-level heading",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "runs to the end of the file when no heading follows, and ends at a top-level heading"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 357,
+   "column": 13,
+   "endLine": 357,
+   "endColumn": 31,
+   "mutatorName": "EqualityOperator",
+   "replacement": "next !== undefined",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 358,
+   "column": 14,
+   "endLine": 358,
+   "endColumn": 70,
+   "mutatorName": "MethodExpression",
+   "replacement": "body.slice(blocks[at]!.position!.end.offset, end)",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 358,
+   "column": 14,
+   "endLine": 358,
+   "endColumn": 63,
+   "mutatorName": "MethodExpression",
+   "replacement": "body",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 359,
+   "column": 8,
+   "endLine": 359,
+   "endColumn": 19,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 359,
+   "column": 8,
+   "endLine": 359,
+   "endColumn": 19,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is absent when the heading has nothing under it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is absent when the heading has nothing under it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 359,
+   "column": 8,
+   "endLine": 359,
+   "endColumn": 19,
+   "mutatorName": "EqualityOperator",
+   "replacement": "text !== \"\"",
+   "claim": "killed",
+   "evidence": "a lens file's section for the prober > is the text under its heading up to the next heading of its depth or above, and the body keeps it",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a lens file's section for the prober",
+     "is the text under its heading up to the next heading of its depth or above, and the body keeps it"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 359,
+   "column": 17,
+   "endLine": 359,
+   "endColumn": 19,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"Stryker was here!\"",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "status": "Ignored",
+   "claim": "ignored"
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 553,
+   "column": 16,
+   "endLine": 553,
+   "endColumn": 81,
+   "mutatorName": "MethodExpression",
+   "replacement": "[base?.lens.prober, section]",
+   "claim": "killed",
+   "evidence": "a loaded lens's section for the prober > is left out of the fields of a lens without one, so its version is the one it had",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a loaded lens's section for the prober",
+     "is left out of the fields of a lens without one, so its version is the one it had"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 553,
+   "column": 16,
+   "endLine": 553,
+   "endColumn": 44,
+   "mutatorName": "ArrayDeclaration",
+   "replacement": "[]",
+   "claim": "killed",
+   "evidence": "a loaded lens's section for the prober > is absent from every built-in lens, so a lens extending one gets only its repository's text",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a loaded lens's section for the prober",
+     "is absent from every built-in lens, so a lens extending one gets only its repository's text"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 553,
+   "column": 17,
+   "endLine": 553,
+   "endColumn": 27,
+   "mutatorName": "OptionalChaining",
+   "replacement": "base.lens",
+   "claim": "killed",
+   "evidence": "a loaded lens's section for the prober > is absent from every built-in lens, so a lens extending one gets only its repository's text",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a loaded lens's section for the prober",
+     "is absent from every built-in lens, so a lens extending one gets only its repository's text"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 553,
+   "column": 52,
+   "endLine": 553,
+   "endColumn": 80,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "claim": "killed",
+   "evidence": "a loaded lens's section for the prober > is absent from every built-in lens, so a lens extending one gets only its repository's text",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a loaded lens's section for the prober",
+     "is absent from every built-in lens, so a lens extending one gets only its repository's text"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 553,
+   "column": 62,
+   "endLine": 553,
+   "endColumn": 80,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a loaded lens's section for the prober > is left out of the fields of a lens without one, so its version is the one it had",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a loaded lens's section for the prober",
+     "is left out of the fields of a lens without one, so its version is the one it had"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 553,
+   "column": 62,
+   "endLine": 553,
+   "endColumn": 80,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "claim": "killed",
+   "evidence": "a loaded lens's section for the prober > is absent from every built-in lens, so a lens extending one gets only its repository's text",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a loaded lens's section for the prober",
+     "is absent from every built-in lens, so a lens extending one gets only its repository's text"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 553,
+   "column": 62,
+   "endLine": 553,
+   "endColumn": 80,
+   "mutatorName": "EqualityOperator",
+   "replacement": "part === undefined",
+   "claim": "killed",
+   "evidence": "a loaded lens's section for the prober > is absent from every built-in lens, so a lens extending one gets only its repository's text",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a loaded lens's section for the prober",
+     "is absent from every built-in lens, so a lens extending one gets only its repository's text"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 553,
+   "column": 87,
+   "endLine": 553,
+   "endColumn": 93,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "status": "Ignored",
+   "claim": "ignored"
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 567,
+   "column": 6,
+   "endLine": 567,
+   "endColumn": 19,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a loaded lens's section for the prober > is absent from every built-in lens, so a lens extending one gets only its repository's text",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a loaded lens's section for the prober",
+     "is absent from every built-in lens, so a lens extending one gets only its repository's text"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 567,
+   "column": 6,
+   "endLine": 567,
+   "endColumn": 19,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "claim": "killed",
+   "evidence": "a loaded lens's section for the prober > is absent from every built-in lens, so a lens extending one gets only its repository's text",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a loaded lens's section for the prober",
+     "is absent from every built-in lens, so a lens extending one gets only its repository's text"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 567,
+   "column": 6,
+   "endLine": 567,
+   "endColumn": 19,
+   "mutatorName": "EqualityOperator",
+   "replacement": "prober !== \"\"",
+   "claim": "killed",
+   "evidence": "a loaded lens's section for the prober > is absent from every built-in lens, so a lens extending one gets only its repository's text",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a loaded lens's section for the prober",
+     "is absent from every built-in lens, so a lens extending one gets only its repository's text"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 567,
+   "column": 17,
+   "endLine": 567,
+   "endColumn": 19,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"Stryker was here!\"",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "status": "Ignored",
+   "claim": "ignored"
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 567,
+   "column": 27,
+   "endLine": 567,
+   "endColumn": 37,
+   "mutatorName": "ObjectLiteral",
+   "replacement": "{}",
+   "claim": "killed",
+   "evidence": "a loaded lens's section for the prober > is absent from every built-in lens, so a lens extending one gets only its repository's text",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a loaded lens's section for the prober",
+     "is absent from every built-in lens, so a lens extending one gets only its repository's text"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1214,
+   "column": 7,
+   "endLine": 1214,
+   "endColumn": 27,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "a loaded lens's section for the prober > is absent from every built-in lens, so a lens extending one gets only its repository's text",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a loaded lens's section for the prober",
+     "is absent from every built-in lens, so a lens extending one gets only its repository's text"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1214,
+   "column": 7,
+   "endLine": 1214,
+   "endColumn": 27,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "claim": "killed",
+   "evidence": "a loaded lens's section for the prober > is absent from every built-in lens, so a lens extending one gets only its repository's text",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a loaded lens's section for the prober",
+     "is absent from every built-in lens, so a lens extending one gets only its repository's text"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1214,
+   "column": 7,
+   "endLine": 1214,
+   "endColumn": 27,
+   "mutatorName": "EqualityOperator",
+   "replacement": "prober !== undefined",
+   "claim": "killed",
+   "evidence": "a loaded lens's section for the prober > is absent from every built-in lens, so a lens extending one gets only its repository's text",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a loaded lens's section for the prober",
+     "is absent from every built-in lens, so a lens extending one gets only its repository's text"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1214,
+   "column": 35,
+   "endLine": 1214,
+   "endColumn": 45,
+   "mutatorName": "ObjectLiteral",
+   "replacement": "{}",
+   "claim": "killed",
+   "evidence": "a loaded lens's section for the prober > is absent from every built-in lens, so a lens extending one gets only its repository's text",
+   "test": {
+    "file": "packages/core/test/lens-prober-section.test.ts",
+    "path": [
+     "a loaded lens's section for the prober",
+     "is absent from every built-in lens, so a lens extending one gets only its repository's text"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/probing-wording.ts",
+   "line": 40,
+   "column": 9,
+   "endLine": 40,
+   "endColumn": 1220,
+   "mutatorName": "StringLiteral",
+   "replacement": "``",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "status": "Ignored",
+   "claim": "ignored"
+  },
+  {
+   "file": "packages/pipeline/src/code-hashes.ts",
+   "line": 63,
+   "column": 30,
+   "endLine": 63,
+   "endColumn": 96,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "status": "Ignored",
+   "claim": "ignored"
+  },
+  {
+   "file": "packages/pipeline/src/code-hashes.ts",
+   "line": 83,
+   "column": 41,
+   "endLine": 83,
+   "endColumn": 107,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "status": "Ignored",
+   "claim": "ignored"
+  },
+  {
+   "file": "packages/pipeline/src/code-hashes.ts",
+   "line": 225,
+   "column": 37,
+   "endLine": 225,
+   "endColumn": 103,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "status": "Ignored",
+   "claim": "ignored"
+  },
+  {
+   "file": "packages/pipeline/src/code-hashes.ts",
+   "line": 241,
+   "column": 36,
+   "endLine": 241,
+   "endColumn": 102,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "status": "Ignored",
+   "claim": "ignored"
+  },
+  {
+   "file": "packages/pipeline/src/probing.ts",
+   "line": 73,
+   "column": 2,
+   "endLine": 73,
+   "endColumn": 125,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "status": "Ignored",
+   "claim": "ignored"
+  },
+  {
+   "file": "packages/pipeline/src/probing.ts",
+   "line": 578,
+   "column": 6,
+   "endLine": 578,
+   "endColumn": 27,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "claim": "killed",
+   "evidence": "the prober's instructions > give the lens files' section for the prober after Melian's wording and before the policy, and no heading without one",
+   "test": {
+    "file": "packages/pipeline/test/probing.test.ts",
+    "path": [
+     "the prober's instructions",
+     "give the lens files' section for the prober after Melian's wording and before the policy, and no heading without one"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/probing.ts",
+   "line": 578,
+   "column": 6,
+   "endLine": 578,
+   "endColumn": 27,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "claim": "killed",
+   "evidence": "the prober's instructions > give the lens files' section for the prober after Melian's wording and before the policy, and no heading without one",
+   "test": {
+    "file": "packages/pipeline/test/probing.test.ts",
+    "path": [
+     "the prober's instructions",
+     "give the lens files' section for the prober after Melian's wording and before the policy, and no heading without one"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/probing.ts",
+   "line": 578,
+   "column": 6,
+   "endLine": 578,
+   "endColumn": 27,
+   "mutatorName": "EqualityOperator",
+   "replacement": "section !== undefined",
+   "claim": "killed",
+   "evidence": "the prober's instructions > give the lens files' section for the prober after Melian's wording and before the policy, and no heading without one",
+   "test": {
+    "file": "packages/pipeline/test/probing.test.ts",
+    "path": [
+     "the prober's instructions",
+     "give the lens files' section for the prober after Melian's wording and before the policy, and no heading without one"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/probing.ts",
+   "line": 578,
+   "column": 30,
+   "endLine": 578,
+   "endColumn": 32,
+   "mutatorName": "ArrayDeclaration",
+   "replacement": "[\"Stryker was here\"]",
+   "claim": "killed",
+   "evidence": "the prober's instructions > give the lens files' section for the prober after Melian's wording and before the policy, and no heading without one",
+   "test": {
+    "file": "packages/pipeline/test/probing.test.ts",
+    "path": [
+     "the prober's instructions",
+     "give the lens files' section for the prober after Melian's wording and before the policy, and no heading without one"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/probing.ts",
+   "line": 578,
+   "column": 35,
+   "endLine": 578,
+   "endColumn": 71,
+   "mutatorName": "ArrayDeclaration",
+   "replacement": "[]",
+   "claim": "killed",
+   "evidence": "the prober's instructions > give the lens files' section for the prober after Melian's wording and before the policy, and no heading without one",
+   "test": {
+    "file": "packages/pipeline/test/probing.test.ts",
+    "path": [
+     "the prober's instructions",
+     "give the lens files' section for the prober after Melian's wording and before the policy, and no heading without one"
+    ]
+   },
+   "cleanPassed": true,
+   "collected": 1,
+   "killed": true,
+   "survivorClasses": []
+  }
+ ]
+}

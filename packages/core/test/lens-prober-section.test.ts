@@ -38,7 +38,7 @@ describe("a lens file's section for the prober", () => {
 	});
 
 	it("is absent without the heading, with a heading that only resembles it, and in a code fence", () => {
-		expect(parsed("Read the change.")).not.toHaveProperty("prober");
+		expect(Object.keys(parsed("Read the change."))).toEqual(["frontMatter", "body"]);
 		for (const heading of [
 			"## for the prober",
 			"## For the prober:",
@@ -110,6 +110,6 @@ describe("a loaded lens's section for the prober", () => {
 	it("is left out of the fields of a lens without one, so its version is the one it had", async () => {
 		writeFiles(repo, { ".melian/lenses/probes/LENS.md": extending("probes", "trust-boundary", "Probe it.") });
 		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
-		expect(lenses.find((lens) => lens.name === "probes")!.toJSON()).not.toHaveProperty("prober");
+		expect(Object.keys(lenses.find((lens) => lens.name === "probes")!.toJSON())).not.toContain("prober");
 	});
 });

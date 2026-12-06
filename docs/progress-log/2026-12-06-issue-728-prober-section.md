@@ -7,3 +7,5 @@
 - The Vitest sentence left core's tests wording for `.melian/lenses/tests/LENS.md`. No prober on this repository reads it there yet, since the tests lens does not probe; it is still where the repository's own test runner belongs.
 - `.melian/lenses/trust-boundary-probes/LENS.md` gives a worked script that imports the checkout's source by absolute path.
 - The tests and trust-boundary-probes lenses get new versions, and every probing run, the tests prober's included, is asked again once.
+
+Mutation proof: [the inventory](2026-12-06-issue-728-prober-section-mutants.json) lists all 92 mutants Stryker would try over `998d65f44...HEAD`. Each of 75 was run alone against its named test, which passed on the unmutated head and failed with the mutant. Two are equivalent: only an mdast heading has a depth, so a type check before a depth check decides nothing. Fifteen are string literals the Stryker configuration excludes. The first pass left six alive: three it had sent to the wrong test, one equivalent, and two that a key holding `undefined` hid from `toHaveProperty`, which now read `Object.keys`.
