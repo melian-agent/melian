@@ -257,13 +257,15 @@ type LensSpend = {
 	found?: Record<string, "kept" | "replaced">;
 };
 
+// Version 2 lets a prober's `probing` name the pinned tools its probes run; a version-1 document names none.
 export const LensDocument = defineDoc<{ lens?: LensPolicy; spend?: LensSpend }>({
 	kind: "melian.lens",
-	version: 1,
+	version: 2,
 	scope: "conversation",
 	history: "latest",
 	fork: "current",
 	initial: () => ({}),
+	migrate: (value) => value as { lens?: LensPolicy; spend?: LensSpend },
 });
 
 // What one read_file call returns, at most. The file itself is read whole, so any line can be reached by startLine.

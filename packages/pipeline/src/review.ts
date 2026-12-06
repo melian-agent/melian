@@ -683,7 +683,10 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 	// checkpoint are unchanged. Version 9 names the build that created the task, in `code` and `packages`; an older input
 	// names none, so it ends aborted rather than run under another build's key. Version 10 lets each model of a run's route
 	// name the thinking level it runs at; an older route names none, so each of its fallbacks runs at the run's level.
-	version: 10,
+	// Version 11 lets a probing environment name the pinned tools its probes run, in `tools`; an older environment names
+	// none, and its probes run as they did. The bump keeps an older build, which would run them without the tools, from
+	// resuming such a task.
+	version: 11,
 	initial: () => ({ phase: "spawn" }),
 	migrate: (input, checkpoint, from) => ({
 		input: LensTaskInput.upgrade(input, from),
@@ -1907,8 +1910,14 @@ type ProbeRerunInput = {
 export function probeRerunTask(sandbox?: ProbeSandbox, tools?: ProbeToolSource) {
 	return defineTask<ProbeRerunInput, { phase: "run" }, Record<string, never>>({
 		name: "melian.probe-reruns",
-		version: 1,
+		// Version 2 lets each probe's environment name pinned tools, as the lens task's version 11 does; a version-1
+		// input names none, and its probes run as they did.
+		version: 2,
 		initial: () => ({ phase: "run" }),
+		migrate: (input, checkpoint) => ({
+			input: input as ProbeRerunInput,
+			checkpoint: checkpoint as { phase: "run" },
+		}),
 		phases: {
 			run: async (task, runtime, context) => {
 				const { root, revision, lensTask, probes } = task.input;
