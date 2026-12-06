@@ -1,6 +1,15 @@
 import { Lens, LensError, parseLensFile } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { gitIn, isolatedGitEnv, lines, removeDirectory, temporaryDirectory, writeFiles } from "./fixtures/repo.ts";
+import {
+	gitIn,
+	isolatedGitEnv,
+	lines,
+	removeDirectory,
+	sourceFor,
+	sourceKinds,
+	temporaryDirectory,
+	writeFiles,
+} from "./fixtures/repo.ts";
 
 const front = ["name: x", "description: X.", "rules:", "  - id: r", "    description: R."];
 
@@ -63,7 +72,7 @@ describe("a lens file's section for the prober", () => {
 	});
 });
 
-describe("a loaded lens's section for the prober", () => {
+describe.each(sourceKinds)("a loaded lens's section for the prober, from the %s", (kind) => {
 	let repo: string;
 
 	beforeEach(() => {
@@ -89,7 +98,7 @@ describe("a loaded lens's section for the prober", () => {
 				lines("Probe it.", "", "## For the prober", "", "Mine."),
 			),
 		});
-		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
+		const lenses = await Lens.load(repo, sourceFor(repo, kind), []);
 		for (const lens of lenses.filter((lens) => lens.name !== "probes"))
 			expect(lens.toJSON(), lens.name).not.toHaveProperty("prober");
 		const probes = lenses.find((lens) => lens.name === "probes")!;
@@ -103,7 +112,7 @@ describe("a loaded lens's section for the prober", () => {
 			".melian/lenses/first/LENS.md": extending("first", "trust-boundary", lines("## For the prober", "", "First.")),
 			".melian/lenses/second/LENS.md": extending("second", "first", lines("## For the prober", "", "Second.")),
 		});
-		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
+		const lenses = await Lens.load(repo, sourceFor(repo, kind), []);
 		expect(lenses.find((lens) => lens.name === "second")!.prober).toBe("First.\n\nSecond.");
 	});
 
@@ -111,9 +120,13 @@ describe("a loaded lens's section for the prober", () => {
 		writeFiles(repo, {
 			".melian/lenses/first/LENS.md": extending("first", "trust-boundary", lines("## For the prober", "", "First.")),
 			".melian/lenses/quiet/LENS.md": extending("quiet", "first", "Read it."),
-			".melian/lenses/void/LENS.md": extending("void", "first", lines("## For the prober", "", "## Next", "", "Text.")),
+			".melian/lenses/void/LENS.md": extending(
+				"void",
+				"first",
+				lines("## For the prober", "", "## Next", "", "Text."),
+			),
 		});
-		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
+		const lenses = await Lens.load(repo, sourceFor(repo, kind), []);
 		for (const name of ["quiet", "void"]) {
 			const lens = lenses.find((lens) => lens.name === name)!;
 			expect(lens.prober, name).toBe("First.");
@@ -123,7 +136,7 @@ describe("a loaded lens's section for the prober", () => {
 
 	it("is left out of the fields of a lens without one, so its version is the one it had", async () => {
 		writeFiles(repo, { ".melian/lenses/probes/LENS.md": extending("probes", "trust-boundary", "Probe it.") });
-		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
+		const lenses = await Lens.load(repo, sourceFor(repo, kind), []);
 		expect(Object.keys(lenses.find((lens) => lens.name === "probes")!.toJSON())).not.toContain("prober");
 	});
 });
