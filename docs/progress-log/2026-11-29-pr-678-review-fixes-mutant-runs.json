@@ -1,0 +1,1874 @@
+[
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 104, 57, 109, 5, \"ArrowFunction\", \"() => undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"says why nothing can be read, for no lockfile, or each source's reason"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 106, 5, 106, 65, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"says why nothing can be read, for no lockfile, or each source's reason"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 106, 5, 106, 65, \"LogicalOperator\", \"error instanceof RevisionError || error.code === \\\"gitFailed\\\"\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers a reason a later review may not meet when git could not read a lockfile, and none for a lockfile at fault"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 106, 39, 106, 65, \"EqualityOperator\", \"error.code !== \\\"gitFailed\\\"\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers a reason a later review may not meet when git could not read a lockfile, and none for a lockfile at fault"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 133, 6, 133, 27, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers a reason a later review may not meet when git could not read a lockfile, and none for a lockfile at fault"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 133, 6, 133, 27, \"EqualityOperator\", \"this.#pins.length >= 0\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers a reason a later review may not meet when git could not read a lockfile, and none for a lockfile at fault"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 134, 9, 134, 95, \"OptionalChaining\", \"this.#unavailable.find(({\\n  reason\\n}) => transientDependencyReasons.has(reason)).reason\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"says why nothing can be read, for no lockfile, or each source's reason"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 140, 6, 140, 30, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 140, 6, 140, 30, \"EqualityOperator\", \"unreadable === undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 142, 10, 145, 4, \"ObjectLiteral\", \"{}\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"says why nothing can be read, for no lockfile, or each source's reason"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 144, 8, 144, 28, \"ConditionalExpression\", \"false\"]",
+		"outcome": "unproven",
+		"discovery": 0
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 144, 36, 144, 46, \"ObjectLiteral\", \"{}\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers a reason a later review may not meet when git could not read a lockfile, and none for a lockfile at fault"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 149, 4, 152, 67, \"ArrowFunction\", \"() => undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 150, 5, 152, 67, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 150, 5, 151, 73, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 150, 5, 150, 28, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"names a dependency the head does not pin"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 151, 6, 151, 72, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 151, 6, 151, 35, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 151, 39, 151, 72, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 152, 6, 152, 66, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart two versions of one name by version, and counts one pin held at two places once"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 152, 6, 152, 33, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 152, 37, 152, 66, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart two versions of one name by version, and counts one pin held at two places once"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 155, 13, 155, 88, \"ArrowFunction\", \"() => undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers the fetchable copy of a version the head also pins inside a bundle, in either order"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 155, 30, 155, 53, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers the fetchable copy of a version the head also pins inside a bundle, in either order"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 155, 30, 155, 53, \"EqualityOperator\", \"a.refused === undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers the fetchable copy of a version the head also pins inside a bundle, in either order"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 155, 64, 155, 87, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers the fetchable copy of a version the head also pins inside a bundle, in either order"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 162, 31, 162, 89, \"ArrowFunction\", \"() => undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 216, 15, 216, 45, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"the npm lockfile",
+				"pins an alias by the package it installs, which the entry names, not the folder it is installed in"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 216, 61, 216, 101, \"MethodExpression\", \"place\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"the npm lockfile",
+				"reads the exact version and hash of each pin from lockfile version 2"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\", 63, 6, 63, 24, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\", 63, 26, 63, 83, \"CallExpression\", \";\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"serves a second ecosystem through the same tools, and tells apart a name both pin"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\", 93, 63, 93, 81, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"DependencyReads",
+				"names a pin with no version by its name alone"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 622, 98, 625, 2, \"BlockStatement\", \"{}\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"serves a second ecosystem through the same tools, and tells apart a name both pin"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 623, 6, 623, 59, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"records a read and a listing as unread only when the head's lockfile failed because git could not read it"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 639, 6, 639, 59, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"completes, and says it could not read the dependency, when the package is too large"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 639, 6, 639, 59, \"LogicalOperator\", \"error instanceof DependencyRefusal || error.transient\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"completes, and says it could not read the dependency, when the package is too large"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 648, 32, 653, 2, \"BlockStatement\", \"{}\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"completes, and says it could not read the dependency, when the registry cannot be reached"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 650, 21, 650, 34, \"ObjectLiteral\", \"{}\"]",
+		"outcome": "unproven",
+		"discovery": 0
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 651, 2, 651, 30, \"AssignmentOperator\", \"document.spend.unread &&= []\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"completes, and says it could not read the dependency, when the registry cannot be reached"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 652, 6, 652, 42, \"BooleanLiteral\", \"document.spend.unread.includes(key)\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"completes, and says it could not read the dependency, when the registry cannot be reached"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 652, 6, 652, 42, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"completes, and says it could not read the dependency, when the registry cannot be reached"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 821, 5, 821, 29, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"searches and lists inside the dependency, and lists what the head pins"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 821, 5, 821, 29, \"EqualityOperator\", \"unreadable === undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"searches and lists inside the dependency, and lists what the head pins"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 822, 6, 822, 44, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"records a read and a listing as unread only when the head's lockfile failed because it is at fault"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 822, 6, 822, 44, \"EqualityOperator\", \"dependencies.transient() === undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"records a read and a listing as unread only when the head's lockfile failed because git could not read it"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 44, 22, 44, 34, \"Regex\", \"/registry$/\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"ignores \"@${SCOPE}:registry=https://r/\" in the head's .npmrc"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 44, 36, 44, 59, \"Regex\", \"/@[^:/${}]+:registry$/\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"ignores \"a@acme:registry=https://r/\" in the head's .npmrc"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 44, 36, 44, 59, \"Regex\", \"/^@[^:/${}]:registry$/\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"applies a scope's registry from the head's .npmrc"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 45, 18, 45, 72, \"ArrayDeclaration\", \"[]\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"applies a token from the head's .npmrc"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 45, 19, 45, 71, \"Regex\", \"/^\\\\/\\\\/.+\\\\/:(?:_authToken|_auth|username|_password)/\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"ignores \"//r/:_authTokenX=abc\" in the head's .npmrc"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 48, 35, 48, 65, \"ArrayDeclaration\", \"[]\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 105, 18, 105, 94, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 105, 18, 105, 41, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 130, 20, 130, 105, \"ArrayDeclaration\", \"[]\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 130, 44, 130, 63, \"OptionalChaining\", \"integrity.toString\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 136, 7, 136, 77, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"refuses a package that does not match the lockfile's hash, and stores nothing"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 136, 7, 136, 30, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 136, 34, 136, 77, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 136, 72, 136, 77, \"BooleanLiteral\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"refuses a package that does not match the lockfile's hash, and stores nothing"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 163, 5, 163, 69, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 163, 5, 163, 69, \"LogicalOperator\", \"parsed === null && !getHashes().includes(parsed.pickAlgorithm())\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"refuses a hash it cannot read, \"sha512-\", before asking the registry"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 163, 5, 163, 20, \"EqualityOperator\", \"parsed !== null\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 163, 71, 163, 107, \"CallExpression\", \";\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"refuses a hash it cannot read, \"sha512-\", before asking the registry"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 179, 5, 179, 23, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 179, 101, 179, 116, \"ObjectLiteral\", \"{}\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"keeps the login it copies from the head's .npmrc readable by the user alone while it fetches"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 219, 4, 222, 54, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"ignores \"proxy=http://p/\" in the head's .npmrc"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 219, 4, 222, 54, \"LogicalOperator\", \"typeof value === \\\"string\\\" || (registryKeys.some(pattern => pattern.test(key)) ? value.startsWith(\\\"https://\\\") : loginKeys.some(pattern => pattern.test(key)))\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"ignores \"proxy=http://p/\" in the head's .npmrc"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 219, 4, 219, 29, \"EqualityOperator\", \"typeof value !== \\\"string\\\"\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 220, 23, 220, 53, \"ArrowFunction\", \"() => undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 222, 7, 222, 53, \"MethodExpression\", \"loginKeys.every(pattern => pattern.test(key))\"]",
+		"outcome": "unproven",
+		"discovery": 0
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 356, 71, 367, 1, \"BlockStatement\", \"{}\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 357, 5, 357, 22, \"ConditionalExpression\", \"false\"]",
+		"outcome": "unproven",
+		"discovery": 0
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 360, 20, 360, 71, \"ArrayDeclaration\", \"[]\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 362, 7, 362, 25, \"BooleanLiteral\", \"existsSync(store)\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's store",
+				"serves every one of many fetches that start at once on a new store"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 362, 7, 362, 25, \"ConditionalExpression\", \"false\"]",
+		"outcome": "unproven",
+		"discovery": 0
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 365, 18, 365, 50, \"ObjectLiteral\", \"{}\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 365, 44, 365, 48, \"BooleanLiteral\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"scripts/code-hashes.mjs\", 26, 11, 26, 91, \"ArrayDeclaration\", \"[]\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "scripts/code-hashes.test.mjs",
+			"path": [
+				"the recorded code hashes",
+				"match what each producer reaches now"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 104, 78, 109, 4, \"ObjectLiteral\", \"{}\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"says why nothing can be read, for no lockfile, or each source's reason"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 106, 5, 106, 65, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers a reason a later review may not meet when git could not read a lockfile, and none for a lockfile at fault"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 106, 39, 106, 65, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers a reason a later review may not meet when git could not read a lockfile, and none for a lockfile at fault"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 132, 43, 135, 2, \"BlockStatement\", \"{}\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers a reason a later review may not meet when git could not read a lockfile, and none for a lockfile at fault"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 133, 6, 133, 27, \"ConditionalExpression\", \"false\"]",
+		"outcome": "unproven",
+		"discovery": 0
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 133, 6, 133, 27, \"EqualityOperator\", \"this.#pins.length <= 0\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers a reason a later review may not meet when git could not read a lockfile, and none for a lockfile at fault"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 134, 32, 134, 86, \"ArrowFunction\", \"() => undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers a reason a later review may not meet when git could not read a lockfile, and none for a lockfile at fault"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 140, 6, 140, 30, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"says why nothing can be read, for no lockfile, or each source's reason"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 140, 32, 146, 3, \"BlockStatement\", \"{}\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"says why nothing can be read, for no lockfile, or each source's reason"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 144, 8, 144, 28, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers a reason a later review may not meet when git could not read a lockfile, and none for a lockfile at fault"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 144, 8, 144, 28, \"EqualityOperator\", \"reason !== undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers a reason a later review may not meet when git could not read a lockfile, and none for a lockfile at fault"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 147, 16, 153, 4, \"MethodExpression\", \"this.pins()\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 150, 5, 152, 67, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 150, 5, 152, 67, \"LogicalOperator\", \"pin.name === query.name && (query.ecosystem === undefined || pin.ecosystem === query.ecosystem) || query.version === undefined || pin.version === query.version\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 150, 5, 151, 73, \"LogicalOperator\", \"pin.name === query.name || query.ecosystem === undefined || pin.ecosystem === query.ecosystem\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 150, 5, 150, 28, \"EqualityOperator\", \"pin.name !== query.name\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 151, 6, 151, 72, \"LogicalOperator\", \"query.ecosystem === undefined && pin.ecosystem === query.ecosystem\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 151, 6, 151, 35, \"EqualityOperator\", \"query.ecosystem !== undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 151, 39, 151, 72, \"EqualityOperator\", \"pin.ecosystem !== query.ecosystem\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 152, 6, 152, 66, \"LogicalOperator\", \"query.version === undefined && pin.version === query.version\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 152, 6, 152, 33, \"EqualityOperator\", \"query.version !== undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 152, 37, 152, 66, \"EqualityOperator\", \"pin.version !== query.version\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart two versions of one name by version, and counts one pin held at two places once"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 155, 23, 155, 88, \"ArithmeticOperator\", \"Number(a.refused !== undefined) + Number(b.refused !== undefined)\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers the fetchable copy of a version the head also pins inside a bundle, in either order"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 155, 30, 155, 53, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"DependencyReads",
+				"quotes a version the head's lockfile gave, in a refusal and in a choice of pins"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 155, 64, 155, 87, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 155, 64, 155, 87, \"EqualityOperator\", \"b.refused === undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"tells apart a name two ecosystems both pin, by ecosystem"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 216, 15, 216, 45, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"the npm lockfile",
+				"reads the exact version and hash of each pin from lockfile version 2"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 216, 15, 216, 45, \"EqualityOperator\", \"typeof value.name !== \\\"string\\\"\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"the npm lockfile",
+				"reads the exact version and hash of each pin from lockfile version 2"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 216, 73, 216, 100, \"ArithmeticOperator\", \"at - \\\"node_modules/\\\".length\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"the npm lockfile",
+				"reads the exact version and hash of each pin from lockfile version 2"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\", 63, 6, 63, 24, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"serves a second ecosystem through the same tools, and tells apart a name both pin"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\", 93, 63, 93, 81, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/dependency-reads.ts\", 93, 63, 93, 81, \"EqualityOperator\", \"pin.version !== \\\"\\\"\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 623, 6, 623, 59, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"records a read and a listing as unread only when the head's lockfile failed because it is at fault"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 623, 6, 623, 59, \"LogicalOperator\", \"error instanceof DependencyRefusal || error.transient\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"records a read and a listing as unread only when the head's lockfile failed because it is at fault"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 639, 6, 639, 59, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"completes, and says it could not read the dependency, when the registry cannot be reached"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 647, 95, 654, 1, \"BlockStatement\", \"{}\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"completes, and says it could not read the dependency, when the registry cannot be reached"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 650, 2, 650, 34, \"AssignmentOperator\", \"document.spend &&= {\\n  calls: []\\n}\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"completes, and says it could not read the dependency, when the registry cannot be reached"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 650, 30, 650, 32, \"ArrayDeclaration\", \"[\\\"Stryker was here\\\"]\"]",
+		"outcome": "unproven",
+		"discovery": 0
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 651, 28, 651, 30, \"ArrayDeclaration\", \"[\\\"Stryker was here\\\"]\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"completes, and says it could not read the dependency, when the registry cannot be reached"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 652, 6, 652, 42, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"completes, and says it could not read the dependency, when the registry cannot be reached"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 652, 44, 652, 76, \"CallExpression\", \";\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"completes, and says it could not read the dependency, when the registry cannot be reached"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 821, 5, 821, 29, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"records a read and a listing as unread only when the head's lockfile failed because git could not read it"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 821, 31, 824, 2, \"BlockStatement\", \"{}\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"records a read and a listing as unread only when the head's lockfile failed because git could not read it"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 822, 6, 822, 44, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"records a read and a listing as unread only when the head's lockfile failed because git could not read it"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 44, 21, 44, 60, \"ArrayDeclaration\", \"[]\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 44, 22, 44, 34, \"Regex\", \"/^registry/\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"ignores \"registry2=https://r/\" in the head's .npmrc"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 44, 36, 44, 59, \"Regex\", \"/^@[^:/${}]+:registry/\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"ignores \"@acme:registryx=https://r/\" in the head's .npmrc"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 44, 36, 44, 59, \"Regex\", \"/^@[:/${}]+:registry$/\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"applies a scope's registry from the head's .npmrc"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 45, 19, 45, 71, \"Regex\", \"/\\\\/\\\\/.+\\\\/:(?:_authToken|_auth|username|_password)$/\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"ignores \"x//r/:_authToken=abc\" in the head's .npmrc"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 45, 19, 45, 71, \"Regex\", \"/^\\\\/\\\\/.\\\\/:(?:_authToken|_auth|username|_password)$/\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"sends a login the head's .npmrc names, with the variable it names, to that registry"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 105, 18, 105, 94, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 105, 18, 105, 94, \"LogicalOperator\", \"integrity !== undefined || vouchingAlgorithms.has(integrity.pickAlgorithm())\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 105, 18, 105, 41, \"EqualityOperator\", \"integrity === undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 130, 44, 130, 71, \"LogicalOperator\", \"integrity?.toString() && \\\"\\\"\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"keeps two hashes of one version apart, and serves the one the pin names"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 136, 7, 136, 77, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 136, 7, 136, 77, \"LogicalOperator\", \"integrity !== undefined || ssri.checkData(packed, integrity) === false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 136, 7, 136, 30, \"EqualityOperator\", \"integrity === undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 136, 34, 136, 77, \"EqualityOperator\", \"ssri.checkData(packed, integrity) !== false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 136, 79, 136, 113, \"CallExpression\", \";\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"refuses a package that does not match the lockfile's hash, and stores nothing"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 163, 5, 163, 69, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"refuses a hash it cannot read, \"sha512-\", before asking the registry"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 163, 5, 163, 20, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"refuses a hash it cannot read, \"sha512-\", before asking the registry"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 163, 24, 163, 69, \"BooleanLiteral\", \"getHashes().includes(parsed.pickAlgorithm())\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 179, 5, 179, 23, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 179, 5, 179, 23, \"EqualityOperator\", \"tree === undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 218, 3, 222, 54, \"ArrowFunction\", \"() => undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 219, 4, 222, 54, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 219, 4, 219, 29, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"ignores \"registry\" in the head's .npmrc"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 220, 5, 220, 54, \"MethodExpression\", \"registryKeys.every(pattern => pattern.test(key))\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 221, 7, 221, 35, \"MethodExpression\", \"value.endsWith(\\\"https://\\\")\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 222, 22, 222, 52, \"ArrowFunction\", \"() => undefined\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's configuration",
+				"applies a token from the head's .npmrc"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 357, 5, 357, 22, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 359, 5, 364, 2, \"BlockStatement\", \"{}\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 361, 55, 363, 3, \"BlockStatement\", \"{}\"]",
+		"outcome": "unproven",
+		"discovery": 0
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 362, 7, 362, 25, \"ConditionalExpression\", \"true\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's store",
+				"serves every one of many fetches that start at once on a new store"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 364, 11, 366, 2, \"BlockStatement\", \"{}\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"answers a registry error when it cannot make its store, and leaves no store it began"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\", 365, 31, 365, 35, \"BooleanLiteral\", \"false\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source",
+				"answers a registry error when it cannot make its store, and leaves no store it began"
+			]
+		}
+	},
+	{
+		"key": "[\"scripts/code-hashes.mjs\", 19, 7, 19, 81, \"ArrayDeclaration\", \"[]\"]",
+		"outcome": "killed",
+		"discovery": 1,
+		"test": {
+			"file": "scripts/code-hashes.test.mjs",
+			"path": [
+				"the recorded code hashes",
+				"match what each producer reaches now"
+			]
+		}
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 133, 6, 133, 27, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers no reason of the host's when git could not read one lockfile and another gives pins"
+			]
+		},
+		"baseline": [
+			"passed"
+		],
+		"mutated": [
+			"failed"
+		]
+	},
+	{
+		"key": "[\"packages/core/src/dependencies.ts\", 144, 8, 144, 28, \"ConditionalExpression\", \"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/core/test/dependencies.test.ts",
+			"path": [
+				"Dependencies",
+				"answers a reason a later review may not meet when git could not read a lockfile, and none for a lockfile at fault"
+			]
+		},
+		"baseline": [
+			"passed"
+		],
+		"mutated": [
+			"failed"
+		]
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 650, 21, 650, 34, \"ObjectLiteral\", \"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"records a read and a listing as unread only when the head's lockfile failed because git could not read it"
+			]
+		},
+		"baseline": [
+			"passed"
+		],
+		"mutated": [
+			"failed"
+		]
+	},
+	{
+		"key": "[\"packages/pipeline/src/lens-tools.ts\", 650, 30, 650, 32, \"ArrayDeclaration\", \"[\\\"Stryker was here\\\"]\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/dependency-tools.test.ts",
+			"path": [
+				"a lens reading a dependency",
+				"records a read and a listing as unread only when the head's lockfile failed because git could not read it"
+			]
+		},
+		"baseline": [
+			"passed"
+		],
+		"mutated": [
+			"failed"
+		]
+	}
+]

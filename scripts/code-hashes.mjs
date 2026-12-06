@@ -15,14 +15,15 @@ export const recordedFile = "packages/pipeline/src/code-hashes.ts";
 export const producers = {
 	adjudication: "packages/pipeline/src/adjudication.ts",
 	checks: "packages/pipeline/src/checks.ts",
-	lens: "packages/pipeline/src/review.ts",
+	// The CLI injects the dependency adapter, so no import reaches it, and a dependency read returns what it serves.
+	lens: ["packages/pipeline/src/review.ts", "packages/pipeline/src/npm-source.ts"],
 	triage: [
 		"packages/decisions/src/fallback.ts",
 		"packages/pipeline/src/decisions.ts",
 		// The fallback decider asks its model through it, which reads the answer and fails over.
 		"packages/pipeline/src/models.ts",
 	],
-	verifier: "packages/pipeline/src/verification.ts",
+	verifier: ["packages/pipeline/src/verification.ts", "packages/pipeline/src/npm-source.ts"],
 	walkthrough: "packages/pipeline/src/summarize.ts",
 };
 

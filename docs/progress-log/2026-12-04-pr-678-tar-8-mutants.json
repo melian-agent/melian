@@ -1,0 +1,1608 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "e7fc8ba3c60444fbc1a1c44632c853d1b915cc17",
+		"head": "b5578b16f9398b0eb98d49a7ecae156acac29c48"
+	},
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "02e7e11d829c9b477273f4be0f36299e5fb2fcfe1b592c5bf3ade30437350757",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 217,
+			"column": 40,
+			"endLine": 217,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4a9a23b3c95d95d8794c172b27002f1e4104d077ac0959a5d9be49348453afcf"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 324,
+			"column": 27,
+			"endLine": 324,
+			"endColumn": 43,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a3ef5e49db9f2cbd5bff62a541ce677c5cc8e25ba93ae8d20a7396623a6e834e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"refuses an archive whose header fails its checksum"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 324,
+			"column": 37,
+			"endLine": 324,
+			"endColumn": 41,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "60443790034a14544bde82d2e718f07c7521b0c0cf7c3b6bab97e7f0801ac210",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"refuses an archive whose header fails its checksum"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 326,
+			"column": 5,
+			"endLine": 354,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f469c938af1c5cd77bba48d21250bf204406c6695c97491585fade601a34a2e6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 327,
+			"column": 2,
+			"endLine": 327,
+			"endColumn": 23,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "97c9e05c503aaa0cdac35b029454da933c02cb8e211b8070008b4965a95a4132",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 328,
+			"column": 2,
+			"endLine": 328,
+			"endColumn": 15,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "18e4340f91166e195e4c1a32264d34143c3fa06d17427348d92ac182f2085897",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"refuses an archive whose tar is compressed with zstd inside its gzip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 329,
+			"column": 34,
+			"endLine": 329,
+			"endColumn": 77,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "47252e283259028316fe7955db4105f90e1b8bd8f366e16f41658d6e65e0612c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 329,
+			"column": 34,
+			"endLine": 329,
+			"endColumn": 77,
+			"mutatorName": "LogicalOperator",
+			"replacement": "event !== undefined || event.type !== \"end\"",
+			"status": "generated",
+			"id": "13b42b8afbb8506a4b5d6b1cf7e6562409c54578027de66fdfb33b962e3ea4db",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 329,
+			"column": 34,
+			"endLine": 329,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f321e3c8a90f985fb4e5ae64db082e8a94d5d92f1cabf8857e325df53e55414a",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Under strict, after end(), next() returns undefined only once it has returned the end event, and every warning throws, so the loop's end check decides before this guard can."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 329,
+			"column": 34,
+			"endLine": 329,
+			"endColumn": 53,
+			"mutatorName": "EqualityOperator",
+			"replacement": "event === undefined",
+			"status": "generated",
+			"id": "58516f7324861d7a60cbb4e9fd7c5f6ca586902d84c71676c4ee7d350ba2d33b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 329,
+			"column": 57,
+			"endLine": 329,
+			"endColumn": 77,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "23d0d47a5612a977179200451f8f4a0d322f758e5d915af403fb6f5f89c2154d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 329,
+			"column": 57,
+			"endLine": 329,
+			"endColumn": 77,
+			"mutatorName": "EqualityOperator",
+			"replacement": "event.type === \"end\"",
+			"status": "generated",
+			"id": "e8a0f135fa72828214f203dc6decd437b7591fe74256f2ac904871c9214daca9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 329,
+			"column": 72,
+			"endLine": 329,
+			"endColumn": 77,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bb6d9ede6403e2bc9aceb9f1ca534deb269e0d31d30222be8e349c2a2e1dad7f"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 329,
+			"column": 102,
+			"endLine": 353,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "eaa3a17def95316cca02e98260fded50312434194d70c573b9699449cf24d7dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 330,
+			"column": 7,
+			"endLine": 330,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f8a9ba85cdbfdfd62335a265eb00cfcd3045dc7d2c6cfe02f60c5d0c74b169cf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 330,
+			"column": 7,
+			"endLine": 330,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "873a38c145046aecdc3085c8584703c4b042a4497e384e1538513a8ee8574f5d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 330,
+			"column": 7,
+			"endLine": 330,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "event.type !== \"body\"",
+			"status": "generated",
+			"id": "e7dd6f12010e4204af6c5968045456baf2d1b735d4b079358c16597d248373c3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 330,
+			"column": 22,
+			"endLine": 330,
+			"endColumn": 28,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2aa9511f5d2e412b4f54b48f4d5a5adef2e5100c778cf70ed7a3ded19dd90174"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 330,
+			"column": 30,
+			"endLine": 333,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "94c9c84327e3b9333f9e3648d50e2e18f743a9dbaf3c932e83fac840d3eb2659",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 331,
+			"column": 4,
+			"endLine": 331,
+			"endColumn": 19,
+			"mutatorName": "OptionalChaining",
+			"replacement": "reading.chunks",
+			"status": "generated",
+			"id": "0f1ca7b62530b2cfdc940b1de7865f6a7d26c42a8d1f7b49df305e5e5e2c7594",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A body arrives with nothing being read only after an entry already refused, since tar 8 reads a folder's size as 0; the TypeError the mutant throws is caught into the same unsafeArchive."
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 334,
+			"column": 7,
+			"endLine": 334,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1db0c5455f7a54d00b8c982ca55e885de97e91d6f6619a1a05b576b43f55f810",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 334,
+			"column": 7,
+			"endLine": 334,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "97f0ba40f2920ba75ed0d7fbb0e6e48874f4977899ea1d66fdd08e378ae68dba",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 334,
+			"column": 7,
+			"endLine": 334,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "event.type !== \"entryEnd\"",
+			"status": "generated",
+			"id": "a12f050fce54c1826289a3cad22d9060012325b6840961a4c86b9b35ce5cd7b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 334,
+			"column": 22,
+			"endLine": 334,
+			"endColumn": 32,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1940533ee7d5b759193b1910665a0b66ba44c1842ca8c763a4b2d03d392c9252"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 334,
+			"column": 34,
+			"endLine": 343,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "552ee21dce7484003f9b33dac76256e912d02ee970a9c592fb25b4a00d109b4e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 335,
+			"column": 8,
+			"endLine": 335,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f594496bc79ed4063ce45438eadf8154cec23ca53d06d637b8c84176549ea324",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 335,
+			"column": 8,
+			"endLine": 335,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "99545c3e8525ebce18967c356d4006f49106753f446c72f0313d3432e30a0d15",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a package's folder entries, and refuses a folder that is also a file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 335,
+			"column": 8,
+			"endLine": 335,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "reading !== undefined",
+			"status": "generated",
+			"id": "6ba726fa524a043dd3928b4ea634f1c09feb45d9441e2daa83752942f1605f86",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 337,
+			"column": 4,
+			"endLine": 337,
+			"endColumn": 67,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "size -= content.length - (files.get(reading.path)?.length ?? 0)",
+			"status": "generated",
+			"id": "54681a3f5f71dd149747cc174a38c6789cd4da517e9a5c97c78d1176531933b5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a package at its unpacked size bound and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 337,
+			"column": 12,
+			"endLine": 337,
+			"endColumn": 67,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "content.length + (files.get(reading.path)?.length ?? 0)",
+			"status": "generated",
+			"id": "a8d768e748be9fbb17d8c7bef2d1d9adb5ab6a0b070bd1c6fc1f09605e2703ce",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"counts a path the archive holds twice once, and serves its last entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 337,
+			"column": 30,
+			"endLine": 337,
+			"endColumn": 66,
+			"mutatorName": "LogicalOperator",
+			"replacement": "files.get(reading.path)?.length && 0",
+			"status": "generated",
+			"id": "a86e86f6655b81d5484b183cd0c06b22c9b230b54d92a0631971ad3952dcd487",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a package at its unpacked size bound and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 337,
+			"column": 30,
+			"endLine": 337,
+			"endColumn": 61,
+			"mutatorName": "OptionalChaining",
+			"replacement": "files.get(reading.path).length",
+			"status": "generated",
+			"id": "2cd4a94bffe6e5fbb4dbe0e82fe73dc5f5d59b2c0c53d38406e8985f1abdc4d8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 338,
+			"column": 4,
+			"endLine": 338,
+			"endColumn": 37,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "0c8936152cf51a4232d45f8d7eb1e6e97bde74f311a17c054f62a6f325bb216d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 339,
+			"column": 8,
+			"endLine": 339,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d32a18188aa3722bfc0478740f6e40f9976b2b0931bfc097b72e583bc33891ab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 339,
+			"column": 8,
+			"endLine": 339,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "44e8429b5f22c140ba1c0adce2b2252c815ea2f031f66b02dac0ff610deb9d89",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a package at its unpacked size bound and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 339,
+			"column": 8,
+			"endLine": 339,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "size >= maxPackageBytes",
+			"status": "generated",
+			"id": "6d457d34c3cbd172d84c64a06d7f63494545acc174062d2fbba70470c677fbaf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a package at its unpacked size bound and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 339,
+			"column": 8,
+			"endLine": 339,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "size <= maxPackageBytes",
+			"status": "generated",
+			"id": "564e9925fc2bb8a469c8835cdd8b43a526e606dddd9dcb42569e830b0bf43156",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 339,
+			"column": 32,
+			"endLine": 339,
+			"endColumn": 51,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "664ab67e7f01a90b219e45ae9aa265958ec8e1dfcab8c43a1594a7e1a338276a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a package at its unpacked size bound and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 339,
+			"column": 39,
+			"endLine": 339,
+			"endColumn": 49,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "51cfafd44e27ff537ad49654fc729277f2ebd82cd8aeb54ca77995418e6bb5d6"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 340,
+			"column": 8,
+			"endLine": 340,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f11c5efae519e4d77dda657ee4f166ba9fea44017a81a6d379f8d229fe7b8188",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 340,
+			"column": 8,
+			"endLine": 340,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1cc29260a706694781fc0b5b6e467e19ddaf066230a8d171f878e930d00a6898",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a package at its file bound and refuses one file more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 340,
+			"column": 8,
+			"endLine": 340,
+			"endColumn": 36,
+			"mutatorName": "EqualityOperator",
+			"replacement": "files.size >= maxPackageFiles",
+			"status": "generated",
+			"id": "8b309e53cc82f1499d8282c3838e61bd9813fa527c1ad192e4328a79ca7cb544",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a package at its file bound and refuses one file more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 340,
+			"column": 8,
+			"endLine": 340,
+			"endColumn": 36,
+			"mutatorName": "EqualityOperator",
+			"replacement": "files.size <= maxPackageFiles",
+			"status": "generated",
+			"id": "38ee08272bde8a52efbee0cc17ab932e4b3bad4d18c2a013a412f2ae6240cd6a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 340,
+			"column": 38,
+			"endLine": 340,
+			"endColumn": 57,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "c85bc5629ea6b2909d32629e0645c8106b50c284a5f122c6998b1c2ce1e2984b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a package at its file bound and refuses one file more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 340,
+			"column": 45,
+			"endLine": 340,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fcf311663835c9d79e0320ce773180f41877e5572af1c677ecfe900de91eaac2"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 347,
+			"column": 16,
+			"endLine": 347,
+			"endColumn": 53,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "18bee6abec39b5ff84ce9ee3c347f164ca28bba865d67a23ac2494be38058039",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 347,
+			"column": 17,
+			"endLine": 347,
+			"endColumn": 23,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d4c21ca95d4f1d03d1eb5696f85fa1c4159679c98cdcc537afbfbe5c62848fdb"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 347,
+			"column": 25,
+			"endLine": 347,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1262a6b16bb4707c3495a586ed832d9235c74f20d53f0a6c05d59e02af6e137d"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 347,
+			"column": 36,
+			"endLine": 347,
+			"endColumn": 52,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5b42008debef0f8502ccb6f38655f5cea979a0ad23cc8a34ec9e92af8eaa5444"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 349,
+			"column": 7,
+			"endLine": 349,
+			"endColumn": 72,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "350fae576028f8011a7734e758e96a815961d296023bc6256a090e9961d8701c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 349,
+			"column": 7,
+			"endLine": 349,
+			"endColumn": 72,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9658238af925d87afc9ebf15740513d9d467340f140226ec39513d815e89c724",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"refuses a package holding a symbolic link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 349,
+			"column": 7,
+			"endLine": 349,
+			"endColumn": 72,
+			"mutatorName": "LogicalOperator",
+			"replacement": "path === undefined && (file ? path === \"\" : kind !== \"Directory\")",
+			"status": "generated",
+			"id": "1edaab1d03da54101ec525058e6f9c8b6513015bf0911e91d1fea1cf4a352bbf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"refuses a package holding a symbolic link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 349,
+			"column": 7,
+			"endLine": 349,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b461d9d627671cda7906d881894309dcb0807f1673fb5e8f5cdd137d0ec02ff0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"refuses a package holding a path that leaves the package"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 349,
+			"column": 7,
+			"endLine": 349,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "path !== undefined",
+			"status": "generated",
+			"id": "fb88162265a53c088b049820c8cf56acb4b1c716ed8308f48ba31dc99e14e0a2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 349,
+			"column": 37,
+			"endLine": 349,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2b1f2e6b5a618c986ed6fb184dd376dd2f069c5abf3cb6365e287538219d94eb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 349,
+			"column": 37,
+			"endLine": 349,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8240b1920e350b7fc4a8ce980157b081cd5594d19dec3e8c5a1efa523adaad3f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"refuses a package holding a file at the archive's top"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 349,
+			"column": 37,
+			"endLine": 349,
+			"endColumn": 48,
+			"mutatorName": "EqualityOperator",
+			"replacement": "path !== \"\"",
+			"status": "generated",
+			"id": "9a7157764d8e8c292980e7b18deb31fae488d6574e62dbc996ed341b36e46f73",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 349,
+			"column": 46,
+			"endLine": 349,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "544f4d641b2efdce36f24735997e91fb86f681f041244221d6d0a32d7acf53cf"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 349,
+			"column": 51,
+			"endLine": 349,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "36b3358ada9f50bbbfbe646cd6040eae1c9f457e0aac51c09894570cf18d0433",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a package's folder entries, and refuses a folder that is also a file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 349,
+			"column": 51,
+			"endLine": 349,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c50e22b3681fd75f4701fbcc44d2b968b39880d371ce048c76d99f6b0dd2842b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"refuses a package holding a symbolic link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 349,
+			"column": 51,
+			"endLine": 349,
+			"endColumn": 71,
+			"mutatorName": "EqualityOperator",
+			"replacement": "kind === \"Directory\"",
+			"status": "generated",
+			"id": "61eb67882322b491cef5754806696312a281c2fe0148ef5ca2fa07a0e1ee8cb8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"refuses a package holding a symbolic link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 349,
+			"column": 60,
+			"endLine": 349,
+			"endColumn": 71,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "74b987c74baae3e27b78da348bcfe49c3a87b21365bd3dfe7a447b426461cab9"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 349,
+			"column": 74,
+			"endLine": 349,
+			"endColumn": 98,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "d867fa121e2a0ab21ea9f776e80c5a7ef796a648e85fb8e7d13dc57f9e441b8e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"refuses a package holding a symbolic link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 349,
+			"column": 81,
+			"endLine": 349,
+			"endColumn": 96,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3c57db034b254d414a4cc2252733bdcfb0ebbfcac4c115b836e8c2e403235589"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 350,
+			"column": 12,
+			"endLine": 350,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "af3292f47242bea8f997664c951cc445ab6797404d0f333b471276b31a6b245d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 350,
+			"column": 12,
+			"endLine": 350,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "73214dcb78fa13be91354775f8fe7b7525b6555dc11e1b40975d91e5fecf0574",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a package's folder entries, and refuses a folder that is also a file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 350,
+			"column": 12,
+			"endLine": 350,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "kind !== \"Directory\"",
+			"status": "generated",
+			"id": "d06ce879ffc34feb1d815dd12781786461eb1b0f15e47aca61f2ad37aa9a395c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 350,
+			"column": 21,
+			"endLine": 350,
+			"endColumn": 32,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "873d8cbc59b0dbfa13733dc4ced1638af49db671f44a308e0463e100ffc7860d"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 350,
+			"column": 34,
+			"endLine": 352,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a0759d02692667b301e26934e3a127ad66030231332f4eae54ee50fed8e3a24a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a package's folder entries, and refuses a folder that is also a file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 351,
+			"column": 8,
+			"endLine": 351,
+			"endColumn": 19,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5601a0aa2b735df4a29b78831a966bf5905d4734fe9198730134766aae33de52",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "An empty path in folders matches no file key, because a file at the package's own folder is refused, so adding it changes no clash check."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 351,
+			"column": 8,
+			"endLine": 351,
+			"endColumn": 19,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7909c1fc0e439e9830f1f7584a44b7f70161416a638db7294eb9ff29ac1920d4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a package's folder entries, and refuses a folder that is also a file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 351,
+			"column": 8,
+			"endLine": 351,
+			"endColumn": 19,
+			"mutatorName": "EqualityOperator",
+			"replacement": "path === \"\"",
+			"status": "generated",
+			"id": "ecb4c53fa8ef5c948a19b0dfaee7959df198759a6ac589c068fcf2775d87e254",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a package's folder entries, and refuses a folder that is also a file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 351,
+			"column": 17,
+			"endLine": 351,
+			"endColumn": 19,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8cc23e39c115b5932313a2ceb5bad610bf5691669ab93206ad153ee3d1e87e67"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 351,
+			"column": 21,
+			"endLine": 351,
+			"endColumn": 39,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "4b9b6214a56dfa488e6de4f7fa97c77c75950da239e3a99a819dc97adbc41e3f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a package's folder entries, and refuses a folder that is also a file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 352,
+			"column": 20,
+			"endLine": 352,
+			"endColumn": 40,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b7083c5a5ea3f29c647e35045456185cb6f9edc0a68d3adeb5649eaf325c5b63",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 352,
+			"column": 36,
+			"endLine": 352,
+			"endColumn": 38,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "e5a8820fa6b6f8b56a45a3b9119a4181bd3a967fef07b405faf3c3f8114f88f2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"serves a tarball npm pack wrote, with its folder entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 354,
+			"column": 9,
+			"endLine": 356,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "495663a08b2444e75da4942ff8556e78d9f98264f3915856254784c2a77e6bd6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"refuses an archive whose header fails its checksum"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 355,
+			"column": 2,
+			"endLine": 355,
+			"endColumn": 26,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "1207394bd44f61322b1254e1ca4ef3ce3289ca9ccbe07a74282716968394fdf6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's archive check",
+						"refuses an archive whose header fails its checksum"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 355,
+			"column": 9,
+			"endLine": 355,
+			"endColumn": 24,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2052441c03b9efbc21d68d7b2072f6622403d1492827fe5837b36aa2d0fbc69c"
+		}
+	],
+	"total": 79,
+	"omitted": 0,
+	"unmutated": []
+}

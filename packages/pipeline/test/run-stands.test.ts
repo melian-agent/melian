@@ -51,6 +51,7 @@ describe("runStands", () => {
 			accepts,
 		],
 		["that lost its standards", run({ standardsOmitted: true }), done(), accepts],
+		["that could not read a dependency for want of the registry", run(), done({ unread: ["npm a 1.0.0"] }), accepts],
 		["that finished on a model the plan refuses", run(), done(), refuses("anthropic/claude-a")],
 		[
 			"whose prober, on the level's own tier, finished on a model the plan refuses",
@@ -116,6 +117,7 @@ describe("runStands", () => {
 
 	it.each([
 		["that ran", run(), done(), accepts],
+		["with an empty list of unread dependencies", run(), done({ unread: [] }), accepts],
 		["whose prober answered every attack", run({ probe: {} }), done({ probing }), accepts],
 		["with no model recorded, since nothing names one to refuse", run(), done({ model: undefined }), () => true],
 		[
