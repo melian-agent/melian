@@ -1,0 +1,297 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "b26699586601127f8da2bd1018f25bed5f5d0546",
+		"head": "b18920b87ac00b05bcfc95aa858255da6c7db19b"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/probing.ts",
+		"packages/pipeline/src/review.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 227,
+			"column": 37,
+			"endLine": 227,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6531fff6ed6576db6237210ea3324e5bcb0a78e90c5dfb4056caa461cf37946d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 243,
+			"column": 36,
+			"endLine": 243,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a41de687ee95a13587b0dd9b44401800fcec2f390319b42fc03d9a0ceb27c992"
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 72,
+			"column": 14,
+			"endLine": 72,
+			"endColumn": 76,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ca44525b1f3ac8c686af470255d79968f97b57f52b353e916035f41e181e700c"
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 611,
+			"column": 28,
+			"endLine": 611,
+			"endColumn": 30,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "4325ab63e666d3f6c218587e9c783500b5adeabba623ef8242bafcfcee3a85a5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the prober's instructions",
+						"name the pinned tools on PATH after the sandbox's wording, and say nothing of tools when there are none"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 624,
+			"column": 6,
+			"endLine": 624,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "edbe2fbf5746379a2ab85e4da1d3e17f74c74c48e01993eb5905e24942b98a6b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the prober's instructions",
+						"name the pinned tools on PATH after the sandbox's wording, and say nothing of tools when there are none"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 624,
+			"column": 6,
+			"endLine": 624,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7804b87a67d590cbe2231e14efac31e8235b9bef5393079500ffaace663b94d6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the prober's instructions",
+						"name the pinned tools on PATH after the sandbox's wording, and say nothing of tools when there are none"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 624,
+			"column": 6,
+			"endLine": 624,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "tools.length !== 0",
+			"status": "generated",
+			"id": "965b84ed340a1481f513e92f92448b71e39dd1b9bca2d845cf691b989dd3b743",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the prober's instructions",
+						"name the pinned tools on PATH after the sandbox's wording, and say nothing of tools when there are none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 624,
+			"column": 27,
+			"endLine": 624,
+			"endColumn": 29,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "bcf65b78e975f72bfacd5d24d64583864f5e1304275527db69a0632524f94ab8",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the prober's instructions",
+						"name the pinned tools on PATH after the sandbox's wording, and say nothing of tools when there are none"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 624,
+			"column": 32,
+			"endLine": 624,
+			"endColumn": 88,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "e3585bad15a738db3b0c025bd62d85e53547b53dd6c46bdd713d133682d5f7ed",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the prober's instructions",
+						"name the pinned tools on PATH after the sandbox's wording, and say nothing of tools when there are none"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 624,
+			"column": 59,
+			"endLine": 624,
+			"endColumn": 86,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4d3972a484ab3c51194ca7698d73b798da4a76c5b84542dee264e26cd6552e74",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing.test.ts",
+					"path": [
+						"the prober's instructions",
+						"name the pinned tools on PATH after the sandbox's wording, and say nothing of tools when there are none"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 624,
+			"column": 79,
+			"endLine": 624,
+			"endColumn": 83,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7c72d588e1cf9018ff05658d909f5aef646430ed9513383845c0ec2cf437f717"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3266,
+			"column": 17,
+			"endLine": 3266,
+			"endColumn": 24,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9b8f02ff283e21da3e08cf1a104c03b2342ddd99cbae0a9514cd2b15fb0f2d49"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3266,
+			"column": 64,
+			"endLine": 3266,
+			"endColumn": 83,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e51407bd904defb5d29714f07c36086df5c1ac0a190bd46535cdb083cc0c098f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"tells the prober the base's pinned tools by name, sorted, once"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3266,
+			"column": 87,
+			"endLine": 3266,
+			"endColumn": 89,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "869aa3c131702cd4d4880061dbc905f60fa40cadf5161cb90abf38a46f8b9c0e",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "probingAt runs only when withoutProbes returned no reason, which needs probeRefused() to have returned tools, so the ': []' branch never runs there."
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 14,
+	"omitted": 0,
+	"unmutated": []
+}
