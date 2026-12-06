@@ -49,7 +49,8 @@ For the maintainer to confirm. The test is an exact match of each link's per-fil
 ## The coordinator's proposals
 
 - A link across merges reads three sets: each merge's remerge diff; in files `main` also touched, the pull request's hunks from the new merge base to the new head; and in every other file, `git diff <from> <to>`. Each lens also gets the rest of the pull request's diff as context, within the prompt cap.
-- A rebase, squash, force push or retarget changes every SHA, so it breaks the chain and the next round is a full one. Matching rewritten commits by `git patch-id` comes later, if at all.
+- The chain runs from the merge base of the first reviewed head. A link across a merge accounts for the moved merge base, as rule 2 reads it, so rule 1 can be met after a merge of `main`.
+- A round takes the nearest reviewed head that is an ancestor of the new head. If none is, the chain is broken and a full round is owed. Findings and reads carry only along links in the chain, so anything recorded on a head that is no longer an ancestor, after a rebase, squash or force push, does not carry. A retarget changes the base, not the SHAs, so the ancestor test still passes; but void 1 still applies to a retarget, so the chain is broken and a full round is owed under the new base's policy. Matching rewritten commits by `git patch-id` comes later, if at all.
 - A lens that failed or stopped short on a file re-reads that file from its last link, and no other lens does. The maintainer has been asked and has not answered.
 - A change to Melian's code version does not break a link, as rule 6 says of a lens.
 - Void 9's 1,000-line bound goes: a link as large as the diff costs a full round anyway.
@@ -68,7 +69,7 @@ The from and to sides are commit SHAs, never branch names. A renamed file is key
 
 ## What it costs
 
-A defect that needs two links read together can go unseen. Three things limit that: each link's lenses see the rest of the diff as context, the last link ends at the queued head, and the merge group's CI tests the merged result. What rule 7 gives up is the resampling: lenses sample, and a full round reads again what a link already read.
+A defect that needs two links read together can go unseen. Three things limit that: each link's lenses see the rest of the diff as context, the last link ends at the queued head, and the merge group's CI tests the merged result. A clean merge of `main` with no shared files re-reads nothing, so a break in meaning between the pull request and what `main` brought goes unread by any lens and is left to the merge group's CI; the maintainer chose that with "2 b". What rule 7 gives up is the resampling: lenses sample, and a full round reads again what a link already read.
 
 ## Options not taken
 

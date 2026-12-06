@@ -19,14 +19,15 @@ A link covers a file for a lens only when every hunk of that file's part of the 
 
 ## How a round finds and reads its link
 
-The round finds the last reviewed head that is an ancestor of the new head and reads the link from it. Each lens gets the link's hunks as the change under review, and the rest of the pull request's diff as context within the prompt cap. The first round's link starts at the merge base, so it is a full round.
+The round takes the nearest reviewed head that is an ancestor of the new head and reads the link from it. Each lens gets the link's hunks as the change under review, and the rest of the pull request's diff as context within the prompt cap. The first round's link starts at the merge base, so it is a full round. The coordinator proposes that the chain runs from the merge base of the first reviewed head, and that a link across a merge accounts for the moved merge base, so the chain stays whole after a merge of `main`.
 
 A merge of `main` brings commits that are not part of the changeset. Across a merge, the round re-reads the merge's own conflict resolution, as `git show --remerge-diff` prints it, and the pull request's own hunks in files `main` also touched. A clean merge with no shared files leaves nothing to re-read. The coordinator proposes how a link that spans merges is assembled: each merge's remerge diff; in shared files, the pull request's hunks from the new merge base; and in every other file, `git diff <from> <to>`.
 
 ## What breaks the chain
 
 - **A policy change.** The gate needs the chain under the policy that applies now; where that is missing, a full review under that policy is owed. The coordinator reads this, for the maintainer to confirm, as an exact match of each file's digest, judged per file: a file whose policy changed owes a full read from the merge base, and the other files keep their links.
-- **A rewrite.** A rebase, squash, force push or retarget changes every SHA, so the next round is a full one. Matching rewritten commits by `git patch-id` is a later option.
+- **No reviewed ancestor.** If no reviewed head is an ancestor of the new head, after a rebase, squash or force push, the chain is broken and a full round is owed. When one still is, findings and reads carry only along links in the chain, so anything recorded on a head that is no longer an ancestor does not carry. This is the coordinator's proposal, and so is matching rewritten commits by `git patch-id` later.
+- **A retarget.** It changes the base, not the SHAs, so the ancestor test still passes. The coverage ledger decision's void 1 still applies to it, so the chain is broken and a full round is owed under the new base's policy.
 
 An edited lens does not break the chain. The coordinator proposes the same for a change to Melian's own code version, and dropping the earlier 1,000-line bound on a delta.
 
@@ -46,7 +47,7 @@ Probe proof and mutation evidence belong to the head they ran on. A carried find
 
 Once the chain is built, a full round is owed only when the chain is broken. Until the first build lands, the last round before the queue stays a full one, as `AGENTS.md` says, and that build changes `AGENTS.md`.
 
-What this gives up: a defect that needs two links read together can go unseen. Each link's lenses see the rest of the diff as context, the last link ends at the queued head, and the merge group's CI tests the merged result.
+What this gives up: a defect that needs two links read together can go unseen. Each link's lenses see the rest of the diff as context, the last link ends at the queued head, and the merge group's CI tests the merged result. A clean merge of `main` with no shared files re-reads nothing, so a break in meaning between the pull request and what `main` brought goes unread by any lens and is left to the merge group's CI; the maintainer chose that with "2 b".
 
 ## What is built first
 
