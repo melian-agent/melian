@@ -1590,7 +1590,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 
 		it("keeps the planner's stricter report beside the prober's, which the prober corrects", async () => {
 			let probe = "p0";
-			const { run, requests } = await review({
+			const { run, changeset, requests } = await review({
 				planner: [call("report_finding", { ...read, severity: "P0" }), ...plan],
 				prober: [
 					call("run_probe", { attack: 1, script: failing }),
@@ -1610,6 +1610,18 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			).toEqual([["P0", read.failureScenario, bothRuns]]);
 			expect(lastResults(requests[prober]![3]!)).toContain("recorded finding");
 			expect(lastResults(requests[prober]![3]!)).not.toContain("the planner");
+			const reviewer = harness!.harness;
+			const owner = (await reviewer.root(backgroundContext)).id;
+			const [item] = Object.values((await reviewer.snapshot(FindingsDocument, owner, backgroundContext))!.items);
+			const sightings = item!.sightings[Revision.key(changeset.revision)]!;
+			expect(
+				Object.entries(sightings)
+					.map(([producer, sighting]) => [producer.endsWith("@planner"), sighting.properties.severity])
+					.sort(),
+			).toEqual([
+				[false, "P2"],
+				[true, "P0"],
+			]);
 		});
 
 		it("lets the prober's stricter report of the planner's finding speak, and keeps both", async () => {
