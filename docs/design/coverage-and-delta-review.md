@@ -33,7 +33,7 @@ An edited lens does not break the chain. The coordinator proposes the same for a
 
 A finding whose code no later link touches carries to the new head with its ID, its verification and the maintainer's read: a dismissal, or an acknowledge read stored by finding ID. A link touches a finding when its diff changes the finding's location or any evidence location, or when today's trigger rule fires, for an `introduced` finding's hunk or an `affected` finding's proving hunks.
 
-A touched finding is changed, never gone. Its lens must restate or refute it, and a restated finding needs a new read. A finding a probe proved has its probe run again only when a link touches its cited lines.
+A touched finding is changed, never gone. Its lens must restate or refute it, and a restated finding needs a new read. A refutation goes to the verifier and is never a drop: it is stored as a verification on the carried claim, so a protected claim keeps its trust floor, and at a `verify: false` level it lowers nothing. A changed finding its lens leaves unaddressed goes to the verifier too. A finding a probe proved has its probe run again only when a link touches its cited lines.
 
 A later build adds one more check, by the maintainer's direction of 2026-12-06: when a link touches code under an open request for changes, a review thread, the round checks whether that thread can now be resolved.
 
