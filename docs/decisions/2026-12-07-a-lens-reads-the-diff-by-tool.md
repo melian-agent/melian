@@ -16,6 +16,8 @@ Each changed file has one key: its head path, or its base path when the file was
 
 A file the lens did not read counts as not reached, by the rule a cut prompt already used: the miss-cause report and the parity loop read both the files a quoted prompt carried whole and the files a lens read.
 
+The prompt tells the lens that a file whose diff it has not read counts as not reviewed by it. Nothing yet enforces that. A run that left files unread is recorded as run and stands for reuse, as a run whose quoted prompt was cut does. The delta review's second pull request, [issue #732](https://github.com/melian-agent/melian/issues/732), makes each file a lens did not read whole owed to that lens, and a verdict with owed files does not pass. Whether a lens that read none of its files counts as not run in the meantime is with the maintainer.
+
 A lens that lists no tool, and a decider, still get the diff quoted and cut at the prompt's limit, since they cannot call a tool.
 
 The prober gets neither the list nor the tool. It reads the plan the planner recorded and attacks it, and the planner, which read the change, already chose what to attack.
