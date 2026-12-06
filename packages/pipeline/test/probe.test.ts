@@ -913,6 +913,8 @@ describe("Probe.open with pinned tools", () => {
 		["a name no manifest could hold", [{ name: "../x", digest: "0".repeat(64) }]],
 		["a reserved name", [{ name: "node", digest: "0".repeat(64) }]],
 		["a digest that is not SHA-256", [{ name: "fake-tool", digest: "abc" }]],
+		["a digest with text before its SHA-256", [{ name: "fake-tool", digest: `x${"0".repeat(64)}` }]],
+		["a digest with text after its SHA-256", [{ name: "fake-tool", digest: `${"0".repeat(64)}x` }]],
 		[
 			"two entries of one name",
 			[
@@ -925,7 +927,11 @@ describe("Probe.open with pinned tools", () => {
 		const { sandbox } = passthrough();
 		const served = source();
 		const error = await refusal({ script: "" }, options(sandbox, { tools: ProbeTools.of(given, served.source) }));
-		expect(error.code).toBe("invalidProbe");
+		expect(error).toMatchObject({
+			code: "invalidProbe",
+			message:
+				"a probe takes at most 8 pinned tools, each a distinct manifest name other than node, npm, npx, corepack, git, with its SHA-256",
+		});
 		expect(served.source.member).not.toHaveBeenCalled();
 		expect(sandbox.unavailable).not.toHaveBeenCalled();
 	});
