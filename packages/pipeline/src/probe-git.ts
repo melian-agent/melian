@@ -5,8 +5,8 @@ import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 
 /**
- * Where a probe finds git: the git program a link in the probe's scratch names, and the paths it must read to run it,
- * or why git cannot run in a probe on this host.
+ * Where a probe finds git: the git program a script in the probe's scratch starts, and the paths it must read to run
+ * it, or why git cannot run in a probe on this host.
  */
 export type ProbeGit =
 	| {
@@ -31,12 +31,12 @@ export const askHost: HostAsk = async (file, args) =>
 /**
  * Where git lives for a probe on `platform`. On Linux it is among the system's programs, which a probe already reads.
  * On macOS `/usr/bin/git` is a launcher that cannot run in the sandbox, so the host is asked where the developer tools'
- * own git lives before the sandbox starts. A probe may then read that one program, which a link in its scratch puts on
- * its `PATH`, git's exec path, its `share/git-core` and its system configuration, each inside the developer directory
- * but the configuration, and none in the reviewer's home. The program's neighbours in the developer tools' `usr/bin` are
- * not granted. Where the configuration does not exist, `noSystem` tells the probe's git to skip it, since the sandbox
- * refuses an open of the absent file as not permitted, which git treats as fatal. `version` is the program's own answer
- * to `--version`, whole, which keys a probing run.
+ * own git lives before the sandbox starts. A probe may then read that one program, which a script on its `PATH` starts
+ * by its own path, git's exec path, its `share/git-core` and its system configuration, each inside the developer
+ * directory but the configuration, and none in the reviewer's home. The program's neighbours in the developer tools'
+ * `usr/bin` are not granted. Where the configuration does not exist, `noSystem` tells the probe's git to skip it, since
+ * the sandbox refuses an open of the absent file as not permitted, which git treats as fatal. `version` is the
+ * program's own answer to `--version`, whole, which keys a probing run.
  */
 export async function probeGit(
 	platform: "darwin" | "linux",

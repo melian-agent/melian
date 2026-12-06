@@ -216,13 +216,13 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/npm-source.ts": "c74fc08185c2d5c81ee2476269752eacb4685037448c7b3c52a43d32b73ab9ba",
 
-	"packages/pipeline/src/probe-git.ts": "a5b7d1a249b9a9f44593dcff15e375f6dc428f7fab385aa20b0ff0aae11b4226",
+	"packages/pipeline/src/probe-git.ts": "d1bdb143eaf51f53f5cdf0a4e7d56c7e8187faabd7f2800dbf94a8128227c2b5",
 
 	"packages/pipeline/src/probe-process.ts": "5d103d0852a228cc971bf2e50f53a8f28819dc232f09a1f6fa5ab4e9cf07f766",
 
-	"packages/pipeline/src/probe.ts": "40052ac470b722e91983d3964bf37be73682dd75b64249f21facc8a1ed2fdb3e",
+	"packages/pipeline/src/probe.ts": "b864fadf404263aa6f3ab64ce02252255a5fe73975d0bbd44065dd1ec50f1877",
 
-	"packages/pipeline/src/probing.ts": "13a2dfc2225ba85b65326835f11b2251665844ec5f3f7885009254f0842a4a1b",
+	"packages/pipeline/src/probing.ts": "95b58e299443e1c70a3d3559531c3040063e84a51d9bc84f762bb0d662459bba",
 
 	"packages/pipeline/src/publish.ts": "c2fb72bc237ae6967f787fb517c71dbf25801f07d81eb0916e05836e1c9a525a",
 
