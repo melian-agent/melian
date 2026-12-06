@@ -20,7 +20,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/comparison.ts": "1dce550182fa4e796ceab922817e24ef9c4f4c20823896ca10dd1e72e6116a7b",
 
-	"packages/core/src/config.ts": "d49394b2359a962c4e0945984f419c7cdab26893264e5a350584f9a2c3da183e",
+	"packages/core/src/config.ts": "dd147fc5f7551820ef312bf37a27340c96c85869a459a83ef4c692502f8527e1",
 
 	"packages/core/src/coverage-artifacts.ts": "e917782d458832146c703ef0e8c35ce8b9eb3fb17d033721fdc28a5ab512aa4a",
 
@@ -56,7 +56,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "044542aee174ab8b0bcfd0feefa13f2f38cb5f4e1923291649cc7844ee7c3dcc",
+	"packages/core/src/index.ts": "aac061be1d375e6ed5ea724db24d084d302e46e9d1bea35d012074dae5c99112",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
