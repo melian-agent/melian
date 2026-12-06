@@ -757,6 +757,15 @@ describe("Probe.open with pinned tools", () => {
 		}
 	}
 
+	it("sorts the tools a stored environment records by name", () => {
+		const recorded = ["c-tool", "a-tool", "b-tool"].map((name) => ({ name, digest: name }));
+		expect(ProbeTools.of(recorded, source().source).tools.map((tool) => tool.name)).toEqual([
+			"a-tool",
+			"b-tool",
+			"c-tool",
+		]);
+	});
+
 	const shell = (command: string) =>
 		`import { execFileSync } from "node:child_process";\nprocess.stdout.write(execFileSync("/bin/sh", ["-c", ${JSON.stringify(command)}], { encoding: "utf8" }));\n`;
 

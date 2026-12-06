@@ -318,6 +318,14 @@ fs.writeFileSync(stop + ".count", String(count));
 			expect(member.mock.calls).toEqual([["base-tool"]]);
 		});
 
+		it("opens the tool cache with the command's environment, so a token it holds reaches a fetch", async () => {
+			withPolicies("probe:\n  tools: [base-tool]\n", "probe:\n  tools: []\n");
+			const { provisioning } = fakeSource(["base-tool"]);
+			vi.spyOn(pipeline.Probe, "open").mockRejectedValue(new pipeline.ProbeError("invalidProbe", "stop"));
+			await melian(["probe", "probes/first", "--trust-head"]);
+			expect(provisioning.mock.calls).toEqual([[expect.any(String), { env: process.env }]]);
+		});
+
 		it("opens the probe with no tools, and reads no tool cache, when the base names none", async () => {
 			withPolicies("probe:\n  read: [node_modules]\n", "probe:\n  tools: [head-tool]\n");
 			const { provisioning } = fakeSource(["head-tool"]);

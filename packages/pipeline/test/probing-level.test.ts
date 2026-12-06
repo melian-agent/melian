@@ -25,6 +25,7 @@ import {
 	backgroundContext,
 	createMemoryStorage,
 	openReviewHarness,
+	Probe,
 	type ProbeSandbox,
 	type ProbeToolSource,
 	RecordedRound,
@@ -229,6 +230,8 @@ async function review(
 		probeGap?: ReviewOptions["probeGap"];
 		records?: ReviewOptions["records"];
 		tools?: ProbeToolSource;
+		// Opens the harness with no sandbox of its own, so its probes run under Melian's, as the CLI's review does.
+		ownSandbox?: boolean;
 		range?: string;
 	} = {},
 ) {
@@ -259,7 +262,7 @@ async function review(
 	storage = harness === undefined ? createMemoryStorage() : storage;
 	harness ??= await openReviewHarness(storage, fake.review, {
 		retry: false,
-		probeSandbox: options.sandbox ?? sandbox,
+		...(options.ownSandbox === true ? {} : { probeSandbox: options.sandbox ?? sandbox }),
 		...(options.tools === undefined ? {} : { probeTools: options.tools }),
 		...(options.decider === undefined ? {} : { decider: options.decider }),
 	});
@@ -4960,6 +4963,29 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			]);
 		});
 
+		it("runs a pinned tool under Melian's own sandbox when the harness names no other, as the CLI's review does", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			// Melian's sandbox, with each step it takes run unconfined, so the test runs where sandbox-runtime cannot.
+			const unconfined = unconfinedSandbox();
+			const spies = [
+				vi.spyOn(Probe.sandbox, "unavailable").mockReturnValue(undefined),
+				vi.spyOn(Probe.sandbox, "open").mockResolvedValue(undefined),
+				vi.spyOn(Probe.sandbox, "wrap").mockImplementation(unconfined.wrap),
+				vi.spyOn(Probe.sandbox, "cleanup").mockReturnValue(undefined),
+				vi.spyOn(Probe.sandbox, "close").mockResolvedValue(undefined),
+			];
+			onTestFinished(() => {
+				for (const spy of spies) spy.mockRestore();
+			});
+			const { run, requests } = await review(
+				{ planner: plan, prober: ranTool },
+				{ tools: source, ownSandbox: true },
+			);
+			await run;
+			expect(lastResults(requests[prober]![1]!)).toContain("pinned fake-tool");
+		});
+
 		it("keys no tools, and reads none, where the base policy names none", async () => {
 			withBasePolicy("probe:\n  tools: []\n");
 			const source = pinned({ "fake-tool": toolText("fake-tool") });
@@ -5297,6 +5323,34 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(lastResults(requests[prober]![2]!)).toContain(
 			"a prober runs at most 1 probes; answer the attacks left with skip_attack",
 		);
+	});
+
+	it("lets a later probe run after one the sandbox refused, since only a pinned tool's failed check refuses the rest", async () => {
+		let wraps = 0;
+		const base = unconfinedSandbox();
+		const sandbox: ProbeSandbox = {
+			...base,
+			wrap: async (command, policy) => {
+				if (!inHeadTree(command)) return base.wrap(command, policy);
+				wraps++;
+				if (wraps === 1) throw new Error("the sandbox refused");
+				return base.wrap(command, policy);
+			},
+		};
+		const { run } = await review(
+			{
+				planner: plan,
+				prober: [
+					call("run_probe", { attack: 1, script: passing }),
+					call("run_probe", { attack: 1, script: passing }),
+					call("skip_attack", { attack: 1, reason: "r" }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ sandbox },
+		);
+		await run;
+		expect(wraps).toBe(2);
 	});
 
 	it("unlocks every provider once on each repeat while the sandbox keeps refusing a probing run's probes", async () => {

@@ -46,6 +46,7 @@ import {
 	runHeadProbe,
 	type StoredProbeResult,
 } from "../src/probing.ts";
+import { ToolProvisioning } from "../src/tool-provisioning.ts";
 import { commit, createRepository, gitIn, removeRepository } from "./fixtures/repo.ts";
 
 // Each test's scratch in a directory of its own, so the trees other test files write never count as this one's.
@@ -306,6 +307,58 @@ describe("runHeadProbe", () => {
 			).toEqual({ refused: "the probe's scratch could not be removed: EPERM: rmdir" });
 		} finally {
 			leftover.mockRestore();
+		}
+	});
+
+	it("refuses a probe out of bounds without marking any pinned tool unverified", async () => {
+		commit(repo, { "a.txt": "a\n" });
+		expect(
+			await runHeadProbe(
+				{ script: "process.exit(0);\n", files: [{ path: "../escape", text: "" }] },
+				{ repoRoot: repo, head: gitIn(repo, "rev-parse", "HEAD") },
+				reviewer,
+				unconfinedSandbox(),
+			),
+		).toEqual({
+			refused: `a probe file's path is relative, at most ${probeLimits.path} characters, of letters, digits, '.', '_' and '-', and no segment starts with '.' or '-': "../escape"`,
+		});
+	});
+
+	it("refuses a probe whose pinned tools cannot be read again, as unverified, when Melian's tool cache will not open", async () => {
+		commit(repo, { "a.txt": "a\n" });
+		const open = vi.spyOn(ToolProvisioning, "open").mockRejectedValue(new Error("no cache here"));
+		try {
+			expect(
+				await runHeadProbe(
+					{ script: "process.exit(0);\n" },
+					{ repoRoot: repo, head: gitIn(repo, "rev-parse", "HEAD") },
+					{ ...reviewer, tools: [{ name: "fake-tool", digest: "0".repeat(64) }] },
+					unconfinedSandbox(),
+				),
+			).toEqual({
+				refused: "Melian's tool cache could not be opened to read the pinned tools again: no cache here",
+				unverified: true,
+			});
+		} finally {
+			open.mockRestore();
+		}
+	});
+
+	it("opens no tool cache for an environment whose tool list is empty", async () => {
+		commit(repo, { "a.txt": "a\n" });
+		const open = vi.spyOn(ToolProvisioning, "open").mockRejectedValue(new Error("no cache here"));
+		try {
+			expect(
+				await runHeadProbe(
+					{ script: "process.exit(0);\n" },
+					{ repoRoot: repo, head: gitIn(repo, "rev-parse", "HEAD") },
+					{ ...reviewer, tools: [] },
+					unconfinedSandbox(),
+				),
+			).toMatchObject({ result: { exitCode: 0 } });
+			expect(open).not.toHaveBeenCalled();
+		} finally {
+			open.mockRestore();
 		}
 	});
 
