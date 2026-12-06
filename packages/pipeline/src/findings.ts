@@ -234,8 +234,9 @@ function compareSources(a: FindingSource, b: FindingSource): number {
 }
 
 // The highest severity wins, after any lowering a verifier's record applied, and a tie goes to the producer whose name
-// sorts first, so every reader merges alike. The winner names the highest severity any producer reported as its
-// original when that differs. The
+// sorts first, so every reader merges alike. A probing run's own source, `<version>@<level>`, sorts before its
+// planner's, `<version>@<level>@planner`, so at a tie the prober speaks, by the maintainer's ruling of 2026-12-05 on
+// issue #713. The winner names the highest severity any producer reported as its original when that differs. The
 // winner keeps its own claim and takes the strongest cause any sighting gave, with the cause locations that prove it,
 // and every other sighting's claim, so a P1 whose cause location overlaps the change, beside a P0 whose evidence proves
 // nothing, reads as an affected P0 that still carries the P1's scenario and evidence.

@@ -123,6 +123,31 @@ describe("the findings document", () => {
 		expect((await harness.snapshot(FindingsDocument, root.id, context))!.items[gone.id]).toBeUndefined();
 	});
 
+	// The maintainer ruled on 2026-12-05, on issue #713, that at equal severity a probing run's prober speaks: its sighting
+	// wins over its planner's, whichever was reported first.
+	it("lets a probing run's prober speak over its planner at equal severity", async () => {
+		const { harness, root } = await open(createMemoryStorage());
+		const run = "0123456789ab@deep";
+		const planned = Finding.create({
+			...input,
+			message: "the planner read it",
+			source: { check: "lens.security", version: `${run}@planner` },
+		});
+		const probed = Finding.create({
+			...input,
+			message: "the prober ran it",
+			source: { check: "lens.security", version: run },
+		});
+		await root.commit(async (tx) => {
+			await upsertFinding(tx, root.id, planned, "rev1");
+			await upsertFinding(tx, root.id, probed, "rev1");
+		}, context);
+		const [finding] = await readFindings(harness, root.id, "rev1", context);
+		expect(finding!.properties.source).toEqual(probed.properties.source);
+		expect(finding!.message.text).toBe("the prober ran it");
+		expect(finding!.properties.reportedBy).toEqual([probed.properties.source, planned.properties.source]);
+	});
+
 	it("reads as empty before anything is reported", async () => {
 		const { harness, root } = await open(createMemoryStorage());
 		expect(await readFindings(harness, root.id, "rev1", context)).toEqual([]);
