@@ -307,6 +307,7 @@ describe("lensRequest", () => {
 	// Issue #493 changed its probesAnswer, unansweredOne and unansweredMany on purpose: an exit of 125 shows nothing.
 	// Issue #660 replaced unansweredOne and unansweredMany on purpose, with a line for each failed probe left open.
 	// Issue #497 changed plannerRole on purpose: the planner reports what it reads and records its plan before reading deeply.
+	// Issue #690 added probesSandbox on purpose: what the sandbox lets a probe write and run, for every repository.
 	it("keys the trust-boundary lens's probing wording as the recorded table", () => {
 		const golden = JSON.parse(
 			readFileSync(new URL("./golden/trust-boundary-probing-wording.json", import.meta.url), "utf8"),

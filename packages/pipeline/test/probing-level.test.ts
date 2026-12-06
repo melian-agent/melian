@@ -5683,7 +5683,8 @@ async function probingTurns(options: NonNullable<Parameters<typeof review>[1]>, 
 // changed the prober's sentence on probes that show nothing and its reminder, by the maintainer's rulings of 2026-11-16
 // and 2026-11-17. Issue #660 changed the reminder to name each failed probe left open, by the maintainer's ruling of
 // 2026-11-28. Issue #655 dropped the suspicion sentence from these turns, which cannot report one, and left the
-// planner's scale only the levels the lens's body does not define. Any other change to what the trust-boundary lens's planner and prober are shown fails it.
+// planner's scale only the levels the lens's body does not define. Issue #690 added the prober's paragraph on what the
+// sandbox allows, for every repository. Any other change to what the trust-boundary lens's planner and prober are shown fails it.
 describe("the trust-boundary lens's probing turns", () => {
 	it("are what the golden records, byte for byte, through an escalation, a plan and both reminders", async () => {
 		const shown = await probingTurns(escalating(createFakeModels()), prober);
