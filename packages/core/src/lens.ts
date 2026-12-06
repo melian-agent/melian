@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
-import { fromMarkdown } from "mdast-util-from-markdown";
 import Type, { type Static } from "typebox";
 import Value from "typebox/value";
 import { parseDocument } from "yaml";
@@ -131,6 +130,7 @@ export const lensFrontMatterSchema = Type.Object(
 		handoffs: Type.Optional(Type.Record(lensName, text)),
 		resolution: Type.Optional(resolutionEntrySchema),
 		emoji: Type.Optional(text),
+		prober: Type.Optional(text),
 	},
 	strict,
 );
@@ -199,8 +199,8 @@ export interface LensFields {
 	readonly handoffs: Readonly<Record<string, string>>;
 	readonly instructions: string;
 	/**
-	 * The text under `## For the prober` in each of its files' bodies, the file extended first: what a repository tells
-	 * the prober of a level that probes. Absent when no file has one.
+	 * The `prober` text of each of its files' front matter, the file extended first: what a repository tells the prober of
+	 * a level that probes. Absent when no file has one.
 	 */
 	readonly prober?: string;
 	readonly version: string;
@@ -237,6 +237,7 @@ export const lensLimits = {
 	defaultFindings: 50,
 	handoffFiles: 40,
 	handoffBytes: 4 * 1024,
+	proberBytes: 8 * 1024,
 } as const;
 
 const lensDirectories = [".agents/lenses", melianPaths.lenses] as const;
@@ -323,42 +324,14 @@ export function parseLensFile(
 	if (typeof value === "object" && value !== null && Object.hasOwn(value, "__proto__")) {
 		throw new LensError("invalidValue", file, `${file}: "__proto__" is reserved`, { field: "__proto__" });
 	}
-	const body = normalised.slice(match[0].length).trim();
-	const prober = proberSection(file, body);
-	return { frontMatter: validate(file, value), body, ...(prober === undefined ? {} : { prober }) };
-}
-
-const proberHeading = "For the prober";
-const plainHeadings = ["attention", "blockQuote"];
-
-// The text under the body's one `## For the prober` heading, up to the next heading of its depth or above: what a
-// repository tells the prober of a level that probes. The Markdown parser decides what a heading is, so one in a code
-// fence is not one. Emphasis and block quotes are off: neither can make a top-level heading of that text, and the
-// parser takes seconds on a body of them under the size bound.
-function proberSection(file: string, body: string): string | undefined {
-	const blocks = fromMarkdown(body, { extensions: [{ disable: { null: plainHeadings } }] }).children;
-	const marked = blocks.flatMap((block, index) =>
-		block.type === "heading" &&
-		block.depth === 2 &&
-		block.children.length === 1 &&
-		block.children[0]!.type === "text" &&
-		block.children[0]!.value === proberHeading
-			? [index]
-			: [],
-	);
-	if (marked.length > 1) {
-		throw new LensError(
-			"invalidValue",
-			file,
-			`${file}: the body has "## ${proberHeading}" twice; give the prober one section`,
-		);
+	const { prober: written, ...frontMatter } = validate(file, value);
+	if (written !== undefined && Buffer.byteLength(written) > lensLimits.proberBytes) {
+		const message = `${file}: "prober" is over ${lensLimits.proberBytes} bytes`;
+		throw new LensError("invalidValue", file, message, { field: "prober" });
 	}
-	const [at] = marked;
-	if (at === undefined) return undefined;
-	const next = blocks.slice(at + 1).find((block) => block.type === "heading" && block.depth <= 2);
-	const end = next === undefined ? undefined : next.position!.start.offset;
-	const text = body.slice(blocks[at]!.position!.end.offset, end).trim();
-	return text === "" ? undefined : text;
+	const prober = written?.trim();
+	const body = normalised.slice(match[0].length).trim();
+	return { frontMatter, body, ...(prober ? { prober } : {}) };
 }
 
 function tokens(value: number | string | undefined): number | undefined {

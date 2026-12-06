@@ -2368,10 +2368,10 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(ended.reason).toContain("its findings budget of 1 ran out");
 	});
 
-	it("gives the prober its lens file's section as the base holds it, never the head's edit", async () => {
+	it("gives the prober its lens file's text as the base holds it, never the head's edit", async () => {
 		rmSync(repo, { recursive: true, force: true });
 		const lensFile = (section: string) =>
-			`---\nname: trust-boundary\nextends: trust-boundary\n---\nProbe it.\n\n## For the prober\n\n${section}\n`;
+			`---\nname: trust-boundary\nextends: trust-boundary\nprober: ${JSON.stringify(section)}\n---\nProbe it.\n`;
 		repo = baseAndHead(
 			{ ...baseFiles, ".melian/lenses/trust-boundary/LENS.md": lensFile("Run the base's way.") },
 			{ ...headFiles, ".melian/lenses/trust-boundary/LENS.md": lensFile("Run the head's way.") },
