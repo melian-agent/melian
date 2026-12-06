@@ -261,9 +261,9 @@ describe("built-in lenses", () => {
 			design: "8ef87345a0ca",
 			durability: "40f87ccab781",
 			"removed-behaviour": "43e08d26718c",
-			tests: "13eac94ce6b2",
+			tests: "0d0dc1a404ac",
 			"trust-boundary": "b88b40f8a618",
-			"trust-boundary-probes": "5fc6a6f12197",
+			"trust-boundary-probes": "2bcbf7b68d9a",
 		});
 		const { config } = await loadConfig(repo, { kind: "worktree" }, ".");
 		const selected = Lens.select(lenses, config, ["src/index.ts"]);
