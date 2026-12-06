@@ -110,7 +110,7 @@ for (const [name, env] of [["inherited", process.env], ["stripped", stripped]]) 
 	const at = mkdtempSync(join(process.env.TMPDIR, name + "-"));
 	const run = (args) => {
 		const ran = spawnSync("git", ["-c", "user.name=probe", "-c", "user.email=probe@example.invalid", ...args], { cwd: at, env, encoding: "utf8" });
-		steps.push([name, args[0], ran.status, (ran.stderr ?? "") + (ran.error?.message ?? "")]);
+		steps.push([name, args[0] === "-C" ? args[2] : args[0], ran.status, (ran.stderr ?? "") + (ran.error?.message ?? "")]);
 	};
 	run(["init", "--quiet", "--bare", join(at, "remote.git")]);
 	run(["clone", "--quiet", join(at, "remote.git"), join(at, "clone")]);
@@ -125,18 +125,14 @@ console.log(JSON.stringify(steps));
 			);
 			expect(result.exitCode, result.output).toBe(0);
 			// Each step's status and standard error, so a failure on a runner whose log a cloud session cannot read says why.
+			// macOS's sandbox denies /etc/gitattributes, which git and its upload-pack report as a warning and then skip, so
+			// standard error is checked for a failure rather than matched whole. A git that cannot find its exec path starts
+			// Apple's /usr/bin shim instead, which says xcode-select.
+			const clean = expect.not.stringMatching(/fatal:|error:|xcode-select|templates not found/);
 			expect(JSON.parse(result.output), result.output).toEqual(
-				["inherited", "stripped"].flatMap((name) => [
-					[name, "init", 0, ""],
-					[
-						name,
-						"clone",
-						0,
-						expect.stringMatching(/^(warning: You appear to have cloned an empty repository\.\n)?$/),
-					],
-					[name, "-C", 0, ""],
-					[name, "-C", 0, ""],
-				]),
+				["inherited", "stripped"].flatMap((name) =>
+					["init", "clone", "fetch", "push"].map((step) => [name, step, 0, clean]),
+				),
 			);
 		});
 
