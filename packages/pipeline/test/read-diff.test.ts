@@ -22,6 +22,7 @@ import {
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { baseAndHead, commit, gitIn, isolatedGitEnv, lines } from "./fixtures/repo.ts";
+import { withBudget } from "./fixtures/review-scenario.ts";
 
 const correctness = "You are the correctness reviewer";
 const maxShownBytes = 48 * 1024;
@@ -59,7 +60,10 @@ const readDiff = (path: string, startLine?: number) =>
 	});
 
 // Runs the correctness lens alone on `repo` with `replies`, and returns its stage and the text of each tool result.
-async function review(replies: Parameters<typeof scriptConversations>[1][number]["replies"]) {
+async function review(
+	replies: Parameters<typeof scriptConversations>[1][number]["replies"],
+	adjust: (lens: Lens) => Lens = (lens) => lens,
+) {
 	const root = repo!;
 	const requests = scriptConversations(fake, [
 		{ match: correctness, replies: [...replies, fauxAssistantMessage("Done.")] },
@@ -74,11 +78,13 @@ async function review(replies: Parameters<typeof scriptConversations>[1][number]
 			tiers: { ...defaultConfig.tiers, full: ["lens.correctness"] },
 			models: { heavy: { model: `${heavy.provider}/${heavy.modelId}` } },
 		},
-		lenses: await Lens.load(
-			root,
-			{ kind: "revision", commit: gitIn(root, "rev-parse", "main") },
-			changeset.revision.paths(),
-		),
+		lenses: (
+			await Lens.load(
+				root,
+				{ kind: "revision", commit: gitIn(root, "rev-parse", "main") },
+				changeset.revision.paths(),
+			)
+		).map(adjust),
 		standards: [],
 		models: fake.review,
 		checks: [
@@ -237,6 +243,37 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		);
 		expect(stage.diffRead).toEqual([{ path: "src/at.ts" }]);
 		expect(reachedWhole(stage, "src/past.ts")).toBe(false);
+	});
+
+	it("counts each read_diff call against the tools budget, running the call at the bound and refusing one past it", async () => {
+		repo = baseAndHead(
+			{ "src/seed.ts": lines("export {};") },
+			{
+				"src/a.ts": lines("export const a = 1;"),
+				"src/b.ts": lines("export const b = 2;"),
+				"src/c.ts": lines("export const c = 3;"),
+			},
+		);
+
+		const { stage, results } = await review(
+			[
+				readDiff("src/a.ts"),
+				fauxAssistantMessage(
+					[fauxToolCall("read_diff", { path: "src/b.ts" }), fauxToolCall("read_diff", { path: "src/c.ts" })],
+					{ stopReason: "toolUse" },
+				),
+			],
+			(lens) => withBudget(lens, { tools: 2 }),
+		);
+
+		expect(results[1]).toContain("+export const b = 2;");
+		expect(results[1]).toContain("that was the last of this lens's 2 tool calls");
+		expect(results[1]).toContain(
+			"[not run: this lens may make 2 tool calls, report_finding included, and this was call 3.",
+		);
+		expect(results[1]).not.toContain("export const c = 3;");
+		expect(stage).toMatchObject({ diffReads: 3, tools: 2, ended: "tools" });
+		expect(stage.diffRead).toEqual([{ path: "src/a.ts" }, { path: "src/b.ts" }]);
 	});
 
 	it("records a rename by both paths and matches either", async () => {

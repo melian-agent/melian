@@ -373,7 +373,11 @@ function roundOf(
 	reaches: (slot: Slot) => boolean,
 ) {
 	// A probe reads the head as a read does, so it is refused past the tools budget; the plan and a skip report.
-	const reads: readonly string[] = lens.role === "prober" ? [...lens.tools, "run_probe"] : lens.tools;
+	const reads: readonly string[] = [
+		...lens.tools,
+		...(readsDiff(lens) ? ["read_diff"] : []),
+		...(lens.role === "prober" ? ["run_probe"] : []),
+	];
 	const reports = ["report_finding", "report_verdict", "record_plan", "skip_attack"];
 	const counted = slots.filter((slot) => (reads.includes(slot.name) || reports.includes(slot.name)) && reaches(slot));
 	const round = counted.map((slot) => slot.taskId);
@@ -520,11 +524,14 @@ const roleTools: Readonly<Record<NonNullable<LensPolicy["role"]> | "lens", reado
 };
 
 // A lens or planner that reads the change has `read_diff`, since its prompt lists the files and quotes no diff.
+function readsDiff(lens: LensPolicy): boolean {
+	return lens.tools.length > 0 && (lens.role === undefined || lens.role === "planner");
+}
+
 function refusal(lens: LensPolicy, call: { name: string; arguments: unknown }): string | undefined {
-	const reads = lens.tools.length > 0 && (lens.role === undefined || lens.role === "planner");
 	const allowed: readonly string[] = [
 		...lens.tools,
-		...(reads ? ["read_diff"] : []),
+		...(readsDiff(lens) ? ["read_diff"] : []),
 		...roleTools[lens.role ?? "lens"],
 	];
 	if (!allowed.includes(call.name)) return `lens ${lens.name} may call only ${allowed.join(", ")}`;
@@ -1899,6 +1906,7 @@ export const runProbe = runProbeTool();
 // Every tool a lens may be offered, which `reaches` checks a call against as Pi would.
 const lensTools: readonly ToolRegistration[] = [
 	...Object.values(lensListedTools),
+	readDiff,
 	reportFinding,
 	reportVerdict,
 	recordPlan,
