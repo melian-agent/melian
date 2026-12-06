@@ -154,6 +154,7 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		expect(listed.text).toContain("modified src/b.ts +1 -1");
 		expect(listed.text).toContain("added src/d.ts +1 -0");
 		expect(listed.text).toContain("read_diff");
+		expect(listed.text).toContain("a file whose diff you have not read counts as not reviewed by you");
 		expect(listed.text).not.toContain("export const d = 4;");
 		expect(listed.text).not.toContain("@@");
 		expect(listed).toMatchObject({ cut: false, shown: [] });
