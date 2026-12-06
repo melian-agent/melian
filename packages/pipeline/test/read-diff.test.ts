@@ -276,6 +276,17 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		expect(stage.diffRead).toEqual([{ path: "src/a.ts" }, { path: "src/b.ts" }]);
 	});
 
+	it("keeps git's note that a side of the diff has no final newline", async () => {
+		repo = baseAndHead({ "src/a.ts": "export const a = 1;\n" }, { "src/a.ts": "export const a = 2;" });
+
+		const { stage, results } = await review([readDiff("src/a.ts")]);
+
+		expect(results[0]).toContain(
+			"@@ -1 +1 @@\n-export const a = 1;\n+export const a = 2;\n\\ No newline at end of file",
+		);
+		expect(stage.diffRead).toEqual([{ path: "src/a.ts" }]);
+	});
+
 	it("keys a renamed file by its head path alone, and refuses its old path", async () => {
 		const root = baseAndHead({ "src/old.ts": added(20) }, {});
 		repo = root;

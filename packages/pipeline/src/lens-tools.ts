@@ -110,7 +110,8 @@ import { VerificationWaves, VerificationWavesDocument } from "./verification-wav
 
 // `added` is the hunk's new lines, the code a dismissal of an introduced finding is tied to. `changes` is its added and
 // removed lines in diff order, each keeping its `+` or `-`, the code a dismissal of an affected finding is tied to;
-// absent from a lens an older Melian created.
+// absent from a lens an older Melian created. `rows` is `changes` with git's `\ No newline at end of file` notes, which
+// `read_diff` shows, present only when the hunk has one, since `changes` is part of a dismissal's key.
 type ReviewHunk = {
 	file: string;
 	index: number;
@@ -120,6 +121,7 @@ type ReviewHunk = {
 	newLines: number;
 	added: string;
 	changes?: string;
+	rows?: string;
 };
 
 // A changed file as the review document keeps it: enough to classify cause, without the hunks' text. `oldPath` names a
@@ -165,7 +167,8 @@ export function reviewFiles(files: readonly ChangedFile[]): ReviewFile[] {
 		status,
 		binary,
 		hunks: hunks.map(({ file, index, oldStart, oldLines, newStart, newLines, text }) => {
-			const changes = text.split("\n").filter((line) => line.startsWith("+") || line.startsWith("-"));
+			const rows = text.split("\n").filter((line) => /^[-+\\]/.test(line));
+			const changes = rows.filter((line) => !line.startsWith("\\"));
 			return {
 				file,
 				index,
@@ -178,6 +181,7 @@ export function reviewFiles(files: readonly ChangedFile[]): ReviewFile[] {
 					.map((line) => line.slice(1))
 					.join("\n"),
 				changes: changes.join("\n"),
+				...(rows.length === changes.length ? {} : { rows: rows.join("\n") }),
 			};
 		}),
 	}));
@@ -1214,7 +1218,7 @@ function diffRows(file: ReviewState["files"][number]): string[] {
 	const range = (start: number, count: number) => (count === 1 ? `${start}` : `${start},${count}`);
 	const rows = file.hunks.flatMap((hunk) => [
 		`@@ -${range(hunk.oldStart, hunk.oldLines)} +${range(hunk.newStart, hunk.newLines)} @@`,
-		...(hunk.changes?.split("\n") ?? []),
+		...((hunk.rows ?? hunk.changes)?.split("\n") ?? []),
 	]);
 	return rows.length === 0 ? ["(no changed lines)"] : rows;
 }
