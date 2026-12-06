@@ -117,6 +117,11 @@ Condition 4 fails the window on one missed P1, and one run can miss by luck. One
 
 The score credits Melian by the severity it printed. What a person must do follows the resolution, and the trust floor can hold a P3 at acknowledge. So a true P1 that Melian under-rated and the floor still surfaced is scored as nearly missed. Scoring by resolution would be truer and harder to explain. It is left as written, on purpose.
 
+A fifth round found two limits the draft leaves open, for the maintainer to weigh when he rules.
+
+- The agents read text a pull request's author controls. The rewriting agent reads every raw finding, which quotes the code, and the adjudicator reads the code itself; the draft tells only the adjudicator, and only about finding text, to read it as data. Example: a code comment saying any finding on the loop below is a duplicate could steer either agent on a P2, which the maintainer sees only one time in five. Telling both agents to read all repository content and finding text as data narrows this and does not close it, since an instruction is not a boundary. Having the rewriter only drop fields, never write new words, would let the maintainer's side-by-side check catch a changed finding.
+- A pull request that changes how Melian reviews is measured from its own build's round, and that build earns credit for every valid finding it prints. The draft fixes the price of such a build's noise and leaves its credit alone. Example: a head lens told to report a dozen real P2 defects left in the change on purpose earns 36, more than a P1 the review of record alone found. Three remedies are open: score such a pull request from the default branch's round too, leave it out of conditions 1 to 3, or give its extra findings no credit.
+
 ## What the coordinator would not change
 
 - The weights. In the trial the answer barely moved between flat and steep weights.
