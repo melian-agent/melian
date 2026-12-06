@@ -19,7 +19,13 @@ function parsed(prober: string[], body = "Read the change."): ReturnType<typeof 
 
 describe("a lens file's text for the prober", () => {
 	it("is its front matter's `prober` value, trimmed, kept out of the front matter and the body", () => {
-		const file = parsed(["prober: |", "  Run one test with `node run.mjs`.", "", "  Build fixtures under TMPDIR.", ""]);
+		const file = parsed([
+			"prober: |",
+			"  Run one test with `node run.mjs`.",
+			"",
+			"  Build fixtures under TMPDIR.",
+			"",
+		]);
 		expect(file.prober).toBe("Run one test with `node run.mjs`.\n\nBuild fixtures under TMPDIR.");
 		expect(file.frontMatter).not.toHaveProperty("prober");
 		expect(file.body).toBe("Read the change.");

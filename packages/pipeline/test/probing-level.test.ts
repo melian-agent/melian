@@ -2384,7 +2384,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(systemPromptOf(requests[planner]![0]!)).not.toContain(probingWording.repositoryHeading);
 	});
 
-	it("probes afresh once the lens files' section for the prober changes", async () => {
+	it("probes afresh once the lens files' text for the prober changes", async () => {
 		const fake = createFakeModels();
 		const sectioned = (section: string) => (lens: Lens) =>
 			Lens.from({ ...probingWith({})(lens).toJSON(), prober: section });
