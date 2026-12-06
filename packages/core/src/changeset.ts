@@ -132,7 +132,11 @@ async function dirtyPaths(repoRoot: string): Promise<string[]> {
 	return paths;
 }
 
-// Pinned so that hunk boundaries do not depend on each user's diff configuration.
+/**
+ * The flags of every diff Melian reads, pinned so that hunks and rename pairs do not depend on a user's diff
+ * configuration. A change to the rename settings changes what a file's tree entries pair, so it moves the pipeline's
+ * coverage version.
+ */
 export const diffFlags = [
 	"--no-color",
 	"--no-ext-diff",

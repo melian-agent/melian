@@ -27,6 +27,7 @@ export type {
 export {
 	Changeset,
 	type ChangesetFields,
+	diffFlags,
 	isChangesetId,
 	parseRangeSpec,
 	pullRequestChangesetId,

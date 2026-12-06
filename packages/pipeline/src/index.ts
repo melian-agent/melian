@@ -60,6 +60,17 @@ export {
 	evidenceLimits,
 	MissEvidence,
 } from "./evidence.ts";
+export {
+	Coverage,
+	CoverageDocument,
+	type CoverageRow,
+	CoverageWriter,
+	coverageVersion,
+	FindingCitation,
+	type OwedReason,
+	type Pair,
+	TreePairs,
+} from "./file-coverage.ts";
 export { FileImporter, maxReviewerFileBytes } from "./file-import.ts";
 export {
 	type Dismissal,
@@ -154,6 +165,7 @@ export { CallerContext, type CallerData, type CallerGroup } from "./callers.ts";
 export { CoverageCache } from "./coverage-cache.ts";
 export { EnolaCoverage } from "./enola-coverage.ts";
 export { GraphCache } from "./graph-cache.ts";
+export { FilePolicies, PolicyDigest } from "./policy-digest.ts";
 export {
 	type CleanupOutcome,
 	Probe,
