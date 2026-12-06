@@ -1629,7 +1629,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			return { id, owner, item, files: (item.lifecycle.proof ?? []).map((hunk) => hunk.file) };
 		};
 
-		it("adds the prober's proving hunks to the finding's proof when the planner's report stands", async () => {
+		it("adds the prober's proving hunks to the finding's proof when the planner's stricter report speaks", async () => {
 			withCaller();
 			const { run, changeset } = await review({
 				planner: [call("report_finding", { ...read, ...affecting, severity: "P1" }), ...plan],
@@ -1670,7 +1670,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			["pre-existing", preExisting, ["src/load.ts"]],
 			["introduced", {}, []],
 		] as const)(
-			"leaves the finding's proof as the planner's when the prober's kept-over report is %s",
+			"adds nothing to the planner's proof from the prober's %s report beside it",
 			async (_, at, files) => {
 				withCaller();
 				const planned = "line" in at ? { ...affecting, severity: "P1" } : { severity: "P1" };

@@ -1,5 +1,4 @@
 import {
-	type Cause,
 	type ChangedFile,
 	capSnippet,
 	dependencyReasons,
@@ -38,7 +37,6 @@ import {
 	searchRevisionFiles,
 	snippetHash,
 	snippetOccurrence,
-	stricter,
 	type TreeConfiguration,
 	visibleText,
 } from "@melian-agent/core";
@@ -54,7 +52,6 @@ import {
 	type ReadableDependency,
 } from "./dependency-reads.ts";
 import {
-	addProof,
 	FindingsDocument,
 	hasSighting,
 	sightingCount,
@@ -253,8 +250,8 @@ type LensSpend = {
 	dependencies?: string[];
 	// Those it asked for and could not read for a reason of the host's, such as no network: a later review asks again.
 	unread?: string[];
-	// Each finding ID this conversation reported, and whether its report kept the planner's stricter sighting or
-	// replaced it, so a replay and a later report decide as the first did.
+	// What an older Melian recorded when a prober's report replaced or kept its planner's. Since issue #713 a planner
+	// reports under a source of its own, so nothing writes or reads it; a stored document may still carry it.
 	found?: Record<string, "kept" | "replaced">;
 };
 
@@ -1834,10 +1831,6 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 	const { refuted } = args;
 	// The prose of the finding this report replaces, when the lens already reported its ID at this head.
 	let replaced: string | undefined;
-	// The severity of the planner's finding a prober's first report of its ID left standing, or replaced as stricter.
-	let kept: Severity | undefined;
-	let planned: Severity | undefined;
-	let keptCause: Cause | undefined;
 	const recorded = await api.commit(async (tx) => {
 		// One storage holds every review of a changeset, so the budget counts this lens's sightings at its own revision.
 		// The lens task that runs this conversation: its policy names it, and for a conversation an older Melian spawned,
@@ -1896,32 +1889,13 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 			if (!listed.includes(refuted)) document.spend.refuted = [...listed, refuted];
 			return true;
 		}
-		// The planner and the prober share a source, so until a prober replaces it, its sighting of an ID is the planner's.
-		// A report that shows the change caused the defect wins over one that does not; between two that agree, the
-		// stricter, and a tie leaves the planner's claim for the verifier, with the probe attached.
-		const found = document.spend.found ?? {};
-		planned = lens.role === "prober" && found[id] !== "replaced" ? earlier?.properties.severity : undefined;
-		const ours = (cause: Cause) => cause !== "pre-existing";
-		const byCause =
-			Number(ours(earlier?.properties.cause ?? "pre-existing")) - Number(ours(finding.properties.cause));
-		if (
-			planned !== undefined &&
-			(byCause > 0 || (byCause === 0 && stricter(planned, finding.properties.severity) === planned))
-		) {
-			kept = planned;
-			keptCause = earlier!.properties.cause;
-		}
-		document.spend.found = { ...found, [id]: kept === undefined ? "replaced" : "kept" };
-		if (kept === undefined)
-			await upsertFinding(
-				tx,
-				lens.review,
-				finding,
-				at,
-				review.files.flatMap((file) => file.hunks.map(provingHunk)),
-			);
-		// The kept report stands, but a dismissal of it must still reopen when code the prober proved changes.
-		else await addProof(tx, lens.review, id, at, finding.properties.cause, finding.properties.trigger);
+		await upsertFinding(
+			tx,
+			lens.review,
+			finding,
+			at,
+			review.files.flatMap((file) => file.hunks.map(provingHunk)),
+		);
 		if (probe !== undefined) {
 			// A finding rests on the probe that first showed it; issue #545 would keep every one.
 			if (probing!.findings?.[id] === undefined) probing!.findings = { ...probing!.findings, [id]: args.probe! };
@@ -1940,7 +1914,7 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 		);
 	}
 	const { evidence = [] } = finding.properties;
-	const cause = keptCause ?? finding.properties.cause;
+	const { cause } = finding.properties;
 	const unproven =
 		cause === "pre-existing"
 			? ": it is outside the change, and no cause location overlaps lines the change added, modified, or deleted, or names a file it only renamed while the finding's own file is one it edited or left alone"
@@ -1954,18 +1928,12 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 		(body) =>
 			[
 				`recorded finding ${id} as ${cause}${unproven}\nThe first line of each evidence location:\n${quoteUntrusted("evidence", body, review.nonce)}`,
-				...(kept !== undefined
-					? [
-							`the planner reported this finding at ${kept}, so its report stands${args.probe === undefined ? "" : `, and probe ${args.probe} is attached to it`}.`,
-						]
-					: planned !== undefined
-						? [`This replaced the planner's report of this finding at ${planned}.`]
-						: // Issue #676: one ID cannot tell a correction from a second defect on the same code.
-							replaced === undefined || replaced === finding.properties.explanation.what
-							? []
-							: [
-									`This replaced your earlier finding ${id}. If that was a different defect, report it again at different lines or with a different snippet.`,
-								]),
+				// Issue #676: one ID cannot tell a correction from a second defect on the same code.
+				...(replaced === undefined || replaced === finding.properties.explanation.what
+					? []
+					: [
+							`This replaced your earlier finding ${id}. If that was a different defect, report it again at different lines or with a different snippet.`,
+						]),
 			].join("\n"),
 	);
 }

@@ -1010,11 +1010,9 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					...(unread.size === 0 ? {} : { unread: [...unread].sort() }),
 				};
 			};
-			const sighted = async (lens: LensRun) => {
+			const sighted = async (lens: LensRun, sources = lensSources(lens.name, lens.version, lens.level)) => {
 				const findings = await runtime.snapshot(FindingsDocument, input.root, context);
-				return findings === undefined
-					? []
-					: sightedBy(findings, revision, lensSources(lens.name, lens.version, lens.level));
+				return findings === undefined ? [] : sightedBy(findings, revision, sources);
 			};
 			// Why a finished run escalates, and the findings it carries to the next run, from what it reported at this
 			// revision and the budget that ended it, read from durable state, so a rerun after a crash decides alike.
@@ -1076,17 +1074,11 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					return undefined;
 				}, context);
 				// A probing level's planner may neither restate nor refute a carried finding: only what its prober reported
-				// stands for one, so a planner's reading never lowers a carried finding. The planner's own report still counts.
-				// Each conversation's lens document names the findings it reported, apart from its refutations.
-				const reportedIn = async (conversation: ConversationId) =>
-					Object.keys((await runtime.snapshot(LensDocument, conversation, context))?.spend?.found ?? {});
-				const planned = next.probe === undefined ? [] : await reportedIn(child!);
-				const probed = prober === undefined ? [] : await reportedIn(prober);
-				// A restatement is the same finding by its ID, or by its file, rule, and overlapping lines, since a run that
-				// reported other lines of one defect hashes another snippet.
-				const higher = (await sighted(next)).filter(
-					(each) => !planned.includes(each.id) || probed.includes(each.id),
-				);
+				// stands for one, so a planner's reading never lowers a carried finding. The planner reports under a source of
+				// its own, so the run's own source holds the prober's reports alone. A restatement is the same finding by its ID,
+				// or by its file, rule, and overlapping lines, since a run that reported other lines of one defect hashes
+				// another snippet.
+				const higher = await sighted(next, lensSources(next.name, next.version, next.level).slice(0, 1));
 				const restates = (finding: SightedFinding) =>
 					higher.some((each) => each.id === finding.id || overlapsSite(each, finding));
 				const restated = new Set(carried.filter(restates).map((finding) => finding.id));
