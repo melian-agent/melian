@@ -12,8 +12,8 @@ A link is the range between two reviewed heads, never one commit, since a round 
 
 - the from and to commit SHAs;
 - the lens, and the level it ran at;
-- the file's policy digest: everything that decides the gate for the file, which is its required level, which lenses apply, the standards each read, and the model policy, each tier's accepted models, `acceptOverridden` and thinking constraints;
-- the version of the link algorithm, what "delivered" and "touched" mean, so a change to it breaks the link while a lens's wording or Melian's general code version does not. The coordinator proposes this version, and the digest's per-file scope is the coordinator's reading.
+- the file's policy digest: everything that decides the gate for the file, which is its required level, which lenses apply, the standards each read, the route the base's policy assigns each lens, and the model policy, each tier's accepted models, `acceptOverridden` and thinking constraints;
+- the version of the link algorithm, what "delivered" and "touched" mean, so a change to it breaks the link while an edited lens or a new Melian build does not. A link read by an older build still counts.
 
 A link covers a file for a lens only when every hunk of that file's part of the link was delivered to that lens, in its prompt or through its reads. A hunk over the prompt cap stays a gap, and a file with a gap has no link for that lens, as the coverage ledger decision's ruling 6 and condition 3 still require. A lens that failed or stopped short on a file records no link for it, as [the budget decision](../decisions/2026-11-29-a-budget-end-counts-with-a-note.md) requires of a run that stopped short. The coordinator proposes, and has asked the maintainer, that the same lens then re-reads the file from its last link. A `melian/injection-attempt` finding in a file voids that file for every lens, by the coverage ledger decision's void 10, and the file is read again from the merge base. The coordinator proposes that the record lives on the lens run's shared record, so a host and an Actions round read the same chain. A host importing a link verifies its ancestry and digest itself, from git and the base's policy, by the same ruling. Its key row, drafted in the decision, joins [the identity guideline](../guidelines/identity.md) with the first build.
 
@@ -25,11 +25,11 @@ A merge of `main` brings commits that are not part of the changeset. Across a me
 
 ## What breaks the chain
 
-- **A policy change.** The gate needs the chain under the policy that applies now; where that is missing, a full review under that policy is owed. The coordinator reads this, for the maintainer to confirm, as an exact match of each file's digest, judged per file: a file whose policy changed owes a full read from the merge base, and the other files keep their links.
+- **A policy change.** The gate needs the chain under the policy that applies now; where that is missing, a full review under that policy is owed. It is judged per file, by the maintainer's ruling of 2026-12-06: a file whose digest differs owes a full read from the merge base under that policy, and the other files keep their links. A committed route change breaks the chain for the files that lens reads, and so does tightening model acceptance; a failover inside the accepted set does not.
 - **No reviewed ancestor.** If no reviewed head is an ancestor of the new head, after a rebase, squash or force push, the chain is broken and a full round is owed. When one still is, findings and reads carry only along links in the chain, so anything recorded on a head that is no longer an ancestor does not carry. This is the coordinator's proposal, and so is matching rewritten commits by `git patch-id` later.
 - **A retarget.** It changes the base, not the SHAs, so the ancestor test still passes. The coverage ledger decision's void 1 still applies to it, so the chain is broken and a full round is owed under the new base's policy.
 
-An edited lens does not break the chain. The coordinator proposes the same for a change to Melian's own code version, and dropping the earlier 1,000-line bound on a delta.
+An edited lens and a new Melian build do not break the chain; only a bump of the link version does. The coordinator proposes dropping the earlier 1,000-line bound on a delta.
 
 ## Carried findings and reads
 
