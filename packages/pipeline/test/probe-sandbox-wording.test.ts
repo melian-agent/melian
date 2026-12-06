@@ -49,10 +49,18 @@ async function probed(script: string): Promise<{ exitCode: number | null; output
 describe("the prober's paragraph on the sandbox", () => {
 	it("defers to a lens's own recipe, and no wording of Melian's names a test runner", () => {
 		const instructions = proberInstructions("tests", "POLICY", 60_000);
+		expect(instructions).toContain(shared);
+		expect(instructions).not.toMatch(/vitest|jest|mocha|--configLoader|\bvite\b/i);
+	});
+
+	it("points to the repository's lens files below it, where their recipe sits", () => {
+		const instructions = proberInstructions("tests", "POLICY", 60_000, "tests", "RECIPE");
 		const paragraph = instructions.indexOf(shared);
 		const sandbox = instructions.slice(paragraph, instructions.indexOf("\n", paragraph));
-		expect(sandbox).toContain("Where the probes above give this lens's own way to run something, follow that first.");
-		expect(instructions).not.toMatch(/vitest|jest|mocha|--configLoader|\bvite\b/i);
+		expect(sandbox).toContain(
+			"Where the probes above, or this repository's lens files below, give this lens's own way to run something, follow that first.",
+		);
+		expect(instructions.indexOf("RECIPE")).toBeGreaterThan(paragraph);
 	});
 });
 
