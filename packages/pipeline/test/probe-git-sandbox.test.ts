@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { gitIn } from "../../core/test/fixtures/repo.ts";
 import { Probe, type ProbeInput, type ProbeOptions, type ProbeResult } from "../src/probe.ts";
+import { probeGit } from "../src/probe-git.ts";
 
 // What a probe's own code needs under the real sandbox: git, and a bare import of a workspace package. On macOS git runs
 // only from the developer tools the host names, so CI's macOS job runs this file, as scripts/macos-tests.json lists.
@@ -90,6 +91,68 @@ describe.skipIf(!availability.available && !required)(
 			);
 			expect([result.exitCode, result.output]).toEqual([0, "head\nbase\n"]);
 			expect(await Probe.gitAvailability()).toEqual({ available: true });
+		});
+
+		// A fetch from a local path starts git-upload-pack as a program of its own, which git finds through its exec path, and a
+		// clone of an empty repository reads git's templates; a probe's git must find both whether or not its caller keeps
+		// git's variables, as core's withoutGitVariables does not.
+		it("fetches from, clones and pushes to a repository under its temporary directory", {
+			timeout: 120_000,
+		}, async () => {
+			const commit = committed(worktree);
+			const script = `import { spawnSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { join } from "node:path";
+import { env as stripped, git, twoCommits } from "./repository.mjs";
+twoCommits();
+const steps = [];
+for (const [name, env] of [["inherited", process.env], ["stripped", stripped]]) {
+	const at = mkdtempSync(join(process.env.TMPDIR, name + "-"));
+	const run = (args) => {
+		const ran = spawnSync("git", ["-c", "user.name=probe", "-c", "user.email=probe@example.invalid", ...args], { cwd: at, env, encoding: "utf8" });
+		steps.push([name, args[0] === "-C" ? args[2] : args[0], ran.status, (ran.stderr ?? "") + (ran.error?.message ?? "")]);
+	};
+	run(["init", "--quiet", "--bare", join(at, "remote.git")]);
+	run(["clone", "--quiet", join(at, "remote.git"), join(at, "clone")]);
+	run(["-C", join(at, "clone"), "fetch", "--quiet", git("rev-parse", "--absolute-git-dir").trim(), "main:main"]);
+	run(["-C", join(at, "clone"), "push", "--quiet", join(at, "remote.git"), "main"]);
+}
+console.log(JSON.stringify(steps));
+`;
+			const result = await probed(
+				{ script, files: [{ path: "repository.mjs", text: repository }] },
+				{ checkout: worktree, commit },
+			);
+			expect(result.exitCode, result.output).toBe(0);
+			// Each step's status and standard error, so a failure on a runner whose log a cloud session cannot read says why.
+			// macOS's sandbox denies /etc/gitattributes, which git and its upload-pack report as a warning and then skip, so
+			// standard error is checked for a failure rather than matched whole. A git that cannot find its exec path starts
+			// Apple's /usr/bin shim instead, which says xcode-select.
+			const clean = expect.not.stringMatching(/fatal:|error:|xcode-select|templates not found/);
+			expect(JSON.parse(result.output), result.output).toEqual(
+				["inherited", "stripped"].flatMap((name) =>
+					["init", "clone", "fetch", "push"].map((step) => [name, step, 0, clean]),
+				),
+			);
+		});
+
+		it("runs git with the exec path the host's git names", { timeout: 120_000 }, async () => {
+			const commit = committed(worktree);
+			const host = await probeGit(process.platform === "darwin" ? "darwin" : "linux");
+			const exec =
+				"program" in host ? host.reads[1] : execFileSync("git", ["--exec-path"], { encoding: "utf8" }).trim();
+			const result = await probed(
+				{
+					script: `import { execFileSync } from "node:child_process";
+import { env } from "./repository.mjs";
+process.stdout.write(JSON.stringify([execFileSync("git", ["--exec-path"], { encoding: "utf8" }), execFileSync("git", ["--exec-path"], { env, encoding: "utf8" })]));
+`,
+					files: [{ path: "repository.mjs", text: repository }],
+				},
+				{ checkout: worktree, commit },
+			);
+			expect(result.exitCode, result.output).toBe(0);
+			expect(JSON.parse(result.output), result.output).toEqual([`${exec}\n`, `${exec}\n`]);
 		});
 
 		it("imports a workspace package by name, from its source under the policy's condition", {

@@ -1769,7 +1769,7 @@ describe("a probe's git and Node conditions", () => {
 
 	async function seen(sandbox: ProbeOptions["sandbox"], more: Partial<ProbeOptions> = {}) {
 		const script =
-			'import { readlinkSync } from "node:fs";\nconst entry = process.env.PATH.split(":")[1];\nconsole.log(process.env.PATH);\ntry { console.log(readlinkSync(entry + "/git")); } catch {}\n';
+			'import { readFileSync } from "node:fs";\nconst entry = process.env.PATH.split(":")[1];\nconsole.log(process.env.PATH);\nif (entry.endsWith("/git")) process.stdout.write(readFileSync(entry + "/git", "utf8"));\n';
 		const probe = await Probe.open({ script }, options(sandbox, more));
 		try {
 			return { policy: probe.policy, result: await probe.run() };
@@ -1780,7 +1780,7 @@ describe("a probe's git and Node conditions", () => {
 
 	const own = (text: string) => text.replaceAll(/\/melian-probe-[A-Za-z0-9]{6}\//g, "/scratch/");
 
-	it("puts a link to git's one program on PATH after Node's, and reads it and git's own paths after the system's", async () => {
+	it("puts a script that starts git's one program on PATH after Node's, and reads it and git's own paths after the system's", async () => {
 		const plain = await seen(passthrough().sandbox);
 		const { sandbox } = passthrough({ git: async () => found });
 		const { policy, result } = await seen(sandbox);
@@ -1788,9 +1788,38 @@ describe("a probe's git and Node conditions", () => {
 		const scratch = own(policy.read[0] ?? "").replace(/\/tree$/, "");
 		expect(policy.read.map(own)).toEqual([...plain.policy.read.map(own), `${scratch}/git`, ...found.reads]);
 		expect(own(result.output)).toBe(
-			`${dirname(process.execPath)}:${scratch}/git:/usr/bin:/bin\n${developer}/usr/bin/git\n`,
+			`${dirname(process.execPath)}:${scratch}/git:/usr/bin:/bin\n#!/bin/sh\nexec '${developer}/usr/bin/git' "$@"\n`,
 		);
 		expect(plain.result.output).toBe(`${dirname(process.execPath)}:/usr/bin:/bin\n`);
+	});
+
+	it("starts git by its own path, with every argument as given, whatever characters the path holds", async () => {
+		const dir = realpathSync(mkdtempSync(join(tmpdir(), 'melian-probe-git-it\'s $HOME `x` "q" ')));
+		try {
+			const program = join(dir, "git");
+			writeFileSync(
+				program,
+				`#!${process.execPath}\nprocess.stdout.write(JSON.stringify([process.argv[1], ...process.argv.slice(2)]));\n`,
+				{ mode: 0o755 },
+			);
+			const { sandbox } = passthrough({
+				git: async () => ({ program, version: "git version 2", reads: [program] }),
+			});
+			const probe = await Probe.open(
+				{
+					script: `import { execFileSync } from "node:child_process";\nprocess.stdout.write(execFileSync("git", ["a b", "it's", "$HOME", ""], { encoding: "utf8" }));\n`,
+				},
+				options(sandbox),
+			);
+			try {
+				const result = await probe.run();
+				expect(JSON.parse(result.output), result.output).toEqual([program, "a b", "it's", "$HOME", ""]);
+			} finally {
+				await probe.close();
+			}
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
 	});
 
 	it("reads nothing more, and keeps the plain PATH, where git cannot run in a probe", async () => {

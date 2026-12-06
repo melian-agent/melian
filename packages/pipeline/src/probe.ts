@@ -524,6 +524,10 @@ export function completeUtf8(buf: Buffer): number {
 	return buf.length - (start - 1) >= expected ? buf.length : start - 1;
 }
 
+function gitLauncher(program: string): string {
+	return `#!/bin/sh\nexec ${quote(program)} "$@"\n`;
+}
+
 function quote(text: string): string {
 	return `'${text.replaceAll("'", "'\\''")}'`;
 }
@@ -896,10 +900,11 @@ export class Probe {
 			git = (await sandbox.git?.()) ?? git;
 			for (const path of ["probe", "run/home", "run/tmp", "tree"])
 				await mkdir(join(scratch, path), { recursive: true });
-			// The probe's PATH reaches git through this one link, so no neighbour of git's program is on it.
+			// The probe's PATH reaches git through this one script, so no neighbour of git's program is on it. It starts git by
+			// its own path, not a link's, since Apple's git finds its exec path and templates from the path it was started by.
 			if ("program" in git) {
 				await mkdir(join(scratch, gitName));
-				await symlink(git.program, join(scratch, gitName, "git"));
+				await writeFile(join(scratch, gitName, "git"), gitLauncher(git.program), { mode: 0o755 });
 			}
 			if (head !== undefined) installs = await writeHead(head, join(scratch, "tree"));
 			await writeFile(join(scratch, "probe", scriptName), input.script);
