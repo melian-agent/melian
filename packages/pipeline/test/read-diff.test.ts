@@ -1,4 +1,6 @@
-import { rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Changeset, defaultConfig, Lens, Revision } from "@melian-agent/core";
 import {
 	ChangePrompt,
@@ -107,6 +109,35 @@ async function review(
 			.join("\n");
 	});
 	return { stage, results, prompt: seen[0]?.map(textOf).join("\n") ?? "" };
+}
+
+// A path of `bytes` bytes ending in `name`, in directories of at most 200 bytes, since git limits a tree's depth.
+function pathOf(bytes: number, name: string): string {
+	const prefix = bytes - name.length;
+	const remainder = prefix % 201;
+	return `${"d"
+		.repeat(200)
+		.concat("/")
+		.repeat((prefix - remainder) / 201)}${remainder === 0 ? "" : `${"e".repeat(remainder - 1)}/`}${name}`;
+}
+
+// A repository whose `feature` renames `oldPath` to `newPath`, written through git's plumbing, which holds paths longer
+// than the filesystem allows.
+function renameRepo(oldPath: string, oldContent: string, newPath: string, newContent: string): string {
+	const root = realpathSync(mkdtempSync(join(tmpdir(), "melian-review-")));
+	const store = (content: string) => {
+		writeFileSync(join(root, "content"), content);
+		return gitIn(root, "hash-object", "-w", "content");
+	};
+	gitIn(root, "init", "--quiet", "--initial-branch=main");
+	gitIn(root, "update-index", "--add", "--cacheinfo", `100644,${store(oldContent)},${oldPath}`);
+	gitIn(root, "commit", "--quiet", "-m", "base");
+	gitIn(root, "branch", "feature");
+	gitIn(root, "symbolic-ref", "HEAD", "refs/heads/feature");
+	gitIn(root, "update-index", "--force-remove", oldPath);
+	gitIn(root, "update-index", "--add", "--cacheinfo", `100644,${store(newContent)},${newPath}`);
+	gitIn(root, "commit", "--quiet", "-m", "head");
+	return root;
 }
 
 describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, () => {
@@ -285,6 +316,38 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 			"@@ -1 +1 @@\n-export const a = 1;\n+export const a = 2;\n\\ No newline at end of file",
 		);
 		expect(stage.diffRead).toEqual([{ path: "src/a.ts" }]);
+	});
+
+	it("bounds a rename's title so a diff at the byte bound still arrives whole", async () => {
+		const same = Array.from({ length: 2000 }, (_, index) => `export const same${index} = 1;`);
+		const was = Array.from({ length: 900 }, (_, index) => `export const was${index} = 1;`);
+		const now = Array.from({ length: 900 }, (_, index) => `export const now${index} = 1;`);
+		// The new path stays under the 8 KiB a tool's arguments may take.
+		const renamed = pathOf(7000, "new.ts");
+		repo = renameRepo(pathOf(12000, "old.ts"), lines(...same, ...was), renamed, lines(...same, ...now));
+
+		const { stage, results } = await review([readDiff(renamed)]);
+
+		expect(Buffer.byteLength(results[0]!)).toBeLessThanOrEqual(64 * 1024);
+		expect(results[0]).toContain("[path cut]");
+		expect(results[0]).toContain("+export const now899 = 1;");
+		expect(stage.diffRead).toEqual([{ path: renamed }]);
+	});
+
+	it("shows a rename's title of exactly 8 KiB whole, and cuts one a byte past it", async () => {
+		// The title is the old path, " -> " and "n.ts", so an old path of 8184 bytes makes a title of 8192.
+		const titled = async (oldBytes: number) => {
+			repo = renameRepo(pathOf(oldBytes, "o.ts"), added(20), "n.ts", `${added(20)}export const x = 1;\n`);
+			return (await review([readDiff("n.ts")])).results[0]!;
+		};
+
+		const at = await titled(8184);
+		rmSync(repo!, { recursive: true, force: true });
+		const past = await titled(8185);
+
+		expect(at).toContain(`o.ts -> n.ts (renamed)`);
+		expect(at).not.toContain("[path cut]");
+		expect(past).toContain("[path cut]");
 	});
 
 	it("keys a renamed file by its head path alone, and refuses its old path", async () => {

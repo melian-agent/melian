@@ -1266,7 +1266,12 @@ export const readDiff = defineLensTool({
 				document.diffRead ??= [];
 				DiffReads.of(document.diffRead).add(file.path, rows.length, start, lineCut ? start - 1 : end, lineCut);
 			}, context);
-			const title = `${file.oldPath === undefined ? "" : `${visibleText(file.oldPath)} -> `}${visibleText(file.path)}`;
+			// The body fills the shown bound, so the paths keep to 8 KiB of what remains below Pi's output limit.
+			const paths = `${file.oldPath === undefined ? "" : `${visibleText(file.oldPath)} -> `}${visibleText(file.path)}`;
+			const title =
+				Buffer.byteLength(paths) <= 8192
+					? paths
+					: `${new TextDecoder().decode(Buffer.from(paths).subarray(0, 8192 - 16), { stream: true })} [path cut]`;
 			const notes = [
 				lineCut
 					? `[diff row ${start} is too long to show whole and was cut; this file does not count as read]`
