@@ -1859,7 +1859,9 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 		if (runner !== undefined && entry !== undefined && entry.task !== runner) {
 			throw new Error("superseded: a later review of this revision replaced this run; stop reporting and finish");
 		}
-		const own = hasSighting(state, id, at, source);
+		// The run's sources, its planner's included, share the budget: a finding either has reported counts once.
+		const run = lensSources(lens.name, lens.version, lens.level);
+		const own = run.some((each) => hasSighting(state, id, at, each));
 		const earlier = sightingIn(state, at, id, source);
 		replaced = earlier?.properties.explanation.what;
 		// A finding of a probing level rests on a probe this prober ran that failed; read before any write.
@@ -1879,7 +1881,7 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 		}
 		const document = await tx.doc(LensDocument, api.conversationId);
 		document.spend ??= { calls: [] };
-		if (refuted === undefined && !own && sightingCount(state, at, source) >= lens.budget) {
+		if (refuted === undefined && !own && sightingCount(state, at, run) >= lens.budget) {
 			// Recorded in this commit, which a throw would roll back, and refused after it.
 			document.spend.capped = lens.budget;
 			return "capped";

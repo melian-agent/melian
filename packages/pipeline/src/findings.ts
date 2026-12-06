@@ -203,10 +203,13 @@ export function producerSightings(state: FindingsState, revision: string, source
 		});
 }
 
-// How many findings `source` has sighted at `revision`.
-export function sightingCount(state: FindingsState, revision: string, source: FindingSource): number {
-	const key = producerKey(source);
-	return Object.values(state.items).filter((record) => record.sightings[revision]?.[key] !== undefined).length;
+// How many findings any of `sources` has sighted at `revision`, each once, so a probing run's planner and prober share
+// one budget.
+export function sightingCount(state: FindingsState, revision: string, sources: readonly FindingSource[]): number {
+	const keys = sources.map(producerKey);
+	return Object.values(state.items).filter((record) =>
+		keys.some((key) => record.sightings[revision]?.[key] !== undefined),
+	).length;
 }
 
 const severityRank: Readonly<Record<Severity, number>> = { P0: 0, P1: 1, P2: 2, P3: 3, nit: 4 };
