@@ -1,10 +1,23 @@
 # Delta review is a chain of reviewed ranges
 
 Amends: [the coverage ledger decision](2026-10-23-coverage-ledger-and-delta-review.md), its per-line ledger `melian.coverage`, the line map and carry between heads, coverage conditions 1 to 4 as conditions on lines, voids 1 and 3 for a merge of `main`, voids 2, 4 and 9, void 5's lens-version clause, and its closing paragraph on the last round before the queue; its rulings, file units, fork heads, policy notices, and the rule that mutation evidence never carries stand
-Amends: [the decision that a shared dismissal holds only at its own revision](2026-11-20-a-shared-dismissal-holds-only-at-its-own-revision.md), "A shared dismissal holds only for a round at the revision it was made at" and the accepted cost that a push leaves the finding live: a read now carries while no later link touches the lines its finding cites
+Amends: [the decision that a shared dismissal holds only at its own revision](2026-11-20-a-shared-dismissal-holds-only-at-its-own-revision.md), "A shared dismissal holds only for a round at the revision it was made at" and the accepted cost that a push leaves the finding live: a read now carries while no later link touches the code its finding cites
 Amends: [the shared record decision](2026-11-13-shared-record-behind-a-store-port.md), rule 8's line mapping and rule 9's "The coverage ledger comes from which records cover which lines": the chain comes from which lens records cover which ranges and files
 
-Status: ruled in part by the maintainer on 2026-12-06, in the coordinator's session. To the coordinator's three numbered choices he answered "1 yes. 2 b, 3 yes". Choice 1 was coverage as a chain of reviewed ranges keyed by commit SHA, in place of the per-line ledger. Choice 2 was what a round re-reads after a merge of `main`: (a) the merge's conflict resolution alone, or (b) that and the pull request's own hunks in files `main` also touched. Choice 3 was that the maintainer's read of a finding carries forward while no later link touches the lines it cites. Every section marked **Proposal** is the coordinator's, for the maintainer to rule on, and so are the Amends scopes that rest on one.
+Status: ruled by the maintainer on 2026-12-06, in the coordinator's session, in two answers. Nothing is built.
+
+The coordinator first put three numbered choices, and the maintainer answered "1 yes. 2 b, 3 yes". Choice 1 was coverage as a chain of reviewed ranges keyed by commit SHA, in place of the per-line ledger. Choice 2 was what a round re-reads after a merge of `main`: (a) the merge's conflict resolution alone, or (b) that and the pull request's own hunks in files `main` also touched. Choice 3 was that the maintainer's read of a finding carries forward while no later link touches the lines it cites.
+
+The coordinator then put six questions from this draft: (1) do acknowledge reads carry, stored by finding ID; (2) what counts as touching a finding; (3) how strict the policy match on a link is; (4) does an edited lens keep the chain; (5) is a full round still owed before the queue; (6) is a probe-proved finding re-proved at each head. The maintainer answered:
+
+> 1. agree
+> 2. agree -- also in the future, if we have any open requests for changes, the touch of the code should trigger to see if we can now resolve the thread. so consider that in the design.
+> 3. whatever controls the gate, would need the full chain at the same policy that applies. if that's missing, then a full review at the policy would be required.
+> 4. agree
+> 5. agree
+> 6. agree
+
+The sections headed **The coordinator's** are not rulings. The maintainer was shown them and has not overturned them.
 
 ## Problem
 
@@ -14,45 +27,46 @@ Every new head gets a full round, and a full round rewords what it already said.
 
 The maintainer asked: "explain why not just ensure that all commits in a changeset were reviewed, rather than per line?"
 
-## The rule (ruled)
+## The rule
 
-1. **Coverage is a chain of reviewed ranges.** A link is the range between two reviewed heads, not one commit: a round reads the net diff from one head to the next. A changeset is approved when an unbroken chain runs from the merge base to the head, base to H1 to H2 to head. Each link must be reviewed at the level and policy its files require, and every finding must be settled. The coordinator's reasoning: if commit 2 adds a line and commit 4 removes it, nobody read the line, and nothing is lost. A SHA fixes the exact content read, so it is the strongest key. The ledger's three jobs need no lines. A lens that stops short misses files, so each link is recorded per lens and per file. Each file has its own level and policy, so the link records them. Whether a later change touched a finding's code is a question git answers about the link's diff.
+1. **Coverage is a chain of reviewed ranges.** A link is the range between two reviewed heads, not one commit: a round reads the net diff from one head to the next. A changeset is approved when an unbroken chain runs from the merge base to the head, base to H1 to H2 to head, and every finding is settled. The coordinator's reasoning: if commit 2 adds a line and commit 4 removes it, nobody read the line, and nothing is lost. A SHA fixes the exact content read, so it is the strongest key. A lens that stops short misses files, so each link is recorded per lens and per file, with the level each lens ran at. Whether a later change touched a finding's code is a question git answers about the link's diff.
 2. **After a merge of `main`, a round re-reads two things.** One is the merge's own conflict resolution, as `git show --remerge-diff` prints it. The other is the pull request's own hunks in files `main` also touched. The commits `main` brings are not part of the changeset. A clean merge with no shared files leaves nothing to re-read.
-3. **The maintainer's read carries forward.** His read of a finding holds while no later link touches the lines the finding cites. When one does, the finding is changed, never gone: its lens must restate or refute it, and a restated finding needs a new read.
+3. **The maintainer's read carries forward.** A dismissal, and an acknowledge read stored by finding ID, holds while no later link touches the finding's code. When one does, the finding is changed, never gone: its lens must restate or refute it, and a restated finding needs a new read.
+4. **What touches a finding.** A link touches a finding when its diff changes the finding's own location or any of its evidence locations, or when today's trigger rule fires: the hunk an `introduced` finding sits in, or a proving hunk of an `affected` one, changed.
+5. **The chain holds at the policy that applies now.** In the maintainer's words, "whatever controls the gate, would need the full chain at the same policy that applies. if that's missing, then a full review at the policy would be required."
+6. **An edited lens keeps the chain.** A change to a lens's version does not break a link.
+7. **No full round before the queue.** A full round is owed only when the chain is broken. This takes effect when the first build lands. Until then, `AGENTS.md`'s "Until delta re-review exists, the last round before the queue is a full one" stays true, and the pull request that builds the chain changes it.
+8. **Proof stays at its head, and is re-proved only when touched.** A finding a probe proved keeps its sighting across links. Its probe runs again only when a link touches the finding's cited lines. Mutation evidence never carries, as the coverage ledger decision already holds.
 
-## Proposal: how the chain is read
+**For a later build.** When a link touches code under an open request for changes, a review thread, the round checks whether the thread can now be resolved. This is the maintainer's direction under question 2; nothing in the first build owes it.
 
-- A link across merges reads three sets. It reads each merge's remerge diff. In files `main` also touched, it reads the pull request's hunks from the new merge base to the new head. In every other file, it reads `git diff <from> <to>`. Each lens also gets the rest of the pull request's diff as context, within the prompt cap.
-- A tighter policy breaks the chain for the files it covers: a higher required level, a lens that newly applies, or changed standards. A changed lens version, or Melian's code version, does not.
-- A rebase, squash, force push or retarget breaks the chain, so the next round is a full one. Matching rewritten commits by `git patch-id` comes later, if at all.
+## The coordinator's reading of rule 5
+
+For the maintainer to confirm. The test is an exact match of each link's per-file policy digest against the digest the file has now. "Missing" is judged per file: a file whose policy changed owes a full read from the merge base under the new policy, and the other files keep their links. The digest holds what the file's lenses run under: the required level, which lenses apply, and the standards each read. A merge of `main` that changes the base's policy is judged the same way.
+
+## The coordinator's proposals
+
+- A link across merges reads three sets: each merge's remerge diff; in files `main` also touched, the pull request's hunks from the new merge base to the new head; and in every other file, `git diff <from> <to>`. Each lens also gets the rest of the pull request's diff as context, within the prompt cap.
+- A rebase, squash, force push or retarget changes every SHA, so it breaks the chain and the next round is a full one. Matching rewritten commits by `git patch-id` comes later, if at all.
 - A lens that failed, stopped short, or met a `melian/injection-attempt` finding in a file records no link for that file. This keeps [the budget decision](2026-11-29-a-budget-end-counts-with-a-note.md)'s rule that a run that stopped short covers nothing.
-- Probe proof and mutation evidence never carry. They belong to the head they ran on.
+- A change to Melian's code version does not break a link, as rule 6 says of a lens.
 - Void 9's 1,000-line bound goes: a link as large as the diff costs a full round anyway.
+- Close the three parked drafts unmerged. `main` has moved through step 46's shared records, so keep ideas, not code. From [#218](https://github.com/melian-agent/melian/pull/218): the carry, where a finding on untouched lines keeps its ID and verification and one on changed lines goes back to its lens; a prompt that names each file's modes, kinds and binary flag; and `readRevisionLink`. From [#216](https://github.com/melian-agent/melian/pull/216): write the record after the verdict, so a repeat review attaches. From [#220](https://github.com/melian-agent/melian/pull/220): name the covering rounds in the published body.
+- Build in two pull requests. First, host only: a lens run records its range and the files it finished; a round finds the last reviewed head, reads the link, and carries the other findings and reads by ID; the gate passes on an unbroken chain, and a broken one runs a full round. Second: the `melian round` workflow builds its chain from the lens records on `melian/state`, so an Actions round reads only the link.
 
-## Proposal: the key
+## The key
 
-The guideline's row, for [the identity guideline](../guidelines/identity.md#the-keys-melian-has) once built:
+Drafted for [the identity guideline](../guidelines/identity.md#the-keys-melian-has), which the first build updates:
 
 | Key | Built in | When it matches, Melian | Left out, and why |
 | --- | --- | --- | --- |
-| Reviewed range: from SHA, to SHA, lens, file, level, policy digest | Not built; taken from the lens run's request and payload | does not read the file again for that lens over that range, and counts the link in the chain, when the level is at or above the one now required and the digest equals the file's now | Lens version and Melian's code version, so a reworded lens or a new build keeps the chain. The model and route that answered, which are outputs. Line numbers, since the SHAs fix the content. The round's ID, so two rounds over one range are one link. The digest holds only what the file's lenses run under: the required level, whether each lens applies, and the standards it read, so another change to `melian.yaml` breaks nothing |
+| Reviewed range: from SHA, to SHA, lens, file, level, policy digest | Not built; taken from the lens run's request and payload | does not read the file again for that lens over that range, and counts the link in the chain, when the level is at or above the one now required and the digest equals the file's now | Lens version, by rule 6. Melian's code version, by the coordinator's proposal. The model and route that answered, which are outputs. Line numbers, since the SHAs fix the content. The round's ID, so two rounds over one range are one link. Any policy outside the file's digest, by the coordinator's reading of rule 5 |
 
 The from and to sides are commit SHAs, never branch names. A renamed file is keyed under both paths.
 
-## Proposal: the parked drafts
-
-Close all three unmerged. `main` has moved through step 46's shared records, so keep ideas, not code. From [#218](https://github.com/melian-agent/melian/pull/218): the carry, where a finding on untouched lines keeps its ID and verification and one on changed lines goes back to its lens; a prompt that names each file's modes, kinds and binary flag; and `readRevisionLink`. From [#216](https://github.com/melian-agent/melian/pull/216): write the record after the verdict, so a repeat review attaches. From [#220](https://github.com/melian-agent/melian/pull/220): name the covering rounds in the published body.
-
-## Proposal: what is built first
-
-1. One pull request, host only. A lens run records its range and the files it finished. A round finds the last reviewed head on the branch, reads the link, and carries the other findings and reads by ID. The gate passes on an unbroken chain. A broken chain runs a full round.
-2. A second pull request. The `melian round` workflow builds its chain from the lens records on `melian/state`, so an Actions round reads only the link.
-
 ## What it costs
 
-A defect that needs two links read together can go unseen. Three things limit that: each link's lenses see the rest of the diff as context, the last link ends at the queued head, and the merge group's CI tests the merged result.
-
-**Proposal:** replace the rule in `AGENTS.md`'s Converging section, "Until delta re-review exists, the last round before the queue is a full one", with "The last round before the queue ends the chain at the head being queued. A full round is owed only when the chain is broken." What this gives up is the resampling: lenses sample, and a full round reads again what a link already read.
+A defect that needs two links read together can go unseen. Three things limit that: each link's lenses see the rest of the diff as context, the last link ends at the queued head, and the merge group's CI tests the merged result. What rule 7 gives up is the resampling: lenses sample, and a full round reads again what a link already read.
 
 ## Options not taken
 
