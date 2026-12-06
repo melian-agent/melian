@@ -1775,6 +1775,22 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			).toEqual(["melian/other-defect:trust-boundary", "path-traversal"]);
 		});
 
+		it("lets the prober restate the planner's finding once the budget it shares is spent", async () => {
+			const { run, requests } = await review(
+				{
+					planner: [call("report_finding", read), ...plan],
+					prober: restating({ severity: "P2", failureScenario: probed }),
+				},
+				{ lens: probingWith({}, { findings: 1 }) },
+			);
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(lastResults(requests[prober]![2]!)).toContain("recorded finding");
+			expect(lastResults(requests[prober]![2]!)).not.toContain("budget reached");
+			expect(
+				verdict.counted().map((each) => [each.ruleId, each.properties.severity, each.properties.reportedBy]),
+			).toEqual([["path-traversal", "P1", bothRuns]]);
+		});
+
 		it("lets the prober correct its own report of a finding to a lower severity", async () => {
 			let probe = "p0";
 			const { run, requests } = await review({
