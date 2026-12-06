@@ -345,6 +345,88 @@ it.each([
 	vi.mocked(open).mockImplementation(original.open);
 });
 
+// A probe copies the bytes `member` returns, so a cached file changed between the cache's check and the copy must not
+// reach the probe.
+describe("ToolCache.member", () => {
+	const sha = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
+
+	afterEach(async () => {
+		vi.mocked(open).mockImplementation((await vi.importActual<typeof fs>("node:fs/promises")).open);
+	});
+
+	// Runs `change` once on the cache entry, when the cache's own check first closes its handle on the entry's binary.
+	async function afterVerification(binary: string, change: () => Promise<void>): Promise<void> {
+		const original = await vi.importActual<typeof fs>("node:fs/promises");
+		let changed: Promise<void> | undefined;
+		vi.mocked(open).mockImplementation(async (...args) => {
+			const handle = await original.open(...args);
+			if (changed === undefined && String(args[0]) === binary) {
+				const close = handle.close.bind(handle);
+				vi.spyOn(handle, "close").mockImplementation(async () => {
+					await close();
+					changed ??= change();
+					await changed;
+				});
+			}
+			return handle;
+		});
+	}
+
+	it("returns the pinned executable and its digest", async () => {
+		const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
+		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+		expect(await cache.member(testTool(bytes), "darwin-arm64")).toEqual({
+			bytes: Buffer.from("trusted"),
+			digest: sha(Buffer.from("trusted")),
+		});
+	});
+
+	it("returns a standalone executable whole", async () => {
+		const bytes = Buffer.from("standalone");
+		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+		const tool = testTool(bytes);
+		delete tool.platforms["darwin-arm64"]!.binary;
+		expect(await cache.member(tool, "darwin-arm64")).toEqual({ bytes, digest: sha(bytes) });
+	});
+
+	it("returns the pinned bytes when the cached executable is swapped after the cache checked it", async () => {
+		const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
+		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+		const tool = testTool(bytes);
+		const binary = await cache.materialise(tool, "darwin-arm64");
+		await afterVerification(binary, () => writeFile(binary, "swapped"));
+		expect(await cache.member(tool, "darwin-arm64")).toEqual({
+			bytes: Buffer.from("trusted"),
+			digest: sha(Buffer.from("trusted")),
+		});
+		expect(await readFile(binary, "utf8")).toBe("swapped");
+	});
+
+	it("refuses an archive swapped after the cache checked it", async () => {
+		const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
+		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+		const tool = testTool(bytes);
+		const binary = await cache.materialise(tool, "darwin-arm64");
+		const forged = toolArchive([{ name: "enola", text: "forged" }]);
+		await afterVerification(binary, () => writeFile(join(dirname(binary), "archive"), forged));
+		await expect(cache.member(tool, "darwin-arm64")).rejects.toMatchObject({ code: "invalidOutput" });
+	});
+
+	it("refuses an archive replaced by a link after the cache checked it", async () => {
+		const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
+		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+		const tool = testTool(bytes);
+		const binary = await cache.materialise(tool, "darwin-arm64");
+		const archive = join(dirname(binary), "archive");
+		await writeFile(join(root, "copy"), bytes);
+		await afterVerification(binary, async () => {
+			await rm(archive);
+			await symlink(join(root, "copy"), archive);
+		});
+		await expect(cache.member(tool, "darwin-arm64")).rejects.toMatchObject({ code: "toolFailed" });
+	});
+});
+
 it("refuses a non-executable cached binary", async () => {
 	const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
 	const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });

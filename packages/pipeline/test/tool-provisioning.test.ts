@@ -63,6 +63,13 @@ it("opens bundled pins without fetching and materialises an injected local archi
 	expect(tools.tool("enola").version).toBe("0.0.1");
 	expect(readFileSync(await tools.binary("enola"), "utf8")).toBe("#!/bin/sh\necho local\n");
 	expect(download).toHaveBeenCalledTimes(1);
+	const script = Buffer.from("#!/bin/sh\necho local\n");
+	expect(await tools.member("enola")).toEqual({
+		bytes: script,
+		digest: createHash("sha256").update(script).digest("hex"),
+	});
+	expect(download).toHaveBeenCalledTimes(1);
+	await expect(tools.member("absent")).rejects.toMatchObject({ code: "toolMissing" });
 	await expect(tools.binary("absent")).rejects.toMatchObject({ code: "toolMissing", check: "static.absent" });
 	const failed = await ToolProvisioning.open(repo, {
 		manifest,

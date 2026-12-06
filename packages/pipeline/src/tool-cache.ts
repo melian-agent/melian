@@ -96,6 +96,35 @@ export class ToolCache {
 			.digest("hex");
 	}
 
+	/**
+	 * The pinned executable's bytes and digest, extracted from one read of the cached archive checked against the pin,
+	 * so a cached file changed after the cache's own check never reaches the caller.
+	 */
+	async member(tool: ToolPin, platform: string): Promise<{ bytes: Buffer; digest: string }> {
+		const pin = this.#pin(tool, platform);
+		const entry = dirname(await this.materialise(tool, platform));
+		let archive: Buffer;
+		try {
+			const download = await open(join(entry, "archive"), constants.O_RDONLY | constants.O_NOFOLLOW);
+			try {
+				const stat = await download.stat();
+				if (!stat.isFile() || stat.size > archiveLimit)
+					throw new ToolCacheError("invalidOutput", `The cached archive of ${tool.name} changed after its check`);
+				archive = await download.readFile();
+			} finally {
+				await download.close();
+			}
+		} catch (cause) {
+			if (cause instanceof ToolCacheError) throw cause;
+			throw new ToolCacheError("toolFailed", `Could not read the cached archive of ${tool.name}`, { cause });
+		}
+		if (createHash("sha256").update(archive).digest("hex") !== pin.sha256)
+			throw new ToolCacheError("invalidOutput", `The cached archive of ${tool.name} changed after its check`);
+		const bytes = pin.binary === undefined ? archive : this.#extract(archive, pin.binary);
+		if (bytes.length > binaryLimit) throw new ToolCacheError("outputTooLarge", "Tool binary exceeds 96 MiB");
+		return { bytes, digest: createHash("sha256").update(bytes).digest("hex") };
+	}
+
 	/** Returns a verified executable, repairing a missing or swapped entry from the pinned download. */
 	async materialise(tool: ToolPin, platform: string): Promise<string> {
 		const pin = this.#pin(tool, platform);
