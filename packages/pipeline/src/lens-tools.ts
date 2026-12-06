@@ -144,7 +144,8 @@ export type ReviewState = {
 };
 
 // A lens's findings name its version with the level it ran at, so one lens at two levels of a revision is two producers.
-export function lensSource(name: string, version: string, level: ScrutinyLevel | undefined): FindingSource {
+// Private, so a reader lists a run's sources through `lensSources` and never names one of them alone.
+function lensSource(name: string, version: string, level: ScrutinyLevel | undefined): FindingSource {
 	return { check: `lens.${name}`, version: level === undefined ? version : `${version}@${level}` };
 }
 

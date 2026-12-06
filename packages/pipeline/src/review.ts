@@ -145,7 +145,6 @@ import {
 	lensListedTools,
 	lensPolicyHook,
 	lensReadToolsFor,
-	lensSource,
 	lensSources,
 	provingHunk,
 	type ReviewState,
@@ -1798,8 +1797,9 @@ async function claimProbes(
 	const probes: Record<string, ClaimProbe> = {};
 	for (const claim of claims) {
 		const run = runs.find((each) => {
-			const source = lensSource(each.name, each.version, each.level);
-			return source.check === claim.source.check && source.version === claim.source.version;
+			// A probe attaches only to the prober's claim, under the run's own source, never to its planner's.
+			const [source] = lensSources(each.name, each.version, each.level);
+			return source!.check === claim.source.check && source!.version === claim.source.version;
 		});
 		const outcome = run === undefined ? undefined : result?.[run.key];
 		const prober = outcome?.prober;
