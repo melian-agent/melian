@@ -1457,40 +1457,44 @@ describe("main", () => {
 		});
 	});
 
-	it("opens Melian's own tool cache with the round's GitHub token alone, before it plants the canary", async () => {
-		const names = ["MELIAN_PROBE_POLICY_COMMIT", "GITHUB_TOKEN", "GH_TOKEN"];
-		const saved = Object.fromEntries(names.map((name) => [name, process.env[name]]));
-		const log = vi.spyOn(console, "log").mockImplementation(() => {});
-		const token = "ghs_round-token";
-		// The cache, served only to an open that carries the round's token and nothing else of its environment.
-		const opened = vi.spyOn(ToolProvisioning, "open").mockImplementation(async (_, options) => {
-			if (JSON.stringify(options?.env) !== JSON.stringify({ GITHUB_TOKEN: token }))
-				throw new Error("opened without the round's token alone");
-			return { has: () => false, member: vi.fn() };
-		});
-		try {
-			process.env.MELIAN_PROBE_POLICY_COMMIT = head;
-			process.env.GITHUB_TOKEN = token;
-			delete process.env.GH_TOKEN;
-			const open = vi.fn();
-			const probes = { availability: async () => ({ available: true }), open };
-			const read = async () => ({ read: ["node_modules"], conditions: [], tools: ["enola"] });
-			await expect(main(probes, read)).resolves.toBe(1);
-			expect(log.mock.calls).toEqual([
-				[
-					"the pinned tools the policy names could not be provisioned: probe.tools names enola, which Melian's tool manifest does not pin",
-				],
-			]);
-			expect(opened).toHaveBeenCalledTimes(1);
-			expect(open).not.toHaveBeenCalled();
-		} finally {
-			opened.mockRestore();
-			log.mockRestore();
-			for (const [name, value] of Object.entries(saved))
-				if (value === undefined) delete process.env[name];
-				else process.env[name] = value;
-		}
-	});
+	it.each(["GITHUB_TOKEN", "GH_TOKEN"])(
+		"opens Melian's own tool cache with the round's %s alone, before it plants the canary",
+		async (name) => {
+			const names = ["MELIAN_PROBE_POLICY_COMMIT", "GITHUB_TOKEN", "GH_TOKEN"];
+			const saved = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+			const log = vi.spyOn(console, "log").mockImplementation(() => {});
+			const token = "ghs_round-token";
+			// The cache, served only to an open that carries the round's token and nothing else of its environment.
+			const opened = vi.spyOn(ToolProvisioning, "open").mockImplementation(async (_, options) => {
+				if (JSON.stringify(options?.env) !== JSON.stringify({ [name]: token }))
+					throw new Error("opened without the round's token alone");
+				return { has: () => false, member: vi.fn() };
+			});
+			try {
+				process.env.MELIAN_PROBE_POLICY_COMMIT = head;
+				delete process.env.GITHUB_TOKEN;
+				delete process.env.GH_TOKEN;
+				process.env[name] = token;
+				const open = vi.fn();
+				const probes = { availability: async () => ({ available: true }), open };
+				const read = async () => ({ read: ["node_modules"], conditions: [], tools: ["enola"] });
+				await expect(main(probes, read)).resolves.toBe(1);
+				expect(log.mock.calls).toEqual([
+					[
+						"the pinned tools the policy names could not be provisioned: probe.tools names enola, which Melian's tool manifest does not pin",
+					],
+				]);
+				expect(opened).toHaveBeenCalledTimes(1);
+				expect(open).not.toHaveBeenCalled();
+			} finally {
+				opened.mockRestore();
+				log.mockRestore();
+				for (const [name, value] of Object.entries(saved))
+					if (value === undefined) delete process.env[name];
+					else process.env[name] = value;
+			}
+		},
+	);
 
 	describe("probePolicy", () => {
 		const repos = [];

@@ -5206,30 +5206,34 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		const token = "ghs_melian-canary-0123456789";
 		const host = { GITHUB_TOKEN: token, GH_TOKEN: undefined, MELIAN_UNRELATED: "unrelated" };
 
-		it("fetches a pinned tool for the review with the host's GitHub token, and records it nowhere", async () => {
-			withBasePolicy("probe:\n  tools: [enola]\n");
-			const state = mkdtempSync(join(tmpdir(), "melian-tool-state-"));
-			const saved = process.env.MELIAN_STATE_DIR;
-			process.env.MELIAN_STATE_DIR = state;
-			const asked: string[] = [];
-			// A release API that answers a request carrying the token with an error, and a public URL that is down.
-			const fetched = vi.fn(async (url: string, init?: { headers?: Record<string, string> }) => {
-				asked.push(`${new URL(url).host} ${init?.headers?.authorization ?? "anonymous"}`);
-				return new Response("unavailable", { status: 503 });
-			});
-			vi.stubGlobal("fetch", fetched);
-			onTestFinished(() => {
-				vi.unstubAllGlobals();
-				if (saved === undefined) delete process.env.MELIAN_STATE_DIR;
-				else process.env.MELIAN_STATE_DIR = saved;
-				rmSync(state, { recursive: true, force: true });
-			});
-			const { run } = await withoutProbes({ environment: host });
-			const { verdict } = await run;
-			expect(asked).toEqual([`api.github.com Bearer ${token}`, "github.com anonymous"]);
-			expect(record(verdict).reason).toContain("could not be provisioned: Download failed: HTTP 503");
-			expect(JSON.stringify(verdict)).not.toContain(token);
-		});
+		it.each(["GITHUB_TOKEN", "GH_TOKEN"])(
+			"fetches a pinned tool for the review with the host's %s, and records it nowhere",
+			async (name) => {
+				const holding = { [name]: token, MELIAN_UNRELATED: "unrelated" };
+				withBasePolicy("probe:\n  tools: [enola]\n");
+				const state = mkdtempSync(join(tmpdir(), "melian-tool-state-"));
+				const saved = process.env.MELIAN_STATE_DIR;
+				process.env.MELIAN_STATE_DIR = state;
+				const asked: string[] = [];
+				// A release API that answers a request carrying the token with an error, and a public URL that is down.
+				const fetched = vi.fn(async (url: string, init?: { headers?: Record<string, string> }) => {
+					asked.push(`${new URL(url).host} ${init?.headers?.authorization ?? "anonymous"}`);
+					return new Response("unavailable", { status: 503 });
+				});
+				vi.stubGlobal("fetch", fetched);
+				onTestFinished(() => {
+					vi.unstubAllGlobals();
+					if (saved === undefined) delete process.env.MELIAN_STATE_DIR;
+					else process.env.MELIAN_STATE_DIR = saved;
+					rmSync(state, { recursive: true, force: true });
+				});
+				const { run } = await withoutProbes({ environment: holding });
+				const { verdict } = await run;
+				expect(asked).toEqual([`api.github.com Bearer ${token}`, "github.com anonymous"]);
+				expect(record(verdict).reason).toContain("could not be provisioned: Download failed: HTTP 503");
+				expect(JSON.stringify(verdict)).not.toContain(token);
+			},
+		);
 
 		it("runs a claim's probe again with its pinned tool on PATH, and the verifier confirms what the tool showed", async () => {
 			withBasePolicy("probe:\n  tools: [fake-tool]\n");
