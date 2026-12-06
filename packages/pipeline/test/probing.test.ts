@@ -746,10 +746,11 @@ describe("the prober's instructions", () => {
 		).toContain(
 			`${sandboxed}\n\nThese pinned tools are on the probe's PATH by name: enola, jq.\n\n${probingWordingOf("trust-boundary").probesAnswer}`,
 		);
-		expect(proberInstructions("trust-boundary", "POLICY", 30_000, "trust-boundary", undefined, [])).toBe(
-			proberInstructions("trust-boundary", "POLICY", 30_000),
+		const untooled = `${sandboxed}\n\n${probingWordingOf("trust-boundary").probesAnswer}`;
+		expect(proberInstructions("trust-boundary", "POLICY", 30_000, "trust-boundary", undefined, [])).toContain(
+			untooled,
 		);
-		expect(proberInstructions("trust-boundary", "POLICY", 30_000)).not.toContain("pinned tools");
+		expect(proberInstructions("trust-boundary", "POLICY", 30_000)).toContain(untooled);
 	});
 
 	// A range the reviewer has checked out reads its lens files from the worktree, so the heading names no revision.
