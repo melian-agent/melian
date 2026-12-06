@@ -2340,6 +2340,39 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(ended.reason).toContain("its findings budget of 1 ran out");
 	});
 
+	it("gives the prober its lens file's section as the base holds it, never the head's edit", async () => {
+		rmSync(repo, { recursive: true, force: true });
+		const lensFile = (section: string) =>
+			`---\nname: trust-boundary\nextends: trust-boundary\n---\nProbe it.\n\n## For the prober\n\n${section}\n`;
+		repo = baseAndHead(
+			{ ...baseFiles, ".melian/lenses/trust-boundary/LENS.md": lensFile("Run the base's way.") },
+			{ ...headFiles, ".melian/lenses/trust-boundary/LENS.md": lensFile("Run the head's way.") },
+		);
+		const { run, requests } = await review({ planner: plan, prober: probing(failing) });
+		await run;
+		const probed = systemPromptOf(requests[prober]![0]!);
+		expect(probed).toContain(`${probingWording.repositoryHeading}\n\nRun the base's way.`);
+		expect(probed).not.toContain("Run the head's way.");
+		expect(systemPromptOf(requests[planner]![0]!)).not.toContain(probingWording.repositoryHeading);
+	});
+
+	it("probes afresh once the lens files' section for the prober changes", async () => {
+		const fake = createFakeModels();
+		const sectioned = (section: string) => (lens: Lens) =>
+			Lens.from({ ...probingWith({})(lens).toJSON(), prober: section });
+		const first = await review({ planner: plan, prober: probing(failing) }, { fake, lens: sectioned("One way.") });
+		await first.run;
+		const same = await review({ planner: plan, prober: probing(failing) }, { fake, lens: sectioned("One way.") });
+		await same.run;
+		expect(same.requests[prober]).toHaveLength(0);
+		const changed = await review(
+			{ planner: plan, prober: probing(failing) },
+			{ fake, lens: sectioned("Another way.") },
+		);
+		await changed.run;
+		expect(systemPromptOf(changed.requests[prober]![0]!)).toContain("Another way.");
+	});
+
 	it("plans from the base's decisions and the findings of the change's earlier revision", async () => {
 		// One harness for both pushes, on one fake.
 		const fake = createFakeModels();

@@ -671,6 +671,16 @@ describe("the prober's instructions", () => {
 		expect(thirty.endsWith("POLICY")).toBe(true);
 		expect(proberInstructions("trust-boundary", "POLICY", 1000)).toContain("It has 1 second and 16 KiB of output.");
 	});
+
+	it("give the lens files' section for the prober after Melian's wording and before the policy, and no heading without one", () => {
+		const given = proberInstructions("trust-boundary", "POLICY", 30_000, "trust-boundary", "Run it this way.");
+		expect(
+			given.endsWith(
+				`${probingWordingOf("trust-boundary").findings}\n\n${probingWording.repositoryHeading}\n\nRun it this way.\n\nPOLICY`,
+			),
+		).toBe(true);
+		expect(proberInstructions("trust-boundary", "POLICY", 30_000)).not.toContain(probingWording.repositoryHeading);
+	});
 });
 
 describe("the evidence a verifier reads, exactly", () => {
