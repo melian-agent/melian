@@ -53,5 +53,43 @@ describe.skipIf(!availability.available && !required)(
 				await probe.close();
 			}
 		});
+
+		it("runs a check of the prober's own under TMPDIR that imports the checkout's source by absolute path", async () => {
+			expect(proberInstructions("trust-boundary", "POLICY", 60_000)).toContain(
+				"write a script under TMPDIR, run it with node, and import the repository's modules by absolute path under the checkout",
+			);
+			const script = [
+				'import { spawnSync } from "node:child_process";',
+				'import { writeFileSync } from "node:fs";',
+				'import { join } from "node:path";',
+				'const check = join(process.env.TMPDIR ?? "", "check.ts");',
+				'const source = join(process.cwd(), "packages/pipeline/src/probing.ts");',
+				"writeFileSync(check, 'import { proberInstructions } from ' + JSON.stringify(source) + '; console.log(typeof proberInstructions);');",
+				'const run = spawnSync(process.execPath, [check], { encoding: "utf8", env: { ...process.env } });',
+				"process.stdout.write(run.stdout + run.stderr);",
+				"process.exit(run.status ?? 1);",
+				"",
+			].join("\n");
+			const commit = execFileSync("git", ["-C", checkout, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+			const probe = await Probe.open(
+				{ script },
+				{
+					head: { checkout, commit },
+					writer: { trusted: true, by: "writer" },
+					trustWriters: true,
+					timeout: 90_000,
+					conditions: ["@melian-agent/source"],
+				},
+			);
+			try {
+				const result = await probe.run();
+				expect(
+					{ exitCode: result.exitCode, answered: result.output.split("\n").includes("function") },
+					result.output,
+				).toEqual({ exitCode: 0, answered: true });
+			} finally {
+				await probe.close();
+			}
+		});
 	},
 );
