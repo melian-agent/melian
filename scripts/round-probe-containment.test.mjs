@@ -410,6 +410,7 @@ describe("publicRoots", () => {
 			"/tmp/melian-probe-x/toolsx",
 			"/tmp/other-x/tools",
 			"/melian-probe-x/tools",
+			"tmp/a/melian-probe-x/tools",
 		])
 			expect(reasons(path), path).toEqual([]);
 	});
@@ -1424,6 +1425,34 @@ describe("main", () => {
 				fdsKept: true,
 				head: undefined,
 			});
+		});
+
+		it("opens Melian's own tool cache when the caller names no other source", async () => {
+			const state = mkdtempSync(join(tmpdir(), "melian-containment-state-"));
+			const saved = { base: process.env.MELIAN_PROBE_POLICY_COMMIT, state: process.env.MELIAN_STATE_DIR };
+			const log = vi.spyOn(console, "log").mockImplementation(() => {});
+			try {
+				process.env.MELIAN_PROBE_POLICY_COMMIT = head;
+				process.env.MELIAN_STATE_DIR = state;
+				const open = vi.fn();
+				const probes = { availability: async () => ({ available: true }), open };
+				await expect(main(probes, naming(["missing"]))).resolves.toBe(1);
+				expect(log.mock.calls).toEqual([
+					[
+						"the pinned tools the policy names could not be provisioned: probe.tools names missing, which Melian's tool manifest does not pin",
+					],
+				]);
+				expect(open).not.toHaveBeenCalled();
+			} finally {
+				log.mockRestore();
+				for (const [name, value] of [
+					["MELIAN_PROBE_POLICY_COMMIT", saved.base],
+					["MELIAN_STATE_DIR", saved.state],
+				])
+					if (value === undefined) delete process.env[name];
+					else process.env[name] = value;
+				rmSync(state, { recursive: true, force: true });
+			}
 		});
 	});
 
