@@ -681,7 +681,11 @@ async function plannerAlone(reviewed: Awaited<ReturnType<typeof review>>) {
 	const account = namedOf(records, round, "account");
 	const counted = account.payload as AccountPayload;
 	const order = ({ check, version }: { check: string; version: string | null }) => `${check}@${version ?? ""}`;
-	const producers = [...counted.producers, { ...planner, ids: null }].sort((x, y) => (order(x) < order(y) ? -1 : 1));
+	// A probing run's account already names its planner's source; an account from before a run probed does not.
+	const listed = counted.producers.some((each) => order(each) === order(planner));
+	const producers = [...counted.producers, ...(listed ? [] : [{ ...planner, ids: null }])].sort((x, y) =>
+		order(x) < order(y) ? -1 : 1,
+	);
 	const withPlanner = (resolutionPolicy: string | null) => {
 		const held = {
 			...counted,
