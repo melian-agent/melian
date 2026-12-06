@@ -1791,12 +1791,29 @@ function probeToolSourceOf(request: ReviewOptions): ProbeToolSource | undefined 
 	return request.harness instanceof ReviewHarness ? request.harness.probeTools : undefined;
 }
 
+// A name the base policy's `probe.tools` holds that Melian's manifest does not pin is a configuration error, checked
+// against the manifest alone, before anything decides whether probes run, so a typo fails the review wherever it is read.
+async function checkProbeToolNames(request: ReviewOptions, config: MelianConfig, policy: string): Promise<void> {
+	const names = config.probe.tools;
+	if (names.length === 0) return;
+	const given = probeToolSourceOf(request);
+	const pinned = given === undefined ? (await ToolProvisioning.manifest()).toJSON().tools : undefined;
+	const unknown = names.findIndex((name) => !(given === undefined ? Object.hasOwn(pinned!, name) : given.has(name)));
+	if (unknown !== -1)
+		throw new ConfigError(
+			"invalidValue",
+			`${policy}:melian.yaml`,
+			`"probe.tools.${unknown}" names ${names[unknown]}, which Melian's tool manifest does not pin`,
+			{ key: `probe.tools.${unknown}` },
+		);
+}
+
 // The pinned tools the base policy's `probe.tools` names, each read once from Melian's cache with its digest, or why
-// they could not be. A name Melian's manifest does not pin is a configuration error, so a typo fails the review.
+// they could not be.
 async function provisionProbeTools(
 	request: ReviewOptions,
 	config: MelianConfig,
-	revision: { readonly repoRoot: string; readonly policy: string },
+	revision: { readonly repoRoot: string },
 ): Promise<ProbeTool[] | ProbeGapReason> {
 	const names = config.probe.tools;
 	if (names.length === 0) return [];
@@ -1810,14 +1827,6 @@ async function provisionProbeTools(
 	} catch (cause) {
 		return unavailable(cause);
 	}
-	const unknown = names.findIndex((name) => !source.has(name));
-	if (unknown !== -1)
-		throw new ConfigError(
-			"invalidValue",
-			`${revision.policy}:melian.yaml`,
-			`"probe.tools.${unknown}" names ${names[unknown]}, which Melian's tool manifest does not pin`,
-			{ key: `probe.tools.${unknown}` },
-		);
 	try {
 		return [...(await ProbeTools.provision(names, source)).tools];
 	} catch (cause) {
@@ -1833,6 +1842,7 @@ async function probeRefusal(
 	config: MelianConfig,
 	revision: { readonly repoRoot: string; readonly head: string; readonly policy: string },
 ): Promise<ProbeGapReason | { readonly tools: ProbeTool[] }> {
+	await checkProbeToolNames(request, config, revision.policy);
 	const { writer } = request;
 	if (writer === undefined) return { cause: "no-writer", reason: "the host did not say whose head this is" };
 	if (!writer.trusted) return { cause: "untrusted-writer", reason: writer.detail };

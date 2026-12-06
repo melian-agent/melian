@@ -5063,8 +5063,40 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			});
 		});
 
-		it("runs the level without probes when Melian's tool cache will not open, and names the cause", async () => {
+		// The name check runs before every early return of probeRefusal, so a typo fails the review wherever it is read.
+		it.each([
+			["an untrusted writer's head", { writer: { trusted: false, detail: "octocat has read permission" } }],
+			["a host whose sandbox cannot run", { sandbox: { ...unconfinedSandbox(), unavailable: () => "no seatbelt" } }],
+		] as const)("fails the review on a tool the manifest does not pin, for %s", async (_, options) => {
+			withBasePolicy("probe:\n  tools: [fake-tool, missing-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			const { run } = await withoutProbes({ tools: source, ...options });
+			await expect(run).rejects.toMatchObject({ name: "ConfigError", key: "probe.tools.1" });
+			expect(source.member).not.toHaveBeenCalled();
+		});
+
+		it.each([
+			["an untrusted writer's head", { writer: { trusted: false, detail: "octocat has read permission" } }],
+			["a host whose sandbox cannot run", { sandbox: { ...unconfinedSandbox(), unavailable: () => "no seatbelt" } }],
+		] as const)("runs without probes, reading no tool, on a pinned tool for %s", async (_, options) => {
 			withBasePolicy("probe:\n  tools: [fake-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			const { run } = await withoutProbes({ tools: source, ...options });
+			expect(record((await run).verdict).reason).toContain("deep ran without probes, which cannot run here");
+			expect(source.member).not.toHaveBeenCalled();
+		});
+
+		it("fails the review on an unpinned name against Melian's own manifest, before any early return", async () => {
+			withBasePolicy("probe:\n  tools: [no-such-tool]\n");
+			const open = vi.spyOn(ToolProvisioning, "open").mockRejectedValue(new Error("no cache here"));
+			onTestFinished(() => open.mockRestore());
+			const { run } = await withoutProbes({ writer: { trusted: false, detail: "octocat has read permission" } });
+			await expect(run).rejects.toMatchObject({ name: "ConfigError", key: "probe.tools.0" });
+			expect(open).not.toHaveBeenCalled();
+		});
+
+		it("runs the level without probes when Melian's tool cache will not open, and names the cause", async () => {
+			withBasePolicy("probe:\n  tools: [enola]\n");
 			const open = vi.spyOn(ToolProvisioning, "open").mockRejectedValue(new Error("no cache here"));
 			onTestFinished(() => open.mockRestore());
 			const { run } = await withoutProbes({});
