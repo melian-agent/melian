@@ -38,13 +38,13 @@ describe("the melian round workflow", () => {
 		expect(steps.filter((step) => JSON.stringify(step).includes("GITHUB_STEP_SUMMARY"))).toEqual([]);
 	});
 
-	it("sets up Node 24 in every job before a step runs node, at the round job's pin", () => {
+	it("sets up Node 26 in every job before a step runs node, at the round job's pin", () => {
 		const setups = steps.filter((step) => step.uses?.startsWith("actions/setup-node@"));
 		expect(setups.map((step) => [step.job, step.uses, step.with["node-version"]])).toEqual(
 			["gate", "round", "record", "report"].map((job) => [
 				job,
 				"actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
-				24,
+				26,
 			]),
 		);
 		for (const [job, { steps: jobSteps }] of Object.entries(workflow.jobs)) {
@@ -1834,9 +1834,12 @@ describe("the melian round workflow", () => {
 		const check = parse(
 			readFileSync(fileURLToPath(new URL("../.github/workflows/check.yml", import.meta.url)), "utf8"),
 		);
+		// CI runs Node 26 alone, so the proof runs on every check job, under the Node the round job pins.
+		expect(check.jobs.check.strategy.matrix.node).toEqual([26]);
 		const linux = check.jobs.check.steps;
 		const proof = linux.findIndex((step) => step.run === containment);
-		expect(linux[proof]?.if).toBe("matrix.node == 24");
+		expect(proof).toBeGreaterThan(-1);
+		expect(linux[proof]?.if).toBeUndefined();
 		// CI proves the change's own policy: the commit checked out, which github.sha names for every event it runs on.
 		expect(linux[proof]?.env).toEqual({ MELIAN_PROBE_POLICY_COMMIT: actions("github.sha") });
 		expect(linux.findIndex((step) => step.name === "Let probes run under bubblewrap")).toBeLessThan(proof);

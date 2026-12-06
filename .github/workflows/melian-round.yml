@@ -129,7 +129,7 @@ jobs:
       # a script pins the round job's Node.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24
+          node-version: 26
       # The writer decision trusts a head only when the identity that pushed that exact commit holds write permission,
       # so a writer dispatching a round on a bot's branch is not enough. The repository's activity for the branch names
       # every push, force push and branch creation at once; the events feed lagged by hours and kept 300 events. Every
@@ -262,7 +262,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24
+          node-version: 26
       - run: npm ci --ignore-scripts
         working-directory: melian
       # The trust-boundary lens probes the head in sandbox-runtime, which needs bubblewrap, socat and ripgrep on Linux,
@@ -479,7 +479,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24
+          node-version: 26
       - run: npm ci --ignore-scripts
         working-directory: melian
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -561,7 +561,7 @@ jobs:
       # a script pins the round job's Node.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24
+          node-version: 26
       # The status step's trust read loads core's configuration, whose packages a fresh runner does not have.
       - run: npm ci --ignore-scripts
       # A round that finished uploaded its artefact, so a missing one fails this job rather than post a comment that
