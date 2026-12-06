@@ -14,11 +14,14 @@ import { installedVersion } from "./installed-version.ts";
 import {
 	type CleanupOutcome,
 	Probe,
+	ProbeError,
 	type ProbeFile,
 	type ProbeResult,
 	type ProbeSandbox,
 	probeLimits,
 } from "./probe.ts";
+import { type ProbeTool, type ProbeToolSource, ProbeTools } from "./probe-tools.ts";
+import { ToolProvisioning } from "./tool-provisioning.ts";
 import { quoteUntrusted } from "./untrusted.ts";
 
 /**
@@ -244,6 +247,8 @@ type ProbingState = {
 	answered?: number[];
 	// Set in the commit that gives the plan to the prober: the planner may no longer replace it, so all hold one plan.
 	frozen?: true;
+	// Why a probe was refused because a pinned tool failed its check, after which the prober runs no more probes.
+	unverified?: string;
 };
 
 // Version 1 was written by a runner that reported a probe a signal ended as exit 128 plus the signal's number, with no
@@ -305,13 +310,15 @@ export const probingLimits = {
 
 /** What a probe may run under, as the review's host decided it: whose head this is, and the base policy's word. */
 // `read` is the base policy's `probe.read`, and `conditions` its `probe.conditions`, absent when it names none, so a
-// policy without them keeps the key it had before they could be set.
+// policy without them keeps the key it had before they could be set. `tools` holds the pinned tools the base policy's
+// `probe.tools` names, sorted by name, each with the digest the review provisioned, and is absent when it names none.
 export type ProbingEnvironment = {
 	writer: WriterTrust;
 	trustWriters: boolean;
 	timeout?: number;
 	read: string[];
 	conditions?: string[];
+	tools?: ProbeTool[];
 	host: ProbingHost;
 };
 
@@ -380,9 +387,10 @@ export function probeConclusive(result: StoredProbeResult): boolean {
 }
 
 /** A probe's run, or why it could not run. */
+// `unverified` marks a refusal because a pinned tool no longer matched the digest the review provisioned it with.
 export type ProbeRun =
 	| { readonly result: StoredProbeResult; readonly milliseconds: number }
-	| { readonly refused: string };
+	| { readonly refused: string; readonly unverified?: true };
 
 /**
  * The most files and bytes a head may hold for a probe to run in it, and the most of git's listing of them Melian reads
@@ -422,6 +430,7 @@ async function openHeadProbe(
 	environment: ProbingEnvironment,
 	sandbox: ProbeSandbox | undefined,
 	limits: { readonly entries: number; readonly bytes: number; readonly listing: number },
+	source: ProbeToolSource | undefined,
 ): Promise<Probe> {
 	const commit = await boundedHead(revision.repoRoot, revision.head, limits);
 	const here = await probingHost(sandbox ?? Probe.sandbox);
@@ -429,6 +438,7 @@ async function openHeadProbe(
 		throw new Error(
 			`the probe was planned on ${JSON.stringify(environment.host)}, and this host is ${JSON.stringify(here)}`,
 		);
+	const tools = await probeToolsOf(environment, revision.repoRoot, source);
 	return Probe.open(input, {
 		head: { checkout: revision.repoRoot, commit, read: environment.read },
 		writer: environment.writer,
@@ -436,8 +446,29 @@ async function openHeadProbe(
 		timeout: environment.timeout ?? probeLimits.timeout.default,
 		outputLimit: probingLimits.output,
 		...(environment.conditions === undefined ? {} : { conditions: environment.conditions }),
+		...(tools === undefined ? {} : { tools }),
 		...(sandbox === undefined ? {} : { sandbox }),
 	});
+}
+
+// The pinned tools `environment` records, read again from `source`, or from Melian's own cache when none is given.
+async function probeToolsOf(
+	environment: ProbingEnvironment,
+	repoRoot: string,
+	source: ProbeToolSource | undefined,
+): Promise<ProbeTools | undefined> {
+	if (environment.tools === undefined || environment.tools.length === 0) return undefined;
+	let from: ProbeToolSource;
+	try {
+		from = source ?? (await ToolProvisioning.open(repoRoot));
+	} catch (cause) {
+		throw new ProbeError(
+			"toolUnverified",
+			`Melian's tool cache could not be opened to read the pinned tools again: ${cause instanceof Error ? cause.message : String(cause)}`,
+			{ cause },
+		);
+	}
+	return ProbeTools.of(environment.tools, from);
 }
 
 /**
@@ -452,7 +483,7 @@ export async function headRefusal(
 ): Promise<string | undefined> {
 	try {
 		const cleanup = await (
-			await openHeadProbe({ script: "process.exit(0);\n" }, revision, environment, sandbox, limits)
+			await openHeadProbe({ script: "process.exit(0);\n" }, revision, environment, sandbox, limits, undefined)
 		).close();
 		return cleanup.removed ? undefined : `its probe's scratch could not be removed: ${cleanup.reason}`;
 	} catch (error) {
@@ -471,9 +502,10 @@ export async function runHeadProbe(
 	environment: ProbingEnvironment,
 	sandbox?: ProbeSandbox,
 	limits: { readonly entries: number; readonly bytes: number; readonly listing: number } = headTreeLimits,
+	source?: ProbeToolSource,
 ): Promise<ProbeRun> {
 	try {
-		const probe = await openHeadProbe(input, revision, environment, sandbox, limits);
+		const probe = await openHeadProbe(input, revision, environment, sandbox, limits, source);
 		const started = Date.now();
 		let result: ProbeResult;
 		let cleanup: CleanupOutcome;
@@ -488,7 +520,10 @@ export async function runHeadProbe(
 		if (!cleanup.removed) return { refused: `the probe's scratch could not be removed: ${cleanup.reason}` };
 		return { result: { ...result }, milliseconds: Date.now() - started };
 	} catch (error) {
-		return { refused: error instanceof Error ? error.message : String(error) };
+		const refused = error instanceof Error ? error.message : String(error);
+		return error instanceof ProbeError && error.code === "toolUnverified"
+			? { refused, unverified: true }
+			: { refused };
 	}
 }
 

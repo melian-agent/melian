@@ -70,6 +70,7 @@ it("opens bundled pins without fetching and materialises an injected local archi
 	});
 	expect(download).toHaveBeenCalledTimes(1);
 	await expect(tools.member("absent")).rejects.toMatchObject({ code: "toolMissing" });
+	expect([tools.has("enola"), tools.has("absent"), tools.has("toString")]).toEqual([true, false, false]);
 	await expect(tools.binary("absent")).rejects.toMatchObject({ code: "toolMissing", check: "static.absent" });
 	const failed = await ToolProvisioning.open(repo, {
 		manifest,

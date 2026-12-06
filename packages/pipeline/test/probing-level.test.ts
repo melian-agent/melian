@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,6 +26,7 @@ import {
 	createMemoryStorage,
 	openReviewHarness,
 	type ProbeSandbox,
+	type ProbeToolSource,
 	RecordedRound,
 	ReviewError,
 	type ReviewHarness,
@@ -226,9 +228,11 @@ async function review(
 		requireProbes?: boolean;
 		probeGap?: ReviewOptions["probeGap"];
 		records?: ReviewOptions["records"];
+		tools?: ProbeToolSource;
+		range?: string;
 	} = {},
 ) {
-	const changeset = await Changeset.resolve(repo, "main...feature");
+	const changeset = await Changeset.resolve(repo, options.range ?? "main...feature");
 	const policy = { kind: "revision", commit: changeset.revision.base } as const;
 	const paths = changeset.revision.paths();
 	const fake = options.fake ?? createFakeModels();
@@ -256,6 +260,7 @@ async function review(
 	harness ??= await openReviewHarness(storage, fake.review, {
 		retry: false,
 		probeSandbox: options.sandbox ?? sandbox,
+		...(options.tools === undefined ? {} : { probeTools: options.tools }),
 		...(options.decider === undefined ? {} : { decider: options.decider }),
 	});
 	const lenses = (await Lens.load(repo, policy, paths)).map((lens) =>
@@ -4891,6 +4896,306 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(environment.read).toEqual(["node_modules"]);
 		expect("conditions" in environment).toBe(conditions !== undefined);
 		expect(environment.conditions).toEqual(conditions);
+	});
+
+	describe("pinned tools the base policy names", () => {
+		const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+		const toolText = (name: string) => `#!/bin/sh\necho pinned ${name}\n`;
+		// A source that pins each name `served` holds, and serves its text as the tool's bytes.
+		function pinned(served: Record<string, string>) {
+			const member = vi.fn(async (name: string) => {
+				const text = served[name];
+				if (text === undefined) throw new Error(`no ${name}`);
+				return { bytes: Buffer.from(text), digest: sha256(text) };
+			});
+			return { has: (name: string) => Object.hasOwn(served, name), member };
+		}
+		const runsTool =
+			'import { execFileSync } from "node:child_process";\nconsole.log(execFileSync("fake-tool", { encoding: "utf8" }).trim());\n';
+		const ranTool = [
+			call("run_probe", { attack: 1, script: runsTool }),
+			fauxAssistantMessage("Reported 0 findings."),
+		];
+		// A probe that passes whether or not the tool is there, and says which.
+		const looksForTool =
+			'import { execFileSync } from "node:child_process";\ntry {\n\texecFileSync("fake-tool");\n\tconsole.log("tool present");\n} catch {\n\tconsole.log("tool absent");\n}\n';
+		const lookedForTool = [
+			call("run_probe", { attack: 1, script: looksForTool }),
+			fauxAssistantMessage("Reported 0 findings."),
+		];
+		// The probing environment the latest review's lens task holds.
+		async function environment(): Promise<Probing.ProbingEnvironment> {
+			const reviewer = harness!.harness;
+			const root = await reviewer.root(backgroundContext);
+			const reviews = Object.values((await reviewer.snapshot(ReviewIndex, root.id, backgroundContext))!.reviews);
+			const lensTask = await reviewer.getTask(reviews.at(-1)!.task as TaskId, backgroundContext);
+			const { lenses } = lensTask!.input as unknown as {
+				lenses: readonly { probe?: { environment: Probing.ProbingEnvironment } }[];
+			};
+			return lenses.find((each) => each.probe !== undefined)!.probe!.environment;
+		}
+		// Every path's band, as the helper's config sets it, for a review that reads its policy from a revision.
+		const deepPolicy =
+			"tiers:\n  full: [lens.trust-boundary]\nlenses:\n  trust-boundary:\n    level: { floor: deep }\n";
+		// A commit on main past the merge base whose melian.yaml is `policy`, for a host to name as the policy revision.
+		function policyTip(policy: string): string {
+			gitIn(repo, "checkout", "--quiet", "main");
+			writeFiles(repo, { "melian.yaml": `${deepPolicy}${policy}` });
+			gitIn(repo, "add", "-A");
+			gitIn(repo, "commit", "--quiet", "-m", "policy");
+			const tip = gitIn(repo, "rev-parse", "HEAD");
+			gitIn(repo, "checkout", "--quiet", "feature");
+			return tip;
+		}
+
+		it("runs a probe with each pinned tool on PATH, and keys them by name and digest, sorted", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool, another-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool"), "another-tool": toolText("another-tool") });
+			const { run, requests } = await review({ planner: plan, prober: ranTool }, { tools: source });
+			await run;
+			expect(lastResults(requests[prober]![1]!)).toContain("pinned fake-tool");
+			expect((await environment()).tools).toEqual([
+				{ name: "another-tool", digest: sha256(toolText("another-tool")) },
+				{ name: "fake-tool", digest: sha256(toolText("fake-tool")) },
+			]);
+		});
+
+		it("keys no tools, and reads none, where the base policy names none", async () => {
+			withBasePolicy("probe:\n  tools: []\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			const { run, requests } = await review({ planner: plan, prober: lookedForTool }, { tools: source });
+			await run;
+			expect(lastResults(requests[prober]![1]!)).toContain("tool absent");
+			expect("tools" in (await environment())).toBe(false);
+			expect(source.member).not.toHaveBeenCalled();
+		});
+
+		it("probes again when a pinned tool's digest changes, and keys the same tools named in any order alike", async () => {
+			withBasePolicy(`${deepPolicy}probe:\n  tools: [fake-tool, another-tool]\n`);
+			const served = { "fake-tool": toolText("fake-tool"), "another-tool": toolText("another-tool") };
+			const source = pinned(served);
+			const fake = createFakeModels();
+			const at = gitIn(repo, "rev-parse", "main");
+			const planned = async (policy = at) => {
+				const { run, requests } = await review(
+					{ planner: plan, prober: ranTool },
+					{ fake, tools: source, policy: { kind: "revision", commit: policy } },
+				);
+				await run;
+				return requests[planner]?.length ?? 0;
+			};
+			expect(await planned()).toBe(2);
+			expect(await planned()).toBe(0);
+			served["fake-tool"] = "#!/bin/sh\necho pinned fake-tool, rebuilt\n";
+			expect(await planned()).toBe(2);
+			const { tools } = await environment();
+			expect(tools).toContainEqual({ name: "fake-tool", digest: sha256(served["fake-tool"]) });
+			await planned(policyTip("probe:\n  tools: [another-tool, fake-tool]\n"));
+			expect((await environment()).tools).toEqual(tools);
+		});
+
+		it("probes again when the base policy comes to name a tool", async () => {
+			withBasePolicy(deepPolicy);
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			const fake = createFakeModels();
+			const at = gitIn(repo, "rev-parse", "main");
+			const planned = async (policy = at) => {
+				const { run, requests } = await review(
+					{ planner: plan, prober: lookedForTool },
+					{ fake, tools: source, policy: { kind: "revision", commit: policy } },
+				);
+				await run;
+				return requests[planner]?.length ?? 0;
+			};
+			expect(await planned()).toBe(2);
+			expect("tools" in (await environment())).toBe(false);
+			const tip = policyTip("probe:\n  tools: [fake-tool]\n");
+			expect(await planned(tip)).toBe(2);
+			expect((await environment()).tools).toEqual([{ name: "fake-tool", digest: sha256(toolText("fake-tool")) }]);
+		});
+
+		it("fails the review on a tool Melian's manifest does not pin, naming the base policy's key", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool, missing-tool]\n");
+			const { run } = await withoutProbes({ tools: pinned({ "fake-tool": toolText("fake-tool") }) });
+			await expect(run).rejects.toMatchObject({
+				name: "ConfigError",
+				code: "invalidValue",
+				key: "probe.tools.1",
+				message: `"probe.tools.1" names missing-tool, which Melian's tool manifest does not pin`,
+			});
+		});
+
+		it("runs the level without probes when a pinned tool cannot be provisioned, and names the cause", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			source.member.mockRejectedValue(new Error("Download failed: HTTP 504"));
+			const gaps: { cause: string }[] = [];
+			const { run } = await withoutProbes({ tools: source, probeGap: (gap) => gaps.push(gap) });
+			expect(record((await run).verdict).reason).toContain(
+				"deep ran without probes, which cannot run here: a pinned tool the base policy names could not be provisioned: Download failed: HTTP 504",
+			);
+			expect(gaps).toEqual([]);
+			const required = await withoutProbes({
+				tools: source,
+				requireProbes: true,
+				probeGap: (gap) => gaps.push(gap),
+			});
+			await required.run.catch(() => undefined);
+			expect(gaps).toEqual([{ check: "lens.trust-boundary", level: "deep", cause: "tool-unavailable" }]);
+		});
+
+		it("refuses a probe whose pinned tool changed after the review provisioned it, and every later probe, without opening them", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool]\n");
+			const served = { "fake-tool": toolText("fake-tool") };
+			const source = pinned(served);
+			// The review provisions once; the first probe's copy reads the tool again, and finds it changed.
+			source.member.mockImplementationOnce(async (name: string) => {
+				const text = served[name as "fake-tool"];
+				served["fake-tool"] = "#!/bin/sh\necho swapped\n";
+				return { bytes: Buffer.from(text), digest: sha256(text) };
+			});
+			let opened = 0;
+			let before = -1;
+			const base = unconfinedSandbox();
+			const sandbox: ProbeSandbox = {
+				...base,
+				open: async () => {
+					opened++;
+				},
+			};
+			const gaps: { cause: string }[] = [];
+			const { run, requests } = await review(
+				{
+					planner: plan,
+					prober: [
+						() => {
+							before = opened;
+							return call("run_probe", { attack: 1, script: runsTool });
+						},
+						call("run_probe", { attack: 1, script: runsTool }),
+						fauxAssistantMessage("Done."),
+						call("skip_attack", { attack: 1, reason: "its probes could not run" }),
+						fauxAssistantMessage("Skipped it."),
+					],
+				},
+				{ tools: source, sandbox, requireProbes: true, probeGap: (gap) => gaps.push(gap) },
+			);
+			const failed = await run.then(
+				(done) => record(done.verdict),
+				(thrown: ReviewError) => record(thrown.verdict!),
+			);
+			const unverified =
+				"the pinned tool fake-tool no longer matches the digest the review recorded when it provisioned it";
+			expect(lastResults(requests[prober]![1]!)).toContain(`the probe did not run: ${unverified}`);
+			expect(lastResults(requests[prober]![2]!)).toContain(`the probe did not run: ${unverified}`);
+			// Neither probe opened the sandbox.
+			expect(opened).toBe(before);
+			expect(source.member).toHaveBeenCalledTimes(2);
+			expect(failed).toMatchObject({ status: "failed" });
+			expect(failed.reason).toMatch(
+				/^probes are required, and a pinned tool failed its check, so the deep prober's probes could not run/,
+			);
+			expect(gaps).toEqual([{ check: "lens.trust-boundary", level: "deep", cause: "tool-unverified" }]);
+		});
+
+		// Change 5 of issue #725: probe.tools comes from the base alone, on each path a review takes to its base.
+		it("reads probe.tools from the policy revision a pull request's host names, never the head's", async () => {
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			const fake = createFakeModels();
+			gitIn(repo, "checkout", "--quiet", "feature");
+			writeFiles(repo, { "melian.yaml": `${deepPolicy}probe:\n  tools: [fake-tool]\n` });
+			gitIn(repo, "add", "-A");
+			gitIn(repo, "commit", "--quiet", "-m", "the head adds a tool");
+			const none = policyTip("probe:\n  tools: []\n");
+			const added = await review(
+				{ planner: plan, prober: lookedForTool },
+				{ fake, tools: source, policy: { kind: "revision", commit: none } },
+			);
+			await added.run;
+			expect(lastResults(added.requests[prober]![1]!)).toContain("tool absent");
+			expect("tools" in (await environment())).toBe(false);
+			expect(source.member).not.toHaveBeenCalled();
+			gitIn(repo, "checkout", "--quiet", "feature");
+			writeFiles(repo, { "melian.yaml": `${deepPolicy}probe:\n  tools: []\n` });
+			gitIn(repo, "add", "-A");
+			gitIn(repo, "commit", "--quiet", "-m", "the head removes it");
+			const named = policyTip("probe:\n  tools: [fake-tool]\n");
+			const removed = await review(
+				{ planner: plan, prober: ranTool },
+				{ fake, tools: source, policy: { kind: "revision", commit: named } },
+			);
+			await removed.run;
+			expect(lastResults(removed.requests[prober]![1]!)).toContain("pinned fake-tool");
+		});
+
+		it("reads probe.tools from a two-dot range's named base, not the merge base or the head", async () => {
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			rmSync(repo, { recursive: true, force: true });
+			repo = baseAndHead(baseFiles, { ...headFiles, "melian.yaml": "probe:\n  tools: []\n" });
+			// main moves past the merge base and comes to name the tool; the head says it names none.
+			gitIn(repo, "checkout", "--quiet", "main");
+			writeFiles(repo, { "melian.yaml": "probe:\n  tools: [fake-tool]\n" });
+			gitIn(repo, "add", "-A");
+			gitIn(repo, "commit", "--quiet", "-m", "main names a tool");
+			gitIn(repo, "checkout", "--quiet", "feature");
+			const fake = createFakeModels();
+			const named = await review(
+				{ planner: plan, prober: ranTool },
+				{ fake, tools: source, range: "main..feature" },
+			);
+			await named.run;
+			expect(lastResults(named.requests[prober]![1]!)).toContain("pinned fake-tool");
+			const merged = await review(
+				{ planner: plan, prober: lookedForTool },
+				{ fake, tools: source, range: "main...feature" },
+			);
+			await merged.run;
+			expect(lastResults(merged.requests[prober]![1]!)).toContain("tool absent");
+		});
+
+		// The base is the head itself, whose policy would decide; but such a range changes nothing, so no lens runs to probe.
+		it("reads no tool, and probes nothing, when a two-dot range's base is the head itself", async () => {
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			rmSync(repo, { recursive: true, force: true });
+			repo = baseAndHead(baseFiles, { ...headFiles, "melian.yaml": "probe:\n  tools: [fake-tool]\n" });
+			const { run, requests } = await review(
+				{ planner: plan, prober: ranTool },
+				{ tools: source, range: "feature..feature" },
+			);
+			const { verdict } = await run;
+			expect(record(verdict)).toMatchObject({ status: "skipped", reason: "no paths" });
+			expect(requests[planner] ?? []).toEqual([]);
+			expect(requests[prober] ?? []).toEqual([]);
+			expect(source.member).not.toHaveBeenCalled();
+		});
+
+		it("lets a head that adds probe.tools run no tool, and a head that removes it keep the base's", async () => {
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			rmSync(repo, { recursive: true, force: true });
+			repo = baseAndHead(baseFiles, { ...headFiles, "melian.yaml": "probe:\n  tools: [fake-tool]\n" });
+			const added = await review(
+				{ planner: plan, prober: lookedForTool },
+				{ tools: source, config: { probe: { ...defaultConfig.probe, tools: ["fake-tool"] } } },
+			);
+			await added.run;
+			expect(lastResults(added.requests[prober]![1]!)).toContain("tool absent");
+			expect("tools" in (await environment())).toBe(false);
+			expect(source.member).not.toHaveBeenCalled();
+			await harness!.close();
+			harness = undefined;
+			rmSync(repo, { recursive: true, force: true });
+			repo = baseAndHead(
+				{ ...baseFiles, "melian.yaml": "probe:\n  tools: [fake-tool]\n" },
+				{ ...headFiles, "melian.yaml": "probe:\n  tools: []\n" },
+			);
+			const removed = await review(
+				{ planner: plan, prober: ranTool },
+				{ tools: source, config: { probe: defaultConfig.probe } },
+			);
+			await removed.run;
+			expect(lastResults(removed.requests[prober]![1]!)).toContain("pinned fake-tool");
+			expect((await environment()).tools).toEqual([{ name: "fake-tool", digest: sha256(toolText("fake-tool")) }]);
+		});
 	});
 
 	it("probes again when the host's git lookup changes its kind, and never when only its paths change", async () => {

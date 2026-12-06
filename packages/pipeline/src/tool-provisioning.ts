@@ -82,6 +82,10 @@ export class ToolProvisioning {
 	tool(name: string): ToolPin {
 		return this.manifest.tool(name);
 	}
+	/** Whether the manifest pins a tool by this name. */
+	has(name: string): boolean {
+		return Object.hasOwn(this.manifest.toJSON().tools, name);
+	}
 	/** The pinned executable's bytes and digest, read from the verified archive; see {@link ToolCache.member}. */
 	async member(name: string): Promise<{ bytes: Buffer; digest: string }> {
 		return this.cache.member(this.tool(name), this.platform);

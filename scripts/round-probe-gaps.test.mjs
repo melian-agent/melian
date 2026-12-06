@@ -14,7 +14,7 @@ describe("round-probe-gaps", { timeout: 60_000 }, () => {
 			expect(probeGapLines(JSON.stringify([{ ...gap, cause }]))).toEqual([
 				`melian: lens.trust-boundary at deep could not probe here, ${cause}: ${sentence}`,
 			]);
-		expect(Object.keys(probeGapSentences)).toHaveLength(10);
+		expect(Object.keys(probeGapSentences)).toHaveLength(12);
 	});
 
 	it("prints one line for each gap, in order, and none for none", () => {

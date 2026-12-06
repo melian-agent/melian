@@ -733,7 +733,7 @@ describe("Probe.open with pinned tools", () => {
 			return { bytes, digest: createHash("sha256").update(bytes).digest("hex") };
 		});
 		return {
-			source: { member },
+			source: { has: () => true, member },
 			swap: () => {
 				swapped = true;
 			},

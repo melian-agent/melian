@@ -5,15 +5,17 @@ import { ProbeError } from "./probe.ts";
 
 /** Where a probe's pinned tools come from: Melian's verified tool cache, or a test's own. */
 export interface ProbeToolSource {
+	/** Whether the source pins a tool by this name, as Melian's manifest decides. */
+	has(name: string): boolean;
 	/** The pinned executable's bytes and digest, read from what the cache verified; see `ToolCache.member`. */
 	member(name: string): Promise<{ bytes: Buffer; digest: string }>;
 }
 
 /** A pinned tool a probe may run, by its manifest name and the SHA-256 of the executable the review provisioned. */
-export interface ProbeTool {
-	readonly name: string;
-	readonly digest: string;
-}
+export type ProbeTool = {
+	name: string;
+	digest: string;
+};
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
