@@ -96,6 +96,9 @@ export type FindingsState = {
 	checkRuns?: Record<string, Record<string, CheckStamp>>;
 };
 
+// Version 14 lets a probing run's planner sight a finding under its own source, `<version>@<level>@planner`. A version 13
+// document holds no such sighting and reads unchanged; an older Melian refuses version 14, since it reads only the run's
+// own source and would leave a finding only the planner reported out of its verdict.
 // Version 13 lets a verification record hold the choice of severity its report stated. A version 12 record holds none,
 // reads unchanged, and counts as one that stated no choice; an older Melian refuses version 13, so it never reads a
 // record whose choice it would ignore.
@@ -114,7 +117,7 @@ export type FindingsState = {
 // records. Version 5 made evidence a list of locations; a sighting stored before reads with its one location as a cause.
 export const FindingsDocument = defineDoc<FindingsState>({
 	kind: "melian.findings",
-	version: 13,
+	version: 14,
 	scope: "conversation",
 	history: "rewindable",
 	fork: "asOf",
@@ -174,13 +177,24 @@ export type SightedFinding = {
 	readonly message: string;
 };
 
-// Each finding `source` has sighted at `revision`, in ID order.
-export function sightedBy(state: FindingsState, revision: string, source: FindingSource): SightedFinding[] {
-	const key = producerKey(source);
+// Each finding any of `sources` has sighted at `revision`, once, in ID order, as the strictest of them reported it, so a
+// probing run's planner and prober read as one run.
+export function sightedBy(state: FindingsState, revision: string, sources: readonly FindingSource[]): SightedFinding[] {
+	const keys = sources.map(producerKey);
 	return Object.keys(state.items)
 		.sort()
 		.flatMap((id) => {
-			const sighting = state.items[id]!.sightings[revision]?.[key];
+			const sighting = keys
+				.map((key) => state.items[id]!.sightings[revision]?.[key])
+				.filter((each) => each !== undefined)
+				.reduce<ProducerFinding | undefined>(
+					(strictest, each) =>
+						strictest === undefined ||
+						stricter(each.properties.severity, strictest.properties.severity) !== strictest.properties.severity
+							? each
+							: strictest,
+					undefined,
+				);
 			if (sighting === undefined) return [];
 			const { severity, path } = sighting.properties;
 			const region = sighting.locations[0]?.physicalLocation.region;
@@ -203,10 +217,13 @@ export function producerSightings(state: FindingsState, revision: string, source
 		});
 }
 
-// How many findings `source` has sighted at `revision`.
-export function sightingCount(state: FindingsState, revision: string, source: FindingSource): number {
-	const key = producerKey(source);
-	return Object.values(state.items).filter((record) => record.sightings[revision]?.[key] !== undefined).length;
+// How many findings any of `sources` has sighted at `revision`, each once, so a probing run's planner and prober share
+// one budget.
+export function sightingCount(state: FindingsState, revision: string, sources: readonly FindingSource[]): number {
+	const keys = sources.map(producerKey);
+	return Object.values(state.items).filter((record) =>
+		keys.some((key) => record.sightings[revision]?.[key] !== undefined),
+	).length;
 }
 
 const severityRank: Readonly<Record<Severity, number>> = { P0: 0, P1: 1, P2: 2, P3: 3, nit: 4 };
@@ -220,8 +237,9 @@ function compareSources(a: FindingSource, b: FindingSource): number {
 }
 
 // The highest severity wins, after any lowering a verifier's record applied, and a tie goes to the producer whose name
-// sorts first, so every reader merges alike. The winner names the highest severity any producer reported as its
-// original when that differs. The
+// sorts first, so every reader merges alike. A probing run's own source, `<version>@<level>`, sorts before its
+// planner's, `<version>@<level>@planner`, so at a tie the prober speaks, by the maintainer's ruling of 2026-12-05 on
+// issue #713. The winner names the highest severity any producer reported as its original when that differs. The
 // winner keeps its own claim and takes the strongest cause any sighting gave, with the cause locations that prove it,
 // and every other sighting's claim, so a P1 whose cause location overlaps the change, beside a P0 whose evidence proves
 // nothing, reads as an affected P0 that still carries the P1's scenario and evidence.
@@ -498,29 +516,6 @@ export async function upsertFinding(
 		...tied,
 	};
 	state.items[properties.id] = { lifecycle, sightings, ...verified };
-}
-
-/**
- * Adds the hunks an affected `cause` and `trigger` proved to the proof of finding `id`, when the sighting that showed
- * them is not stored, so a dismissal reopens when any of those hunks changes. A review older than the finding's last
- * sighting adds nothing, unless a dismissal recorded its trigger, as {@link upsertFinding} decides. Changes nothing
- * else, so a replay is safe.
- */
-export async function addProof(
-	tx: Tx,
-	rootConversationId: ConversationId,
-	id: string,
-	revision: string,
-	cause: Cause,
-	trigger: FindingTrigger | undefined,
-): Promise<void> {
-	const proved = proofOf(cause, trigger);
-	const state = await tx.doc(FindingsDocument, rootConversationId);
-	const item = state.items[id];
-	if (proved.length === 0 || item === undefined) return;
-	const older = state.revisions.indexOf(revision) < state.revisions.indexOf(item.lifecycle.lastSeenRevision);
-	if (older && item.lifecycle.dismissedTrigger === undefined) return;
-	item.lifecycle.proof = unionOf([...(item.lifecycle.proof ?? []), ...proved]);
 }
 
 /**

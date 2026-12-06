@@ -1104,6 +1104,71 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(stored?.findings).toEqual({ [verdict.counted()[0]!.id]: first });
 	});
 
+	// A correction of one finding after another is reported changes only that finding: each keeps its claim and probe.
+	it("keeps two findings' own claims and probes when the prober corrects the first after reporting the second", async () => {
+		const probes = (messages: Parameters<Extract<ScriptedReply, (...args: never[]) => unknown>>[0]) => [
+			...new Set(
+				[
+					...messages
+						.map(textOf)
+						.join("\n")
+						.matchAll(/probe (p[0-9]+)/g),
+				].map((match) => match[1]!),
+			),
+		];
+		const other = (probe: string) => ({ ...finding(probe), rule: "melian/other-defect", line: 4 });
+		const { run, changeset, requests } = await review({
+			planner: [call("record_plan", { attacks: [attack, attack] }), fauxAssistantMessage("Planned 2 attacks.")],
+			prober: [
+				call("run_probe", { attack: 1, script: failing }),
+				call("run_probe", { attack: 2, script: failing }),
+				(messages) => call("report_finding", finding(probes(messages)[0]!)),
+				(messages) => call("report_finding", other(probes(messages)[1]!)),
+				(messages) => call("report_finding", { ...finding(probes(messages)[0]!), severity: "P2" }),
+				fauxAssistantMessage("Reported 2 findings."),
+			],
+		});
+		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		const counted = verdict.counted();
+		expect(counted.map((each) => [each.ruleId, each.properties.severity]).sort()).toEqual([
+			["melian/other-defect:trust-boundary", "P1"],
+			["path-traversal", "P2"],
+		]);
+		const reviewer = harness!.harness;
+		const root = await reviewer.root(backgroundContext);
+		const at = Revision.key(changeset.revision);
+		const task = (await reviewer.snapshot(ReviewIndex, root.id, backgroundContext))!.reviews[at]!.task;
+		const { outcome } = (await reviewer.getTask(task as TaskId, backgroundContext))!.state as {
+			outcome: { result: Record<string, { probing: { prober: number } }> };
+		};
+		const [lens] = Object.values(outcome.result);
+		const stored = await reviewer.snapshot(
+			ProbingDocument,
+			lens!.probing.prober as ConversationId,
+			backgroundContext,
+		);
+		const [first, second] = Object.keys(stored?.probes ?? {});
+		const id = (rule: string) => counted.find((each) => each.ruleId === rule)!.id;
+		expect(stored?.findings).toEqual({
+			[id("path-traversal")]: first,
+			[id("melian/other-defect:trust-boundary")]: second,
+		});
+		// Each verifier request judges one claim, which must rest on the probe that showed its own finding.
+		const judged = requests["Melian adversarial verifier"]!.map(systemPromptOf).map(
+			(prompt) =>
+				[
+					/Claim c1 finding ([0-9a-f]+)/.exec(prompt)?.[1],
+					/Claim c1 rests on probe (p[0-9]+)/.exec(prompt)?.[1],
+				] as const,
+		);
+		expect(new Map(judged)).toEqual(
+			new Map([
+				[id("path-traversal"), first],
+				[id("melian/other-defect:trust-boundary"), second],
+			]),
+		);
+	});
+
 	// One finding reported again is a correction, and corrections are capped; one that answers a new attack is not.
 	it("answers five failed attacks with one finding reported on each of their probes", async () => {
 		const ids = (messages: Parameters<Extract<ScriptedReply, (...args: never[]) => unknown>>[0]) => [
@@ -1487,33 +1552,45 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		];
 		const probed = "the probe read fixture/leak.txt through load";
 
+		// Both reports of one finding stand, and the stricter speaks; at a tie the prober does, by the maintainer's rulings
+		// of 2026-12-05 on issue #713.
+		const bothRuns = [
+			{ check: "lens.trust-boundary", version: expect.stringMatching(/@deep$/) },
+			{ check: "lens.trust-boundary", version: expect.stringMatching(/@deep@planner$/) },
+		];
 		it.each([
-			["P1", "P2"],
-			["P1", "P1"],
+			["P1", "P2", "the planner's", read.failureScenario],
+			["P1", "P1", "the prober's", probed],
 		])(
-			"keeps the planner's %s finding when the prober first reports its ID at %s, and attaches the probe",
-			async (planned, reported) => {
+			"keeps both reports when the prober reports the planner's %s finding at %s, and %s speaks",
+			async (planned, reported, _, scenario) => {
 				const { run, requests } = await review({
 					planner: [call("report_finding", { ...read, severity: planned }), ...plan],
 					prober: restating({ severity: reported, failureScenario: probed }),
 				});
 				const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
 				expect(
-					verdict.counted().map((each) => [each.properties.severity, each.properties.failureScenario]),
-				).toEqual([[planned, read.failureScenario]]);
-				expect(systemPromptOf(requests["Melian adversarial verifier"]![0]!)).toContain("Claim c1 rests on probe p");
+					verdict
+						.counted()
+						.map((each) => [
+							each.properties.severity,
+							each.properties.failureScenario,
+							each.properties.reportedBy,
+						]),
+				).toEqual([[planned, scenario, bothRuns]]);
+				expect(systemPromptOf(requests["Melian adversarial verifier"]![0]!)).toMatch(
+					/Claim c[12] rests on probe p/,
+				);
 				expect(record(verdict).reason).not.toContain("on no probe");
 				const reply = lastResults(requests[prober]![2]!);
-				expect(reply).toContain(
-					`the planner reported this finding at ${planned}, so its report stands, and probe p`,
-				);
-				expect(reply).not.toContain("This replaced");
+				expect(reply).toContain("recorded finding");
+				expect(reply).not.toContain("the planner");
 			},
 		);
 
-		it("keeps the planner's stricter finding when the prober reports its ID again, still weaker", async () => {
+		it("keeps the planner's stricter report beside the prober's, which the prober corrects", async () => {
 			let probe = "p0";
-			const { run, requests } = await review({
+			const { run, changeset, requests } = await review({
 				planner: [call("report_finding", { ...read, severity: "P0" }), ...plan],
 				prober: [
 					call("run_probe", { attack: 1, script: failing }),
@@ -1526,26 +1603,41 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 				],
 			});
 			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
-			expect(verdict.counted().map((each) => [each.properties.severity, each.properties.failureScenario])).toEqual([
-				["P0", read.failureScenario],
+			expect(
+				verdict
+					.counted()
+					.map((each) => [each.properties.severity, each.properties.failureScenario, each.properties.reportedBy]),
+			).toEqual([["P0", read.failureScenario, bothRuns]]);
+			expect(lastResults(requests[prober]![3]!)).toContain("recorded finding");
+			expect(lastResults(requests[prober]![3]!)).not.toContain("the planner");
+			const reviewer = harness!.harness;
+			const owner = (await reviewer.root(backgroundContext)).id;
+			const [item] = Object.values((await reviewer.snapshot(FindingsDocument, owner, backgroundContext))!.items);
+			const sightings = item!.sightings[Revision.key(changeset.revision)]!;
+			expect(
+				Object.entries(sightings)
+					.map(([producer, sighting]) => [producer.endsWith("@planner"), sighting.properties.severity])
+					.sort(),
+			).toEqual([
+				[false, "P2"],
+				[true, "P0"],
 			]);
-			expect(lastResults(requests[prober]![3]!)).toContain(
-				"the planner reported this finding at P0, so its report stands",
-			);
 		});
 
-		it("takes the prober's report when it first reports the planner's finding ID at a stricter severity", async () => {
+		it("lets the prober's stricter report of the planner's finding speak, and keeps both", async () => {
 			const { run, requests } = await review({
 				planner: [call("report_finding", { ...read, severity: "P2" }), ...plan],
 				prober: restating({ severity: "P1", failureScenario: probed }),
 			});
 			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
-			expect(verdict.counted().map((each) => [each.properties.severity, each.properties.failureScenario])).toEqual([
-				["P1", probed],
-			]);
+			expect(
+				verdict
+					.counted()
+					.map((each) => [each.properties.severity, each.properties.failureScenario, each.properties.reportedBy]),
+			).toEqual([["P1", probed, bothRuns]]);
 			expect(systemPromptOf(requests["Melian adversarial verifier"]![0]!)).toContain("Claim c1 rests on probe p");
 			const reply = lastResults(requests[prober]![2]!);
-			expect(reply).toContain("This replaced the planner's report of this finding at P2.");
+			expect(reply).not.toContain("the planner");
 			expect(reply).not.toContain("your earlier finding");
 		});
 
@@ -1559,7 +1651,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			],
 		};
 
-		it("takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker", async () => {
+		it("keeps the planner's stricter pre-existing report beside the prober's, which shows the change affects it", async () => {
 			const { run, requests } = await review({
 				planner: [call("report_finding", { ...read, ...preExisting, severity: "P1" }), ...plan],
 				prober: restating({ ...affecting, severity: "P2", failureScenario: probed }),
@@ -1569,13 +1661,13 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 				verdict
 					.counted()
 					.map((each) => [each.properties.severity, each.properties.cause, each.properties.failureScenario]),
-			).toEqual([["P2", "affected", probed]]);
+			).toEqual([["P1", "affected", read.failureScenario]]);
 			const reply = lastResults(requests[prober]![2]!);
 			expect(reply).toContain("as affected");
-			expect(reply).toContain("This replaced the planner's report of this finding at P1.");
+			expect(reply).not.toContain("the planner");
 		});
 
-		it("keeps the planner's report that the change affects when the prober reports it pre-existing, though stricter", async () => {
+		it("lets the prober's stricter pre-existing report speak beside the planner's, which shows the change affects it", async () => {
 			const { run, requests } = await review({
 				planner: [call("report_finding", { ...read, ...affecting, severity: "P2" }), ...plan],
 				prober: restating({ ...preExisting, severity: "P1", failureScenario: probed }),
@@ -1585,10 +1677,9 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 				verdict
 					.counted()
 					.map((each) => [each.properties.severity, each.properties.cause, each.properties.failureScenario]),
-			).toEqual([["P2", "affected", read.failureScenario]]);
+			).toEqual([["P1", "affected", probed]]);
 			const reply = lastResults(requests[prober]![2]!);
-			expect(reply).toContain("as affected");
-			expect(reply).toContain("the planner reported this finding at P2, so its report stands, and probe p");
+			expect(reply).not.toContain("the planner");
 		});
 
 		// A changed file of its own, so the prober can blame a hunk the planner did not.
@@ -1615,7 +1706,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			return { id, owner, item, files: (item.lifecycle.proof ?? []).map((hunk) => hunk.file) };
 		};
 
-		it("adds the prober's proving hunks to the finding's proof when the planner's report stands", async () => {
+		it("adds the prober's proving hunks to the finding's proof when the planner's stricter report speaks", async () => {
 			withCaller();
 			const { run, changeset } = await review({
 				planner: [call("report_finding", { ...read, ...affecting, severity: "P1" }), ...plan],
@@ -1655,20 +1746,62 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		it.each([
 			["pre-existing", preExisting, ["src/load.ts"]],
 			["introduced", {}, []],
-		] as const)(
-			"leaves the finding's proof as the planner's when the prober's kept-over report is %s",
-			async (_, at, files) => {
-				withCaller();
-				const planned = "line" in at ? { ...affecting, severity: "P1" } : { severity: "P1" };
-				const { run } = await review({
-					planner: [call("report_finding", { ...read, ...planned }), ...plan],
-					prober: restating({ ...at, severity: "P2", failureScenario: probed }),
-				});
-				const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
-				expect(verdict.counted().map((each) => each.properties.severity)).toEqual(["P1"]);
-				expect((await stored()).files).toEqual(files);
-			},
-		);
+		] as const)("adds nothing to the planner's proof from the prober's %s report beside it", async (_, at, files) => {
+			withCaller();
+			const planned = "line" in at ? { ...affecting, severity: "P1" } : { severity: "P1" };
+			const { run } = await review({
+				planner: [call("report_finding", { ...read, ...planned }), ...plan],
+				prober: restating({ ...at, severity: "P2", failureScenario: probed }),
+			});
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(verdict.counted().map((each) => each.properties.severity)).toEqual(["P1"]);
+			expect((await stored()).files).toEqual(files);
+		});
+
+		// The planner reports one finding and the prober another, so the two share the run's findings budget.
+		const split = (findings: number) =>
+			review(
+				{
+					planner: [call("report_finding", read), ...plan],
+					prober: restating({ rule: "melian/other-defect", failureScenario: probed }),
+				},
+				{ lens: probingWith({}, { findings }) },
+			);
+
+		it("refuses the prober's finding one past the budget the planner's finding shares", async () => {
+			const { run, requests } = await split(1);
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(lastResults(requests[prober]![2]!)).toContain("budget reached: this lens may report 1 findings");
+			expect(verdict.counted().map((each) => each.ruleId)).toEqual(["path-traversal"]);
+		});
+
+		it("accepts the prober's finding at the budget the planner's finding shares", async () => {
+			const { run, requests } = await split(2);
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(lastResults(requests[prober]![2]!)).toContain("recorded finding");
+			expect(
+				verdict
+					.counted()
+					.map((each) => each.ruleId)
+					.sort(),
+			).toEqual(["melian/other-defect:trust-boundary", "path-traversal"]);
+		});
+
+		it("lets the prober restate the planner's finding once the budget it shares is spent", async () => {
+			const { run, requests } = await review(
+				{
+					planner: [call("report_finding", read), ...plan],
+					prober: restating({ severity: "P2", failureScenario: probed }),
+				},
+				{ lens: probingWith({}, { findings: 1 }) },
+			);
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(lastResults(requests[prober]![2]!)).toContain("recorded finding");
+			expect(lastResults(requests[prober]![2]!)).not.toContain("budget reached");
+			expect(
+				verdict.counted().map((each) => [each.ruleId, each.properties.severity, each.properties.reportedBy]),
+			).toEqual([["path-traversal", "P1", bothRuns]]);
+		});
 
 		it("lets the prober correct its own report of a finding to a lower severity", async () => {
 			let probe = "p0";
@@ -3263,7 +3396,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(lastResults(requests[prober]![2]!)).toContain("recorded finding");
 	});
 
-	it("names no probe in the reply when the prober's report of the planner's injection attempt carries none", async () => {
+	it("names no probe in the reply to the prober's report of the planner's injection attempt, which carries none", async () => {
 		const injection = {
 			file: "src/load.ts",
 			line: 1,
@@ -3283,7 +3416,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		});
 		expect((await run).verdict.counted().map((each) => each.ruleId)).toEqual(["melian/injection-attempt"]);
 		const reply = lastResults(requests[prober]![2]!);
-		expect(reply).toContain("the planner reported this finding at P1, so its report stands.");
+		expect(reply).toContain("recorded finding");
 		expect(reply).not.toContain("probe undefined");
 	});
 
@@ -6215,5 +6348,160 @@ describe("a review that requires probes", { timeout: 60_000 }, () => {
 		expect(await settled(run)).toMatchObject({ status: "failed", level: "careful" });
 		expect(gaps).toEqual([{ check: "lens.trust-boundary", level: "careful", cause: "untrusted-writer" }]);
 		expect(requests[reviewer]).toEqual([]);
+	});
+});
+
+// Issue #713: a probing run's planner reports under `<version>@<level>@planner`, a source of its own. Every reader
+// learns that source before the writer moves to it, so these tests plant a sighting under it by hand.
+describe("a sighting under a probing planner's own source", { timeout: 60_000 }, () => {
+	const { probe: _, ...read } = finding("p1");
+	const skip = [
+		call("skip_attack", { attack: 1, reason: "no probe can run a workflow" }),
+		fauxAssistantMessage("Reported 0 findings."),
+	];
+
+	// Moves every lens sighting at the reviewed head to the planner's source, as `report_finding` writes it once the
+	// planner reports under its own, and bumps the head's findings version so the next review adjudicates again.
+	async function plantAsPlanner(changeset: Changeset) {
+		const at = Revision.key(changeset.revision);
+		const root = await harness!.harness.root(backgroundContext);
+		await root.commit(async (tx) => {
+			const state = await tx.doc(FindingsDocument, root.id);
+			for (const item of Object.values(state.items)) {
+				const sightings = item.sightings[at] ?? {};
+				for (const [key, sighting] of Object.entries(sightings)) {
+					const { source } = sighting.properties;
+					if (!source.check.startsWith("lens.") || source.version?.endsWith("@planner")) continue;
+					const planned = { ...source, version: `${source.version}@planner` };
+					delete sightings[key];
+					sightings[`${planned.check}@${planned.version}`] = {
+						...sighting,
+						properties: { ...sighting.properties, source: planned },
+					};
+				}
+			}
+			state.versions[at] = (state.versions[at] ?? 0) + 1;
+		}, backgroundContext);
+	}
+
+	it("keeps a finding that only a planted planner sighting holds", async () => {
+		const fake = createFakeModels();
+		const first = await review({ planner: [call("report_finding", read), ...plan], prober: skip }, { fake });
+		const found = (await first.run.catch((error: ReviewError) => ({ verdict: error.verdict! }))).verdict;
+		expect(found.counted().map((each) => each.ruleId)).toEqual(["path-traversal"]);
+		await plantAsPlanner(first.changeset);
+		const again = await review({ planner: [call("report_finding", read), ...plan], prober: skip }, { fake });
+		const { verdict } = await again.run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(again.requests[planner]).toHaveLength(0);
+		expect(verdict.counted().map((each) => [each.ruleId, each.properties.source])).toEqual([
+			["path-traversal", { check: "lens.trust-boundary", version: expect.stringMatching(/@deep@planner$/) }],
+		]);
+	});
+
+	// The planner reports, then its next reply moves the sighting to its own source before it records its plan, so the
+	// run's outcome reads it there.
+	const plantedMidRun = async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		return [
+			call("report_finding", read),
+			async () => {
+				await plantAsPlanner(changeset);
+				return plan[0]!;
+			},
+			plan[1]!,
+		] as ScriptedReply[];
+	};
+
+	it("says on the lens's line that a planted planner sighting rests on no probe", async () => {
+		const { run } = await review({ planner: await plantedMidRun(), prober: skip });
+		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(record(verdict).reason).toContain("1 of its findings rests on no probe");
+	});
+
+	it("says the lens's findings budget ran out when a planted planner sighting reached it", async () => {
+		const { run } = await review(
+			{ planner: await plantedMidRun(), prober: skip },
+			{ lens: probingWith({}, { findings: 1 }) },
+		);
+		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(record(verdict).reason).toContain("its findings budget of 1 ran out");
+	});
+
+	it("shares a planted planner sighting in its lens's record, so the recorded round reads the same verdict", async () => {
+		withBasePolicy("lenses:\n  trust-boundary:\n    level:\n      floor: deep\n");
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const policy = { kind: "revision", commit: gitIn(repo, "rev-parse", "main") } as const;
+		const { run, changeset, config } = await review(
+			{ planner: await plantedMidRun(), prober: skip },
+			{ records, policy },
+		);
+		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(verdict.counted().map((each) => each.ruleId)).toEqual(["path-traversal"]);
+		const stored = await records.list(changeset.id);
+		const round = SharedRecord.parseEnvelope(stored.filter(({ kind }) => kind === "round").at(-1)!).id;
+		const recorded = RecordedRound.of(stored, round, () => true);
+		expect(recorded.refusal()).toBeUndefined();
+		const read = await recorded.verdict({ revision: changeset.revision, config, repoRoot: repo, policy });
+		expectSharedVerdict(read.toJSON(), verdict.toJSON());
+	});
+
+	it("counts a planted planner sighting a probing quick run carried, which the level it escalated to kept", async () => {
+		const options = escalating(createFakeModels());
+		const [plans, answer] = plan;
+		const { run, requests } = await review(
+			{ planner: [...(await plantedMidRun()), plans!, answer!], prober: [...skip, ...skip] },
+			{
+				...options,
+				lens: (lens) => {
+					const careful = options.lens(lens);
+					return Lens.from({
+						...careful.toJSON(),
+						levels: { ...careful.levels, quick: { ...careful.level("quick"), probe: {} } },
+					});
+				},
+			},
+		);
+		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(requests[planner]).toHaveLength(5);
+		expect(record(verdict)).toMatchObject({ level: "careful" });
+		expect(verdict.counted().map((each) => [each.ruleId, each.properties.source])).toEqual([
+			["path-traversal", { check: "lens.trust-boundary", version: expect.stringMatching(/@quick@planner$/) }],
+		]);
+	});
+
+	it("drops a planted planner sighting that a rerun does not report again", async () => {
+		const fake = createFakeModels();
+		// The prober has no reply, so the lens fails, and the rerun runs it again.
+		const first = await review({ planner: await plantedMidRun(), prober: skip.slice(0, 1) }, { fake });
+		expect((await failure(first.run)).code).toBe("lensFailed");
+		const again = await review({ planner: plan, prober: skip }, { fake, rerun: true });
+		const { verdict } = await again.run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(again.requests[planner]?.length).toBeGreaterThan(0);
+		expect(verdict.counted()).toEqual([]);
+	});
+
+	it("attaches no probe to a claim that only a planted planner sighting makes", async () => {
+		const fake = createFakeModels();
+		const first = await review({ planner: plan, prober: probing(failing) }, { fake });
+		await first.run;
+		await plantAsPlanner(first.changeset);
+		const again = await review({ planner: plan, prober: skip }, { fake });
+		await again.run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		const verifier = again.requests["Melian adversarial verifier"]!;
+		expect(verifier.length).toBeGreaterThan(0);
+		expect(systemPromptOf(verifier[0]!)).not.toMatch(/rests on probe/);
+	});
+
+	it("verifies a claim that only a planted planner sighting makes", async () => {
+		const fake = createFakeModels();
+		// The prober has no reply, so the lens fails, and the rerun runs it again.
+		const first = await review({ planner: await plantedMidRun(), prober: skip.slice(0, 1) }, { fake });
+		expect((await failure(first.run)).code).toBe("lensFailed");
+		const again = await review({ planner: [call("report_finding", read), ...plan], prober: skip }, { fake });
+		const { verdict } = await again.run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(again.requests["Melian adversarial verifier"]?.length).toBeGreaterThan(0);
+		expect(verdict.counted().map((each) => [each.ruleId, each.properties.verification?.verdict])).toEqual([
+			["path-traversal", "confirmed"],
+		]);
 	});
 });

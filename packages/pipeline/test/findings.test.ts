@@ -45,7 +45,6 @@ import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { VerdictDocument } from "../src/adjudication.ts";
 import {
-	addProof,
 	clearVerifications,
 	FindingsDocument,
 	findingsVersion,
@@ -121,6 +120,31 @@ describe("the findings document", () => {
 		expect(findings).toHaveLength(1);
 		expect(findings[0]!.properties.reportedBy).toEqual([evalFinding.properties.source, current.properties.source]);
 		expect((await harness.snapshot(FindingsDocument, root.id, context))!.items[gone.id]).toBeUndefined();
+	});
+
+	// The maintainer ruled on 2026-12-05, on issue #713, that at equal severity a probing run's prober speaks: its sighting
+	// wins over its planner's, whichever was reported first.
+	it("lets a probing run's prober speak over its planner at equal severity", async () => {
+		const { harness, root } = await open(createMemoryStorage());
+		const run = "0123456789ab@deep";
+		const planned = Finding.create({
+			...input,
+			message: "the planner read it",
+			source: { check: "lens.security", version: `${run}@planner` },
+		});
+		const probed = Finding.create({
+			...input,
+			message: "the prober ran it",
+			source: { check: "lens.security", version: run },
+		});
+		await root.commit(async (tx) => {
+			await upsertFinding(tx, root.id, planned, "rev1");
+			await upsertFinding(tx, root.id, probed, "rev1");
+		}, context);
+		const [finding] = await readFindings(harness, root.id, "rev1", context);
+		expect(finding!.properties.source).toEqual(probed.properties.source);
+		expect(finding!.message.text).toBe("the prober ran it");
+		expect(finding!.properties.reportedBy).toEqual([probed.properties.source, planned.properties.source]);
 	});
 
 	it("reads as empty before anything is reported", async () => {
@@ -522,39 +546,6 @@ describe("the findings document", () => {
 			const last = affected([a]);
 			await root.commit((tx) => upsertFinding(tx, root.id, last, "rev3", changed), context);
 			expect((await lifecycle(harness, first.properties.id))?.status).toBe("new");
-		});
-
-		it("adds only an affected cause's proving hunks, and only to a finding the document holds", async () => {
-			const a = { file: "src/lib.ts", hash: snippetHash("+export const run = eval;") };
-			const b = { file: "src/util.ts", hash: snippetHash("+export const parse = JSON.parse;") };
-			const trigger = { file: "src/util.ts", index: 0, snippet: "export const parse = JSON.parse;", proof: [b] };
-			const id = evalFinding.properties.id;
-			await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev1"), context);
-			await root.commit(async (tx) => {
-				await addProof(tx, root.id, id, "rev1", "introduced", trigger);
-				await addProof(tx, root.id, id, "rev1", "affected", undefined);
-			}, context);
-			expect((await lifecycle(harness, id))?.proof).toBeUndefined();
-			await root.commit((tx) => addProof(tx, root.id, "absent", "rev1", "affected", trigger), context);
-			expect(Object.keys((await harness.snapshot(FindingsDocument, root.id, context))!.items)).toEqual([id]);
-			await root.commit((tx) => addProof(tx, root.id, id, "rev1", "affected", trigger), context);
-			expect((await lifecycle(harness, id))?.proof).toEqual([b]);
-			await root.commit((tx) => addProof(tx, root.id, id, "rev1", "affected", { ...trigger, proof: [a] }), context);
-			expect((await lifecycle(harness, id))?.proof).toEqual([a, b]);
-		});
-
-		it("adds no proof from a review older than the finding's last sighting, unless a dismissal records its trigger", async () => {
-			const b = { file: "src/util.ts", hash: snippetHash("+export const parse = JSON.parse;") };
-			const trigger = { file: "src/util.ts", index: 0, snippet: "export const parse = JSON.parse;", proof: [b] };
-			const id = evalFinding.properties.id;
-			await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev1"), context);
-			await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev2"), context);
-			await root.commit((tx) => addProof(tx, root.id, id, "rev1", "affected", trigger), context);
-			expect((await lifecycle(harness, id))?.proof).toBeUndefined();
-			await root.commit((tx) => dismissFinding(tx, root.id, id, dismissal), context);
-			expect((await lifecycle(harness, id))?.dismissedTrigger).toBeDefined();
-			await root.commit((tx) => addProof(tx, root.id, id, "rev1", "affected", trigger), context);
-			expect((await lifecycle(harness, id))?.proof).toEqual([b]);
 		});
 
 		it("reopens, as the host does, a dismissal of an introduced finding sighted later as affected with a new trigger", async () => {
@@ -1020,7 +1011,7 @@ describe("version 7 findings and verdicts", () => {
 		const { harness, root } = await open(createMemoryStorage());
 		await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev1"), context);
 		await expect(harness.snapshot(legacy("melian.findings"), root.id, context)).rejects.toThrow(
-			/newer version 13 than 7/,
+			/newer version 14 than 7/,
 		);
 	});
 

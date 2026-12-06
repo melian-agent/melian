@@ -145,7 +145,7 @@ import {
 	lensListedTools,
 	lensPolicyHook,
 	lensReadToolsFor,
-	lensSource,
+	lensSources,
 	provingHunk,
 	type ReviewState,
 	recordPlan,
@@ -1009,10 +1009,9 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					...(unread.size === 0 ? {} : { unread: [...unread].sort() }),
 				};
 			};
-			const sighted = async (lens: LensRun) => {
+			const sighted = async (lens: LensRun, sources = lensSources(lens.name, lens.version, lens.level)) => {
 				const findings = await runtime.snapshot(FindingsDocument, input.root, context);
-				const source = lensSource(lens.name, lens.version, lens.level);
-				return findings === undefined ? [] : sightedBy(findings, revision, source);
+				return findings === undefined ? [] : sightedBy(findings, revision, sources);
 			};
 			// Why a finished run escalates, and the findings it carries to the next run, from what it reported at this
 			// revision and the budget that ended it, read from durable state, so a rerun after a crash decides alike.
@@ -1074,17 +1073,11 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					return undefined;
 				}, context);
 				// A probing level's planner may neither restate nor refute a carried finding: only what its prober reported
-				// stands for one, so a planner's reading never lowers a carried finding. The planner's own report still counts.
-				// Each conversation's lens document names the findings it reported, apart from its refutations.
-				const reportedIn = async (conversation: ConversationId) =>
-					Object.keys((await runtime.snapshot(LensDocument, conversation, context))?.spend?.found ?? {});
-				const planned = next.probe === undefined ? [] : await reportedIn(child!);
-				const probed = prober === undefined ? [] : await reportedIn(prober);
-				// A restatement is the same finding by its ID, or by its file, rule, and overlapping lines, since a run that
-				// reported other lines of one defect hashes another snippet.
-				const higher = (await sighted(next)).filter(
-					(each) => !planned.includes(each.id) || probed.includes(each.id),
-				);
+				// stands for one, so a planner's reading never lowers a carried finding. The planner reports under a source of
+				// its own, so the run's own source holds the prober's reports alone. A restatement is the same finding by its ID,
+				// or by its file, rule, and overlapping lines, since a run that reported other lines of one defect hashes
+				// another snippet.
+				const higher = await sighted(next, lensSources(next.name, next.version, next.level).slice(0, 1));
 				const restates = (finding: SightedFinding) =>
 					higher.some((each) => each.id === finding.id || overlapsSite(each, finding));
 				const restated = new Set(carried.filter(restates).map((finding) => finding.id));
@@ -1804,8 +1797,9 @@ async function claimProbes(
 	const probes: Record<string, ClaimProbe> = {};
 	for (const claim of claims) {
 		const run = runs.find((each) => {
-			const source = lensSource(each.name, each.version, each.level);
-			return source.check === claim.source.check && source.version === claim.source.version;
+			// A probe attaches only to the prober's claim, under the run's own source, never to its planner's.
+			const [source] = lensSources(each.name, each.version, each.level);
+			return source!.check === claim.source.check && source!.version === claim.source.version;
 		});
 		const outcome = run === undefined ? undefined : result?.[run.key];
 		const prober = outcome?.prober;
@@ -2156,10 +2150,10 @@ async function runLenses(
 					};
 		// The new run reports afresh, so any earlier run's sightings of the lenses it asks leave the revision in the same
 		// commit, whether or not the index still names that run: a review that selected no lens rewrites the entry without
-		// one. Each run names its producer with its level, and a run an older Melian stored named the bare version.
+		// one. A run names its producers, its own and a probing planner's, with its level, and a run an older Melian stored named the bare version.
 		const asked = input.lenses.filter((lens) => reused[lens.key] === undefined);
 		const sources = runsOf(asked).flatMap((run) => [
-			lensSource(run.name, run.version, run.level),
+			...lensSources(run.name, run.version, run.level),
 			{ check: `lens.${run.name}`, version: run.version },
 		]);
 		await clearSightings(tx, root.id, revision, sources);
@@ -2354,7 +2348,7 @@ type SettledLens = {
 	readonly run: LensRun;
 	readonly outcome: LensOutcome | undefined;
 	readonly notes: string[];
-	readonly kept?: Producer;
+	readonly kept?: readonly Producer[];
 	// The run that escalated to this one, which `--require-probes` must still read.
 	readonly escalatedFrom?: { readonly level: ScrutinyLevel; readonly outcome: LensOutcome | undefined };
 };
@@ -2382,12 +2376,12 @@ function settle(first: LensRun, result: LensResult | undefined, rule: Escalation
 			`${plural(kept.length, "finding")} ${first.level} carried${outcome?.status === "done" && outcome.budgetEnded !== undefined ? "" : ` at or above ${rule.escalateAt}`}, which ${next.level} neither restated nor refuted, still ${kept.length === 1 ? "counts" : "count"} as ${first.level} reported ${kept.length === 1 ? "it" : "them"}`,
 		);
 	}
-	const source = lensSource(first.name, first.version, first.level);
+	const sources = lensSources(first.name, first.version, first.level);
 	return {
 		run: next,
 		outcome: result?.[next.key],
 		notes,
-		...(kept.length === 0 ? {} : { kept: { ...source, ids: [...kept] } }),
+		...(kept.length === 0 ? {} : { kept: sources.map((source) => ({ ...source, ids: [...kept] })) }),
 		escalatedFrom: { level: first.level, outcome },
 	};
 }
@@ -2563,8 +2557,9 @@ function suppliedChecks(options: Pick<ReviewOptions, "checks">): CheckRecord[] {
 	);
 }
 
-// The sources whose findings the review counts: each lens at the level of the run that stands for it, and every other
-// check the tier names or the host recorded, at the tool version its record names.
+// The sources whose findings the review counts: each lens at the level of the run that stands for it, under both of a
+// probing run's sources, and every other check the tier names or the host recorded, at the tool version its record
+// names.
 function producersOf(
 	checks: readonly string[],
 	settled: readonly SettledLens[],
@@ -2576,10 +2571,7 @@ function producersOf(
 		(name) => !name.startsWith("lens."),
 	);
 	return [
-		...settled.flatMap(({ run, kept }) => [
-			lensSource(run.name, run.version, run.level),
-			...(kept === undefined ? [] : [kept]),
-		]),
+		...settled.flatMap(({ run, kept }) => [...lensSources(run.name, run.version, run.level), ...(kept ?? [])]),
 		...others.map((check) => {
 			const version = versions.get(check);
 			return version === undefined ? { check } : { check, version };
@@ -3339,6 +3331,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					});
 		const configFor: ConfigFor = policies ?? (() => config);
 		const allRuns = runsOf(runs);
+		// The run behind a claim, whichever of its sources, a probing planner's included, the claim names.
+		const runOfClaim = (source: FindingSource) =>
+			allRuns.find((each) =>
+				lensSources(each.name, each.version, each.level).some(
+					(own) => own.check === source.check && own.version === source.version,
+				),
+			);
 		const candidates: VerificationCandidate[] = [];
 		const designRules = new Set(
 			(await Lens.builtins())
@@ -3354,10 +3353,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			const candidateState = VerificationState.from(defect.speaker).toJSON();
 			if (
 				!candidateState.claims.some((claim) => {
-					const run = allRuns.find((each) => {
-						const source = lensSource(each.name, each.version, each.level);
-						return source.check === claim.source.check && source.version === claim.source.version;
-					});
+					const run = runOfClaim(claim.source);
 					return (
 						run !== undefined &&
 						((run.verify ??
@@ -3381,10 +3377,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						claim.source.check === defect.speaker.properties.source.check &&
 						claim.source.version === defect.speaker.properties.source.version,
 				) ?? candidateState.claims[0]!;
-			const run = allRuns.find((each) => {
-				const source = lensSource(each.name, each.version, each.level);
-				return source.check === finderClaim.source.check && source.version === finderClaim.source.version;
-			})!;
+			const run = runOfClaim(finderClaim.source)!;
 			const outcome = lensResult?.[run.key];
 			// A probing run's findings come from its prober, so the verifier is chosen against the prober's model, and against
 			// its route when the run failed before naming the model it finished on.
@@ -3564,7 +3557,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		return runsOf(runs).flatMap((run) => {
 			const outcome = outcomes[run.key];
 			if (outcome === undefined || run.request === undefined) return [];
-			const source = lensSource(run.name, run.version, run.level);
 			const identity = { name: run.name, version: run.version, level: run.level, request: run.request };
 			const check = decided.get(run.key);
 			return [
@@ -3573,7 +3565,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					record: records.lens(
 						{ ...identity, probe: run.probe !== undefined },
 						outcome,
-						state === undefined ? [] : producerSightings(state, reviewed, source),
+						state === undefined
+							? []
+							: lensSources(run.name, run.version, run.level).flatMap((source) =>
+									producerSightings(state, reviewed, source),
+								),
 						check,
 					),
 					...(check === undefined ? {} : { check }),

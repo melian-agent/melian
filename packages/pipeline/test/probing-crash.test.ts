@@ -69,7 +69,7 @@ async function crashInProber(
 
 describe("a level that probes across a crash", { timeout: 60_000 }, () => {
 	// A replay must decide as the first run did, so a crash never lowers the planner's stricter report.
-	it("keeps the planner's stricter report when the prober's first report of its ID is replayed after a crash", async () => {
+	it("lets the planner's stricter report speak when the prober's first report of its ID is replayed after a crash", async () => {
 		const database = join(dir, "state.sqlite");
 		const log = join(dir, "events.jsonl");
 		await crashInProber(database, log, reportCrashScript, "prober-report-committed");
@@ -92,7 +92,8 @@ describe("a level that probes across a crash", { timeout: 60_000 }, () => {
 			expect(findings.map((each) => [each.properties.severity, each.properties.failureScenario])).toEqual([
 				["P1", plannerFinding.failureScenario],
 			]);
-			expect(replayed.at(-1)).toContain("the planner reported this finding at P1, so its report stands");
+			expect(replayed.at(-1)).toContain("recorded finding");
+			expect(replayed.at(-1)).not.toContain("the planner");
 		} finally {
 			await harness.close(context);
 		}

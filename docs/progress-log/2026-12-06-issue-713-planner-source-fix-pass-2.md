@@ -1,0 +1,7 @@
+# Issue 713, second pull request: the second fix pass
+
+Builder agent: the round from [pull request #733](https://github.com/melian-agent/melian/pull/733)'s own build at `51ea3b89e` raised one finding at acknowledge, `300f27c087c8317a`. The test "keeps the planner's stricter report beside the prober's, which the prober corrects" asserted only the planner's P0 report, which wins the merge, so it could not tell whether the prober's correction replaced the prober's own sighting. The coordinator chose the fix; it is not a maintainer's ruling.
+
+The test now also asserts the stored sightings: the prober's at P2 after its correction, beside the planner's at P0. The change is to the test alone, so it owes no inventory. The mutation the finding describes, a `return true` before `upsertFinding` in `lens-tools.ts` whenever the reporter already has a sighting and another of the run's sources has one too, passed the old test and fails the new one: "expected [ [ false, 'P1' ], [ true, 'P0' ] ] to deeply equal [ [ false, 'P2' ], [ true, 'P0' ] ]".
+
+The `melian round` workflow at `12d7feeaf` raised one finding at acknowledge, `81a4d77980d5f9e7`. `docs/design.md` kept the earlier future-tense sentence saying the planner "is to report" under its own source once this pull request writes it, which contradicted the paragraph's new sentence and the code. The sentence is deleted; the paragraph's earlier sentence and the decision of 2026-12-05 say what is true. The round from this branch's own build at `12d7feeaf` raised nothing above advisory.
