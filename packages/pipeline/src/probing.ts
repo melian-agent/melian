@@ -68,10 +68,12 @@ export const probingWording = Object.freeze({
 	second: "second",
 	seconds: "seconds",
 	probesSandbox:
-		"The sandbox holds for every repository. The checkout and its node_modules are read-only; the probe's run directory, which holds HOME and TMPDIR, is writable, so write every file a probe makes under TMPDIR. Do not rely on npx: run a package's command through node, by its file under node_modules. The module conditions the repository's policy names reach node through NODE_OPTIONS, and a child keeps them only if its environment does, so start each child with { ...process.env } and add to it, never an environment of your own. To run a check of your own, write a script under TMPDIR, run it with node, and import the repository's modules by absolute path under the checkout, never by package name, which resolves from the script's own directory. A tool that writes beside its own files, such as a compiled configuration or a cache, fails in the read-only checkout: if it has an option to keep that in memory or under TMPDIR, use it; otherwise run it on a copy under TMPDIR of the files it needs. Where the probes above give this lens's own way to run something, follow that first.",
+		"The sandbox holds for every repository. The checkout and its node_modules are read-only; the probe's run directory, which holds HOME and TMPDIR, is writable, so write every file a probe makes under TMPDIR. Do not rely on npx: run a package's command through node, by its file under node_modules. The module conditions the repository's policy names reach node through NODE_OPTIONS, and a child keeps them only if its environment does, so start each child with { ...process.env } and add to it, never an environment of your own. To run a check of your own, write a script under TMPDIR, run it with node, and import the repository's modules by absolute path under the checkout, never by package name, which resolves from the script's own directory. A tool that writes beside its own files, such as a compiled configuration or a cache, fails in the read-only checkout: if it has an option to keep that in memory or under TMPDIR, use it; otherwise run it on a copy under TMPDIR of the files it needs. Where the probes above, or this repository's lens files below, give this lens's own way to run something, follow that first.",
 	probesAnswer:
 		"Answer every attack with at least one probe, and add probes for anything one shows. Run the head's own code at every step of the attack's route that can run here, and stand in only for what cannot exist in the sandbox, such as a CI runner, an upload service, the network or a real login. Print which steps ran and which were stood in for, and say the same in a finding's failure scenario. When no probe can show an attack even with those stand-ins, as when it needs another machine or a race no probe can win, record it skipped with skip_attack and the reason. A probe that ran past its time, was cut at its output limit, ended with no exit code, or exited 125 to say it could not test answers no attack, since it shows nothing. A probe that failed only because you wrote it wrongly, such as a syntax error in its script, never exercised its attack: probe the attack again, and close that probe with skip_attack, naming it as probe, with the reason it never exercised the attack. Stop when every attack has an answer.",
 	findingsHeading: "## Findings",
+	repositoryHeading:
+		"## From this repository's lens files\nThe repository's lens files give you this, as its writers wrote it.",
 	carriedHeading: "## Findings a quicker look reported",
 	carried:
 		"A quicker look at this change reported the findings below, and you were brought in to check them as well as review the change. Each line gives the finding's ID, severity, rule, and file with its first and last lines. For each, if it is a defect, report it with report_finding at the same file, lines, and rule, with its own failure scenario and evidence. If the code shows it is not a defect, report it with refuted set to its ID, at the same file, lines, and rule, with a failureScenario saying why it cannot fail and evidence holding the code that prevents it. A finding you leave unanswered stays in the review as the quicker look reported it.",
@@ -595,10 +597,17 @@ export function plannerInstructions(lens: string, context: readonly string[]): s
 }
 
 /**
- * The prober's instructions at a level that probes: its role, what a probe is and may do, how it ends, and the lens's
- * policy, `policy`, which a finding must meet. The plan arrives as its input.
+ * The prober's instructions at a level that probes: its role, what a probe is and may do, how it ends, the section the
+ * lens files at base give the prober, `section`, and the lens's policy, `policy`, which a finding must meet. The plan
+ * arrives as its input.
  */
-export function proberInstructions(lens: string, policy: string, timeout: number, worded = lens): string {
+export function proberInstructions(
+	lens: string,
+	policy: string,
+	timeout: number,
+	worded = lens,
+	section?: string,
+): string {
 	const wording = probingWordingOf(worded);
 	const seconds = timeout / 1000;
 	return [
@@ -613,6 +622,7 @@ export function proberInstructions(lens: string, policy: string, timeout: number
 		wording.probesAnswer,
 		wording.findingsHeading,
 		wording.findings,
+		...(section === undefined ? [] : [wording.repositoryHeading, section]),
 		policy,
 	].join("\n\n");
 }

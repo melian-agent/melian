@@ -3267,7 +3267,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					route: [...routed.route],
 					...(thinking === undefined ? {} : { thinking }),
 					...(settings.probe!.prober === undefined ? { onLevelTier: true as const } : {}),
-					instructions: proberInstructions(lens.name, ruled.renderPolicy(level), timeout, wording),
+					instructions: proberInstructions(lens.name, ruled.renderPolicy(level), timeout, wording, ruled.prober),
 					// Only a level whose probes may run reaches here, so the host has said whose head this is.
 					environment: {
 						writer: options.writer!,

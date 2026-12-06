@@ -261,9 +261,9 @@ describe("built-in lenses", () => {
 			design: "8ef87345a0ca",
 			durability: "40f87ccab781",
 			"removed-behaviour": "43e08d26718c",
-			tests: "13eac94ce6b2",
+			tests: "6729b89e52b7",
 			"trust-boundary": "b88b40f8a618",
-			"trust-boundary-probes": "5fc6a6f12197",
+			"trust-boundary-probes": "0985e99111cc",
 		});
 		const { config } = await loadConfig(repo, { kind: "worktree" }, ".");
 		const selected = Lens.select(lenses, config, ["src/index.ts"]);
@@ -273,9 +273,9 @@ describe("built-in lenses", () => {
 			correctness: "2acd9c336754",
 			design: "7c5c3589437c",
 			"removed-behaviour": "35afcdf1ef17",
-			tests: "d29400a7b43a",
+			tests: "6183d6207898",
 			"trust-boundary": "d15c8c9fc1a0",
-			"trust-boundary-probes": "cc220c1d36c3",
+			"trust-boundary-probes": "61005e38da31",
 		});
 	});
 
