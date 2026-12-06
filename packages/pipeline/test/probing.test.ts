@@ -685,6 +685,13 @@ describe("the prober's instructions", () => {
 			),
 		).toBe(true);
 	});
+
+	// A range the reviewer has checked out reads its lens files from the worktree, so the heading names no revision.
+	it("head the section without saying which revision wrote it", () => {
+		expect(probingWording.repositoryHeading).toBe(
+			"## From this repository's lens files\nThe repository's lens files give you this, as its writers wrote it.",
+		);
+	});
 });
 
 describe("the evidence a verifier reads, exactly", () => {
