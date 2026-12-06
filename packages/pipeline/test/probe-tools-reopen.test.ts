@@ -6,6 +6,7 @@ import {
 	type ConversationId,
 	backgroundContext as context,
 	createRegistry,
+	defineDoc,
 	defineTask,
 	type JsonObject,
 	openHarness,
@@ -61,6 +62,43 @@ const reviewHarness = async () =>
 	});
 
 describe("a store main wrote before probes could run pinned tools", () => {
+	// A later version may add an optional field; the version-1 to 2 migration must carry fields it does not know.
+	it("reads a version-1 lens document whole, fields this build does not know included", async () => {
+		const version1 = defineDoc<JsonObject>({
+			kind: LensDocument.definition.kind,
+			version: 1,
+			scope: "conversation",
+			history: "latest",
+			fork: "current",
+			initial: () => ({}),
+		});
+		const written = {
+			lens: { role: "prober", probing: recorded.lensTask.environments[0]!, unknownLater: ["kept"] },
+			spend: { unknownLater: { kept: true } },
+			unknownLater: "kept",
+		};
+		const path = join(directory, "version-1.sqlite");
+		const stored = await openHarness(await openSqliteStorage(path), {
+			models: createFakeModels().models,
+			registry: createRegistry(),
+		});
+		const root = await stored.root(context);
+		await root.commit(
+			async (tx) => Object.assign(await tx.doc(version1, root.id), structuredClone(written)),
+			context,
+		);
+		await stored.close(context);
+		const harness = await openHarness(await openSqliteStorage(path), {
+			models: createFakeModels().models,
+			registry: createReviewRegistry(),
+		});
+		try {
+			expect(await harness.snapshot(LensDocument, (await harness.root(context)).id, context)).toEqual(written);
+		} finally {
+			await harness.close(context);
+		}
+	});
+
 	it("reads each environment main wrote, naming no tools, through the current definitions", async () => {
 		expect([recorded.lensTask.version, recorded.reruns.version]).toEqual([10, 1]);
 		for (const environment of [...recorded.lensTask.environments, ...recorded.reruns.environments])
