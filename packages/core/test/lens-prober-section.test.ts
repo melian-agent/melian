@@ -107,6 +107,20 @@ describe("a loaded lens's section for the prober", () => {
 		expect(lenses.find((lens) => lens.name === "second")!.prober).toBe("First.\n\nSecond.");
 	});
 
+	it("is kept whole by a lens extending one with a section and writing none, or an empty one, of its own", async () => {
+		writeFiles(repo, {
+			".melian/lenses/first/LENS.md": extending("first", "trust-boundary", lines("## For the prober", "", "First.")),
+			".melian/lenses/quiet/LENS.md": extending("quiet", "first", "Read it."),
+			".melian/lenses/void/LENS.md": extending("void", "first", lines("## For the prober", "", "## Next", "", "Text.")),
+		});
+		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
+		for (const name of ["quiet", "void"]) {
+			const lens = lenses.find((lens) => lens.name === name)!;
+			expect(lens.prober, name).toBe("First.");
+			expect(Lens.from(lens.toJSON()).prober, name).toBe("First.");
+		}
+	});
+
 	it("is left out of the fields of a lens without one, so its version is the one it had", async () => {
 		writeFiles(repo, { ".melian/lenses/probes/LENS.md": extending("probes", "trust-boundary", "Probe it.") });
 		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
