@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Compares the Node 24 Linux job's Vitest report with the macOS job's, so that no test Linux skips reaches main without
+// Compares the Node 26 Linux job's Vitest report with the macOS job's, so that no test Linux skips reaches main without
 // passing on macOS. The macOS job runs the files scripts/macos-tests.json lists, beside the Linux jobs rather than after
 // them, so this check is what makes a stale list fail instead of passing a test that never ran.
 import { readFileSync } from "node:fs";
