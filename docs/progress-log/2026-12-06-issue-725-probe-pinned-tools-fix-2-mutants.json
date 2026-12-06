@@ -2,7 +2,7 @@
 	"melianMutants": 2,
 	"range": {
 		"base": "b26699586601127f8da2bd1018f25bed5f5d0546",
-		"head": "7c39f1ebc9eb4772fbc877fabe6dbc972f235d35"
+		"head": "47968d3284d87247f961d01320c0118ee6f6873b"
 	},
 	"claimsIn": [
 		"packages/pipeline/src/probing.ts",
@@ -489,14 +489,110 @@
 		},
 		{
 			"file": "packages/pipeline/src/review.ts",
-			"line": 3074,
+			"line": 2949,
+			"column": 5,
+			"endLine": 2949,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "53c56d50a5acfbd6b3408e5bf6088a968d39c9504811ba10b0c400c21ab35f0e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/adjudication-key-reopen.test.ts",
+					"path": [
+						"decides main's stored verdict again once, under a key that adds the code and package versions to the same input"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2949,
+			"column": 5,
+			"endLine": 2949,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d3127c81475eaf9cc52ab52b7a2494bb6e10ec174ed3bee1a88fb443456dcc46",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on a tool the manifest does not pin when triage runs no level that probes"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2949,
+			"column": 5,
+			"endLine": 2949,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "options.lenses.length >= 0",
+			"status": "generated",
+			"id": "e97e6b32d28257cb530e12b90b60f72533500abcbe3edcccb22cbc09cd48cf54",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/adjudication-key-reopen.test.ts",
+					"path": [
+						"decides main's stored verdict again once, under a key that adds the code and package versions to the same input"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2949,
+			"column": 5,
+			"endLine": 2949,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "options.lenses.length <= 0",
+			"status": "generated",
+			"id": "89a7d16cd2e27bbd26ae6e8570bd1a19215c20183dc1bd29980a4f0ff1f17c04",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on a tool the manifest does not pin when triage runs no level that probes"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3075,
 			"column": 3,
-			"endLine": 3074,
+			"endLine": 3075,
 			"endColumn": 99,
 			"mutatorName": "AssignmentOperator",
 			"replacement": "probesAsked &&= baseConfig().then(policy => probeRefusal(request, policy, {\n  repoRoot,\n  head\n}))",
 			"status": "generated",
-			"id": "0165596e4958fe7d605ab1019832841cc71ed9c3a334dd858002f65c2597e4be",
+			"id": "2769dff15afbd0639c02918fa7ed84866a3f2a65cef77ad09cfe1576b1474fe8",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -512,14 +608,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/review.ts",
-			"line": 3074,
+			"line": 3075,
 			"column": 37,
-			"endLine": 3074,
+			"endLine": 3075,
 			"endColumn": 98,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "29d53982db029b8de673065976f6f3c8457c5dd7b8be74a2c4d1a668afa1eb53",
+			"id": "93689aa2733c4b0b388422f9613e01c79746fe9449f1ab550fd11e8c1a878d36",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -537,14 +633,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/review.ts",
-			"line": 3074,
+			"line": 3075,
 			"column": 79,
-			"endLine": 3074,
+			"endLine": 3075,
 			"endColumn": 97,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "ded36265625a54bb62018e16faa16e5cbd96f2df96451c602d87f45c886480d7",
+			"id": "d2f44e14a008ebf1d8c36a5f75a5a7c302e55a4bacd234f3d3c1bd02f650d6ee",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -562,27 +658,27 @@
 		},
 		{
 			"file": "packages/pipeline/src/review.ts",
-			"line": 3265,
+			"line": 3266,
 			"column": 17,
-			"endLine": 3265,
+			"endLine": 3266,
 			"endColumn": 24,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "3f6f595ba059f1e0fb7720b6a3ee6ba6c4d35e19e3e4e12d3849cae3053d28d2"
+			"id": "9b8f02ff283e21da3e08cf1a104c03b2342ddd99cbae0a9514cd2b15fb0f2d49"
 		},
 		{
 			"file": "packages/pipeline/src/review.ts",
-			"line": 3265,
+			"line": 3266,
 			"column": 64,
-			"endLine": 3265,
+			"endLine": 3266,
 			"endColumn": 83,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "b982d278cc2ff51fbb7f842dfd941668ac3dcab9f2881f1b65d64ada4888379a",
+			"id": "e51407bd904defb5d29714f07c36086df5c1ac0a190bd46535cdb083cc0c098f",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -600,14 +696,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/review.ts",
-			"line": 3265,
+			"line": 3266,
 			"column": 87,
-			"endLine": 3265,
+			"endLine": 3266,
 			"endColumn": 89,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "d9477a207b3b058ad04edd168872395dbba508ccddc15cea82339065a41339ac",
+			"id": "869aa3c131702cd4d4880061dbc905f60fa40cadf5161cb90abf38a46f8b9c0e",
 			"claim": "equivalent",
 			"evidence": {
 				"reason": "probingAt runs only when withoutProbes returned no reason, which needs probeRefused() to have returned tools, so the ': []' branch never runs there."
@@ -1800,7 +1896,7 @@
 			]
 		}
 	],
-	"total": 87,
+	"total": 91,
 	"omitted": 0,
 	"unmutated": []
 }
