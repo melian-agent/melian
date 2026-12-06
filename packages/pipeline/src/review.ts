@@ -145,7 +145,6 @@ import {
 	lensListedTools,
 	lensPolicyHook,
 	lensReadToolsFor,
-	lensRunOf,
 	lensSource,
 	lensSources,
 	provingHunk,
@@ -3343,13 +3342,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const configFor: ConfigFor = policies ?? (() => config);
 		const allRuns = runsOf(runs);
 		// The run behind a claim, whichever of its sources, a probing planner's included, the claim names.
-		const runOfClaim = (source: FindingSource) => {
-			const run = lensRunOf(source);
-			return allRuns.find((each) => {
-				const own = lensSource(each.name, each.version, each.level);
-				return own.check === run?.check && own.version === run.version;
-			});
-		};
+		const runOfClaim = (source: FindingSource) =>
+			allRuns.find((each) =>
+				lensSources(each.name, each.version, each.level).some(
+					(own) => own.check === source.check && own.version === source.version,
+				),
+			);
 		const candidates: VerificationCandidate[] = [];
 		const designRules = new Set(
 			(await Lens.builtins())
