@@ -52,6 +52,13 @@ describe("a lens file's text for the prober", () => {
 		expect(past).toThrow(expect.objectContaining({ code: "invalidValue", file: "x/LENS.md", field: "prober" }));
 		expect(past).toThrow(`x/LENS.md: "prober" is over ${lensLimits.proberBytes} bytes`);
 	});
+
+	it("is taken at 8,192 bytes and refused at 8,193, white space it trims away included", () => {
+		expect(parsed([`prober: ${"a".repeat(8192)}`]).prober).toHaveLength(8192);
+		const refused = expect.objectContaining({ code: "invalidValue", field: "prober" });
+		expect(() => parsed([`prober: ${"a".repeat(8193)}`])).toThrow(refused);
+		expect(() => parsed([`prober: ${JSON.stringify(`x${" ".repeat(8192)}`)}`])).toThrow(refused);
+	});
 });
 
 describe.each(sourceKinds)("a loaded lens's text for the prober, from the %s", (kind) => {
