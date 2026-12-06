@@ -431,6 +431,7 @@ async function openHeadProbe(
 	sandbox: ProbeSandbox | undefined,
 	limits: { readonly entries: number; readonly bytes: number; readonly listing: number },
 	source: ProbeToolSource | undefined,
+	toolEnvironment: NodeJS.ProcessEnv | undefined,
 ): Promise<Probe> {
 	const commit = await boundedHead(revision.repoRoot, revision.head, limits);
 	const here = await probingHost(sandbox ?? Probe.sandbox);
@@ -438,7 +439,7 @@ async function openHeadProbe(
 		throw new Error(
 			`the probe was planned on ${JSON.stringify(environment.host)}, and this host is ${JSON.stringify(here)}`,
 		);
-	const tools = await probeToolsOf(environment, revision.repoRoot, source);
+	const tools = await probeToolsOf(environment, revision.repoRoot, source, toolEnvironment);
 	return Probe.open(input, {
 		head: { checkout: revision.repoRoot, commit, read: environment.read },
 		writer: environment.writer,
@@ -451,16 +452,18 @@ async function openHeadProbe(
 	});
 }
 
-// The pinned tools `environment` records, read again from `source`, or from Melian's own cache when none is given.
+// The pinned tools `environment` records, read again from `source`, or when none is given from Melian's own cache,
+// which downloads with the GitHub token `toolEnvironment` holds.
 async function probeToolsOf(
 	environment: ProbingEnvironment,
 	repoRoot: string,
 	source: ProbeToolSource | undefined,
+	toolEnvironment: NodeJS.ProcessEnv | undefined,
 ): Promise<ProbeTools | undefined> {
 	if (environment.tools === undefined || environment.tools.length === 0) return undefined;
 	let from: ProbeToolSource;
 	try {
-		from = source ?? (await ToolProvisioning.open(repoRoot));
+		from = source ?? (await ToolProvisioning.open(repoRoot, { env: toolEnvironment }));
 	} catch (cause) {
 		throw new ProbeError(
 			"toolUnverified",
@@ -483,7 +486,15 @@ export async function headRefusal(
 ): Promise<string | undefined> {
 	try {
 		const cleanup = await (
-			await openHeadProbe({ script: "process.exit(0);\n" }, revision, environment, sandbox, limits, undefined)
+			await openHeadProbe(
+				{ script: "process.exit(0);\n" },
+				revision,
+				environment,
+				sandbox,
+				limits,
+				undefined,
+				undefined,
+			)
 		).close();
 		return cleanup.removed ? undefined : `its probe's scratch could not be removed: ${cleanup.reason}`;
 	} catch (error) {
@@ -503,9 +514,10 @@ export async function runHeadProbe(
 	sandbox?: ProbeSandbox,
 	limits: { readonly entries: number; readonly bytes: number; readonly listing: number } = headTreeLimits,
 	source?: ProbeToolSource,
+	toolEnvironment?: NodeJS.ProcessEnv,
 ): Promise<ProbeRun> {
 	try {
-		const probe = await openHeadProbe(input, revision, environment, sandbox, limits, source);
+		const probe = await openHeadProbe(input, revision, environment, sandbox, limits, source, toolEnvironment);
 		const started = Date.now();
 		let result: ProbeResult;
 		let cleanup: CleanupOutcome;

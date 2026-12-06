@@ -691,7 +691,11 @@ export async function main(
 	probes = Probe,
 	read = probePolicy,
 	interfaces = networkInterfaces(),
-	toolSource = (checkout) => ToolProvisioning.open(checkout),
+	// Opened before the canary is planted under GITHUB_TOKEN, with the round's own token alone, which downloads a pin.
+	toolSource = (checkout) =>
+		ToolProvisioning.open(checkout, {
+			env: { GITHUB_TOKEN: process.env.GITHUB_TOKEN, GH_TOKEN: process.env.GH_TOKEN },
+		}),
 ) {
 	const say = (line) => console.log(visibleText(line));
 	const available = await probes.availability();

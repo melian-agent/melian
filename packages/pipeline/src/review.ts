@@ -1157,6 +1157,7 @@ export function createLensExtension(
 	sandbox?: ProbeSandbox,
 	dependencies?: readonly DependencySource[],
 	tools?: ProbeToolSource,
+	toolEnvironment?: NodeJS.ProcessEnv,
 ) {
 	const listed =
 		dependencies === undefined
@@ -1169,12 +1170,14 @@ export function createLensExtension(
 			reportFinding,
 			reportVerdict,
 			recordPlan,
-			sandbox === undefined && tools === undefined ? runProbe : runProbeTool(sandbox, tools),
+			sandbox === undefined && tools === undefined && toolEnvironment === undefined
+				? runProbe
+				: runProbeTool(sandbox, tools, toolEnvironment),
 			skipAttack,
 		],
 		sections: [injectionPolicySection],
 		hooks: [lensPolicyHook],
-		tasks: [LensTask, VerificationTask, AdjudicationTask, probeRerunTask(sandbox, tools)],
+		tasks: [LensTask, VerificationTask, AdjudicationTask, probeRerunTask(sandbox, tools, toolEnvironment)],
 	});
 }
 
@@ -1196,12 +1199,13 @@ function reviewRegistry(
 	sandbox?: ProbeSandbox,
 	dependencies?: readonly DependencySource[],
 	tools?: ProbeToolSource,
+	toolEnvironment?: NodeJS.ProcessEnv,
 ): Registry {
 	const registry = createRegistry();
 	registry.install(
-		sandbox === undefined && dependencies === undefined && tools === undefined
+		sandbox === undefined && dependencies === undefined && tools === undefined && toolEnvironment === undefined
 			? lensExtension
-			: createLensExtension(sandbox, dependencies, tools),
+			: createLensExtension(sandbox, dependencies, tools, toolEnvironment),
 	);
 	registry.install(summarizeExtension);
 	return registry;
@@ -1243,6 +1247,7 @@ export class ReviewHarness {
 	/** Where its probes read pinned tools, when it is not Melian's own tool cache. */
 	readonly probeTools: ProbeToolSource | undefined;
 	readonly #decider: { readonly name: string; readonly providers: readonly string[] } | undefined;
+	readonly #toolEnvironment: NodeJS.ProcessEnv | undefined;
 
 	private constructor(
 		harness: Harness,
@@ -1250,12 +1255,22 @@ export class ReviewHarness {
 		probeSandbox: ProbeSandbox | undefined,
 		probeTools: ProbeToolSource | undefined,
 		decider: { readonly name: string; readonly providers: readonly string[] } | undefined,
+		toolEnvironment: NodeJS.ProcessEnv | undefined,
 	) {
 		this.harness = harness;
 		this.checksAvailable = checksAvailable;
 		this.probeSandbox = probeSandbox;
 		this.probeTools = probeTools;
 		this.#decider = decider;
+		this.#toolEnvironment = toolEnvironment;
+	}
+
+	/**
+	 * Where its probes read pinned tools for a review of `repoRoot`: the source it was given, or Melian's own tool cache,
+	 * which downloads with the host's GitHub token and sees nothing else of its environment.
+	 */
+	async probeToolSource(repoRoot: string): Promise<ProbeToolSource> {
+		return this.probeTools ?? (await ToolProvisioning.open(repoRoot, { env: this.#toolEnvironment }));
 	}
 
 	/**
@@ -1272,8 +1287,13 @@ export class ReviewHarness {
 		context: Context = backgroundContext,
 	): Promise<ReviewHarness> {
 		const settings = options.retry === false ? { settings: { retry: { enabled: false } } } : {};
-		const { checkout, decider, probeSandbox, probeTools, dependencySources } = options;
-		const registry = reviewRegistry(probeSandbox, dependencySources, probeTools);
+		const { checkout, decider, probeSandbox, probeTools, dependencySources, environment } = options;
+		// Only the variables the tool cache downloads with, so no other host variable can reach a probe or a record.
+		const toolEnvironment =
+			environment === undefined
+				? undefined
+				: { GITHUB_TOKEN: environment.GITHUB_TOKEN, GH_TOKEN: environment.GH_TOKEN };
+		const registry = reviewRegistry(probeSandbox, dependencySources, probeTools, toolEnvironment);
 		if (checkout !== undefined) registry.install(checksExtensionFor(options.environment ?? {}));
 		if (decider !== undefined) registry.install(decisionExtension(decider));
 		const env = checkout === undefined ? {} : { env: () => createNodeExecutionEnv(checkout) };
@@ -1297,7 +1317,7 @@ export class ReviewHarness {
 			decider === undefined || options.deciderProviders === undefined
 				? undefined
 				: { name: decider.name, providers: options.deciderProviders };
-		return new ReviewHarness(harness, checkout !== undefined, probeSandbox, probeTools, asks);
+		return new ReviewHarness(harness, checkout !== undefined, probeSandbox, probeTools, asks, toolEnvironment);
 	}
 
 	/**
@@ -1787,16 +1807,12 @@ function probeSandboxOf(request: ReviewOptions): ProbeSandbox {
 	return (request.harness instanceof ReviewHarness ? request.harness.probeSandbox : undefined) ?? Probe.sandbox;
 }
 
-function probeToolSourceOf(request: ReviewOptions): ProbeToolSource | undefined {
-	return request.harness instanceof ReviewHarness ? request.harness.probeTools : undefined;
-}
-
 // A name the base policy's `probe.tools` holds that Melian's manifest does not pin is a configuration error, checked
 // against the manifest alone, before anything decides whether probes run, so a typo fails the review wherever it is read.
 async function checkProbeToolNames(request: ReviewOptions, config: MelianConfig, policy: string): Promise<void> {
 	const names = config.probe.tools;
 	if (names.length === 0) return;
-	const given = probeToolSourceOf(request);
+	const given = request.harness instanceof ReviewHarness ? request.harness.probeTools : undefined;
 	const pinned = given === undefined ? (await ToolProvisioning.manifest()).toJSON().tools : undefined;
 	const unknown = names.findIndex((name) => !(given === undefined ? Object.hasOwn(pinned!, name) : given.has(name)));
 	if (unknown !== -1)
@@ -1823,7 +1839,10 @@ async function provisionProbeTools(
 	});
 	let source: ProbeToolSource;
 	try {
-		source = probeToolSourceOf(request) ?? (await ToolProvisioning.open(revision.repoRoot));
+		source =
+			request.harness instanceof ReviewHarness
+				? await request.harness.probeToolSource(revision.repoRoot)
+				: await ToolProvisioning.open(revision.repoRoot);
 	} catch (cause) {
 		return unavailable(cause);
 	}
@@ -1917,7 +1936,7 @@ type ProbeRerunInput = {
  * {@link ProbeReruns} names for the revision writes: a later review whose claims rest on other probes takes the
  * revision over, and the task it replaced stops.
  */
-export function probeRerunTask(sandbox?: ProbeSandbox, tools?: ProbeToolSource) {
+export function probeRerunTask(sandbox?: ProbeSandbox, tools?: ProbeToolSource, toolEnvironment?: NodeJS.ProcessEnv) {
 	return defineTask<ProbeRerunInput, { phase: "run" }, Record<string, never>>({
 		name: "melian.probe-reruns",
 		// Version 2 lets each probe's environment name pinned tools, as the lens task's version 11 does; a version-1
@@ -1952,6 +1971,7 @@ export function probeRerunTask(sandbox?: ProbeSandbox, tools?: ProbeToolSource) 
 						sandbox,
 						undefined,
 						tools,
+						toolEnvironment,
 					);
 					let replaced = false;
 					await runtime.commit(async (tx) => {

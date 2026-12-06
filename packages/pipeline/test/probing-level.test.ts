@@ -231,6 +231,8 @@ async function review(
 		probeGap?: ReviewOptions["probeGap"];
 		records?: ReviewOptions["records"];
 		tools?: ProbeToolSource;
+		// The host's environment the harness opens with.
+		environment?: NodeJS.ProcessEnv;
 		// Opens the harness with no sandbox of its own, so its probes run under Melian's, as the CLI's review does.
 		ownSandbox?: boolean;
 		range?: string;
@@ -265,6 +267,7 @@ async function review(
 		retry: false,
 		...(options.ownSandbox === true ? {} : { probeSandbox: options.sandbox ?? sandbox }),
 		...(options.tools === undefined ? {} : { probeTools: options.tools }),
+		...(options.environment === undefined ? {} : { environment: options.environment }),
 		...(options.decider === undefined ? {} : { decider: options.decider }),
 	});
 	const lenses = (await Lens.load(repo, policy, paths)).map((lens) =>
@@ -5093,6 +5096,67 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			const { run } = await withoutProbes({ writer: { trusted: false, detail: "octocat has read permission" } });
 			await expect(run).rejects.toMatchObject({ name: "ConfigError", key: "probe.tools.0" });
 			expect(open).not.toHaveBeenCalled();
+		});
+
+		// The host's GitHub token reaches the code that fetches a tool, and nothing else: not a probe, nor a record.
+		const token = "ghs_melian-canary-0123456789";
+		const host = { GITHUB_TOKEN: token, GH_TOKEN: undefined, MELIAN_UNRELATED: "unrelated" };
+
+		it("fetches a pinned tool for the review with the host's GitHub token, and records it nowhere", async () => {
+			withBasePolicy("probe:\n  tools: [enola]\n");
+			const state = mkdtempSync(join(tmpdir(), "melian-tool-state-"));
+			const saved = process.env.MELIAN_STATE_DIR;
+			process.env.MELIAN_STATE_DIR = state;
+			const asked: string[] = [];
+			// A release API that answers a request carrying the token with an error, and a public URL that is down.
+			const fetched = vi.fn(async (url: string, init?: { headers?: Record<string, string> }) => {
+				asked.push(`${new URL(url).host} ${init?.headers?.authorization ?? "anonymous"}`);
+				return new Response("unavailable", { status: 503 });
+			});
+			vi.stubGlobal("fetch", fetched);
+			onTestFinished(() => {
+				vi.unstubAllGlobals();
+				if (saved === undefined) delete process.env.MELIAN_STATE_DIR;
+				else process.env.MELIAN_STATE_DIR = saved;
+				rmSync(state, { recursive: true, force: true });
+			});
+			const { run } = await withoutProbes({ environment: host });
+			const { verdict } = await run;
+			expect(asked).toEqual([`api.github.com Bearer ${token}`, "github.com anonymous"]);
+			expect(record(verdict).reason).toContain("could not be provisioned: Download failed: HTTP 503");
+			expect(JSON.stringify(verdict)).not.toContain(token);
+		});
+
+		it("reopens Melian's tool cache for each probe and its rerun with the host's token alone, and keeps it from the probe", async () => {
+			withBasePolicy("probe:\n  tools: [enola]\n");
+			const source = pinned({ enola: toolText("enola") });
+			const opens: (NodeJS.ProcessEnv | undefined)[] = [];
+			// Melian's cache, served only to an open that carries the host's token and nothing else of its environment.
+			const open = vi.spyOn(ToolProvisioning, "open").mockImplementation(async (_, options) => {
+				opens.push(options?.env);
+				if (options?.env?.GITHUB_TOKEN !== token || "MELIAN_UNRELATED" in options.env)
+					throw new Error("opened without the host's token alone");
+				return source as unknown as ToolProvisioning;
+			});
+			onTestFinished(() => open.mockRestore());
+			const shows =
+				'import { execFileSync } from "node:child_process";\nconsole.log(execFileSync("enola", { encoding: "utf8" }).trim());\nconsole.log(Object.values(process.env).some((value) => value.includes("melian-canary")) ? "token present" : "token absent");\nprocess.exit(1);\n';
+			const { run, requests, changeset } = await review(
+				{ planner: plan, prober: probing(shows) },
+				{ environment: host },
+			);
+			const { verdict } = await run;
+			expect(lastResults(requests[prober]![1]!)).toContain("pinned enola\ntoken absent");
+			expect(opens).toHaveLength(3);
+			expect(verdict.counted().map((each) => each.properties.verification?.verdict)).toEqual(["confirmed"]);
+			const reviewer = harness!.harness;
+			const root = await reviewer.root(backgroundContext);
+			const reruns = (await reviewer.snapshot(ProbeReruns, root.id, backgroundContext))!.runs[
+				Revision.key(changeset.revision)
+			]!;
+			expect(JSON.stringify(Object.values(reruns))).toContain("token absent");
+			for (const stored of [verdict, await environment(), reruns])
+				expect(JSON.stringify(stored)).not.toContain(token);
 		});
 
 		it("runs the level without probes when Melian's tool cache will not open, and names the cause", async () => {

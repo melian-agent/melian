@@ -1726,7 +1726,7 @@ function describeProbe(id: string, result: ProbeRecord["result"], timeout: numbe
  * `run_probe` over `sandbox`, sandbox-runtime when absent: runs a probe the prober wrote against a tree of the head,
  * records it under its tool task's ID, and returns its result. A replay returns the recorded result.
  */
-export function runProbeTool(sandbox?: ProbeSandbox, tools?: ProbeToolSource) {
+export function runProbeTool(sandbox?: ProbeSandbox, tools?: ProbeToolSource, toolEnvironment?: NodeJS.ProcessEnv) {
 	return defineLensTool(
 		{
 			name: "run_probe",
@@ -1791,6 +1791,7 @@ export function runProbeTool(sandbox?: ProbeSandbox, tools?: ProbeToolSource) {
 							sandbox,
 							undefined,
 							tools,
+							toolEnvironment,
 						);
 						if ("refused" in run) {
 							if (run.unverified === true)
