@@ -1,0 +1,429 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "91b83376b6e60116383669648a42c496cde2ffc9",
+    "head": "7f7b4e918423cc656b2a1d9f97f13cbb2c9f6863"
+  },
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "f452e03c9a41114bb2ae50f90a015ff926597349699b505f3fb9613fda9f1f9a",
+  "mutants": [
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 328,
+      "column": 5,
+      "endLine": 328,
+      "endColumn": 81,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "e969b40e3dc54bc5275cd3b2dd03c7c71462c643e5737d17f47bf7f77720e7f4",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's text for the prober",
+            "is absent without the key, when its value is only white space, and from a heading in the body"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 328,
+      "column": 5,
+      "endLine": 328,
+      "endColumn": 81,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "ee14468270312d0edd3109af8e66c0de503873732230571b2768893d91d9d655",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's text for the prober",
+            "is taken up to its byte bound, counted in bytes, and refused one byte past it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 328,
+      "column": 5,
+      "endLine": 328,
+      "endColumn": 81,
+      "mutatorName": "LogicalOperator",
+      "replacement": "written !== undefined || Buffer.byteLength(written) > lensLimits.proberBytes",
+      "status": "generated",
+      "id": "fc00ae18854adcc6cc1fba3c13b3462ddf3226ca01b6ce3ece7aeda289b25f9f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's text for the prober",
+            "is absent without the key, when its value is only white space, and from a heading in the body"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 328,
+      "column": 5,
+      "endLine": 328,
+      "endColumn": 26,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "f72ad1f2b2df60e771f0f7e579ef6ead1888141e85145f13abdeb6eadfc43903",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's text for the prober",
+            "is absent without the key, when its value is only white space, and from a heading in the body"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 328,
+      "column": 5,
+      "endLine": 328,
+      "endColumn": 26,
+      "mutatorName": "EqualityOperator",
+      "replacement": "written === undefined",
+      "status": "generated",
+      "id": "e5f10c830f515a1449832b35ad45cc31b66dcb869dcb201eaf899adf07c80f8a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's text for the prober",
+            "is absent without the key, when its value is only white space, and from a heading in the body"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 328,
+      "column": 30,
+      "endLine": 328,
+      "endColumn": 81,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "bf3e49923d6e1380d21ab61f6a5cb412ee7d7ebd03407005518c3ca31aa9d009",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's text for the prober",
+            "is its front matter's `prober` value, trimmed, kept out of the front matter and the body"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 328,
+      "column": 30,
+      "endLine": 328,
+      "endColumn": 81,
+      "mutatorName": "EqualityOperator",
+      "replacement": "Buffer.byteLength(written) >= lensLimits.proberBytes",
+      "status": "generated",
+      "id": "54cfa0c75a71d291e43e070819e4a415273dce6923dd662c41924dcc38da949e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's text for the prober",
+            "is taken up to its byte bound, counted in bytes, and refused one byte past it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 328,
+      "column": 30,
+      "endLine": 328,
+      "endColumn": 81,
+      "mutatorName": "EqualityOperator",
+      "replacement": "Buffer.byteLength(written) <= lensLimits.proberBytes",
+      "status": "generated",
+      "id": "9c46350095a0cc3452b8534cd86169728c6da59c10ccf7fab8ba2e68e6160b16",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's text for the prober",
+            "is its front matter's `prober` value, trimmed, kept out of the front matter and the body"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 329,
+      "column": 18,
+      "endLine": 329,
+      "endColumn": 77,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "a72f164f6321dc378d86be7f31d621895776458a215296715ec79e7ab5cc8db6"
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 330,
+      "column": 22,
+      "endLine": 330,
+      "endColumn": 36,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "7d00392b268c5a2993bd16ec6f516754dd6204ba439d1ab180d5c76f7e6f8912"
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 330,
+      "column": 53,
+      "endLine": 330,
+      "endColumn": 72,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "2db53029bd8edcae52c59f848d32f62f2ff536df279b62bd4c47960eaca744ec",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's text for the prober",
+            "is taken up to its byte bound, counted in bytes, and refused one byte past it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 330,
+      "column": 62,
+      "endLine": 330,
+      "endColumn": 70,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "6b7aa5bda2baa4b0c3564704d2f5b41c9284ba037f795b48d2756354798add0c"
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 332,
+      "column": 16,
+      "endLine": 332,
+      "endColumn": 31,
+      "mutatorName": "MethodExpression",
+      "replacement": "written",
+      "status": "generated",
+      "id": "51ce842a0169c44727c70455225f92e0d94952c45b7313598cc5711de754f021",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's text for the prober",
+            "is its front matter's `prober` value, trimmed, kept out of the front matter and the body"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 332,
+      "column": 16,
+      "endLine": 332,
+      "endColumn": 29,
+      "mutatorName": "OptionalChaining",
+      "replacement": "written.trim",
+      "status": "generated",
+      "id": "510b54fd8e78fdd09632754b367bd1959724e47a0594931d5084addb1bb39499",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's text for the prober",
+            "is absent without the key, when its value is only white space, and from a heading in the body"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 333,
+      "column": 14,
+      "endLine": 333,
+      "endColumn": 54,
+      "mutatorName": "MethodExpression",
+      "replacement": "normalised.slice(match[0].length)",
+      "status": "generated",
+      "id": "9a5ee6f52eacf343d2ebe483e0a4e3ab81636be0e02fd24482d8783485b5ac6f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's text for the prober",
+            "is its front matter's `prober` value, trimmed, kept out of the front matter and the body"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 333,
+      "column": 14,
+      "endLine": 333,
+      "endColumn": 47,
+      "mutatorName": "MethodExpression",
+      "replacement": "normalised",
+      "status": "generated",
+      "id": "f2a7e70cf8db13ab7b8ad0fb1624e17872ec6888c780713ffed2fbceb75fdbbb",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's text for the prober",
+            "is its front matter's `prober` value, trimmed, kept out of the front matter and the body"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 334,
+      "column": 8,
+      "endLine": 334,
+      "endColumn": 60,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "c2cfa1af7d389e751ac54fdc844be61059c1236dd13fecb1850eb940410edc20",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's text for the prober",
+            "is its front matter's `prober` value, trimmed, kept out of the front matter and the body"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 334,
+      "column": 42,
+      "endLine": 334,
+      "endColumn": 52,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "de4b8676ba44ef1fcc99b3bacee4ed3dd21986d50c58771ef0090abbb1b7750c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's text for the prober",
+            "is its front matter's `prober` value, trimmed, kept out of the front matter and the body"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 63,
+      "column": 30,
+      "endLine": 63,
+      "endColumn": 96,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "19e9357ccdfd3485a6c4f32a99b3af56a5c52d00dac0b5c2f77f968861ce0ba3"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 225,
+      "column": 37,
+      "endLine": 225,
+      "endColumn": 103,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "7d03fb4fc799b6662ed68e8b6b45cc26ed03255a3e65a60448bf3f82ae91fed6"
+    },
+    {
+      "file": "packages/pipeline/src/probing.ts",
+      "line": 68,
+      "column": 2,
+      "endLine": 68,
+      "endColumn": 1124,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "448282c36c0f9ac0f04112ae5b2868d949a4927107ef0e342c80132d1fcf8542"
+    }
+  ],
+  "total": 21,
+  "omitted": 0,
+  "unmutated": []
+}

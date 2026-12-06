@@ -1,0 +1,170 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "c278558e2230afe8c4060ad0342721535378a399",
+    "head": "6d329d4723e13447bfddaac0a71dd7f07d8efca9"
+  },
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "ca67d1a077c76605a9303957da034bdc5a76306707d55a85a7a005d84b919a0a",
+  "mutants": [
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 332,
+      "column": 22,
+      "endLine": 332,
+      "endColumn": 49,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "890975ed728e249b4e6d12382dda7567f47b245688768d6d81ceb0c755f4e7cb",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's section for the prober",
+            "is found in a body of \"*_\" repeated to the size bound, in a moment"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 332,
+      "column": 23,
+      "endLine": 332,
+      "endColumn": 34,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "61f52efd46536fa12fadaa210ab21f52c28a19783dfbcce974085c92c9c1279c"
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 332,
+      "column": 36,
+      "endLine": 332,
+      "endColumn": 48,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "2c80880fb240ad80f8b9965f39158c184b41a2ab958a6f19bf93a40e4f71d142"
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 339,
+      "column": 35,
+      "endLine": 339,
+      "endColumn": 89,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "d91855f0d1465d50a8f911c3a1aa4466f7b2502c983a4dae8eed25e75534253f",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's section for the prober",
+            "is found in a body of \"*_\" repeated to the size bound, in a moment"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 339,
+      "column": 49,
+      "endLine": 339,
+      "endColumn": 87,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "f23f03f12cee90977962c72382e30d577f82a90376c66b183a9101df4700c2eb",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's section for the prober",
+            "is found in a body of \"*_\" repeated to the size bound, in a moment"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 339,
+      "column": 50,
+      "endLine": 339,
+      "endColumn": 86,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "9a6633e1ae36e3b3b6e690f537836cc1d3067b5bec9d76de876acef23f4783d9",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's section for the prober",
+            "is found in a body of \"*_\" repeated to the size bound, in a moment"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/lens.ts",
+      "line": 339,
+      "column": 61,
+      "endLine": 339,
+      "endColumn": 84,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "057352e78e543c5c2163494754ef271e47090de3d72d026bad49d9b630e90352",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/lens-prober-section.test.ts",
+          "path": [
+            "a lens file's section for the prober",
+            "is found in a body of \"*_\" repeated to the size bound, in a moment"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 63,
+      "column": 30,
+      "endLine": 63,
+      "endColumn": 96,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "19e9357ccdfd3485a6c4f32a99b3af56a5c52d00dac0b5c2f77f968861ce0ba3"
+    }
+  ],
+  "total": 8,
+  "omitted": 0,
+  "unmutated": []
+}

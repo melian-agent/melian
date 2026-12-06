@@ -210,7 +210,8 @@ describe("the tests lens at a level that probes", () => {
 		const plannerPrompt = systemPromptOf(requests[planner]![0]!);
 		expect(plannerPrompt).toContain(own.plannerPlan);
 		const proberPrompt = systemPromptOf(requests[prober]![0]!);
-		expect(proberPrompt).toContain("node node_modules/vitest/vitest.mjs --run <file>");
+		// The test runner is the repository's, so its command comes from a lens file's section, never Melian's wording.
+		expect(proberPrompt).not.toMatch(/vitest/i);
 		expect(proberPrompt).toContain(own.findings);
 		const verifier = requests["Melian adversarial verifier"]!;
 		const judged = systemPromptOf(verifier[0]!);
