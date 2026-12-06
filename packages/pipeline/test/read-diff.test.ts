@@ -289,6 +289,20 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		expect(stage.diffRead).toEqual([{ path: "src/a\\u0009b.ts" }, { path: "src/c\td.ts" }]);
 	});
 
+	it("quotes the diff to a lens with no tools, and refuses it read_diff", async () => {
+		repo = baseAndHead({ "src/seed.ts": lines("export {};") }, { "src/d.ts": lines("export const d = 4;") });
+
+		const { stage, results, prompt } = await review([readDiff("src/d.ts")], (lens) =>
+			Lens.from({ ...lens.toJSON(), tools: [] }),
+		);
+
+		expect(prompt).toContain("+export const d = 4;");
+		expect(results[0]).not.toContain("export const d = 4;");
+		expect(results[0]).toContain("Tool read_diff is not available");
+		expect(stage).toMatchObject({ shown: ["src/d.ts"] });
+		expect(stage).not.toHaveProperty("diffRead");
+	});
+
 	it("does not count a file read when only its first part was read", async () => {
 		repo = baseAndHead({ "src/seed.ts": lines("export {};") }, { "src/past.ts": added(maxRows + 499) });
 
