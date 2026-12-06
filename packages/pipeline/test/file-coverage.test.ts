@@ -168,8 +168,7 @@ async function promote(changeset: Changeset, key: string | undefined, findings: 
 
 async function owed(changeset: Changeset, findings: readonly Finding[] = []) {
 	const coverage = await Coverage.owed({
-		reader: harness,
-		root,
+		store: { reader: harness, root },
 		context,
 		changeset,
 		policies: await policiesOf(changeset),

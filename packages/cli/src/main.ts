@@ -22,6 +22,7 @@ import {
 	matchByHand,
 	parseImportSource,
 } from "./compare.ts";
+import { coverage } from "./coverage.ts";
 import { doctor } from "./doctor.ts";
 import { MergeGroupStatus } from "./merge-group.ts";
 import { listMutants, sampleMutants } from "./mutants.ts";
@@ -54,6 +55,8 @@ Commands:
                          refusing the whole batch unless the head's job may hand over every record in it. --check
                          checks the batch the same way and writes nothing.
   telemetry <range|#pr>  Read durable stage timings without running tasks. --json prints JSON.
+  coverage <range|#pr>   List each changed file and each lens that applies to it, as covered by a stored round or
+                         owed a read, with why. It runs nothing. --json prints JSON.
   dismiss <range|#pr> <id> --reason <text> [--only] [--records dir:<path>]
                          Dismiss a finding of the stored review, with a reason, and decide its verdict again. It
                          dismisses the reports merged into the finding by snippet unless --only names one report
@@ -131,7 +134,8 @@ Options:
   --probe-gaps <file>    Write each level --require-probes failed, by check, level and cause, to <file> as JSON (review).
   --cold                 Run the mutation check without an earlier head's results; only a cold run can pass the
                          review, so run it before the queue (review).
-  --open, --all, --json  For findings; --json also applies to review, telemetry, probe and compare evidence.
+  --open, --all, --json  For findings; --json also applies to review, telemetry, coverage, probe and compare
+                         evidence.
   --notes                Show each distinct lens note once (review, findings).
   --round <id>          Read a stored verdict; select a range comparison by ID or unattributed.
   --accept              Accept rejected members (compare refresh only).
@@ -396,6 +400,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				});
 			case "telemetry":
 				return await telemetry(scoped, one(rest, name, "range or pull request"), { json: values.json });
+			case "coverage":
+				return await coverage(scoped, one(rest, name, "range or pull request"), { json: values.json });
 			case "dismiss": {
 				if (rest.length !== 2) throw new UsageError("dismiss takes a range or pull request and a finding ID");
 				const [target, id] = rest as [string, string];

@@ -269,15 +269,17 @@ export class Coverage {
 	 * than one merge base, or one that is not the changeset's, every file is owed.
 	 */
 	static async owed(options: {
-		readonly reader: Pick<DocumentReader, "snapshot">;
-		readonly root: ConversationId;
+		/** The store and its changeset's root conversation; `undefined` where nothing was stored, so no record covers. */
+		readonly store: { readonly reader: Pick<DocumentReader, "snapshot">; readonly root: ConversationId } | undefined;
 		readonly context: Context;
 		readonly changeset: Changeset;
 		readonly policies: FilePolicies;
 		readonly findings: readonly Finding[];
 	}): Promise<Coverage> {
 		const { changeset, policies } = options;
-		const stored = await options.reader.snapshot(CoverageDocument, options.root, options.context);
+		const { store } = options;
+		const stored =
+			store === undefined ? undefined : await store.reader.snapshot(CoverageDocument, store.root, options.context);
 		const state = stored?.changeset === changeset.id ? stored : CoverageDocument.definition.initial();
 		const { repoRoot, revision } = changeset;
 		const bases = await changeset.mergeBases();
