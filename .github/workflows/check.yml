@@ -19,7 +19,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [22, 24, 26]
+        # The newest LTS line alone; docs/decisions/2026-12-06-ci-runs-node-26-alone.md says why.
+        node: [26]
     steps:
       # The whole history: the triage test checks questions.json against every earlier committed record, and fails
       # closed on a shallow clone.
@@ -30,9 +31,6 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-      # Node 22 bundles npm 10, which silently ignores min-release-age in .npmrc.
-      - if: matrix.node == 22
-        run: npm install -g npm@11.19.0
       # Probes run under sandbox-runtime, which needs bubblewrap, socat and ripgrep on Linux, and user namespaces that
       # Ubuntu 24.04's AppArmor can restrict. MELIAN_PROBE_SANDBOX=1 below makes the probe suites fail, not skip, if any
       # of it is missing.
@@ -45,9 +43,8 @@ jobs:
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
       - run: npm ci --ignore-scripts
-      # The round job runs probes on this image under Node 24, so the image proves the sandbox holds here first.
-      - if: matrix.node == 24
-        name: Prove a probe cannot reach the runner's secrets
+      # The round job runs probes on this image under Node 26, so the image proves the sandbox holds here first.
+      - name: Prove a probe cannot reach the runner's secrets
         # The commit checked out, so CI proves the change's own probe.read.
         env:
           MELIAN_PROBE_POLICY_COMMIT: ${{ github.sha }}
@@ -61,8 +58,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           MELIAN_PROBE_SANDBOX: "1"
-      # check (macos, 24) compares this report with the macOS job's.
-      - if: matrix.node == 24 && !cancelled()
+      # check (macos, 26) compares this report with the macOS job's.
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-vitest-report
@@ -84,7 +81,8 @@ jobs:
           # Every tarball the pack made, not a list: a list misses a workspace package the CLI comes to depend on, and npm
           # then asks the registry for it.
           npm install --ignore-scripts "$RUNNER_TEMP"/tarballs/*.tgz
-          # An empty stderr proves src/warnings.ts still drops Node 22's SQLite warning in the built output.
+          # An empty stderr proves the built CLI writes nothing there. CI runs Node 26, which prints no SQLite warning, so
+          # this no longer proves src/warnings.ts drops Node 22's.
           node_modules/.bin/melian --help > "$RUNNER_TEMP/help.out" 2> "$RUNNER_TEMP/help.err"
           grep -q '^Usage: melian ' "$RUNNER_TEMP/help.out"
           if [ -s "$RUNNER_TEMP/help.err" ]; then cat "$RUNNER_TEMP/help.err"; echo "melian --help wrote to stderr"; exit 1; fi
@@ -105,9 +103,9 @@ jobs:
   # hold a test Linux skips, and only the timing tests of the probing level, whose outcome depends on the platform's
   # clock, shell and signals. Biome, tsc, the audit and every other test ran on Linux already. A test that passes on
   # Linux and fails only on macOS is not run here unless its file is listed, which is why AGENTS.md keeps the host rerun
-  # until check (macos, 24) is required.
+  # until check (macos, 26) is required.
   test-macos:
-    name: test (macos, 24)
+    name: test (macos, 26)
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -116,7 +114,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
       - run: npm ci --ignore-scripts
       - if: github.event_name != 'push'
@@ -148,7 +146,7 @@ jobs:
   # The check that holds the promise: no test Linux skipped reaches main without passing on macOS. It keeps the name
   # branch protection will require, and fails on a list that misses a file Linux skipped a test in, naming the file.
   check-macos:
-    name: check (macos, 24)
+    name: check (macos, 26)
     needs: [check, test-macos]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -157,12 +155,12 @@ jobs:
       - name: Fail unless the macOS tests succeeded
         if: ${{ needs.test-macos.result != 'success' }}
         run: |
-          echo "test (macos, 24) ended ${{ needs.test-macos.result }}"
+          echo "test (macos, 26) ended ${{ needs.test-macos.result }}"
           exit 1
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: linux-vitest-report
