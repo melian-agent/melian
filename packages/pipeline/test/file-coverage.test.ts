@@ -545,6 +545,218 @@ describe("an injection attempt", () => {
 	});
 });
 
+describe("an injection attempt's cited paths", () => {
+	it("moves the epoch of each changed file it names to its round, and of no path outside the change", async () => {
+		branches({ "a.ts": "a\n", "lib/x.ts": "x\n" }, { "a.ts": "a2\n" });
+		await round(await resolve());
+
+		await round(await resolve(), {}, [finding("a.ts", { rule: "melian/injection-attempt", cites: ["lib/x.ts"] })]);
+
+		expect((await state()).epochs).toEqual({
+			"a.ts": { pair: (await TreePairs.ofChange(await resolve())).get("a.ts"), since: 2, round: "r2" },
+		});
+	});
+});
+
+describe("what a finding cites", () => {
+	it("cites only its own file when it has no evidence", () => {
+		const reported = Finding.create({
+			rule: "type-error",
+			message: "wrong",
+			file: "a.ts",
+			startLine: 1,
+			discriminator: "TS2322",
+			cause: "introduced",
+			severity: "P2",
+			explanation: { what: "wrong", whyHere: "here", whatToDo: "fix" },
+			source: { check: "static.tsc", version: "1" },
+		});
+
+		expect(FindingCitation.from(reported)).toEqual({
+			id: reported.id,
+			path: "a.ts",
+			cited: ["a.ts"],
+			lenses: [],
+			injection: false,
+		});
+	});
+
+	it("cites every merged claim's evidence and names each lens that reported it, sorted", () => {
+		const base = finding("z.ts", { cites: ["m.ts"] }).toJSON();
+		const claimed = finding("z.ts", { cites: ["b.ts"], check: "lens.conventions" }).claimAs();
+		const bare = Finding.create({
+			rule: "type-error",
+			message: "wrong",
+			file: "z.ts",
+			startLine: 1,
+			discriminator: "TS2322",
+			cause: "introduced",
+			severity: "P2",
+			explanation: { what: "wrong", whyHere: "here", whatToDo: "fix" },
+			source: { check: "static.tsc", version: "1" },
+		}).claimAs();
+		const merged = Finding.from({
+			...base,
+			properties: {
+				...base.properties,
+				reportedBy: [
+					{ check: "lens.security", version: "1" },
+					{ check: "static.biome", version: "1" },
+				],
+				otherClaims: [claimed, bare],
+			},
+		});
+
+		expect(FindingCitation.from(merged)).toEqual({
+			id: merged.id,
+			path: "z.ts",
+			cited: ["b.ts", "m.ts", "z.ts"],
+			lenses: ["conventions", "correctness", "security"],
+			injection: false,
+		});
+	});
+});
+
+describe("staging and promotion", () => {
+	it("stages nothing for a round never begun or a file the round does not review", async () => {
+		branches({ "a.ts": "a\n" }, { "a.ts": "a2\n" });
+		const changeset = await resolve();
+		const staged = { level: "careful", digest: "d", model: "fake/medium" } as const;
+
+		await conversation.commit(async (tx) => {
+			const writer = new CoverageWriter(tx, root);
+			await writer.stage("r9", "correctness", "a.ts", staged);
+			await writer.begin("r1", {
+				changeset: changeset.id,
+				mergeBases: await changeset.mergeBases(),
+				pairs: await TreePairs.ofChange(changeset),
+			});
+			await writer.stage("r1", "correctness", "b.ts", staged);
+		}, context);
+
+		expect((await state()).pending).toEqual({
+			r1: {
+				changeset: changeset.id,
+				mergeBases: [changeset.revision.base],
+				pairs: (await TreePairs.ofChange(changeset)).toJSON(),
+				lenses: {},
+			},
+		});
+	});
+
+	it("drops a finding's cited pairs when the commit has none to write, and keeps the round's records", async () => {
+		branches({ "a.ts": "a\n" }, { "a.ts": "a2\n" });
+		const reported = finding("a.ts");
+		await round(await resolve(), {}, [reported]);
+		expect(Object.keys((await state()).findings)).toEqual([reported.id]);
+		const changeset = await resolve();
+
+		await begin(
+			changeset,
+			"r2",
+			{
+				changeset: changeset.id,
+				mergeBases: await changeset.mergeBases(),
+				pairs: await TreePairs.ofChange(changeset),
+			},
+			await policiesOf(changeset),
+			{},
+		);
+		await conversation.commit(async (tx) => {
+			await new CoverageWriter(tx, root).promote("r2", [FindingCitation.from(reported)], undefined);
+		}, context);
+
+		const after = await state();
+		expect(after.findings).toEqual({});
+		expect(after.records.correctness?.["a.ts"]).toMatchObject({ round: "r2", seq: 2 });
+	});
+});
+
+describe("the rows coverage answers", () => {
+	it("marks a row owed exactly when it has a reason", async () => {
+		branches({ "a.ts": "a\n", "b.ts": "b\n" }, { "a.ts": "a2\n", "b.ts": "b2\n" });
+		const changeset = await resolve();
+		await round(changeset, { only: ["a.ts"] });
+
+		const coverage = await Coverage.owed({
+			store: { reader: harness, root },
+			context,
+			changeset,
+			policies: await policiesOf(changeset),
+			findings: [],
+		});
+
+		expect(coverage.rows).toEqual([
+			{ key: "a.ts", lens: "conventions", owed: false, reasons: [] },
+			{ key: "a.ts", lens: "correctness", owed: false, reasons: [] },
+			{ key: "b.ts", lens: "conventions", owed: true, reasons: ["noRecord"] },
+			{ key: "b.ts", lens: "correctness", owed: true, reasons: ["noRecord"] },
+		]);
+	});
+
+	it("owes every file when no store is given, whatever a store holds", async () => {
+		branches({ "a.ts": "a\n" }, { "a.ts": "a2\n" });
+		const changeset = await resolve();
+		await round(changeset);
+
+		const coverage = await Coverage.owed({
+			store: undefined,
+			context,
+			changeset,
+			policies: await policiesOf(changeset),
+			findings: [],
+		});
+
+		expect(coverage.rows.map(({ reasons }) => reasons)).toEqual([["noRecord"], ["noRecord"]]);
+	});
+
+	it("owes every file once the range's merge base is no longer the one it was resolved at", async () => {
+		branches({ "a.ts": "a\n" }, { "a.ts": "a2\n" });
+		commit({ "b.ts": "b\n" }, "second");
+		const changeset = await resolve();
+		await round(changeset);
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--ff-only", "feature~1");
+		gitIn(repo, "checkout", "--quiet", "feature");
+
+		expect(await owed(changeset)).toEqual({
+			"a.ts conventions": "mergeBases",
+			"a.ts correctness": "mergeBases",
+			"b.ts conventions": "mergeBases",
+			"b.ts correctness": "mergeBases",
+		});
+	});
+
+	it("owes a file whose record has no epoch beside it, as spent", async () => {
+		branches({ "a.ts": "a\n" }, { "a.ts": "a2\n" });
+		await round(await resolve());
+
+		await conversation.commit(async (tx) => {
+			delete (await tx.doc(CoverageDocument, root)).epochs["a.ts"];
+		}, context);
+
+		expect(await owed(await resolve())).toEqual({ "a.ts conventions": "spent", "a.ts correctness": "spent" });
+	});
+
+	it("owes a file whose path is not UTF-8, which has no pair", async () => {
+		commit({ "melian.yaml": policy }, "base");
+		gitIn(repo, "checkout", "--quiet", "-b", "feature");
+		writeFileSync(Buffer.concat([Buffer.from(`${repo}/`), Buffer.from([0xff, 0x2e, 0x74, 0x73])]), "x\n");
+		commit({ "a.ts": "a\n" }, "head");
+		const changeset = await resolve();
+		const unreadable = changeset.revision.files.find((file) => file.percentEncoded === true)!.path;
+
+		expect((await TreePairs.ofChange(changeset)).get(unreadable)).toBeUndefined();
+		await round(changeset);
+
+		expect(await owed(changeset)).toEqual({
+			...covered(["a.ts"]),
+			[`${unreadable} conventions`]: "unreadablePath,noRecord",
+			[`${unreadable} correctness`]: "unreadablePath,noRecord",
+		});
+	});
+});
+
 describe("the record's level, digest, version and model", () => {
 	beforeEach(() => {
 		branches({ "a.ts": "a\n" }, { "a.ts": "a2\n" });

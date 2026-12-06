@@ -1,4 +1,5 @@
-import { chmodSync, symlinkSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { chmodSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Changeset, ChangesetError, TreeEntries } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -82,6 +83,16 @@ describe("TreeEntries.at", () => {
 		expect(entries.get("dir/one.txt")).toBeNull();
 	});
 
+	it("keeps none of what a pathspec ending in a slash lists inside the directory", async () => {
+		writeFiles(repo, { "dir/one.txt": lines("1") });
+		const head = commit("dir");
+
+		const entries = await TreeEntries.at(repo, head, ["dir/"]);
+
+		expect(entries.get("dir/one.txt")).toBeNull();
+		expect(entries.get("dir/")).toBeNull();
+	});
+
 	it("reads every path when there are more than one call's worth", async () => {
 		const files: Record<string, string> = {};
 		for (let index = 0; index < 501; index++) files[`f${index}.txt`] = lines(String(index));
@@ -147,6 +158,21 @@ describe("Changeset.mergeBases", () => {
 		expect(await changeset.mergeBases()).toEqual([featureOne, mainOne].sort());
 	});
 
+	it("answers the base commit alone for a two-dot range whose base is not an ancestor of its head", async () => {
+		const root = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "-b", "feature");
+		writeFiles(repo, { "feature.txt": lines("feature") });
+		commit("feature");
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFiles(repo, { "main.txt": lines("main") });
+		const main = commit("main");
+
+		const changeset = await Changeset.resolve(repo, "main..feature");
+
+		expect(await changeset.mergeBases()).toEqual([main]);
+		expect(main).not.toBe(root);
+	});
+
 	it("answers the base commit alone for a two-dot range", async () => {
 		const root = gitIn(repo, "rev-parse", "HEAD");
 		writeFiles(repo, { "next.txt": lines("next") });
@@ -191,5 +217,51 @@ describe("Changeset.mergeBases", () => {
 		const error = await rejection(changeset.mergeBases(), ChangesetError);
 
 		expect(error.code).toBe("unknownRef");
+	});
+
+	// A git on PATH that answers only `merge-base` its own way, and runs the rest.
+	it.each([
+		["fails", "128", "", "fatal: bad object"],
+		["fails silently", "128", "", ""],
+		["exits 1 with a warning", "1", "", "warning: odd\\n"],
+		["exits 1 with output", "1", "abc\\n", ""],
+	])("throws when merge-base %s", async (_, code, stdout, stderr) => {
+		gitIn(repo, "checkout", "--quiet", "-b", "feature");
+		writeFiles(repo, { "feature.txt": lines("feature") });
+		commit("feature");
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const bin = temporaryDirectory();
+		const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+		writeFileSync(
+			join(bin, "git"),
+			`#!/bin/sh\ncase " $* " in *" merge-base "*) printf '${stdout}'; printf '${stderr}' >&2; exit ${code};; esac\nexec "${real}" "$@"\n`,
+			{ mode: 0o755 },
+		);
+		vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+		try {
+			expect((await rejection(changeset.mergeBases(), ChangesetError)).code).toBe("gitFailed");
+		} finally {
+			removeDirectory(bin);
+		}
+	});
+
+	it("answers none when merge-base exits 1 with only whitespace on standard error", async () => {
+		gitIn(repo, "checkout", "--quiet", "-b", "feature");
+		writeFiles(repo, { "feature.txt": lines("feature") });
+		commit("feature");
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const bin = temporaryDirectory();
+		const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+		writeFileSync(
+			join(bin, "git"),
+			`#!/bin/sh\ncase " $* " in *" merge-base "*) printf '\\n' >&2; exit 1;; esac\nexec "${real}" "$@"\n`,
+			{ mode: 0o755 },
+		);
+		vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+		try {
+			expect(await changeset.mergeBases()).toEqual([]);
+		} finally {
+			removeDirectory(bin);
+		}
 	});
 });
