@@ -38,6 +38,8 @@ The maintainer asked: "explain why not just ensure that all commits in a changes
 7. **No full round before the queue.** A full round is owed only when the chain is broken. This takes effect when the first build lands. Until then, `AGENTS.md`'s "Until delta re-review exists, the last round before the queue is a full one" stays true, and the pull request that builds the chain changes it.
 8. **Proof stays at its head, and is re-proved only when touched.** A finding a probe proved keeps its sighting across links. Its probe runs again only when a link touches the finding's cited lines. Mutation evidence never carries, as the coverage ledger decision already holds.
 
+**What still voids a link.** A lens that failed or stopped short on a file records no link for it, by condition 3 and [the budget decision](2026-11-29-a-budget-end-counts-with-a-note.md). The coverage ledger decision's void 10 stands unamended: a `melian/injection-attempt` finding in a file voids that file for every lens until a round reads it afresh, and under the chain that read runs from the merge base.
+
 **For a later build.** When a link touches code under an open request for changes, a review thread, the round checks whether the thread can now be resolved. This is the maintainer's direction under question 2; nothing in the first build owes it.
 
 ## The coordinator's reading of rule 5
@@ -48,7 +50,7 @@ For the maintainer to confirm. The test is an exact match of each link's per-fil
 
 - A link across merges reads three sets: each merge's remerge diff; in files `main` also touched, the pull request's hunks from the new merge base to the new head; and in every other file, `git diff <from> <to>`. Each lens also gets the rest of the pull request's diff as context, within the prompt cap.
 - A rebase, squash, force push or retarget changes every SHA, so it breaks the chain and the next round is a full one. Matching rewritten commits by `git patch-id` comes later, if at all.
-- A lens that failed, stopped short, or met a `melian/injection-attempt` finding in a file records no link for that file. This keeps [the budget decision](2026-11-29-a-budget-end-counts-with-a-note.md)'s rule that a run that stopped short covers nothing.
+- A lens that failed or stopped short on a file re-reads that file from its last link, and no other lens does. The maintainer has been asked and has not answered.
 - A change to Melian's code version does not break a link, as rule 6 says of a lens.
 - Void 9's 1,000-line bound goes: a link as large as the diff costs a full round anyway.
 - Close the three parked drafts unmerged. `main` has moved through step 46's shared records, so keep ideas, not code. From [#218](https://github.com/melian-agent/melian/pull/218): the carry, where a finding on untouched lines keeps its ID and verification and one on changed lines goes back to its lens; a prompt that names each file's modes, kinds and binary flag; and `readRevisionLink`. From [#216](https://github.com/melian-agent/melian/pull/216): write the record after the verdict, so a repeat review attaches. From [#220](https://github.com/melian-agent/melian/pull/220): name the covering rounds in the published body.
