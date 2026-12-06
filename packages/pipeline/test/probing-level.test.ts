@@ -5181,6 +5181,41 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 				expect(JSON.stringify(stored)).not.toContain(token);
 		});
 
+		it("fetches a pinned tool with the host's token under Melian's own sandbox, as the CLI's review does", async () => {
+			withBasePolicy("probe:\n  tools: [enola]\n");
+			const source = pinned({ enola: toolText("enola") });
+			const open = vi.spyOn(ToolProvisioning, "open").mockImplementation(async (_, options) => {
+				if (options?.env?.GITHUB_TOKEN !== token) throw new Error("opened without the host's token");
+				return source as unknown as ToolProvisioning;
+			});
+			const unconfined = unconfinedSandbox();
+			const spies = [
+				open,
+				vi.spyOn(Probe.sandbox, "unavailable").mockReturnValue(undefined),
+				vi.spyOn(Probe.sandbox, "open").mockResolvedValue(undefined),
+				vi.spyOn(Probe.sandbox, "wrap").mockImplementation(unconfined.wrap),
+				vi.spyOn(Probe.sandbox, "cleanup").mockReturnValue(undefined),
+				vi.spyOn(Probe.sandbox, "close").mockResolvedValue(undefined),
+			];
+			onTestFinished(() => {
+				for (const spy of spies) spy.mockRestore();
+			});
+			const runsEnola =
+				'import { execFileSync } from "node:child_process";\nconsole.log(execFileSync("enola", { encoding: "utf8" }).trim());\n';
+			const { run, requests } = await review(
+				{
+					planner: plan,
+					prober: [
+						call("run_probe", { attack: 1, script: runsEnola }),
+						fauxAssistantMessage("Reported 0 findings."),
+					],
+				},
+				{ environment: host, ownSandbox: true },
+			);
+			await run;
+			expect(lastResults(requests[prober]![1]!)).toContain("pinned enola");
+		});
+
 		it("runs the level without probes when Melian's tool cache will not open, and names the cause", async () => {
 			withBasePolicy("probe:\n  tools: [enola]\n");
 			const open = vi.spyOn(ToolProvisioning, "open").mockRejectedValue(new Error("no cache here"));
