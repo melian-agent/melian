@@ -41,6 +41,10 @@ A head that adds `probe.tools` gets no tool, and a head that removes it from a b
 
 The lens request's probing environment holds `tools` only when the base names any. A changed digest probes again, the same tools named in another order do not, and a base that comes to name a tool probes again. The tool's version and URL stay out, since the digest decides what runs, and so does the cache's path. The environment's new field moved the lens task from version 10 to 11, the lens document from 1 to 2 and the probe-rerun task from 1 to 2, so an older build cannot rerun a probe without the tools it named.
 
+## Where it lives
+
+`reviewChangeset` reads the base policy and checks every `probe.tools` name against the manifest once, before any lens runs, whatever triage decides and however little the range changes. It skips the check only for a review given no lens at all, which can never probe; the CLI always loads the built-in lenses, so that never happens there. When a level comes to probe, `probeRefusal` provisions the tools from the base: `ProbeTools.provision` reads each executable through the harness's `probeTools` seam, a `ProbeToolSource`, or `ToolProvisioning.open` when the harness names none, and records its SHA-256. `ProbeTools.copy` makes each probe's copy from a fresh read checked against that digest. A copy that fails is recorded in the `ProbingDocument`'s optional `unverified` field, so that document keeps version 3. `test/fixtures/probe-tools-previous/` reopens the store main wrote.
+
 ## What remains unproven
 
 The real-sandbox test ran as root in a cloud container, where a mode-0 directory does not stop a removal, so `close()` removing a 0555 copy is proved on CI's non-root runner. The prober's brief now carries one line, generated from the base's `probe.tools`, naming the tools on its PATH.
