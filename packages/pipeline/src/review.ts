@@ -3568,7 +3568,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		return runsOf(runs).flatMap((run) => {
 			const outcome = outcomes[run.key];
 			if (outcome === undefined || run.request === undefined) return [];
-			const source = lensSource(run.name, run.version, run.level);
 			const identity = { name: run.name, version: run.version, level: run.level, request: run.request };
 			const check = decided.get(run.key);
 			return [
@@ -3577,7 +3576,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					record: records.lens(
 						{ ...identity, probe: run.probe !== undefined },
 						outcome,
-						state === undefined ? [] : producerSightings(state, reviewed, source),
+						state === undefined
+							? []
+							: lensSources(run.name, run.version, run.level).flatMap((source) =>
+									producerSightings(state, reviewed, source),
+								),
 						check,
 					),
 					...(check === undefined ? {} : { check }),

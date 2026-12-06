@@ -6293,6 +6293,24 @@ describe("a sighting under a probing planner's own source", { timeout: 60_000 },
 		expect(record(verdict).reason).toContain("its findings budget of 1 ran out");
 	});
 
+	it("shares a planted planner sighting in its lens's record, so the recorded round reads the same verdict", async () => {
+		withBasePolicy("lenses:\n  trust-boundary:\n    level:\n      floor: deep\n");
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const policy = { kind: "revision", commit: gitIn(repo, "rev-parse", "main") } as const;
+		const { run, changeset, config } = await review(
+			{ planner: await plantedMidRun(), prober: skip },
+			{ records, policy },
+		);
+		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(verdict.counted().map((each) => each.ruleId)).toEqual(["path-traversal"]);
+		const stored = await records.list(changeset.id);
+		const round = SharedRecord.parseEnvelope(stored.filter(({ kind }) => kind === "round").at(-1)!).id;
+		const recorded = RecordedRound.of(stored, round, () => true);
+		expect(recorded.refusal()).toBeUndefined();
+		const read = await recorded.verdict({ revision: changeset.revision, config, repoRoot: repo, policy });
+		expectSharedVerdict(read.toJSON(), verdict.toJSON());
+	});
+
 	it("drops a planted planner sighting that a rerun does not report again", async () => {
 		const fake = createFakeModels();
 		// The prober has no reply, so the lens fails, and the rerun runs it again.
