@@ -8,7 +8,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/cause.ts": "1e75ff44ddce3c8f244dd812c23972a993c8b7be49f51241316af2a08e858dd8",
 
-	"packages/core/src/changeset.ts": "382c41ccd0e829ff486e8ed5874c2ced43bd4707e11a4ddd2aed15abe989f956",
+	"packages/core/src/changeset.ts": "a21d5fcad555834b66ca046092ee84d34ad0ac1efb5f6dd2cba1b16bbd27748c",
 
 	"packages/core/src/checks.ts": "e7481774eeb3141a6b9e5f063cffba1e7e04b959a14818594b4ebccb80d45429",
 
@@ -56,7 +56,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "044542aee174ab8b0bcfd0feefa13f2f38cb5f4e1923291649cc7844ee7c3dcc",
+	"packages/core/src/index.ts": "6b8708ad68071b710863f40fb99f51eefe6466ff4127ad4c2eb678b85398e677",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -117,6 +117,8 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 	"packages/core/src/tier-account.ts": "1627c3370d7b9c55805586a7483e94aee37ce9f84e42e0418cae40a0ba2b44dd",
 
 	"packages/core/src/tool-manifest.ts": "21407f46f81459224319b5427d8528167e7824e9b36e7a6f2f477c4c337609b9",
+
+	"packages/core/src/tree-entries.ts": "6b9d47f1876b06e5c788f5a1e566b6b1b9910bdefaa1bab60437998a0b93ecc2",
 
 	"packages/core/src/triage.ts": "d332193360aea9a0b764d772dcb79f87c1a4757d8b2ec8df12a153d2672fd38d",
 
@@ -390,6 +392,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/tool-manifest.ts",
 
+		"packages/core/src/tree-entries.ts",
+
 		"packages/core/src/triage.ts",
 
 		"packages/core/src/verification.ts",
@@ -634,6 +638,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/tool-manifest.ts",
 
+		"packages/core/src/tree-entries.ts",
+
 		"packages/core/src/triage.ts",
 
 		"packages/core/src/verification.ts",
@@ -853,6 +859,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/tier-account.ts",
 
 		"packages/core/src/tool-manifest.ts",
+
+		"packages/core/src/tree-entries.ts",
 
 		"packages/core/src/triage.ts",
 
@@ -1124,6 +1132,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/tool-manifest.ts",
 
+		"packages/core/src/tree-entries.ts",
+
 		"packages/core/src/triage.ts",
 
 		"packages/core/src/verification.ts",
@@ -1369,6 +1379,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/tier-account.ts",
 
 		"packages/core/src/tool-manifest.ts",
+
+		"packages/core/src/tree-entries.ts",
 
 		"packages/core/src/triage.ts",
 
@@ -1639,6 +1651,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/tier-account.ts",
 
 		"packages/core/src/tool-manifest.ts",
+
+		"packages/core/src/tree-entries.ts",
 
 		"packages/core/src/triage.ts",
 

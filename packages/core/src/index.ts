@@ -654,6 +654,7 @@ export {
 	type ToolPin,
 	toolManifestSchema,
 } from "./tool-manifest.ts";
+export { TreeEntries, type TreeEntry } from "./tree-entries.ts";
 export {
 	injectionAttemptRuleId,
 	Lowering,

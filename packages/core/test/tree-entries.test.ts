@@ -1,0 +1,195 @@
+import { chmodSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
+import { Changeset, ChangesetError, TreeEntries } from "@melian-agent/core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	gitIn,
+	isolatedGitEnv,
+	lines,
+	rejection,
+	removeDirectory,
+	temporaryDirectory,
+	writeFiles,
+} from "./fixtures/repo.ts";
+
+let repo: string;
+
+beforeEach(() => {
+	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
+	repo = temporaryDirectory();
+	gitIn(repo, "init", "--quiet", "--initial-branch=main");
+});
+
+afterEach(() => {
+	vi.unstubAllEnvs();
+	removeDirectory(repo);
+});
+
+function commit(message: string): string {
+	gitIn(repo, "add", "--all");
+	gitIn(repo, "commit", "--quiet", "--allow-empty", "-m", message);
+	return gitIn(repo, "rev-parse", "HEAD");
+}
+
+describe("TreeEntries.at", () => {
+	it("names each requested path's mode and object as the commit's tree holds it", async () => {
+		writeFiles(repo, { "a.txt": lines("a"), "dir/b.sh": lines("b"), "c*.txt": lines("star"), "cd.txt": lines("cd") });
+		chmodSync(join(repo, "dir/b.sh"), 0o755);
+		symlinkSync("a.txt", join(repo, "link"));
+		const head = commit("files");
+		gitIn(repo, "update-index", "--add", "--cacheinfo", `160000,${head},vendor/sub`);
+		gitIn(repo, "commit", "--quiet", "-m", "gitlink");
+		const withLink = gitIn(repo, "rev-parse", "HEAD");
+
+		const entries = await TreeEntries.at(repo, withLink, [
+			"a.txt",
+			"dir/b.sh",
+			"link",
+			"vendor/sub",
+			"c*.txt",
+			"gone",
+		]);
+
+		expect(entries.commit).toBe(withLink);
+		expect(entries.get("a.txt")).toEqual({
+			path: "a.txt",
+			mode: "100644",
+			oid: gitIn(repo, "rev-parse", `${withLink}:a.txt`),
+		});
+		expect(entries.get("dir/b.sh")).toEqual({
+			path: "dir/b.sh",
+			mode: "100755",
+			oid: gitIn(repo, "rev-parse", `${withLink}:dir/b.sh`),
+		});
+		expect(entries.get("link")).toEqual({
+			path: "link",
+			mode: "120000",
+			oid: gitIn(repo, "rev-parse", `${withLink}:link`),
+		});
+		expect(entries.get("vendor/sub")).toEqual({ path: "vendor/sub", mode: "160000", oid: head });
+		expect(entries.get("c*.txt")?.oid).toBe(gitIn(repo, "rev-parse", `${withLink}:c*.txt`));
+		expect(entries.get("cd.txt")).toBeNull();
+		expect(entries.get("gone")).toBeNull();
+	});
+
+	it("keeps only the paths asked for, not what a directory pathspec lists", async () => {
+		writeFiles(repo, { "dir/one.txt": lines("1"), "dir/two.txt": lines("2") });
+		const head = commit("dir");
+
+		const entries = await TreeEntries.at(repo, head, ["dir"]);
+
+		expect(entries.get("dir")?.mode).toBe("040000");
+		expect(entries.get("dir/one.txt")).toBeNull();
+	});
+
+	it("reads every path when there are more than one call's worth", async () => {
+		const files: Record<string, string> = {};
+		for (let index = 0; index < 501; index++) files[`f${index}.txt`] = lines(String(index));
+		writeFiles(repo, files);
+		const head = commit("many");
+
+		const entries = await TreeEntries.at(repo, head, Object.keys(files));
+
+		expect(entries.get("f0.txt")?.oid).toBe(gitIn(repo, "rev-parse", `${head}:f0.txt`));
+		expect(entries.get("f499.txt")?.oid).toBe(gitIn(repo, "rev-parse", `${head}:f499.txt`));
+		expect(entries.get("f500.txt")?.oid).toBe(gitIn(repo, "rev-parse", `${head}:f500.txt`));
+	});
+
+	it("answers no entry and runs no git for no paths", async () => {
+		const entries = await TreeEntries.at(repo, "0".repeat(40), []);
+
+		expect(entries.get("anything")).toBeNull();
+	});
+
+	it("throws when git cannot read the commit", async () => {
+		writeFiles(repo, { "a.txt": lines("a") });
+		commit("a");
+
+		const error = await rejection(TreeEntries.at(repo, "f".repeat(40), ["a.txt"]), ChangesetError);
+
+		expect(error.code).toBe("gitFailed");
+	});
+});
+
+describe("Changeset.mergeBases", () => {
+	beforeEach(() => {
+		writeFiles(repo, { "shared.txt": lines("shared") });
+		commit("root");
+	});
+
+	it("answers the one merge base of a three-dot range", async () => {
+		const root = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "-b", "feature");
+		writeFiles(repo, { "feature.txt": lines("feature") });
+		commit("feature");
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFiles(repo, { "main.txt": lines("main") });
+		commit("main");
+
+		const changeset = await Changeset.resolve(repo, "main...feature");
+
+		expect(await changeset.mergeBases()).toEqual([root]);
+	});
+
+	it("answers every merge base of a criss-cross history, sorted", async () => {
+		gitIn(repo, "checkout", "--quiet", "-b", "feature");
+		writeFiles(repo, { "feature.txt": lines("feature") });
+		const featureOne = commit("feature one");
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFiles(repo, { "main.txt": lines("main") });
+		const mainOne = commit("main one");
+		gitIn(repo, "merge", "--quiet", "--no-edit", featureOne);
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", mainOne);
+
+		const changeset = await Changeset.resolve(repo, "main...feature");
+
+		expect(await changeset.mergeBases()).toEqual([featureOne, mainOne].sort());
+	});
+
+	it("answers the base commit alone for a two-dot range", async () => {
+		const root = gitIn(repo, "rev-parse", "HEAD");
+		writeFiles(repo, { "next.txt": lines("next") });
+		commit("next");
+
+		const changeset = await Changeset.resolve(repo, `${root}..main`);
+
+		expect(await changeset.mergeBases()).toEqual([root]);
+	});
+
+	it("follows the base side as it names a commit now", async () => {
+		gitIn(repo, "checkout", "--quiet", "-b", "feature");
+		writeFiles(repo, { "feature.txt": lines("feature") });
+		const feature = commit("feature");
+		gitIn(repo, "checkout", "--quiet", "main");
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		gitIn(repo, "merge", "--quiet", "--ff-only", feature);
+
+		expect(await changeset.mergeBases()).toEqual([feature]);
+	});
+
+	it("answers none when the base side has come to share no history with the head", async () => {
+		gitIn(repo, "checkout", "--quiet", "-b", "feature");
+		writeFiles(repo, { "feature.txt": lines("feature") });
+		commit("feature");
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		gitIn(repo, "checkout", "--quiet", "--orphan", "unrelated");
+		const unrelated = commit("unrelated");
+		gitIn(repo, "branch", "--force", "main", unrelated);
+
+		expect(await changeset.mergeBases()).toEqual([]);
+	});
+
+	it("throws when the base side no longer names a commit", async () => {
+		gitIn(repo, "checkout", "--quiet", "-b", "feature");
+		writeFiles(repo, { "feature.txt": lines("feature") });
+		commit("feature");
+		gitIn(repo, "branch", "base", "main");
+		const changeset = await Changeset.resolve(repo, "base...feature");
+		gitIn(repo, "branch", "--delete", "--force", "base");
+
+		const error = await rejection(changeset.mergeBases(), ChangesetError);
+
+		expect(error.code).toBe("unknownRef");
+	});
+});
