@@ -7,7 +7,7 @@ Amends: [the mutation evidence decision](2026-10-24-mutation-evidence-by-enumera
 Amends: [the decision that a lens run is the model and level that ran](2026-11-08-lens-run-identity.md), "A review under a plan that resolves to other models or thinking still runs the lens again", for a file a link already covers: the file is read again only when the route the base's policy assigns the lens, or the models it accepts, changed, and not for a failover inside the accepted set or a route the base's policy does not set
 Amends: [the decision that request keys hold Melian's whole install](2026-11-20-keys-hold-installed-packages.md), for the reviewed range alone: a link's key holds a link version and not Melian's build or install, so a new build keeps the chain
 
-Status: ruled by the maintainer on 2026-12-06, in the coordinator's session, in two answers. Nothing of it is built. The one round key the earlier plan's build 0 landed, in [pull request #215](https://github.com/melian-agent/melian/pull/215), stays.
+Status: ruled by the maintainer on 2026-12-06, in the coordinator's session, in three answers. Nothing of it is built. The one round key the earlier plan's build 0 landed, in [pull request #215](https://github.com/melian-agent/melian/pull/215), stays.
 
 The coordinator first put three numbered choices, and the maintainer answered "1 yes. 2 b, 3 yes". Choice 1 was coverage as a chain of reviewed ranges keyed by commit SHA, in place of the per-line ledger. Choice 2 was what a round re-reads after a merge of `main`: (a) the merge's conflict resolution alone, or (b) that and the pull request's own hunks in files `main` also touched. Choice 3 was that the maintainer's read of a finding carries forward while no later link touches the lines it cites.
 
