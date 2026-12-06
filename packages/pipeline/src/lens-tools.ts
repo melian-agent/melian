@@ -1225,11 +1225,12 @@ function diffRows(file: ReviewState["files"][number]): string[] {
  */
 export const readDiff = defineLensTool({
 	name: "read_diff",
-	description: `Read one changed file's diff, naming it by its path in the change's file list or, for a renamed file, its old path: each hunk's @@ header and its removed and added lines, with no context lines. Up to ${maxReadLines} rows a call, fewer when they are long; read a longer diff in parts from startLine, which counts the diff's rows from 1. A file counts as read only once every row of its diff has been returned whole.`,
+	description: `Read one changed file's diff, naming it by its path in the change's file list, its head path for a renamed file: each hunk's @@ header and its removed and added lines, with no context lines. Up to ${maxReadLines} rows a call, fewer when they are long; read a longer diff in parts from startLine, which counts the diff's rows from 1. A file counts as read only once every row of its diff has been returned whole.`,
 	parameters: Type.Object({
 		path: Type.String({
 			minLength: 1,
-			description: "A changed file's path at head, or a renamed file's path at base",
+			description:
+				"A changed file's path as the change's file list names it: its head path, or its base path when deleted",
 		}),
 		startLine: Type.Optional(
 			Type.Integer({ minimum: 1, description: "First row of the diff to return; 1 when absent" }),
@@ -1239,18 +1240,18 @@ export const readDiff = defineLensTool({
 	outputLimits,
 	execute: (args, api, context) =>
 		budgeted(api, context, "read_diff", async (review) => {
-			// The file list shows a path as `visibleText` prints it, so a lens may name a file by that form; a path as
-			// stored wins over another file's printed form.
-			const named = (form: (path: string) => string) =>
-				review.files.find(
-					(each) =>
-						form(each.path) === args.path || (each.oldPath !== undefined && form(each.oldPath) === args.path),
-				);
+			// A file's key is its path: the head path, or the base path of a deletion. The file list prints it as
+			// `visibleText` does, so a lens may name it by that form; a key as stored wins over another's printed form.
+			const named = (form: (path: string) => string) => review.files.find((each) => form(each.path) === args.path);
 			const file = named((path) => path) ?? named(visibleText);
-			if (file === undefined)
+			if (file === undefined) {
+				const renamed = review.files.find((each) => each.oldPath !== undefined && args.path === each.oldPath);
 				return text(
-					"The change does not hold that file. Read a file the change's file list names, by its path or a renamed file's old path.",
+					renamed === undefined
+						? "The change does not hold that file. Read a file the change's file list names, by the path it gives."
+						: `The change does not hold ${visibleText(renamed.oldPath!)}; it was renamed to ${visibleText(renamed.path)}. Read it by that path.`,
 				);
+			}
 			const rows = diffRows(file);
 			const start = args.startLine ?? 1;
 			if (start > rows.length) return text(`[the diff of that file has ${rows.length} rows]`);
@@ -1259,7 +1260,7 @@ export const readDiff = defineLensTool({
 			await api.commit(async (tx) => {
 				const document = await tx.doc(LensDocument, api.conversationId);
 				document.diffRead ??= [];
-				DiffReads.of(document.diffRead).add(file, rows.length, start, lineCut ? start - 1 : end, lineCut);
+				DiffReads.of(document.diffRead).add(file.path, rows.length, start, lineCut ? start - 1 : end, lineCut);
 			}, context);
 			const title = `${file.oldPath === undefined ? "" : `${visibleText(file.oldPath)} -> `}${visibleText(file.path)}`;
 			const notes = [

@@ -276,17 +276,33 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		expect(stage.diffRead).toEqual([{ path: "src/a.ts" }, { path: "src/b.ts" }]);
 	});
 
-	it("records a rename by both paths and matches either", async () => {
+	it("keys a renamed file by its head path alone, and refuses its old path", async () => {
 		const root = baseAndHead({ "src/old.ts": added(20) }, {});
 		repo = root;
 		gitIn(root, "mv", "src/old.ts", "src/new.ts");
 		commit(root, { "src/new.ts": `${added(20)}export const extra = 1;\n` });
 
-		const { stage, results } = await review([readDiff("src/old.ts")]);
+		const { stage, results } = await review([readDiff("src/old.ts"), readDiff("src/new.ts")]);
 
-		expect(results[0]).toContain("src/old.ts -> src/new.ts (renamed)");
-		expect(stage.diffRead).toEqual([{ path: "src/new.ts", oldPath: "src/old.ts" }]);
+		expect(results[0]).toContain("The change does not hold src/old.ts; it was renamed to src/new.ts.");
+		expect(results[0]).not.toContain("export const extra = 1;");
+		expect(results[1]).toContain("src/old.ts -> src/new.ts (renamed)");
+		expect(stage.diffRead).toEqual([{ path: "src/new.ts" }]);
 		expect(reachedWhole(stage, "src/new.ts")).toBe(true);
-		expect(reachedWhole(stage, "src/old.ts")).toBe(true);
+		expect(reachedWhole(stage, "src/old.ts")).toBe(false);
+	});
+
+	// git pairs no rename here, since src/a.ts is still at head: it lists src/a.ts as modified and src/b.ts as added.
+	it("does not count a replaced file read when the lens read the file moved away from it", async () => {
+		const root = baseAndHead({ "src/a.ts": added(20) }, {});
+		repo = root;
+		gitIn(root, "mv", "src/a.ts", "src/b.ts");
+		commit(root, { "src/a.ts": lines("export const fresh = 1;") });
+
+		const { stage, results } = await review([readDiff("src/b.ts")]);
+
+		expect(results[0]).toContain("src/b.ts (added)");
+		expect(stage.diffRead).toEqual([{ path: "src/b.ts" }]);
+		expect(reachedWhole(stage, "src/a.ts")).toBe(false);
 	});
 });

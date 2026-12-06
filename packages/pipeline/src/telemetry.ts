@@ -142,8 +142,8 @@ export type Stage = {
 	coverage?: LensCoverage;
 	/** For a lens, the head path of each file whose diff its prompt carried whole; absent from a lens an older Melian created. */
 	shown?: string[];
-	/** For a lens, each file whose whole diff `read_diff` returned, by head path and a renamed file's base path. */
-	diffRead?: { path: string; oldPath?: string }[];
+	/** For a lens, each file whose whole diff `read_diff` returned, by its head path, or its base path when deleted. */
+	diffRead?: { path: string }[];
 	/** For a lens, how many times it called `read_diff`. */
 	diffReads?: number;
 	/** For a lens, the head lines of each changed file that `read_file` delivered to it, as first and last line of each run. */
@@ -534,13 +534,11 @@ function delivered(records: readonly EntryRecord[], lens: LensPolicy): NonNullab
 
 /**
  * Whether `stage`, a lens run, reached `path`'s whole diff: its prompt carried it, or `read_diff` returned every row of
- * it, matched by head path or a renamed file's base path. A file read only in part was not reached.
+ * it. `path` is the file's key, its head path or a deletion's base path; a renamed file's base path matches nothing.
+ * A file read only in part was not reached.
  */
 export function reachedWhole(stage: Pick<Stage, "shown" | "diffRead">, path: string): boolean {
-	return (
-		(stage.shown?.includes(path) ?? false) ||
-		(stage.diffRead?.some((file) => file.path === path || file.oldPath === path) ?? false)
-	);
+	return (stage.shown?.includes(path) ?? false) || (stage.diffRead?.some((file) => file.path === path) ?? false);
 }
 
 /** Reads durable records without opening a harness or scheduler. */
