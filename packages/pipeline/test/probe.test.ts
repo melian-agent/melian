@@ -936,6 +936,38 @@ describe("Probe.open with pinned tools", () => {
 		expect(sandbox.unavailable).not.toHaveBeenCalled();
 	});
 
+	it("refuses a scratch whose path holds a ':', which would split PATH, before it reads a tool", async () => {
+		const colon = join(scratch, "a:b");
+		mkdirSync(colon);
+		process.env.TMPDIR = colon;
+		const { sandbox } = passthrough();
+		const served = source();
+		const tools = await ProbeTools.provision(["fake-tool"], served.source);
+		served.source.member.mockClear();
+		const error = await refusal({ script: "" }, options(sandbox, { tools }));
+		expect(error).toMatchObject({
+			code: "sandboxUnavailable",
+			message: expect.stringMatching(
+				/^the probe's scratch \/.+\/a:b\/melian-probe-\w{6} holds a ':', which would split its PATH$/,
+			),
+		});
+		expect(served.source.member).not.toHaveBeenCalled();
+		expect(readdirSync(colon)).toEqual([]);
+	});
+
+	it("runs a probe with no tools under a scratch whose path holds a ':', since nothing goes on PATH from it", async () => {
+		const colon = join(scratch, "a:b");
+		mkdirSync(colon);
+		process.env.TMPDIR = colon;
+		const { sandbox } = passthrough();
+		const probe = await Probe.open({ script: 'console.log("ran");\n' }, options(sandbox));
+		try {
+			expect((await probe.run()).output).toBe("ran\n");
+		} finally {
+			expect(await probe.close()).toEqual({ removed: true });
+		}
+	});
+
 	it("takes eight tools", async () => {
 		const names = Array.from({ length: 8 }, (_, i) => `t${i}`);
 		const { output } = await opened(names, shell('ls "$(dirname "$(command -v t0)")"'));

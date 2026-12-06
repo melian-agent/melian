@@ -947,6 +947,14 @@ export class Probe {
 		if (reason !== undefined) throw new ProbeError("sandboxUnavailable", reason);
 		const head = options.head === undefined ? undefined : planned(options.head);
 		const scratch = realpathSync(await mkdtemp(join(tmpdir(), "melian-probe-")));
+		// PATH separates its entries with ':', so a tools directory under a path holding one would put another on it.
+		if (tools !== undefined && scratch.includes(":")) {
+			await rm(scratch, { recursive: true }).catch(() => undefined);
+			throw new ProbeError(
+				"sandboxUnavailable",
+				`the probe's scratch ${scratch} holds a ':', which would split its PATH`,
+			);
+		}
 		let installs: readonly string[] = [];
 		let git: ProbeGit = { reads: [] };
 		try {
