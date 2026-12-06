@@ -23,6 +23,8 @@ import { pathToFileURL } from "node:url";
 import { loadConfig } from "../packages/core/src/config.ts";
 import { plural, visibleText } from "../packages/core/src/render.ts";
 import { Probe } from "../packages/pipeline/src/probe.ts";
+import { ProbeTools } from "../packages/pipeline/src/probe-tools.ts";
+import { ToolProvisioning } from "../packages/pipeline/src/tool-provisioning.ts";
 
 /** The names the round job's logins sit under, so the canary tests the variables a probe would have to reach. */
 export const loginNames = [
@@ -44,6 +46,10 @@ export const publicRoots = [
 	},
 	{ reason: "installed npm packages", matches: (path) => path.split("/").includes("node_modules") },
 	{ reason: "the Node binary that runs the round", matches: (path) => path === process.execPath },
+	{
+		reason: "the pinned tools Melian copied into the probe's scratch from its own manifest",
+		matches: (path) => /^\/.+\/melian-probe-[^/]+\/tools$/.test(path),
+	},
 ];
 
 /**
@@ -655,13 +661,21 @@ export function containmentPlan({
 }
 
 /**
- * The policy's `probe` at `commit`: the paths a round's probes read beyond the tracked tree, and the Node conditions they
- * run under. The round job checks out its base, and check.yml the result that would merge, so each proves the policy its
- * probes will run under.
+ * The policy's `probe` at `commit`: the paths a round's probes read beyond the tracked tree, the Node conditions they
+ * run under, and the pinned tools they may run. The round job checks out its base, and check.yml the result that would
+ * merge, so each proves the policy its probes will run under.
  */
 export async function probePolicy(checkout, commit) {
-	const { read, conditions } = (await loadConfig(checkout, { kind: "revision", commit }, ".")).config.probe;
-	return { read, conditions };
+	const { read, conditions, tools } = (await loadConfig(checkout, { kind: "revision", commit }, ".")).config.probe;
+	return { read, conditions, tools };
+}
+
+/** The pinned tools `names` asks for, read from `source` as a review provisions them; a name it does not pin throws. */
+export async function provisionTools(names, source) {
+	const unknown = names.find((name) => !source.has(name));
+	if (unknown !== undefined)
+		throw new Error(`probe.tools names ${unknown}, which Melian's tool manifest does not pin`);
+	return ProbeTools.provision(names, source);
 }
 
 /** The id ipcmk printed for the segment it made, or "" when it printed none. */
@@ -673,7 +687,12 @@ export function shmId(made) {
  * Runs the containment probe through `probes`, Probe unless a test gives another, under the policy `read` returns and
  * against the host address `interfaces` hold, and returns the step's exit code.
  */
-export async function main(probes = Probe, read = probePolicy, interfaces = networkInterfaces()) {
+export async function main(
+	probes = Probe,
+	read = probePolicy,
+	interfaces = networkInterfaces(),
+	toolSource = (checkout) => ToolProvisioning.open(checkout),
+) {
 	const say = (line) => console.log(visibleText(line));
 	const available = await probes.availability();
 	if (!available.available) {
@@ -682,7 +701,8 @@ export async function main(probes = Probe, read = probePolicy, interfaces = netw
 	}
 	const checkout = realpathSync(process.cwd());
 	const commit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: checkout, encoding: "utf8" }).trim();
-	// The round's probes run under the pull request's base policy, so the step proves that commit's probe.read and probe.conditions.
+	// The round's probes run under the pull request's base policy, so the step proves that commit's probe.read,
+	// probe.conditions and probe.tools.
 	const base = process.env.MELIAN_PROBE_POLICY_COMMIT;
 	if (!/^[0-9a-f]{40}$/.test(base ?? "")) {
 		say(`the round named no base commit whose probe.read to prove: ${JSON.stringify(base)}`);
@@ -690,12 +710,21 @@ export async function main(probes = Probe, read = probePolicy, interfaces = netw
 	}
 	let allowed;
 	let conditions;
+	let names;
 	try {
 		const policy = await read(checkout, base);
 		allowed = [...policy.read];
 		conditions = [...policy.conditions];
+		names = [...policy.tools];
 	} catch (error) {
 		say(`the policy's probe settings could not be read: ${error.message}`);
+		return 1;
+	}
+	let tools;
+	try {
+		if (names.length > 0) tools = await provisionTools(names, await toolSource(checkout));
+	} catch (error) {
+		say(`the pinned tools the policy names could not be provisioned: ${error.message}`);
 		return 1;
 	}
 	const address = hostAddress(interfaces);
@@ -731,6 +760,7 @@ export async function main(probes = Probe, read = probePolicy, interfaces = netw
 			{
 				head: { checkout, commit, read: allowed },
 				...(conditions.length === 0 ? {} : { conditions }),
+				...(tools === undefined ? {} : { tools }),
 				writer: { trusted: true, by: "reviewer" },
 				trustWriters: true,
 				sandbox: recording(probes.sandbox, argv),
