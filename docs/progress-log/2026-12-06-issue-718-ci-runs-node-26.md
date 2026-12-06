@@ -11,3 +11,9 @@
 `docs/design-implementation-plan.md`'s step 10 note keeps the job names the ruleset required when that step landed, and says the ruleset requires `check (26)` alone once this lands.
 
 The issue's check, as the coordinator narrowed it on 2026-12-06, finds nothing: `git grep -nE "macos, 24|check \((22|24)\)|node-version: 24|matrix\.node == 2[24]"` outside the eval goldens, the verifier corpus, the recorded fixtures under `scripts/fixtures`, the dated records under `docs/` and the plan. The coordinator chose that narrowing, not the maintainer.
+
+The first reviewed head, 395a93ae5, had three reviews. Codex's adversarial review approved with no findings. The `melian round` raised only policy notices on the changed workflow and configuration files. The Opus review of record raised two P3s, each fixed in its own commit:
+- b12b6b729 fixes R1: `docs/guidelines/cli.md` no longer says the publish step proves the SQLite warning is dropped.
+- 11fa3a12d fixes R2: the decision now amends the 16 vCPU decision and the macOS decision, which `DecisionFiles.render()` showed unamended at f815a858f.
+
+No test can reproduce either finding, because both are stale prose. A grep and the decision index's render stood in for a test. Each showed the defect at f815a858f and its fix at the commit.
