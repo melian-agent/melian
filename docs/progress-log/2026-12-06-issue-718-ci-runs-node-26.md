@@ -8,4 +8,6 @@
 - `AGENTS.md`, `melian.yaml`'s comment and `scripts/compare-platform-reports.mjs` name the new jobs and the one Node line.
 - `scripts/melian-round-workflow.test.mjs` and `packages/core/test/merge-group-workflow.test.ts` pin Node 26, and the containment test asserts the matrix holds Node 26 alone. All three changed tests failed against the old workflows first.
 
-The issue's check, as the coordinator narrowed it on 2026-12-06, finds nothing: `git grep -nE "macos, 24|check \((22|24)\)|node-version: 24|matrix\.node == 2[24]"` outside the eval goldens, the verifier corpus and the dated records under `docs/`. The coordinator chose that narrowing, not the maintainer.
+`docs/design-implementation-plan.md`'s step 10 note keeps the job names the ruleset required when that step landed, and says the ruleset requires `check (26)` alone once this lands.
+
+The issue's check, as the coordinator narrowed it on 2026-12-06, finds nothing: `git grep -nE "macos, 24|check \((22|24)\)|node-version: 24|matrix\.node == 2[24]"` outside the eval goldens, the verifier corpus, the recorded fixtures under `scripts/fixtures`, the dated records under `docs/` and the plan. The coordinator chose that narrowing, not the maintainer.
