@@ -1306,8 +1306,13 @@ describe("the npm source's archive check", () => {
 				}),
 			);
 			const chunk = Buffer.alloc(64 * 1024, 97);
+			// Writing again straight from a write's error callback can keep the loop from turning on Node 24,
+			// which starves every timer, this test's own included.
 			const next = () => {
-				if (!answer.destroyed) answer.write(chunk, next);
+				if (!answer.destroyed)
+					answer.write(chunk, (error) => {
+						if (!error) setImmediate(next);
+					});
 			};
 			next();
 			return true;
