@@ -7,3 +7,5 @@ Builder agent: a fix pass on the first reviewed head, 5925ee6ce, answered nine r
 Builder agent: a round on 4105fb96b found that the score credits Melian for findings it makes whether or not the review of record runs, and that this entry wrongly said the evals guideline was unchanged. The draft gains a fourth condition, that Melian misses no true P0 or P1 the review of record raised, and this entry is corrected.
 
 Builder agent: a round on ff0d6da95 found that the draft left Codex's retirement bar unclear and dropped the out-of-scope outcome. The draft now retires Codex's review against Codex's own findings, and scores an out-of-scope finding at zero for every reviewer.
+
+Builder agent: a round on 71afc9208 found that the draft contradicted the 2026-12-04 decision's "No precision bar" clause, named no adjudicator, and priced Melian's noise by labels the measured build prints. The draft now replaces that clause, names an independent adjudicator with the maintainer deciding every finding rated P1 or worse, and fixes the noise price on a pull request that changes how Melian reviews.
