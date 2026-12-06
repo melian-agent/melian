@@ -37,6 +37,7 @@ import {
 	type Storage,
 	type SubmissionId,
 	TelemetryReader,
+	ToolProvisioning,
 } from "@melian-agent/pipeline";
 import {
 	type ConversationScript,
@@ -4994,6 +4995,16 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(lastResults(requests[prober]![1]!)).toContain("tool absent");
 			expect("tools" in (await environment())).toBe(false);
 			expect(source.member).not.toHaveBeenCalled();
+		});
+
+		it("opens no tool cache where the base policy names no tools and the harness holds no source", async () => {
+			withBasePolicy("probe:\n  tools: []\n");
+			const open = vi.spyOn(ToolProvisioning, "open").mockRejectedValue(new Error("no cache here"));
+			onTestFinished(() => open.mockRestore());
+			const { run, requests } = await review({ planner: plan, prober: lookedForTool });
+			await run;
+			expect(lastResults(requests[prober]![1]!)).toContain("tool absent");
+			expect(open).not.toHaveBeenCalled();
 		});
 
 		it("probes again when a pinned tool's digest changes, and keys the same tools named in any order alike", async () => {
