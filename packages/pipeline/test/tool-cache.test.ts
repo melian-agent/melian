@@ -372,6 +372,74 @@ describe("ToolCache.member", () => {
 		});
 	}
 
+	// Runs `prepare` on each handle opened on `archive` once the cache's own check has closed its handle on `binary`.
+	async function onMemberArchive(binary: string, prepare: (handle: FileHandle) => Promise<void>): Promise<void> {
+		const original = await vi.importActual<typeof fs>("node:fs/promises");
+		const archive = join(dirname(binary), "archive");
+		let checked = false;
+		vi.mocked(open).mockImplementation(async (...args) => {
+			const handle = await original.open(...args);
+			if (checked && String(args[0]) === archive) await prepare(handle);
+			if (!checked && String(args[0]) === binary) {
+				const close = handle.close.bind(handle);
+				vi.spyOn(handle, "close").mockImplementation(async () => {
+					await close();
+					checked = true;
+				});
+			}
+			return handle;
+		});
+	}
+
+	it("refuses an archive that is no longer a regular file after the cache checked it, and closes it", async () => {
+		const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
+		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+		const tool = testTool(bytes);
+		const binary = await cache.materialise(tool, "darwin-arm64");
+		const closed: unknown[] = [];
+		await onMemberArchive(binary, async (handle) => {
+			const stat = await handle.stat();
+			vi.spyOn(handle, "stat").mockResolvedValue(Object.assign(stat, { isFile: () => false }));
+			closed.push(vi.spyOn(handle, "close"));
+		});
+		await expect(cache.member(tool, "darwin-arm64")).rejects.toMatchObject({
+			code: "invalidOutput",
+			message: "The cached archive of enola changed after its check",
+		});
+		expect(closed).toHaveLength(1);
+		expect(closed[0]).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([
+		["reads an archive at its 128 MiB bound", 128 * 1024 * 1024, true],
+		["refuses an archive one byte past its 128 MiB bound", 128 * 1024 * 1024 + 1, false],
+	])("%s", async (_, size, read) => {
+		const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
+		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+		const tool = testTool(bytes);
+		const binary = await cache.materialise(tool, "darwin-arm64");
+		await onMemberArchive(binary, async (handle) => {
+			const stat = await handle.stat();
+			vi.spyOn(handle, "stat").mockResolvedValue(Object.assign(stat, { size }));
+		});
+		const member = cache.member(tool, "darwin-arm64");
+		if (read) expect(await member).toEqual({ bytes: Buffer.from("trusted"), digest: sha(Buffer.from("trusted")) });
+		else
+			await expect(member).rejects.toMatchObject({
+				code: "invalidOutput",
+				message: "The cached archive of enola changed after its check",
+			});
+	});
+
+	it("returns a standalone executable at its 96 MiB bound", { timeout: 60_000 }, async () => {
+		const bytes = Buffer.alloc(96 * 1024 * 1024, 0x61);
+		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+		const tool = testTool(bytes);
+		delete tool.platforms["darwin-arm64"]!.binary;
+		const member = await cache.member(tool, "darwin-arm64");
+		expect([member.bytes.length, member.digest]).toEqual([bytes.length, sha(bytes)]);
+	});
+
 	it("returns the pinned executable and its digest", async () => {
 		const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
 		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
@@ -409,7 +477,10 @@ describe("ToolCache.member", () => {
 		const binary = await cache.materialise(tool, "darwin-arm64");
 		const forged = toolArchive([{ name: "enola", text: "forged" }]);
 		await afterVerification(binary, () => writeFile(join(dirname(binary), "archive"), forged));
-		await expect(cache.member(tool, "darwin-arm64")).rejects.toMatchObject({ code: "invalidOutput" });
+		await expect(cache.member(tool, "darwin-arm64")).rejects.toMatchObject({
+			code: "invalidOutput",
+			message: "The cached archive of enola changed after its check",
+		});
 	});
 
 	it("refuses an archive replaced by a link after the cache checked it", async () => {
@@ -423,7 +494,11 @@ describe("ToolCache.member", () => {
 			await rm(archive);
 			await symlink(join(root, "copy"), archive);
 		});
-		await expect(cache.member(tool, "darwin-arm64")).rejects.toMatchObject({ code: "toolFailed" });
+		await expect(cache.member(tool, "darwin-arm64")).rejects.toMatchObject({
+			code: "toolFailed",
+			message: "Could not read the cached archive of enola",
+			cause: expect.objectContaining({ code: "ELOOP" }),
+		});
 	});
 });
 
