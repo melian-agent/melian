@@ -368,6 +368,38 @@ describe("a round read back from its records", () => {
 		expect(verdict.status).toBe("findings");
 	});
 
+	it.each([
+		[
+			"the next level restated its finding",
+			[reports(changedReturn), quiet, reports(changedReturn), quiet, quiet],
+			[],
+		],
+		["the next level left its finding standing", [reports(changedReturn), quiet, quiet, quiet], ["quick"]],
+	] as const)("names the quick run as a producer of the account only when %s", async (_, contracts, levels) => {
+		const triage = new RecordedDecider({
+			triage: {
+				version: "1",
+				answers: { contracts: { distribution: { quick: 1 } }, correctness: { distribution: { careful: 1 } } },
+			},
+		});
+		const reviewed = await review(exported(), { triage, contracts });
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const named = new Set(
+			records
+				.find(({ id }) => id === roundOf(reviewed.stored))!
+				.manifest()!
+				.read.map(({ id }) => id),
+		);
+		const account = records.find(({ kind, id }) => kind === "account" && named.has(id))!.payload as AccountPayload;
+		const quick = account.producers.filter(
+			({ check, version }) => check === "lens.contracts" && version?.includes("@quick"),
+		);
+		expect(quick.map(({ version }) => version!.split("@").slice(1).join("@"))).toEqual(
+			levels.flatMap((level) => [level, `${level}@planner`]),
+		);
+		expect(quick.every(({ ids }) => ids?.length === 1)).toBe(true);
+	});
+
 	it("decides as the review did when the lens's standards were cut", async () => {
 		rmSync(repo, { recursive: true, force: true });
 		const standards = { "src/AGENTS.md": "x".repeat(300 * 1024) };

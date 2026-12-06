@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type FindingsState, type StoredSighting, sightingCount } from "../src/findings.ts";
+import { type FindingsState, type StoredSighting, sightedBy, sightingCount } from "../src/findings.ts";
 import { lensSources } from "../src/lens-tools.ts";
 
 const version = "0123456789ab";
@@ -13,8 +13,11 @@ const [run, planner] = lensSources("contracts", version, "deep") as [
 function sighted(entries: readonly (readonly [id: string, revision: string, by: readonly string[]])[]): FindingsState {
 	const items: FindingsState["items"] = {};
 	for (const [id, revision, by] of entries) {
-		const item = (items[id] ??= { lifecycle: { status: "new" } as never, sightings: {} });
-		for (const key of by) (item.sightings[revision] ??= {})[key] = {} as StoredSighting;
+		const item = items[id] ?? { lifecycle: { status: "new" } as never, sightings: {} };
+		items[id] = item;
+		const at = item.sightings[revision] ?? {};
+		item.sightings[revision] = at;
+		for (const key of by) at[key] = {} as StoredSighting;
 	}
 	return { revisions: [], items, versions: {} };
 }
@@ -42,5 +45,35 @@ describe("sightingCount", () => {
 			["c", "r", [key(run)]],
 		]);
 		expect(sightingCount(state, "r", [run, planner])).toBe(1);
+	});
+});
+
+// A sighting as `sightedBy` reads it: a rule, a severity, a path, a message, and no location.
+const report = (ruleId: string, severity: "P1" | "P2") =>
+	({
+		ruleId,
+		properties: { severity, path: "src/a.ts" },
+		message: { text: ruleId },
+		locations: [],
+	}) as never as StoredSighting;
+
+describe("sightedBy", () => {
+	it.each([
+		["the run's own", "P1", "P2"],
+		["the planner's", "P2", "P1"],
+	] as const)("reads one finding as %s stricter report when both of a run's sources sighted it", (_, own, planned) => {
+		const state = sighted([["a", "r", []]]);
+		state.items.a!.sightings.r = { [key(run)]: report("own", own), [key(planner)]: report("planned", planned) };
+		expect(sightedBy(state, "r", [run, planner])).toEqual([
+			{
+				id: "a",
+				ruleId: own === "P1" ? "own" : "planned",
+				severity: "P1",
+				path: "src/a.ts",
+				line: 1,
+				endLine: 1,
+				message: own === "P1" ? "own" : "planned",
+			},
+		]);
 	});
 });
