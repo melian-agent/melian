@@ -174,13 +174,24 @@ export type SightedFinding = {
 	readonly message: string;
 };
 
-// Each finding `source` has sighted at `revision`, in ID order.
-export function sightedBy(state: FindingsState, revision: string, source: FindingSource): SightedFinding[] {
-	const key = producerKey(source);
+// Each finding any of `sources` has sighted at `revision`, once, in ID order, as the strictest of them reported it, so a
+// probing run's planner and prober read as one run.
+export function sightedBy(state: FindingsState, revision: string, sources: readonly FindingSource[]): SightedFinding[] {
+	const keys = sources.map(producerKey);
 	return Object.keys(state.items)
 		.sort()
 		.flatMap((id) => {
-			const sighting = state.items[id]!.sightings[revision]?.[key];
+			const sighting = keys
+				.map((key) => state.items[id]!.sightings[revision]?.[key])
+				.filter((each) => each !== undefined)
+				.reduce<ProducerFinding | undefined>(
+					(strictest, each) =>
+						strictest === undefined ||
+						stricter(each.properties.severity, strictest.properties.severity) !== strictest.properties.severity
+							? each
+							: strictest,
+					undefined,
+				);
 			if (sighting === undefined) return [];
 			const { severity, path } = sighting.properties;
 			const region = sighting.locations[0]?.physicalLocation.region;

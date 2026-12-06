@@ -1012,8 +1012,9 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 			};
 			const sighted = async (lens: LensRun) => {
 				const findings = await runtime.snapshot(FindingsDocument, input.root, context);
-				const source = lensSource(lens.name, lens.version, lens.level);
-				return findings === undefined ? [] : sightedBy(findings, revision, source);
+				return findings === undefined
+					? []
+					: sightedBy(findings, revision, lensSources(lens.name, lens.version, lens.level));
 			};
 			// Why a finished run escalates, and the findings it carries to the next run, from what it reported at this
 			// revision and the budget that ended it, read from durable state, so a rerun after a crash decides alike.

@@ -6264,11 +6264,40 @@ describe("a sighting under a probing planner's own source", { timeout: 60_000 },
 		]);
 	});
 
+	// The planner reports, then its next reply moves the sighting to its own source before it records its plan, so the
+	// run's outcome reads it there.
+	const plantedMidRun = async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		return [
+			call("report_finding", read),
+			async () => {
+				await plantAsPlanner(changeset);
+				return plan[0]!;
+			},
+			plan[1]!,
+		] as ScriptedReply[];
+	};
+
+	it("says on the lens's line that a planted planner sighting rests on no probe", async () => {
+		const { run } = await review({ planner: await plantedMidRun(), prober: skip });
+		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(record(verdict).reason).toContain("1 of its findings rests on no probe");
+	});
+
+	it("says the lens's findings budget ran out when a planted planner sighting reached it", async () => {
+		const { run } = await review(
+			{ planner: await plantedMidRun(), prober: skip },
+			{ lens: probingWith({}, { findings: 1 }) },
+		);
+		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(record(verdict).reason).toContain("its findings budget of 1 ran out");
+	});
+
 	it("verifies a claim that only a planted planner sighting makes", async () => {
 		const fake = createFakeModels();
-		const first = await review({ planner: [call("report_finding", read), ...plan], prober: skip }, { fake });
-		await first.run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
-		await plantAsPlanner(first.changeset);
+		// The prober has no reply, so the lens fails, and the rerun runs it again.
+		const first = await review({ planner: await plantedMidRun(), prober: skip.slice(0, 1) }, { fake });
+		expect((await failure(first.run)).code).toBe("lensFailed");
 		const again = await review({ planner: [call("report_finding", read), ...plan], prober: skip }, { fake });
 		const { verdict } = await again.run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
 		expect(again.requests["Melian adversarial verifier"]?.length).toBeGreaterThan(0);
