@@ -1,6 +1,8 @@
 # Working in packages/pipeline
 
 @../../docs/guidelines/pipeline.md
+@../../docs/guidelines/pipeline-verdicts.md
+@../../docs/guidelines/pipeline-records.md
 @../../docs/guidelines/identity.md
 
 ## Rules

@@ -732,7 +732,7 @@ The terminal, review body and ledger state the mapping and name `melian dismiss 
 
 ### The stored shape
 
-The pipeline's comparison document is at version 2. Its state is `{ legacy, comparisons, unattributed }`. `comparisons` keys a `StoredComparison` by the full round ID of the review it compares against, `<changeset>.<round>`. `unattributed` holds version-1 records, still keyed by `Revision.key`, until a writer can attribute them to a round. `legacy` marks the revisions whose pending record keeps its legacy round ID, as [the pipeline guideline](pipeline.md#comparing-with-external-reviewers) sets out. Each `StoredComparison` holds:
+The pipeline's comparison document is at version 2. Its state is `{ legacy, comparisons, unattributed }`. `comparisons` keys a `StoredComparison` by the full round ID of the review it compares against, `<changeset>.<round>`. `unattributed` holds version-1 records, still keyed by `Revision.key`, until a writer can attribute them to a round. `legacy` marks the revisions whose pending record keeps its legacy round ID, as [the pipeline guideline](pipeline-verdicts.md#comparing-with-external-reviewers) sets out. Each `StoredComparison` holds:
 
 ```ts
 type StoredComparison = {
@@ -835,7 +835,7 @@ The comparison module's `Adjudication` is exported as `ComparisonAdjudication`, 
 
 `comparison.adjudicate(id, judgement)` records valid, noise, or duplicate for an external or Melian finding. A valid external-only finding needs a miss reason. A duplicate names another finding through `--of <id>`; it costs its reviewer recall as well as precision. Omitting `--golden` preserves existing debt. `adjudication(id)` reads its current judgement and history; `adjudications()` lists judgements of findings still present. Each record holds `current` and `history`, oldest first. A replacement keeps the prior author, time, and fields. Replaying identical input changes nothing. Withdrawing a finding keeps its judgement in storage but removes it from summaries.
 
-The optional `adjudications` field was additive at version 1; older comparisons read with no judgements. Round-keyed comparisons use version 2, as [the pipeline guideline](pipeline.md#comparing-with-external-reviewers) records. Unknown top-level fields still survive writes. Notes hold at most 1,000 characters. Judging a Melian finding noise never dismisses it or changes its verdict.
+The optional `adjudications` field was additive at version 1; older comparisons read with no judgements. Round-keyed comparisons use version 2, as [the pipeline guideline](pipeline-verdicts.md#comparing-with-external-reviewers) records. Unknown top-level fields still survive writes. Notes hold at most 1,000 characters. Judging a Melian finding noise never dismisses it or changes its verdict.
 
 ### Statistics and export
 
