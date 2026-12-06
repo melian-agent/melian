@@ -6,12 +6,13 @@ import { basename, dirname, isAbsolute, join, posix, relative, sep } from "node:
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
-import { probeConditions } from "@melian-agent/core";
+import { probeConditions, probeTools } from "@melian-agent/core";
 import type { WriterTrust } from "./checks.ts";
 import { backgroundContext, createNodeExecutionEnv } from "./harness.ts";
 import { linkDependencies } from "./link-dependencies.ts";
 import { type HostAsk, type ProbeGit, probeGit } from "./probe-git.ts";
 import { closeGraceMs, ProbeProcess } from "./probe-process.ts";
+import type { ProbeTools } from "./probe-tools.ts";
 
 // The runner the sandbox executes is the probe's parent. It writes how the probe's own process ended to fd 3, because a
 // sandbox reports a child a signal killed as exit 128+n: bubblewrap read SIGKILL as 137, and a probe can exit 137 itself.
@@ -186,6 +187,11 @@ export interface ProbeOptions {
 	readonly outputLimit?: number;
 	/** The base policy's `probe.conditions`: the Node conditions the probe's process resolves packages under. */
 	readonly conditions?: readonly string[];
+	/**
+	 * The base policy's `probe.tools`, as the review provisioned them. Each is copied, read-only, into the probe's own
+	 * `tools` directory, first on its PATH, from a fresh read checked against the digest the review recorded.
+	 */
+	readonly tools?: ProbeTools;
 	readonly sandbox?: ProbeSandbox;
 }
 
@@ -202,7 +208,7 @@ export interface ProbeResult {
 	readonly error?: string;
 }
 
-export type ProbeErrorCode = "headNotAllowed" | "sandboxUnavailable" | "invalidProbe" | "closed";
+export type ProbeErrorCode = "headNotAllowed" | "sandboxUnavailable" | "invalidProbe" | "toolUnverified" | "closed";
 
 export class ProbeError extends Error {
 	readonly code: ProbeErrorCode;
@@ -229,6 +235,7 @@ const startedName = "started";
 // The probe's folder links the tree's install here, so a bare import from probe.mjs resolves as one from the tree does.
 const installName = "node_modules";
 const gitName = "git";
+const toolsName = "tools";
 // Creates a repository in the probe's temporary directory with the git on its PATH, as a probe's own git call would.
 const gitScript = [
 	`import { spawnSync } from "node:child_process";`,
@@ -590,6 +597,26 @@ function validConditions(conditions: readonly string[] | undefined): readonly st
 	return given;
 }
 
+// The tools the probe copies: manifest names, none the probe already resolves to the reviewer's own, each once.
+function validTools(tools: ProbeTools | undefined): ProbeTools | undefined {
+	const given = tools?.tools ?? [];
+	const names = new Set(given.map((tool) => tool.name));
+	const reserved: readonly string[] = probeTools.reserved;
+	if (
+		given.length > probeTools.count ||
+		names.size !== given.length ||
+		!given.every(
+			(tool) =>
+				probeTools.pattern.test(tool.name) && !reserved.includes(tool.name) && /^[0-9a-f]{64}$/.test(tool.digest),
+		)
+	)
+		throw new ProbeError(
+			"invalidProbe",
+			`a probe takes at most ${probeTools.count} pinned tools, each a distinct manifest name other than ${reserved.join(", ")}, with its SHA-256`,
+		);
+	return given.length === 0 ? undefined : tools;
+}
+
 function leave(options: ProbeOptions): void {
 	const { writer } = options;
 	if (!writer.trusted) throw new ProbeError("headNotAllowed", `the head's code may not run here: ${writer.detail}`);
@@ -625,6 +652,8 @@ function runtimePackage(): string {
 type PolicyPaths = {
 	readonly platform: "darwin" | "linux";
 	readonly scratch: string;
+	/** Whether the probe holds pinned tools in its scratch's `tools` directory. */
+	readonly tools: boolean;
 	readonly installs: readonly string[];
 	readonly node: readonly string[];
 	readonly npmrc: string;
@@ -637,7 +666,16 @@ function policyFor(paths: PolicyPaths): ProbePolicy {
 	const run = join(paths.scratch, "run");
 	const tree = join(paths.scratch, "tree");
 	return {
-		read: [tree, ...paths.installs, ...paths.node, paths.runtime, join(paths.scratch, "probe"), run, ...paths.system],
+		read: [
+			tree,
+			...paths.installs,
+			...paths.node,
+			paths.runtime,
+			join(paths.scratch, "probe"),
+			run,
+			...(paths.tools ? [join(paths.scratch, toolsName)] : []),
+			...paths.system,
+		],
 		// A granted Node prefix's `etc` holds the global npmrc, and npm's own directory its builtin one; either can carry a
 		// registry token.
 		deny: ["/", ...paths.node.map((path) => join(path, "etc")), paths.npmrc],
@@ -681,20 +719,29 @@ function commandFor({ scratch, node, timeout }: { scratch: string; node: string;
 }
 
 // The environment a probe in `scratch` starts with. spawn leaves out a variable whose value is undefined.
+// The pinned tools come first, so a program of the same name elsewhere on PATH never shadows one.
 function environmentFor({
 	scratch,
 	node,
 	git,
+	tools,
 	lang,
 }: {
 	scratch: string;
 	node: string;
 	git: ProbeGit;
+	tools: boolean;
 	lang: string | undefined;
 }) {
 	const run = join(scratch, "run");
 	const linked = "program" in git;
-	const path = [dirname(node), ...(linked ? [join(scratch, gitName)] : []), "/usr/bin", "/bin"].join(":");
+	const path = [
+		...(tools ? [join(scratch, toolsName)] : []),
+		dirname(node),
+		...(linked ? [join(scratch, gitName)] : []),
+		"/usr/bin",
+		"/bin",
+	].join(":");
 	const noSystem = "noSystem" in git;
 	return {
 		PATH: path,
@@ -816,10 +863,11 @@ export class RuntimeSandbox implements ProbeSandbox {
 // One per process, since sandbox-runtime's manager is.
 const runtime = new RuntimeSandbox();
 
-// The scratch's own fixed directories, those close() may make writable so `rm` can remove them. `probe` and `run` sit
-// directly under the scratch, which the probe cannot write, so their names cannot be swapped; `run/home` and `run/tmp`
-// sit under the writable `run`, so a survivor could swap one for a symlink, and the open below guards against that.
-const fixedScratchDirs = ["probe", "run", join("run", "home"), join("run", "tmp")];
+// The scratch's own fixed directories, those close() may make writable so `rm` can remove them. `probe`, `run` and
+// `tools` sit directly under the scratch, which the probe cannot write, so their names cannot be swapped; `run/home` and
+// `run/tmp` sit under the writable `run`, so a survivor could swap one for a symlink, and the open below guards against
+// that.
+const fixedScratchDirs = ["probe", "run", join("run", "home"), join("run", "tmp"), toolsName];
 
 // Makes each fixed scratch directory writable through an O_NOFOLLOW, O_DIRECTORY descriptor and changes its mode through
 // that descriptor alone. Cleanup never changes a mode or lists a directory by path: a survivor that swaps one of these
@@ -855,6 +903,7 @@ export class Probe {
 	readonly #outputLimit: number;
 	readonly #sandbox: ProbeSandbox;
 	readonly #git: ProbeGit;
+	readonly #tools: boolean;
 	#closed = false;
 	#running = false;
 	// A wrap still running past its setup bound, released once it settles. close() waits for it before releasing the
@@ -867,6 +916,7 @@ export class Probe {
 		limits: { timeout: number; output: number },
 		sandbox: ProbeSandbox,
 		git: ProbeGit,
+		tools: boolean,
 	) {
 		this.#scratch = scratch;
 		this.#installs = installs;
@@ -874,17 +924,20 @@ export class Probe {
 		this.#outputLimit = limits.output;
 		this.#sandbox = sandbox;
 		this.#git = git;
+		this.#tools = tools;
 	}
 
 	/**
 	 * Writes the probe into a fresh scratch directory and opens the sandbox. Throws {@link ProbeError}: `headNotAllowed`
-	 * for a head the host has not allowed, `invalidProbe` for a script, file, limit or directory out of bounds, and
-	 * `sandboxUnavailable` where the sandbox cannot run, so a probe never runs unconfined.
+	 * for a head the host has not allowed, `invalidProbe` for a script, file, limit, tool list or directory out of bounds,
+	 * `toolUnverified` for a pinned tool that no longer matches the digest the review recorded, and `sandboxUnavailable`
+	 * where the sandbox cannot run, so a probe never runs unconfined.
 	 */
 	static async open(input: ProbeInput, options: ProbeOptions): Promise<Probe> {
 		leave(options);
 		const files = validFiles(input);
 		const conditions = validConditions(options.conditions);
+		const tools = validTools(options.tools);
 		const limits = {
 			timeout: bounded("timeout", options.timeout, probeLimits.timeout),
 			output: bounded("outputLimit", options.outputLimit, probeLimits.output),
@@ -920,6 +973,12 @@ export class Probe {
 				await mkdir(dirname(target), { recursive: true });
 				await writeFile(target, fileBytes(file));
 			}
+			// Last, after every write the head can steer: the copy reads each tool again and checks it against the digest
+			// the review recorded, so nothing between the review's provisioning and this probe can change what runs.
+			if (tools !== undefined) {
+				await mkdir(join(scratch, toolsName), { mode: 0o700 });
+				await tools.copy(join(scratch, toolsName));
+			}
 			const opening = sandbox.open();
 			await withBound(opening, probeLimits.setup, "the sandbox did not start").catch((error: unknown) => {
 				// The bound gave up on an open that may still finish; release its session then, so the shared manager's
@@ -932,10 +991,11 @@ export class Probe {
 			});
 		} catch (error) {
 			await rm(scratch, { recursive: true }).catch(() => undefined);
-			if (error instanceof ProbeError && error.code === "invalidProbe") throw error;
+			if (error instanceof ProbeError && (error.code === "invalidProbe" || error.code === "toolUnverified"))
+				throw error;
 			throw new ProbeError("sandboxUnavailable", `the probe could not start: ${String(error)}`, { cause: error });
 		}
-		return new Probe(scratch, installs, limits, sandbox, git);
+		return new Probe(scratch, installs, limits, sandbox, git, tools !== undefined);
 	}
 
 	/** The sandbox a probe runs under when its options name none. */
@@ -997,6 +1057,7 @@ export class Probe {
 		return policyFor({
 			platform,
 			scratch: this.#scratch,
+			tools: this.#tools,
 			installs: this.#installs,
 			node: nodeReads(process.execPath),
 			npmrc: join(dirname(dirname(realpathSync(process.execPath))), "lib", "node_modules", "npm", "npmrc"),
@@ -1054,6 +1115,7 @@ export class Probe {
 					scratch: this.#scratch,
 					node,
 					git: this.#git,
+					tools: this.#tools,
 					lang: process.env.LANG,
 				}),
 				timeoutMs: this.#timeout,

@@ -220,7 +220,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/probe-process.ts": "5d103d0852a228cc971bf2e50f53a8f28819dc232f09a1f6fa5ab4e9cf07f766",
 
-	"packages/pipeline/src/probe.ts": "b864fadf404263aa6f3ab64ce02252255a5fe73975d0bbd44065dd1ec50f1877",
+	"packages/pipeline/src/probe-tools.ts": "0dc84202ed5cc5b9b1b936d6cd64d8ec1b6ab0224b5f71c932ef58172c913814",
+
+	"packages/pipeline/src/probe.ts": "d9713e3b7a9337187ab946f8a1db103436e02351a0142aaf6ff67295657385c1",
 
 	"packages/pipeline/src/probing.ts": "95b58e299443e1c70a3d3559531c3040063e84a51d9bc84f762bb0d662459bba",
 
@@ -478,6 +480,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/probe-process.ts",
 
+		"packages/pipeline/src/probe-tools.ts",
+
 		"packages/pipeline/src/probe.ts",
 
 		"packages/pipeline/src/probing.ts",
@@ -709,6 +713,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/probe-git.ts",
 
 		"packages/pipeline/src/probe-process.ts",
+
+		"packages/pipeline/src/probe-tools.ts",
 
 		"packages/pipeline/src/probe.ts",
 
@@ -955,6 +961,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/probe-git.ts",
 
 		"packages/pipeline/src/probe-process.ts",
+
+		"packages/pipeline/src/probe-tools.ts",
 
 		"packages/pipeline/src/probe.ts",
 
@@ -1214,6 +1222,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/probe-process.ts",
 
+		"packages/pipeline/src/probe-tools.ts",
+
 		"packages/pipeline/src/probe.ts",
 
 		"packages/pipeline/src/probing.ts",
@@ -1472,6 +1482,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/probe-process.ts",
 
+		"packages/pipeline/src/probe-tools.ts",
+
 		"packages/pipeline/src/probe.ts",
 
 		"packages/pipeline/src/probing.ts",
@@ -1727,6 +1739,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/probe-git.ts",
 
 		"packages/pipeline/src/probe-process.ts",
+
+		"packages/pipeline/src/probe-tools.ts",
 
 		"packages/pipeline/src/probe.ts",
 
