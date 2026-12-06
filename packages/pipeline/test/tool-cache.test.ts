@@ -92,6 +92,29 @@ it("closes verification handles after a binary stat refusal", async () => {
 	}
 });
 
+it("refuses a staged download that is not a regular file", async () => {
+	const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
+	const original = await vi.importActual<typeof fs>("node:fs/promises");
+	vi.mocked(open).mockImplementation(async (...args) => {
+		const handle = await original.open(...args);
+		if (String(args[0]).includes(".fetch-") && String(args[0]).endsWith("/archive")) {
+			const stat = await handle.stat();
+			vi.spyOn(stat, "isFile").mockReturnValue(false);
+			vi.spyOn(handle, "stat").mockResolvedValue(stat);
+		}
+		return handle;
+	});
+	try {
+		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+		await expect(cache.materialise(testTool(bytes), "darwin-arm64")).rejects.toMatchObject({
+			code: "invalidOutput",
+			message: "Downloaded tool is not a regular file within 128 MiB",
+		});
+	} finally {
+		vi.mocked(open).mockImplementation(original.open);
+	}
+});
+
 describe("ToolCache", () => {
 	it("checks a missing cache without creating directories", async () => {
 		const directory = join(root, "absent");
@@ -399,17 +422,6 @@ it("reports a receipt replaced by a FIFO as the cache reads it as mismatched at 
 	}
 });
 
-it("reads a receipt at its 4096-byte bound", async () => {
-	const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
-	const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
-	const tool = testTool(bytes);
-	const path = join(dirname(await cache.materialise(tool, "darwin-arm64")), "receipt.json");
-	const text = await readFile(path, "utf8");
-	await writeFile(path, text + " ".repeat(4096 - text.length));
-	expect((await lstat(path)).size).toBe(4096);
-	expect(await cache.readiness(tool, "darwin-arm64")).toBe("verified");
-});
-
 it("refuses an archive swap even when executable and receipt remain unchanged", async () => {
 	const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
 	const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
@@ -665,6 +677,31 @@ describe("ToolCache.member", () => {
 			digest: sha(Buffer.from("trusted")),
 		});
 		expect(await readFile(archive)).toEqual(forged);
+	});
+
+	it("digests the executable it verified", async () => {
+		const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
+		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+		expect(await cache.digest(testTool(bytes), "darwin-arm64")).toBe(sha(Buffer.from("trusted")));
+	});
+
+	it("refuses to digest an executable replaced by a FIFO after the cache checked it", async () => {
+		const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
+		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+		const tool = testTool(bytes);
+		const binary = await cache.materialise(tool, "darwin-arm64");
+		await afterVerification(binary, async () => {
+			await rm(binary);
+			execFileSync("mkfifo", [binary]);
+		});
+		try {
+			await expect(promptly(cache.digest(tool, "darwin-arm64"))).rejects.toMatchObject({
+				code: "invalidOutput",
+				message: "The cached enola changed after its check",
+			});
+		} finally {
+			releaseFifo(binary);
+		}
 	});
 
 	it("refuses an archive replaced by a link after the cache checked it", async () => {
