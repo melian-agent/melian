@@ -54,7 +54,7 @@ describe("a lens document main wrote at version 1", () => {
 		const stage = (await TelemetryReader.open(storage).read(recorded.revision)).stages.find(
 			(each) => each.conversation === recorded.conversation,
 		)!;
-		await storage.close();
+		await storage.close(context);
 
 		expect(recorded.stage.shown).toEqual(["src/b.ts", "src/d.ts"]);
 		expect(stage).toMatchObject({ name: "melian.lens", shown: recorded.stage.shown });
