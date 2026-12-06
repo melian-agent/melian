@@ -1,0 +1,27 @@
+# A lens file tells its prober how to run things
+
+Status: chosen by the builder for [issue #728](https://github.com/melian-agent/melian/issues/728). The maintainer ruled on 2026-12-06, in the coordinator's session, that the prober reads the lens file's own text. The marked section is the coordinator's refinement of that ruling, a choice of approach, not a ruling of its own.
+
+## Problem
+
+Melian's prober wording names no test runner, since two rounds on [pull request #724](https://github.com/melian-agent/melian/pull/724) found a Vitest recipe untrue for some repository or lens. That left a repository no way to tell its prober how it runs things. This repository's probers kept failing on their own first draft of a script: a check written under TMPDIR that imported a workspace package by name, or a Vitest run that wrote into the read-only `node_modules`.
+
+## Choice
+
+The prober reads the text under one heading, `## For the prober`, from each file in the lens's `extends` chain, the built-in first. The heading is compared exactly: depth two, that text alone, in that case. Melian finds it with `mdast-util-from-markdown`, so a heading inside a code fence is text and is ignored. A file with the heading twice is refused when it loads. The section runs to the next heading of depth two or above.
+
+The prober reads the section on the same footing as the planner reads the lens body: from the base, unquoted, as base policy. A head's edit to a lens file reaches neither role in that head's own review. The section sits after Melian's own wording and before the lens's policy, under a heading of Melian's.
+
+Built-in lenses carry no section, so today only a repository's text reaches the prober.
+
+The prober gets the section and not the whole body, for three reasons:
+
+- The body is about 10 KB of reading instructions, written for a reviewer who reads the change. They cut against the prober's role, which is to run each attack in the plan it receives.
+- The body defines the severity levels, which the prober already reads in the lens's policy. Giving it both would define them twice.
+- A key should hold only what its reader is shown. The section joins the prober's instructions, which key the probing run, so only a change to what the prober reads asks it again.
+
+A front-matter key was considered and not taken: the maintainer chose the lens file's own text over a new field.
+
+## Consequences
+
+The tests lens file now holds the Vitest command that core's tests wording held, with `--configLoader runner`, which this repository's pinned Vite supports. The trust-boundary-probes lens file holds a worked script that runs in the sandbox as written; a real-sandbox test runs both. Every probing run is asked again once, since the shared wording gained the section's heading, and both lens files' versions move.
