@@ -1392,7 +1392,9 @@ async function findingFromCall(args: ReportFindingInput, lens: LensPolicy, revie
 			whyHere: args.explanation.why,
 			whatToDo: args.explanation.fix,
 		},
-		source: lensSource(lens.name, lens.version, lens.level),
+		// A probing level's planner reports under a source of its own, so the prober's report of the same finding stands
+		// beside it rather than replacing it.
+		source: lensSources(lens.name, lens.version, lens.level)[lens.role === "planner" ? 1 : 0]!,
 	});
 }
 

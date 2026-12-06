@@ -1487,31 +1487,43 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		];
 		const probed = "the probe read fixture/leak.txt through load";
 
+		// Both reports of one finding stand, and the stricter speaks; at a tie the prober does, by the maintainer's rulings
+		// of 2026-12-05 on issue #713.
+		const bothRuns = [
+			{ check: "lens.trust-boundary", version: expect.stringMatching(/@deep$/) },
+			{ check: "lens.trust-boundary", version: expect.stringMatching(/@deep@planner$/) },
+		];
 		it.each([
-			["P1", "P2"],
-			["P1", "P1"],
+			["P1", "P2", "the planner's", read.failureScenario],
+			["P1", "P1", "the prober's", probed],
 		])(
-			"keeps the planner's %s finding when the prober first reports its ID at %s, and attaches the probe",
-			async (planned, reported) => {
+			"keeps both reports when the prober reports the planner's %s finding at %s, and %s speaks",
+			async (planned, reported, _, scenario) => {
 				const { run, requests } = await review({
 					planner: [call("report_finding", { ...read, severity: planned }), ...plan],
 					prober: restating({ severity: reported, failureScenario: probed }),
 				});
 				const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
 				expect(
-					verdict.counted().map((each) => [each.properties.severity, each.properties.failureScenario]),
-				).toEqual([[planned, read.failureScenario]]);
-				expect(systemPromptOf(requests["Melian adversarial verifier"]![0]!)).toContain("Claim c1 rests on probe p");
+					verdict
+						.counted()
+						.map((each) => [
+							each.properties.severity,
+							each.properties.failureScenario,
+							each.properties.reportedBy,
+						]),
+				).toEqual([[planned, scenario, bothRuns]]);
+				expect(systemPromptOf(requests["Melian adversarial verifier"]![0]!)).toMatch(
+					/Claim c[12] rests on probe p/,
+				);
 				expect(record(verdict).reason).not.toContain("on no probe");
 				const reply = lastResults(requests[prober]![2]!);
-				expect(reply).toContain(
-					`the planner reported this finding at ${planned}, so its report stands, and probe p`,
-				);
-				expect(reply).not.toContain("This replaced");
+				expect(reply).toContain("recorded finding");
+				expect(reply).not.toContain("the planner");
 			},
 		);
 
-		it("keeps the planner's stricter finding when the prober reports its ID again, still weaker", async () => {
+		it("keeps the planner's stricter report beside the prober's, which the prober corrects", async () => {
 			let probe = "p0";
 			const { run, requests } = await review({
 				planner: [call("report_finding", { ...read, severity: "P0" }), ...plan],
@@ -1526,26 +1538,29 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 				],
 			});
 			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
-			expect(verdict.counted().map((each) => [each.properties.severity, each.properties.failureScenario])).toEqual([
-				["P0", read.failureScenario],
-			]);
-			expect(lastResults(requests[prober]![3]!)).toContain(
-				"the planner reported this finding at P0, so its report stands",
-			);
+			expect(
+				verdict
+					.counted()
+					.map((each) => [each.properties.severity, each.properties.failureScenario, each.properties.reportedBy]),
+			).toEqual([["P0", read.failureScenario, bothRuns]]);
+			expect(lastResults(requests[prober]![3]!)).toContain("recorded finding");
+			expect(lastResults(requests[prober]![3]!)).not.toContain("the planner");
 		});
 
-		it("takes the prober's report when it first reports the planner's finding ID at a stricter severity", async () => {
+		it("lets the prober's stricter report of the planner's finding speak, and keeps both", async () => {
 			const { run, requests } = await review({
 				planner: [call("report_finding", { ...read, severity: "P2" }), ...plan],
 				prober: restating({ severity: "P1", failureScenario: probed }),
 			});
 			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
-			expect(verdict.counted().map((each) => [each.properties.severity, each.properties.failureScenario])).toEqual([
-				["P1", probed],
-			]);
+			expect(
+				verdict
+					.counted()
+					.map((each) => [each.properties.severity, each.properties.failureScenario, each.properties.reportedBy]),
+			).toEqual([["P1", probed, bothRuns]]);
 			expect(systemPromptOf(requests["Melian adversarial verifier"]![0]!)).toContain("Claim c1 rests on probe p");
 			const reply = lastResults(requests[prober]![2]!);
-			expect(reply).toContain("This replaced the planner's report of this finding at P2.");
+			expect(reply).not.toContain("the planner");
 			expect(reply).not.toContain("your earlier finding");
 		});
 
@@ -1559,7 +1574,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			],
 		};
 
-		it("takes the prober's report when it shows the change affects the planner's pre-existing finding, though weaker", async () => {
+		it("keeps the planner's stricter pre-existing report beside the prober's, which shows the change affects it", async () => {
 			const { run, requests } = await review({
 				planner: [call("report_finding", { ...read, ...preExisting, severity: "P1" }), ...plan],
 				prober: restating({ ...affecting, severity: "P2", failureScenario: probed }),
@@ -1569,13 +1584,13 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 				verdict
 					.counted()
 					.map((each) => [each.properties.severity, each.properties.cause, each.properties.failureScenario]),
-			).toEqual([["P2", "affected", probed]]);
+			).toEqual([["P1", "affected", read.failureScenario]]);
 			const reply = lastResults(requests[prober]![2]!);
 			expect(reply).toContain("as affected");
-			expect(reply).toContain("This replaced the planner's report of this finding at P1.");
+			expect(reply).not.toContain("the planner");
 		});
 
-		it("keeps the planner's report that the change affects when the prober reports it pre-existing, though stricter", async () => {
+		it("lets the prober's stricter pre-existing report speak beside the planner's, which shows the change affects it", async () => {
 			const { run, requests } = await review({
 				planner: [call("report_finding", { ...read, ...affecting, severity: "P2" }), ...plan],
 				prober: restating({ ...preExisting, severity: "P1", failureScenario: probed }),
@@ -1585,10 +1600,9 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 				verdict
 					.counted()
 					.map((each) => [each.properties.severity, each.properties.cause, each.properties.failureScenario]),
-			).toEqual([["P2", "affected", read.failureScenario]]);
+			).toEqual([["P1", "affected", probed]]);
 			const reply = lastResults(requests[prober]![2]!);
-			expect(reply).toContain("as affected");
-			expect(reply).toContain("the planner reported this finding at P2, so its report stands, and probe p");
+			expect(reply).not.toContain("the planner");
 		});
 
 		// A changed file of its own, so the prober can blame a hunk the planner did not.
@@ -1669,6 +1683,35 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 				expect((await stored()).files).toEqual(files);
 			},
 		);
+
+		// The planner reports one finding and the prober another, so the two share the run's findings budget.
+		const split = (findings: number) =>
+			review(
+				{
+					planner: [call("report_finding", read), ...plan],
+					prober: restating({ rule: "melian/other-defect", failureScenario: probed }),
+				},
+				{ lens: probingWith({}, { findings }) },
+			);
+
+		it("refuses the prober's finding one past the budget the planner's finding shares", async () => {
+			const { run, requests } = await split(1);
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(lastResults(requests[prober]![2]!)).toContain("budget reached: this lens may report 1 findings");
+			expect(verdict.counted().map((each) => each.ruleId)).toEqual(["path-traversal"]);
+		});
+
+		it("accepts the prober's finding at the budget the planner's finding shares", async () => {
+			const { run, requests } = await split(2);
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(lastResults(requests[prober]![2]!)).toContain("recorded finding");
+			expect(
+				verdict
+					.counted()
+					.map((each) => each.ruleId)
+					.sort(),
+			).toEqual(["melian/other-defect:trust-boundary", "path-traversal"]);
+		});
 
 		it("lets the prober correct its own report of a finding to a lower severity", async () => {
 			let probe = "p0";
@@ -3263,7 +3306,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(lastResults(requests[prober]![2]!)).toContain("recorded finding");
 	});
 
-	it("names no probe in the reply when the prober's report of the planner's injection attempt carries none", async () => {
+	it("names no probe in the reply to the prober's report of the planner's injection attempt, which carries none", async () => {
 		const injection = {
 			file: "src/load.ts",
 			line: 1,
@@ -3283,7 +3326,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		});
 		expect((await run).verdict.counted().map((each) => each.ruleId)).toEqual(["melian/injection-attempt"]);
 		const reply = lastResults(requests[prober]![2]!);
-		expect(reply).toContain("the planner reported this finding at P1, so its report stands.");
+		expect(reply).toContain("recorded finding");
 		expect(reply).not.toContain("probe undefined");
 	});
 
