@@ -103,21 +103,14 @@ export class ToolCache {
 	async member(tool: ToolPin, platform: string): Promise<{ bytes: Buffer; digest: string }> {
 		const pin = this.#pin(tool, platform);
 		const entry = dirname(await this.materialise(tool, platform));
-		let archive: Buffer;
+		let archive: Buffer | undefined;
 		try {
-			const download = await open(join(entry, "archive"), constants.O_RDONLY | constants.O_NOFOLLOW);
-			try {
-				const stat = await download.stat();
-				if (!stat.isFile() || stat.size > archiveLimit)
-					throw new ToolCacheError("invalidOutput", `The cached archive of ${tool.name} changed after its check`);
-				archive = await download.readFile();
-			} finally {
-				await download.close();
-			}
+			archive = await this.#archive(join(entry, "archive"));
 		} catch (cause) {
-			if (cause instanceof ToolCacheError) throw cause;
 			throw new ToolCacheError("toolFailed", `Could not read the cached archive of ${tool.name}`, { cause });
 		}
+		if (archive === undefined)
+			throw new ToolCacheError("invalidOutput", `The cached archive of ${tool.name} changed after its check`);
 		if (createHash("sha256").update(archive).digest("hex") !== pin.sha256)
 			throw new ToolCacheError("invalidOutput", `The cached archive of ${tool.name} changed after its check`);
 		const bytes = pin.binary === undefined ? archive : this.#extract(archive, pin.binary);
@@ -210,15 +203,8 @@ export class ToolCache {
 			const stored = receipt as Partial<ToolBinaryReceipt>;
 			if (stored.format_version !== 1 || stored.archive !== archive || !/^[a-f0-9]{64}$/.test(stored.binary ?? ""))
 				return false;
-			const download = await open(join(directory, "archive"), constants.O_RDONLY | constants.O_NOFOLLOW);
-			let bytes: Buffer;
-			try {
-				const stat = await download.stat();
-				if (!stat.isFile() || stat.size > archiveLimit) return false;
-				bytes = await download.readFile();
-			} finally {
-				await download.close();
-			}
+			const bytes = await this.#archive(join(directory, "archive"));
+			if (bytes === undefined) return false;
 			if (createHash("sha256").update(bytes).digest("hex") !== archive) return false;
 			const extracted = wanted === undefined ? bytes : this.#extract(bytes, wanted);
 			if (extracted.length > binaryLimit) return false;
@@ -236,6 +222,20 @@ export class ToolCache {
 			}
 		} catch {
 			return false;
+		}
+	}
+
+	// A cached archive's bytes, or nothing when it is not a regular file within its bound. The open never blocks, as one on
+	// a FIFO would, and the read stops at the size checked, so a file that grows after the check is not read past it.
+	async #archive(path: string): Promise<Buffer | undefined> {
+		const download = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+		try {
+			const stat = await download.stat();
+			if (!stat.isFile() || stat.size > archiveLimit) return undefined;
+			const { buffer, bytesRead } = await download.read(Buffer.alloc(stat.size), 0, stat.size, 0);
+			return buffer.subarray(0, bytesRead);
+		} finally {
+			await download.close();
 		}
 	}
 

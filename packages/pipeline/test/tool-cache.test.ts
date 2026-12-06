@@ -1,6 +1,9 @@
+import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
+import { closeSync, constants as fsConstants, openSync, rmSync } from "node:fs";
 import type * as fs from "node:fs/promises";
 import {
+	appendFile,
 	chmod,
 	type FileHandle,
 	lstat,
@@ -311,6 +314,37 @@ it.each([
 	expect(await cache.readiness(tool, "darwin-arm64")).toBe("mismatch");
 });
 
+// `work`, or a rejection after two seconds, so a read blocked on a FIFO fails the test and reaches its release.
+function promptly<T>(work: Promise<T>): Promise<T> {
+	let timer: NodeJS.Timeout | undefined;
+	const late = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => reject(new Error("still waiting after two seconds")), 2_000);
+	});
+	return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+// Opens `fifo`'s other end and closes it, which releases a reader blocked opening it, and then removes it.
+function releaseFifo(fifo: string): void {
+	try {
+		closeSync(openSync(fifo, fsConstants.O_WRONLY | fsConstants.O_NONBLOCK));
+	} catch {}
+	rmSync(fifo, { force: true });
+}
+
+it("reports a cached archive replaced by a FIFO as mismatched at once", async () => {
+	const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
+	const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+	const tool = testTool(bytes);
+	const archive = join(dirname(await cache.materialise(tool, "darwin-arm64")), "archive");
+	await rm(archive);
+	execFileSync("mkfifo", [archive]);
+	try {
+		expect(await promptly(cache.readiness(tool, "darwin-arm64"))).toBe("mismatch");
+	} finally {
+		releaseFifo(archive);
+	}
+});
+
 it("refuses an archive swap even when executable and receipt remain unchanged", async () => {
 	const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
 	const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
@@ -481,6 +515,44 @@ describe("ToolCache.member", () => {
 			code: "invalidOutput",
 			message: "The cached archive of enola changed after its check",
 		});
+	});
+
+	it("refuses at once an archive replaced by a FIFO after the cache checked it", async () => {
+		const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
+		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+		const tool = testTool(bytes);
+		const binary = await cache.materialise(tool, "darwin-arm64");
+		const archive = join(dirname(binary), "archive");
+		await afterVerification(binary, async () => {
+			await rm(archive);
+			execFileSync("mkfifo", [archive]);
+		});
+		try {
+			await expect(promptly(cache.member(tool, "darwin-arm64"))).rejects.toMatchObject({
+				code: "invalidOutput",
+				message: "The cached archive of enola changed after its check",
+			});
+		} finally {
+			releaseFifo(archive);
+		}
+	});
+
+	it("reads no more of a cached archive than the size it checked, though the file grows after", async () => {
+		const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
+		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+		const tool = testTool(bytes);
+		const binary = await cache.materialise(tool, "darwin-arm64");
+		const archive = join(dirname(binary), "archive");
+		await onMemberArchive(binary, async (handle) => {
+			const stat = await handle.stat();
+			await appendFile(archive, Buffer.alloc(4096, 0x61));
+			vi.spyOn(handle, "stat").mockResolvedValue(stat);
+		});
+		expect(await cache.member(tool, "darwin-arm64")).toEqual({
+			bytes: Buffer.from("trusted"),
+			digest: sha(Buffer.from("trusted")),
+		});
+		expect((await lstat(archive)).size).toBe(bytes.length + 4096);
 	});
 
 	it("refuses an archive replaced by a link after the cache checked it", async () => {
