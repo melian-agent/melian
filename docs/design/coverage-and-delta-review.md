@@ -12,7 +12,8 @@ A link is the range between two reviewed heads, never one commit, since a round 
 
 - the from and to commit SHAs;
 - the lens, and the level it ran at;
-- the file's policy digest: its required level, which lenses apply, and the standards each read.
+- the file's policy digest: everything that decides the gate for the file, which is its required level, which lenses apply, the standards each read, and the model policy, each tier's accepted models, `acceptOverridden` and thinking constraints;
+- the version of the link algorithm, what "delivered" and "touched" mean, so a change to it breaks the link while a lens's wording or Melian's general code version does not. The coordinator proposes this version, and the digest's per-file scope is the coordinator's reading.
 
 A link covers a file for a lens only when every hunk of that file's part of the link was delivered to that lens, in its prompt or through its reads. A hunk over the prompt cap stays a gap, and a file with a gap has no link for that lens, as the coverage ledger decision's ruling 6 and condition 3 still require. A lens that failed or stopped short on a file records no link for it, as [the budget decision](../decisions/2026-11-29-a-budget-end-counts-with-a-note.md) requires of a run that stopped short. The coordinator proposes, and has asked the maintainer, that the same lens then re-reads the file from its last link. A `melian/injection-attempt` finding in a file voids that file for every lens, by the coverage ledger decision's void 10, and the file is read again from the merge base. The record lives on the lens run's shared record, so a host and an Actions round read the same chain. Its key row, drafted in the decision, joins [the identity guideline](../guidelines/identity.md) with the first build.
 
@@ -51,5 +52,5 @@ What this gives up: a defect that needs two links read together can go unseen. E
 
 The coordinator proposes two pull requests, and closing the three parked drafts, [#216](https://github.com/melian-agent/melian/pull/216), [#218](https://github.com/melian-agent/melian/pull/218) and [#220](https://github.com/melian-agent/melian/pull/220), unmerged, keeping their ideas rather than their code.
 
-1. Host only. A lens run records its range and the files whose every hunk reached it. A round finds its link, reads it, and carries the other findings and reads by ID. The gate passes on an unbroken chain, and a broken chain runs a full round.
+1. Host only. A lens run records its range and the files whose every hunk reached it. A round finds its link, reads it, and carries the other findings and reads by ID. The gate passes on an unbroken chain, and a broken chain runs a full round. Its tests include that tightening model acceptance breaks earlier links, and that a bumped link version does.
 2. The `melian round` workflow builds its chain from the lens records on `melian/state`, so an Actions round reads only the link.

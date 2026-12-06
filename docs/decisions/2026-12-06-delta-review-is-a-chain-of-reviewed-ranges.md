@@ -44,7 +44,7 @@ The maintainer asked: "explain why not just ensure that all commits in a changes
 
 ## The coordinator's reading of rule 5
 
-For the maintainer to confirm. The test is an exact match of each link's per-file policy digest against the digest the file has now. "Missing" is judged per file: a file whose policy changed owes a full read from the merge base under the new policy, and the other files keep their links. The digest holds what the file's lenses run under: the required level, which lenses apply, and the standards each read. A merge of `main` that changes the base's policy is judged the same way.
+For the maintainer to confirm. The test is an exact match of each link's per-file policy digest against the digest the file has now. "Missing" is judged per file: a file whose policy changed owes a full read from the merge base under the new policy, and the other files keep their links. The digest holds everything that decides the gate for the file: the required level, which lenses apply, the standards each read, and the model policy, meaning each tier's accepted models, `acceptOverridden` and thinking constraints. So tightening model acceptance breaks earlier links. A merge of `main` that changes the base's policy is judged the same way.
 
 ## The coordinator's proposals
 
@@ -54,15 +54,15 @@ For the maintainer to confirm. The test is an exact match of each link's per-fil
 - A change to Melian's code version does not break a link, as rule 6 says of a lens.
 - Void 9's 1,000-line bound goes: a link as large as the diff costs a full round anyway.
 - Close the three parked drafts unmerged. `main` has moved through step 46's shared records, so keep ideas, not code. From [#218](https://github.com/melian-agent/melian/pull/218): the carry, where a finding on untouched lines keeps its ID and verification and one on changed lines goes back to its lens; a prompt that names each file's modes, kinds and binary flag; and `readRevisionLink`. From [#216](https://github.com/melian-agent/melian/pull/216): write the record after the verdict, so a repeat review attaches. From [#220](https://github.com/melian-agent/melian/pull/220): name the covering rounds in the published body.
-- Build in two pull requests. First, host only: a lens run records its range and the files whose every hunk reached it; a round finds the last reviewed head, reads the link, and carries the other findings and reads by ID; the gate passes on an unbroken chain, and a broken one runs a full round. Second: the `melian round` workflow builds its chain from the lens records on `melian/state`, so an Actions round reads only the link.
+- Build in two pull requests. First, host only: a lens run records its range and the files whose every hunk reached it; a round finds the last reviewed head, reads the link, and carries the other findings and reads by ID; the gate passes on an unbroken chain, and a broken one runs a full round. Its tests include that tightening model acceptance breaks earlier links, and that a bumped link version does. Second: the `melian round` workflow builds its chain from the lens records on `melian/state`, so an Actions round reads only the link.
 
 ## The key
 
-Drafted for [the identity guideline](../guidelines/identity.md#the-keys-melian-has), which the first build updates:
+Drafted for [the identity guideline](../guidelines/identity.md#the-keys-melian-has), which the first build updates. The per-file digest is the coordinator's reading of rule 5, and the link version is the coordinator's proposal, as the coverage ledger decision required an algorithm version on each of its records:
 
 | Key | Built in | When it matches, Melian | Left out, and why |
 | --- | --- | --- | --- |
-| Reviewed range: from SHA, to SHA, lens, file, level, policy digest | Not built; taken from the lens run's request and payload | does not read the file again for that lens over that range, and counts the link in the chain, when the level is at or above the one now required and the digest equals the file's now | Lens version, by rule 6. Melian's code version, by the coordinator's proposal. The model and route that answered, which are outputs. Line numbers, since the SHAs fix the content. The round's ID, so two rounds over one range are one link. Any policy outside the file's digest, by the coordinator's reading of rule 5 |
+| Reviewed range: from SHA, to SHA, lens, file, level, policy digest, link version | Not built; taken from the lens run's request and payload | does not read the file again for that lens over that range, and counts the link in the chain, when the level is at or above the one now required, the digest equals the file's now, and the link version equals the reader's | Lens version, by rule 6, so a reworded lens keeps the chain. Melian's general code version, by the coordinator's proposal, so a new build keeps the chain; the link version alone covers what "delivered" and "touched" mean, so a change to either breaks the link. The model and route that answered, which are outputs; the model policy they had to meet is in the digest. Line numbers, since the SHAs fix the content. The round's ID, so two rounds over one range are one link. Any policy that does not decide the gate for the file, by the coordinator's reading of rule 5 |
 
 The from and to sides are commit SHAs, never branch names. A renamed file is keyed under both paths.
 
