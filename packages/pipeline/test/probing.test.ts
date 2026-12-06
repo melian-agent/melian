@@ -756,6 +756,7 @@ describe("the fixed wording each role reads", () => {
 			openHeadProbe: "opens a probe on the head and says why it cannot",
 			sandboxVersion: "names the package whose installed release the probing host holds",
 			probingHost: "names the kind and version of git a probe runs, which key the run and render no prompt",
+			probeToolsOf: "opens Melian's tool cache for a probe's pinned tools and says why it cannot",
 		};
 		const path = fileURLToPath(new URL("../src/probing.ts", import.meta.url));
 		const program = HeadProgram.open(new Map([["probing.ts", readFileSync(path, "utf8")]]));
