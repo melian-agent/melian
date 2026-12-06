@@ -757,6 +757,17 @@ describe("Probe.open with pinned tools", () => {
 		}
 	}
 
+	it("provisions each name once, reading its source once per distinct name, sorted", async () => {
+		const served = source();
+		const tools = await ProbeTools.provision(["b-tool", "a-tool", "b-tool"], served.source);
+		const digest = (name: string) => createHash("sha256").update(tool(name)).digest("hex");
+		expect(tools.tools).toEqual([
+			{ name: "a-tool", digest: digest("a-tool") },
+			{ name: "b-tool", digest: digest("b-tool") },
+		]);
+		expect(served.source.member.mock.calls).toEqual([["a-tool"], ["b-tool"]]);
+	});
+
 	it("sorts the tools a stored environment records by name", () => {
 		const recorded = ["c-tool", "a-tool", "b-tool"].map((name) => ({ name, digest: name }));
 		expect(ProbeTools.of(recorded, source().source).tools.map((tool) => tool.name)).toEqual([
@@ -780,10 +791,10 @@ describe("Probe.open with pinned tools", () => {
 	it("copies each tool at mode 0555 into a directory only its owner may write, and lets the probe read it", async () => {
 		const { sandbox, asked } = passthrough();
 		const tools = await ProbeTools.provision(["fake-tool"], source().source);
-		const probe = await Probe.open(
-			{ script: shell('stat -c \'%a\' "$(command -v fake-tool)" "$(dirname "$(command -v fake-tool)")"') },
-			options(sandbox, { tools }),
-		);
+		// Node's stat, since BSD stat on macOS has no -c.
+		const modes =
+			'import { execFileSync } from "node:child_process";\nimport { statSync } from "node:fs";\nimport { dirname } from "node:path";\nconst path = execFileSync("/bin/sh", ["-c", "command -v fake-tool"], { encoding: "utf8" }).trim();\nfor (const each of [path, dirname(path)]) console.log((statSync(each).mode & 0o777).toString(8));\n';
+		const probe = await Probe.open({ script: modes }, options(sandbox, { tools }));
 		try {
 			const { output } = await probe.run();
 			expect(output).toBe("555\n700\n");
@@ -920,6 +931,20 @@ describe("Probe.open with pinned tools", () => {
 			[
 				{ name: "a", digest: "0".repeat(64) },
 				{ name: "a", digest: "0".repeat(64) },
+			],
+		],
+		[
+			"a valid entry beside one with a name no manifest could hold",
+			[
+				{ name: "fake-tool", digest: "0".repeat(64) },
+				{ name: "../x", digest: "0".repeat(64) },
+			],
+		],
+		[
+			"a valid entry beside one whose digest is not SHA-256",
+			[
+				{ name: "fake-tool", digest: "0".repeat(64) },
+				{ name: "other-tool", digest: "abc" },
 			],
 		],
 		["nine tools", Array.from({ length: 9 }, (_, i) => ({ name: `t${i}`, digest: "0".repeat(64) }))],

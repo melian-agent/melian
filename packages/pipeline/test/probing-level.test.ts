@@ -5127,6 +5127,28 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(JSON.stringify(verdict)).not.toContain(token);
 		});
 
+		it("runs a claim's probe again with its pinned tool on PATH, and the verifier confirms what the tool showed", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			const { run, changeset } = await review(
+				{ planner: plan, prober: probing(`${runsTool}process.exit(1);\n`) },
+				{ tools: source },
+			);
+			const { verdict } = await run;
+			expect(verdict.counted().map((each) => each.properties.verification?.verdict)).toEqual(["confirmed"]);
+			const reviewer = harness!.harness;
+			const root = await reviewer.root(backgroundContext);
+			const reruns = Object.values(
+				(await reviewer.snapshot(ProbeReruns, root.id, backgroundContext))!.runs[Revision.key(changeset.revision)]!,
+			);
+			expect(reruns).toEqual([
+				{
+					result: expect.objectContaining({ exitCode: 1, output: "pinned fake-tool\n" }),
+					milliseconds: expect.any(Number),
+				},
+			]);
+		});
+
 		it("reopens Melian's tool cache for each probe and its rerun with the host's token alone, and keeps it from the probe", async () => {
 			withBasePolicy("probe:\n  tools: [enola]\n");
 			const source = pinned({ enola: toolText("enola") });

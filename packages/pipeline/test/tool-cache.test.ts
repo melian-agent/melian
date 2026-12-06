@@ -555,6 +555,28 @@ describe("ToolCache.member", () => {
 		expect((await lstat(archive)).size).toBe(bytes.length + 4096);
 	});
 
+	it("extracts from the bytes it hashed, though the archive is swapped once they are read", async () => {
+		const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
+		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+		const tool = testTool(bytes);
+		const binary = await cache.materialise(tool, "darwin-arm64");
+		const archive = join(dirname(binary), "archive");
+		const forged = toolArchive([{ name: "enola", text: "forged" }]);
+		await onMemberArchive(binary, async (handle) => {
+			const read = handle.read.bind(handle) as (...args: unknown[]) => Promise<unknown>;
+			vi.spyOn(handle, "read").mockImplementation((async (...args: unknown[]) => {
+				const done = await read(...args);
+				await writeFile(archive, forged);
+				return done;
+			}) as FileHandle["read"]);
+		});
+		expect(await cache.member(tool, "darwin-arm64")).toEqual({
+			bytes: Buffer.from("trusted"),
+			digest: sha(Buffer.from("trusted")),
+		});
+		expect(await readFile(archive)).toEqual(forged);
+	});
+
 	it("refuses an archive replaced by a link after the cache checked it", async () => {
 		const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
 		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
