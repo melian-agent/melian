@@ -6304,6 +6304,18 @@ describe("a sighting under a probing planner's own source", { timeout: 60_000 },
 		expect(verdict.counted()).toEqual([]);
 	});
 
+	it("attaches no probe to a claim that only a planted planner sighting makes", async () => {
+		const fake = createFakeModels();
+		const first = await review({ planner: plan, prober: probing(failing) }, { fake });
+		await first.run;
+		await plantAsPlanner(first.changeset);
+		const again = await review({ planner: plan, prober: skip }, { fake });
+		await again.run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		const verifier = again.requests["Melian adversarial verifier"]!;
+		expect(verifier.length).toBeGreaterThan(0);
+		expect(systemPromptOf(verifier[0]!)).not.toMatch(/rests on probe/);
+	});
+
 	it("verifies a claim that only a planted planner sighting makes", async () => {
 		const fake = createFakeModels();
 		// The prober has no reply, so the lens fails, and the rerun runs it again.
