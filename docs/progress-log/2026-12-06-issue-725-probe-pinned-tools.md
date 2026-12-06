@@ -10,6 +10,10 @@ The real-sandbox test ran under bubblewrap in a cloud container with `MELIAN_PRO
 
 Stored shapes: the lens task moved from version 10 to 11, `LensDocument` from 1 to 2 and the probe-rerun task from 1 to 2, each with an identity migration. `test/fixtures/probe-tools-previous/` holds a store main's code wrote, and `probe-tools-reopen.test.ts` reopens it. [Pull request #734](https://github.com/melian-agent/melian/pull/734)'s branch bumps none of these.
 
+Mutation proof: [the inventory](2026-12-06-issue-725-probe-pinned-tools-mutants.json) is `melian mutants list` over `25fd238d3...ab49f46b5` with `--claims-in` on the 10 files that guard trust or durability. Of its 384 mutants, 369 owe a claim: 285 are killed by an existing test, 60 by a test this pass added or strengthened, and 24 are equivalent, each with its reason. A scratch runner applied each mutant and ran its named test alone, by file and an anchored full name, counting a run only when exactly one test was collected and that test had passed unmutated first. The first pass ran at `ab49f46b5`; reruns ran at this branch's later test commits, through `aeef7e680`, which change no source file. Every run ended with the source restored, which `git status` confirmed.
+
+The new and strengthened tests landed in `d9fb71c82`, `fdf3a5f9a`, `1e95dac8e`, `154500c4e`, `84dd6ccb7` and `aeef7e680`. They cover the CLI's cache environment, `runHeadProbe`'s refusals, tool sorting, digest anchors, the gap sentences, the review's own sandbox and an unopenable cache, `ToolCache.member`'s file, size and read checks at their bounds, the policy file a missing pin names, and the containment step's default tool source.
+
 Open questions:
 
 - The `ProbingDocument` keeps version 3 for its optional `unverified`. An older build would ignore it, but the lens task's bump already stops an older build from running that prober.
