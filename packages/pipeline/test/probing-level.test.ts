@@ -6263,4 +6263,17 @@ describe("a sighting under a probing planner's own source", { timeout: 60_000 },
 			["path-traversal", { check: "lens.trust-boundary", version: expect.stringMatching(/@deep@planner$/) }],
 		]);
 	});
+
+	it("verifies a claim that only a planted planner sighting makes", async () => {
+		const fake = createFakeModels();
+		const first = await review({ planner: [call("report_finding", read), ...plan], prober: skip }, { fake });
+		await first.run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		await plantAsPlanner(first.changeset);
+		const again = await review({ planner: [call("report_finding", read), ...plan], prober: skip }, { fake });
+		const { verdict } = await again.run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(again.requests["Melian adversarial verifier"]?.length).toBeGreaterThan(0);
+		expect(verdict.counted().map((each) => [each.ruleId, each.properties.verification?.verdict])).toEqual([
+			["path-traversal", "confirmed"],
+		]);
+	});
 });

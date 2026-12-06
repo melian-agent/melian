@@ -145,6 +145,7 @@ import {
 	lensListedTools,
 	lensPolicyHook,
 	lensReadToolsFor,
+	lensRunOf,
 	lensSource,
 	lensSources,
 	provingHunk,
@@ -3341,6 +3342,14 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					});
 		const configFor: ConfigFor = policies ?? (() => config);
 		const allRuns = runsOf(runs);
+		// The run behind a claim, whichever of its sources, a probing planner's included, the claim names.
+		const runOfClaim = (source: FindingSource) => {
+			const run = lensRunOf(source);
+			return allRuns.find((each) => {
+				const own = lensSource(each.name, each.version, each.level);
+				return own.check === run?.check && own.version === run.version;
+			});
+		};
 		const candidates: VerificationCandidate[] = [];
 		const designRules = new Set(
 			(await Lens.builtins())
@@ -3356,10 +3365,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			const candidateState = VerificationState.from(defect.speaker).toJSON();
 			if (
 				!candidateState.claims.some((claim) => {
-					const run = allRuns.find((each) => {
-						const source = lensSource(each.name, each.version, each.level);
-						return source.check === claim.source.check && source.version === claim.source.version;
-					});
+					const run = runOfClaim(claim.source);
 					return (
 						run !== undefined &&
 						((run.verify ??
@@ -3383,10 +3389,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						claim.source.check === defect.speaker.properties.source.check &&
 						claim.source.version === defect.speaker.properties.source.version,
 				) ?? candidateState.claims[0]!;
-			const run = allRuns.find((each) => {
-				const source = lensSource(each.name, each.version, each.level);
-				return source.check === finderClaim.source.check && source.version === finderClaim.source.version;
-			})!;
+			const run = runOfClaim(finderClaim.source)!;
 			const outcome = lensResult?.[run.key];
 			// A probing run's findings come from its prober, so the verifier is chosen against the prober's model, and against
 			// its route when the run failed before naming the model it finished on.
