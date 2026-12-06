@@ -23,3 +23,15 @@ Then `9818238fe` switched `report_finding` to the planner's source. Six ranking 
 `2be9bc7c1` adds the coordinator's case: two findings in one probing level, the first corrected after the second is reported, keep their own claims and probes.
 
 The plan's commit for the scoped lens variant's live lookup was dropped: `configsFor` already listed the planner's source since #714.
+
+## Mutants
+
+[The inventory](2026-12-06-issue-713-planner-reports-under-its-own-source-mutants.json) lists every mutant of `6ae4a45a4...HEAD` and claims each of the 120 generated mutants in the four files that guard trust or durability: `packages/core/src/record-payloads.ts`, `packages/pipeline/src/findings.ts`, `packages/pipeline/src/lens-tools.ts` and `packages/pipeline/src/review.ts`. Five more are ignored by the mutation configuration.
+
+A scratch runner ran each mutant by hand at `2be9ee84c`, whose source matches `2be9bc7c1`. It named a killing test from the files that reach the mutated code. It then ran that test alone, by its anchored name: exactly one test collected, passing unmutated and failing mutated. 102 mutants fell to those files. The other 18 ran against their package's whole suite, to find a killer:
+
+- 10 fell to existing tests elsewhere: the core record checks, `review.test.ts`, `review-crash.test.ts` and `triage.test.ts`.
+- 4 needed new tests, added in `6afa3bf2c`. Three in `sightedBy` fall to its new tests in `sighting-count.test.ts`: reading one finding as the stricter of a run's two reports, whichever source made it. The fourth always named an escalated quick run's sources as producers. It falls to a recorded-round test: the account names the quick run only when the next level kept one of its findings. Each was proved alone, as above.
+- 4 are equivalent: the `findings === undefined` guards at `review.ts:1014` and `review.ts:3568`, each with its two mutants. The commit that starts every review writes the findings document (`recordRevision`, `review.ts:2132`) before any lens runs, so neither read finds it absent. Mutant 123 never ran against the suite: the run reached its time limit first, and its guard is 121's.
+
+Result: 116 killed by a named test, 4 equivalent, none unproven.
