@@ -2158,10 +2158,10 @@ async function runLenses(
 					};
 		// The new run reports afresh, so any earlier run's sightings of the lenses it asks leave the revision in the same
 		// commit, whether or not the index still names that run: a review that selected no lens rewrites the entry without
-		// one. Each run names its producer with its level, and a run an older Melian stored named the bare version.
+		// one. A run names its producers, its own and a probing planner's, with its level, and a run an older Melian stored named the bare version.
 		const asked = input.lenses.filter((lens) => reused[lens.key] === undefined);
 		const sources = runsOf(asked).flatMap((run) => [
-			lensSource(run.name, run.version, run.level),
+			...lensSources(run.name, run.version, run.level),
 			{ check: `lens.${run.name}`, version: run.version },
 		]);
 		await clearSightings(tx, root.id, revision, sources);

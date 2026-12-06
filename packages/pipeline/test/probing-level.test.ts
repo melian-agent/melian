@@ -6293,6 +6293,17 @@ describe("a sighting under a probing planner's own source", { timeout: 60_000 },
 		expect(record(verdict).reason).toContain("its findings budget of 1 ran out");
 	});
 
+	it("drops a planted planner sighting that a rerun does not report again", async () => {
+		const fake = createFakeModels();
+		// The prober has no reply, so the lens fails, and the rerun runs it again.
+		const first = await review({ planner: await plantedMidRun(), prober: skip.slice(0, 1) }, { fake });
+		expect((await failure(first.run)).code).toBe("lensFailed");
+		const again = await review({ planner: plan, prober: skip }, { fake, rerun: true });
+		const { verdict } = await again.run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(again.requests[planner]?.length).toBeGreaterThan(0);
+		expect(verdict.counted()).toEqual([]);
+	});
+
 	it("verifies a claim that only a planted planner sighting makes", async () => {
 		const fake = createFakeModels();
 		// The prober has no reply, so the lens fails, and the rerun runs it again.
