@@ -64,6 +64,8 @@ export const probingWording = Object.freeze({
 	probesHeading: "## Probes",
 	second: "second",
 	seconds: "seconds",
+	probesSandbox:
+		"The sandbox holds for every repository. The checkout and its node_modules are read-only; only HOME and TMPDIR are writable, so write every file a probe makes under TMPDIR. npx is not on PATH, so run a package's command through node, by its file under node_modules. The module conditions the repository's policy names reach node through NODE_OPTIONS, and a child keeps them only if its environment does, so start each child with { ...process.env } and add to it, never an environment of your own. A tool that writes beside its own files, such as a compiled configuration or a cache under node_modules, fails here, so tell it to keep that in memory or under TMPDIR. Vitest, for one, writes its bundled configuration into node_modules unless told to load it through its module runner: node node_modules/vitest/vitest.mjs run --configLoader runner <file> runs one test file.",
 	probesAnswer:
 		"Answer every attack with at least one probe, and add probes for anything one shows. Run the head's own code at every step of the attack's route that can run here, and stand in only for what cannot exist in the sandbox, such as a CI runner, an upload service, the network or a real login. Print which steps ran and which were stood in for, and say the same in a finding's failure scenario. When no probe can show an attack even with those stand-ins, as when it needs another machine or a race no probe can win, record it skipped with skip_attack and the reason. A probe that ran past its time, was cut at its output limit, ended with no exit code, or exited 125 to say it could not test answers no attack, since it shows nothing. A probe that failed only because you wrote it wrongly, such as a syntax error in its script, never exercised its attack: probe the attack again, and close that probe with skip_attack, naming it as probe, with the reason it never exercised the attack. Stop when every attack has an answer.",
 	findingsHeading: "## Findings",
@@ -560,6 +562,7 @@ export function proberInstructions(lens: string, policy: string, timeout: number
 			unit: seconds === 1 ? wording.second : wording.seconds,
 			output: probingLimits.output / 1024,
 		}),
+		wording.probesSandbox,
 		wording.probesAnswer,
 		wording.findingsHeading,
 		wording.findings,
