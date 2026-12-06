@@ -1,4 +1,4 @@
-import { Lens, LensError, parseLensFile } from "@melian-agent/core";
+import { Lens, LensError, lensLimits, parseLensFile } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	gitIn,
@@ -69,6 +69,13 @@ describe("a lens file's section for the prober", () => {
 		expect(twice).toThrow(LensError);
 		expect(twice).toThrow(expect.objectContaining({ code: "invalidValue", file: "x/LENS.md" }));
 		expect(twice).toThrow(/"## For the prober" twice/);
+	});
+
+	it.each(["*_", "> "])("is found in a body of %j repeated to the size bound, in a moment", (unit) => {
+		const filler = unit.repeat(Math.floor((lensLimits.fileBytes - 200) / unit.length));
+		const started = performance.now();
+		expect(parsed(lines("## For the prober", "", "Run it.", "", "## Next", "", filler)).prober).toBe("Run it.");
+		expect(performance.now() - started).toBeLessThan(1_500);
 	});
 });
 

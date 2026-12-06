@@ -329,12 +329,14 @@ export function parseLensFile(
 }
 
 const proberHeading = "For the prober";
+const plainHeadings = ["attention", "blockQuote"];
 
 // The text under the body's one `## For the prober` heading, up to the next heading of its depth or above: what a
 // repository tells the prober of a level that probes. The Markdown parser decides what a heading is, so one in a code
-// fence is not one.
+// fence is not one. Emphasis and block quotes are off: neither can make a top-level heading of that text, and the
+// parser takes seconds on a body of them under the size bound.
 function proberSection(file: string, body: string): string | undefined {
-	const blocks = fromMarkdown(body).children;
+	const blocks = fromMarkdown(body, { extensions: [{ disable: { null: plainHeadings } }] }).children;
 	const marked = blocks.flatMap((block, index) =>
 		block.type === "heading" &&
 		block.depth === 2 &&
