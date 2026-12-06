@@ -14,7 +14,7 @@ A link is the range between two reviewed heads, never one commit, since a round 
 - the lens, and the level it ran at;
 - the file's policy digest: its required level, which lenses apply, and the standards each read.
 
-A link is recorded only for a file the lens finished. A lens that failed, stopped short, or met a `melian/injection-attempt` finding in the file records none, as [the budget decision](../decisions/2026-11-29-a-budget-end-counts-with-a-note.md) already requires of a run that stopped short. The record lives on the lens run's shared record, so a host and an Actions round read the same chain. Its key row, drafted in the decision, joins [the identity guideline](../guidelines/identity.md) with the first build.
+A link covers a file for a lens only when every hunk of that file's part of the link was delivered to that lens, in its prompt or through its reads. A hunk over the prompt cap stays a gap, and a file with a gap has no link for that lens, as the coverage ledger decision's ruling 6 and condition 3 still require. A lens that failed, stopped short, or met a `melian/injection-attempt` finding in the file records none, as [the budget decision](../decisions/2026-11-29-a-budget-end-counts-with-a-note.md) already requires of a run that stopped short. The record lives on the lens run's shared record, so a host and an Actions round read the same chain. Its key row, drafted in the decision, joins [the identity guideline](../guidelines/identity.md) with the first build.
 
 ## How a round finds and reads its link
 
@@ -51,5 +51,5 @@ What this gives up: a defect that needs two links read together can go unseen. E
 
 The coordinator proposes two pull requests, and closing the three parked drafts, [#216](https://github.com/melian-agent/melian/pull/216), [#218](https://github.com/melian-agent/melian/pull/218) and [#220](https://github.com/melian-agent/melian/pull/220), unmerged, keeping their ideas rather than their code.
 
-1. Host only. A lens run records its range and the files it finished. A round finds its link, reads it, and carries the other findings and reads by ID. The gate passes on an unbroken chain, and a broken chain runs a full round.
+1. Host only. A lens run records its range and the files whose every hunk reached it. A round finds its link, reads it, and carries the other findings and reads by ID. The gate passes on an unbroken chain, and a broken chain runs a full round.
 2. The `melian round` workflow builds its chain from the lens records on `melian/state`, so an Actions round reads only the link.
