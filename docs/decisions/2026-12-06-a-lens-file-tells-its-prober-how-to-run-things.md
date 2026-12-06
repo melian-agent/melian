@@ -25,6 +25,8 @@ The prober gets the section and not the whole body, for three reasons:
 - The body defines the severity levels, which the prober already reads in the lens's policy. Giving it both would define them twice.
 - A key should hold only what its reader is shown. The section joins the prober's instructions, which key the probing run, so only a change to what the prober reads asks it again.
 
+The section also stays in the body, so the planner and every reading run of the lens see it. The planner plans attacks the prober must be able to run, so it is better for knowing how the repository runs things. A reading run that cannot run anything reads a few lines it does not need, and taking the section out of the body would change every reading lens's instructions for that.
+
 A front-matter key was considered and not taken: the maintainer chose the lens file's own text over a new field.
 
 ## Consequences
