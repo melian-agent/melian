@@ -6311,6 +6311,30 @@ describe("a sighting under a probing planner's own source", { timeout: 60_000 },
 		expectSharedVerdict(read.toJSON(), verdict.toJSON());
 	});
 
+	it("counts a planted planner sighting a probing quick run carried, which the level it escalated to kept", async () => {
+		const options = escalating(createFakeModels());
+		const [plans, answer] = plan;
+		const { run, requests } = await review(
+			{ planner: [...(await plantedMidRun()), plans!, answer!], prober: [...skip, ...skip] },
+			{
+				...options,
+				lens: (lens) => {
+					const careful = options.lens(lens);
+					return Lens.from({
+						...careful.toJSON(),
+						levels: { ...careful.levels, quick: { ...careful.level("quick"), probe: {} } },
+					});
+				},
+			},
+		);
+		const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+		expect(requests[planner]).toHaveLength(5);
+		expect(record(verdict)).toMatchObject({ level: "careful" });
+		expect(verdict.counted().map((each) => [each.ruleId, each.properties.source])).toEqual([
+			["path-traversal", { check: "lens.trust-boundary", version: expect.stringMatching(/@quick@planner$/) }],
+		]);
+	});
+
 	it("drops a planted planner sighting that a rerun does not report again", async () => {
 		const fake = createFakeModels();
 		// The prober has no reply, so the lens fails, and the rerun runs it again.

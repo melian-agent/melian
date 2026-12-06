@@ -2356,7 +2356,7 @@ type SettledLens = {
 	readonly run: LensRun;
 	readonly outcome: LensOutcome | undefined;
 	readonly notes: string[];
-	readonly kept?: Producer;
+	readonly kept?: readonly Producer[];
 	// The run that escalated to this one, which `--require-probes` must still read.
 	readonly escalatedFrom?: { readonly level: ScrutinyLevel; readonly outcome: LensOutcome | undefined };
 };
@@ -2384,12 +2384,12 @@ function settle(first: LensRun, result: LensResult | undefined, rule: Escalation
 			`${plural(kept.length, "finding")} ${first.level} carried${outcome?.status === "done" && outcome.budgetEnded !== undefined ? "" : ` at or above ${rule.escalateAt}`}, which ${next.level} neither restated nor refuted, still ${kept.length === 1 ? "counts" : "count"} as ${first.level} reported ${kept.length === 1 ? "it" : "them"}`,
 		);
 	}
-	const source = lensSource(first.name, first.version, first.level);
+	const sources = lensSources(first.name, first.version, first.level);
 	return {
 		run: next,
 		outcome: result?.[next.key],
 		notes,
-		...(kept.length === 0 ? {} : { kept: { ...source, ids: [...kept] } }),
+		...(kept.length === 0 ? {} : { kept: sources.map((source) => ({ ...source, ids: [...kept] })) }),
 		escalatedFrom: { level: first.level, outcome },
 	};
 }
@@ -2579,10 +2579,7 @@ function producersOf(
 		(name) => !name.startsWith("lens."),
 	);
 	return [
-		...settled.flatMap(({ run, kept }) => [
-			...lensSources(run.name, run.version, run.level),
-			...(kept === undefined ? [] : [kept]),
-		]),
+		...settled.flatMap(({ run, kept }) => [...lensSources(run.name, run.version, run.level), ...(kept ?? [])]),
 		...others.map((check) => {
 			const version = versions.get(check);
 			return version === undefined ? { check } : { check, version };
