@@ -39,7 +39,14 @@ describe("a lens file's section for the prober", () => {
 
 	it("is absent without the heading, with a heading that only resembles it, and in a code fence", () => {
 		expect(parsed("Read the change.")).not.toHaveProperty("prober");
-		for (const heading of ["## for the prober", "## For the prober:", "# For the prober", "### For the prober"])
+		for (const heading of [
+			"## for the prober",
+			"## For the prober:",
+			"# For the prober",
+			"### For the prober",
+			"## `For the prober`",
+			"## For the prober*now*",
+		])
 			expect(parsed(lines(heading, "", "Text.")), heading).not.toHaveProperty("prober");
 		expect(parsed(lines("```md", "## For the prober", "", "Text.", "```"))).not.toHaveProperty("prober");
 	});

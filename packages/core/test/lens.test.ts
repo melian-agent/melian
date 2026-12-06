@@ -273,9 +273,9 @@ describe("built-in lenses", () => {
 			correctness: "2acd9c336754",
 			design: "7c5c3589437c",
 			"removed-behaviour": "35afcdf1ef17",
-			tests: "d29400a7b43a",
+			tests: "e61c6290c9c0",
 			"trust-boundary": "d15c8c9fc1a0",
-			"trust-boundary-probes": "cc220c1d36c3",
+			"trust-boundary-probes": "25281a5e3f61",
 		});
 	});
 

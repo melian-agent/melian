@@ -679,7 +679,11 @@ describe("the prober's instructions", () => {
 				`${probingWordingOf("trust-boundary").findings}\n\n${probingWording.repositoryHeading}\n\nRun it this way.\n\nPOLICY`,
 			),
 		).toBe(true);
-		expect(proberInstructions("trust-boundary", "POLICY", 30_000)).not.toContain(probingWording.repositoryHeading);
+		expect(
+			proberInstructions("trust-boundary", "POLICY", 30_000).endsWith(
+				`${probingWordingOf("trust-boundary").findings}\n\nPOLICY`,
+			),
+		).toBe(true);
 	});
 });
 
