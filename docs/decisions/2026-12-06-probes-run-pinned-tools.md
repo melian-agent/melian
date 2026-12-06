@@ -43,4 +43,4 @@ The lens request's probing environment holds `tools` only when the base names an
 
 ## What remains unproven
 
-The real-sandbox test ran as root in a cloud container, where a mode-0 directory does not stop a removal, so `close()` removing a 0555 copy is proved on CI's non-root runner. The prober is not yet told which tools it has; that line waits for [pull request #734](https://github.com/melian-agent/melian/pull/734).
+The real-sandbox test ran as root in a cloud container, where a mode-0 directory does not stop a removal, so `close()` removing a 0555 copy is proved on CI's non-root runner. The prober's brief now carries one line, generated from the base's `probe.tools`, naming the tools on its PATH.
