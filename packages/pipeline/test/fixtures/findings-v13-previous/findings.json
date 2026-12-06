@@ -1,0 +1,63 @@
+{
+	"revisions": [
+		"rev1"
+	],
+	"items": {
+		"edf68f9185d238db": {
+			"lifecycle": {
+				"status": "new",
+				"firstSeenRevision": "rev1",
+				"lastSeenRevision": "rev1",
+				"history": []
+			},
+			"sightings": {
+				"rev1": {
+					"lens.trust-boundary@1a2b3c4d5e6f@deep": {
+						"ruleId": "melian/path-traversal",
+						"level": "error",
+						"message": {
+							"text": "A head-controlled path leaves the checkout."
+						},
+						"partialFingerprints": {
+							"melian/v1": "edf68f9185d238db"
+						},
+						"locations": [
+							{
+								"physicalLocation": {
+									"artifactLocation": {
+										"uri": "src/a.ts"
+									},
+									"region": {
+										"startLine": 3,
+										"snippet": {
+											"text": "readFileSync(join(root, name));"
+										}
+									}
+								}
+							}
+						],
+						"properties": {
+							"id": "edf68f9185d238db",
+							"path": "src/a.ts",
+							"occurrence": 0,
+							"cause": "introduced",
+							"severity": "P1",
+							"explanation": {
+								"what": "A path leaves the checkout.",
+								"whyHere": "The change joins a head-controlled name.",
+								"whatToDo": "Resolve and check it."
+							},
+							"source": {
+								"check": "lens.trust-boundary",
+								"version": "1a2b3c4d5e6f@deep"
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"versions": {
+		"rev1": 1
+	}
+}

@@ -96,6 +96,9 @@ export type FindingsState = {
 	checkRuns?: Record<string, Record<string, CheckStamp>>;
 };
 
+// Version 14 lets a probing run's planner sight a finding under its own source, `<version>@<level>@planner`. A version 13
+// document holds no such sighting and reads unchanged; an older Melian refuses version 14, since it reads only the run's
+// own source and would leave a finding only the planner reported out of its verdict.
 // Version 13 lets a verification record hold the choice of severity its report stated. A version 12 record holds none,
 // reads unchanged, and counts as one that stated no choice; an older Melian refuses version 13, so it never reads a
 // record whose choice it would ignore.
@@ -114,7 +117,7 @@ export type FindingsState = {
 // records. Version 5 made evidence a list of locations; a sighting stored before reads with its one location as a cause.
 export const FindingsDocument = defineDoc<FindingsState>({
 	kind: "melian.findings",
-	version: 13,
+	version: 14,
 	scope: "conversation",
 	history: "rewindable",
 	fork: "asOf",
