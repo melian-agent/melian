@@ -5,7 +5,7 @@ import { noRecord } from "./adjudication.ts";
 import { severitySchema, thinkingLevelSchema } from "./config.ts";
 import { type CheckErrorCode, FindingError } from "./errors.ts";
 import { Finding, findingIdPattern, type StoredFinding } from "./findings.ts";
-import { lensVersionDigits, scrutinyLevels } from "./lens.ts";
+import { lensVersionDigits, type ScrutinyLevel, scrutinyLevels } from "./lens.ts";
 import { canonicalJson, hashPattern, type PayloadChecks, type RecordJson } from "./record.ts";
 import { verificationSchema } from "./verification.ts";
 
@@ -120,17 +120,32 @@ function checkVersion(name: string, version: string): boolean {
 
 // A probing run's planner reports under the run's version and level with this role after them, a producer of its own.
 const plannerRole = "planner";
-// A finding's source as a record holds it: a lens's version at its level, or a check's version as `checkVersion` has.
-// A version 1 lens task resumes with no level, so its findings name the lens's version alone.
-function sourceVersion(check: string, version: string): boolean {
-	if (!check.startsWith("lens.")) return checkVersion(check, version);
+
+/** A lens finding's source version read into its parts. */
+export type LensVersionParts = {
+	/** The lens's version hash. */
+	readonly hash: string;
+	/** The scrutiny level the run reviewed at, absent for a version 1 lens task, which resumes with none. */
+	readonly level?: ScrutinyLevel;
+	/** Whether a probing run's planner reported it, under the run's version and level. */
+	readonly planner: boolean;
+};
+
+/**
+ * Reads a lens finding's source version, `<hash>`, `<hash>@<level>` or `<hash>@<level>@planner`, into its parts, or
+ * answers undefined for any other text, which no Melian lens writes.
+ */
+export function lensVersionParts(version: string): LensVersionParts | undefined {
 	const [hash, level, role, ...rest] = version.split("@");
-	return (
-		rest.length === 0 &&
-		lensVersion.test(hash ?? "") &&
-		(level === undefined || scrutinyLevels.includes(level as never)) &&
-		(role === undefined || role === plannerRole)
-	);
+	if (rest.length > 0 || !lensVersion.test(hash ?? "")) return undefined;
+	if (level === undefined) return { hash: hash!, planner: false };
+	if (!scrutinyLevels.includes(level as never) || (role !== undefined && role !== plannerRole)) return undefined;
+	return { hash: hash!, level: level as ScrutinyLevel, planner: role === plannerRole };
+}
+
+// A finding's source as a record holds it: a lens's version at its level, or a check's version as `checkVersion` has.
+function sourceVersion(check: string, version: string): boolean {
+	return check.startsWith("lens.") ? lensVersionParts(version) !== undefined : checkVersion(check, version);
 }
 
 const strict = { additionalProperties: false } as const;

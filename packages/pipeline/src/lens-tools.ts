@@ -15,6 +15,7 @@ import {
 	type LensToolName,
 	Lowering,
 	lensCovers,
+	lensVersionParts,
 	listRevisionFiles,
 	maxEvidenceLines,
 	maxEvidenceLocations,
@@ -156,6 +157,14 @@ export function lensSource(name: string, version: string, level: ScrutinyLevel |
 export function lensSources(name: string, version: string, level: ScrutinyLevel | undefined): FindingSource[] {
 	const run = lensSource(name, version, level);
 	return level === undefined ? [run] : [run, { ...run, version: `${run.version}@planner` }];
+}
+
+// The run that reports under `source`: the source itself, or the run whose probing planner wrote it; none for a source
+// no lens run writes. Core reads the version, so this accepts exactly what a shared record accepts.
+export function lensRunOf(source: FindingSource): FindingSource | undefined {
+	if (!source.check.startsWith("lens.") || source.version === undefined) return undefined;
+	const parts = lensVersionParts(source.version);
+	return parts === undefined ? undefined : lensSource(source.check.slice("lens.".length), parts.hash, parts.level);
 }
 
 // The fields of `files` that the review document keeps.
