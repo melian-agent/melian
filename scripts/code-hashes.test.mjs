@@ -36,6 +36,14 @@ describe("the recorded code hashes", () => {
 		for (const module of ["evidence.ts", "telemetry.ts"])
 			expect(reached).not.toContain(`packages/pipeline/src/${module}`);
 	});
+
+	it("keeps the dependency adapter the CLI injects in the lens's and the verifier's reach", {
+		timeout: 60_000,
+	}, () => {
+		// A dependency read's answer is the adapter's, so a change to it must ask both again.
+		for (const producer of ["lens", "verifier"])
+			expect(reachedModules(committed[producer])).toContain("packages/pipeline/src/npm-source.ts");
+	});
 });
 
 describe("the check over a scratch repository", () => {

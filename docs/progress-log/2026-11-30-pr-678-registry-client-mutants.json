@@ -1,0 +1,1255 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "d85e5334c89865928cfa32b9b9e7dbfa86517655",
+    "head": "813a5988d67793d9f5a8080c06bde7d92fb27b4a"
+  },
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "e888760ad3e377e5ad50ebcd7761ac365cb33fb3f5ff3ded06e521892a1a707b",
+  "mutants": [
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 329,
+      "column": 21,
+      "endLine": 333,
+      "endColumn": 3,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "7faa4564ecb899ecf1636b2d4c1331ae63c4ed4ac378135a34d9ca2c4c664ea2",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/writer-trust.test.ts",
+          "path": [
+            "the head's package configuration and who vouches for the head",
+            "sanitises a head a writer pushed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 330,
+      "column": 65,
+      "endLine": 332,
+      "endColumn": 4,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "7a60ca298b15cad6489606f4299f3c8ac3ded9585e8986e0cc49567a296c3133",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/writer-trust.test.ts",
+          "path": [
+            "the head's package configuration and who vouches for the head",
+            "sanitises a head a writer pushed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 331,
+      "column": 10,
+      "endLine": 331,
+      "endColumn": 52,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "73f0d41d833b227440dce4102f840038519c07a8d0798909bd034521d8d124e5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/writer-trust.test.ts",
+          "path": [
+            "the head's package configuration and who vouches for the head",
+            "sanitises a head a writer pushed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 331,
+      "column": 10,
+      "endLine": 331,
+      "endColumn": 52,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "dff862eb503b3de1595cffa0d5afba9fbcdb69fc94416db163342541d5eafc00",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/writer-trust.test.ts",
+          "path": [
+            "the head's package configuration and who vouches for the head",
+            "takes a head the reviewer vouches for with --trust-head as written"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 331,
+      "column": 10,
+      "endLine": 331,
+      "endColumn": 52,
+      "mutatorName": "LogicalOperator",
+      "replacement": "writer.trusted || writer.by === \"reviewer\"",
+      "status": "generated",
+      "id": "e123145ed8288e879439f48a7158315b4cb7ceb9e5316c1ec266c7c3f4027547",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/writer-trust.test.ts",
+          "path": [
+            "the head's package configuration and who vouches for the head",
+            "sanitises a head a writer pushed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 331,
+      "column": 28,
+      "endLine": 331,
+      "endColumn": 52,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "68e0ba11b7434602118bd69f1e9c4761e54860d17a1ade222b91dbb48c71e25e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/writer-trust.test.ts",
+          "path": [
+            "the head's package configuration and who vouches for the head",
+            "sanitises a head a writer pushed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 331,
+      "column": 28,
+      "endLine": 331,
+      "endColumn": 52,
+      "mutatorName": "EqualityOperator",
+      "replacement": "writer.by !== \"reviewer\"",
+      "status": "generated",
+      "id": "9755067fa7eaab45923455fff1f9c212503ba8111aa49a7be5cdd1ef516a2e4f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/writer-trust.test.ts",
+          "path": [
+            "the head's package configuration and who vouches for the head",
+            "sanitises a head a writer pushed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 331,
+      "column": 42,
+      "endLine": 331,
+      "endColumn": 52,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "1d417672a2300cd95f902d3cbbc54100eba74617b7944ced410cfe6b8975ce3f"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 331,
+      "column": 55,
+      "endLine": 331,
+      "endColumn": 66,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "5a181c9c7da72560bb293abb94f912c5b5968e1bca5418edbc85a7ac9ede29a8"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 331,
+      "column": 69,
+      "endLine": 331,
+      "endColumn": 80,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "9a3921797d2876fd31344867343dba79405a5562f73c7f81c5281824739e43ba"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 29,
+      "column": 38,
+      "endLine": 29,
+      "endColumn": 104,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "83893d116adc7573f0b95861c32ec0418926e20e1471fafbfea1a97b846c1a8d"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 59,
+      "column": 31,
+      "endLine": 59,
+      "endColumn": 97,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "9f07120ca738cd3655fc743471b5a3b03aa6d83fdedf5d62271ce34508398dcb"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 217,
+      "column": 40,
+      "endLine": 217,
+      "endColumn": 106,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "4a9a23b3c95d95d8794c172b27002f1e4104d077ac0959a5d9be49348453afcf"
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 41,
+      "column": 22,
+      "endLine": 41,
+      "endColumn": 96,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "7fe6ac83f5fc7ad9e23a5f58db8bb5496ca7a4c24c7ba628da84e3425c75291a"
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 98,
+      "column": 15,
+      "endLine": 98,
+      "endColumn": 42,
+      "mutatorName": "LogicalOperator",
+      "replacement": "options.tree && \"sanitised\"",
+      "status": "generated",
+      "id": "cf314962a946d7345a23a2628becbc07fc575a53706287b0d2d721fb4598e7ff",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source's configuration for a head as written and sanitised",
+            "applies a line of another key as written only when written"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 98,
+      "column": 31,
+      "endLine": 98,
+      "endColumn": 42,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "172b429dc90221e10ebb3873fb64a55c998bec4f4bd973a02856b62d4791872a"
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 99,
+      "column": 21,
+      "endLine": 99,
+      "endColumn": 101,
+      "mutatorName": "MethodExpression",
+      "replacement": "Math.max(options.cacheBytes ?? maxDependencyCacheBytes, maxDependencyCacheBytes)",
+      "status": "generated",
+      "id": "4e45841e2f5fc58248fd71eb3e64be901730bb2abf01ccd3954d641c96b5f041",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source's archive check",
+            "stores a package that fits the cache's bound and refuses one past it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 99,
+      "column": 30,
+      "endLine": 99,
+      "endColumn": 75,
+      "mutatorName": "LogicalOperator",
+      "replacement": "options.cacheBytes && maxDependencyCacheBytes",
+      "status": "generated",
+      "id": "07764087d584b216dc7b7ff2e5de00b482a226bbd36be09fe59a9ff6bde5e70f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source's archive check",
+            "stores a package that fits the cache's bound and refuses one past it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 134,
+      "column": 65,
+      "endLine": 134,
+      "endColumn": 71,
+      "mutatorName": "Regex",
+      "replacement": "/\\/+/",
+      "status": "generated",
+      "id": "3f09a96ddd71fb6a93db1b43a5ef30a2a73f83b1e0129f4b639a378109cb891f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "stores a pin with no hash once for a registry however many slashes end its URL"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 134,
+      "column": 65,
+      "endLine": 134,
+      "endColumn": 71,
+      "mutatorName": "Regex",
+      "replacement": "/\\/$/",
+      "status": "generated",
+      "id": "1508519a1197ef45a4c72a87b2de721e46105a15f1cb8cdddb898e4c6d3751d0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "stores a pin with no hash once for a registry however many slashes end its URL"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 134,
+      "column": 73,
+      "endLine": 134,
+      "endColumn": 75,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "8dbeba4c84b45186a91eaf1317dd2df83c00213da8c249a7875f5c707f98a7b4"
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 137,
+      "column": 27,
+      "endLine": 137,
+      "endColumn": 104,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "64edbb2a5ccd62a3df8da1110e2839e7ee01ddae1dd50b6931d2eb9f5b729d79",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 137,
+      "column": 51,
+      "endLine": 137,
+      "endColumn": 78,
+      "mutatorName": "LogicalOperator",
+      "replacement": "integrity?.toString() && \"\"",
+      "status": "generated",
+      "id": "12d49c4aa082c41cb38b28a6d7e46ff4b9e3ca377fa409a782d581ad7870a9cd",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "keeps two hashes of one version apart, and serves the one the pin names"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 137,
+      "column": 51,
+      "endLine": 137,
+      "endColumn": 70,
+      "mutatorName": "OptionalChaining",
+      "replacement": "integrity.toString",
+      "status": "generated",
+      "id": "6bf52d89aea217f6f1e727f9b07a5762f324ad05e6155904c1486de392acaae1",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 137,
+      "column": 76,
+      "endLine": 137,
+      "endColumn": 78,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "135d54fe7d98345453a3390979b13162bfc57059c5724197537bf8ec35ed9ee5"
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 137,
+      "column": 90,
+      "endLine": 137,
+      "endColumn": 92,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "50f7a031af8998c637d7d4e47cf68122db3477eec37df0c8dd19a933f50b711c"
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 169,
+      "column": 115,
+      "endLine": 179,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "02f97eb8a35b71972f5afe46bd9f3b433be4fbb0327577a966ad99975b424a6c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "fetches a pin from the registry the user's configuration names, verified, and stores its files"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 170,
+      "column": 14,
+      "endLine": 170,
+      "endColumn": 65,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "aa5d3efe378784b2709494234b4d06597562e3d4c0ce589b0a5dd743fde05c75"
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 170,
+      "column": 22,
+      "endLine": 170,
+      "endColumn": 50,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "d8a0a7135e7fc62137b5c357521c9ed0e5e6827e8be4d53412a5dd5d602cea15"
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 174,
+      "column": 17,
+      "endLine": 174,
+      "endColumn": 65,
+      "mutatorName": "OptionalChaining",
+      "replacement": "packument.versions?.[pin.version]?.dist.tarball",
+      "status": "generated",
+      "id": "64d5f86ad72eca07f0e2678258a2e22a0c9d92da8b35810c69af3a8cafedb2b5",
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "A missing versions, version or dist makes the property read throw a TypeError, which the fetch maps to the same registryError the string check gives"
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 174,
+      "column": 17,
+      "endLine": 174,
+      "endColumn": 56,
+      "mutatorName": "OptionalChaining",
+      "replacement": "packument.versions?.[pin.version].dist",
+      "status": "generated",
+      "id": "2cd3ed61852dc3b76ea41939f1c28ae5d168d01474003801583005539283fdfc",
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "A missing versions, version or dist makes the property read throw a TypeError, which the fetch maps to the same registryError the string check gives"
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 174,
+      "column": 17,
+      "endLine": 174,
+      "endColumn": 50,
+      "mutatorName": "OptionalChaining",
+      "replacement": "packument.versions[pin.version]",
+      "status": "generated",
+      "id": "343a691a9de3d4ebce82d751addc8ed066ad4f83e6c4f2c6b162d119148d76a9",
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "A missing versions, version or dist makes the property read throw a TypeError, which the fetch maps to the same registryError the string check gives"
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 176,
+      "column": 5,
+      "endLine": 176,
+      "endColumn": 32,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "88e74737331a9d59e8a1b7ccf0d9a527c571a96cc6aa8473639d264df94d8587",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "fetches a pin from the registry the user's configuration names, verified, and stores its files"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 176,
+      "column": 5,
+      "endLine": 176,
+      "endColumn": 32,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "d5021dc0b4b20a8f6450b4b3d5e746e2571f67d95d8ca5fecef877860cbb9a23",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "refuses a tarball the registry names by anything but a string, though it reads as a URL"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 176,
+      "column": 5,
+      "endLine": 176,
+      "endColumn": 32,
+      "mutatorName": "EqualityOperator",
+      "replacement": "typeof tarball === \"string\"",
+      "status": "generated",
+      "id": "aa40701a8f30be94c60bdfd989b8a6ea7dc15d1cf7995c289fe26a222a7ee357",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "fetches a pin from the registry the user's configuration names, verified, and stores its files"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 176,
+      "column": 24,
+      "endLine": 176,
+      "endColumn": 32,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "b338f4b53f93cc8b931093c7b87e7029524c33a8e359f6b026cd78f6b0b2eb76"
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 176,
+      "column": 34,
+      "endLine": 176,
+      "endColumn": 69,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "39e48dba07330295b1602e5472ce8fc06cb71ba26a73438fc3d53c247f0c566c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "refuses a tarball the registry names by anything but a string, though it reads as a URL"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 176,
+      "column": 52,
+      "endLine": 176,
+      "endColumn": 67,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "1a94e363cb378690c1d679b1f246b7222782b40ac3897accbd8697f2e0554c59"
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 177,
+      "column": 5,
+      "endLine": 177,
+      "endColumn": 57,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "e4bada90e677c1af83765f252813c41aab380028a2705299ac406934ade3b4c7",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "fetches a pin from the registry the user's configuration names, verified, and stores its files"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 177,
+      "column": 5,
+      "endLine": 177,
+      "endColumn": 57,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "610ade73ea828044fbb264af0765e479b942fac2f10118accabe1ad8178af5bc",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "refuses a tarball the registry places on another host, and never asks that host"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 177,
+      "column": 5,
+      "endLine": 177,
+      "endColumn": 57,
+      "mutatorName": "EqualityOperator",
+      "replacement": "new URL(tarball).origin === new URL(registry).origin",
+      "status": "generated",
+      "id": "8b0ba86424d792e1fe7ffc6149fe220dc298324d7f6e9df21ad25e18458fccb9",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "fetches a pin from the registry the user's configuration names, verified, and stores its files"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 177,
+      "column": 59,
+      "endLine": 177,
+      "endColumn": 94,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "0b4541554fc7a9deb5232cc46bfd128f8e6142526aa5102322a26c38951907a5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "refuses a tarball the registry places on another host, and never asks that host"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 177,
+      "column": 77,
+      "endLine": 177,
+      "endColumn": 92,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "8cb94602953a083a9cec1ab8f9dd314bdd50dfc63afa9e679b098048391a4087"
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 199,
+      "column": 17,
+      "endLine": 199,
+      "endColumn": 59,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "4f8c89a6805227ea68278f40f89e9c74c6293c0197ba3320d94cb1f302655f22",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source's configuration",
+            "ignores a registry the head's .npmrc names over plain http, so no login reaches it unencrypted"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 199,
+      "column": 17,
+      "endLine": 199,
+      "endColumn": 59,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "5d479bc069be7cb07ce306bce3294da5a2bdc490f3c8d43d0ea314cbf96a754d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "fetches a pin from the registry the user's configuration names, verified, and stores its files"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 199,
+      "column": 17,
+      "endLine": 199,
+      "endColumn": 59,
+      "mutatorName": "LogicalOperator",
+      "replacement": "text === undefined && tree === \"asWritten\"",
+      "status": "generated",
+      "id": "efa6d7694b437006aeb2e1edf5a271cc8ff4975e89b74f362b15e07feafc5667",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "fetches a pin from the registry the user's configuration names, verified, and stores its files"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 199,
+      "column": 17,
+      "endLine": 199,
+      "endColumn": 35,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "70badc563ba70902ae8f5181c0090c5346f7f64e30735d74e187b6e2d6709a32",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "fetches a pin from the registry the user's configuration names, verified, and stores its files"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 199,
+      "column": 17,
+      "endLine": 199,
+      "endColumn": 35,
+      "mutatorName": "EqualityOperator",
+      "replacement": "text !== undefined",
+      "status": "generated",
+      "id": "2200479bb59b53de1c0e7d5a9c2519b37b9bef6eb3147f9bf99b939ecbf9e2f5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "fetches a pin from the registry the user's configuration names, verified, and stores its files"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 199,
+      "column": 39,
+      "endLine": 199,
+      "endColumn": 59,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "98b66edc993ccd7cc7c168dadbdc0ad610b9ebe6d2db57a6f851dec172f36854",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source's configuration for a head as written and sanitised",
+            "applies a line of another key as written only when written"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 199,
+      "column": 39,
+      "endLine": 199,
+      "endColumn": 59,
+      "mutatorName": "EqualityOperator",
+      "replacement": "tree !== \"asWritten\"",
+      "status": "generated",
+      "id": "6d2f84a03a4e02f9d58eb00a68c974baa69d247d277ac0fbb3c7556478090cdb",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source's configuration",
+            "ignores a registry the head's .npmrc names over plain http, so no login reaches it unencrypted"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 199,
+      "column": 48,
+      "endLine": 199,
+      "endColumn": 59,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "d823d694ea03bde8f84ac486c69b58e862fe8bf68bbeddf6e15e6e47c73a8a6d"
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 201,
+      "column": 5,
+      "endLine": 201,
+      "endColumn": 26,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "347a0d507ba324cb4f143c68bc2a81c75d734f92ccd199a157cfb57a787a43c5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "fetches a pin from the registry the user's configuration names, verified, and stores its files"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 201,
+      "column": 5,
+      "endLine": 201,
+      "endColumn": 26,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "e6bc6af1405ee0e940d197a1574205502f9884c350ddc5a6d8ba26a928df2409",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 201,
+      "column": 5,
+      "endLine": 201,
+      "endColumn": 26,
+      "mutatorName": "EqualityOperator",
+      "replacement": "written === undefined",
+      "status": "generated",
+      "id": "c4416d9005d5c5b439b233882cfa6f2dae4a5c2f4bfff246237936e4b2b63274",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "fetches a pin from the registry the user's configuration names, verified, and stores its files"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 201,
+      "column": 58,
+      "endLine": 201,
+      "endColumn": 66,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ca5e3954b2ba304c7ed2b238221a27cc76bf0cd603820f2d6efe479ce49e52c8"
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 201,
+      "column": 78,
+      "endLine": 201,
+      "endColumn": 93,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "6d02076cd84da933e1cea062e8655f1ade3362aacab84af8a97fb8ac9ba64e44",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source's configuration",
+            "keeps the login it copies from the head's .npmrc readable by the user alone while it fetches"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 243,
+      "column": 4,
+      "endLine": 243,
+      "endColumn": 26,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "readsEnvironment(key)",
+      "status": "generated",
+      "id": "44a126d03f67223d4de5b40e86c33f09f832a4a08b899a5aaed8b3c2f10b5385",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 244,
+      "column": 4,
+      "endLine": 244,
+      "endColumn": 28,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "readsEnvironment(value)",
+      "status": "generated",
+      "id": "71cc663097cfcb1a0b7c1755455e59f028e20665e8bc6c3aff7cf0584f39cc96",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 253,
+      "column": 49,
+      "endLine": 265,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "438609cd604fefa73f600cbd9e6ae4c04533e3507519f6d8d204624ec1220d24",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source's configuration",
+            "ignores \"//r/:_authToken=${TOKEN}\" in the head's .npmrc"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 254,
+      "column": 12,
+      "endLine": 254,
+      "endColumn": 17,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "true",
+      "status": "generated",
+      "id": "ffb82759a4ed123754e237f8e6aa10ac593f57ae7a0821eaea4e3231d27165e7",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source",
+            "serves a pin with no hash, unvouched, and keeps what two registries serve apart"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 255,
+      "column": 1,
+      "endLine": 263,
+      "endColumn": 3,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "18cf0c31e8dfde6cf5fcbb56a6e63ff0f93633ca4e863f240c6842793645ed60",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source's configuration",
+            "ignores \"//r/:_authToken=${TOKEN}\" in the head's .npmrc"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 257,
+      "column": 37,
+      "endLine": 262,
+      "endColumn": 3,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "bce5638c2740e0ab640dcc6da0ded200f3b7ce3c486478982c9887ba7685ce3d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source's configuration",
+            "ignores \"//r/:_authToken=${TOKEN}\" in the head's .npmrc"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 258,
+      "column": 14,
+      "endLine": 261,
+      "endColumn": 4,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "806dcd35ba461f2748e47f9c05922fd0e713bdb4958604c8d90b968af2e5a15a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source's configuration",
+            "ignores \"//r/:_authToken=${TOKEN}\" in the head's .npmrc"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/npm-source.ts",
+      "line": 259,
+      "column": 11,
+      "endLine": 259,
+      "endColumn": 15,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "false",
+      "status": "generated",
+      "id": "cd0044976f813b7ea4785c8c2859ecd73124b0309394074bb72fd522827f2ef4",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/npm-source.test.ts",
+          "path": [
+            "the npm source's configuration",
+            "ignores \"//r/:_authToken=${TOKEN}\" in the head's .npmrc"
+          ]
+        }
+      },
+      "survivorClasses": []
+    }
+  ],
+  "total": 64,
+  "omitted": 0,
+  "unmutated": []
+}

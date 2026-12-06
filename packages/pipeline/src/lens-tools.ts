@@ -2,6 +2,7 @@ import {
 	type Cause,
 	type ChangedFile,
 	capSnippet,
+	dependencyReasons,
 	type EnolaFact,
 	EnolaFacts,
 	type EvidenceLocation,
@@ -38,10 +39,20 @@ import {
 	snippetHash,
 	snippetOccurrence,
 	stricter,
+	type TreeConfiguration,
 	visibleText,
 } from "@melian-agent/core";
 import type { TSchema } from "typebox";
 import Value from "typebox/value";
+import {
+	DependencyReads,
+	DependencyRefusal,
+	defaultDependencySources,
+	dependencyHeading,
+	dependencyKey,
+	maxDependenciesPerLens,
+	type ReadableDependency,
+} from "./dependency-reads.ts";
 import {
 	addProof,
 	FindingsDocument,
@@ -89,7 +100,13 @@ import {
 	runHeadProbe,
 } from "./probing.ts";
 import { ReviewIndex } from "./review-index.ts";
-import { injectionAttemptRule, injectionPolicy, injectionSeverity, quoteUntrusted } from "./untrusted.ts";
+import {
+	injectionAttemptRule,
+	injectionPolicy,
+	injectionSeverity,
+	quoteUntrusted,
+	type UntrustedLabel,
+} from "./untrusted.ts";
 import { type ReportVerdictInput, reportVerdictSchema } from "./verification-instructions.ts";
 import { VerificationWaves, VerificationWavesDocument } from "./verification-waves.ts";
 
@@ -125,6 +142,8 @@ export type ReviewState = {
 	base: string;
 	head: string;
 	files: ReviewFile[];
+	/** How the head's package configuration applies to a dependency read, fixed when the task was made; absent reads as sanitised. */
+	tree?: TreeConfiguration;
 };
 
 // A lens's findings name its version with the level it ran at, so one lens at two levels of a revision is two producers.
@@ -230,6 +249,10 @@ type LensSpend = {
 	capped?: number;
 	reports?: Record<string, number[]>;
 	refuted?: string[];
+	// The dependencies the lens has asked to read, by ecosystem, name and version, which the per-lens bound counts.
+	dependencies?: string[];
+	// Those it asked for and could not read for a reason of the host's, such as no network: a later review asks again.
+	unread?: string[];
 	// Each finding ID this conversation reported, and whether its report kept the planner's stricter sighting or
 	// replaced it, so a replay and a later report decide as the first did.
 	found?: Record<string, "kept" | "replaced">;
@@ -578,100 +601,269 @@ export async function findingsCapped(
 // Core's BudgetEnd as a JSON type, for task results and stored check records.
 export type StoredBudgetEnd = { budget: "tokens" | "tools"; limit: number; tokens: number; tools: number };
 
-const readFile = defineLensTool({
-	name: "read_file",
-	description:
-		'Read a file as it is at the head revision under review, or at the base with revision "base", with line numbers: up to maxLines lines, at most 2000, from startLine. Any line of the file can be reached by startLine.',
-	parameters: Type.Object({
-		path: Type.String({ minLength: 1, description: "Repository-relative path at the named revision" }),
-		startLine: Type.Optional(Type.Integer({ minimum: 1, description: "First line to read; 1 when absent" })),
-		maxLines: Type.Optional(Type.Integer({ minimum: 1, maximum: maxReadLines, description: "At most 2000" })),
-		revision: Type.Optional(
-			Type.Union([Type.Literal("head"), Type.Literal("base")], {
-				description:
-					"head by default; base to read code this change deleted, numbered as evidence with revision base is, naming a renamed file by its old path",
-			}),
-		),
-	}),
-	replay: "safe",
-	outputLimits,
-	execute: (args, api, context) =>
-		budgeted(api, context, "read_file", async (review) => {
-			const commit = args.revision === "base" ? review.base : review.head;
-			const file = await readRevisionFile(review.repoRoot, commit, args.path);
-			const lines = file.content.split("\n");
-			if (lines.at(-1) === "" && !file.truncated) lines.pop();
-			const start = args.startLine ?? 1;
-			const last = Math.min(start + (args.maxLines ?? maxReadLines) - 1, lines.length);
-			const width = String(last).length;
-			const window = lines
-				.slice(start - 1, last)
-				.map((line, index) => `${String(start + index).padStart(width)}\t${line}`);
-			return text(window, (body, count) => {
-				const end = start - 1 + count;
-				const notes = [
-					end < lines.length
-						? `[lines ${end + 1} onward not shown; read again with startLine ${end + 1}]`
-						: undefined,
-					file.truncated ? `[the file is ${file.size} bytes; only the first part was read]` : undefined,
-					start > lines.length ? `[the file has ${lines.length} lines]` : undefined,
-				].filter((note) => note !== undefined);
-				return [quoteUntrusted("file", body, review.nonce), ...notes].join("\n");
-			});
-		}),
-});
+// The empty tree: a dependency's own attributes never decide what search skips as binary.
+const emptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
-const search = defineLensTool({
-	name: "search",
-	description:
-		"Search files at head by default, or at base with revision base, like git grep. Returns path:line: text for each matching line. To search a set of files in one call, such as every design file, name them in paths: each file gets an equal share of the 200 matches, so a term common in one cannot hide the others.",
-	parameters: Type.Object({
-		pattern: Type.String({ minLength: 1 }),
-		revision: Type.Optional(
-			Type.Union([Type.Literal("head"), Type.Literal("base")], {
-				description: "head by default; base to discover candidates independently of head terminology",
+const dependencyArgument = Type.Optional(
+	Type.Object(
+		{
+			name: Type.String({ minLength: 1, description: "The name the head's lockfile gives the package" }),
+			ecosystem: Type.Optional(
+				Type.String({ minLength: 1, description: "The ecosystem, when two of the head's lockfiles pin the name" }),
+			),
+			version: Type.Optional(
+				Type.String({ minLength: 1, description: "The exact version, when the head's lockfile pins two" }),
+			),
+		},
+		{
+			description:
+				"Read inside this dependency, at the version the head's lockfile pins, in place of the repository; paths are then inside the package. list_files with dependencies lists what the head pins.",
+		},
+	),
+);
+
+type DependencyArgs = { dependency?: { name: string; ecosystem?: string; version?: string }; revision?: string };
+
+// Counts the dependency against the lens's bound before fetching it, so a refused fetch counts too, and records a read
+// that failed for a reason of the host's, so the lens run is not reused as if it had read it.
+async function dependencyAt(
+	reads: DependencyReads,
+	api: ToolExecutionApi,
+	review: ReviewState,
+	args: DependencyArgs,
+	context: Context,
+): Promise<ReadableDependency | undefined> {
+	const query = args.dependency;
+	if (query === undefined) return undefined;
+	if (args.revision === "base")
+		throw new Error("a dependency is read as the head's lockfile pins it; drop revision base");
+	const pin = await reads.pin(review.repoRoot, review.head, query).catch(async (error: unknown) => {
+		if (error instanceof DependencyRefusal && error.transient) await markUnread(api, context, lockfileKey);
+		throw error;
+	});
+	const key = dependencyKey(pin);
+	const admitted = await api.commit(async (tx) => {
+		const document = await tx.doc(LensDocument, api.conversationId);
+		document.spend ??= { calls: [] };
+		document.spend.dependencies ??= [];
+		const read = document.spend.dependencies;
+		if (read.includes(key)) return true;
+		if (read.length >= maxDependenciesPerLens) return false;
+		read.push(key);
+		return true;
+	}, context);
+	if (!admitted) throw new DependencyRefusal(`${key}: ${dependencyReasons.tooMany}`, "tooMany");
+	return reads.fetch(pin, review.repoRoot, review.head, review.tree ?? "sanitised").catch(async (error: unknown) => {
+		if (error instanceof DependencyRefusal && error.transient) await markUnread(api, context, key);
+		throw error;
+	});
+}
+
+// What a run records as unread when git could not read the head's lockfile, so it names no pin.
+const lockfileKey = "lockfile";
+
+async function markUnread(api: ToolExecutionApi, context: Context, key: string): Promise<void> {
+	await api.commit(async (tx) => {
+		const document = await tx.doc(LensDocument, api.conversationId);
+		document.spend ??= { calls: [] };
+		document.spend.unread ??= [];
+		if (!document.spend.unread.includes(key)) document.spend.unread.push(key);
+	}, context);
+}
+
+// The dependencies a lens asked to read and could not, for a reason a later review may not meet; empty when none.
+export async function dependenciesUnread(
+	reader: DocumentReader,
+	conversationId: ConversationId,
+	context: Context,
+): Promise<string[]> {
+	return (await reader.snapshot(LensDocument, conversationId, context))?.spend?.unread ?? [];
+}
+
+function where(review: ReviewState, dependency: ReadableDependency | undefined, commit: string) {
+	if (dependency === undefined) return { repoRoot: review.repoRoot, commit, label: "file" as const, heading: [] };
+	return {
+		repoRoot: dependency.repoRoot,
+		commit: dependency.commit,
+		label: "dependency" as const,
+		heading: dependencyHeading(dependency, review.nonce),
+	};
+}
+
+/** The read-only tools over the repository, which read a dependency through `reads`. */
+export function lensReadToolsFor(reads: DependencyReads) {
+	const readFile = defineLensTool({
+		name: "read_file",
+		description:
+			'Read a file as it is at the head revision under review, or at the base with revision "base", with line numbers: up to maxLines lines, at most 2000, from startLine. Any line of the file can be reached by startLine. With dependency, read a file of that dependency instead.',
+		parameters: Type.Object({
+			path: Type.String({
+				minLength: 1,
+				description: "Repository-relative path at the named revision, or a path inside the dependency",
 			}),
-		),
-		regex: Type.Optional(Type.Boolean({ description: "Read pattern as an extended regular expression" })),
-		ignoreCase: Type.Optional(Type.Boolean()),
-		path: Type.Optional(Type.String({ description: "Search only this file or directory" })),
-		paths: Type.Optional(
-			Type.Array(Type.String({ minLength: 1 }), {
-				minItems: 1,
-				maxItems: revisionLimits.searchFiles,
-				description: `Search exactly these files, at most ${revisionLimits.searchFiles}, in place of path`,
-			}),
-		),
-	}),
-	replay: "safe",
-	outputLimits,
-	execute: (args, api, context) =>
-		budgeted(api, context, "search", async (review) => {
-			// The base's attributes decide what is binary, as they do for the diff, so a head cannot hide its files.
-			const { revision = "head", paths, ...query } = args;
-			const commit = revision === "base" ? review.base : review.head;
-			const search = { ...query, attributesFrom: review.base };
-			if (paths !== undefined) {
-				if (query.path !== undefined) throw new Error("search takes path or paths, not both");
-				return searchFiles(review, commit, search, paths);
-			}
-			const { matches, truncated } = await searchRevision(review.repoRoot, commit, search);
-			// A single matching line longer than the output bound leaves nothing whole to show; that is not "no matches".
-			if (matches.length === 0 && truncated)
-				return text("[matches found, but their lines are too long to show; narrow the search with path]");
-			if (matches.length === 0) return text("No matches.");
-			const lines = matches.map((match) => `${visibleText(match.path)}:${match.line}: ${match.text}`);
-			return text(lines, (body, count) => {
-				const notes = truncated || count < lines.length ? ["[more matches not shown; narrow the search]"] : [];
-				return [quoteUntrusted("search", body, review.nonce), ...notes].join("\n");
-			});
+			startLine: Type.Optional(Type.Integer({ minimum: 1, description: "First line to read; 1 when absent" })),
+			maxLines: Type.Optional(Type.Integer({ minimum: 1, maximum: maxReadLines, description: "At most 2000" })),
+			revision: Type.Optional(
+				Type.Union([Type.Literal("head"), Type.Literal("base")], {
+					description:
+						"head by default; base to read code this change deleted, numbered as evidence with revision base is, naming a renamed file by its old path",
+				}),
+			),
+			dependency: dependencyArgument,
 		}),
-});
+		replay: "safe",
+		outputLimits,
+		execute: (args, api, context) =>
+			budgeted(api, context, "read_file", async (review) => {
+				const dependency = await dependencyAt(reads, api, review, args, context);
+				const at = where(review, dependency, args.revision === "base" ? review.base : review.head);
+				const file = await readRevisionFile(at.repoRoot, at.commit, args.path);
+				const lines = file.content.split("\n");
+				if (lines.at(-1) === "" && !file.truncated) lines.pop();
+				const start = args.startLine ?? 1;
+				const last = Math.min(start + (args.maxLines ?? maxReadLines) - 1, lines.length);
+				const width = String(last).length;
+				const window = lines
+					.slice(start - 1, last)
+					.map((line, index) => `${String(start + index).padStart(width)}\t${line}`);
+				return text(window, (body, count) => {
+					const end = start - 1 + count;
+					const notes = [
+						end < lines.length
+							? `[lines ${end + 1} onward not shown; read again with startLine ${end + 1}]`
+							: undefined,
+						file.truncated ? `[the file is ${file.size} bytes; only the first part was read]` : undefined,
+						start > lines.length ? `[the file has ${lines.length} lines]` : undefined,
+					].filter((note) => note !== undefined);
+					return [...at.heading, quoteUntrusted(at.label, body, review.nonce), ...notes].join("\n");
+				});
+			}),
+	});
+
+	const search = defineLensTool({
+		name: "search",
+		description:
+			"Search files at head by default, or at base with revision base, like git grep. Returns path:line: text for each matching line. To search a set of files in one call, such as every design file, name them in paths: each file gets an equal share of the 200 matches, so a term common in one cannot hide the others. With dependency, search that dependency instead.",
+		parameters: Type.Object({
+			pattern: Type.String({ minLength: 1 }),
+			revision: Type.Optional(
+				Type.Union([Type.Literal("head"), Type.Literal("base")], {
+					description: "head by default; base to discover candidates independently of head terminology",
+				}),
+			),
+			regex: Type.Optional(Type.Boolean({ description: "Read pattern as an extended regular expression" })),
+			ignoreCase: Type.Optional(Type.Boolean()),
+			path: Type.Optional(Type.String({ description: "Search only this file or directory" })),
+			paths: Type.Optional(
+				Type.Array(Type.String({ minLength: 1 }), {
+					minItems: 1,
+					maxItems: revisionLimits.searchFiles,
+					description: `Search exactly these files, at most ${revisionLimits.searchFiles}, in place of path`,
+				}),
+			),
+			dependency: dependencyArgument,
+		}),
+		replay: "safe",
+		outputLimits,
+		execute: (args, api, context) =>
+			budgeted(api, context, "search", async (review) => {
+				const { revision = "head", paths, dependency: _, ...query } = args;
+				if (paths !== undefined && query.path !== undefined)
+					throw new Error("search takes path or paths, not both");
+				const dependency = await dependencyAt(reads, api, review, args, context);
+				const at = where(review, dependency, revision === "base" ? review.base : review.head);
+				const label = dependency === undefined ? ("search" as const) : at.label;
+				// The base's attributes decide what is binary, as they do for the diff, so a head cannot hide its files.
+				const search = { ...query, attributesFrom: dependency === undefined ? review.base : emptyTree };
+				if (paths !== undefined) return searchFiles(at, label, review.nonce, search, paths);
+				const { matches, truncated } = await searchRevision(at.repoRoot, at.commit, search);
+				// A single matching line longer than the output bound leaves nothing whole to show; that is not "no matches".
+				if (matches.length === 0 && truncated)
+					return text([
+						...at.heading,
+						"[matches found, but their lines are too long to show; narrow the search with path]",
+					]);
+				if (matches.length === 0) return text([...at.heading, "No matches."]);
+				const lines = matches.map((match) => `${visibleText(match.path)}:${match.line}: ${match.text}`);
+				return text(lines, (body, count) => {
+					const notes = truncated || count < lines.length ? ["[more matches not shown; narrow the search]"] : [];
+					return [...at.heading, quoteUntrusted(label, body, review.nonce), ...notes].join("\n");
+				});
+			}),
+	});
+
+	const listFiles = defineLensTool({
+		name: "list_files",
+		description:
+			"List a directory at the head revision under review, or every file beneath it with recursive. With dependency, list that dependency's files instead; with dependencies, list every dependency the head's lockfiles pin.",
+		parameters: Type.Object({
+			path: Type.Optional(Type.String({ description: "Repository-relative directory; the root when absent" })),
+			recursive: Type.Optional(Type.Boolean()),
+			dependency: dependencyArgument,
+			dependencies: Type.Optional(
+				Type.Boolean({
+					description: "List the dependencies the head's lockfiles pin, by ecosystem, name and version",
+				}),
+			),
+		}),
+		replay: "safe",
+		outputLimits,
+		execute: (args, api, context) =>
+			budgeted(api, context, "list_files", async (review) => {
+				const { dependency: _, dependencies, ...listing } = args;
+				if (dependencies === true) {
+					if (args.dependency !== undefined)
+						throw new Error("list_files takes dependency or dependencies, not both");
+					return listPins(reads, review, api, context);
+				}
+				const dependency = await dependencyAt(reads, api, review, args, context);
+				const at = where(review, dependency, review.head);
+				const { entries, truncated } = await listRevisionFiles(at.repoRoot, at.commit, listing);
+				if (entries.length === 0) return text([...at.heading, "Empty."]);
+				return text(entries.map(describeEntry), (body, count) =>
+					[
+						...at.heading,
+						quoteUntrusted(dependency === undefined ? "listing" : at.label, body, review.nonce),
+						...(truncated || count < entries.length ? ["[more entries not shown]"] : []),
+					].join("\n"),
+				);
+			}),
+	});
+
+	return { read_file: readFile, search, list_files: listFiles } as const;
+}
+
+async function listPins(reads: DependencyReads, review: ReviewState, api: ToolExecutionApi, context: Context) {
+	const dependencies = await reads.dependencies(review.repoRoot, review.head);
+	const unreadable = dependencies.unreadable();
+	if (unreadable !== undefined) {
+		if (dependencies.transient() !== undefined) await markUnread(api, context, lockfileKey);
+		return text(`[dependencies cannot be read here: ${unreadable}]`);
+	}
+	const rows = dependencies
+		.pins()
+		.map(
+			(pin) =>
+				`${pin.ecosystem} ${visibleText(pin.name)} ${visibleText(pin.version)}${pin.refused === undefined ? "" : ` [not readable: ${dependencyReasons[pin.refused]}]`}`,
+		);
+	return text(rows, (body, count) =>
+		[
+			quoteUntrusted("dependency", body, review.nonce),
+			...(count < rows.length ? [`[${rows.length - count} more dependencies not shown]`] : []),
+		].join("\n"),
+	);
+}
 
 // Each file's status first, then its matches in turn, its first match, then each file's second, so the output bound
 // cuts the deepest matches of every file before it drops any file or any file's status.
-async function searchFiles(review: ReviewState, commit: string, search: RevisionSearch, paths: readonly string[]) {
-	const files = await searchRevisionFiles(review.repoRoot, commit, search, paths);
+async function searchFiles(
+	at: { repoRoot: string; commit: string; heading: string[] },
+	label: UntrustedLabel,
+	nonce: string,
+	search: RevisionSearch,
+	paths: readonly string[],
+) {
+	const files = await searchRevisionFiles(at.repoRoot, at.commit, search, paths);
 	const rows: string[] = [];
 	for (const file of files) {
 		if (file.missing) rows.push(`${visibleText(file.path)}: [no file at this revision]`);
@@ -686,10 +878,10 @@ async function searchFiles(review: ReviewState, commit: string, search: Revision
 			if (match !== undefined) rows.push(`${visibleText(match.path)}:${match.line}: ${match.text}`);
 		}
 	// A missing file has a row of its own, so no rows means every file was searched.
-	if (rows.length === 0) return text(`No matches in ${files.length} files.`);
+	if (rows.length === 0) return text([...at.heading, `No matches in ${files.length} files.`]);
 	return text(rows, (body, count) => {
 		const notes = count < rows.length ? [`[${rows.length - count} more lines not shown; search fewer files]`] : [];
-		return [quoteUntrusted("search", body, review.nonce), ...notes].join("\n");
+		return [...at.heading, quoteUntrusted(label, body, nonce), ...notes].join("\n");
 	});
 }
 
@@ -699,28 +891,6 @@ function describeEntry(entry: RevisionEntry): string {
 	if (entry.kind === "file") return `${path} (${entry.size} bytes)`;
 	return `${path} (${entry.kind})`;
 }
-
-const listFiles = defineLensTool({
-	name: "list_files",
-	description: "List a directory at the head revision under review, or every file beneath it with recursive.",
-	parameters: Type.Object({
-		path: Type.Optional(Type.String({ description: "Repository-relative directory; the root when absent" })),
-		recursive: Type.Optional(Type.Boolean()),
-	}),
-	replay: "safe",
-	outputLimits,
-	execute: (args, api, context) =>
-		budgeted(api, context, "list_files", async (review) => {
-			const { entries, truncated } = await listRevisionFiles(review.repoRoot, review.head, args);
-			if (entries.length === 0) return text("Empty.");
-			return text(entries.map(describeEntry), (body, count) =>
-				[
-					quoteUntrusted("listing", body, review.nonce),
-					...(truncated || count < entries.length ? ["[more entries not shown]"] : []),
-				].join("\n"),
-			);
-		}),
-});
 
 // The facts of the head's Enola snapshot this lens's review recorded, read and verified through the graph cache.
 async function graphOf(lens: LensPolicy): Promise<EnolaFacts> {
@@ -1024,7 +1194,7 @@ const listMutants = defineLensTool({
 });
 
 // The read-only tools a lens may be offered, by the names `LENS.md` lists them under.
-export const lensReadTools = { read_file: readFile, search, list_files: listFiles } as const;
+export const lensReadTools = lensReadToolsFor(new DependencyReads(defaultDependencySources));
 
 export const lensListedTools = {
 	...lensReadTools,

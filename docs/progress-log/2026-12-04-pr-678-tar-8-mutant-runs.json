@@ -1,0 +1,752 @@
+[
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",324,27,324,43,\"ObjectLiteral\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses an archive whose header fails its checksum"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",324,37,324,41,\"BooleanLiteral\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses an archive whose header fails its checksum"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",326,5,354,2,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",327,2,327,23,\"CallExpression\",\";\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",328,2,328,15,\"CallExpression\",\";\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses an archive whose tar is compressed with zstd inside its gzip"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",329,34,329,77,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",329,34,329,77,\"LogicalOperator\",\"event !== undefined || event.type !== \\\"end\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",329,34,329,53,\"ConditionalExpression\",\"true\"]",
+		"outcome": "survived",
+		"byHand": "b5578b16f; survives the whole npm-source test file; equivalent",
+		"reason": "Under strict, after end(), next() returns undefined only once it has returned the end event, and every warning throws, so the loop's end check decides before this guard can."
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",329,34,329,53,\"EqualityOperator\",\"event === undefined\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",329,57,329,77,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",329,57,329,77,\"EqualityOperator\",\"event.type === \\\"end\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",329,102,353,3,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",330,7,330,28,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",330,7,330,28,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",330,7,330,28,\"EqualityOperator\",\"event.type !== \\\"body\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",330,30,333,4,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",331,4,331,19,\"OptionalChaining\",\"reading.chunks\"]",
+		"outcome": "survived",
+		"byHand": "b5578b16f; survives the whole npm-source test file; equivalent",
+		"reason": "A body arrives with nothing being read only after an entry already refused, since tar 8 reads a folder's size as 0; the TypeError the mutant throws is caught into the same unsafeArchive."
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",334,7,334,32,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",334,7,334,32,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",334,7,334,32,\"EqualityOperator\",\"event.type !== \\\"entryEnd\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",334,34,343,4,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",335,8,335,29,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",335,8,335,29,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package's folder entries, and refuses a folder that is also a file"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",335,8,335,29,\"EqualityOperator\",\"reading !== undefined\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",337,4,337,67,\"AssignmentOperator\",\"size -= content.length - (files.get(reading.path)?.length ?? 0)\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package at its unpacked size bound and refuses one byte more"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",337,12,337,67,\"ArithmeticOperator\",\"content.length + (files.get(reading.path)?.length ?? 0)\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"counts a path the archive holds twice once, and serves its last entry"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",337,30,337,66,\"LogicalOperator\",\"files.get(reading.path)?.length && 0\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package at its unpacked size bound and refuses one byte more"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",337,30,337,61,\"OptionalChaining\",\"files.get(reading.path).length\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",338,4,338,37,\"CallExpression\",\";\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",339,8,339,30,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",339,8,339,30,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package at its unpacked size bound and refuses one byte more"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",339,8,339,30,\"EqualityOperator\",\"size >= maxPackageBytes\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package at its unpacked size bound and refuses one byte more"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",339,8,339,30,\"EqualityOperator\",\"size <= maxPackageBytes\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",339,32,339,51,\"CallExpression\",\";\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package at its unpacked size bound and refuses one byte more"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",340,8,340,36,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",340,8,340,36,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package at its file bound and refuses one file more"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",340,8,340,36,\"EqualityOperator\",\"files.size >= maxPackageFiles\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package at its file bound and refuses one file more"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",340,8,340,36,\"EqualityOperator\",\"files.size <= maxPackageFiles\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",340,38,340,57,\"CallExpression\",\";\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package at its file bound and refuses one file more"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",347,16,347,53,\"ArrayDeclaration\",\"[]\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",349,7,349,72,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",349,7,349,72,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses a package holding a symbolic link"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",349,7,349,72,\"LogicalOperator\",\"path === undefined && (file ? path === \\\"\\\" : kind !== \\\"Directory\\\")\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses a package holding a symbolic link"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",349,7,349,25,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses a package holding a path that leaves the package"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",349,7,349,25,\"EqualityOperator\",\"path !== undefined\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",349,37,349,48,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",349,37,349,48,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses a package holding a file at the archive's top"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",349,37,349,48,\"EqualityOperator\",\"path !== \\\"\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",349,51,349,71,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package's folder entries, and refuses a folder that is also a file"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",349,51,349,71,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses a package holding a symbolic link"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",349,51,349,71,\"EqualityOperator\",\"kind === \\\"Directory\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses a package holding a symbolic link"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",349,74,349,98,\"CallExpression\",\";\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses a package holding a symbolic link"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",350,12,350,32,\"ConditionalExpression\",\"true\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",350,12,350,32,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package's folder entries, and refuses a folder that is also a file"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",350,12,350,32,\"EqualityOperator\",\"kind !== \\\"Directory\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",350,34,352,4,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package's folder entries, and refuses a folder that is also a file"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",351,8,351,19,\"ConditionalExpression\",\"true\"]",
+		"outcome": "survived",
+		"byHand": "b5578b16f; survives the whole npm-source test file; equivalent",
+		"reason": "An empty path in folders matches no file key, because a file at the package's own folder is refused, so adding it changes no clash check."
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",351,8,351,19,\"ConditionalExpression\",\"false\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package's folder entries, and refuses a folder that is also a file"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",351,8,351,19,\"EqualityOperator\",\"path === \\\"\\\"\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package's folder entries, and refuses a folder that is also a file"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",351,21,351,39,\"CallExpression\",\";\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a package's folder entries, and refuses a folder that is also a file"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",352,20,352,40,\"ObjectLiteral\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",352,36,352,38,\"ArrayDeclaration\",\"[\\\"Stryker was here\\\"]\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"serves a tarball npm pack wrote, with its folder entries"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",354,9,356,2,\"BlockStatement\",\"{}\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses an archive whose header fails its checksum"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	},
+	{
+		"key": "[\"packages/pipeline/src/npm-source.ts\",355,2,355,26,\"CallExpression\",\";\"]",
+		"outcome": "killed",
+		"test": {
+			"file": "packages/pipeline/test/npm-source.test.ts",
+			"path": [
+				"the npm source's archive check",
+				"refuses an archive whose header fails its checksum"
+			]
+		},
+		"byHand": "b5578b16f; the named test passed unmutated, and exactly one test was collected"
+	}
+]

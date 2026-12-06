@@ -132,7 +132,7 @@ describe("built-in lenses", () => {
 		expect(Object.fromEntries(lenses.map((lens) => [lens.name, lens.version]))).toEqual({
 			contracts: "d8ddcb18f4e4",
 			conventions: "54dbd8c25ecd",
-			correctness: "1967ac3944a5",
+			correctness: "4968ef5d27e7",
 			design: "a43afccacee6",
 			"removed-behaviour": "130d3851040c",
 			tests: "54de35c769d7",
@@ -140,7 +140,7 @@ describe("built-in lenses", () => {
 		});
 		const tuned = { ...defaultConfig, lenses: { correctness: { tier: "light" as const, paths: ["src/**"] } } };
 		const [correctness] = Lens.select(named(lenses, "correctness"), tuned, ["src/index.ts"]);
-		expect(correctness!.lens.version).toBe("e2951d4766b4");
+		expect(correctness!.lens.version).toBe("d9f1b635efb9");
 	});
 
 	it("load the design lens heavy, over every path, reading whole functions at the one level it declares", async () => {
@@ -257,7 +257,7 @@ describe("built-in lenses", () => {
 		expect(Object.fromEntries(lenses.map((lens) => [lens.name, lens.version]))).toEqual({
 			contracts: "410c93295928",
 			conventions: "b90c3c10a547",
-			correctness: "89db7636fdc8",
+			correctness: "0e97ba8ead01",
 			design: "8ef87345a0ca",
 			durability: "40f87ccab781",
 			"removed-behaviour": "43e08d26718c",
@@ -270,7 +270,7 @@ describe("built-in lenses", () => {
 		expect(Object.fromEntries(selected.map(({ lens }) => [lens.name, lens.version]))).toEqual({
 			contracts: "03d960ce30c8",
 			conventions: "942fbb2c4925",
-			correctness: "27b6c24907ae",
+			correctness: "2acd9c336754",
 			design: "7c5c3589437c",
 			"removed-behaviour": "35afcdf1ef17",
 			tests: "d29400a7b43a",
