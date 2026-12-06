@@ -1,7 +1,7 @@
 // One changed file's diff as `read_diff` delivered it: the file's key, its head path or a deletion's base path, the
-// number of rows in its diff, the runs of rows delivered whole, merged, and whether a row was cut for its length, which no
-// later call can deliver whole.
-export type StoredDiffRead = { path: string; rows: number; covered: [number, number][]; cut?: true };
+// number of rows in its diff, and the runs of rows delivered whole, merged. A row cut for its length is cut in every call,
+// so it never enters a run and its file is never read whole.
+export type StoredDiffRead = { path: string; rows: number; covered: [number, number][] };
 
 /** What a lens has read of each changed file's diff through `read_diff`, over the record its `melian.lens` document holds. */
 export class DiffReads {
@@ -16,15 +16,14 @@ export class DiffReads {
 		return new DiffReads(stored);
 	}
 
-	/** Records that rows `first` to `last` of the diff of the file keyed `path` of `rows` rows were delivered whole, none when `last` is below `first`, and whether a row was cut. */
-	add(path: string, rows: number, first: number, last: number, cut: boolean): void {
+	/** Records that rows `first` to `last` of the diff of the file keyed `path` of `rows` rows were delivered whole, none when `last` is below `first`. */
+	add(path: string, rows: number, first: number, last: number): void {
 		const index = this.stored.findIndex((each) => each.path === path);
 		const stored = this.stored[index];
 		const entry: StoredDiffRead =
 			stored === undefined
 				? { path, rows, covered: [] }
 				: { ...stored, covered: stored.covered.map(([start, end]) => [start, end]) };
-		if (cut) entry.cut = true;
 		const merged: [number, number][] = [];
 		const delivered: [number, number][] = last < first ? [] : [[first, last]];
 		for (const [start, end] of [...entry.covered, ...delivered].sort((a, b) => a[0] - b[0])) {
@@ -40,14 +39,11 @@ export class DiffReads {
 
 	/**
 	 * The files whose diff was read whole: every row from the first to the last delivered, in any order and over any
-	 * number of calls, with none cut. A file read only in part was not read.
+	 * number of calls. A file read only in part was not read.
 	 */
 	whole(): { path: string }[] {
 		return this.stored
-			.filter(
-				({ rows, covered, cut }) =>
-					cut !== true && covered.length === 1 && covered[0]![0] === 1 && covered[0]![1] === rows,
-			)
+			.filter(({ rows, covered }) => covered.length === 1 && covered[0]![0] === 1 && covered[0]![1] === rows)
 			.map(({ path }) => ({ path }));
 	}
 }

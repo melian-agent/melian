@@ -1264,7 +1264,7 @@ export const readDiff = defineLensTool({
 			await api.commit(async (tx) => {
 				const document = await tx.doc(LensDocument, api.conversationId);
 				document.diffRead ??= [];
-				DiffReads.of(document.diffRead).add(file.path, rows.length, start, lineCut ? start - 1 : end, lineCut);
+				DiffReads.of(document.diffRead).add(file.path, rows.length, start, lineCut ? start - 1 : end);
 			}, context);
 			// The body fills the shown bound, so the paths keep to 8 KiB of what remains below Pi's output limit.
 			const paths = `${file.oldPath === undefined ? "" : `${visibleText(file.oldPath)} -> `}${visibleText(file.path)}`;
