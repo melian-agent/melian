@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fromMarkdown } from "mdast-util-from-markdown";
 import Type, { type Static } from "typebox";
 import Value from "typebox/value";
 import { parseDocument } from "yaml";
@@ -197,6 +198,11 @@ export interface LensFields {
 	readonly standards: boolean;
 	readonly handoffs: Readonly<Record<string, string>>;
 	readonly instructions: string;
+	/**
+	 * The text under `## For the prober` in each of its files' bodies, the file extended first: what a repository tells
+	 * the prober of a level that probes. Absent when no file has one.
+	 */
+	readonly prober?: string;
 	readonly version: string;
 	/** The nearest `LENS.md` that defined or extended it. */
 	readonly file: string;
@@ -243,6 +249,7 @@ interface Definition {
 	readonly scope: string;
 	readonly frontMatter: LensFrontMatter;
 	readonly body: string;
+	readonly prober?: string;
 }
 
 function dotted(instancePath: string): string {
@@ -298,7 +305,10 @@ function validate(file: string, value: unknown): LensFrontMatter {
  * Parses one `LENS.md`: a YAML front matter block between `---` lines, then the body. `file` names it in errors.
  * Throws {@link LensError} for a missing block, invalid YAML, an unknown field, or a bad value.
  */
-export function parseLensFile(file: string, content: string): { frontMatter: LensFrontMatter; body: string } {
+export function parseLensFile(
+	file: string,
+	content: string,
+): { frontMatter: LensFrontMatter; body: string; prober?: string } {
 	const normalised = content.replace(/^﻿/, "").replace(/\r\n/g, "\n");
 	const match = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(normalised);
 	if (match === null) {
@@ -313,7 +323,40 @@ export function parseLensFile(file: string, content: string): { frontMatter: Len
 	if (typeof value === "object" && value !== null && Object.hasOwn(value, "__proto__")) {
 		throw new LensError("invalidValue", file, `${file}: "__proto__" is reserved`, { field: "__proto__" });
 	}
-	return { frontMatter: validate(file, value), body: normalised.slice(match[0].length).trim() };
+	const body = normalised.slice(match[0].length).trim();
+	const prober = proberSection(file, body);
+	return { frontMatter: validate(file, value), body, ...(prober === undefined ? {} : { prober }) };
+}
+
+const proberHeading = "For the prober";
+
+// The text under the body's one `## For the prober` heading, up to the next heading of its depth or above: what a
+// repository tells the prober of a level that probes. The Markdown parser decides what a heading is, so one in a code
+// fence is not one.
+function proberSection(file: string, body: string): string | undefined {
+	const blocks = fromMarkdown(body).children;
+	const marked = blocks.flatMap((block, index) =>
+		block.type === "heading" &&
+		block.depth === 2 &&
+		block.children.length === 1 &&
+		block.children[0]!.type === "text" &&
+		block.children[0]!.value === proberHeading
+			? [index]
+			: [],
+	);
+	if (marked.length > 1) {
+		throw new LensError(
+			"invalidValue",
+			file,
+			`${file}: the body has "## ${proberHeading}" twice; give the prober one section`,
+		);
+	}
+	const [at] = marked;
+	if (at === undefined) return undefined;
+	const next = blocks.slice(at + 1).find((block) => block.type === "heading" && block.depth <= 2);
+	const end = next === undefined ? undefined : next.position!.start.offset;
+	const text = body.slice(blocks[at]!.position!.end.offset, end).trim();
+	return text === "" ? undefined : text;
 }
 
 function tokens(value: number | string | undefined): number | undefined {
@@ -484,7 +527,7 @@ function resolveLevels(file: string, name: string, declared: Declared, ancestry:
 
 // `extends` takes the named lens, as layered so far, and overrides the fields this file sets. Its body is appended.
 function resolve(definition: Definition, base: Layered | undefined, builtins: ReadonlySet<string>): Layered {
-	const { file, scope, frontMatter: own, body } = definition;
+	const { file, scope, frontMatter: own, body, prober: section } = definition;
 	const description = required(file, "description", own.description ?? base?.lens.description);
 	const rules = required(file, "rules", own.rules ?? base?.lens.rules);
 	const duplicate = rules.find((rule, index) => rules.findIndex((other) => other.id === rule.id) !== index);
@@ -507,6 +550,7 @@ function resolve(definition: Definition, base: Layered | undefined, builtins: Re
 	if (own.emoji !== undefined) checkEmoji(file, own.emoji);
 	const levels = resolveLevels(file, own.name, declared, { origin, builtins });
 	const probes = Object.values(levels).some((level) => level.probe !== undefined);
+	const prober = [base?.lens.prober, section].filter((part) => part !== undefined).join("\n\n");
 	const lens = versioned({
 		name: own.name,
 		description,
@@ -519,6 +563,8 @@ function resolve(definition: Definition, base: Layered | undefined, builtins: Re
 		standards: own.standards ?? base?.lens.standards ?? true,
 		handoffs,
 		instructions: [base?.lens.instructions, body].filter((part) => part !== undefined && part !== "").join("\n\n"),
+		// Absent for a lens no file of which writes a section, so its version is the one it had before.
+		...(prober === "" ? {} : { prober }),
 		file,
 		resolution,
 		emoji,
@@ -810,6 +856,7 @@ export class Lens {
 	readonly standards: boolean;
 	readonly handoffs: Readonly<Record<string, string>>;
 	readonly instructions: string;
+	readonly prober?: string;
 	readonly version: string;
 	readonly file: string;
 	readonly nearer?: readonly string[];
@@ -830,6 +877,7 @@ export class Lens {
 		this.standards = fields.standards;
 		this.handoffs = fields.handoffs;
 		this.instructions = fields.instructions;
+		this.prober = fields.prober;
 		this.version = fields.version;
 		this.file = fields.file;
 		this.nearer = fields.nearer;
@@ -1150,7 +1198,7 @@ export class Lens {
 	/** The lens's fields, in their declared order. */
 	toJSON(): LensFields {
 		const { name, description, tools, severities, rules, paths, scope, levels, standards, handoffs } = this;
-		const { instructions, version, file, nearer, resolution, emoji, probesAs, shadowsBuiltin } = this;
+		const { instructions, prober, version, file, nearer, resolution, emoji, probesAs, shadowsBuiltin } = this;
 		return {
 			name,
 			description,
@@ -1163,6 +1211,7 @@ export class Lens {
 			standards,
 			handoffs,
 			instructions,
+			...(prober === undefined ? {} : { prober }),
 			version,
 			file,
 			...(nearer === undefined ? {} : { nearer }),
