@@ -5058,8 +5058,20 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 				name: "ConfigError",
 				code: "invalidValue",
 				key: "probe.tools.1",
+				file: expect.stringMatching(/^[0-9a-f]{40}:melian\.yaml$/),
 				message: `"probe.tools.1" names missing-tool, which Melian's tool manifest does not pin`,
 			});
+		});
+
+		it("runs the level without probes when Melian's tool cache will not open, and names the cause", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool]\n");
+			const open = vi.spyOn(ToolProvisioning, "open").mockRejectedValue(new Error("no cache here"));
+			onTestFinished(() => open.mockRestore());
+			const { run } = await withoutProbes({});
+			expect(record((await run).verdict).reason).toContain(
+				"deep ran without probes, which cannot run here: a pinned tool the base policy names could not be provisioned: no cache here",
+			);
+			expect(open).toHaveBeenCalledTimes(1);
 		});
 
 		it("runs the level without probes when a pinned tool cannot be provisioned, and names the cause", async () => {
