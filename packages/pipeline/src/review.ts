@@ -3262,12 +3262,21 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			const { thinking } = routed;
 			const { decisions: atBase, earlier } = await probingContext();
 			const wording = lens.probesAs ?? lens.name;
+			const provisioned = await probeRefused();
+			const tools = "tools" in provisioned ? provisioned.tools.map((tool) => tool.name) : [];
 			return {
 				run: {
 					route: [...routed.route],
 					...(thinking === undefined ? {} : { thinking }),
 					...(settings.probe!.prober === undefined ? { onLevelTier: true as const } : {}),
-					instructions: proberInstructions(lens.name, ruled.renderPolicy(level), timeout, wording, ruled.prober),
+					instructions: proberInstructions(
+						lens.name,
+						ruled.renderPolicy(level),
+						timeout,
+						wording,
+						ruled.prober,
+						tools,
+					),
 					// Only a level whose probes may run reaches here, so the host has said whose head this is.
 					environment: {
 						writer: options.writer!,
@@ -3275,7 +3284,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						timeout,
 						read: [...(await baseConfig()).probe.read],
 						...probeConditionsOf(await baseConfig()),
-						...probeToolsOf(await probeRefused()),
+						...probeToolsOf(provisioned),
 						host: await probingHost(probeSandboxOf(options)),
 					},
 					...(lens.probesAs === undefined ? {} : { probesAs: lens.probesAs }),

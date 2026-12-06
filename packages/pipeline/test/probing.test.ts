@@ -739,6 +739,19 @@ describe("the prober's instructions", () => {
 		).toBe(true);
 	});
 
+	it("name the pinned tools on PATH after the sandbox's wording, and say nothing of tools when there are none", () => {
+		const sandboxed = probingWordingOf("trust-boundary").probesSandbox;
+		expect(
+			proberInstructions("trust-boundary", "POLICY", 30_000, "trust-boundary", undefined, ["enola", "jq"]),
+		).toContain(
+			`${sandboxed}\n\nThese pinned tools are on the probe's PATH by name: enola, jq.\n\n${probingWordingOf("trust-boundary").probesAnswer}`,
+		);
+		expect(proberInstructions("trust-boundary", "POLICY", 30_000, "trust-boundary", undefined, [])).toBe(
+			proberInstructions("trust-boundary", "POLICY", 30_000),
+		);
+		expect(proberInstructions("trust-boundary", "POLICY", 30_000)).not.toContain("pinned tools");
+	});
+
 	// A range the reviewer has checked out reads its lens files from the worktree, so the heading names no revision.
 	it("head the section without saying which revision wrote it", () => {
 		expect(probingWording.repositoryHeading).toBe(

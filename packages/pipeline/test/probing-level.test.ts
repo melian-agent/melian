@@ -5000,6 +5000,40 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			]);
 		});
 
+		const toolsLine = (names: string) => `These pinned tools are on the probe's PATH by name: ${names}.`;
+
+		it("tells the prober the base's pinned tools by name, sorted, once", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool, another-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool"), "another-tool": toolText("another-tool") });
+			const { run, requests } = await review({ planner: plan, prober: ranTool }, { tools: source });
+			await run;
+			const probed = systemPromptOf(requests[prober]![0]!);
+			expect(probed.split("pinned tools are on the probe's PATH")).toHaveLength(2);
+			expect(probed).toContain(`\n\n${toolsLine("another-tool, fake-tool")}\n\n`);
+			expect(systemPromptOf(requests[planner]![0]!)).not.toContain("pinned tools");
+		});
+
+		it("tells the prober of no pinned tools where the base policy names none", async () => {
+			withBasePolicy("probe:\n  tools: []\n");
+			const { run, requests } = await review({ planner: plan, prober: lookedForTool }, { tools: pinned({}) });
+			await run;
+			expect(systemPromptOf(requests[prober]![0]!)).not.toContain("pinned tools");
+		});
+
+		it("names the base's pinned tools to the prober, whatever the head's probe.tools says", async () => {
+			rmSync(repo, { recursive: true, force: true });
+			repo = baseAndHead(
+				{ ...baseFiles, "melian.yaml": "probe:\n  tools: [fake-tool]\n" },
+				{ ...headFiles, "melian.yaml": "probe:\n  tools: [another-tool, fake-tool]\n" },
+			);
+			const source = pinned({ "fake-tool": toolText("fake-tool"), "another-tool": toolText("another-tool") });
+			const { run, requests } = await review({ planner: plan, prober: ranTool }, { tools: source });
+			await run;
+			const probed = systemPromptOf(requests[prober]![0]!);
+			expect(probed).toContain(`\n\n${toolsLine("fake-tool")}\n\n`);
+			expect(probed).not.toContain("another-tool");
+		});
+
 		it("runs a pinned tool under Melian's own sandbox when the harness names no other, as the CLI's review does", async () => {
 			withBasePolicy("probe:\n  tools: [fake-tool]\n");
 			const source = pinned({ "fake-tool": toolText("fake-tool") });
