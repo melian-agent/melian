@@ -148,6 +148,7 @@ import {
 	lensSources,
 	provingHunk,
 	type ReviewState,
+	readDiff,
 	recordPlan,
 	reportFinding,
 	reportVerdict,
@@ -245,8 +246,9 @@ interface LensRun {
 	readonly coverage: LensCoverage;
 	// The change as this lens sees it: only the files it covers, with the head's functions the call read.
 	readonly prompt: string;
-	// The head path of each file whose diff `prompt` carries whole. Set after `lensRequest` keys the run, since the prompt
-	// the key holds decides it; absent from a task an older Melian created.
+	// The head path of each file whose diff `prompt` carries whole: none for a lens with tools, which reads each diff
+	// with `read_diff`. Set after `lensRequest` keys the run, since the prompt the key holds decides it; absent from a
+	// task an older Melian created.
 	readonly shown?: readonly string[];
 	// Why the first call could not read the head's functions for this run, when it could not; absent from a task an
 	// older Melian created, whose records carry no such note.
@@ -515,6 +517,7 @@ async function spawnLens(tx: Tx, taskId: TaskId, input: StoredLensTaskInput, len
 	// extension puts its injection policy section first, ahead of the instructions.
 	const tools = [
 		...lens.tools.map((tool) => lensListedTools[tool]),
+		...(lens.tools.length === 0 ? [] : [readDiff]),
 		reportFinding,
 		...(lens.probe === undefined ? [] : [recordPlan]),
 	];
@@ -1152,6 +1155,7 @@ export function createLensExtension(sandbox?: ProbeSandbox, dependencies?: reado
 		name: "melian.lenses",
 		tools: [
 			...Object.values(listed),
+			readDiff,
 			reportFinding,
 			reportVerdict,
 			recordPlan,
@@ -1380,7 +1384,8 @@ export class ChangePrompt {
 
 	/**
 	 * The prompt, limited to the files `only` names when given, matching a renamed file by its old path or its new one.
-	 * With `tools: false`, for a reader with no tools such as a decider, it does not tell the reader to read the head.
+	 * For a reader with tools it lists the files with their counts and quotes no diff, which the reader reads with
+	 * `read_diff`. With `tools: false`, for a reader with no tools such as a decider, it quotes the diff.
 	 */
 	render(
 		only?: readonly string[],
@@ -1391,7 +1396,7 @@ export class ChangePrompt {
 
 	/**
 	 * The bounded prompt, whether its size limit omitted any file's diff, and the head path of each file whose diff it
-	 * carried whole.
+	 * carried whole: none for a reader with tools, whose prompt quotes no diff.
 	 */
 	renderInput(
 		only?: readonly string[],
@@ -1407,13 +1412,37 @@ export class ChangePrompt {
 		);
 		const named = (file: (typeof files)[number]) =>
 			`${file.oldPath === undefined ? "" : `${visibleText(file.oldPath)} -> `}${visibleText(file.path)}`;
+		const functions = () =>
+			options.functions === undefined
+				? []
+				: options.functions.blocks(
+						files.map((file) => file.path),
+						nonce,
+					);
+		if (options.tools !== false) {
+			const counted = (file: (typeof files)[number]) => {
+				const rows = file.hunks.flatMap((hunk) => hunk.text.split("\n"));
+				const added = rows.filter((row) => row.startsWith("+")).length;
+				const removed = rows.filter((row) => row.startsWith("-")).length;
+				return `${file.status} ${named(file)} +${added} -${removed}`;
+			};
+			const text = [
+				`Review the change from ${base.slice(0, 12)} to ${head.slice(0, 12)}.`,
+				"",
+				"Files changed, each with its count of added and removed lines:",
+				quoteUntrusted("listing", files.map(counted).join("\n"), nonce),
+				"",
+				"This prompt quotes no diff. Read each file's diff with read_diff before judging it: a file counts as read only once its whole diff has been returned. The diff has no context lines; read the head revision with read_file for the code around each hunk.",
+			].join("\n");
+			return { text: [text, ...functions()].join("\n\n"), cut: false, shown: [] };
+		}
 		const header = [
 			`Review the change from ${base.slice(0, 12)} to ${head.slice(0, 12)}.`,
 			"",
 			"Files changed:",
 			quoteUntrusted("listing", files.map((file) => `${file.status} ${named(file)}`).join("\n"), nonce),
 			"",
-			`Each file's diff follows in its own block, whose first line names the file. The diff has no context lines.${options.tools === false ? "" : " Read the head revision with read_file for the code around each hunk."}`,
+			"Each file's diff follows in its own block, whose first line names the file. The diff has no context lines.",
 		].join("\n");
 		const parts = [header];
 		let size = Buffer.byteLength(header);
@@ -1425,11 +1454,7 @@ export class ChangePrompt {
 			size += Buffer.byteLength(part);
 			if (size > maxPromptBytes) {
 				cut = true;
-				parts.push(
-					options.tools === false
-						? "[The diff continues; the remaining files are omitted.]"
-						: "[The diff continues; read the remaining files with read_file.]",
-				);
+				parts.push("[The diff continues; the remaining files are omitted.]");
 				break;
 			}
 			parts.push(part);
@@ -1437,13 +1462,7 @@ export class ChangePrompt {
 		}
 		// The functions follow the diff, past its limit, so a cut diff never costs a function, and a function never a hunk.
 		if (cut && options.functions !== undefined) parts.push(cutDiffNote);
-		if (!cut && options.functions !== undefined)
-			parts.push(
-				...options.functions.blocks(
-					files.map((file) => file.path),
-					nonce,
-				),
-			);
+		if (!cut) parts.push(...functions());
 		return { text: parts.join("\n\n"), cut, shown };
 	}
 }
@@ -3189,7 +3208,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			const routed = routeFor(lens, level) as { route: RoutedModel[]; thinking?: ModelRoute["thinking"] };
 			const { thinking } = routed;
 			const route = [...routed.route];
-			const rendering = functions === undefined ? {} : { functions };
+			// A lens with tools reads each diff with read_diff; one that lists none is shown the diff quoted.
+			const rendering = { tools: lens.tools.length > 0, ...(functions === undefined ? {} : { functions }) };
 			const keyed = lensRequest({
 				run: (boundary, callers): Omit<LensRun, "request" | "escalation" | "shown"> => ({
 					key: `${lens.name}@${lens.version}@${level}`,

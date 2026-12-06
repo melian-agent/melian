@@ -821,12 +821,12 @@ describe("ChangePrompt with functions", () => {
 			repo = baseAndHead({ "src/a.ts": source, "big.txt": "" }, { "src/a.ts": edited, "big.txt": `${big}\n` });
 			const changeset = await Changeset.resolve(repo, "main...feature");
 			const functions = await EnclosingFunctions.read(changeset);
-			const input = new ChangePrompt(changeset, nonce).renderInput(undefined, { functions });
+			const input = new ChangePrompt(changeset, nonce).renderInput(undefined, { tools: false, functions });
 			expect(input.cut).toBe(true);
 			expect(input.text).toContain(cutDiffNote);
-			const hunksOnly = new ChangePrompt(changeset, nonce).renderInput(undefined);
+			const hunksOnly = new ChangePrompt(changeset, nonce).renderInput(undefined, { tools: false });
 			expect(hunksOnly.text).not.toContain(cutDiffNote);
-			const whole = new ChangePrompt(changeset, nonce).renderInput(["src/a.ts"], { functions });
+			const whole = new ChangePrompt(changeset, nonce).renderInput(["src/a.ts"], { tools: false, functions });
 			expect(whole.cut).toBe(false);
 			expect(whole.text).not.toContain(cutDiffNote);
 		});
@@ -837,7 +837,7 @@ describe("ChangePrompt with functions", () => {
 		repo = baseAndHead({ "src/a.ts": source, "big.txt": "" }, { "src/a.ts": edited, "big.txt": `${big}\n` });
 		const changeset = await Changeset.resolve(repo, "main...feature");
 		const functions = await EnclosingFunctions.read(changeset);
-		const input = new ChangePrompt(changeset, nonce).renderInput(undefined, { functions });
+		const input = new ChangePrompt(changeset, nonce).renderInput(undefined, { tools: false, functions });
 		expect(input.cut).toBe(true);
 		expect(functions.functions).toHaveLength(1);
 		expect(input.text).not.toContain("Enclosing functions");

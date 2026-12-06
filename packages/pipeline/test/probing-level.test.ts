@@ -2167,6 +2167,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 					const { probe: __, ...plain } = injection;
 					return call("report_finding", plain);
 				})(),
+				call("read_diff", { path: "src/load.ts" }),
 				...plan,
 			],
 			prober: [
@@ -2192,6 +2193,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 						{ path: "b", text: "b".repeat(65_536) },
 					],
 				}),
+				call("read_diff", { path: "src/load.ts" }),
 				fauxAssistantMessage("Reported 0 findings."),
 			],
 		});
@@ -2199,6 +2201,8 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		const planned = requests[planner]!;
 		expect(lastResults(planned[1]!)).toContain("recorded finding");
 		expect(lastResults(planned[2]!)).toContain("recorded finding");
+		// The planner reads the change it plans attacks on; the prober runs the plan and reads no diff.
+		expect(lastResults(planned[3]!)).toContain("src/load.ts (modified)");
 		const probed = requests[prober]!.map(lastResults);
 		expect(probed[1]).toContain("a finding of a probing level needs the probe that shows it");
 		expect(probed[2]).toContain("no probe p999 ran in this conversation");
@@ -2208,6 +2212,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(probed[6]).toContain("a probe's files hold at most 131072 bytes; these hold 131073");
 		expect(probed[7]).toMatch(/probe p[0-9]+ passed: it exited 0, so it showed no defect/);
 		expect(probed[7]).toContain("65536");
+		expect(probed[8]).toContain("Tool read_diff is not");
 		expect(
 			verdict
 				.counted()
@@ -2435,14 +2440,18 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		);
 	});
 
-	it("names the files the planner's prompt showed, and none for the prober, which reads the plan alone", async () => {
-		const { run, changeset } = await review({ planner: plan, prober: probing(failing) });
+	it("counts the files the planner read with read_diff as reached, and none for the prober, which reads the plan alone", async () => {
+		const { run, changeset } = await review({
+			planner: [call("read_diff", { path: "src/load.ts" }), ...plan],
+			prober: probing(failing),
+		});
 		await run;
 		const telemetry = await TelemetryReader.open(storage).read(Revision.key(changeset.revision));
 		const [planner, prober] = telemetry.stages.filter((stage) => stage.name === "melian.lens");
-		expect(planner!.shown).toEqual(changeset.revision.files.map((file) => file.path));
-		expect(planner!.shown).not.toEqual([]);
+		expect(planner).toMatchObject({ shown: [], diffRead: [{ path: "src/load.ts" }], diffReads: 1 });
+		expect(changeset.revision.files.length).toBeGreaterThan(1);
 		expect(prober).toMatchObject({ role: "prober" });
+		expect(prober).not.toHaveProperty("diffRead");
 		expect(prober).not.toHaveProperty("shown");
 	});
 
@@ -5850,7 +5859,8 @@ async function probingTurns(options: NonNullable<Parameters<typeof review>[1]>, 
 // and 2026-11-17. Issue #660 changed the reminder to name each failed probe left open, by the maintainer's ruling of
 // 2026-11-28. Issue #655 dropped the suspicion sentence from these turns, which cannot report one, and left the
 // planner's scale only the levels the lens's body does not define. Issue #690 added the prober's paragraph on what the
-// sandbox allows, for every repository. Any other change to what the trust-boundary lens's planner and prober are shown fails it.
+// sandbox allows, for every repository. Issue #738 gave the planner the change's file list and read_diff in place of
+// the quoted diff. Any other change to what the trust-boundary lens's planner and prober are shown fails it.
 describe("the trust-boundary lens's probing turns", () => {
 	it("are what the golden records, byte for byte, through an escalation, a plan and both reminders", async () => {
 		const shown = await probingTurns(escalating(createFakeModels()), prober);

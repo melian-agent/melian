@@ -38,6 +38,7 @@ import {
 	type ProbeAvailability,
 	type ProbingHost,
 	type ReviewModels,
+	reachedWhole,
 	type Stage,
 	type StageTelemetry,
 	TelemetryReader,
@@ -335,7 +336,7 @@ function measuredStages(telemetry: StageTelemetry, paths: readonly string[]): Pa
 				: paths.filter(
 						(path) =>
 							lensCovers(stage.coverage!, path) &&
-							!stage.shown?.includes(path) &&
+							!reachedWhole(stage, path) &&
 							!stage.read?.some((read) => read.path === path),
 					);
 		const requests = stage.usage?.requests ?? [];

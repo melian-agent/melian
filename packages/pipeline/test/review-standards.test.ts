@@ -176,7 +176,11 @@ describe("per-lens standards", () => {
 								...stored.revision,
 								files: stored.revision.files.map((file) => ({
 									...file,
-									hunks: file.hunks.map((hunk) => ({ ...hunk, text: hunk.text.replace("= 2", "= 3") })),
+									// The prompt lists each file's counts, so an added row changes it.
+									hunks: file.hunks.map((hunk) => ({
+										...hunk,
+										text: `${hunk.text}\n+export const extra = 3;`,
+									})),
 								})),
 							},
 						})
@@ -205,7 +209,9 @@ describe("per-lens standards", () => {
 				);
 			}
 			if (field === "prompt")
-				expect(JSON.stringify(requests["You are the correctness reviewer"]![1]!)).toContain("= 3");
+				expect(JSON.stringify(requests["You are the correctness reviewer"]![1]!)).toContain(
+					"modified packages/core/src/a.ts +2 -1",
+				);
 		},
 	);
 

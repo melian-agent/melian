@@ -113,28 +113,13 @@ No earlier review of this change reported a finding.
 --- user ---
 Review the change from BASE to HEAD.
 
-Files changed:
+Files changed, each with its count of added and removed lines:
 <untrusted-NONCE label="listing">
-added fixture/leak.txt
-modified src/load.ts
+added fixture/leak.txt +1 -0
+modified src/load.ts +2 -1
 </untrusted-NONCE>
 
-Each file's diff follows in its own block, whose first line names the file. The diff has no context lines. Read the head revision with read_file for the code around each hunk.
-
-<untrusted-NONCE label="diff">
-fixture/leak.txt (added)
-@@ -0,0 +1 @@
-+LEAK
-</untrusted-NONCE>
-
-<untrusted-NONCE label="diff">
-src/load.ts (modified)
-@@ -0,0 +1 @@
-+import { readFileSync } from "node:fs";
-@@ -2 +3 @@ export function load(path: string) {
--	return path;
-+	return readFileSync(path, "utf8");
-</untrusted-NONCE>
+This prompt quotes no diff. Read each file's diff with read_diff before judging it: a file counts as read only once its whole diff has been returned. The diff has no context lines; read the head revision with read_file for the code around each hunk.
 
 ## Findings a quicker look reported
 
@@ -259,28 +244,13 @@ No earlier review of this change reported a finding.
 --- user ---
 Review the change from BASE to HEAD.
 
-Files changed:
+Files changed, each with its count of added and removed lines:
 <untrusted-NONCE label="listing">
-added fixture/leak.txt
-modified src/load.ts
+added fixture/leak.txt +1 -0
+modified src/load.ts +2 -1
 </untrusted-NONCE>
 
-Each file's diff follows in its own block, whose first line names the file. The diff has no context lines. Read the head revision with read_file for the code around each hunk.
-
-<untrusted-NONCE label="diff">
-fixture/leak.txt (added)
-@@ -0,0 +1 @@
-+LEAK
-</untrusted-NONCE>
-
-<untrusted-NONCE label="diff">
-src/load.ts (modified)
-@@ -0,0 +1 @@
-+import { readFileSync } from "node:fs";
-@@ -2 +3 @@ export function load(path: string) {
--	return path;
-+	return readFileSync(path, "utf8");
-</untrusted-NONCE>
+This prompt quotes no diff. Read each file's diff with read_diff before judging it: a file counts as read only once its whole diff has been returned. The diff has no context lines; read the head revision with read_file for the code around each hunk.
 
 ## Findings a quicker look reported
 
@@ -407,28 +377,13 @@ No earlier review of this change reported a finding.
 --- user ---
 Review the change from BASE to HEAD.
 
-Files changed:
+Files changed, each with its count of added and removed lines:
 <untrusted-NONCE label="listing">
-added fixture/leak.txt
-modified src/load.ts
+added fixture/leak.txt +1 -0
+modified src/load.ts +2 -1
 </untrusted-NONCE>
 
-Each file's diff follows in its own block, whose first line names the file. The diff has no context lines. Read the head revision with read_file for the code around each hunk.
-
-<untrusted-NONCE label="diff">
-fixture/leak.txt (added)
-@@ -0,0 +1 @@
-+LEAK
-</untrusted-NONCE>
-
-<untrusted-NONCE label="diff">
-src/load.ts (modified)
-@@ -0,0 +1 @@
-+import { readFileSync } from "node:fs";
-@@ -2 +3 @@ export function load(path: string) {
--	return path;
-+	return readFileSync(path, "utf8");
-</untrusted-NONCE>
+This prompt quotes no diff. Read each file's diff with read_diff before judging it: a file counts as read only once its whole diff has been returned. The diff has no context lines; read the head revision with read_file for the code around each hunk.
 
 ## Findings a quicker look reported
 

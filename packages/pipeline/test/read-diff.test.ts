@@ -1,0 +1,255 @@
+import { rmSync } from "node:fs";
+import { Changeset, defaultConfig, Lens, Revision } from "@melian-agent/core";
+import {
+	ChangePrompt,
+	backgroundContext as context,
+	createMemoryStorage,
+	createReviewRegistry,
+	type Harness,
+	openHarness,
+	reachedWhole,
+	reviewChangeset,
+	type Stage,
+	TelemetryReader,
+} from "@melian-agent/pipeline";
+import {
+	createFakeModels,
+	type FakeModels,
+	fauxAssistantMessage,
+	fauxToolCall,
+	scriptConversations,
+	textOf,
+} from "@melian-agent/pipeline/testing";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { baseAndHead, commit, gitIn, isolatedGitEnv, lines } from "./fixtures/repo.ts";
+
+const correctness = "You are the correctness reviewer";
+const maxShownBytes = 48 * 1024;
+const maxRows = 2000;
+// A file added with `count` lines has a diff of one header row and `count` added rows.
+const added = (count: number) => lines(...Array.from({ length: count }, (_, index) => `export const v${index} = 1;`));
+
+let repo: string | undefined;
+let fake: FakeModels;
+let harness: Harness;
+let storage: ReturnType<typeof createMemoryStorage>;
+
+beforeEach(async () => {
+	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
+	fake = createFakeModels({ models: [{ id: "orchestrator" }, { id: "heavy" }] });
+	storage = createMemoryStorage();
+	harness = await openHarness(storage, {
+		models: fake.models,
+		registry: createReviewRegistry(),
+		settings: { retry: { enabled: false } },
+	});
+	await harness.root(context, { agent: { model: fake.ref("orchestrator") } });
+});
+
+afterEach(async () => {
+	await harness.close(context);
+	vi.restoreAllMocks();
+	vi.unstubAllEnvs();
+	if (repo !== undefined) rmSync(repo, { recursive: true, force: true });
+});
+
+const readDiff = (path: string, startLine?: number) =>
+	fauxAssistantMessage(fauxToolCall("read_diff", { path, ...(startLine === undefined ? {} : { startLine }) }), {
+		stopReason: "toolUse",
+	});
+
+// Runs the correctness lens alone on `repo` with `replies`, and returns its stage and the text of each tool result.
+async function review(replies: Parameters<typeof scriptConversations>[1][number]["replies"]) {
+	const root = repo!;
+	const requests = scriptConversations(fake, [
+		{ match: correctness, replies: [...replies, fauxAssistantMessage("Done.")] },
+	]);
+	const changeset = await Changeset.resolve(root, "main...feature");
+	const heavy = fake.ref("heavy");
+	await reviewChangeset({
+		harness,
+		changeset,
+		config: {
+			...defaultConfig,
+			tiers: { ...defaultConfig.tiers, full: ["lens.correctness"] },
+			models: { heavy: { model: `${heavy.provider}/${heavy.modelId}` } },
+		},
+		lenses: await Lens.load(
+			root,
+			{ kind: "revision", commit: gitIn(root, "rev-parse", "main") },
+			changeset.revision.paths(),
+		),
+		standards: [],
+		models: fake.review,
+		checks: [
+			{ name: "guardrails", status: "ran" },
+			{ name: "static.biome", status: "ran" },
+			{ name: "static.tsc", status: "ran" },
+		],
+	});
+	const telemetry = await TelemetryReader.open(storage).read(Revision.key(changeset.revision));
+	const stage = telemetry.stages.find(
+		(each) => each.name === "melian.lens" && each.subject.startsWith("correctness@"),
+	) as Stage;
+	const seen = requests[correctness] ?? [];
+	const results = seen.slice(1).map((messages) => {
+		const last = messages.findLastIndex((message) => message.role === "assistant");
+		return messages
+			.slice(last + 1)
+			.filter((message) => message.role === "toolResult")
+			.map(textOf)
+			.join("\n");
+	});
+	return { stage, results, prompt: seen[0]?.map(textOf).join("\n") ?? "" };
+}
+
+describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, () => {
+	it("lists the changed files with their counts in a tool lens's prompt, and quotes no hunk", async () => {
+		repo = baseAndHead(
+			{ "src/b.ts": lines("export const b = 1;", "export const c = 2;") },
+			{ "src/b.ts": lines("export const b = 2;", "export const c = 2;"), "src/d.ts": lines("export const d = 4;") },
+		);
+		const changeset = await Changeset.resolve(repo, "main...feature");
+
+		const listed = new ChangePrompt(changeset, "nonce").renderInput();
+		const quoted = new ChangePrompt(changeset, "nonce").renderInput(undefined, { tools: false });
+
+		expect(listed.text).toContain("modified src/b.ts +1 -1");
+		expect(listed.text).toContain("added src/d.ts +1 -0");
+		expect(listed.text).toContain("read_diff");
+		expect(listed.text).not.toContain("export const d = 4;");
+		expect(listed.text).not.toContain("@@");
+		expect(listed).toMatchObject({ cut: false, shown: [] });
+		expect(quoted.text).toContain("+export const d = 4;");
+		expect(quoted.text).toContain("@@ -1 +1 @@");
+		expect(quoted).toMatchObject({ cut: false, shown: ["src/b.ts", "src/d.ts"] });
+	});
+
+	it("shows the lens the list alone, and returns one file's hunks when it asks", async () => {
+		repo = baseAndHead(
+			{ "src/b.ts": lines("export const b = 1;", "export const c = 2;") },
+			{ "src/b.ts": lines("export const b = 2;", "export const c = 3;"), "src/d.ts": lines("export const d = 4;") },
+		);
+
+		const { stage, results, prompt } = await review([readDiff("src/b.ts")]);
+
+		expect(prompt).toContain("modified src/b.ts +2 -2");
+		expect(prompt).not.toContain("export const b = 2;");
+		expect(results[0]).toContain("src/b.ts (modified)");
+		expect(results[0]).toContain(
+			"@@ -1,2 +1,2 @@\n-export const b = 1;\n-export const c = 2;\n+export const b = 2;\n+export const c = 3;",
+		);
+		expect(results[0]).not.toContain("export const d = 4;");
+		expect(stage).toMatchObject({ shown: [], diffRead: [{ path: "src/b.ts" }], diffReads: 1 });
+		expect(reachedWhole(stage, "src/b.ts")).toBe(true);
+		expect(reachedWhole(stage, "src/d.ts")).toBe(false);
+	});
+
+	it("refuses a path the change does not hold, and records no read", async () => {
+		repo = baseAndHead(
+			{ "src/seed.ts": lines("export const seed = 1;") },
+			{ "src/d.ts": lines("export const d = 4;") },
+		);
+
+		const { stage, results } = await review([readDiff("src/seed.ts")]);
+
+		expect(results[0]).toContain("The change does not hold that file");
+		expect(results[0]).not.toContain("export const seed = 1;");
+		expect(stage).not.toHaveProperty("diffRead");
+		expect(stage.diffReads).toBe(1);
+	});
+
+	it("reads every listed file of a tool lens that never called read_diff as not reached", async () => {
+		repo = baseAndHead({ "src/seed.ts": lines("export {};") }, { "src/d.ts": lines("export const d = 4;") });
+
+		const { stage } = await review([]);
+
+		expect(stage.shown).toEqual([]);
+		expect(stage).not.toHaveProperty("diffRead");
+		expect(stage).not.toHaveProperty("diffReads");
+		expect(reachedWhole(stage, "src/d.ts")).toBe(false);
+	});
+
+	it("returns a diff of exactly the row bound in one call, and one row past it in two parts", async () => {
+		repo = baseAndHead(
+			{ "src/seed.ts": lines("export {};") },
+			{ "src/at.ts": added(maxRows - 1), "src/past.ts": added(maxRows) },
+		);
+
+		const { stage, results } = await review([
+			readDiff("src/at.ts"),
+			readDiff("src/past.ts"),
+			readDiff("src/past.ts", maxRows + 1),
+		]);
+
+		expect(results[0]).not.toContain("onward not shown");
+		expect(results[1]).toContain(
+			`[diff rows ${maxRows + 1} onward not shown; call read_diff again with startLine ${maxRows + 1}]`,
+		);
+		expect(results[1]).not.toContain(`export const v${maxRows - 1} = 1;`);
+		expect(results[2]).toContain(`+export const v${maxRows - 1} = 1;`);
+		expect(stage.diffRead).toEqual([{ path: "src/at.ts" }, { path: "src/past.ts" }]);
+	});
+
+	it("does not count a file read when only its last part was read", async () => {
+		repo = baseAndHead({ "src/seed.ts": lines("export {};") }, { "src/past.ts": added(maxRows + 499) });
+
+		const { stage } = await review([readDiff("src/past.ts", maxRows + 1)]);
+
+		expect(stage).not.toHaveProperty("diffRead");
+		expect(reachedWhole(stage, "src/past.ts")).toBe(false);
+	});
+
+	it("counts a file read from parts that cover every row in any order", async () => {
+		repo = baseAndHead({ "src/seed.ts": lines("export {};") }, { "src/past.ts": added(maxRows + 499) });
+
+		const { stage } = await review([readDiff("src/past.ts", maxRows + 1), readDiff("src/past.ts", 1)]);
+
+		expect(stage.diffRead).toEqual([{ path: "src/past.ts" }]);
+	});
+
+	it("does not count a file read when the parts leave a gap of one row", async () => {
+		repo = baseAndHead({ "src/seed.ts": lines("export {};") }, { "src/past.ts": added(maxRows + 499) });
+
+		const { stage } = await review([readDiff("src/past.ts", 1), readDiff("src/past.ts", maxRows + 2)]);
+
+		expect(stage).not.toHaveProperty("diffRead");
+	});
+
+	it("delivers a row at the byte bound, and cuts one a byte past it so its file is not read", async () => {
+		// The second row is `+` and the line, so these rows are exactly the bound and one byte past it.
+		repo = baseAndHead(
+			{ "src/seed.ts": lines("export {};") },
+			{ "src/at.ts": lines("x".repeat(maxShownBytes - 1)), "src/past.ts": lines("y".repeat(maxShownBytes)) },
+		);
+
+		const { stage, results } = await review([
+			readDiff("src/at.ts"),
+			readDiff("src/at.ts", 2),
+			readDiff("src/past.ts"),
+			readDiff("src/past.ts", 2),
+		]);
+
+		expect(results[0]).toContain("[diff rows 2 onward not shown; call read_diff again with startLine 2]");
+		expect(results[1]).not.toContain("too long");
+		expect(results[3]).toContain(
+			"[diff row 2 is too long to show whole and was cut; this file does not count as read]",
+		);
+		expect(stage.diffRead).toEqual([{ path: "src/at.ts" }]);
+		expect(reachedWhole(stage, "src/past.ts")).toBe(false);
+	});
+
+	it("records a rename by both paths and matches either", async () => {
+		const root = baseAndHead({ "src/old.ts": added(20) }, {});
+		repo = root;
+		gitIn(root, "mv", "src/old.ts", "src/new.ts");
+		commit(root, { "src/new.ts": `${added(20)}export const extra = 1;\n` });
+
+		const { stage, results } = await review([readDiff("src/old.ts")]);
+
+		expect(results[0]).toContain("src/old.ts -> src/new.ts (renamed)");
+		expect(stage.diffRead).toEqual([{ path: "src/new.ts", oldPath: "src/old.ts" }]);
+		expect(reachedWhole(stage, "src/new.ts")).toBe(true);
+		expect(reachedWhole(stage, "src/old.ts")).toBe(true);
+	});
+});

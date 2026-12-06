@@ -51,6 +51,7 @@ import {
 	maxDependenciesPerLens,
 	type ReadableDependency,
 } from "./dependency-reads.ts";
+import { DiffReads, type StoredDiffRead } from "./diff-reads.ts";
 import {
 	FindingsDocument,
 	hasSighting,
@@ -256,7 +257,9 @@ type LensSpend = {
 	found?: Record<string, "kept" | "replaced">;
 };
 
-export const LensDocument = defineDoc<{ lens?: LensPolicy; spend?: LensSpend }>({
+// `diffRead` records what `read_diff` delivered of each file, inside each call's commit, so a replay records it too;
+// absent until the lens reads a diff, and from a lens an older Melian created.
+export const LensDocument = defineDoc<{ lens?: LensPolicy; spend?: LensSpend; diffRead?: StoredDiffRead[] }>({
 	kind: "melian.lens",
 	version: 1,
 	scope: "conversation",
@@ -516,8 +519,14 @@ const roleTools: Readonly<Record<NonNullable<LensPolicy["role"]> | "lens", reado
 	prober: ["run_probe", "skip_attack", "report_finding"],
 };
 
+// A lens or planner that reads the change has `read_diff`, since its prompt lists the files and quotes no diff.
 function refusal(lens: LensPolicy, call: { name: string; arguments: unknown }): string | undefined {
-	const allowed: readonly string[] = [...lens.tools, ...roleTools[lens.role ?? "lens"]];
+	const reads = lens.tools.length > 0 && (lens.role === undefined || lens.role === "planner");
+	const allowed: readonly string[] = [
+		...lens.tools,
+		...(reads ? ["read_diff"] : []),
+		...roleTools[lens.role ?? "lens"],
+	];
 	if (!allowed.includes(call.name)) return `lens ${lens.name} may call only ${allowed.join(", ")}`;
 	if (call.name !== "report_finding") return undefined;
 	const { severity, rule, probe, refuted } = (call.arguments ?? {}) as {
@@ -548,7 +557,7 @@ function refusal(lens: LensPolicy, call: { name: string; arguments: unknown }): 
 async function budgeted(
 	api: ToolExecutionApi,
 	context: Context,
-	name: LensToolName | "run_probe",
+	name: LensToolName | "run_probe" | "read_diff",
 	read: (review: ReviewState, lens: LensPolicy) => Promise<ToolResult>,
 ) {
 	const lens = await lensOf(api, api.conversationId, context);
@@ -1187,6 +1196,83 @@ const listMutants = defineLensTool({
 					].join("\n"),
 				),
 				details,
+			};
+		}),
+});
+
+// A changed file's diff as rows: each hunk's header, then its removed and added lines in diff order. The header is built
+// from the hunk's ranges in git's form, without the function name git may append.
+function diffRows(file: ReviewState["files"][number]): string[] {
+	if (file.binary) return ["(binary)"];
+	const range = (start: number, count: number) => (count === 1 ? `${start}` : `${start},${count}`);
+	const rows = file.hunks.flatMap((hunk) => [
+		`@@ -${range(hunk.oldStart, hunk.oldLines)} +${range(hunk.newStart, hunk.newLines)} @@`,
+		...(hunk.changes?.split("\n") ?? []),
+	]);
+	return rows.length === 0 ? ["(no changed lines)"] : rows;
+}
+
+/**
+ * Returns one changed file's diff, in parts past the bound every lens tool shares, and records in its own commit the
+ * rows it delivered whole, which decide whether the lens read the file.
+ */
+export const readDiff = defineLensTool({
+	name: "read_diff",
+	description: `Read one changed file's diff, naming it by its path in the change's file list or, for a renamed file, its old path: each hunk's @@ header and its removed and added lines, with no context lines. Up to ${maxReadLines} rows a call, fewer when they are long; read a longer diff in parts from startLine, which counts the diff's rows from 1. A file counts as read only once every row of its diff has been returned whole.`,
+	parameters: Type.Object({
+		path: Type.String({
+			minLength: 1,
+			description: "A changed file's path at head, or a renamed file's path at base",
+		}),
+		startLine: Type.Optional(
+			Type.Integer({ minimum: 1, description: "First row of the diff to return; 1 when absent" }),
+		),
+	}),
+	replay: "safe",
+	outputLimits,
+	execute: (args, api, context) =>
+		budgeted(api, context, "read_diff", async (review) => {
+			// The file list shows a path as `visibleText` prints it, so a lens may name a file by that form; a path as
+			// stored wins over another file's printed form.
+			const named = (form: (path: string) => string) =>
+				review.files.find(
+					(each) =>
+						form(each.path) === args.path || (each.oldPath !== undefined && form(each.oldPath) === args.path),
+				);
+			const file = named((path) => path) ?? named(visibleText);
+			if (file === undefined)
+				return text(
+					"The change does not hold that file. Read a file the change's file list names, by its path or a renamed file's old path.",
+				);
+			const rows = diffRows(file);
+			const start = args.startLine ?? 1;
+			if (start > rows.length) return text(`[the diff of that file has ${rows.length} rows]`);
+			const { body, count, lineCut } = fitting(rows.slice(start - 1));
+			const end = start - 1 + count;
+			await api.commit(async (tx) => {
+				const document = await tx.doc(LensDocument, api.conversationId);
+				document.diffRead ??= [];
+				DiffReads.of(document.diffRead).add(file, rows.length, start, lineCut ? start - 1 : end, lineCut);
+			}, context);
+			const title = `${file.oldPath === undefined ? "" : `${visibleText(file.oldPath)} -> `}${visibleText(file.path)}`;
+			const notes = [
+				lineCut
+					? `[diff row ${start} is too long to show whole and was cut; this file does not count as read]`
+					: undefined,
+				end < rows.length
+					? `[diff rows ${end + 1} onward not shown; call read_diff again with startLine ${end + 1}]`
+					: undefined,
+			].filter((note) => note !== undefined);
+			return {
+				content: [
+					{
+						type: "text" as const,
+						text: [quoteUntrusted("diff", `${title} (${file.status})\n${body}`, review.nonce), ...notes].join(
+							"\n",
+						),
+					},
+				],
+				...(lineCut ? { details: { lineCut: true } satisfies LensToolDetails } : {}),
 			};
 		}),
 });

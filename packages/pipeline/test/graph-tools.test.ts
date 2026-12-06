@@ -622,9 +622,16 @@ describe("graph tools", { timeout: 60_000 }, () => {
 			"search",
 			"list_files",
 			...graphTools,
+			"read_diff",
 			"report_finding",
 		]);
-		expect(offered(requests[contracts]![0]!)).toEqual(["read_file", "search", "list_files", "report_finding"]);
+		expect(offered(requests[contracts]![0]!)).toEqual([
+			"read_file",
+			"search",
+			"list_files",
+			"read_diff",
+			"report_finding",
+		]);
 	});
 
 	it("answer from the head's snapshot that the review recorded, quoted inside the boundary", async () => {
