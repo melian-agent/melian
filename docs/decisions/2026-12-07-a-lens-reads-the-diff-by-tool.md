@@ -22,6 +22,6 @@ A lens that lists no tool, and a decider, still get the diff quoted and cut at t
 
 The prober gets neither the list nor the tool. It reads the plan the planner recorded and attacks it, and the planner, which read the change, already chose what to attack.
 
-The lens document stays at version 1. `diffRead` is an optional field a version-1 reader without it never wrote, and its absence reads as "no file read through the tool", which leaves a stored run's files counted as its prompt showed them. A reopen test opens a store main's own code wrote before this change and finds both. Pull request [#736](https://github.com/melian-agent/melian/pull/736) takes version 2 for its own field.
+`diffRead` takes no version of the lens document. It is an optional field no earlier reader wrote, and its absence reads as "no file read through the tool", which leaves a stored run's files counted as its prompt showed them. Pull request [#736](https://github.com/melian-agent/melian/pull/736) took version 2 for its own field, and its migration carries a version-1 document's value unchanged. A reopen test opens a version-1 store main's own code wrote before this change and finds both.
 
 The stored hunk keeps no function-context text after its `@@` range, so `read_diff`'s headers carry the ranges alone. The enclosing functions the prompt quotes give that context.

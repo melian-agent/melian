@@ -2,7 +2,7 @@ For [issue #738](https://github.com/melian-agent/melian/issues/738), a lens with
 
 Each `read_diff` call records, in its own commit, the rows of the file's diff it delivered whole. A file counts as reached once every row was delivered, over any calls in any order, and never when a row was cut for its length. A file is keyed by its head path, or its base path when deleted, and nothing else: a renamed file's old path is refused with a note naming its head path, and reading one file never counts another read. Each `read_diff` call counts against the lens's tools budget, as any read does. The stage telemetry carries the files read and the number of calls, and the miss-cause report and the parity loop count a file as reached when the prompt quoted it whole or the lens read it.
 
-The record is an optional field on version 1 of the lens document. A store main wrote before the change, captured by main's own code in `packages/pipeline/test/fixtures/lens-v1/`, reopens with no field and with its files counted as its prompt showed them.
+The record is an optional field of the lens document, which takes no version of its own; [pull request #736](https://github.com/melian-agent/melian/pull/736) took version 2 for its own field, and its migration carries the record's absence unchanged. A version-1 store main wrote before the change, captured by main's own code in `packages/pipeline/test/fixtures/lens-v1/`, reopens with no field and with its files counted as its prompt showed them.
 
 Every lens with tools is asked again once after this merges, since its prompt and its tools changed, and both are in the lens request's key.
 
