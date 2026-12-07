@@ -110,6 +110,20 @@ describe("TreeEntries.at", () => {
 		expect(entries.get("f500.txt")?.oid).toBe(gitIn(repo, "rev-parse", `${head}:f500.txt`));
 	});
 
+	it("puts 500 paths on one command line, and 501 on two", async () => {
+		writeFiles(repo, { "a.txt": lines("a") });
+		const head = commit("a");
+		const spawn = vi.spyOn(childProcess, "spawn");
+		const listings = () => spawn.mock.calls.filter(([, args]) => args?.includes("ls-tree")).length;
+		const paths = Array.from({ length: 501 }, (_, index) => `f${index}.txt`);
+
+		await TreeEntries.at(repo, head, paths.slice(0, 500));
+		expect(listings()).toBe(1);
+
+		await TreeEntries.at(repo, head, paths);
+		expect(listings()).toBe(3);
+	});
+
 	it("reads every path when their bytes pass what one command line may carry", async () => {
 		const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: repo, input: "x\n" }).toString().trim();
 		// Over 4 KiB each, so 500 of them pass Linux's 2 MiB for a command line.
@@ -150,6 +164,7 @@ describe("TreeEntries.at", () => {
 		const error = await rejection(TreeEntries.at(repo, head, ["a.txt"]), ChangesetError);
 
 		expect(error.code).toBe("gitFailed");
+		expect(error.cause).toMatchObject({ code: "E2BIG" });
 	});
 
 	it("answers no entry and runs no git for no paths", async () => {
@@ -165,6 +180,7 @@ describe("TreeEntries.at", () => {
 		const error = await rejection(TreeEntries.at(repo, "f".repeat(40), ["a.txt"]), ChangesetError);
 
 		expect(error.code).toBe("gitFailed");
+		expect(error.message).toMatch(/^git ls-tree failed: /);
 	});
 });
 
