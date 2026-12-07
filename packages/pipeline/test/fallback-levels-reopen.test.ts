@@ -28,7 +28,7 @@ const recorded = (version: number) =>
 
 // Each version's own code stored a route whose entries name no level; this build created none of them, so none runs.
 it.each([7, 8, 9])(
-	"reopens a version %s lens task under version 10 with its input intact, and ends it aborted since this build did not create it",
+	"reopens a version %s lens task under version 11 with its input intact, and ends it aborted since this build did not create it",
 	async (from) => {
 		const previous = recorded(from).task;
 		expect(previous.version).toBe(from);
@@ -89,7 +89,7 @@ it.each([7, 8, 9])(
 				await second.waitForTask(id, context);
 				const migrated = await second.getTask(id, context);
 				expect(migrated).toMatchObject({
-					version: 10,
+					version: 11,
 					input,
 					state: { status: "terminal", outcome: { status: "aborted" } },
 				});

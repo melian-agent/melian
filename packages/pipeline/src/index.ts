@@ -182,6 +182,7 @@ export {
 	RuntimeSandbox,
 	type SandboxRuntime,
 } from "./probe.ts";
+export { type ProbeTool, type ProbeToolSource, ProbeTools } from "./probe-tools.ts";
 export { type ProbingHost, probingHost } from "./probing.ts";
 export {
 	byMinting,

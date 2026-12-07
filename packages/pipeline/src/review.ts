@@ -3,6 +3,7 @@ import {
 	ChangesetError,
 	type CheckRecord,
 	type ChoiceQuestion,
+	ConfigError,
 	type ConfigFor,
 	checksOfTier,
 	type Decider,
@@ -162,6 +163,7 @@ import {
 import { hasCredentials, modelsOf, type ReviewModels } from "./models.ts";
 import { MutationEnumerationError, TypeScriptMutationAdapter } from "./mutation-enumeration.ts";
 import { Probe, type ProbeSandbox, probeLimits } from "./probe.ts";
+import { type ProbeTool, type ProbeToolSource, ProbeTools } from "./probe-tools.ts";
 import {
 	type Attack,
 	answerPrompt,
@@ -203,6 +205,7 @@ import { RoundsDocument, RoundWriter } from "./rounds.ts";
 import { PrepareSpans } from "./spans.ts";
 import { StaticProof } from "./static-proof.ts";
 import { exportedWalkthrough, SummaryTask, summarizeExtension } from "./summarize.ts";
+import { ToolProvisioning } from "./tool-provisioning.ts";
 import { triageRequest } from "./triage-request.ts";
 import { injectionAttemptRule, otherDefectRule, quoteUntrusted, reviewNonce } from "./untrusted.ts";
 import {
@@ -409,6 +412,8 @@ export type ProbeGapCause =
 	| "untrusted-writer"
 	| "writers-untrusted"
 	| "sandbox-unavailable"
+	| "tool-unavailable"
+	| "tool-unverified"
 	| "head-refuses"
 	| "prober-tier-refused"
 	| "prober-tier-unrouted"
@@ -422,6 +427,8 @@ export const probeGapSentences: Readonly<Record<ProbeGapCause, string>> = {
 	"untrusted-writer": "the head's writer is not trusted to have its code run",
 	"writers-untrusted": "the base policy sets trust.writers to false",
 	"sandbox-unavailable": "the probe sandbox cannot run on this machine",
+	"tool-unavailable": "a pinned tool the base policy's probe.tools names could not be fetched or checked",
+	"tool-unverified": "a pinned tool no longer matched the digest the review recorded, so its probe could not open",
 	"head-refuses": "the head holds what a probe's tree refuses, such as a link out of the tree or too many files",
 	"prober-tier-refused": "the review plan refuses the prober's tier",
 	"prober-tier-unrouted": "the prober's tier reaches no model with credentials",
@@ -678,7 +685,10 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 	// checkpoint are unchanged. Version 9 names the build that created the task, in `code` and `packages`; an older input
 	// names none, so it ends aborted rather than run under another build's key. Version 10 lets each model of a run's route
 	// name the thinking level it runs at; an older route names none, so each of its fallbacks runs at the run's level.
-	version: 10,
+	// Version 11 lets a probing environment name the pinned tools its probes run, in `tools`; an older environment names
+	// none, and its probes run as they did. The bump keeps an older build, which would run them without the tools, from
+	// resuming such a task.
+	version: 11,
 	initial: () => ({ phase: "spawn" }),
 	migrate: (input, checkpoint, from) => ({
 		input: LensTaskInput.upgrade(input, from),
@@ -1145,7 +1155,12 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
  * lens tools, `report_finding`, the probing level's tools, the hook that holds each lens to its policy, and the
  * verification and adjudication tasks.
  */
-export function createLensExtension(sandbox?: ProbeSandbox, dependencies?: readonly DependencySource[]) {
+export function createLensExtension(
+	sandbox?: ProbeSandbox,
+	dependencies?: readonly DependencySource[],
+	tools?: ProbeToolSource,
+	toolEnvironment?: NodeJS.ProcessEnv,
+) {
 	const listed =
 		dependencies === undefined
 			? lensListedTools
@@ -1157,12 +1172,14 @@ export function createLensExtension(sandbox?: ProbeSandbox, dependencies?: reado
 			reportFinding,
 			reportVerdict,
 			recordPlan,
-			sandbox === undefined ? runProbe : runProbeTool(sandbox),
+			sandbox === undefined && tools === undefined && toolEnvironment === undefined
+				? runProbe
+				: runProbeTool(sandbox, tools, toolEnvironment),
 			skipAttack,
 		],
 		sections: [injectionPolicySection],
 		hooks: [lensPolicyHook],
-		tasks: [LensTask, VerificationTask, AdjudicationTask, probeRerunTask(sandbox)],
+		tasks: [LensTask, VerificationTask, AdjudicationTask, probeRerunTask(sandbox, tools, toolEnvironment)],
 	});
 }
 
@@ -1180,10 +1197,17 @@ export function createReviewRegistry(): Registry {
 	return reviewRegistry();
 }
 
-function reviewRegistry(sandbox?: ProbeSandbox, dependencies?: readonly DependencySource[]): Registry {
+function reviewRegistry(
+	sandbox?: ProbeSandbox,
+	dependencies?: readonly DependencySource[],
+	tools?: ProbeToolSource,
+	toolEnvironment?: NodeJS.ProcessEnv,
+): Registry {
 	const registry = createRegistry();
 	registry.install(
-		sandbox === undefined && dependencies === undefined ? lensExtension : createLensExtension(sandbox, dependencies),
+		sandbox === undefined && dependencies === undefined && tools === undefined && toolEnvironment === undefined
+			? lensExtension
+			: createLensExtension(sandbox, dependencies, tools, toolEnvironment),
 	);
 	registry.install(summarizeExtension);
 	return registry;
@@ -1204,6 +1228,8 @@ export interface ReviewHarnessOptions {
 	readonly deciderProviders?: readonly string[];
 	/** The sandbox probes run under, sandbox-runtime when absent; a test passes its own. */
 	readonly probeSandbox?: ProbeSandbox;
+	/** Where probes read the pinned tools the base policy names, Melian's own tool cache when absent; a test passes its own. */
+	readonly probeTools?: ProbeToolSource;
 	/** The sources lens tools read dependencies through, none when absent; the CLI passes npm's. */
 	readonly dependencySources?: readonly DependencySource[];
 }
@@ -1220,18 +1246,33 @@ export class ReviewHarness {
 	readonly checksAvailable: boolean;
 	/** The sandbox its probes run under, when it is not sandbox-runtime. */
 	readonly probeSandbox: ProbeSandbox | undefined;
+	/** Where its probes read pinned tools, when it is not Melian's own tool cache. */
+	readonly probeTools: ProbeToolSource | undefined;
 	readonly #decider: { readonly name: string; readonly providers: readonly string[] } | undefined;
+	readonly #toolEnvironment: NodeJS.ProcessEnv | undefined;
 
 	private constructor(
 		harness: Harness,
 		checksAvailable: boolean,
 		probeSandbox: ProbeSandbox | undefined,
+		probeTools: ProbeToolSource | undefined,
 		decider: { readonly name: string; readonly providers: readonly string[] } | undefined,
+		toolEnvironment: NodeJS.ProcessEnv | undefined,
 	) {
 		this.harness = harness;
 		this.checksAvailable = checksAvailable;
 		this.probeSandbox = probeSandbox;
+		this.probeTools = probeTools;
 		this.#decider = decider;
+		this.#toolEnvironment = toolEnvironment;
+	}
+
+	/**
+	 * Where its probes read pinned tools for a review of `repoRoot`: the source it was given, or Melian's own tool cache,
+	 * which downloads with the host's GitHub token and sees nothing else of its environment.
+	 */
+	async probeToolSource(repoRoot: string): Promise<ProbeToolSource> {
+		return this.probeTools ?? (await ToolProvisioning.open(repoRoot, { env: this.#toolEnvironment }));
 	}
 
 	/**
@@ -1248,8 +1289,13 @@ export class ReviewHarness {
 		context: Context = backgroundContext,
 	): Promise<ReviewHarness> {
 		const settings = options.retry === false ? { settings: { retry: { enabled: false } } } : {};
-		const { checkout, decider, probeSandbox, dependencySources } = options;
-		const registry = reviewRegistry(probeSandbox, dependencySources);
+		const { checkout, decider, probeSandbox, probeTools, dependencySources, environment } = options;
+		// Only the variables the tool cache downloads with, so no other host variable can reach a probe or a record.
+		const toolEnvironment =
+			environment === undefined
+				? undefined
+				: { GITHUB_TOKEN: environment.GITHUB_TOKEN, GH_TOKEN: environment.GH_TOKEN };
+		const registry = reviewRegistry(probeSandbox, dependencySources, probeTools, toolEnvironment);
 		if (checkout !== undefined) registry.install(checksExtensionFor(options.environment ?? {}));
 		if (decider !== undefined) registry.install(decisionExtension(decider));
 		const env = checkout === undefined ? {} : { env: () => createNodeExecutionEnv(checkout) };
@@ -1273,7 +1319,7 @@ export class ReviewHarness {
 			decider === undefined || options.deciderProviders === undefined
 				? undefined
 				: { name: decider.name, providers: options.deciderProviders };
-		return new ReviewHarness(harness, checkout !== undefined, probeSandbox, asks);
+		return new ReviewHarness(harness, checkout !== undefined, probeSandbox, probeTools, asks, toolEnvironment);
 	}
 
 	/**
@@ -1754,17 +1800,69 @@ function probeConditionsOf(config: MelianConfig): { conditions?: string[] } {
 	return config.probe.conditions.length === 0 ? {} : { conditions: [...config.probe.conditions] };
 }
 
+// The pinned tools probes may run, absent when the base policy names none, so the probing environment keeps its key.
+function probeToolsOf(allowed: ProbeGapReason | { readonly tools: ProbeTool[] }): { tools?: ProbeTool[] } {
+	return "tools" in allowed && allowed.tools.length > 0 ? { tools: structuredClone(allowed.tools) } : {};
+}
+
 function probeSandboxOf(request: ReviewOptions): ProbeSandbox {
 	return (request.harness instanceof ReviewHarness ? request.harness.probeSandbox : undefined) ?? Probe.sandbox;
 }
 
-// Why probes cannot run for this review, or `undefined` when they can: the host has not allowed the head's code to run
-// here, the base policy does not trust writers, or the sandbox cannot run on this machine.
+// A name the base policy's `probe.tools` holds that Melian's manifest does not pin is a configuration error, checked
+// against the manifest alone wherever the review has loaded that policy strictly, and nowhere else.
+async function checkProbeToolNames(request: ReviewOptions, config: MelianConfig, policy: string): Promise<void> {
+	const names = config.probe.tools;
+	if (names.length === 0) return;
+	const given = request.harness instanceof ReviewHarness ? request.harness.probeTools : undefined;
+	const pinned = given === undefined ? (await ToolProvisioning.manifest()).toJSON().tools : undefined;
+	const unknown = names.findIndex((name) => !(given === undefined ? Object.hasOwn(pinned!, name) : given.has(name)));
+	if (unknown !== -1)
+		throw new ConfigError(
+			"invalidValue",
+			`${policy}:melian.yaml`,
+			`"probe.tools.${unknown}" names ${names[unknown]}, which Melian's tool manifest does not pin`,
+			{ key: `probe.tools.${unknown}` },
+		);
+}
+
+// The pinned tools the base policy's `probe.tools` names, each read once from Melian's cache with its digest, or why
+// they could not be.
+async function provisionProbeTools(
+	request: ReviewOptions,
+	config: MelianConfig,
+	revision: { readonly repoRoot: string },
+): Promise<ProbeTool[] | ProbeGapReason> {
+	const names = config.probe.tools;
+	if (names.length === 0) return [];
+	const unavailable = (cause: unknown): ProbeGapReason => ({
+		cause: "tool-unavailable",
+		reason: `a pinned tool the base policy names could not be provisioned: ${cause instanceof Error ? cause.message : String(cause)}`,
+	});
+	let source: ProbeToolSource;
+	try {
+		source =
+			request.harness instanceof ReviewHarness
+				? await request.harness.probeToolSource(revision.repoRoot)
+				: await ToolProvisioning.open(revision.repoRoot);
+	} catch (cause) {
+		return unavailable(cause);
+	}
+	try {
+		return [...(await ProbeTools.provision(names, source)).tools];
+	} catch (cause) {
+		return unavailable(cause);
+	}
+}
+
+// Why probes cannot run for this review, or the pinned tools they run with when they can: the host has not allowed the
+// head's code to run here, the base policy does not trust writers, the sandbox cannot run on this machine, a pinned tool
+// cannot be provisioned, or the head refuses a probe's tree.
 async function probeRefusal(
 	request: ReviewOptions,
 	config: MelianConfig,
 	revision: { readonly repoRoot: string; readonly head: string },
-): Promise<ProbeGapReason | undefined> {
+): Promise<ProbeGapReason | { readonly tools: ProbeTool[] }> {
 	const { writer } = request;
 	if (writer === undefined) return { cause: "no-writer", reason: "the host did not say whose head this is" };
 	if (!writer.trusted) return { cause: "untrusted-writer", reason: writer.detail };
@@ -1773,6 +1871,8 @@ async function probeRefusal(
 	const sandbox = probeSandboxOf(request);
 	const available = await Probe.availability(sandbox);
 	if (!available.available) return { cause: "sandbox-unavailable", reason: available.reason };
+	const tools = await provisionProbeTools(request, config, revision);
+	if (!Array.isArray(tools)) return tools;
 	const refused = await headRefusal(
 		revision,
 		{
@@ -1784,7 +1884,7 @@ async function probeRefusal(
 		},
 		sandbox,
 	);
-	return refused === undefined ? undefined : { cause: "head-refuses", reason: `the head refuses probes: ${refused}` };
+	return refused === undefined ? { tools } : { cause: "head-refuses", reason: `the head refuses probes: ${refused}` };
 }
 
 // The probe each claim of a probing run rests on, read from its planner's and its prober's conversations, with what its
@@ -1837,11 +1937,17 @@ type ProbeRerunInput = {
  * {@link ProbeReruns} names for the revision writes: a later review whose claims rest on other probes takes the
  * revision over, and the task it replaced stops.
  */
-export function probeRerunTask(sandbox?: ProbeSandbox) {
+export function probeRerunTask(sandbox?: ProbeSandbox, tools?: ProbeToolSource, toolEnvironment?: NodeJS.ProcessEnv) {
 	return defineTask<ProbeRerunInput, { phase: "run" }, Record<string, never>>({
 		name: "melian.probe-reruns",
-		version: 1,
+		// Version 2 lets each probe's environment name pinned tools, as the lens task's version 11 does; a version-1
+		// input names none, and its probes run as they did.
+		version: 2,
 		initial: () => ({ phase: "run" }),
+		migrate: (input, checkpoint) => ({
+			input: input as ProbeRerunInput,
+			checkpoint: checkpoint as { phase: "run" },
+		}),
 		phases: {
 			run: async (task, runtime, context) => {
 				const { root, revision, lensTask, probes } = task.input;
@@ -1864,6 +1970,9 @@ export function probeRerunTask(sandbox?: ProbeSandbox) {
 						revision,
 						probe.environment,
 						sandbox,
+						undefined,
+						tools,
+						toolEnvironment,
 					);
 					let replaced = false;
 					await runtime.commit(async (tx) => {
@@ -2835,6 +2944,19 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const { repoRoot, revision } = changeset;
 	const { base, head } = revision;
 	const reviewed = Revision.key(revision);
+	let basePolicy: Promise<MelianConfig> | undefined;
+	// The base is the policy revision the host named, as a pull request's base tip, or the merge base; never a worktree.
+	const policyBase = options.policy?.kind === "revision" ? options.policy.commit : base;
+	// Every strict load of the base checks its probe.tools names, so a level that probes meets a typo.
+	const baseConfig = () =>
+		(basePolicy ??= loadConfig(repoRoot, { kind: "revision", commit: policyBase }, ".").then(
+			async ({ config: policy }) => {
+				await checkProbeToolNames(request, policy, policyBase);
+				return policy;
+			},
+		));
+	// The host loaded a policy revision as `config`, so its names are checked here, whether or not a lens comes to probe.
+	if (options.policy?.kind === "revision") await checkProbeToolNames(request, config, policyBase);
 	let decisionIndexWarning: string | undefined;
 	const loadDecisions = async () => {
 		const index = await DecisionFiles.load(repoRoot, base);
@@ -2935,13 +3057,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	// allows, under trusting policy, on a sandbox that runs here.
 	// What a probe may read and whether policy trusts writers come from the base, never from the change, whoever vouches
 	// for it: the allowlist decides what of the reviewer's machine a probe reads, by the maintainer's ruling of 2026-11-10.
-	let basePolicy: Promise<MelianConfig> | undefined;
-	// The base is the policy revision the host named, as a pull request's base tip, or the merge base; never a worktree.
-	const policyBase = options.policy?.kind === "revision" ? options.policy.commit : base;
-	const baseConfig = () =>
-		(basePolicy ??= loadConfig(repoRoot, { kind: "revision", commit: policyBase }, ".").then(
-			({ config: policy }) => policy,
-		));
 	// The instrumenter list_mutants asks, resolved as the tool resolves it, once and only for a lens offered the tool.
 	let lister: Promise<MutantLister> | undefined;
 	const mutantLister = () =>
@@ -2960,7 +3075,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				throw error;
 			},
 		));
-	let probesAsked: Promise<ProbeGapReason | undefined> | undefined;
+	let probesAsked: Promise<ProbeGapReason | { readonly tools: ProbeTool[] }> | undefined;
 	const probeRefused = () =>
 		(probesAsked ??= baseConfig().then((policy) => probeRefusal(request, policy, { repoRoot, head })));
 	// Why a level that probes runs without them here: probes may not run, or its prober's tier reaches no model, or the
@@ -2971,7 +3086,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		settings: LensLevel,
 	): Promise<ProbeGapReason | undefined> => {
 		const refused = await probeRefused();
-		if (refused !== undefined)
+		if ("cause" in refused)
 			return {
 				cause: refused.cause,
 				reason: `${level} ran without probes, which cannot run here: ${refused.reason}`,
@@ -3152,12 +3267,21 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			const { thinking } = routed;
 			const { decisions: atBase, earlier } = await probingContext();
 			const wording = lens.probesAs ?? lens.name;
+			const provisioned = await probeRefused();
+			const tools = "tools" in provisioned ? provisioned.tools.map((tool) => tool.name) : [];
 			return {
 				run: {
 					route: [...routed.route],
 					...(thinking === undefined ? {} : { thinking }),
 					...(settings.probe!.prober === undefined ? { onLevelTier: true as const } : {}),
-					instructions: proberInstructions(lens.name, ruled.renderPolicy(level), timeout, wording, ruled.prober),
+					instructions: proberInstructions(
+						lens.name,
+						ruled.renderPolicy(level),
+						timeout,
+						wording,
+						ruled.prober,
+						tools,
+					),
 					// Only a level whose probes may run reaches here, so the host has said whose head this is.
 					environment: {
 						writer: options.writer!,
@@ -3165,6 +3289,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						timeout,
 						read: [...(await baseConfig()).probe.read],
 						...probeConditionsOf(await baseConfig()),
+						...probeToolsOf(provisioned),
 						host: await probingHost(probeSandboxOf(options)),
 					},
 					...(lens.probesAs === undefined ? {} : { probesAs: lens.probesAs }),
@@ -3911,7 +4036,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					const inconclusive = new Set(
 						probes.map((probe) => probe.attack).filter((attack) => !answered.has(attack)),
 					).size;
-					if (refused > 0)
+					if (state.unverified !== undefined)
+						gap = {
+							cause: "tool-unverified",
+							reason: `probes are required, and a pinned tool failed its check, so the ${ran.level} prober's probes could not run`,
+						};
+					else if (refused > 0)
 						gap = {
 							cause: "probe-refused",
 							reason: `probes are required, and ${plural(refused, "probe")} the ${ran.level} prober asked for could not run`,

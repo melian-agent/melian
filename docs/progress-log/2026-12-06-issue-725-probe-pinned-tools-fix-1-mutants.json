@@ -1,0 +1,2148 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "1b78c61ed42bce7d32c39c0c1ded9d69af96cde6",
+		"head": "e00d1b91267f2d3cb37917b9f10fbe4ec70094c9"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/review.ts",
+		"packages/pipeline/src/probing.ts",
+		"packages/pipeline/src/tool-cache.ts",
+		"packages/pipeline/src/probe.ts",
+		"scripts/round-probe-containment.mjs"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 195,
+			"column": 40,
+			"endLine": 195,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ec0496ba15946228cf9d6657247da8a7bce5c7bfb0c9cd4937989e515d8516b1"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 225,
+			"column": 35,
+			"endLine": 225,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1ce5e1a18790b633e0f99841822f0f0ada8f8c84795470503ee7eb37bed92957"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 227,
+			"column": 37,
+			"endLine": 227,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6531fff6ed6576db6237210ea3324e5bcb0a78e90c5dfb4056caa461cf37946d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 243,
+			"column": 36,
+			"endLine": 243,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a41de687ee95a13587b0dd9b44401800fcec2f390319b42fc03d9a0ceb27c992"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 261,
+			"column": 40,
+			"endLine": 261,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6c73c50d8c257d30e381c761117c508fd2d7dfe044159e10064727aaaa5e2019"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 951,
+			"column": 6,
+			"endLine": 951,
+			"endColumn": 50,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e581a9eb8247fff03d57d5eafc8402047026502b89b03752e9c767f25cdaad71",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"Probe.open with pinned tools",
+						"runs a probe with no tools under a scratch whose path holds a ':', since nothing goes on PATH from it"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 951,
+			"column": 6,
+			"endLine": 951,
+			"endColumn": 50,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "daf939da21e59818e92f3c7bd558d6912040384457546bc1bd50d6bf852f94b9",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"Probe.open with pinned tools",
+						"refuses a scratch whose path holds a ':', which would split PATH, before it reads a tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 951,
+			"column": 6,
+			"endLine": 951,
+			"endColumn": 50,
+			"mutatorName": "LogicalOperator",
+			"replacement": "tools !== undefined || scratch.includes(\":\")",
+			"status": "generated",
+			"id": "5d2001461346ee056b87ede49fdca38799dcdd20d806e183576fe9a4c560319e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"Probe.open with pinned tools",
+						"runs a probe with no tools under a scratch whose path holds a ':', since nothing goes on PATH from it"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 951,
+			"column": 6,
+			"endLine": 951,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "acdd4a4536eb412ce08a15a0682d648fc18c972d74e5b4ff2519d4b4a4a42f10",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"Probe.open with pinned tools",
+						"runs a probe with no tools under a scratch whose path holds a ':', since nothing goes on PATH from it"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 951,
+			"column": 6,
+			"endLine": 951,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "tools === undefined",
+			"status": "generated",
+			"id": "671de25502bc401e83811f29ed181c15b66be9f772fcf910617a66dded54e9cf",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"Probe.open with pinned tools",
+						"refuses a scratch whose path holds a ':', which would split PATH, before it reads a tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 951,
+			"column": 46,
+			"endLine": 951,
+			"endColumn": 49,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8a105aa5f122394a85ac7210b140cff10f397370b0bbc60d7c69302c9a48acb5"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 951,
+			"column": 52,
+			"endLine": 957,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5a5c0204babb4f5edfebb673a136cae2994bff663c0db59f3898460514a7123f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"Probe.open with pinned tools",
+						"refuses a scratch whose path holds a ':', which would split PATH, before it reads a tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 952,
+			"column": 21,
+			"endLine": 952,
+			"endColumn": 40,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "16a6c676f4be65e52ae81127f5c3398460d295b0c6f3ae008315f795fc02f3bb",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"Probe.open with pinned tools",
+						"refuses a scratch whose path holds a ':', which would split PATH, before it reads a tool"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 952,
+			"column": 34,
+			"endLine": 952,
+			"endColumn": 38,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b7aa2b99c03023eadd9a048f466a8acfdc48a4a010c739bc1b3ae988a841870e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"Probe.open with pinned tools",
+						"refuses a scratch whose path holds a ':', which would split PATH, before it reads a tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 953,
+			"column": 3,
+			"endLine": 956,
+			"endColumn": 5,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "ddcc644b6896d9f8d3bd17bc6c78b38d9dd06b0a99e095a34018f3cf7d1a6854",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"Probe.open with pinned tools",
+						"refuses a scratch whose path holds a ':', which would split PATH, before it reads a tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 954,
+			"column": 4,
+			"endLine": 954,
+			"endColumn": 24,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "afb7e197f8cc67dc5ba9c53aa4bcb06d5a45490e339fdc733a82e3987c5c6304"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 955,
+			"column": 4,
+			"endLine": 955,
+			"endColumn": 76,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6d548ff68ce24f275ec726333e19895b3f2cd558f65d3715fa10bb3e51d48c5b"
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 466,
+			"column": 9,
+			"endLine": 466,
+			"endColumn": 84,
+			"mutatorName": "LogicalOperator",
+			"replacement": "source && (await ToolProvisioning.open(repoRoot, {\n  env: toolEnvironment\n}))",
+			"status": "generated",
+			"id": "6a45470b3c1b083412c1c4384f8bbdd2a71346f66dbe392d03f49d67dda45bd5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"reopens Melian's tool cache for each probe and its rerun with the host's token alone, and keeps it from the probe"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 466,
+			"column": 58,
+			"endLine": 466,
+			"endColumn": 82,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c6a7dcafa97b275e5c677229893092c23ec57deb50ba0ed761ec9a7a6790b967",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"reopens Melian's tool cache for each probe and its rerun with the host's token alone, and keeps it from the probe"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 490,
+			"column": 4,
+			"endLine": 490,
+			"endColumn": 36,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "21b4fb3e653a44b1c199d3ea085ba5ca6455cb28369ce1ca007bb8d57c0b7f4d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probing.ts",
+			"line": 490,
+			"column": 14,
+			"endLine": 490,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4943a3764c8df61e05141351108c9d61467765fd0117e09849f94feb50245e7b"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1173,
+			"column": 3,
+			"endLine": 1173,
+			"endColumn": 80,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "781c2c82d99bb79c07ef612de2739298100d2f38086f15be96ab1ae144a90774",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"reopens Melian's tool cache for each probe and its rerun with the host's token alone, and keeps it from the probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1173,
+			"column": 3,
+			"endLine": 1173,
+			"endColumn": 80,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "aabbdf00813822f317bb38b8de95dc731ea05fdd37e610c06e5c5d3c1d2bf7d2",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "createLensExtension's runProbe is runProbeTool() itself, so building runProbeTool(undefined, undefined, undefined) here installs a tool made by the same call with the same arguments."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1173,
+			"column": 3,
+			"endLine": 1173,
+			"endColumn": 80,
+			"mutatorName": "LogicalOperator",
+			"replacement": "sandbox === undefined && tools === undefined || toolEnvironment === undefined",
+			"status": "generated",
+			"id": "fb1fb7c4efc78ad0586608d8f9d454a3562878bdc91a6fde3dd47e4753dfbd00",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"runs a probe with each pinned tool on PATH, and keys them by name and digest, sorted"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1173,
+			"column": 3,
+			"endLine": 1173,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a5880036bb088ba46ceb050a24b153ecbca09ee8625d7ba3e3df403bf68b017f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"runs a probe with each pinned tool on PATH, and keys them by name and digest, sorted"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1173,
+			"column": 3,
+			"endLine": 1173,
+			"endColumn": 47,
+			"mutatorName": "LogicalOperator",
+			"replacement": "sandbox === undefined || tools === undefined",
+			"status": "generated",
+			"id": "11dd78ecdc33a60650cdecceb3e090a653e23929c32a51b648ec3ce6d941941c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1173,
+			"column": 3,
+			"endLine": 1173,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c7b68f7a3d0e7856b1eef90c825e735c5a788a3d31cb1e088406c55390309022",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1173,
+			"column": 3,
+			"endLine": 1173,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sandbox !== undefined",
+			"status": "generated",
+			"id": "8ac28ef38340506c9646f66c3fc65496f9e7ce4210ea8c10fcc0195931a50f16",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1173,
+			"column": 28,
+			"endLine": 1173,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4e6538d4342d2f41db0abf30adad6e77eb9ad0553307420fb9ad776861be46ae",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"runs a pinned tool under Melian's own sandbox when the harness names no other, as the CLI's review does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1173,
+			"column": 28,
+			"endLine": 1173,
+			"endColumn": 47,
+			"mutatorName": "EqualityOperator",
+			"replacement": "tools !== undefined",
+			"status": "generated",
+			"id": "5c6d1e1babcc384c1d9f0972ef2dc21d01731130133b6e8ddea844f5f20c0035",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"runs a pinned tool under Melian's own sandbox when the harness names no other, as the CLI's review does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1173,
+			"column": 51,
+			"endLine": 1173,
+			"endColumn": 80,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "410553ee4c264e39cf2b250319fad3e303e893270fe9420e7cdf536e7d1116ef",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fetches a pinned tool with the host's token under Melian's own sandbox, as the CLI's review does"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1173,
+			"column": 51,
+			"endLine": 1173,
+			"endColumn": 80,
+			"mutatorName": "EqualityOperator",
+			"replacement": "toolEnvironment !== undefined",
+			"status": "generated",
+			"id": "7af1cb38ccb0c64b8d7582f84a76c395ba83b555c39c7d6305f52c3d648a3880",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fetches a pinned tool with the host's token under Melian's own sandbox, as the CLI's review does"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1180,
+			"column": 9,
+			"endLine": 1180,
+			"endColumn": 104,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "10babab796e5176796a92846eb109ecc7aa5d320d417dcfc2c3dedf5e710e5c4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1206,
+			"column": 2,
+			"endLine": 1206,
+			"endColumn": 109,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b4ea1cb8a13dd3f8077e7e6f46d309468ce65d051af2e68c0516cf48f4f9ea7e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1206,
+			"column": 2,
+			"endLine": 1206,
+			"endColumn": 109,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "df244c082b76986c48b00e97ae7efd4156d0c57837032475c824e66dae6298a3",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "lensExtension is createLensExtension() itself, so installing createLensExtension(undefined, undefined, undefined, undefined) installs an extension made by the same call with the same arguments."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1206,
+			"column": 2,
+			"endLine": 1206,
+			"endColumn": 109,
+			"mutatorName": "LogicalOperator",
+			"replacement": "sandbox === undefined && dependencies === undefined && tools === undefined || toolEnvironment === undefined",
+			"status": "generated",
+			"id": "fb4ac10fdca0f1cab760184b95c3bffdf2bf84c54b3cfaab2a051af6489aec44",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1206,
+			"column": 2,
+			"endLine": 1206,
+			"endColumn": 76,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d69e8da76766e09010eb7a1e14bd03285fdcb89d05d1c5431ae59c6312bc9427",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1206,
+			"column": 2,
+			"endLine": 1206,
+			"endColumn": 76,
+			"mutatorName": "LogicalOperator",
+			"replacement": "sandbox === undefined && dependencies === undefined || tools === undefined",
+			"status": "generated",
+			"id": "e3a5be0958d148135fd671a45e10bbc2709e4702ff1ca79569d775700a70a541",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1206,
+			"column": 2,
+			"endLine": 1206,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "787df3214bc6bcd7e2a40196abd46ee2f288e75e4acdff2316d6b130451b87f7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1206,
+			"column": 2,
+			"endLine": 1206,
+			"endColumn": 53,
+			"mutatorName": "LogicalOperator",
+			"replacement": "sandbox === undefined || dependencies === undefined",
+			"status": "generated",
+			"id": "b6dc728dad62d17307e73d0fcf91f46a2ee6333d7612af1b43684a4712e5a393",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1206,
+			"column": 2,
+			"endLine": 1206,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "147751dfda61a5f1e89053d5de28049b5bdcbdf2e460a496809b625c8b62b7de",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1206,
+			"column": 2,
+			"endLine": 1206,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sandbox !== undefined",
+			"status": "generated",
+			"id": "f3f44ed2a250f6112e8827b4fd21dbb74862be83cc95736e4a233baaaca087c8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1206,
+			"column": 27,
+			"endLine": 1206,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d0572df72b1b55104c7fb0c901e203302fe2aee324ca9e576fee48ee5ee940ea",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dependency-review.test.ts",
+					"path": [
+						"a lens run that could not read two dependencies",
+						"records both as unread, in order of their keys, whichever it asked for first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1206,
+			"column": 27,
+			"endLine": 1206,
+			"endColumn": 53,
+			"mutatorName": "EqualityOperator",
+			"replacement": "dependencies !== undefined",
+			"status": "generated",
+			"id": "1526ffc0f02631de690d3860b12e512c3d448413e19cffa22c840cf857ee7a00",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "With dependencies undefined the mutant installs createLensExtension() for a harness with nothing else, which is how lensExtension is made; with dependencies given and nothing else the original already installs createLensExtension."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1206,
+			"column": 57,
+			"endLine": 1206,
+			"endColumn": 76,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "125c1798c1e70535f635f01d6606baef33b94f2a1502913282d5f72a243cbd72",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"runs a pinned tool under Melian's own sandbox when the harness names no other, as the CLI's review does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1206,
+			"column": 57,
+			"endLine": 1206,
+			"endColumn": 76,
+			"mutatorName": "EqualityOperator",
+			"replacement": "tools !== undefined",
+			"status": "generated",
+			"id": "f9c2a9c441c7d9c22af3c1e876f8c2c110b6a36694e00f5d260f0bf8bd680364",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"runs a pinned tool under Melian's own sandbox when the harness names no other, as the CLI's review does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1206,
+			"column": 80,
+			"endLine": 1206,
+			"endColumn": 109,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a15b75497aca1e7c9286cd25f6a6e96e14bf288ff45c272846b00d2750be5507",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fetches a pinned tool with the host's token under Melian's own sandbox, as the CLI's review does"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1206,
+			"column": 80,
+			"endLine": 1206,
+			"endColumn": 109,
+			"mutatorName": "EqualityOperator",
+			"replacement": "toolEnvironment !== undefined",
+			"status": "generated",
+			"id": "4280ada255ca62330372eb3d7919e61474052432b347c904d716c15d28f6b760",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fetches a pinned tool with the host's token under Melian's own sandbox, as the CLI's review does"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1273,
+			"column": 9,
+			"endLine": 1273,
+			"endColumn": 99,
+			"mutatorName": "LogicalOperator",
+			"replacement": "this.probeTools && (await ToolProvisioning.open(repoRoot, {\n  env: this.#toolEnvironment\n}))",
+			"status": "generated",
+			"id": "cc085cd7ab878fd2ac24645de26961161742d59b0182862462a2398b8a6f0d5f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"reopens Melian's tool cache for each probe and its rerun with the host's token alone, and keeps it from the probe"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1273,
+			"column": 67,
+			"endLine": 1273,
+			"endColumn": 97,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "974d9b316a3888a834f4432438cdb2ae4b149412bf885b6b9256de1ccc216fe3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"reopens Melian's tool cache for each probe and its rerun with the host's token alone, and keeps it from the probe"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1293,
+			"column": 3,
+			"endLine": 1293,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c9b963ca7846bbc1d3ddeffa4e35d5f9eef3e4902c79ecd79947368d8f1bdd39",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"reopens Melian's tool cache for each probe and its rerun with the host's token alone, and keeps it from the probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1293,
+			"column": 3,
+			"endLine": 1293,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5855144844a6fcefc771fb18be77f5eadb4b569cb333e13c9cbfe66b6abbbb8a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1293,
+			"column": 3,
+			"endLine": 1293,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "environment !== undefined",
+			"status": "generated",
+			"id": "24d806b12324cbb67d203a67600fa0d9294597175fb410570512cf2b59b109cf",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"reopens Melian's tool cache for each probe and its rerun with the host's token alone, and keeps it from the probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1295,
+			"column": 6,
+			"endLine": 1295,
+			"endColumn": 80,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "85a1b693672c2d099cfead26386432b2c731f0e19beae819e5224c256de58853",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"reopens Melian's tool cache for each probe and its rerun with the host's token alone, and keeps it from the probe"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1320,
+			"column": 36,
+			"endLine": 1320,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "dbec0b49b2308e5a5a9d1592ab76ab234b1152eb65925ee9e62123dce492d99c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1320,
+			"column": 36,
+			"endLine": 1320,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3d78df1040f7b242ace9790a9ff2bec0d763a7868631c9556cbcefe865d5e362",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-checks.test.ts",
+					"path": [
+						"review drives checks",
+						"refuses missing policy before starting any task"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1320,
+			"column": 36,
+			"endLine": 1320,
+			"endColumn": 58,
+			"mutatorName": "EqualityOperator",
+			"replacement": "checkout === undefined",
+			"status": "generated",
+			"id": "f5e42c5525f81e532861b36d0bf56ae5dcb1a408798c4ab1c7643cb44cf75b41",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-checks.test.ts",
+					"path": [
+						"review drives checks",
+						"refuses missing policy before starting any task"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1814,
+			"column": 5,
+			"endLine": 1814,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4861aa386b4b4d1d1b9807e3f092733dde80cd2f704fd924895afb31389e1269",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on an unpinned name against Melian's own manifest, before any early return"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1814,
+			"column": 5,
+			"endLine": 1814,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "145bea5f2559f5048621b32654acc9293ac294e2b9981fae01eed7e45e84a04a",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "An empty probe.tools finds no unknown index, so the check throws nothing either way; the early return only skips reading the bundled manifest."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1814,
+			"column": 5,
+			"endLine": 1814,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "names.length !== 0",
+			"status": "generated",
+			"id": "a820ac0cf2d2f28ec0567876a36c9ad5f2b1855956e48ad91f68d5c75fec3dfb",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on an unpinned name against Melian's own manifest, before any early return"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1816,
+			"column": 16,
+			"endLine": 1816,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a0d95c4367c6daf93a06a8e35f2d50273c17e711ecd93f61a95c224d8ea42168",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Reading the manifest when the harness gave a source changes nothing: the next line reads the source's has whenever one was given, so the manifest is never consulted."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1816,
+			"column": 16,
+			"endLine": 1816,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fe6f1bceb7f539483761fb7089c6514c4e8a98d02cd90b61e1cbdb83238753e1",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on an unpinned name against Melian's own manifest, before any early return"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1816,
+			"column": 16,
+			"endLine": 1816,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "given !== undefined",
+			"status": "generated",
+			"id": "af921453536f0d2955cab4ffaaeaa6e914e867a652862a91a512cce4bfcc19ea",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on an unpinned name against Melian's own manifest, before any early return"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1817,
+			"column": 33,
+			"endLine": 1817,
+			"endColumn": 114,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d95fac6f1fc3d5c76a8af53f89563b89582dc6cba99b4c5e82402069c1cc8eda",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on a tool the manifest does not pin, for an untrusted writer's head"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1817,
+			"column": 43,
+			"endLine": 1817,
+			"endColumn": 114,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "given === undefined ? Object.hasOwn(pinned!, name) : given.has(name)",
+			"status": "generated",
+			"id": "9f97bcf93ee8adeac58fbcf8dc2f538725584f798de0e8cba3974cd04bd492f1",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on a tool the manifest does not pin, for an untrusted writer's head"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1817,
+			"column": 45,
+			"endLine": 1817,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "58e78660a8de2bf86c14a873009553cbd4ad77ff80125e896c277fc9f0f5b34f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on a tool the manifest does not pin, for an untrusted writer's head"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1817,
+			"column": 45,
+			"endLine": 1817,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c02df0403d157f2f93c8e8ee664ff2031e67864dabe4781d69a48c372675c690",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on an unpinned name against Melian's own manifest, before any early return"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1817,
+			"column": 45,
+			"endLine": 1817,
+			"endColumn": 64,
+			"mutatorName": "EqualityOperator",
+			"replacement": "given !== undefined",
+			"status": "generated",
+			"id": "12adc5c34ab7d2d9758f44f19693f5df221723f28c9f8768e75dfe68a6ae95a3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on an unpinned name against Melian's own manifest, before any early return"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1818,
+			"column": 5,
+			"endLine": 1818,
+			"endColumn": 19,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f818ed2f409bd81f614102626468f69aa7f79712cd081e4b6684deb0ba38a2d9",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"runs without probes, reading no tool, on a pinned tool for an untrusted writer's head"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1818,
+			"column": 5,
+			"endLine": 1818,
+			"endColumn": 19,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9e5c8e8e0fe2edaf359799444a02586a911f440be46bca4930fc0ba4e667c7ab",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on a tool the manifest does not pin, for an untrusted writer's head"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1818,
+			"column": 5,
+			"endLine": 1818,
+			"endColumn": 19,
+			"mutatorName": "EqualityOperator",
+			"replacement": "unknown === -1",
+			"status": "generated",
+			"id": "b43584eee18f7821c1cc59e40af185db43955ed1ecb47e3884dcedd0bdf96fef",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on a tool the manifest does not pin, for an untrusted writer's head"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1818,
+			"column": 17,
+			"endLine": 1818,
+			"endColumn": 19,
+			"mutatorName": "UnaryOperator",
+			"replacement": "+1",
+			"status": "generated",
+			"id": "2f69bd2354399436c68c542b701479a047da0cc657bfcc456c0abb46994b12cb",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on a tool the manifest does not pin, for an untrusted writer's head"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1820,
+			"column": 3,
+			"endLine": 1820,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fcf7040b06a22f1de6145e812d29197ab3e869bcd31e0235593bfa787bfea79b"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1821,
+			"column": 3,
+			"endLine": 1821,
+			"endColumn": 26,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3d5949a7c06fdf8c7521bf87cfb44478a073bda68fb74e28671fd35c6249a3c0"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1822,
+			"column": 3,
+			"endLine": 1822,
+			"endColumn": 96,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "16ef29dc057abb842a39ba6b173509a44385f77ff4617d406e7dc12e99819959"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1823,
+			"column": 3,
+			"endLine": 1823,
+			"endColumn": 36,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "637dc06cbb34732bcaa1ddc6af46e94b4d5ad5914178d9704cbb7047e452c182",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on a tool the manifest does not pin, for an untrusted writer's head"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1823,
+			"column": 10,
+			"endLine": 1823,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c84d57640d801f92d4b3dab50a2c952073d52024e40d58f6b1b5b64c65f8b6c7"
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 108,
+			"column": 45,
+			"endLine": 108,
+			"endColumn": 54,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "76e4b87481435db05ec03e0df372af74bd55e2d16f72734cc78844d77a5b1bac"
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 112,
+			"column": 6,
+			"endLine": 112,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "bf814f201b2a52f795ca1d5429fd0773ed7392d60a0d7f94c67a6037a9243d87",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache.member",
+						"returns the pinned executable and its digest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 112,
+			"column": 6,
+			"endLine": 112,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d914e099c8543ac1af4a747e2c07a1f724b7e48f29a186c3495588b016b81bdb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache.member",
+						"refuses an archive that is no longer a regular file after the cache checked it, and closes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 112,
+			"column": 6,
+			"endLine": 112,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "archive !== undefined",
+			"status": "generated",
+			"id": "35b0909d5ab5df47a8f40fe7d68ed0d4df8d39aec4ef8482b2dc89d20a827a44",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache.member",
+						"returns the pinned executable and its digest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 113,
+			"column": 3,
+			"endLine": 113,
+			"endColumn": 107,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "ea4710d8d3a61898b8c9a9d48cbf059ee48eee5fe89e59abe420cbdc28b063dc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache.member",
+						"refuses an archive that is no longer a regular file after the cache checked it, and closes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 113,
+			"column": 28,
+			"endLine": 113,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "925b88109e2c12ab438633a40cc539315eaacb8403e97e9c16f857bc29370834"
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 113,
+			"column": 45,
+			"endLine": 113,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4c5ea6829bc8bb83c02d23e62eb8ef0f3f55092c2e216c677cfb3db576f6c75a"
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 206,
+			"column": 53,
+			"endLine": 206,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "004278dc307aecc0dfa7e310775cfabdb8339f2aae77dc93df82dcf749e71496"
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 207,
+			"column": 7,
+			"endLine": 207,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2d5ddd7f06a47e8d1251eac7d206b24ee857a0d16b2fa5a61ede52160b70e308",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache",
+						"extracts only the pinned binary and verifies every cached use, repairing a swap"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 207,
+			"column": 7,
+			"endLine": 207,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a5a379374954fca6684dcaeb2e1a7e9505b8be12364badd0c71252229c2a44ee",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "#verified runs inside a try whose catch returns false, so hashing an undefined archive throws a TypeError that ends in the same false the guard returns."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 207,
+			"column": 7,
+			"endLine": 207,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "bytes !== undefined",
+			"status": "generated",
+			"id": "3c190c63cf869a658440dcb6d8943e0f7fc3a7113ebfd89f9ecbd548d0ad47fb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache",
+						"extracts only the pinned binary and verifies every cached use, repairing a swap"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 207,
+			"column": 35,
+			"endLine": 207,
+			"endColumn": 40,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "18b38ce3d7b5dce3937e0adb0d5a16e4561218142a1f72814cd216e35fc314ec",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"reports a cached archive replaced by a FIFO as mismatched at once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 230,
+			"column": 59,
+			"endLine": 240,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ccd9b7e277ee417b0b2c502c123e48d18634efb872c8f3d7f9603cbe5ef30c4d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache.member",
+						"returns the pinned executable and its digest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 232,
+			"column": 6,
+			"endLine": 237,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ac8605234798418adce3df084aa1160ee5bab4bbfc4687e08028b6d6d569104f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache.member",
+						"returns the pinned executable and its digest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 234,
+			"column": 7,
+			"endLine": 234,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e7ef730fb3575843d8786d3e710bda2ce4c15d0ac273e02e3186b07692f1ced1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache.member",
+						"returns the pinned executable and its digest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 234,
+			"column": 7,
+			"endLine": 234,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "98efc86d3a40d31e288ed921f399f9424e4eb5c85ad999e8a2edeb892846e066",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache.member",
+						"refuses an archive one byte past its 128 MiB bound"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 234,
+			"column": 7,
+			"endLine": 234,
+			"endColumn": 49,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!stat.isFile() && stat.size > archiveLimit",
+			"status": "generated",
+			"id": "03b4acc18c9cee074633a42401d805fb331ebea00cf288c06388d300c3430d20",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache.member",
+						"refuses an archive that is no longer a regular file after the cache checked it, and closes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 234,
+			"column": 7,
+			"endLine": 234,
+			"endColumn": 21,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "stat.isFile()",
+			"status": "generated",
+			"id": "658d7f9d0c54100173d99a366b5442e40e3cb1b49e97e38fb76a43c3d49b2ba7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache.member",
+						"returns the pinned executable and its digest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 234,
+			"column": 25,
+			"endLine": 234,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "353cc9c33704ef87eb4ab713cfdd555dcf29114a13a1580db4fa761eed97292c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache.member",
+						"refuses an archive one byte past its 128 MiB bound"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 234,
+			"column": 25,
+			"endLine": 234,
+			"endColumn": 49,
+			"mutatorName": "EqualityOperator",
+			"replacement": "stat.size >= archiveLimit",
+			"status": "generated",
+			"id": "2635ae5e1532261731fb2f702c90e4439f8ae76bc3fbdf126e37391bfebddfe4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache.member",
+						"reads an archive at its 128 MiB bound"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 234,
+			"column": 25,
+			"endLine": 234,
+			"endColumn": 49,
+			"mutatorName": "EqualityOperator",
+			"replacement": "stat.size <= archiveLimit",
+			"status": "generated",
+			"id": "b808adaa1ee5f81e31c097809549600a3a63ebe7bdc3b2b14c0882648602d7ce",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache.member",
+						"returns the pinned executable and its digest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/tool-cache.ts",
+			"line": 237,
+			"column": 12,
+			"endLine": 239,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2b2c9fa6f139c851b9998a92c98a958357fb0f5861f601eae6d2da8c6776f5f0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-cache.test.ts",
+					"path": [
+						"ToolCache.member",
+						"refuses an archive that is no longer a regular file after the cache checked it, and closes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 695,
+			"column": 14,
+			"endLine": 698,
+			"endColumn": 4,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "8e5ed9258cf3ad0009c3be256a8e6c17f33dd56bde4a7dc71bfc347086d03f2c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-probe-containment.test.mjs",
+					"path": [
+						"main",
+						"opens Melian's own tool cache with the round's GitHub token alone, before it plants the canary"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 696,
+			"column": 34,
+			"endLine": 698,
+			"endColumn": 3,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "094b05c1087ebab8c8e50531e0b06909ed5cd9006f91c898e4938097f26c992c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-probe-containment.test.mjs",
+					"path": [
+						"main",
+						"opens Melian's own tool cache with the round's GitHub token alone, before it plants the canary"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 697,
+			"column": 8,
+			"endLine": 697,
+			"endColumn": 82,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c87e0fe6e808baf33fe9ba327a4728ebd0928e613c8fb437c5840c25bca777e7",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-probe-containment.test.mjs",
+					"path": [
+						"main",
+						"opens Melian's own tool cache with the round's GitHub token alone, before it plants the canary"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		}
+	],
+	"total": 102,
+	"omitted": 0,
+	"unmutated": []
+}

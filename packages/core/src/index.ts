@@ -99,6 +99,7 @@ export {
 	parseResolution,
 	preExistingCapSchema,
 	probeConditions,
+	probeTools,
 	type RequiredFileRule,
 	type Resolution,
 	type ResolutionEntry,

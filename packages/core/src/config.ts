@@ -149,6 +149,16 @@ const ruleAliasSchema = Type.Union([
  */
 export const probeConditions = { count: 16, length: 100, pattern: /^[A-Za-z0-9@_][A-Za-z0-9@_./:+-]*$/ } as const;
 
+/**
+ * The pinned tools a probe may run: at most `count` manifest names that `pattern` takes, none of them `reserved`, the
+ * names a probe already resolves to the reviewer's own programs.
+ */
+export const probeTools = {
+	count: 8,
+	pattern: /^[a-z][a-z0-9-]*$/,
+	reserved: ["node", "npm", "npx", "corepack", "git"],
+} as const;
+
 /** The JSON Schema of one `melian.yaml`. Every key is optional, and unknown keys are rejected. */
 export const melianYamlSchema = Type.Object(
 	{
@@ -162,6 +172,9 @@ export const melianYamlSchema = Type.Object(
 							Type.String({ maxLength: probeConditions.length, pattern: probeConditions.pattern.source }),
 							{ maxItems: probeConditions.count },
 						),
+					),
+					tools: Type.Optional(
+						Type.Array(Type.String({ pattern: probeTools.pattern.source }), { maxItems: probeTools.count }),
 					),
 				},
 				strict,
@@ -500,8 +513,13 @@ export interface MelianConfig {
 	/**
 	 * `read`: paths relative to the checkout a probe reads beyond the head's tracked tree; `node_modules` is the install.
 	 * `conditions`: the Node conditions a probe's process resolves packages under, such as a workspace's source condition.
+	 * `tools`: the names of pinned tools from Melian's manifest a probe may run, read-only, by name.
 	 */
-	readonly probe: { readonly read: readonly string[]; readonly conditions: readonly string[] };
+	readonly probe: {
+		readonly read: readonly string[];
+		readonly conditions: readonly string[];
+		readonly tools: readonly string[];
+	};
 	readonly comparison: { readonly retirement: { readonly pullRequests: number; readonly recall: number } };
 	/** `emoji`: whether the terminal shows emojis, `auto` when standard output is a UTF-8 terminal. */
 	readonly output: { readonly emoji: "auto" | "on" | "off" };
@@ -550,7 +568,7 @@ const forgedMutationKill: ForbiddenPatternRule = {
 /** The built-in defaults every `melian.yaml` layers onto. */
 export const defaultConfig: MelianConfig = {
 	trust: { writers: true },
-	probe: { read: ["node_modules"], conditions: [] },
+	probe: { read: ["node_modules"], conditions: [], tools: [] },
 	comparison: { retirement: { pullRequests: 10, recall: 0.75 } },
 	output: { emoji: "auto" },
 	publish: { emoji: "on", walkthrough: { enabled: true, collapsed: true, diagrams: true } },
@@ -841,6 +859,7 @@ function parseLayer(text: string, site: Site, directory: string): MelianYaml {
 	checkRequire(site, value as MelianYaml);
 	checkResolutionKeys(site, value as MelianYaml);
 	checkRootOnly(site, value as MelianYaml);
+	checkProbeTools(site, value as MelianYaml);
 	const evidence = (value as MelianYaml).evidence;
 	if (typeof evidence?.budget === "string") {
 		const [, count, unit] = /^(\d+)(\w+)$/.exec(evidence.budget)!;
@@ -936,6 +955,20 @@ function checkPublishEmoji(site: Site, layer: MelianYaml): void {
 		site,
 		`"publish.emoji" sets what everyone reading the pull request sees, so only the committed root melian.yaml sets it`,
 		{ key: "publish.emoji" },
+	);
+}
+
+// A probe finds `node`, `npm`, `npx`, `corepack` and `git` as the reviewer's own programs, which a copy of the same name
+// on the probe's PATH would replace.
+function checkProbeTools(site: Site, layer: MelianYaml): void {
+	const tools: readonly string[] = layer.probe?.tools ?? [];
+	const index = tools.findIndex((tool) => (probeTools.reserved as readonly string[]).includes(tool));
+	if (index === -1) return;
+	throw configError(
+		"invalidValue",
+		site,
+		`"${tools[index]}" in probe.tools names a program the probe already runs as the reviewer's own, so no pinned tool may take its name`,
+		{ key: `probe.tools.${index}` },
 	);
 }
 

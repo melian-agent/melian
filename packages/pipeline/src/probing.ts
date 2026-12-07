@@ -14,11 +14,14 @@ import { installedVersion } from "./installed-version.ts";
 import {
 	type CleanupOutcome,
 	Probe,
+	ProbeError,
 	type ProbeFile,
 	type ProbeResult,
 	type ProbeSandbox,
 	probeLimits,
 } from "./probe.ts";
+import { type ProbeTool, type ProbeToolSource, ProbeTools } from "./probe-tools.ts";
+import { ToolProvisioning } from "./tool-provisioning.ts";
 import { quoteUntrusted } from "./untrusted.ts";
 
 /**
@@ -66,6 +69,7 @@ export const probingWording = Object.freeze({
 	seconds: "seconds",
 	probesSandbox:
 		"The sandbox holds for every repository. The checkout and its node_modules are read-only; the probe's run directory, which holds HOME and TMPDIR, is writable, so write every file a probe makes under TMPDIR. Do not rely on npx: run a package's command through node, by its file under node_modules. The module conditions the repository's policy names reach node through NODE_OPTIONS, and a child keeps them only if its environment does, so start each child with { ...process.env } and add to it, never an environment of your own. To run a check of your own, write a script under TMPDIR, run it with node, and import the repository's modules by absolute path under the checkout, never by package name, which resolves from the script's own directory. A tool that writes beside its own files, such as a compiled configuration or a cache, fails in the read-only checkout: if it has an option to keep that in memory or under TMPDIR, use it; otherwise run it on a copy under TMPDIR of the files it needs. Where the probes above, or this repository's lens files below, give this lens's own way to run something, follow that first.",
+	proberTools: "These pinned tools are on the probe's PATH by name: {tools}.",
 	probesAnswer:
 		"Answer every attack with at least one probe, and add probes for anything one shows. Run the head's own code at every step of the attack's route that can run here, and stand in only for what cannot exist in the sandbox, such as a CI runner, an upload service, the network or a real login. Print which steps ran and which were stood in for, and say the same in a finding's failure scenario. When no probe can show an attack even with those stand-ins, as when it needs another machine or a race no probe can win, record it skipped with skip_attack and the reason. A probe that ran past its time, was cut at its output limit, ended with no exit code, or exited 125 to say it could not test answers no attack, since it shows nothing. A probe that failed only because you wrote it wrongly, such as a syntax error in its script, never exercised its attack: probe the attack again, and close that probe with skip_attack, naming it as probe, with the reason it never exercised the attack. Stop when every attack has an answer.",
 	findingsHeading: "## Findings",
@@ -246,6 +250,8 @@ type ProbingState = {
 	answered?: number[];
 	// Set in the commit that gives the plan to the prober: the planner may no longer replace it, so all hold one plan.
 	frozen?: true;
+	// Why a probe was refused because a pinned tool failed its check, after which the prober runs no more probes.
+	unverified?: string;
 };
 
 // Version 1 was written by a runner that reported a probe a signal ended as exit 128 plus the signal's number, with no
@@ -307,13 +313,15 @@ export const probingLimits = {
 
 /** What a probe may run under, as the review's host decided it: whose head this is, and the base policy's word. */
 // `read` is the base policy's `probe.read`, and `conditions` its `probe.conditions`, absent when it names none, so a
-// policy without them keeps the key it had before they could be set.
+// policy without them keeps the key it had before they could be set. `tools` holds the pinned tools the base policy's
+// `probe.tools` names, sorted by name, each with the digest the review provisioned, and is absent when it names none.
 export type ProbingEnvironment = {
 	writer: WriterTrust;
 	trustWriters: boolean;
 	timeout?: number;
 	read: string[];
 	conditions?: string[];
+	tools?: ProbeTool[];
 	host: ProbingHost;
 };
 
@@ -382,9 +390,10 @@ export function probeConclusive(result: StoredProbeResult): boolean {
 }
 
 /** A probe's run, or why it could not run. */
+// `unverified` marks a refusal because a pinned tool no longer matched the digest the review provisioned it with.
 export type ProbeRun =
 	| { readonly result: StoredProbeResult; readonly milliseconds: number }
-	| { readonly refused: string };
+	| { readonly refused: string; readonly unverified?: true };
 
 /**
  * The most files and bytes a head may hold for a probe to run in it, and the most of git's listing of them Melian reads
@@ -424,6 +433,8 @@ async function openHeadProbe(
 	environment: ProbingEnvironment,
 	sandbox: ProbeSandbox | undefined,
 	limits: { readonly entries: number; readonly bytes: number; readonly listing: number },
+	source: ProbeToolSource | undefined,
+	toolEnvironment: NodeJS.ProcessEnv | undefined,
 ): Promise<Probe> {
 	const commit = await boundedHead(revision.repoRoot, revision.head, limits);
 	const here = await probingHost(sandbox ?? Probe.sandbox);
@@ -431,6 +442,7 @@ async function openHeadProbe(
 		throw new Error(
 			`the probe was planned on ${JSON.stringify(environment.host)}, and this host is ${JSON.stringify(here)}`,
 		);
+	const tools = await probeToolsOf(environment, revision.repoRoot, source, toolEnvironment);
 	return Probe.open(input, {
 		head: { checkout: revision.repoRoot, commit, read: environment.read },
 		writer: environment.writer,
@@ -438,8 +450,31 @@ async function openHeadProbe(
 		timeout: environment.timeout ?? probeLimits.timeout.default,
 		outputLimit: probingLimits.output,
 		...(environment.conditions === undefined ? {} : { conditions: environment.conditions }),
+		...(tools === undefined ? {} : { tools }),
 		...(sandbox === undefined ? {} : { sandbox }),
 	});
+}
+
+// The pinned tools `environment` records, read again from `source`, or when none is given from Melian's own cache,
+// which downloads with the GitHub token `toolEnvironment` holds.
+async function probeToolsOf(
+	environment: ProbingEnvironment,
+	repoRoot: string,
+	source: ProbeToolSource | undefined,
+	toolEnvironment: NodeJS.ProcessEnv | undefined,
+): Promise<ProbeTools | undefined> {
+	if (environment.tools === undefined || environment.tools.length === 0) return undefined;
+	let from: ProbeToolSource;
+	try {
+		from = source ?? (await ToolProvisioning.open(repoRoot, { env: toolEnvironment }));
+	} catch (cause) {
+		throw new ProbeError(
+			"toolUnverified",
+			`Melian's tool cache could not be opened to read the pinned tools again: ${cause instanceof Error ? cause.message : String(cause)}`,
+			{ cause },
+		);
+	}
+	return ProbeTools.of(environment.tools, from);
 }
 
 /**
@@ -454,7 +489,15 @@ export async function headRefusal(
 ): Promise<string | undefined> {
 	try {
 		const cleanup = await (
-			await openHeadProbe({ script: "process.exit(0);\n" }, revision, environment, sandbox, limits)
+			await openHeadProbe(
+				{ script: "process.exit(0);\n" },
+				revision,
+				environment,
+				sandbox,
+				limits,
+				undefined,
+				undefined,
+			)
 		).close();
 		return cleanup.removed ? undefined : `its probe's scratch could not be removed: ${cleanup.reason}`;
 	} catch (error) {
@@ -473,9 +516,11 @@ export async function runHeadProbe(
 	environment: ProbingEnvironment,
 	sandbox?: ProbeSandbox,
 	limits: { readonly entries: number; readonly bytes: number; readonly listing: number } = headTreeLimits,
+	source?: ProbeToolSource,
+	toolEnvironment?: NodeJS.ProcessEnv,
 ): Promise<ProbeRun> {
 	try {
-		const probe = await openHeadProbe(input, revision, environment, sandbox, limits);
+		const probe = await openHeadProbe(input, revision, environment, sandbox, limits, source, toolEnvironment);
 		const started = Date.now();
 		let result: ProbeResult;
 		let cleanup: CleanupOutcome;
@@ -490,7 +535,10 @@ export async function runHeadProbe(
 		if (!cleanup.removed) return { refused: `the probe's scratch could not be removed: ${cleanup.reason}` };
 		return { result: { ...result }, milliseconds: Date.now() - started };
 	} catch (error) {
-		return { refused: error instanceof Error ? error.message : String(error) };
+		const refused = error instanceof Error ? error.message : String(error);
+		return error instanceof ProbeError && error.code === "toolUnverified"
+			? { refused, unverified: true }
+			: { refused };
 	}
 }
 
@@ -550,9 +598,9 @@ export function plannerInstructions(lens: string, context: readonly string[]): s
 }
 
 /**
- * The prober's instructions at a level that probes: its role, what a probe is and may do, how it ends, the section the
- * lens files at base give the prober, `section`, and the lens's policy, `policy`, which a finding must meet. The plan
- * arrives as its input.
+ * The prober's instructions at a level that probes: its role, what a probe is and may do, the pinned `tools` on its
+ * PATH, how it ends, the section the lens files at base give the prober, `section`, and the lens's policy, `policy`,
+ * which a finding must meet. The plan arrives as its input.
  */
 export function proberInstructions(
 	lens: string,
@@ -560,6 +608,7 @@ export function proberInstructions(
 	timeout: number,
 	worded = lens,
 	section?: string,
+	tools: readonly string[] = [],
 ): string {
 	const wording = probingWordingOf(worded);
 	const seconds = timeout / 1000;
@@ -572,6 +621,7 @@ export function proberInstructions(
 			output: probingLimits.output / 1024,
 		}),
 		wording.probesSandbox,
+		...(tools.length === 0 ? [] : [fill(wording.proberTools, { tools: tools.join(", ") })]),
 		wording.probesAnswer,
 		wording.findingsHeading,
 		wording.findings,

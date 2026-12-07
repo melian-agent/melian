@@ -131,11 +131,12 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 	});
 
 	it("lets a probe read the dependency install by default, and takes the root policy's list whole", async () => {
-		expect((await load("src/index.ts")).config.probe).toEqual({ read: ["node_modules"], conditions: [] });
+		expect((await load("src/index.ts")).config.probe).toEqual({ read: ["node_modules"], conditions: [], tools: [] });
 		writeFiles(repo, { "melian.yaml": "probe: { read: [generated, dist/report.json] }\n" });
 		expect((await load("src/index.ts")).config.probe).toEqual({
 			read: ["generated", "dist/report.json"],
 			conditions: [],
+			tools: [],
 		});
 	});
 
@@ -150,6 +151,51 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 		expect((await load("src/index.ts")).config.probe).toEqual({
 			read: ["node_modules"],
 			conditions: ["@melian-agent/source", "node-addons"],
+			tools: [],
+		});
+	});
+
+	it("names no probe tools by default, and takes the root policy's list beside the other probe keys", async () => {
+		writeFiles(repo, { "melian.yaml": "probe: { tools: [enola, rg-2] }\n" });
+		expect((await load("src/index.ts")).config.probe).toEqual({
+			read: ["node_modules"],
+			conditions: [],
+			tools: ["enola", "rg-2"],
+		});
+	});
+
+	it("takes eight probe tools, and refuses a ninth", async () => {
+		const many = (count: number) => Array.from({ length: count }, (_, i) => `t${i}`).join(", ");
+		writeFiles(repo, { "melian.yaml": `probe: { tools: [${many(8)}] }\n` });
+		expect((await load("src/index.ts")).config.probe.tools).toHaveLength(8);
+		writeFiles(repo, { "melian.yaml": `probe: { tools: [${many(9)}] }\n` });
+		expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "probe.tools" });
+	});
+
+	it.each([["Enola"], ["'-x'"], ["'1tool'"], ["'a b'"], ["''"], ["'a_b'"], ["'../x'"]])(
+		"refuses the probe tool %s, which no manifest names",
+		async (tool) => {
+			writeFiles(repo, { "melian.yaml": `probe: { tools: [ok, ${tool}] }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "probe.tools.1" });
+		},
+	);
+
+	it.each([["node"], ["npm"], ["npx"], ["corepack"], ["git"]])(
+		"refuses the probe tool %s, which the probe already resolves to its own",
+		async (tool) => {
+			writeFiles(repo, { "melian.yaml": `probe: { tools: [ok, ${tool}] }\n` });
+			const error = await rejection(load("src/index.ts"));
+			expect(error).toMatchObject({ code: "invalidValue", key: "probe.tools.1" });
+			expect(error.message).toContain(`"${tool}"`);
+		},
+	);
+
+	it("refuses probe tools in a nested policy", async () => {
+		writeFiles(repo, { "services/melian.yaml": "probe: { tools: [enola] }\n" });
+		expect(await rejection(load("services/api.ts"))).toMatchObject({
+			code: "invalidValue",
+			key: "probe",
+			file: "services/melian.yaml",
 		});
 	});
 
