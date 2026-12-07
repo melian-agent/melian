@@ -5176,6 +5176,12 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(record((await run).verdict)).toMatchObject({ status: "ran", level: "quick" });
 		});
 
+		it("checks no name of the review's own configuration when the host names no policy revision", async () => {
+			const never = neverProbing(createFakeModels());
+			const { run } = await withoutProbes({ ...never, config: { ...never.config, ...typo } });
+			expect(record((await run).verdict)).toMatchObject({ status: "ran", level: "quick" });
+		});
+
 		it("checks pinned names it does pin without asking for any tool's bytes, when triage runs no level that probes", async () => {
 			withBasePolicy("probe:\n  tools: [fake-tool]\n");
 			const source = pinned({ "fake-tool": toolText("fake-tool") });
