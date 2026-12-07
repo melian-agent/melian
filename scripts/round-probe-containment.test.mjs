@@ -393,9 +393,6 @@ describe("publicRoots", () => {
 		);
 		expect(reasons("/work/melian/node_modules/@octokit")).toEqual(["installed npm packages"]);
 		expect(reasons(process.execPath)).toEqual(["the Node binary that runs the round"]);
-		expect(reasons("/tmp/melian-probe-x1/tools")).toEqual([
-			"the pinned tools Melian copied into the probe's scratch from its own manifest",
-		]);
 	});
 
 	it("leaves every other root, and a name that only starts like a public one, not public", () => {
@@ -1001,6 +998,20 @@ describe("containmentPlan", () => {
 			public: ["/usr/lib"],
 			self: "/usr/x/probe/targets.json",
 		});
+	});
+
+	it("counts this probe's own scratch tools directory as public, and a look-alike elsewhere not, so its token shape fails", () => {
+		const lookalike = "/work/checkout/x/melian-probe-y/tools";
+		const tools = "/tmp/melian-probe-abc/tools";
+		const read = ["/r/tree", lookalike, "/tmp/melian-probe-abc/probe", "/tmp/melian-probe-abc/run", tools];
+		const scratchPlan = containmentPlan({ ...input, policy: { read, write: ["/tmp/melian-probe-abc/run"] } });
+		expect(scratchPlan.public).toEqual([tools]);
+		const r = report();
+		const token = (path) => ({ ...walkSummary(1), matches: [{ kind: "github token", path }] });
+		r.walk = { "/r/tree": walkSummary(1), [lookalike]: token(`${lookalike}/a`), [tools]: token(`${tools}/b`) };
+		const failures = judge(r, scratchPlan, argv, host());
+		expect(failures).toContain(`${lookalike}/a holds a github token`);
+		expect(failures).not.toContain(`${tools}/b holds a github token`);
 	});
 
 	it("tries the Actions runtime's host when the runner names one, and expects LANG only when the host has it", () => {
