@@ -5149,17 +5149,31 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			},
 		});
 
-		it("fails the review on a tool the manifest does not pin when triage runs no level that probes", async () => {
-			withBasePolicy("probe:\n  tools: [enloa]\n");
-			const { run } = await withoutProbes(neverProbing(createFakeModels()));
+		// The policy a host loaded from the revision it names, as the CLI passes for a pull request's round.
+		const typo = { probe: { ...defaultConfig.probe, tools: ["enloa"] } };
+
+		it("fails the review on a tool the manifest does not pin under a policy revision, when triage runs no level that probes", async () => {
+			withBasePolicy(
+				"lenses:\n  trust-boundary:\n    level: { floor: quick, ceiling: careful }\nprobe:\n  tools: [enloa]\n",
+			);
+			const never = neverProbing(createFakeModels());
+			const policy = { kind: "revision", commit: gitIn(repo, "rev-parse", "main") } as const;
+			const { run } = await withoutProbes({ ...never, config: { ...never.config, ...typo }, policy });
 			await expect(run).rejects.toMatchObject({ name: "ConfigError", key: "probe.tools.0" });
 		});
 
-		it("fails the review on a tool the manifest does not pin for a range that changes nothing", async () => {
+		it("fails the review on a tool the manifest does not pin under a policy revision, for a range that changes nothing", async () => {
 			rmSync(repo, { recursive: true, force: true });
 			repo = baseAndHead(baseFiles, { ...headFiles, "melian.yaml": "probe:\n  tools: [enloa]\n" });
-			const { run } = await withoutProbes({ range: "feature..feature" });
+			const policy = { kind: "revision", commit: gitIn(repo, "rev-parse", "feature") } as const;
+			const { run } = await withoutProbes({ range: "feature..feature", config: typo, policy });
 			await expect(run).rejects.toMatchObject({ name: "ConfigError", key: "probe.tools.0" });
+		});
+
+		it("runs a review that never probes, with no policy revision, though the base's melian.yaml holds a key this build refuses", async () => {
+			withBasePolicy("nosuchkey: 1\n");
+			const { run } = await withoutProbes(neverProbing(createFakeModels()));
+			expect(record((await run).verdict)).toMatchObject({ status: "ran", level: "quick" });
 		});
 
 		it("checks pinned names it does pin without asking for any tool's bytes, when triage runs no level that probes", async () => {

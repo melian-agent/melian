@@ -1808,7 +1808,7 @@ function probeSandboxOf(request: ReviewOptions): ProbeSandbox {
 }
 
 // A name the base policy's `probe.tools` holds that Melian's manifest does not pin is a configuration error, checked
-// against the manifest alone, once for every review with a lens, so a typo fails it whether or not a lens comes to probe.
+// against the manifest alone wherever the review has loaded that policy strictly, and nowhere else.
 async function checkProbeToolNames(request: ReviewOptions, config: MelianConfig, policy: string): Promise<void> {
 	const names = config.probe.tools;
 	if (names.length === 0) return;
@@ -2940,13 +2940,16 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	let basePolicy: Promise<MelianConfig> | undefined;
 	// The base is the policy revision the host named, as a pull request's base tip, or the merge base; never a worktree.
 	const policyBase = options.policy?.kind === "revision" ? options.policy.commit : base;
+	// Every strict load of the base checks its probe.tools names, so a level that probes meets a typo.
 	const baseConfig = () =>
 		(basePolicy ??= loadConfig(repoRoot, { kind: "revision", commit: policyBase }, ".").then(
-			({ config: policy }) => policy,
+			async ({ config: policy }) => {
+				await checkProbeToolNames(request, policy, policyBase);
+				return policy;
+			},
 		));
-	// A name the manifest does not pin fails every review with a lens, whether or not one comes to probe. A review with no
-	// lens can never probe, and need not read the base at all.
-	if (options.lenses.length > 0) await checkProbeToolNames(request, await baseConfig(), policyBase);
+	// The host loaded a policy revision as `config`, so its names are checked here, whether or not a lens comes to probe.
+	if (options.policy?.kind === "revision") await checkProbeToolNames(request, config, policyBase);
 	let decisionIndexWarning: string | undefined;
 	const loadDecisions = async () => {
 		const index = await DecisionFiles.load(repoRoot, base);
