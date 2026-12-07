@@ -1253,11 +1253,16 @@ export const readDiff = defineLensTool({
 			const file = named((path) => path) ?? named(visibleText);
 			if (file === undefined) {
 				const renamed = review.files.find((each) => each.oldPath !== undefined && args.path === each.oldPath);
-				return text(
-					renamed === undefined
-						? "The change does not hold that file. Read a file the change's file list names, by the path it gives."
-						: `The change does not hold ${visibleText(renamed.oldPath!)}; it was renamed to ${visibleText(renamed.path)}. Read it by that path.`,
-				);
+				// The paths are the head's to choose, so they stay inside the quote.
+				return renamed === undefined
+					? text(
+							"The change does not hold that file. Read a file the change's file list names, by the path it gives.",
+						)
+					: text(
+							`${visibleText(renamed.oldPath!)} -> ${visibleText(renamed.path)}`,
+							(body) =>
+								`The change does not hold that path: the file it named was renamed, as quoted below. Read it by its new path.\n${quoteUntrusted("listing", body, review.nonce)}`,
+						);
 			}
 			const rows = diffRows(file);
 			const start = args.startLine ?? 1;

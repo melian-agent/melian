@@ -194,7 +194,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "27bf1d8cafd9b716f0d9b094b2fb8df21af4c66b88cc8e665e702b5fa595bae4",
+	"packages/pipeline/src/lens-tools.ts": "8f28fed9cace45ac5ef74cd042456260ad0ea2031c25d2aa7f098d1eb04ac61a",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
