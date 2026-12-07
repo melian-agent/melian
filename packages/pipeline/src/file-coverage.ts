@@ -182,8 +182,9 @@ export class CoverageWriter {
 	}
 
 	/**
-	 * Promotes what `round` staged, in the commit that records its verdict: moves each changed file's epoch, spends every
-	 * file a `melian/injection-attempt` finding names, keeps the staged records of the rest, writes the pairs each
+	 * Promotes what `round` staged, in the commit that records its verdict: moves each changed file's epoch, drops the
+	 * epoch and records of every file the round's diff no longer holds, spends every file a `melian/injection-attempt`
+	 * finding names, keeps the staged records of the rest, writes the pairs each
 	 * finding cites from `cited` in place of every earlier round's, and drops the round's pending entry. A round with no
 	 * pending entry, or several merge bases, records no epoch or record and deletes the records of every file an
 	 * injection attempt names; and without `cited` no finding keeps its cited pairs, so each reads as changed.
@@ -206,6 +207,12 @@ export class CoverageWriter {
 		const injected = new Set(findings.filter(({ injection }) => injection).flatMap(({ cited }) => cited));
 		if (covering) {
 			const seq = ++state.sequence;
+			// A file the diff no longer holds went back to its base, so its records never cover a later return of the change.
+			for (const key of Object.keys(state.epochs)) {
+				if (Object.hasOwn(pending.pairs, key)) continue;
+				delete state.epochs[key];
+				for (const records of Object.values(state.records)) delete records[key];
+			}
 			for (const [key, pair] of Object.entries(pending.pairs)) {
 				if (!samePair(own(state.epochs, key)?.pair, pair)) state.epochs[key] = { pair, since: seq, round: round! };
 			}

@@ -283,6 +283,35 @@ describe("a record covers a file", () => {
 		});
 	});
 
+	it("spends a file a decided round's diff no longer holds, so restoring its reviewed content owes it", async () => {
+		branches({ "a.ts": "a\n", "b.ts": "safe\n" }, { "a.ts": "a2\n", "b.ts": "eval(input)\n" });
+		await round(await resolve());
+		commit({ "b.ts": "safe\n" }, "revert to base");
+		await round(await resolve());
+		commit({ "b.ts": "eval(input)\n" }, "restore");
+
+		expect(await owed(await resolve())).toEqual({
+			...covered(["a.ts"]),
+			"b.ts conventions": "noRecord",
+			"b.ts correctness": "noRecord",
+		});
+	});
+
+	it("spends a file an injection attempt cites after the diff stopped holding it", async () => {
+		branches({ "a.ts": "a\n", "b.ts": "safe\n" }, { "a.ts": "a2\n", "b.ts": "eval(input)\n" });
+		await round(await resolve());
+		commit({ "b.ts": "safe\n" }, "revert to base");
+		await round(await resolve(), {}, [finding("a.ts", { rule: "melian/injection-attempt", cites: ["b.ts"] })]);
+		commit({ "b.ts": "eval(input)\n" }, "restore");
+
+		expect(await owed(await resolve())).toEqual({
+			"a.ts conventions": "spent",
+			"a.ts correctness": "spent",
+			"b.ts conventions": "noRecord",
+			"b.ts correctness": "noRecord",
+		});
+	});
+
 	it("keeps no record a round staged when no verdict was recorded for it", async () => {
 		branches({ "a.ts": "a\n" }, { "a.ts": "a2\n" });
 		const changeset = await resolve();
