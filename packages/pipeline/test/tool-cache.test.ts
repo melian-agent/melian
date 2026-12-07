@@ -431,6 +431,20 @@ it("refuses an archive swap even when executable and receipt remain unchanged", 
 	expect(await cache.readiness(tool, "darwin-arm64")).toBe("mismatch");
 });
 
+// Counts a handle's reads without keeping their buffers, which a spy would hold and print whole on a failure.
+const readCounts: number[] = [];
+function countReads(handle: fs.FileHandle): number {
+	const index = readCounts.push(0) - 1;
+	const read = handle.read.bind(handle) as (...args: unknown[]) => unknown;
+	Object.assign(handle, {
+		read: (...args: unknown[]) => {
+			readCounts[index]! += 1;
+			return read(...args);
+		},
+	});
+	return index;
+}
+
 it.each([
 	["archive", 128 * 1024 * 1024 + 1, true],
 	["archive", 1, false],
@@ -442,6 +456,7 @@ it.each([
 	const tool = testTool(bytes);
 	const binary = await cache.materialise(tool, "darwin-arm64");
 	const original = await vi.importActual<typeof fs>("node:fs/promises");
+	const reads: number[] = [];
 	vi.mocked(open).mockImplementation(async (...args) => {
 		const handle = await original.open(...args);
 		if (String(args[0]) === join(dirname(binary), file)) {
@@ -449,11 +464,15 @@ it.each([
 			Object.defineProperty(stat, "size", { value: size });
 			vi.spyOn(stat, "isFile").mockReturnValue(regular);
 			vi.spyOn(handle, "stat").mockResolvedValue(stat);
+			reads.push(countReads(handle));
 		}
 		return handle;
 	});
 	expect(await cache.readiness(tool, "darwin-arm64")).toBe("mismatch");
 	vi.mocked(open).mockImplementation(original.open);
+	// The file on disk is small, so a read past the stat would be short and refused anyway: only no read shows the refusal.
+	expect(reads.length).toBeGreaterThan(0);
+	expect(reads.map((index) => readCounts[index])).toEqual(reads.map(() => 0));
 });
 
 // A probe copies the bytes `member` returns, so a cached file changed between the cache's check and the copy must not
@@ -528,9 +547,11 @@ describe("ToolCache.member", () => {
 			const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
 			const tool = testTool(bytes);
 			const binary = await cache.materialise(tool, "darwin-arm64");
+			const reads: number[] = [];
 			await onMemberArchive(binary, async (handle) => {
 				const stat = await handle.stat();
 				vi.spyOn(handle, "stat").mockResolvedValue(Object.assign(stat, { size }));
+				reads.push(countReads(handle));
 			});
 			const member = cache.member(tool, "darwin-arm64");
 			if (read) expect(await member).toEqual({ bytes: Buffer.from("trusted"), digest: sha(Buffer.from("trusted")) });
@@ -539,6 +560,8 @@ describe("ToolCache.member", () => {
 					code: "invalidOutput",
 					message: "The cached archive of enola changed after its check",
 				});
+			expect(reads).toHaveLength(1);
+			if (!read) expect(readCounts[reads[0]!]).toBe(0);
 		},
 	);
 
