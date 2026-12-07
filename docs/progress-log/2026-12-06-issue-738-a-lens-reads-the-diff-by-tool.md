@@ -5,3 +5,5 @@ Each `read_diff` call records, in its own commit, the rows of the file's diff it
 The record is an optional field on version 1 of the lens document. A store main wrote before the change, captured by main's own code in `packages/pipeline/test/fixtures/lens-v1/`, reopens with no field and with its files counted as its prompt showed them.
 
 Every lens with tools is asked again once after this merges, since its prompt and its tools changed, and both are in the lens request's key.
+
+The diff-read record guards durability, so `2026-12-07-issue-738-mutants.json` holds the whole inventory over `084ef7e20...8eedcbbac`, with claims in `diff-reads.ts`, `lens-tools.ts`, `review.ts` and `telemetry.ts`. Of its 268 generated mutants there, a scratch runner ran each against one named test alone, which passed unmutated first: 223 failed it at 8eedcbbac. Of the 45 that survived, 24 fail a test added after that head, run the same way at 4504d5137, and 21 are equivalent, each with its reason. Three of the equivalent rows sit on a line a2f1d500e deleted, since nothing read the `lineCut` detail it set; `melian mutants list 8eedcbbac...HEAD` lists no mutant after that deletion.
