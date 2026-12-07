@@ -1,12 +1,12 @@
 import { existsSync } from "node:fs";
-import { type Finding, Lens, loadConfig, Revision, Standards } from "@melian-agent/core";
+import { type Finding, Lens, loadConfig, Standards } from "@melian-agent/core";
 import {
 	Coverage,
 	type CoverageRow,
 	backgroundContext as context,
 	FilePolicies,
 	openReviewHarness,
-	readVerdict,
+	RoundReader,
 	triageFloor,
 } from "@melian-agent/pipeline";
 import { type Io, ReviewSource, StoredReview } from "./commands.ts";
@@ -40,11 +40,17 @@ export async function coverage(io: Io, argument: string, options: { readonly jso
 		Coverage.owed({ ...fields, context, changeset, policies });
 	// With no store, no round recorded anything, so every lens owes every file.
 	if (!existsSync(path)) return print(io, (await owed({ store: undefined, findings: [] })).rows, options);
-	const reviewHarness = await openReviewHarness(await openStorage(path), idleModels(io.env));
+	const storage = await openStorage(path);
+	const reviewHarness = await openReviewHarness(storage, idleModels(io.env));
 	try {
 		const { harness } = reviewHarness;
 		const root = (await harness.root(context)).id;
-		const verdict = await readVerdict(harness, root, Revision.key(changeset.revision), context);
+		// The changeset's latest decided round, whatever head it reviewed: a merge of main moves the head, and the findings
+		// whose cited files it changed are the ones that send a file back to its lens. Coverage records only minted rounds.
+		const decided = (await new RoundReader(storage).read(changeset.id))
+			.filter((round) => round.stored.mintedAt !== undefined && round.stored.verdict !== undefined)
+			.sort((left, right) => left.compare(right, new Map()));
+		const verdict = decided.at(-1)?.verdict();
 		const findings: Finding[] =
 			verdict === undefined
 				? []

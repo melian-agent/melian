@@ -1,15 +1,17 @@
 import { join } from "node:path";
-import { Changeset, Lens, Standards } from "@melian-agent/core";
+import { Adjudication, Changeset, defaultConfig, Finding, Lens, Revision, Standards } from "@melian-agent/core";
 import {
 	CoverageWriter,
 	backgroundContext as context,
 	FilePolicies,
+	FindingCitation,
 	openReviewHarness,
 	openSqliteStorage,
 	TreePairs,
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RoundsDocument, RoundWriter } from "../../pipeline/src/rounds.ts";
 import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { Io } from "../src/commands.ts";
 import { main } from "../src/main.ts";
@@ -120,6 +122,64 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			]);
 		},
 	);
+
+	it("owes a file to the lens whose finding on it cites a file a merge of main then changed", async () => {
+		const mergeMain = (files: Record<string, string>) => {
+			gitIn(repo, "checkout", "--quiet", "main");
+			commit(repo, files);
+			gitIn(repo, "checkout", "--quiet", "feature");
+			gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		};
+		mergeMain({ "lib/x.ts": "x\n" });
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const finding = Finding.create({
+			rule: "wrong-result",
+			message: "wrong",
+			file: "a.ts",
+			startLine: 1,
+			snippet: "a2",
+			occurrence: 0,
+			cause: "introduced",
+			failureScenario: "it fails",
+			evidence: [
+				{ file: "a.ts", startLine: 1, role: "cause", revision: "head", snippet: "a2" },
+				{ file: "lib/x.ts", startLine: 1, role: "context", revision: "head", snippet: "x" },
+			],
+			severity: "P2",
+			explanation: { what: "wrong", whyHere: "here", whatToDo: "fix" },
+			source: { check: "lens.correctness", version: "1" },
+		});
+		const verdict = new Adjudication({ findings: [finding], manifest: [], checks: [], config: defaultConfig });
+		const fake = createFakeModels();
+		const review = await openReviewHarness(await openSqliteStorage(path), fake.review);
+		const root = await review.harness.root(context, { agent: { model: fake.ref() } });
+		await root.commit(async (tx) => {
+			const revision = Revision.key(changeset.revision);
+			await new RoundWriter(tx, root.id).mint(revision, 1, new Date(0).toISOString());
+			const round = (await tx.doc(RoundsDocument, root.id)).current[revision]!;
+			(await tx.doc(RoundsDocument, root.id)).items[round]!.verdict = JSON.parse(
+				JSON.stringify(verdict.adjudicate().toJSON()),
+			);
+			const writer = new CoverageWriter(tx, root.id);
+			await writer.begin(round, {
+				changeset: changeset.id,
+				mergeBases: await changeset.mergeBases(),
+				pairs: await TreePairs.ofChange(changeset),
+			});
+			const { base, head } = changeset.revision;
+			const cited = await TreePairs.ofPaths(repo, base, head, ["a.ts", "lib/x.ts"]);
+			await writer.promote(round, [FindingCitation.from(finding)], cited);
+		}, context);
+		await review.close(context);
+		mergeMain({ "lib/x.ts": "x2\n" });
+
+		expect(await main(["coverage", "main...feature", "--json"], io)).toBe(0);
+
+		expect(JSON.parse(printed())).toEqual([
+			{ key: "a.ts", lens: "correctness", owed: true, reasons: ["noRecord", "changedFinding"] },
+			{ key: "b.ts", lens: "correctness", owed: true, reasons: ["noRecord"] },
+		]);
+	});
 
 	it("takes one range or pull request", async () => {
 		expect(await main(["coverage"], io)).toBe(64);
