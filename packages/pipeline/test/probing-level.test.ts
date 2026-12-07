@@ -5183,9 +5183,14 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		});
 
 		it("checks pinned names it does pin without asking for any tool's bytes, when triage runs no level that probes", async () => {
-			withBasePolicy("probe:\n  tools: [fake-tool]\n");
+			withBasePolicy(
+				"lenses:\n  trust-boundary:\n    level: { floor: quick, ceiling: careful }\nprobe:\n  tools: [fake-tool]\n",
+			);
 			const source = pinned({ "fake-tool": toolText("fake-tool") });
-			const { run } = await withoutProbes({ ...neverProbing(createFakeModels()), tools: source });
+			const never = neverProbing(createFakeModels());
+			const policy = { kind: "revision", commit: gitIn(repo, "rev-parse", "main") } as const;
+			const config = { ...never.config, probe: { ...defaultConfig.probe, tools: ["fake-tool"] } };
+			const { run } = await withoutProbes({ ...never, config, policy, tools: source });
 			expect(record((await run).verdict)).toMatchObject({ status: "ran", level: "quick" });
 			expect(source.member).not.toHaveBeenCalled();
 		});
