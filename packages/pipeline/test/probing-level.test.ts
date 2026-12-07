@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -24,7 +25,9 @@ import {
 	backgroundContext,
 	createMemoryStorage,
 	openReviewHarness,
+	Probe,
 	type ProbeSandbox,
+	type ProbeToolSource,
 	RecordedRound,
 	ReviewError,
 	type ReviewHarness,
@@ -34,6 +37,7 @@ import {
 	type Storage,
 	type SubmissionId,
 	TelemetryReader,
+	ToolProvisioning,
 } from "@melian-agent/pipeline";
 import {
 	type ConversationScript,
@@ -226,9 +230,15 @@ async function review(
 		requireProbes?: boolean;
 		probeGap?: ReviewOptions["probeGap"];
 		records?: ReviewOptions["records"];
+		tools?: ProbeToolSource;
+		// The host's environment the harness opens with.
+		environment?: NodeJS.ProcessEnv;
+		// Opens the harness with no sandbox of its own, so its probes run under Melian's, as the CLI's review does.
+		ownSandbox?: boolean;
+		range?: string;
 	} = {},
 ) {
-	const changeset = await Changeset.resolve(repo, "main...feature");
+	const changeset = await Changeset.resolve(repo, options.range ?? "main...feature");
 	const policy = { kind: "revision", commit: changeset.revision.base } as const;
 	const paths = changeset.revision.paths();
 	const fake = options.fake ?? createFakeModels();
@@ -255,7 +265,9 @@ async function review(
 	storage = harness === undefined ? createMemoryStorage() : storage;
 	harness ??= await openReviewHarness(storage, fake.review, {
 		retry: false,
-		probeSandbox: options.sandbox ?? sandbox,
+		...(options.ownSandbox === true ? {} : { probeSandbox: options.sandbox ?? sandbox }),
+		...(options.tools === undefined ? {} : { probeTools: options.tools }),
+		...(options.environment === undefined ? {} : { environment: options.environment }),
 		...(options.decider === undefined ? {} : { decider: options.decider }),
 	});
 	const lenses = (await Lens.load(repo, policy, paths)).map((lens) =>
@@ -4926,6 +4938,596 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(environment.conditions).toEqual(conditions);
 	});
 
+	describe("pinned tools the base policy names", () => {
+		const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+		const toolText = (name: string) => `#!/bin/sh\necho pinned ${name}\n`;
+		// A source that pins each name `served` holds, and serves its text as the tool's bytes.
+		function pinned(served: Record<string, string>) {
+			const member = vi.fn(async (name: string) => {
+				const text = served[name];
+				if (text === undefined) throw new Error(`no ${name}`);
+				return { bytes: Buffer.from(text), digest: sha256(text) };
+			});
+			return { has: (name: string) => Object.hasOwn(served, name), member };
+		}
+		const runsTool =
+			'import { execFileSync } from "node:child_process";\nconsole.log(execFileSync("fake-tool", { encoding: "utf8" }).trim());\n';
+		const ranTool = [
+			call("run_probe", { attack: 1, script: runsTool }),
+			fauxAssistantMessage("Reported 0 findings."),
+		];
+		// A probe that passes whether or not the tool is there, and says which.
+		const looksForTool =
+			'import { execFileSync } from "node:child_process";\ntry {\n\texecFileSync("fake-tool");\n\tconsole.log("tool present");\n} catch {\n\tconsole.log("tool absent");\n}\n';
+		const lookedForTool = [
+			call("run_probe", { attack: 1, script: looksForTool }),
+			fauxAssistantMessage("Reported 0 findings."),
+		];
+		// The probing environment the latest review's lens task holds.
+		async function environment(): Promise<Probing.ProbingEnvironment> {
+			const reviewer = harness!.harness;
+			const root = await reviewer.root(backgroundContext);
+			const reviews = Object.values((await reviewer.snapshot(ReviewIndex, root.id, backgroundContext))!.reviews);
+			const lensTask = await reviewer.getTask(reviews.at(-1)!.task as TaskId, backgroundContext);
+			const { lenses } = lensTask!.input as unknown as {
+				lenses: readonly { probe?: { environment: Probing.ProbingEnvironment } }[];
+			};
+			return lenses.find((each) => each.probe !== undefined)!.probe!.environment;
+		}
+		// Every path's band, as the helper's config sets it, for a review that reads its policy from a revision.
+		const deepPolicy =
+			"tiers:\n  full: [lens.trust-boundary]\nlenses:\n  trust-boundary:\n    level: { floor: deep }\n";
+		// A commit on main past the merge base whose melian.yaml is `policy`, for a host to name as the policy revision.
+		function policyTip(policy: string): string {
+			gitIn(repo, "checkout", "--quiet", "main");
+			writeFiles(repo, { "melian.yaml": `${deepPolicy}${policy}` });
+			gitIn(repo, "add", "-A");
+			gitIn(repo, "commit", "--quiet", "-m", "policy");
+			const tip = gitIn(repo, "rev-parse", "HEAD");
+			gitIn(repo, "checkout", "--quiet", "feature");
+			return tip;
+		}
+
+		it("runs a probe with each pinned tool on PATH, and keys them by name and digest, sorted", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool, another-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool"), "another-tool": toolText("another-tool") });
+			const { run, requests } = await review({ planner: plan, prober: ranTool }, { tools: source });
+			await run;
+			expect(lastResults(requests[prober]![1]!)).toContain("pinned fake-tool");
+			expect((await environment()).tools).toEqual([
+				{ name: "another-tool", digest: sha256(toolText("another-tool")) },
+				{ name: "fake-tool", digest: sha256(toolText("fake-tool")) },
+			]);
+		});
+
+		const toolsLine = (names: string) => `These pinned tools are on the probe's PATH by name: ${names}.`;
+
+		it("tells the prober the base's pinned tools by name, sorted, once", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool, another-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool"), "another-tool": toolText("another-tool") });
+			const { run, requests } = await review({ planner: plan, prober: ranTool }, { tools: source });
+			await run;
+			const probed = systemPromptOf(requests[prober]![0]!);
+			expect(probed.split("pinned tools are on the probe's PATH")).toHaveLength(2);
+			expect(probed).toContain(`\n\n${toolsLine("another-tool, fake-tool")}\n\n`);
+			expect(systemPromptOf(requests[planner]![0]!)).not.toContain("pinned tools");
+		});
+
+		it("tells the prober of no pinned tools where the base policy names none", async () => {
+			withBasePolicy("probe:\n  tools: []\n");
+			const { run, requests } = await review({ planner: plan, prober: lookedForTool }, { tools: pinned({}) });
+			await run;
+			expect(systemPromptOf(requests[prober]![0]!)).not.toContain("pinned tools");
+		});
+
+		it("names the base's pinned tools to the prober, whatever the head's probe.tools says", async () => {
+			rmSync(repo, { recursive: true, force: true });
+			repo = baseAndHead(
+				{ ...baseFiles, "melian.yaml": "probe:\n  tools: [fake-tool]\n" },
+				{ ...headFiles, "melian.yaml": "probe:\n  tools: [another-tool, fake-tool]\n" },
+			);
+			const source = pinned({ "fake-tool": toolText("fake-tool"), "another-tool": toolText("another-tool") });
+			const { run, requests } = await review({ planner: plan, prober: ranTool }, { tools: source });
+			await run;
+			const probed = systemPromptOf(requests[prober]![0]!);
+			expect(probed).toContain(`\n\n${toolsLine("fake-tool")}\n\n`);
+			expect(probed).not.toContain("another-tool");
+		});
+
+		it("runs a pinned tool under Melian's own sandbox when the harness names no other, as the CLI's review does", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			// Melian's sandbox, with each step it takes run unconfined, so the test runs where sandbox-runtime cannot.
+			const unconfined = unconfinedSandbox();
+			const spies = [
+				vi.spyOn(Probe.sandbox, "unavailable").mockReturnValue(undefined),
+				vi.spyOn(Probe.sandbox, "open").mockResolvedValue(undefined),
+				vi.spyOn(Probe.sandbox, "wrap").mockImplementation(unconfined.wrap),
+				vi.spyOn(Probe.sandbox, "cleanup").mockReturnValue(undefined),
+				vi.spyOn(Probe.sandbox, "close").mockResolvedValue(undefined),
+			];
+			onTestFinished(() => {
+				for (const spy of spies) spy.mockRestore();
+			});
+			const { run, requests } = await review(
+				{ planner: plan, prober: ranTool },
+				{ tools: source, ownSandbox: true },
+			);
+			await run;
+			expect(lastResults(requests[prober]![1]!)).toContain("pinned fake-tool");
+		});
+
+		it("keys no tools, and reads none, where the base policy names none", async () => {
+			withBasePolicy("probe:\n  tools: []\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			const { run, requests } = await review({ planner: plan, prober: lookedForTool }, { tools: source });
+			await run;
+			expect(lastResults(requests[prober]![1]!)).toContain("tool absent");
+			expect("tools" in (await environment())).toBe(false);
+			expect(source.member).not.toHaveBeenCalled();
+		});
+
+		it("opens no tool cache where the base policy names no tools and the harness holds no source", async () => {
+			withBasePolicy("probe:\n  tools: []\n");
+			const open = vi.spyOn(ToolProvisioning, "open").mockRejectedValue(new Error("no cache here"));
+			onTestFinished(() => open.mockRestore());
+			const { run, requests } = await review({ planner: plan, prober: lookedForTool });
+			await run;
+			expect(lastResults(requests[prober]![1]!)).toContain("tool absent");
+			expect(open).not.toHaveBeenCalled();
+		});
+
+		it("probes again when a pinned tool's digest changes, and keys the same tools named in any order alike", async () => {
+			withBasePolicy(`${deepPolicy}probe:\n  tools: [fake-tool, another-tool]\n`);
+			const served = { "fake-tool": toolText("fake-tool"), "another-tool": toolText("another-tool") };
+			const source = pinned(served);
+			const fake = createFakeModels();
+			const at = gitIn(repo, "rev-parse", "main");
+			const planned = async (policy = at) => {
+				const { run, requests } = await review(
+					{ planner: plan, prober: ranTool },
+					{ fake, tools: source, policy: { kind: "revision", commit: policy } },
+				);
+				await run;
+				return requests[planner]?.length ?? 0;
+			};
+			expect(await planned()).toBe(2);
+			expect(await planned()).toBe(0);
+			served["fake-tool"] = "#!/bin/sh\necho pinned fake-tool, rebuilt\n";
+			expect(await planned()).toBe(2);
+			const { tools } = await environment();
+			expect(tools).toContainEqual({ name: "fake-tool", digest: sha256(served["fake-tool"]) });
+			await planned(policyTip("probe:\n  tools: [another-tool, fake-tool]\n"));
+			expect((await environment()).tools).toEqual(tools);
+		});
+
+		it("probes again when the base policy comes to name a tool", async () => {
+			withBasePolicy(deepPolicy);
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			const fake = createFakeModels();
+			const at = gitIn(repo, "rev-parse", "main");
+			const planned = async (policy = at) => {
+				const { run, requests } = await review(
+					{ planner: plan, prober: lookedForTool },
+					{ fake, tools: source, policy: { kind: "revision", commit: policy } },
+				);
+				await run;
+				return requests[planner]?.length ?? 0;
+			};
+			expect(await planned()).toBe(2);
+			expect("tools" in (await environment())).toBe(false);
+			const tip = policyTip("probe:\n  tools: [fake-tool]\n");
+			expect(await planned(tip)).toBe(2);
+			expect((await environment()).tools).toEqual([{ name: "fake-tool", digest: sha256(toolText("fake-tool")) }]);
+		});
+
+		it("fails the review on a tool Melian's manifest does not pin, naming the base policy's key", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool, missing-tool]\n");
+			const { run } = await withoutProbes({ tools: pinned({ "fake-tool": toolText("fake-tool") }) });
+			await expect(run).rejects.toMatchObject({
+				name: "ConfigError",
+				code: "invalidValue",
+				key: "probe.tools.1",
+				file: expect.stringMatching(/^[0-9a-f]{40}:melian\.yaml$/),
+				message: `"probe.tools.1" names missing-tool, which Melian's tool manifest does not pin`,
+			});
+		});
+
+		// Triage keeps the lens at quick, and no level up to its ceiling probes, so nothing asks whether probes may run.
+		const neverProbing = (fake: FakeModels) => ({
+			fake,
+			decider: new RecordedDecider(
+				{ triage: { version: "1", answers: { "trust-boundary": { distribution: { quick: 1 } } } } },
+				{ name: "recorded" },
+			),
+			config: {
+				lenses: { "trust-boundary": { level: { floor: "quick" as const, ceiling: "careful" as const } } },
+				models: {
+					heavy: { model: `${fake.ref().provider}/${fake.ref().modelId}` },
+					medium: { model: `${fake.ref().provider}/${fake.ref().modelId}` },
+				},
+			},
+		});
+
+		// The policy a host loaded from the revision it names, as the CLI passes for a pull request's round.
+		const typo = { probe: { ...defaultConfig.probe, tools: ["enloa"] } };
+
+		it("fails the review on a tool the manifest does not pin under a policy revision, when triage runs no level that probes", async () => {
+			withBasePolicy(
+				"lenses:\n  trust-boundary:\n    level: { floor: quick, ceiling: careful }\nprobe:\n  tools: [enloa]\n",
+			);
+			const never = neverProbing(createFakeModels());
+			const policy = { kind: "revision", commit: gitIn(repo, "rev-parse", "main") } as const;
+			const { run } = await withoutProbes({ ...never, config: { ...never.config, ...typo }, policy });
+			await expect(run).rejects.toMatchObject({ name: "ConfigError", key: "probe.tools.0" });
+		});
+
+		it("fails the review on a tool the manifest does not pin under a policy revision, for a range that changes nothing", async () => {
+			rmSync(repo, { recursive: true, force: true });
+			repo = baseAndHead(baseFiles, { ...headFiles, "melian.yaml": "probe:\n  tools: [enloa]\n" });
+			const policy = { kind: "revision", commit: gitIn(repo, "rev-parse", "feature") } as const;
+			const { run } = await withoutProbes({ range: "feature..feature", config: typo, policy });
+			await expect(run).rejects.toMatchObject({ name: "ConfigError", key: "probe.tools.0" });
+		});
+
+		it("runs a review that never probes, with no policy revision, though the base's melian.yaml holds a key this build refuses", async () => {
+			withBasePolicy("nosuchkey: 1\n");
+			const { run } = await withoutProbes(neverProbing(createFakeModels()));
+			expect(record((await run).verdict)).toMatchObject({ status: "ran", level: "quick" });
+		});
+
+		it("checks no name of the review's own configuration when the host names no policy revision", async () => {
+			const never = neverProbing(createFakeModels());
+			const { run } = await withoutProbes({ ...never, config: { ...never.config, ...typo } });
+			expect(record((await run).verdict)).toMatchObject({ status: "ran", level: "quick" });
+		});
+
+		it("checks pinned names it does pin without asking for any tool's bytes, when triage runs no level that probes", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			const { run } = await withoutProbes({ ...neverProbing(createFakeModels()), tools: source });
+			expect(record((await run).verdict)).toMatchObject({ status: "ran", level: "quick" });
+			expect(source.member).not.toHaveBeenCalled();
+		});
+
+		// The name check runs before every early return of probeRefusal, so a typo fails the review wherever it is read.
+		it.each([
+			["an untrusted writer's head", { writer: { trusted: false, detail: "octocat has read permission" } }],
+			["a host whose sandbox cannot run", { sandbox: { ...unconfinedSandbox(), unavailable: () => "no seatbelt" } }],
+		] as const)("fails the review on a tool the manifest does not pin, for %s", async (_, options) => {
+			withBasePolicy("probe:\n  tools: [fake-tool, missing-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			const { run } = await withoutProbes({ tools: source, ...options });
+			await expect(run).rejects.toMatchObject({ name: "ConfigError", key: "probe.tools.1" });
+			expect(source.member).not.toHaveBeenCalled();
+		});
+
+		it.each([
+			["an untrusted writer's head", { writer: { trusted: false, detail: "octocat has read permission" } }],
+			["a host whose sandbox cannot run", { sandbox: { ...unconfinedSandbox(), unavailable: () => "no seatbelt" } }],
+		] as const)("runs without probes, reading no tool, on a pinned tool for %s", async (_, options) => {
+			withBasePolicy("probe:\n  tools: [fake-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			const { run } = await withoutProbes({ tools: source, ...options });
+			expect(record((await run).verdict).reason).toContain("deep ran without probes, which cannot run here");
+			expect(source.member).not.toHaveBeenCalled();
+		});
+
+		it("fails the review on an unpinned name against Melian's own manifest, before any early return", async () => {
+			withBasePolicy("probe:\n  tools: [no-such-tool]\n");
+			const open = vi.spyOn(ToolProvisioning, "open").mockRejectedValue(new Error("no cache here"));
+			onTestFinished(() => open.mockRestore());
+			const { run } = await withoutProbes({ writer: { trusted: false, detail: "octocat has read permission" } });
+			await expect(run).rejects.toMatchObject({ name: "ConfigError", key: "probe.tools.0" });
+			expect(open).not.toHaveBeenCalled();
+		});
+
+		// The host's GitHub token reaches the code that fetches a tool, and nothing else: not a probe, nor a record.
+		const token = "ghs_melian-canary-0123456789";
+		const host = { GITHUB_TOKEN: token, GH_TOKEN: undefined, MELIAN_UNRELATED: "unrelated" };
+
+		it.each(["GITHUB_TOKEN", "GH_TOKEN"])(
+			"fetches a pinned tool for the review with the host's %s, and records it nowhere",
+			async (name) => {
+				const holding = { [name]: token, MELIAN_UNRELATED: "unrelated" };
+				withBasePolicy("probe:\n  tools: [enola]\n");
+				const state = mkdtempSync(join(tmpdir(), "melian-tool-state-"));
+				const saved = process.env.MELIAN_STATE_DIR;
+				process.env.MELIAN_STATE_DIR = state;
+				const asked: string[] = [];
+				// A release API that answers a request carrying the token with an error, and a public URL that is down.
+				const fetched = vi.fn(async (url: string, init?: { headers?: Record<string, string> }) => {
+					asked.push(`${new URL(url).host} ${init?.headers?.authorization ?? "anonymous"}`);
+					return new Response("unavailable", { status: 503 });
+				});
+				vi.stubGlobal("fetch", fetched);
+				onTestFinished(() => {
+					vi.unstubAllGlobals();
+					if (saved === undefined) delete process.env.MELIAN_STATE_DIR;
+					else process.env.MELIAN_STATE_DIR = saved;
+					rmSync(state, { recursive: true, force: true });
+				});
+				const { run } = await withoutProbes({ environment: holding });
+				const { verdict } = await run;
+				expect(asked).toEqual([`api.github.com Bearer ${token}`, "github.com anonymous"]);
+				expect(record(verdict).reason).toContain("could not be provisioned: Download failed: HTTP 503");
+				expect(JSON.stringify(verdict)).not.toContain(token);
+			},
+		);
+
+		it("runs a claim's probe again with its pinned tool on PATH, and the verifier confirms what the tool showed", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			const { run, changeset } = await review(
+				{ planner: plan, prober: probing(`${runsTool}process.exit(1);\n`) },
+				{ tools: source },
+			);
+			const { verdict } = await run;
+			expect(verdict.counted().map((each) => each.properties.verification?.verdict)).toEqual(["confirmed"]);
+			const reviewer = harness!.harness;
+			const root = await reviewer.root(backgroundContext);
+			const reruns = Object.values(
+				(await reviewer.snapshot(ProbeReruns, root.id, backgroundContext))!.runs[Revision.key(changeset.revision)]!,
+			);
+			expect(reruns).toEqual([
+				{
+					result: expect.objectContaining({ exitCode: 1, output: "pinned fake-tool\n" }),
+					milliseconds: expect.any(Number),
+				},
+			]);
+		});
+
+		it("reopens Melian's tool cache for each probe and its rerun with the host's token alone, and keeps it from the probe", async () => {
+			withBasePolicy("probe:\n  tools: [enola]\n");
+			const source = pinned({ enola: toolText("enola") });
+			const opens: (NodeJS.ProcessEnv | undefined)[] = [];
+			// Melian's cache, served only to an open that carries the host's token and nothing else of its environment.
+			const open = vi.spyOn(ToolProvisioning, "open").mockImplementation(async (_, options) => {
+				opens.push(options?.env);
+				if (options?.env?.GITHUB_TOKEN !== token || "MELIAN_UNRELATED" in options.env)
+					throw new Error("opened without the host's token alone");
+				return source as unknown as ToolProvisioning;
+			});
+			onTestFinished(() => open.mockRestore());
+			const shows =
+				'import { execFileSync } from "node:child_process";\nconsole.log(execFileSync("enola", { encoding: "utf8" }).trim());\nconsole.log(Object.values(process.env).some((value) => value.includes("melian-canary")) ? "token present" : "token absent");\nprocess.exit(1);\n';
+			const { run, requests, changeset } = await review(
+				{ planner: plan, prober: probing(shows) },
+				{ environment: host },
+			);
+			const { verdict } = await run;
+			expect(lastResults(requests[prober]![1]!)).toContain("pinned enola\ntoken absent");
+			expect(opens).toHaveLength(3);
+			expect(verdict.counted().map((each) => each.properties.verification?.verdict)).toEqual(["confirmed"]);
+			const reviewer = harness!.harness;
+			const root = await reviewer.root(backgroundContext);
+			const reruns = (await reviewer.snapshot(ProbeReruns, root.id, backgroundContext))!.runs[
+				Revision.key(changeset.revision)
+			]!;
+			expect(JSON.stringify(Object.values(reruns))).toContain("token absent");
+			for (const stored of [verdict, await environment(), reruns])
+				expect(JSON.stringify(stored)).not.toContain(token);
+		});
+
+		it("fetches a pinned tool with the host's token under Melian's own sandbox, as the CLI's review does", async () => {
+			withBasePolicy("probe:\n  tools: [enola]\n");
+			const source = pinned({ enola: toolText("enola") });
+			const open = vi.spyOn(ToolProvisioning, "open").mockImplementation(async (_, options) => {
+				if (options?.env?.GITHUB_TOKEN !== token) throw new Error("opened without the host's token");
+				return source as unknown as ToolProvisioning;
+			});
+			const unconfined = unconfinedSandbox();
+			const spies = [
+				open,
+				vi.spyOn(Probe.sandbox, "unavailable").mockReturnValue(undefined),
+				vi.spyOn(Probe.sandbox, "open").mockResolvedValue(undefined),
+				vi.spyOn(Probe.sandbox, "wrap").mockImplementation(unconfined.wrap),
+				vi.spyOn(Probe.sandbox, "cleanup").mockReturnValue(undefined),
+				vi.spyOn(Probe.sandbox, "close").mockResolvedValue(undefined),
+			];
+			onTestFinished(() => {
+				for (const spy of spies) spy.mockRestore();
+			});
+			const runsEnola =
+				'import { execFileSync } from "node:child_process";\nconsole.log(execFileSync("enola", { encoding: "utf8" }).trim());\n';
+			const { run, requests } = await review(
+				{
+					planner: plan,
+					prober: [
+						call("run_probe", { attack: 1, script: runsEnola }),
+						fauxAssistantMessage("Reported 0 findings."),
+					],
+				},
+				{ environment: host, ownSandbox: true },
+			);
+			await run;
+			expect(lastResults(requests[prober]![1]!)).toContain("pinned enola");
+		});
+
+		it("runs the level without probes when Melian's tool cache will not open, and names the cause", async () => {
+			withBasePolicy("probe:\n  tools: [enola]\n");
+			const open = vi.spyOn(ToolProvisioning, "open").mockRejectedValue(new Error("no cache here"));
+			onTestFinished(() => open.mockRestore());
+			const { run } = await withoutProbes({});
+			expect(record((await run).verdict).reason).toContain(
+				"deep ran without probes, which cannot run here: a pinned tool the base policy names could not be provisioned: no cache here",
+			);
+			expect(open).toHaveBeenCalledTimes(1);
+		});
+
+		it("runs the level without probes when a pinned tool cannot be provisioned, and names the cause", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool]\n");
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			source.member.mockRejectedValue(new Error("Download failed: HTTP 504"));
+			const gaps: { cause: string }[] = [];
+			const { run } = await withoutProbes({ tools: source, probeGap: (gap) => gaps.push(gap) });
+			expect(record((await run).verdict).reason).toContain(
+				"deep ran without probes, which cannot run here: a pinned tool the base policy names could not be provisioned: Download failed: HTTP 504",
+			);
+			expect(gaps).toEqual([]);
+			const required = await withoutProbes({
+				tools: source,
+				requireProbes: true,
+				probeGap: (gap) => gaps.push(gap),
+			});
+			await required.run.catch(() => undefined);
+			expect(gaps).toEqual([{ check: "lens.trust-boundary", level: "deep", cause: "tool-unavailable" }]);
+		});
+
+		it("refuses a probe whose pinned tool changed after the review provisioned it, and every later probe, without opening them", async () => {
+			withBasePolicy("probe:\n  tools: [fake-tool]\n");
+			const served = { "fake-tool": toolText("fake-tool") };
+			const source = pinned(served);
+			// The review provisions once; the first probe's copy reads the tool again, and finds it changed.
+			source.member.mockImplementationOnce(async (name: string) => {
+				const text = served[name as "fake-tool"];
+				served["fake-tool"] = "#!/bin/sh\necho swapped\n";
+				return { bytes: Buffer.from(text), digest: sha256(text) };
+			});
+			let opened = 0;
+			let before = -1;
+			const base = unconfinedSandbox();
+			const sandbox: ProbeSandbox = {
+				...base,
+				open: async () => {
+					opened++;
+				},
+			};
+			const gaps: { cause: string }[] = [];
+			const { run, requests } = await review(
+				{
+					planner: plan,
+					prober: [
+						() => {
+							before = opened;
+							return call("run_probe", { attack: 1, script: runsTool });
+						},
+						call("run_probe", { attack: 1, script: runsTool }),
+						fauxAssistantMessage("Done."),
+						call("skip_attack", { attack: 1, reason: "its probes could not run" }),
+						fauxAssistantMessage("Skipped it."),
+					],
+				},
+				{ tools: source, sandbox, requireProbes: true, probeGap: (gap) => gaps.push(gap) },
+			);
+			const failed = await run.then(
+				(done) => record(done.verdict),
+				(thrown: ReviewError) => record(thrown.verdict!),
+			);
+			const unverified =
+				"the pinned tool fake-tool no longer matches the digest the review recorded when it provisioned it";
+			expect(lastResults(requests[prober]![1]!)).toContain(`the probe did not run: ${unverified}`);
+			expect(lastResults(requests[prober]![2]!)).toContain(`the probe did not run: ${unverified}`);
+			// Neither probe opened the sandbox.
+			expect(opened).toBe(before);
+			expect(source.member).toHaveBeenCalledTimes(2);
+			expect(failed).toMatchObject({ status: "failed" });
+			expect(failed.reason).toMatch(
+				/^probes are required, and a pinned tool failed its check, so the deep prober's probes could not run/,
+			);
+			expect(gaps).toEqual([{ check: "lens.trust-boundary", level: "deep", cause: "tool-unverified" }]);
+		});
+
+		// Change 5 of issue #725: probe.tools comes from the base alone, on each path a review takes to its base.
+		it("reads probe.tools from the policy revision a pull request's host names, never the head's", async () => {
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			const fake = createFakeModels();
+			gitIn(repo, "checkout", "--quiet", "feature");
+			writeFiles(repo, { "melian.yaml": `${deepPolicy}probe:\n  tools: [fake-tool]\n` });
+			gitIn(repo, "add", "-A");
+			gitIn(repo, "commit", "--quiet", "-m", "the head adds a tool");
+			const none = policyTip("probe:\n  tools: []\n");
+			const added = await review(
+				{ planner: plan, prober: lookedForTool },
+				{ fake, tools: source, policy: { kind: "revision", commit: none } },
+			);
+			await added.run;
+			expect(lastResults(added.requests[prober]![1]!)).toContain("tool absent");
+			expect("tools" in (await environment())).toBe(false);
+			expect(source.member).not.toHaveBeenCalled();
+			gitIn(repo, "checkout", "--quiet", "feature");
+			writeFiles(repo, { "melian.yaml": `${deepPolicy}probe:\n  tools: []\n` });
+			gitIn(repo, "add", "-A");
+			gitIn(repo, "commit", "--quiet", "-m", "the head removes it");
+			const named = policyTip("probe:\n  tools: [fake-tool]\n");
+			const removed = await review(
+				{ planner: plan, prober: ranTool },
+				{ fake, tools: source, policy: { kind: "revision", commit: named } },
+			);
+			await removed.run;
+			expect(lastResults(removed.requests[prober]![1]!)).toContain("pinned fake-tool");
+		});
+
+		it("reads probe.tools from a two-dot range's named base, not the merge base or the head", async () => {
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			rmSync(repo, { recursive: true, force: true });
+			repo = baseAndHead(baseFiles, { ...headFiles, "melian.yaml": "probe:\n  tools: []\n" });
+			// main moves past the merge base and comes to name the tool; the head says it names none.
+			gitIn(repo, "checkout", "--quiet", "main");
+			writeFiles(repo, { "melian.yaml": "probe:\n  tools: [fake-tool]\n" });
+			gitIn(repo, "add", "-A");
+			gitIn(repo, "commit", "--quiet", "-m", "main names a tool");
+			gitIn(repo, "checkout", "--quiet", "feature");
+			const fake = createFakeModels();
+			const named = await review(
+				{ planner: plan, prober: ranTool },
+				{ fake, tools: source, range: "main..feature" },
+			);
+			await named.run;
+			expect(lastResults(named.requests[prober]![1]!)).toContain("pinned fake-tool");
+			const merged = await review(
+				{ planner: plan, prober: lookedForTool },
+				{ fake, tools: source, range: "main...feature" },
+			);
+			await merged.run;
+			expect(lastResults(merged.requests[prober]![1]!)).toContain("tool absent");
+		});
+
+		// The base is the head itself, whose policy would decide; but such a range changes nothing, so no lens runs to probe.
+		it("reads no tool, and probes nothing, when a two-dot range's base is the head itself", async () => {
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			rmSync(repo, { recursive: true, force: true });
+			repo = baseAndHead(baseFiles, { ...headFiles, "melian.yaml": "probe:\n  tools: [fake-tool]\n" });
+			const { run, requests } = await review(
+				{ planner: plan, prober: ranTool },
+				{ tools: source, range: "feature..feature" },
+			);
+			const { verdict } = await run;
+			expect(record(verdict)).toMatchObject({ status: "skipped", reason: "no paths" });
+			expect(requests[planner] ?? []).toEqual([]);
+			expect(requests[prober] ?? []).toEqual([]);
+			expect(source.member).not.toHaveBeenCalled();
+		});
+
+		it("lets a head that adds probe.tools run no tool, and a head that removes it keep the base's", async () => {
+			const source = pinned({ "fake-tool": toolText("fake-tool") });
+			rmSync(repo, { recursive: true, force: true });
+			repo = baseAndHead(baseFiles, { ...headFiles, "melian.yaml": "probe:\n  tools: [fake-tool]\n" });
+			const added = await review(
+				{ planner: plan, prober: lookedForTool },
+				{ tools: source, config: { probe: { ...defaultConfig.probe, tools: ["fake-tool"] } } },
+			);
+			await added.run;
+			expect(lastResults(added.requests[prober]![1]!)).toContain("tool absent");
+			expect("tools" in (await environment())).toBe(false);
+			expect(source.member).not.toHaveBeenCalled();
+			await harness!.close();
+			harness = undefined;
+			rmSync(repo, { recursive: true, force: true });
+			repo = baseAndHead(
+				{ ...baseFiles, "melian.yaml": "probe:\n  tools: [fake-tool]\n" },
+				{ ...headFiles, "melian.yaml": "probe:\n  tools: []\n" },
+			);
+			const removed = await review(
+				{ planner: plan, prober: ranTool },
+				{ tools: source, config: { probe: defaultConfig.probe } },
+			);
+			await removed.run;
+			expect(lastResults(removed.requests[prober]![1]!)).toContain("pinned fake-tool");
+			expect((await environment()).tools).toEqual([{ name: "fake-tool", digest: sha256(toolText("fake-tool")) }]);
+		});
+	});
+
 	it("probes again when the host's git lookup changes its kind, and never when only its paths change", async () => {
 		type Git = Awaited<ReturnType<NonNullable<ProbeSandbox["git"]>>>;
 		let git: Git = { unavailable: "no developer tools" };
@@ -5025,6 +5627,34 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(lastResults(requests[prober]![2]!)).toContain(
 			"a prober runs at most 1 probes; answer the attacks left with skip_attack",
 		);
+	});
+
+	it("lets a later probe run after one the sandbox refused, since only a pinned tool's failed check refuses the rest", async () => {
+		let wraps = 0;
+		const base = unconfinedSandbox();
+		const sandbox: ProbeSandbox = {
+			...base,
+			wrap: async (command, policy) => {
+				if (!inHeadTree(command)) return base.wrap(command, policy);
+				wraps++;
+				if (wraps === 1) throw new Error("the sandbox refused");
+				return base.wrap(command, policy);
+			},
+		};
+		const { run } = await review(
+			{
+				planner: plan,
+				prober: [
+					call("run_probe", { attack: 1, script: passing }),
+					call("run_probe", { attack: 1, script: passing }),
+					call("skip_attack", { attack: 1, reason: "r" }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ sandbox },
+		);
+		await run;
+		expect(wraps).toBe(2);
 	});
 
 	it("unlocks every provider once on each repeat while the sandbox keeps refusing a probing run's probes", async () => {

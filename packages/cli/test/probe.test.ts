@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
 import {
 	mkdirSync,
@@ -276,6 +277,92 @@ fs.writeFileSync(stop + ".count", String(count));
 		await melian(["probe", "probes/first", "--trust-head"]);
 		expect(open).toHaveBeenCalledOnce();
 		expect(open.mock.calls[0]?.[1].conditions).toEqual(["base-condition"]);
+	});
+
+	describe("the base policy's probe.tools", () => {
+		const bytes = Buffer.from("#!/bin/sh\necho pinned\n");
+		const digest = createHash("sha256").update(bytes).digest("hex");
+
+		function withPolicies(base: string, head: string) {
+			writeFileSync(join(repo, "melian.yaml"), base);
+			gitIn(repo, "add", "melian.yaml");
+			gitIn(repo, "commit", "--quiet", "-m", "base policy");
+			gitIn(repo, "checkout", "--quiet", "-b", "head");
+			writeFileSync(join(repo, "melian.yaml"), head);
+			gitIn(repo, "add", "melian.yaml");
+			gitIn(repo, "commit", "--quiet", "-m", "head policy");
+			writeFileSync(join(dir, "probe.mjs"), "");
+		}
+
+		function fakeSource(pinned: readonly string[]) {
+			const member = vi.fn(async (name: string) => {
+				if (!pinned.includes(name)) throw new Error(`asked for ${name}`);
+				return { bytes, digest };
+			});
+			const source = { has: (name: string) => pinned.includes(name), member };
+			const provisioning = vi
+				.spyOn(pipeline.ToolProvisioning, "open")
+				.mockResolvedValue(source as unknown as pipeline.ToolProvisioning);
+			return { member, provisioning };
+		}
+
+		it("opens the probe with the base's pinned tools and their digests, and never the head's", async () => {
+			withPolicies("probe:\n  tools: [base-tool]\n", "probe:\n  tools: [head-tool]\n");
+			const { member } = fakeSource(["base-tool", "head-tool"]);
+			const open = vi
+				.spyOn(pipeline.Probe, "open")
+				.mockRejectedValue(new pipeline.ProbeError("invalidProbe", "stop"));
+			await melian(["probe", "probes/first", "--trust-head"]);
+			expect(open).toHaveBeenCalledOnce();
+			expect(open.mock.calls[0]?.[1].tools?.tools).toEqual([{ name: "base-tool", digest }]);
+			expect(member.mock.calls).toEqual([["base-tool"]]);
+		});
+
+		it("opens the tool cache with the command's environment, so a token it holds reaches a fetch", async () => {
+			withPolicies("probe:\n  tools: [base-tool]\n", "probe:\n  tools: []\n");
+			const { provisioning } = fakeSource(["base-tool"]);
+			vi.spyOn(pipeline.Probe, "open").mockRejectedValue(new pipeline.ProbeError("invalidProbe", "stop"));
+			await melian(["probe", "probes/first", "--trust-head"]);
+			expect(provisioning.mock.calls).toEqual([[expect.any(String), { env: process.env }]]);
+		});
+
+		it("opens the probe with no tools, and reads no tool cache, when the base names none", async () => {
+			withPolicies("probe:\n  read: [node_modules]\n", "probe:\n  tools: [head-tool]\n");
+			const { provisioning } = fakeSource(["head-tool"]);
+			const open = vi
+				.spyOn(pipeline.Probe, "open")
+				.mockRejectedValue(new pipeline.ProbeError("invalidProbe", "stop"));
+			await melian(["probe", "probes/first", "--trust-head"]);
+			expect(open).toHaveBeenCalledOnce();
+			expect(open.mock.calls[0]?.[1]).not.toHaveProperty("tools");
+			expect(provisioning).not.toHaveBeenCalled();
+		});
+
+		it("refuses, and opens nothing, when the base names a tool Melian's manifest does not pin", async () => {
+			withPolicies("probe:\n  tools: [unpinned]\n", "probe:\n  tools: []\n");
+			const { member } = fakeSource([]);
+			const open = vi.spyOn(pipeline.Probe, "open");
+			expect(await melian(["probe", "probes/first", "--trust-head"])).toEqual({
+				status: 2,
+				stdout: "",
+				stderr: "melian: the base policy's probe.tools names unpinned, which Melian's tool manifest does not pin\n",
+			});
+			expect(open).not.toHaveBeenCalled();
+			expect(member).not.toHaveBeenCalled();
+		});
+
+		it("refuses, and opens nothing, when a pinned tool cannot be provisioned", async () => {
+			withPolicies("probe:\n  tools: [base-tool]\n", "probe:\n  tools: []\n");
+			const { member } = fakeSource(["base-tool"]);
+			member.mockRejectedValueOnce(new Error("the download failed"));
+			const open = vi.spyOn(pipeline.Probe, "open");
+			expect(await melian(["probe", "probes/first", "--trust-head"])).toEqual({
+				status: 2,
+				stdout: "",
+				stderr: "melian: a pinned tool the base policy names could not be provisioned: the download failed\n",
+			});
+			expect(open).not.toHaveBeenCalled();
+		});
 	});
 
 	it("fails as any other error does when the directory cannot be read", async () => {
