@@ -633,6 +633,38 @@ describe("an injection attempt's cited paths", () => {
 			"a.ts": { pair: (await TreePairs.ofChange(await resolve())).get("a.ts"), since: 2, round: "r2" },
 		});
 	});
+
+	describe("naming a renamed file by its old path", () => {
+		beforeEach(async () => {
+			branches({ "old.ts": "a\nb\nc\nd\n", "b.ts": "b\n" }, { "b.ts": "b2\n" });
+			gitIn(repo, "mv", "old.ts", "new.ts");
+			commit({}, "move");
+			await round(await resolve());
+		});
+		const injection = finding("b.ts", { rule: "melian/injection-attempt", cites: ["old.ts"] });
+
+		it("spends the file under its head path in a round that records coverage", async () => {
+			await round(await resolve(), {}, [injection]);
+
+			expect(await owed(await resolve())).toEqual({
+				"b.ts conventions": "spent",
+				"b.ts correctness": "spent",
+				"new.ts conventions": "spent",
+				"new.ts correctness": "spent",
+			});
+		});
+
+		it("spends the file under its head path in a round with no pending entry", async () => {
+			await promote(await resolve(), "r2", [injection]);
+
+			expect(await owed(await resolve())).toEqual({
+				"b.ts conventions": "noRecord",
+				"b.ts correctness": "noRecord",
+				"new.ts conventions": "noRecord",
+				"new.ts correctness": "noRecord",
+			});
+		});
+	});
 });
 
 describe("what a finding cites", () => {

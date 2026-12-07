@@ -191,7 +191,7 @@ export class CoverageWriter {
 	/**
 	 * Promotes what `round` staged, in the commit that records its verdict: moves each changed file's epoch, drops the
 	 * epoch and records of every file the round's diff no longer holds, spends every file a `melian/injection-attempt`
-	 * finding names, keeps the staged records of the rest, writes the pairs each
+	 * finding names, by its path or, for a renamed file, its old one, keeps the staged records of the rest, writes the pairs each
 	 * finding cites from `cited` in place of every earlier round's, and drops the round's pending entry. A round with no
 	 * pending entry, or several merge bases, records no epoch or record and deletes the records of every file an
 	 * injection attempt names; and without `cited` no finding keeps its cited pairs, so each reads as changed.
@@ -211,7 +211,16 @@ export class CoverageWriter {
 			});
 		}
 		const covering = pending !== undefined && pending.mergeBases.length === 1;
-		const injected = new Set(findings.filter(({ injection }) => injection).flatMap(({ cited }) => cited));
+		const named = new Set(findings.filter(({ injection }) => injection).flatMap(({ cited }) => cited));
+		// A renamed file is keyed by its head path, and a finding may cite it by its old path at the base.
+		const pairs = [
+			...Object.entries(state.epochs).map(([key, { pair }]) => [key, pair] as const),
+			...Object.entries(pending?.pairs ?? {}),
+		];
+		const injected = new Set([
+			...named,
+			...pairs.filter(([, pair]) => pair.base !== null && named.has(pair.base.path)).map(([key]) => key),
+		]);
 		if (covering) {
 			const seq = ++state.sequence;
 			// A file the diff no longer holds went back to its base, so its records never cover a later return of the change.
