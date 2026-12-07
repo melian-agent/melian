@@ -1,5 +1,10 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { visibleText } from "../packages/core/src/render.ts";
 import { standardsLimits } from "../packages/core/src/standards.ts";
 import { chainBound, fileBound, readChains, sizeProblems } from "./check-standards-size.mjs";
 
@@ -52,5 +57,52 @@ describe("check-standards-size", () => {
 			]),
 		);
 		expect(sizeProblems(chains)).toEqual([]);
+	});
+
+	it("shows a file name's control characters as visible text", () => {
+		const path = "docs/\u001b[2J.md";
+		const [problem] = sizeProblems([{ directory: ".", sections: [{ path, bytes: fileBound + 1 }] }]);
+		expect(problem).not.toContain("\u001b");
+		expect(problem).toContain(visibleText(path));
+	});
+
+	describe("in a repository of its own", () => {
+		const repository = (files) => {
+			const dir = mkdtempSync(join(tmpdir(), "melian-standards-size-"));
+			for (const [path, content] of Object.entries(files)) {
+				mkdirSync(dirname(join(dir, path)), { recursive: true });
+				writeFileSync(join(dir, path), content);
+			}
+			const env = {
+				...process.env,
+				GIT_CONFIG_COUNT: "0",
+				GIT_CONFIG_GLOBAL: "/dev/null",
+				GIT_CONFIG_SYSTEM: "/dev/null",
+			};
+			execFileSync("git", ["init", "-q"], { cwd: dir, env });
+			execFileSync("git", ["add", "-A"], { cwd: dir, env });
+			execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x"], {
+				cwd: dir,
+				env,
+			});
+			return dir;
+		};
+
+		it("reads every directory's standards, not only one package's", async () => {
+			const dir = repository({
+				"a/AGENTS.md": "Rules for a.\n",
+				"b/AGENTS.md": "Rules for b.\n@../docs/big.md\n",
+				"docs/big.md": "x".repeat(fileBound + 1),
+			});
+			try {
+				const chains = await readChains(dir);
+				expect(chains.map(({ directory }) => directory)).toEqual(["a", "b"]);
+				expect(sizeProblems(chains)).toEqual([
+					`docs/big.md is ${fileBound + 1} bytes; the gate allows ${fileBound}, 7/8 of the ${standardsLimits.fileBytes} past which Melian stops reading a standards file. Split it along its sections.`,
+				]);
+			} finally {
+				rmSync(dir, { recursive: true, force: true });
+			}
+		});
 	});
 });
