@@ -180,6 +180,7 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		expect(results[0]).toContain(
 			"@@ -1,2 +1,2 @@\n-export const b = 1;\n-export const c = 2;\n+export const b = 2;\n+export const c = 3;",
 		);
+		expect(results[0]).toMatch(/<\/untrusted-[^>]+>$/);
 		expect(results[0]).not.toContain("export const d = 4;");
 		expect(stage).toMatchObject({ shown: [], diffRead: [{ path: "src/b.ts" }], diffReads: 1 });
 		expect(reachedWhole(stage, "src/b.ts")).toBe(true);
