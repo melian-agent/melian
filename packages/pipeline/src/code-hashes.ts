@@ -118,7 +118,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/tool-manifest.ts": "21407f46f81459224319b5427d8528167e7824e9b36e7a6f2f477c4c337609b9",
 
-	"packages/core/src/tree-entries.ts": "6b9d47f1876b06e5c788f5a1e566b6b1b9910bdefaa1bab60437998a0b93ecc2",
+	"packages/core/src/tree-entries.ts": "5b1aaae0477c86df7a88c6d257c07c6797725cf88e090611ad6636b7b9fe8c98",
 
 	"packages/core/src/triage.ts": "d332193360aea9a0b764d772dcb79f87c1a4757d8b2ec8df12a153d2672fd38d",
 

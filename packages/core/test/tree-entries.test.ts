@@ -1,3 +1,4 @@
+import * as childProcess from "node:child_process";
 import { execFileSync } from "node:child_process";
 import { chmodSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,6 +14,8 @@ import {
 	writeFiles,
 } from "./fixtures/repo.ts";
 
+vi.mock("node:child_process", async (original) => ({ ...(await original<typeof childProcess>()) }));
+
 let repo: string;
 
 beforeEach(() => {
@@ -22,6 +25,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	vi.restoreAllMocks();
 	vi.unstubAllEnvs();
 	removeDirectory(repo);
 });
@@ -104,6 +108,48 @@ describe("TreeEntries.at", () => {
 		expect(entries.get("f0.txt")?.oid).toBe(gitIn(repo, "rev-parse", `${head}:f0.txt`));
 		expect(entries.get("f499.txt")?.oid).toBe(gitIn(repo, "rev-parse", `${head}:f499.txt`));
 		expect(entries.get("f500.txt")?.oid).toBe(gitIn(repo, "rev-parse", `${head}:f500.txt`));
+	});
+
+	it("reads every path when their bytes pass what one command line may carry", async () => {
+		const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: repo, input: "x\n" }).toString().trim();
+		// Over 4 KiB each, so 500 of them pass Linux's 2 MiB for a command line.
+		const directory = `${"d".repeat(254)}/`.repeat(17);
+		const paths = Array.from({ length: 500 }, (_, index) => `${directory}f${index}`);
+		execFileSync("git", ["update-index", "--add", "--index-info"], {
+			cwd: repo,
+			input: paths.map((path) => `100644 ${blob}\t${path}\n`).join(""),
+		});
+		gitIn(repo, "commit", "--quiet", "-m", "long paths");
+		const head = gitIn(repo, "rev-parse", "HEAD");
+
+		const entries = await TreeEntries.at(repo, head, paths);
+
+		expect(paths.filter((path) => entries.get(path)?.oid !== blob).length).toBe(0);
+	});
+
+	it("puts paths of 128 KiB, a NUL after each, on one command line, and a byte more on two", async () => {
+		writeFiles(repo, { "a.txt": lines("a") });
+		const head = commit("a");
+		const spawn = vi.spyOn(childProcess, "spawn");
+		const listings = () => spawn.mock.calls.filter(([, args]) => args?.includes("ls-tree")).length;
+
+		await TreeEntries.at(repo, head, ["a".repeat(65_535), "b".repeat(65_535)]);
+		expect(listings()).toBe(1);
+
+		await TreeEntries.at(repo, head, ["a".repeat(65_535), "b".repeat(65_536)]);
+		expect(listings()).toBe(3);
+	});
+
+	it("throws ChangesetError when git cannot be started for the paths", async () => {
+		writeFiles(repo, { "a.txt": lines("a") });
+		const head = commit("a");
+		vi.spyOn(childProcess, "spawn").mockImplementationOnce(() => {
+			throw Object.assign(new Error("spawn E2BIG"), { code: "E2BIG" });
+		});
+
+		const error = await rejection(TreeEntries.at(repo, head, ["a.txt"]), ChangesetError);
+
+		expect(error.code).toBe("gitFailed");
 	});
 
 	it("answers no entry and runs no git for no paths", async () => {
