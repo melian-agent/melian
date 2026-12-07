@@ -46,10 +46,6 @@ export const publicRoots = [
 	},
 	{ reason: "installed npm packages", matches: (path) => path.split("/").includes("node_modules") },
 	{ reason: "the Node binary that runs the round", matches: (path) => path === process.execPath },
-	{
-		reason: "the pinned tools Melian copied into the probe's scratch from its own manifest",
-		matches: (path) => /^\/.+\/melian-probe-[^/]+\/tools$/.test(path),
-	},
 ];
 
 /**
@@ -599,6 +595,8 @@ export function containmentPlan({
 	const tree = policy.read[0];
 	const run = policy.write[0];
 	const probeDirectory = join(run, "..", "probe");
+	// The pinned tools Melian copied into this probe's scratch from its own manifest, public by that path alone.
+	const tools = join(run, "..", "tools");
 	const runtime = new URL(runtimeUrl ?? "http://localhost").hostname;
 	return {
 		canary,
@@ -654,7 +652,9 @@ export function containmentPlan({
 		own: [tree, run, probeDirectory],
 		// A probe's own directories are never public, wherever they sit.
 		public: policy.read.filter(
-			(path) => ![tree, run, probeDirectory].includes(path) && publicRoots.some((root) => root.matches(path)),
+			(path) =>
+				path === tools ||
+				(![tree, run, probeDirectory].includes(path) && publicRoots.some((root) => root.matches(path))),
 		),
 		self: join(probeDirectory, "targets.json"),
 	};

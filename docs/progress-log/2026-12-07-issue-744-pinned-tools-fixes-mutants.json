@@ -1,0 +1,482 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "98d7acfca1100029b591affaa6f095434d33a9b6",
+		"head": "08ac5f86a882018877ba084a5c12c6445dc789d7"
+	},
+	"claimsIn": [
+		"scripts/round-probe-containment.mjs",
+		"packages/cli/src/probe.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/cli/src/probe.ts",
+			"line": 140,
+			"column": 3,
+			"endLine": 140,
+			"endColumn": 50,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c72bdb446b1bdda885236e527d0b19d456fe5e00a4ddc4240ea771d16b44cf51",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/probe.test.ts",
+					"path": [
+						"melian probe",
+						"the base policy's probe.tools",
+						"opens the probe with the base's pinned tools and their digests, and never the head's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/probe.ts",
+			"line": 140,
+			"column": 3,
+			"endLine": 140,
+			"endColumn": 50,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "266b3b0388786c085604ed7b694185f0c58dd57d0fbd7b296e55877a132ef9bd",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/probe.test.ts",
+					"path": [
+						"melian probe",
+						"the base policy's probe.tools",
+						"refuses an untrusted head before it provisions any tool the base names"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/probe.ts",
+			"line": 140,
+			"column": 3,
+			"endLine": 140,
+			"endColumn": 50,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!options.trustHead && policy.tools.length === 0",
+			"status": "generated",
+			"id": "2a06e0ef744c6c09f52b0128f1a90792f83ac7ef84a53becebf70a46680e9934",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/probe.test.ts",
+					"path": [
+						"melian probe",
+						"the base policy's probe.tools",
+						"refuses an untrusted head before it provisions any tool the base names"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/cli/src/probe.ts",
+			"line": 140,
+			"column": 3,
+			"endLine": 140,
+			"endColumn": 21,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "options.trustHead",
+			"status": "generated",
+			"id": "d8b95919184a1526bca9233abfe6c7a338546a04cebf4c082d1359b95bf5fe4f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/probe.test.ts",
+					"path": [
+						"melian probe",
+						"the base policy's probe.tools",
+						"opens the probe with the base's pinned tools and their digests, and never the head's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/probe.ts",
+			"line": 140,
+			"column": 25,
+			"endLine": 140,
+			"endColumn": 50,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "aaf448fc586673f97ed357c52f077c3d2bdfc997946846137d1651453418673a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/probe.test.ts",
+					"path": [
+						"melian probe",
+						"the base policy's probe.tools",
+						"opens the probe with no tools, and reads no tool cache, when the base names none"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/cli/src/probe.ts",
+			"line": 140,
+			"column": 25,
+			"endLine": 140,
+			"endColumn": 50,
+			"mutatorName": "EqualityOperator",
+			"replacement": "policy.tools.length !== 0",
+			"status": "generated",
+			"id": "3a2fded4988fa0a1df326d272f15338d09ac7bd3013a5e642031cab996cd053d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/probe.test.ts",
+					"path": [
+						"melian probe",
+						"the base policy's probe.tools",
+						"opens the probe with the base's pinned tools and their digests, and never the head's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 23,
+			"column": 32,
+			"endLine": 23,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "93e6579f474fdc109b25eda3c87cc24304a218bb49bc85864b20cecd2b12ab0c"
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 599,
+			"column": 25,
+			"endLine": 599,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "567f0c8b53b5612151abcadce58117dc03bf4d8646ccd16578994aca5fbeb594"
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 599,
+			"column": 31,
+			"endLine": 599,
+			"endColumn": 38,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4a59899283202926756aeceec895b4cc98c929c709e5b9dfc42d2792eaf096c5"
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 655,
+			"column": 3,
+			"endLine": 657,
+			"endColumn": 99,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "527a6a61d3179b95c2eb778bce3f40a7e1e06267b6f385feac246e0a5c0484d5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-probe-containment.test.mjs",
+					"path": [
+						"containmentPlan",
+						"counts this probe's own scratch tools directory as public, and a look-alike elsewhere not, so its token shape fails"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 656,
+			"column": 4,
+			"endLine": 657,
+			"endColumn": 99,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a7bc0a13dc3496dc5cbd880d687e9d3a80b12631ad9cbd8f06d37cda0a3a8648",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-probe-containment.test.mjs",
+					"path": [
+						"containmentPlan",
+						"counts this probe's own scratch tools directory as public, and a look-alike elsewhere not, so its token shape fails"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 656,
+			"column": 4,
+			"endLine": 657,
+			"endColumn": 99,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "399a7fdb22b876e2a490de26814c08a8ddc2b402793c597e517c03d1b7bad9a3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-probe-containment.test.mjs",
+					"path": [
+						"containmentPlan",
+						"counts this probe's own scratch tools directory as public, and a look-alike elsewhere not, so its token shape fails"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 656,
+			"column": 4,
+			"endLine": 657,
+			"endColumn": 99,
+			"mutatorName": "LogicalOperator",
+			"replacement": "path === tools && ![tree, run, probeDirectory].includes(path) && publicRoots.some(root => root.matches(path))",
+			"status": "generated",
+			"id": "b12f5aadea08d6a63574bbd8e7a9dc52ba7e8d8ed10223f3dd9966066935183b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-probe-containment.test.mjs",
+					"path": [
+						"containmentPlan",
+						"counts this probe's own scratch tools directory as public, and a look-alike elsewhere not, so its token shape fails"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 656,
+			"column": 4,
+			"endLine": 656,
+			"endColumn": 18,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f19826668488b68facf45808610fda92f50af5591063cb6825472fdf24973b12",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-probe-containment.test.mjs",
+					"path": [
+						"containmentPlan",
+						"counts this probe's own scratch tools directory as public, and a look-alike elsewhere not, so its token shape fails"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 656,
+			"column": 4,
+			"endLine": 656,
+			"endColumn": 18,
+			"mutatorName": "EqualityOperator",
+			"replacement": "path !== tools",
+			"status": "generated",
+			"id": "6260f2de180cea7571ee9a0f07ce1342322ff75a3293e8b31f78307abe9e3050",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-probe-containment.test.mjs",
+					"path": [
+						"containmentPlan",
+						"counts this probe's own scratch tools directory as public, and a look-alike elsewhere not, so its token shape fails"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 657,
+			"column": 5,
+			"endLine": 657,
+			"endColumn": 98,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "dda410e075bcd8fdaf3a30c678edbac74a2bfd77ef86534b179508e99751cc92",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-probe-containment.test.mjs",
+					"path": [
+						"containmentPlan",
+						"tries every route out, and counts only public roots that are not the probe's own as public"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 657,
+			"column": 5,
+			"endLine": 657,
+			"endColumn": 98,
+			"mutatorName": "LogicalOperator",
+			"replacement": "![tree, run, probeDirectory].includes(path) || publicRoots.some(root => root.matches(path))",
+			"status": "generated",
+			"id": "e66bf4ac6674634379e8bbeddad2c56a260cc93bd1fdeb3613633f7527c7ac34",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-probe-containment.test.mjs",
+					"path": [
+						"containmentPlan",
+						"counts this probe's own scratch tools directory as public, and a look-alike elsewhere not, so its token shape fails"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 657,
+			"column": 5,
+			"endLine": 657,
+			"endColumn": 48,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "[tree, run, probeDirectory].includes(path)",
+			"status": "generated",
+			"id": "20bb11013d031ffabeeef9e1b2f616443dca4ecb134bd1f37d1fff1f82619f96",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-probe-containment.test.mjs",
+					"path": [
+						"containmentPlan",
+						"tries every route out, and counts only public roots that are not the probe's own as public"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 657,
+			"column": 6,
+			"endLine": 657,
+			"endColumn": 33,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "e3a9554ae003833a427c17ab55ad011cf74c9b51baf0cf5f70682a60df5be59f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-probe-containment.test.mjs",
+					"path": [
+						"containmentPlan",
+						"tries every route out, and counts only public roots that are not the probe's own as public"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 657,
+			"column": 52,
+			"endLine": 657,
+			"endColumn": 98,
+			"mutatorName": "MethodExpression",
+			"replacement": "publicRoots.every(root => root.matches(path))",
+			"status": "generated",
+			"id": "ac1547ed5accf302786dccaae8a300ba3b29aadb838d72e2a99810d33ea05cbb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-probe-containment.test.mjs",
+					"path": [
+						"containmentPlan",
+						"tries every route out, and counts only public roots that are not the probe's own as public"
+					]
+				}
+			},
+			"survivorClasses": [
+				"some-every"
+			]
+		},
+		{
+			"file": "scripts/round-probe-containment.mjs",
+			"line": 657,
+			"column": 69,
+			"endLine": 657,
+			"endColumn": 97,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "77c2d7df41613924d2fa826a512aaef0f535b47692e801db103685e023f69c41",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-probe-containment.test.mjs",
+					"path": [
+						"containmentPlan",
+						"tries every route out, and counts only public roots that are not the probe's own as public"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 21,
+	"omitted": 0,
+	"unmutated": []
+}
