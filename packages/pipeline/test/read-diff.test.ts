@@ -151,6 +151,8 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		const listed = new ChangePrompt(changeset, "nonce").renderInput();
 		const quoted = new ChangePrompt(changeset, "nonce").renderInput(undefined, { tools: false });
 
+		const { base, head } = changeset.revision;
+		expect(listed.text.split("\n")[0]).toBe(`Review the change from ${base.slice(0, 12)} to ${head.slice(0, 12)}.`);
 		expect(listed.text).toContain("modified src/b.ts +1 -1");
 		expect(listed.text).toContain("added src/d.ts +1 -0");
 		expect(listed.text).toContain("read_diff");
@@ -222,7 +224,7 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 
 		expect(results[0]).not.toContain("onward not shown");
 		expect(results[1]).toContain(
-			`[diff rows ${maxRows + 1} onward not shown; call read_diff again with startLine ${maxRows + 1}]`,
+			`[diff rows ${maxRows + 1} onward not shown; call read_diff again with startLine $maxRows + 1]`,
 		);
 		expect(results[1]).not.toContain(`export const v${maxRows - 1} = 1;`);
 		expect(results[2]).toContain(`+export const v${maxRows - 1} = 1;`);
