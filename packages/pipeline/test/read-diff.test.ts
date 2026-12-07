@@ -404,6 +404,14 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		expect(reachedWhole(stage, "src/mid.ts")).toBe(false);
 	});
 
+	it("refuses an empty path before the tool runs", async () => {
+		repo = baseAndHead({ "src/seed.ts": lines("export {};") }, { "src/a.ts": lines("export const a = 1;") });
+
+		const { results } = await review([readDiff("")]);
+
+		expect(results[0]).toContain("path: must not have fewer than 1 characters");
+	});
+
 	it("counts each read_diff call against the tools budget, running the call at the bound and refusing one past it", async () => {
 		repo = baseAndHead(
 			{ "src/seed.ts": lines("export {};") },
