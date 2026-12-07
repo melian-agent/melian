@@ -499,7 +499,7 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 
 		expect(at).toContain(`o.ts -> n.ts (renamed)`);
 		expect(at).not.toContain("[path cut]");
-		expect(past).toContain("[path cut]");
+		expect(past).toContain(`\n${pathOf(8185, "o.ts").slice(0, 8192 - 16)} [path cut] (renamed)\n`);
 	});
 
 	it("keys a renamed file by its head path alone, and refuses its old path", async () => {
