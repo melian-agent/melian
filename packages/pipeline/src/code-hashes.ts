@@ -148,7 +148,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/caveats.ts": "a3febc6a61106a2661287965bb5d01fc19219572a48f376810f248e152e1724c",
 
-	"packages/pipeline/src/change-lenses.ts": "04072b6f15a48c41ead59c4cb8070919f174018bb943a0de993366f958606d20",
+	"packages/pipeline/src/change-lenses.ts": "1006559a710e48203289cf45d9b6c40a8f3fd58cb1de4cbe3f74519b86513b4f",
 
 	"packages/pipeline/src/check-request.ts": "84f83b4cd46117352264b10e14cdf30cc020036977294d547a9743955c98b259",
 
@@ -244,7 +244,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "17bae858511d9cd8879286d0322fbbeb66c09ac4df75e76cc6888ab6680a5d98",
 
-	"packages/pipeline/src/review.ts": "d784ee84c781c29e0472e914c7f6789f837bda1cbc3a302bbcc0d8e884623402",
+	"packages/pipeline/src/review.ts": "642c8bae12fd133848ba56602295beaf589451af418ba6327839cc58fd8a767b",
 
 	"packages/pipeline/src/rounds.ts": "a24ef036f397590349fa64ea6a43a3b1a4018916dd942f78362bda23f36f7819",
 

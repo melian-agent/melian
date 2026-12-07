@@ -7,6 +7,7 @@ import {
 	FilePolicies,
 	openReviewHarness,
 	readVerdict,
+	triageFloor,
 } from "@melian-agent/pipeline";
 import { type Io, ReviewSource, StoredReview } from "./commands.ts";
 import { idleModels, isScripted } from "./models.ts";
@@ -30,8 +31,9 @@ export async function coverage(io: Io, argument: string, options: { readonly jso
 		lenses: await Lens.load(changeset.repoRoot, policy, paths),
 		tier: (await loadConfig(changeset.repoRoot, policy, ".")).config.stages["pull-request"] ?? "full",
 		standards: await Standards.load(changeset.repoRoot, policy, paths),
-		// The stricter of the floors a review takes, so a record read by an untrusted head's quick pass never covers.
-		floor: "careful",
+		// The floor the review of this target takes. A pull request's policy is a revision, and no decider the CLI builds
+		// is calibrated, so where its policy comes from decides it.
+		floor: triageFloor({ policy: reviewed }),
 	});
 	const path = await storagePath(changeset.repoRoot, changeset.id, io.env, isScripted(io.env));
 	const owed = (fields: Omit<Parameters<typeof Coverage.owed>[0], "context" | "changeset" | "policies">) =>

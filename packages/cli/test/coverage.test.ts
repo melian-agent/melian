@@ -47,6 +47,41 @@ afterEach(() => {
 
 const printed = () => io.stdout.mock.calls.map(([text]) => text).join("");
 
+let rounds = 0;
+
+// One round with a verdict that records `key` read at careful, under the digest a band of `floor` gives it.
+async function stage(floor: "quick" | "careful", key = "a.ts") {
+	const changeset = await Changeset.resolve(repo, "main...feature");
+	const policy = { kind: "revision", commit: changeset.revision.base } as const;
+	const policies = await FilePolicies.read({
+		changeset,
+		policy,
+		lenses: await Lens.load(repo, policy, changeset.revision.paths()),
+		tier: "full",
+		standards: await Standards.load(repo, policy, changeset.revision.paths()),
+		floor,
+	});
+	const fake = createFakeModels();
+	const review = await openReviewHarness(await openSqliteStorage(path), fake.review);
+	const root = await review.harness.root(context, { agent: { model: fake.ref() } });
+	const round = `r${++rounds}`;
+	await root.commit(async (tx) => {
+		const writer = new CoverageWriter(tx, root.id);
+		await writer.begin(round, {
+			changeset: changeset.id,
+			mergeBases: await changeset.mergeBases(),
+			pairs: await TreePairs.ofChange(changeset),
+		});
+		await writer.stage(round, "correctness", key, {
+			level: "careful",
+			digest: policies.digest(key, "correctness")!.value,
+			model: "fake/heavy",
+		});
+		await writer.promote(round, [], undefined);
+	}, context);
+	await review.close(context);
+}
+
 describe("melian coverage", { timeout: 60_000 }, () => {
 	it("owes every file to every lens when nothing is stored", async () => {
 		expect(await main(["coverage", "main...feature"], io)).toBe(0);
@@ -55,34 +90,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 	});
 
 	it("reads the rounds a store holds, and prints rows as JSON", async () => {
-		const changeset = await Changeset.resolve(repo, "main...feature");
-		const policy = { kind: "revision", commit: changeset.revision.base } as const;
-		const policies = await FilePolicies.read({
-			changeset,
-			policy,
-			lenses: await Lens.load(repo, policy, changeset.revision.paths()),
-			tier: "full",
-			standards: await Standards.load(repo, policy, changeset.revision.paths()),
-			floor: "careful",
-		});
-		const fake = createFakeModels();
-		const review = await openReviewHarness(await openSqliteStorage(path), fake.review);
-		const root = await review.harness.root(context, { agent: { model: fake.ref() } });
-		await root.commit(async (tx) => {
-			const writer = new CoverageWriter(tx, root.id);
-			await writer.begin("r1", {
-				changeset: changeset.id,
-				mergeBases: await changeset.mergeBases(),
-				pairs: await TreePairs.ofChange(changeset),
-			});
-			await writer.stage("r1", "correctness", "a.ts", {
-				level: "careful",
-				digest: policies.digest("a.ts", "correctness")!.value,
-				model: "fake/heavy",
-			});
-			await writer.promote("r1", [], undefined);
-		}, context);
-		await review.close(context);
+		await stage("quick");
 
 		expect(await main(["coverage", "main...feature", "--json"], io)).toBe(0);
 
@@ -91,6 +99,27 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			{ key: "b.ts", lens: "correctness", owed: true, reasons: ["noRecord"] },
 		]);
 	});
+
+	// A review of a range whose head is checked out trusts the head and holds bands to quick; with the head elsewhere it
+	// reads policy from the base and holds them to careful. The floor is hashed, so coverage must read the review's.
+	it.each([
+		{ head: "checked out", floor: "quick", other: "careful" },
+		{ head: "not checked out", floor: "careful", other: "quick" },
+	] as const)(
+		"reads a file covered under the floor a review takes with the head $head",
+		async ({ head, floor, other }) => {
+			if (head === "not checked out") gitIn(repo, "checkout", "--quiet", "main");
+			await stage(floor, "a.ts");
+			await stage(other, "b.ts");
+
+			expect(await main(["coverage", "main...feature", "--json"], io)).toBe(0);
+
+			expect(JSON.parse(printed())).toEqual([
+				{ key: "a.ts", lens: "correctness", owed: false, reasons: [] },
+				{ key: "b.ts", lens: "correctness", owed: true, reasons: ["digest"] },
+			]);
+		},
+	);
 
 	it("takes one range or pull request", async () => {
 		expect(await main(["coverage"], io)).toBe(64);

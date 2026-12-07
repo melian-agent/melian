@@ -75,7 +75,7 @@ import {
 import { type BuiltBy, builtBy, builtHere } from "./built-by.ts";
 import { CallerContext, type CoverageSource } from "./callers.ts";
 import { blindCallers, callersWithLegacyCaveat, lightTriage, noTriage } from "./caveats.ts";
-import { ChangeLenses } from "./change-lenses.ts";
+import { ChangeLenses, triageFloor } from "./change-lenses.ts";
 import { type CheckRun, type CheckRunRecord, checksExtensionFor, runChecks, type WriterTrust } from "./checks.ts";
 import { melianInstall } from "./code-version.ts";
 import { configsFor } from "./configurations.ts";
@@ -2842,18 +2842,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		return index;
 	};
 	spans.step("bands");
-	// A head the host does not trust writes the change triage reads, so until a calibrated decision model answers, its
-	// default floor is careful: an uncalibrated model the head can steer never sends every lens to a quick look. The host
-	// says it does not trust the head the way the CLI does for policy: a pull request, or a range whose policy it reads
-	// from a revision rather than the working tree.
-	const untrusted = options.origin?.kind === "pull-request" || options.policy?.kind === "revision";
 	const changeLenses = await ChangeLenses.read({
 		changeset,
 		lenses: options.lenses,
 		config,
 		tier,
 		...(options.policy === undefined ? {} : { policy: options.policy }),
-		floor: untrusted && options.decider?.calibrated !== true ? "careful" : "quick",
+		floor: triageFloor(options),
 	});
 	const { covering } = changeLenses;
 	const bands = new Map(covering.map(({ lens }) => [lens, changeLenses.band(lens)] as const));
