@@ -184,7 +184,8 @@ export class CoverageWriter {
 	 * Promotes what `round` staged, in the commit that records its verdict: moves each changed file's epoch, spends every
 	 * file a `melian/injection-attempt` finding names, keeps the staged records of the rest, writes the pairs each
 	 * finding cites from `cited`, and drops the round's pending entry. A round with no pending entry, or several merge
-	 * bases, records no epoch or record; and without `cited` no finding keeps its cited pairs, so each reads as changed.
+	 * bases, records no epoch or record and deletes the records of every file an injection attempt names; and without
+	 * `cited` no finding keeps its cited pairs, so each reads as changed.
 	 */
 	async promote(
 		round: string | undefined,
@@ -201,17 +202,16 @@ export class CoverageWriter {
 			});
 		}
 		const covering = pending !== undefined && pending.mergeBases.length === 1;
+		const injected = new Set(findings.filter(({ injection }) => injection).flatMap(({ cited }) => cited));
 		if (covering) {
 			const seq = ++state.sequence;
 			for (const [key, pair] of Object.entries(pending.pairs)) {
 				if (!samePair(own(state.epochs, key)?.pair, pair)) state.epochs[key] = { pair, since: seq, round: round! };
 			}
-			const injected = new Set(
-				findings
-					.filter(({ injection }) => injection)
-					.flatMap(({ cited }) => cited.filter((path) => Object.hasOwn(pending.pairs, path))),
-			);
-			for (const key of injected) state.epochs[key] = { pair: pending.pairs[key]!, since: seq, round: round! };
+			for (const key of injected) {
+				if (Object.hasOwn(pending.pairs, key))
+					state.epochs[key] = { pair: pending.pairs[key]!, since: seq, round: round! };
+			}
 			for (const [lens, staged] of Object.entries(pending.lenses)) {
 				for (const [key, record] of Object.entries(staged)) {
 					if (injected.has(key)) continue;
@@ -221,6 +221,9 @@ export class CoverageWriter {
 					};
 				}
 			}
+		} else {
+			// With no pairs to move an epoch by, an injection attempt spends its files' records outright.
+			for (const records of Object.values(state.records)) for (const key of injected) delete records[key];
 		}
 		for (const finding of findings) {
 			if (covering && cited !== undefined) {

@@ -545,6 +545,42 @@ describe("an injection attempt", () => {
 	});
 });
 
+describe("an injection attempt in a round that records no coverage", () => {
+	it("spends its file when the round has no pending entry, as when git could not name the pairs", async () => {
+		branches({ "a.ts": "a\n", "b.ts": "b\n" }, { "a.ts": "a2\n", "b.ts": "b2\n" });
+		await round(await resolve());
+
+		await promote(await resolve(), "r2", [finding("b.ts", { rule: "melian/injection-attempt" })]);
+
+		expect(await owed(await resolve())).toEqual({
+			...covered(["a.ts"]),
+			"b.ts conventions": "noRecord",
+			"b.ts correctness": "noRecord",
+		});
+	});
+
+	it("spends its file when the round had several merge bases", async () => {
+		branches({ "a.ts": "a\n", "b.ts": "b\n" }, { "a.ts": "a2\n", "b.ts": "b2\n" });
+		const changeset = await resolve();
+		await round(changeset);
+		// The pending entry a criss-cross history writes; the range itself has one merge base again when coverage reads.
+		const pending = {
+			changeset: changeset.id,
+			mergeBases: [changeset.revision.base, changeset.revision.head],
+			pairs: await TreePairs.ofChange(changeset),
+		};
+		await begin(changeset, "r2", pending, await policiesOf(changeset), false);
+
+		await promote(changeset, "r2", [finding("b.ts", { rule: "melian/injection-attempt" })]);
+
+		expect(await owed(changeset)).toEqual({
+			...covered(["a.ts"]),
+			"b.ts conventions": "noRecord",
+			"b.ts correctness": "noRecord",
+		});
+	});
+});
+
 describe("an injection attempt's cited paths", () => {
 	it("moves the epoch of each changed file it names to its round, and of no path outside the change", async () => {
 		branches({ "a.ts": "a\n", "lib/x.ts": "x\n" }, { "a.ts": "a2\n" });
