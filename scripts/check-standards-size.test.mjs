@@ -105,15 +105,24 @@ describe("check-standards-size", () => {
 				".melian/standards/shared.md": "@../../README.md\n",
 				"README.md": "hello\n",
 				"a/AGENTS.md": "@../README.md\n",
-				"b/AGENTS.md": "Rules for b.\n",
+				"a/.melian/standards/x.md": "@../../../README.md\n",
+				"a/sub/AGENTS.md": "Rules for a/sub.\n",
+				"ab/AGENTS.md": "Rules for ab.\n",
 			});
 			try {
-				const b = (await readChains(dir)).find(({ directory }) => directory === "b");
-				expect(b.sections.map(({ path }) => path).sort()).toEqual([
-					".melian/standards/shared.md",
-					"README.md",
-					"b/AGENTS.md",
-				]);
+				const chains = Object.fromEntries(
+					(await readChains(dir)).map(({ directory, sections }) => [
+						directory,
+						sections.map(({ path }) => path).sort(),
+					]),
+				);
+				const shared = [".melian/standards/shared.md", "README.md"];
+				const own = ["a/.melian/standards/x.md", "a/AGENTS.md"];
+				expect({ a: chains.a, "a/sub": chains["a/sub"], ab: chains.ab }).toEqual({
+					a: [...shared, ...own],
+					"a/sub": [...shared, ...own, "a/sub/AGENTS.md"],
+					ab: [...shared, "ab/AGENTS.md"],
+				});
 			} finally {
 				rmSync(dir, { recursive: true, force: true });
 			}
