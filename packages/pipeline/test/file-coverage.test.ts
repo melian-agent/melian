@@ -259,6 +259,15 @@ describe("a record covers a file", () => {
 		});
 	});
 
+	it("keeps a file covered across a later round that read only another file", async () => {
+		branches({ "a.ts": "a\n", "b.ts": "b\n" }, { "a.ts": "a2\n", "b.ts": "b2\n" });
+		await round(await resolve());
+		commit({ "b.ts": "b3\n" }, "fix");
+		await round(await resolve(), { only: ["b.ts"] });
+
+		expect(await owed(await resolve())).toEqual(covered(["a.ts", "b.ts"]));
+	});
+
 	it("owes a file whose epoch moved under a round that staged nothing for it, even when its content returns", async () => {
 		branches({ "a.ts": "a\n", "b.ts": "b\n" }, { "a.ts": "a2\n", "b.ts": "eval(input)\n" });
 		const reported = finding("b.ts");

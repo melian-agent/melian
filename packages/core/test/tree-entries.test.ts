@@ -152,6 +152,9 @@ describe("TreeEntries.at", () => {
 
 		await TreeEntries.at(repo, head, ["a".repeat(65_535), "b".repeat(65_536)]);
 		expect(listings()).toBe(3);
+
+		await TreeEntries.at(repo, head, ["a".repeat(65_535), "b".repeat(65_535), "c"]);
+		expect(listings()).toBe(5);
 	});
 
 	it("throws ChangesetError when git cannot be started for the paths", async () => {

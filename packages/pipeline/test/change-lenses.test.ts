@@ -133,7 +133,7 @@ describe("triageFloor", () => {
 	const calibrated = { calibrated: true };
 	const uncalibrated = { calibrated: false };
 
-	it.each([
+	const cases = [
 		["a range of the working tree, with nothing else said", {}, "quick"],
 		["a range whose origin says so", { origin: { kind: "range" } }, "quick"],
 		["a pull request", { origin: { kind: "pull-request" } }, "careful"],
@@ -143,7 +143,11 @@ describe("triageFloor", () => {
 		["a revision's policy under an uncalibrated decider", { policy: revision, decider: uncalibrated }, "careful"],
 		["a pull request under a calibrated decider", { origin: { kind: "pull-request" }, decider: calibrated }, "quick"],
 		["a trusted head under an uncalibrated decider", { decider: uncalibrated }, "quick"],
-	] as const)("holds %s to %s", (_name, options, floor) => {
-		expect(triageFloor(options)).toBe(floor);
-	});
+	] as const;
+	// One named test per case, so a mutant can be run against the case that decides it.
+	for (const [name, options, floor] of cases) {
+		it(`holds ${name} to ${floor}`, () => {
+			expect(triageFloor(options)).toBe(floor);
+		});
+	}
 });
