@@ -113,7 +113,7 @@ When the user asks which files a later round still has to read, run this with th
 melian coverage origin/main...HEAD
 ```
 
-It runs no review and exits `0`. Each line names a changed file, a lens that applies to it, and either "covered" or "owed" with the reasons, such as a file whose content changed since the round that read it. Pass `--json` for the same rows as JSON. It does not change what a review reads yet; relay it as information.
+It runs no review and exits `0`. Each line names a changed file, a lens that applies to it, and either "covered" or "owed" with the reasons, such as a file whose content changed since the round that read it. Pass `--json` for the same rows as JSON. No lens records what it read yet, so until delta review reads those records every line reads owed. Relay it as information; it does not change what a review reads.
 
 ## Compare with other reviewers
 
