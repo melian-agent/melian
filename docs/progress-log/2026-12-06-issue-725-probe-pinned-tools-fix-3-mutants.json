@@ -1,0 +1,173 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "5861d9bbc58322e7456375deb533425a7cac3d59",
+		"head": "95fc94ebca7aedeb69ae769913717fdef78249ae"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/review.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 243,
+			"column": 36,
+			"endLine": 243,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a41de687ee95a13587b0dd9b44401800fcec2f390319b42fc03d9a0ceb27c992"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2946,
+			"column": 33,
+			"endLine": 2949,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "57a827ae22debb5e469777bbed6398aa0341fe8d7ccf35ba8e12b8d708fbe82e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on a tool Melian's manifest does not pin, naming the base policy's key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2952,
+			"column": 5,
+			"endLine": 2952,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "64672600303a36ef9fe0e4f1a475fe6522b7de69b8f88da06c728c3cdd9f8d9a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"checks no name of the review's own configuration when the host names no policy revision"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2952,
+			"column": 5,
+			"endLine": 2952,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "50e89c40289097c4f5e7648a7561fae5894bfd3aed6daad1e6e51a56d9d73d71",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on a tool the manifest does not pin under a policy revision, when triage runs no level that probes"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2952,
+			"column": 5,
+			"endLine": 2952,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "options.policy?.kind !== \"revision\"",
+			"status": "generated",
+			"id": "ff36758667b4db05c8b77c4fe15af5ae73583001bab0857201bd4f4f72eee7ec",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on a tool the manifest does not pin under a policy revision, when triage runs no level that probes"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2952,
+			"column": 5,
+			"endLine": 2952,
+			"endColumn": 25,
+			"mutatorName": "OptionalChaining",
+			"replacement": "options.policy.kind",
+			"status": "generated",
+			"id": "f0bd40e183819cfa42d4cf39f69d31f1d0dd1249e7d5c78c9990bb50f98f136e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"runs a review that never probes, with no policy revision, though the base's melian.yaml holds a key this build refuses"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2952,
+			"column": 30,
+			"endLine": 2952,
+			"endColumn": 40,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f75b1c707eea3dc296f1bd99b697b4fa90680650613f317bb3ecfd61d8bcf519"
+		}
+	],
+	"total": 7,
+	"omitted": 0,
+	"unmutated": []
+}

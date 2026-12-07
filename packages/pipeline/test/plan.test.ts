@@ -580,11 +580,15 @@ describe("a lens run a later review replaced", () => {
 		const asked = new Promise<void>((resolve) => {
 			reached = resolve;
 		});
+		let replacing = () => {};
+		const replaced = new Promise<void>((resolve) => {
+			replacing = resolve;
+		});
 		const answer = async (_: readonly Message[], model: string) => {
 			if (model === "backup") {
 				reached();
 				await held;
-			}
+			} else replacing();
 			return fauxAssistantMessage("No findings.");
 		};
 		scriptConversations(fake, [
@@ -605,14 +609,15 @@ describe("a lens run a later review replaced", () => {
 		});
 		const review = (model: string) =>
 			reviewChangeset({ harness, changeset, config: on(model), lenses, standards: [], models: fake.review, checks });
-		// Route A holds its lenses mid-run; route B replaces the run and finishes; then A's held request answers.
+		// Route A holds its lenses mid-run; route B replaces the run and asks its model; then A's held request answers.
 		const first = review(backup).catch((error: unknown) => error);
 		await asked;
 		const second = review(heavy);
+		await replaced;
 		release();
-		const [replaced, current] = [await first, await second];
+		const [outcome, current] = [await first, await second];
 
-		expect(replaced).toMatchObject({ code: "superseded" });
+		expect(outcome).toMatchObject({ code: "superseded" });
 		expect(current.verdict.status).toBe("passed");
 		const root = await harness.root(context);
 		const entry = (await harness.snapshot(ReviewIndex, root.id, context))?.reviews[Revision.key(changeset.revision)];

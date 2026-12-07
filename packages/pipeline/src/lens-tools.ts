@@ -88,6 +88,7 @@ import {
 import { describeMutant, MutantListing, maxListedMutants, maxReplacementChars } from "./mutant-listing.ts";
 import { enumerable, MutationEnumeration } from "./mutation-enumeration.ts";
 import { type ProbeSandbox, probeLimits } from "./probe.ts";
+import type { ProbeToolSource } from "./probe-tools.ts";
 import {
 	type ProbeRecord,
 	ProbingDocument,
@@ -261,15 +262,17 @@ type LensSpend = {
 	found?: Record<string, "kept" | "replaced">;
 };
 
+// Version 2 lets a prober's `probing` name the pinned tools its probes run; a version-1 document names none.
 // `diffRead` records what `read_diff` delivered of each file, inside each call's commit, so a replay records it too;
 // absent until the lens reads a diff, and from a lens an older Melian created.
 export const LensDocument = defineDoc<{ lens?: LensPolicy; spend?: LensSpend; diffRead?: StoredDiffRead[] }>({
 	kind: "melian.lens",
-	version: 1,
+	version: 2,
 	scope: "conversation",
 	history: "latest",
 	fork: "current",
 	initial: () => ({}),
+	migrate: (value) => value as { lens?: LensPolicy; spend?: LensSpend; diffRead?: StoredDiffRead[] },
 });
 
 // What one read_file call returns, at most. The file itself is read whole, so any line can be reached by startLine.
@@ -1825,7 +1828,7 @@ function describeProbe(id: string, result: ProbeRecord["result"], timeout: numbe
  * `run_probe` over `sandbox`, sandbox-runtime when absent: runs a probe the prober wrote against a tree of the head,
  * records it under its tool task's ID, and returns its result. A replay returns the recorded result.
  */
-export function runProbeTool(sandbox?: ProbeSandbox) {
+export function runProbeTool(sandbox?: ProbeSandbox, tools?: ProbeToolSource, toolEnvironment?: NodeJS.ProcessEnv) {
 	return defineLensTool(
 		{
 			name: "run_probe",
@@ -1872,6 +1875,8 @@ export function runProbeTool(sandbox?: ProbeSandbox) {
 					const id = `p${api.taskId}`;
 					let record = state.probes?.[id];
 					if (record === undefined) {
+						// A pinned tool that failed its check once is not trusted for any later probe of this level.
+						if (state.unverified !== undefined) throw new Error(`the probe did not run: ${state.unverified}`);
 						const attempts = state.attempts ?? [];
 						if (!attempts.includes(id) && attempts.length >= probingLimits.probes)
 							throw new Error(
@@ -1881,8 +1886,23 @@ export function runProbeTool(sandbox?: ProbeSandbox) {
 							const document = await tx.doc(ProbingDocument, api.conversationId);
 							document.attempts = [...new Set([...(document.attempts ?? []), id])];
 						}, context);
-						const run = await runHeadProbe({ script: args.script, files }, review, lens.probing, sandbox);
-						if ("refused" in run) throw new Error(`the probe did not run: ${run.refused}`);
+						const run = await runHeadProbe(
+							{ script: args.script, files },
+							review,
+							lens.probing,
+							sandbox,
+							undefined,
+							tools,
+							toolEnvironment,
+						);
+						if ("refused" in run) {
+							if (run.unverified === true)
+								await api.commit(async (tx) => {
+									const document = await tx.doc(ProbingDocument, api.conversationId);
+									document.unverified ??= run.refused;
+								}, context);
+							throw new Error(`the probe did not run: ${run.refused}`);
+						}
 						const ran: ProbeRecord = {
 							attack: args.attack,
 							script: args.script,

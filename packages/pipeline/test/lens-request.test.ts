@@ -319,6 +319,7 @@ describe("lensRequest", () => {
 	// Issue #497 changed plannerRole on purpose: the planner reports what it reads and records its plan before reading deeply.
 	// Issue #690 added probesSandbox on purpose: what the sandbox lets a probe write and run, for every repository.
 	// Issue #728 added repositoryHeading on purpose: the heading over the section the lens files give the prober.
+	// Issue #725 added proberTools on purpose: the line naming the pinned tools the base policy puts on a probe's PATH.
 	it("keys the trust-boundary lens's probing wording as the recorded table", () => {
 		const golden = JSON.parse(
 			readFileSync(new URL("./golden/trust-boundary-probing-wording.json", import.meta.url), "utf8"),

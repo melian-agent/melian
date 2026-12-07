@@ -8,7 +8,9 @@ import {
 	ProbeError,
 	type ProbeFile,
 	type ProbeResult,
+	ProbeTools,
 	probeLimits,
+	ToolProvisioning,
 } from "@melian-agent/pipeline";
 import type { Io } from "./commands.ts";
 import { git } from "./repository.ts";
@@ -91,9 +93,32 @@ async function basePolicy(checkout: string): Promise<MelianConfig["probe"]> {
 	return defaultConfig.probe;
 }
 
+// The pinned tools the base policy's `probe.tools` names, read from Melian's tool cache, which fetches a missing one. A
+// name Melian's manifest does not pin, or a tool that cannot be fetched or checked, refuses the probe.
+async function pinnedTools(checkout: string, env: NodeJS.ProcessEnv, names: readonly string[]): Promise<ProbeTools> {
+	try {
+		const source = await ToolProvisioning.open(checkout, { env });
+		const unknown = names.find((name) => !source.has(name));
+		if (unknown !== undefined)
+			throw new ProbeError(
+				"invalidProbe",
+				`the base policy's probe.tools names ${unknown}, which Melian's tool manifest does not pin`,
+			);
+		return await ProbeTools.provision(names, source);
+	} catch (error) {
+		if (error instanceof ProbeError) throw error;
+		throw new ProbeError(
+			"toolUnverified",
+			`a pinned tool the base policy names could not be provisioned: ${error instanceof Error ? error.message : String(error)}`,
+			{ cause: error },
+		);
+	}
+}
+
 /**
  * Runs `<directory>/probe.mjs`, with the directory's other files beside it, under the sandbox, in the tracked tree of
- * the checkout's `HEAD`, with what the base policy's `probe.read` allows, under its `probe.conditions`. The head's code runs only on the reviewer's
+ * the checkout's `HEAD`, with what the base policy's `probe.read` allows, under its `probe.conditions`, with the pinned
+ * tools its `probe.tools` names on `PATH`. The head's code runs only on the reviewer's
  * word, `--trust-head`, as `static.mutation`'s does for a range.
  */
 export async function probe(
@@ -110,9 +135,11 @@ export async function probe(
 		const checkout = await git(io.cwd, ["rev-parse", "--show-toplevel"]);
 		const commit = await git(checkout, ["rev-parse", "--verify", "HEAD^{commit}"]);
 		const policy = await basePolicy(checkout);
+		const tools = policy.tools.length === 0 ? undefined : await pinnedTools(checkout, io.env, policy.tools);
 		const opened = await Probe.open(input, {
 			head: { checkout, commit, read: policy.read },
 			conditions: policy.conditions,
+			...(tools === undefined ? {} : { tools }),
 			writer: options.trustHead
 				? { trusted: true, by: "reviewer" }
 				: {

@@ -20,7 +20,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/comparison.ts": "1dce550182fa4e796ceab922817e24ef9c4f4c20823896ca10dd1e72e6116a7b",
 
-	"packages/core/src/config.ts": "d49394b2359a962c4e0945984f419c7cdab26893264e5a350584f9a2c3da183e",
+	"packages/core/src/config.ts": "dd147fc5f7551820ef312bf37a27340c96c85869a459a83ef4c692502f8527e1",
 
 	"packages/core/src/coverage-artifacts.ts": "e917782d458832146c703ef0e8c35ce8b9eb3fb17d033721fdc28a5ab512aa4a",
 
@@ -56,7 +56,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "044542aee174ab8b0bcfd0feefa13f2f38cb5f4e1923291649cc7844ee7c3dcc",
+	"packages/core/src/index.ts": "aac061be1d375e6ed5ea724db24d084d302e46e9d1bea35d012074dae5c99112",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -194,7 +194,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "179035f43d835eb316ad16578a2e64bc5f9afbe2246685c5d08fd4f9223c258d",
+	"packages/pipeline/src/lens-tools.ts": "27bf1d8cafd9b716f0d9b094b2fb8df21af4c66b88cc8e665e702b5fa595bae4",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -222,9 +222,11 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/probe-process.ts": "5d103d0852a228cc971bf2e50f53a8f28819dc232f09a1f6fa5ab4e9cf07f766",
 
-	"packages/pipeline/src/probe.ts": "b864fadf404263aa6f3ab64ce02252255a5fe73975d0bbd44065dd1ec50f1877",
+	"packages/pipeline/src/probe-tools.ts": "da15d96e43e7260c4fefa61530e6c99601cc3452811ed73399b3fb5108b09afa",
 
-	"packages/pipeline/src/probing.ts": "78bb3f00e9bc97beebd586057920b630256f30b473ed7e018795d3379c22ce13",
+	"packages/pipeline/src/probe.ts": "17eeae1f90459c7bc982d6459333371be886f50f5d30871e1634529caa0962e4",
+
+	"packages/pipeline/src/probing.ts": "e2f821c4fb9ef4e9ccd1ff9ce99e13edfe8100580a74243b5b9d4dfc0a814ff2",
 
 	"packages/pipeline/src/publish.ts": "c2fb72bc237ae6967f787fb517c71dbf25801f07d81eb0916e05836e1c9a525a",
 
@@ -240,7 +242,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "17bae858511d9cd8879286d0322fbbeb66c09ac4df75e76cc6888ab6680a5d98",
 
-	"packages/pipeline/src/review.ts": "d53e9db7937ea68cab0ea2df846d3143da9f8d51c76039f3c789153f55784ae9",
+	"packages/pipeline/src/review.ts": "ca0c58f26c8f77dc5c7e11a182330218807d1bae0f4b72e9c83285989ab3640f",
 
 	"packages/pipeline/src/rounds.ts": "a24ef036f397590349fa64ea6a43a3b1a4018916dd942f78362bda23f36f7819",
 
@@ -258,9 +260,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/token-usage.ts": "8531ae32190f96c869eda095f1c0258e32dfbba1d6e90cc40cf3a46a3886e2fd",
 
-	"packages/pipeline/src/tool-cache.ts": "a334b29aaf06402e68346e4aad1fd38a1c2a0fb39065aa3757cf18c4e2b69969",
+	"packages/pipeline/src/tool-cache.ts": "45ceb601fd4cd17a27eb7a124300307c3ddf889841298986f0990eb8f7f83118",
 
-	"packages/pipeline/src/tool-provisioning.ts": "7d6608c820e59f31ee4ce02e1be4270a96b285790cac4d9f472ce8e4f6ba4cf9",
+	"packages/pipeline/src/tool-provisioning.ts": "c86abe61037146070a7c0167ac835665168d3240e436486dbce99802870850c5",
 
 	"packages/pipeline/src/triage-request.ts": "2c993602914b2baa5ec48af151227a97f610a44f14c7386357af68ef1ecf5ab0",
 
@@ -481,6 +483,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/probe-git.ts",
 
 		"packages/pipeline/src/probe-process.ts",
+
+		"packages/pipeline/src/probe-tools.ts",
 
 		"packages/pipeline/src/probe.ts",
 
@@ -715,6 +719,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/probe-git.ts",
 
 		"packages/pipeline/src/probe-process.ts",
+
+		"packages/pipeline/src/probe-tools.ts",
 
 		"packages/pipeline/src/probe.ts",
 
@@ -963,6 +969,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/probe-git.ts",
 
 		"packages/pipeline/src/probe-process.ts",
+
+		"packages/pipeline/src/probe-tools.ts",
 
 		"packages/pipeline/src/probe.ts",
 
@@ -1224,6 +1232,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/probe-process.ts",
 
+		"packages/pipeline/src/probe-tools.ts",
+
 		"packages/pipeline/src/probe.ts",
 
 		"packages/pipeline/src/probing.ts",
@@ -1484,6 +1494,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/probe-process.ts",
 
+		"packages/pipeline/src/probe-tools.ts",
+
 		"packages/pipeline/src/probe.ts",
 
 		"packages/pipeline/src/probing.ts",
@@ -1741,6 +1753,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/probe-git.ts",
 
 		"packages/pipeline/src/probe-process.ts",
+
+		"packages/pipeline/src/probe-tools.ts",
 
 		"packages/pipeline/src/probe.ts",
 

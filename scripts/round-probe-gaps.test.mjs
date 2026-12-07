@@ -14,7 +14,21 @@ describe("round-probe-gaps", { timeout: 60_000 }, () => {
 			expect(probeGapLines(JSON.stringify([{ ...gap, cause }]))).toEqual([
 				`melian: lens.trust-boundary at deep could not probe here, ${cause}: ${sentence}`,
 			]);
-		expect(Object.keys(probeGapSentences)).toHaveLength(10);
+		expect(Object.keys(probeGapSentences)).toHaveLength(12);
+	});
+
+	it("says what went wrong with a pinned tool in words a public log may carry", () => {
+		expect(
+			probeGapLines(
+				JSON.stringify([
+					{ ...gap, cause: "tool-unavailable" },
+					{ ...gap, cause: "tool-unverified" },
+				]),
+			),
+		).toEqual([
+			"melian: lens.trust-boundary at deep could not probe here, tool-unavailable: a pinned tool the base policy's probe.tools names could not be fetched or checked",
+			"melian: lens.trust-boundary at deep could not probe here, tool-unverified: a pinned tool no longer matched the digest the review recorded, so its probe could not open",
+		]);
 	});
 
 	it("prints one line for each gap, in order, and none for none", () => {

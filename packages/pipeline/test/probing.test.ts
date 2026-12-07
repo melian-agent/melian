@@ -46,6 +46,7 @@ import {
 	runHeadProbe,
 	type StoredProbeResult,
 } from "../src/probing.ts";
+import { ToolProvisioning } from "../src/tool-provisioning.ts";
 import { commit, createRepository, gitIn, removeRepository } from "./fixtures/repo.ts";
 
 // Each test's scratch in a directory of its own, so the trees other test files write never count as this one's.
@@ -306,6 +307,58 @@ describe("runHeadProbe", () => {
 			).toEqual({ refused: "the probe's scratch could not be removed: EPERM: rmdir" });
 		} finally {
 			leftover.mockRestore();
+		}
+	});
+
+	it("refuses a probe out of bounds without marking any pinned tool unverified", async () => {
+		commit(repo, { "a.txt": "a\n" });
+		expect(
+			await runHeadProbe(
+				{ script: "process.exit(0);\n", files: [{ path: "../escape", text: "" }] },
+				{ repoRoot: repo, head: gitIn(repo, "rev-parse", "HEAD") },
+				reviewer,
+				unconfinedSandbox(),
+			),
+		).toEqual({
+			refused: `a probe file's path is relative, at most ${probeLimits.path} characters, of letters, digits, '.', '_' and '-', and no segment starts with '.' or '-': "../escape"`,
+		});
+	});
+
+	it("refuses a probe whose pinned tools cannot be read again, as unverified, when Melian's tool cache will not open", async () => {
+		commit(repo, { "a.txt": "a\n" });
+		const open = vi.spyOn(ToolProvisioning, "open").mockRejectedValue(new Error("no cache here"));
+		try {
+			expect(
+				await runHeadProbe(
+					{ script: "process.exit(0);\n" },
+					{ repoRoot: repo, head: gitIn(repo, "rev-parse", "HEAD") },
+					{ ...reviewer, tools: [{ name: "fake-tool", digest: "0".repeat(64) }] },
+					unconfinedSandbox(),
+				),
+			).toEqual({
+				refused: "Melian's tool cache could not be opened to read the pinned tools again: no cache here",
+				unverified: true,
+			});
+		} finally {
+			open.mockRestore();
+		}
+	});
+
+	it("opens no tool cache for an environment whose tool list is empty", async () => {
+		commit(repo, { "a.txt": "a\n" });
+		const open = vi.spyOn(ToolProvisioning, "open").mockRejectedValue(new Error("no cache here"));
+		try {
+			expect(
+				await runHeadProbe(
+					{ script: "process.exit(0);\n" },
+					{ repoRoot: repo, head: gitIn(repo, "rev-parse", "HEAD") },
+					{ ...reviewer, tools: [] },
+					unconfinedSandbox(),
+				),
+			).toMatchObject({ result: { exitCode: 0 } });
+			expect(open).not.toHaveBeenCalled();
+		} finally {
+			open.mockRestore();
 		}
 	});
 
@@ -686,6 +739,20 @@ describe("the prober's instructions", () => {
 		).toBe(true);
 	});
 
+	it("name the pinned tools on PATH after the sandbox's wording, and say nothing of tools when there are none", () => {
+		const sandboxed = probingWordingOf("trust-boundary").probesSandbox;
+		expect(
+			proberInstructions("trust-boundary", "POLICY", 30_000, "trust-boundary", undefined, ["enola", "jq"]),
+		).toContain(
+			`${sandboxed}\n\nThese pinned tools are on the probe's PATH by name: enola, jq.\n\n${probingWordingOf("trust-boundary").probesAnswer}`,
+		);
+		const untooled = `${sandboxed}\n\n${probingWordingOf("trust-boundary").probesAnswer}`;
+		expect(proberInstructions("trust-boundary", "POLICY", 30_000, "trust-boundary", undefined, [])).toContain(
+			untooled,
+		);
+		expect(proberInstructions("trust-boundary", "POLICY", 30_000)).toContain(untooled);
+	});
+
 	// A range the reviewer has checked out reads its lens files from the worktree, so the heading names no revision.
 	it("head the section without saying which revision wrote it", () => {
 		expect(probingWording.repositoryHeading).toBe(
@@ -777,6 +844,7 @@ describe("the fixed wording each role reads", () => {
 			openHeadProbe: "opens a probe on the head and says why it cannot",
 			sandboxVersion: "names the package whose installed release the probing host holds",
 			probingHost: "names the kind and version of git a probe runs, which key the run and render no prompt",
+			probeToolsOf: "opens Melian's tool cache for a probe's pinned tools and says why it cannot",
 		};
 		const path = fileURLToPath(new URL("../src/probing.ts", import.meta.url));
 		const program = HeadProgram.open(new Map([["probing.ts", readFileSync(path, "utf8")]]));

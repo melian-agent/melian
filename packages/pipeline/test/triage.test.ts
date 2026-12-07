@@ -2782,7 +2782,7 @@ describe("reviews recorded before levels joined the keys", () => {
 
 		const upgraded = migrate(input, checkpoint, 1);
 
-		expect(definition.version).toBe(10);
+		expect(definition.version).toBe(11);
 		expect(upgraded.input).toMatchObject({
 			root: input.root,
 			revision: input.revision,
