@@ -40,6 +40,8 @@ The chain decision walks commit ranges from the merge base to the head. An attac
 
 [Pull request #742](https://github.com/melian-agent/melian/pull/742) builds the store: `CoverageDocument`, the tree entries, the policy digest, the epochs that spend earlier records, the spend on an injection attempt, the cited entries of each finding, and `melian coverage`. No lens stages a record yet, so every file reads owed. The second pull request owes staging on delivery through `read_diff`, which needs [issue #738](https://github.com/melian-agent/melian/issues/738); the gate reading `owed`, which ends the chain decision's rule 7 interim; and rule 5 for a carried finding at review time.
 
+The policy digest and the lens selection built here are provisional. Nothing reads them yet: no production code stages a record, and no round or gate consults coverage. The second pull request replaces both. Its digest hashes the whole resolved route and tier objects the review resolves. A record carries the hash of the file's diff rows as `read_diff` delivered them. Coverage takes the review's own `ChangeLenses` selection, keyed by scoped lens identity.
+
 ## The key
 
 | Key | When it matches, Melian | Left out, and why |
