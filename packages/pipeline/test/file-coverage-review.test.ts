@@ -160,6 +160,42 @@ describe("a review's round with a finding", () => {
 	});
 });
 
+describe("a review's round whose findings merge", () => {
+	it("stores every merged report's cited pairs under the verdict's finding", async () => {
+		const own = { ...nullDeref, evidence: [{ file: "src/user.ts", line: 7, role: "cause" }] };
+		const contract = { ...nullDeref, rule: "changed-return", severity: "P2" };
+		scriptConversations(fake, [
+			{
+				match: correctness,
+				replies: [
+					fauxAssistantMessage(fauxToolCall("report_finding", own), { stopReason: "toolUse" }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{
+				match: contracts,
+				replies: [
+					fauxAssistantMessage(fauxToolCall("report_finding", contract), { stopReason: "toolUse" }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+		]);
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const { base, head } = changeset.revision;
+
+		const { verdict } = await review(changeset);
+
+		const decided = Object.values(verdict.findings).flat();
+		expect(decided.map((finding) => finding.properties.source.check)).toEqual(["lens.correctness"]);
+		expect(decided[0]!.properties.otherClaims?.map((claim) => claim.source.check)).toContain("lens.contracts");
+		const cited = await TreePairs.ofPaths(repo, base, head, ["src/other.ts", "src/user.ts"]);
+		expect((await stored())!.findings[decided[0]!.id]?.cites).toEqual({
+			"src/other.ts": cited.get("src/other.ts"),
+			"src/user.ts": cited.get("src/user.ts"),
+		});
+	});
+});
+
 describe("a review whose round's pairs cannot be read", () => {
 	it("finishes the review and records no coverage when git fails", async () => {
 		const changeset = await Changeset.resolve(repo, "main...feature");

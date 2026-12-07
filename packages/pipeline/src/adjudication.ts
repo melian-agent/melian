@@ -354,7 +354,9 @@ export const AdjudicationTask = defineTask<
 				await fail(error.message);
 				return;
 			}
-			const citations = findings.map((finding) => FindingCitation.from(finding));
+			// The verdict's findings come last, so a merged finding's entry, which holds every member's evidence, wins.
+			const decided = [...Object.values(verdict.findings).flat(), ...verdict.dismissed, ...(verdict.refuted ?? [])];
+			const citations = [...findings, ...decided].map((finding) => FindingCitation.from(finding));
 			const citedPaths = [...new Set(citations.flatMap(({ cited }) => cited))].sort();
 			// Without the cited pairs, every finding reads as changed at the next round, so a failed git costs a read only.
 			const cited = await TreePairs.ofPaths(repoRoot, base, head, citedPaths).catch((error: unknown) => {
