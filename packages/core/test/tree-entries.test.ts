@@ -157,6 +157,21 @@ describe("TreeEntries.at", () => {
 		expect(listings()).toBe(5);
 	});
 
+	it("counts a path's bytes, not its characters, against a command line's bound", async () => {
+		writeFiles(repo, { "a.txt": lines("a") });
+		const head = commit("a");
+		const spawn = vi.spyOn(childProcess, "spawn");
+		const listings = () => spawn.mock.calls.filter(([, args]) => args?.includes("ls-tree")).length;
+		// 65,535 bytes in 32,768 characters: \u00e9 takes two bytes in UTF-8.
+		const wide = `${"\u00e9".repeat(32_767)}a`;
+
+		await TreeEntries.at(repo, head, [wide, "b".repeat(65_535)]);
+		expect(listings()).toBe(1);
+
+		await TreeEntries.at(repo, head, [wide, "b".repeat(65_536)]);
+		expect(listings()).toBe(3);
+	});
+
 	it("throws ChangesetError when git cannot be started for the paths", async () => {
 		writeFiles(repo, { "a.txt": lines("a") });
 		const head = commit("a");

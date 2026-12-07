@@ -568,6 +568,28 @@ describe("an injection attempt", () => {
 		expect(await state()).toMatchObject({ records: { correctness: { "b.ts": { round: "r1" } } } });
 	});
 
+	it("spends every changed file it cites, beside its own", async () => {
+		branches({ "a.ts": "a\n", "b.ts": "b\n" }, { "a.ts": "a2\n", "b.ts": "b2\n" });
+		await round(await resolve());
+		const injection = finding("a.ts", { rule: "melian/injection-attempt", cites: ["b.ts"] });
+
+		await round(await resolve(), {}, [injection]);
+		expect(await owed(await resolve())).toEqual({
+			"a.ts conventions": "spent",
+			"a.ts correctness": "spent",
+			"b.ts conventions": "spent",
+			"b.ts correctness": "spent",
+		});
+
+		await promote(await resolve(), "r3", [injection]);
+		expect(await owed(await resolve())).toEqual({
+			"a.ts conventions": "noRecord",
+			"a.ts correctness": "noRecord",
+			"b.ts conventions": "noRecord",
+			"b.ts correctness": "noRecord",
+		});
+	});
+
 	it("spends a file an injection attempt merged into another finding names", async () => {
 		branches({ "a.ts": "a\n" }, { "a.ts": "a2\n" });
 		await round(await resolve());
