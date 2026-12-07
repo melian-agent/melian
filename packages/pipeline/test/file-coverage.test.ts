@@ -934,6 +934,35 @@ describe("a document this build wrote", () => {
 	});
 });
 
+describe("a file named for an object's own property", () => {
+	it("reads noRecord for a name never staged, and covered for one staged, after an SQLite reopen", async () => {
+		const names = ["__proto__", "a.ts", "constructor", "hasOwnProperty", "toString"];
+		branches(
+			Object.fromEntries(names.map((name) => [name, "a\n"])),
+			Object.fromEntries(names.map((name) => [name, "a2\n"])),
+		);
+		const directory = mkdtempSync(join(tmpdir(), "melian-file-coverage-store-"));
+		const path = join(directory, "store.sqlite");
+		try {
+			await open(await openSqliteStorage(path));
+			await round(await resolve(), { only: ["__proto__", "a.ts", "hasOwnProperty"] });
+			await harness.close(context);
+			opened.splice(0);
+			await open(await openSqliteStorage(path));
+
+			expect(await owed(await resolve())).toEqual({
+				...covered(["__proto__", "a.ts", "hasOwnProperty"]),
+				"constructor conventions": "noRecord",
+				"constructor correctness": "noRecord",
+				"toString conventions": "noRecord",
+				"toString correctness": "noRecord",
+			});
+		} finally {
+			rmSync(directory, { recursive: true, force: true });
+		}
+	});
+});
+
 describe("a review's round", () => {
 	it("records each changed file's epoch and leaves nothing pending once its verdict is recorded", async () => {
 		await harness.close(context);

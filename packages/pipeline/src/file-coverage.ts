@@ -52,6 +52,10 @@ export const CoverageDocument = defineDoc<CoverageState>({
 	initial: () => ({ changeset: null, sequence: 0, pending: {}, epochs: {}, records: {}, findings: {} }),
 });
 
+// A changed file's path is the head's to choose, so a lookup by one never reads what `Object.prototype` holds.
+const own = <T>(record: Record<string, T> | undefined, key: string): T | undefined =>
+	record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
+
 const samePair = (left: Pair | undefined, right: Pair | undefined) =>
 	left !== undefined && right !== undefined && canonicalJson(left) === canonicalJson(right);
 
@@ -200,7 +204,7 @@ export class CoverageWriter {
 		if (covering) {
 			const seq = ++state.sequence;
 			for (const [key, pair] of Object.entries(pending.pairs)) {
-				if (!samePair(state.epochs[key]?.pair, pair)) state.epochs[key] = { pair, since: seq, round: round! };
+				if (!samePair(own(state.epochs, key)?.pair, pair)) state.epochs[key] = { pair, since: seq, round: round! };
 			}
 			const injected = new Set(
 				findings
@@ -307,11 +311,11 @@ export class Coverage {
 				const reasons: OwedReason[] = [];
 				if (!oneBase) reasons.push("mergeBases");
 				if (pair === undefined) reasons.push("unreadablePath");
-				const record = Object.hasOwn(state.records, lens.name) ? state.records[lens.name]![key] : undefined;
+				const record = own(own(state.records, lens.name), key);
 				const digest = policies.digest(key, lens.name)!;
 				if (record === undefined) reasons.push("noRecord");
 				else {
-					const epoch = state.epochs[key];
+					const epoch = own(state.epochs, key);
 					if (!samePair(record.pair, pair)) reasons.push("pairChanged");
 					else if (!samePair(epoch?.pair, pair) || record.seq < epoch!.since) reasons.push("spent");
 					if (rank(record.level) < rank(digest.required)) reasons.push("level");
