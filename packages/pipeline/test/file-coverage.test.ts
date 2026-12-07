@@ -886,6 +886,29 @@ describe("the rows coverage answers", () => {
 			[`${unreadable} correctness`]: "unreadablePath,noRecord",
 		});
 	});
+
+	it("owes a path that is not UTF-8 whatever is recorded, though its encoding spells another file's name", async () => {
+		commit({ "melian.yaml": policy }, "base");
+		gitIn(repo, "checkout", "--quiet", "-b", "feature");
+		writeFileSync(Buffer.concat([Buffer.from(`${repo}/`), Buffer.from([0xff, 0x2e, 0x74, 0x73])]), "x\n");
+		commit({ "%FF.ts": "y\n" }, "head");
+		const changeset = await resolve();
+		expect(changeset.revision.files.map(({ path, percentEncoded }) => [path, percentEncoded])).toEqual([
+			["%FF.ts", undefined],
+			["%FF.ts", true],
+		]);
+
+		await round(changeset);
+
+		expect(
+			(await Coverage.owed({ store, context, changeset, policies: await policiesOf(changeset), findings: [] })).rows,
+		).toEqual([
+			{ key: "%FF.ts", lens: "conventions", owed: false, reasons: [] },
+			{ key: "%FF.ts", lens: "correctness", owed: false, reasons: [] },
+			{ key: "%FF.ts", lens: "conventions", owed: true, reasons: ["unreadablePath", "noRecord"] },
+			{ key: "%FF.ts", lens: "correctness", owed: true, reasons: ["unreadablePath", "noRecord"] },
+		]);
+	});
 });
 
 describe("the record's level, digest, version and model", () => {

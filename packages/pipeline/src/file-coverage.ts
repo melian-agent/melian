@@ -355,12 +355,15 @@ export class Coverage {
 		const rows: CoverageRow[] = [];
 		for (const file of revision.files) {
 			const key = file.path;
-			const pair = pairs.get(key);
+			// Git named this path in bytes that are not UTF-8, and its percent-encoding can spell another file's name, so it
+			// takes no pair or record by that name.
+			const readable = file.percentEncoded !== true;
+			const pair = readable ? pairs.get(key) : undefined;
 			for (const lens of policies.lenses(key)) {
 				const reasons: OwedReason[] = [];
 				if (!oneBase) reasons.push("mergeBases");
 				if (pair === undefined) reasons.push("unreadablePath");
-				const record = own(own(state.records, lens.name), key);
+				const record = readable ? own(own(state.records, lens.name), key) : undefined;
 				const digest = policies.digest(key, lens.name)!;
 				if (record === undefined) reasons.push("noRecord");
 				else {
