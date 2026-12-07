@@ -181,6 +181,24 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		]);
 	});
 
+	it("prints a file name's control and separator characters as escapes, in text and JSON", async () => {
+		const names = ["\u001b", "\u202e", "\u0085", "\u2028"].map((char) => `x${char}.ts`);
+		commit(repo, Object.fromEntries(names.map((name) => [name, "x\n"])));
+		const raw = /[\u001b\u202e\u0085\u2028]/;
+
+		expect(await main(["coverage", "main...feature"], io)).toBe(0);
+		const text = printed();
+		io.stdout.mockClear();
+		expect(await main(["coverage", "main...feature", "--json"], io)).toBe(0);
+		const json = printed();
+
+		expect(raw.test(text)).toBe(false);
+		expect(text).toContain("x\\u001b.ts  correctness  owed: noRecord\n");
+		expect(text).toContain("x\\u2028.ts  correctness  owed: noRecord\n");
+		expect(raw.test(json)).toBe(false);
+		expect((JSON.parse(json) as { key: string }[]).map(({ key }) => key)).toEqual(expect.arrayContaining(names));
+	});
+
 	it("takes one range or pull request", async () => {
 		expect(await main(["coverage"], io)).toBe(64);
 		expect(await main(["coverage", "main", "feature"], io)).toBe(64);

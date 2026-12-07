@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { type Finding, Lens, loadConfig, Standards } from "@melian-agent/core";
+import { type Finding, Lens, loadConfig, Standards, visibleText } from "@melian-agent/core";
 import {
 	Coverage,
 	type CoverageRow,
@@ -62,9 +62,12 @@ export async function coverage(io: Io, argument: string, options: { readonly jso
 }
 
 function print(io: Io, rows: readonly CoverageRow[], options: { readonly json: boolean }): number {
-	if (options.json) io.stdout(`${JSON.stringify(rows, null, 2)}\n`);
+	// A path is the head's to choose, so it reaches the terminal only as escapes.
+	if (options.json) io.stdout(`${JSON.stringify(rows, null, 2).split("\n").map(visibleText).join("\n")}\n`);
 	else
 		for (const row of rows)
-			io.stdout(`${row.key}  ${row.lens}  ${row.owed ? `owed: ${row.reasons.join(", ")}` : "covered"}\n`);
+			io.stdout(
+				`${visibleText(`${row.key}  ${row.lens}  ${row.owed ? `owed: ${row.reasons.join(", ")}` : "covered"}`)}\n`,
+			);
 	return 0;
 }
