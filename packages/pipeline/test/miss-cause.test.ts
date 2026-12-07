@@ -380,4 +380,13 @@ describe("MissLines", () => {
 		expect(MissLines.of(file, undefined, elsewhere).saw(shown)).toBe(true);
 		expect(MissLines.of(file).shownWhole(lens(2, { shown: undefined }))).toBe(false);
 	});
+
+	it("counts a file whose whole diff read_diff returned as seen, and not one whose diff it read beside", () => {
+		const read = lens(1, { shown: [], diffRead: [{ path: file }] });
+		const beside = lens(2, { shown: [], diffRead: [{ path: "src/other.ts" }] });
+		expect(MissLines.of(file, [[10, 10]], revision).saw(read)).toBe(true);
+		expect(MissLines.of(file, [[10, 10]], revision).saw(beside)).toBe(false);
+		expect(cause([read])).toBe("seen, not reported");
+		expect(cause([beside])).toBe("never shown");
+	});
 });
