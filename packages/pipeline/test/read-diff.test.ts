@@ -544,9 +544,14 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		gitIn(root, "mv", "src/old.ts", "src/new.ts");
 		commit(root, { "src/new.ts": `${added(20)}export const extra = 1;\n` });
 
-		const { stage, results } = await review([readDiff("src/old.ts"), readDiff("src/new.ts")]);
+		const { stage, results } = await review([
+			readDiff("src/old.ts"),
+			readDiff("src/new.ts"),
+			readDiff("src/none.ts"),
+		]);
 
 		expect(results[0]).toContain("The change does not hold src/old.ts; it was renamed to src/new.ts.");
+		expect(results[2]).toContain("The change does not hold that file.");
 		expect(results[0]).not.toContain("export const extra = 1;");
 		expect(results[1]).toContain("src/old.ts -> src/new.ts (renamed)");
 		expect(stage.diffRead).toEqual([{ path: "src/new.ts" }]);
