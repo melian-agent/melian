@@ -225,7 +225,7 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 
 		expect(results[0]).not.toContain("onward not shown");
 		expect(results[1]).toContain(
-			`[diff rows ${maxRows + 1} onward not shown; call read_diff again with startLine $maxRows + 1]`,
+			`[diff rows ${maxRows + 1} onward not shown; call read_diff again with startLine ${maxRows + 1}]`,
 		);
 		expect(results[1]).not.toContain(`export const v${maxRows - 1} = 1;`);
 		expect(results[2]).toContain(`+export const v${maxRows - 1} = 1;`);
