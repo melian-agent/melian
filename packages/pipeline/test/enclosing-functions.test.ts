@@ -593,7 +593,7 @@ describe("ChangePrompt with functions", () => {
 		repo = baseAndHead({ "src/a.ts": source, "src/b.ts": source }, { "src/a.ts": edited, "src/b.ts": edited });
 		const changeset = await Changeset.resolve(repo, "main...feature");
 		const functions = await EnclosingFunctions.read(changeset);
-		return new ChangePrompt(changeset, nonce).render(only, withFunctions ? { functions } : {});
+		return new ChangePrompt(changeset, nonce).render(only, { tools: false, ...(withFunctions ? { functions } : {}) });
 	}
 
 	it("adds each function in a block of its own after the diffs, with numbered lines", async () => {
@@ -605,6 +605,19 @@ describe("ChangePrompt with functions", () => {
 		expect(text).toContain("4\t\treturn inner(a) + 1;");
 		expect(text.indexOf('label="function"')).toBeGreaterThan(text.lastIndexOf('label="diff"'));
 		expect(text.match(/label="function"/g)).toHaveLength(2);
+	});
+
+	it("adds the same blocks to the listed prompt of a reader with tools", async () => {
+		repo = baseAndHead({ "src/a.ts": source }, { "src/a.ts": edited });
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const functions = await EnclosingFunctions.read(changeset);
+
+		const text = new ChangePrompt(changeset, nonce).render(undefined, { functions });
+
+		expect(text).not.toContain('label="diff"');
+		expect(text).toContain(
+			`<untrusted-${nonce} label="function">\nsrc/a.ts:1-5 outer\n1\texport function outer(a: number): number {`,
+		);
 	});
 
 	it("limits the blocks to the files asked for", async () => {
