@@ -1289,7 +1289,6 @@ export const readDiff = defineLensTool({
 						),
 					},
 				],
-				...(lineCut ? { details: { lineCut: true } satisfies LensToolDetails } : {}),
 			};
 		}),
 });
