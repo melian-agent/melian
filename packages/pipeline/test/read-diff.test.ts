@@ -23,6 +23,7 @@ import {
 	textOf,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { reviewFiles } from "../src/lens-tools.ts";
 import { baseAndHead, commit, gitIn, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 import { withBudget } from "./fixtures/review-scenario.ts";
 
@@ -412,6 +413,28 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		expect(results[1]).not.toContain("export const c = 3;");
 		expect(stage).toMatchObject({ diffReads: 3, tools: 2, ended: "tools" });
 		expect(stage.diffRead).toEqual([{ path: "src/a.ts" }, { path: "src/b.ts" }]);
+	});
+
+	it("stores a hunk's changed rows alone, with git's no-final-newline note kept apart from the key", async () => {
+		repo = baseAndHead(
+			{ "src/a.ts": "export const keep = 0;\nexport const a = 1;\n" },
+			{ "src/a.ts": "export const keep = 0;\nexport const a = 2;" },
+		);
+		const changeset = await Changeset.resolve(repo, "main...feature");
+
+		const [file] = reviewFiles(changeset.revision.files);
+
+		expect(file!.hunks.map(({ file: _, index: __, ...hunk }) => hunk)).toEqual([
+			{
+				oldStart: 2,
+				oldLines: 1,
+				newStart: 2,
+				newLines: 1,
+				added: "export const a = 2;",
+				changes: "-export const a = 1;\n+export const a = 2;",
+				rows: "-export const a = 1;\n+export const a = 2;\n\\ No newline at end of file",
+			},
+		]);
 	});
 
 	it("keeps git's note that a side of the diff has no final newline", async () => {
