@@ -367,6 +367,20 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		expect(reachedWhole(stage, "src/past.ts")).toBe(false);
 	});
 
+	it("records no read of a file whose only part read was a cut row", async () => {
+		repo = baseAndHead(
+			{ "src/seed.ts": lines("export {};") },
+			{ "src/at.ts": lines("export const at = 1;"), "src/past.ts": lines("y".repeat(maxShownBytes)) },
+		);
+
+		const { stage, results } = await review([readDiff("src/past.ts", 2), readDiff("src/at.ts")]);
+
+		expect(results[0]).toContain(
+			"[diff row 2 is too long to show whole and was cut; this file does not count as read]",
+		);
+		expect(stage.diffRead).toEqual([{ path: "src/at.ts" }]);
+	});
+
 	it("counts each read_diff call against the tools budget, running the call at the bound and refusing one past it", async () => {
 		repo = baseAndHead(
 			{ "src/seed.ts": lines("export {};") },
