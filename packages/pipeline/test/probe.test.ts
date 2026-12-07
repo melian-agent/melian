@@ -839,6 +839,12 @@ describe("Probe.open with pinned tools", () => {
 		}
 	});
 
+	it("runs a tool whose name has 64 characters, the longest a probe takes", async () => {
+		const name = `t${"a".repeat(63)}`;
+		const { output } = await opened([name], shell(name));
+		expect(output).toBe(`pinned ${name}\n`);
+	});
+
 	it("leaves PATH and the policy as they were with no tools", async () => {
 		const plain = await opened([], "process.stdout.write(process.env.PATH);\n");
 		expect(plain.output).toBe(`${dirname(process.execPath)}:/usr/bin:/bin`);
@@ -948,6 +954,7 @@ describe("Probe.open with pinned tools", () => {
 			],
 		],
 		["nine tools", Array.from({ length: 9 }, (_, i) => ({ name: `t${i}`, digest: "0".repeat(64) }))],
+		["a name of 65 characters", [{ name: `t${"a".repeat(64)}`, digest: "0".repeat(64) }]],
 	])("refuses %s", async (_, given) => {
 		const { sandbox } = passthrough();
 		const served = source();
