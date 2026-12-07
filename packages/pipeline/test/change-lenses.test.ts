@@ -2,7 +2,7 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Changeset, defaultConfig, Lens, type MelianConfig } from "@melian-agent/core";
-import { ChangeLenses } from "@melian-agent/pipeline";
+import { ChangeLenses, triageFloor } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
 
@@ -124,5 +124,26 @@ describe("ChangeLenses", () => {
 		const contracts = lenses.loaded.find((lens) => lens.name === "contracts")!;
 
 		expect(() => lenses.band(contracts)).toThrow(new RangeError("lens contracts is not selected for the change"));
+	});
+});
+
+describe("triageFloor", () => {
+	const revision = { kind: "revision", commit: "base" } as const;
+	const worktree = { kind: "worktree" } as const;
+	const calibrated = { calibrated: true };
+	const uncalibrated = { calibrated: false };
+
+	it.each([
+		["a range of the working tree, with nothing else said", {}, "quick"],
+		["a range whose origin says so", { origin: { kind: "range" } }, "quick"],
+		["a pull request", { origin: { kind: "pull-request" } }, "careful"],
+		["a range whose policy is a revision", { policy: revision }, "careful"],
+		["a range whose policy is the working tree", { origin: { kind: "range" }, policy: worktree }, "quick"],
+		["a revision's policy under a calibrated decider", { policy: revision, decider: calibrated }, "quick"],
+		["a revision's policy under an uncalibrated decider", { policy: revision, decider: uncalibrated }, "careful"],
+		["a pull request under a calibrated decider", { origin: { kind: "pull-request" }, decider: calibrated }, "quick"],
+		["a trusted head under an uncalibrated decider", { decider: uncalibrated }, "quick"],
+	] as const)("holds %s to %s", (_name, options, floor) => {
+		expect(triageFloor(options)).toBe(floor);
 	});
 });
