@@ -475,6 +475,17 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		expect(stage.diffRead).toEqual([{ path: renamed }]);
 	});
 
+	it("cuts a rename's title between characters, never inside one", async () => {
+		// Each directory holds 84 three-byte characters, so the cut at byte 8176 falls inside one.
+		const old = `xy/${`${"\u20ac".repeat(84)}/`.repeat(40)}o.ts`;
+		repo = renameRepo(old, added(20), "n.ts", `${added(20)}export const x = 1;\n`);
+
+		const { results } = await review([readDiff("n.ts")]);
+
+		expect(results[0]).toContain("\u20ac [path cut]");
+		expect(results[0]).not.toContain("\ufffd");
+	});
+
 	it("shows a rename's title of exactly 8 KiB whole, and cuts one a byte past it", async () => {
 		// The title is the old path, " -> " and "n.ts", so an old path of 8184 bytes makes a title of 8192.
 		const titled = async (oldBytes: number) => {
