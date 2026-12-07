@@ -43,6 +43,7 @@ import {
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RoundsDocument, RoundWriter } from "../src/rounds.ts";
 import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
 
 const policy = [
@@ -872,6 +873,51 @@ describe("a round that dies between staging and its verdict", () => {
 			"b.ts correctness": "pairChanged",
 		});
 		rmSync(join(path, ".."), { recursive: true, force: true });
+	});
+});
+
+describe("a round that ends without a verdict", () => {
+	// Mints each round as the review does, then begins its coverage in the same commit, and returns the round's key.
+	async function mint(changeset: Changeset, revision: string, task: number, began = true): Promise<string> {
+		let minted = "";
+		await conversation.commit(async (tx) => {
+			await new RoundWriter(tx, root).mint(revision, task, "2026-12-07T00:00:00.000Z");
+			minted = (await tx.doc(RoundsDocument, root)).current[revision]!;
+			if (!began) return;
+			await new CoverageWriter(tx, root).begin(minted, {
+				changeset: changeset.id,
+				mergeBases: await changeset.mergeBases(),
+				pairs: await TreePairs.ofChange(changeset),
+			});
+		}, context);
+		return minted;
+	}
+
+	it("leaves its pending entry only while it is its revision's current round", async () => {
+		branches({ "a.ts": "a\n" }, { "a.ts": "a2\n" });
+		const changeset = await resolve();
+		await mint(changeset, "base..one", 1);
+		await mint(changeset, "base..two", 2);
+		expect(Object.keys((await state()).pending)).toEqual(["r1", "r2"]);
+
+		await mint(changeset, "base..one", 3);
+
+		expect(Object.keys((await state()).pending).sort()).toEqual(["r2", "r3"]);
+
+		await promote(changeset, await mint(changeset, "base..two", 4, false));
+
+		expect(Object.keys((await state()).pending)).toEqual(["r3"]);
+	});
+
+	it("keeps no finding's cited pairs but those of the last round promoted", async () => {
+		branches({ "a.ts": "a\n", "b.ts": "b\n" }, { "a.ts": "a2\n", "b.ts": "b2\n" });
+		const gone = finding("a.ts");
+		const kept = finding("b.ts");
+		await round(await resolve(), {}, [gone, kept]);
+
+		await round(await resolve(), {}, [kept]);
+
+		expect(Object.keys((await state()).findings)).toEqual([kept.id]);
 	});
 });
 

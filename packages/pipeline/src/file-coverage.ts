@@ -10,6 +10,7 @@ import {
 } from "@melian-agent/core";
 import { type Context, type ConversationId, type DocumentReader, defineDoc, type Tx } from "./harness.ts";
 import type { FilePolicies } from "./policy-digest.ts";
+import { RoundsDocument } from "./rounds.ts";
 
 /**
  * The version of what a coverage record means: the rename settings of core's `diffFlags` and the rule for what a lens
@@ -161,7 +162,7 @@ export class CoverageWriter {
 		round: string,
 		pending: { changeset: string; mergeBases: readonly string[]; pairs: TreePairs },
 	): Promise<void> {
-		const state = await this.tx.doc(CoverageDocument, this.root);
+		const state = await this.#prune();
 		state.pending[round] = {
 			changeset: pending.changeset,
 			mergeBases: [...pending.mergeBases],
@@ -183,16 +184,16 @@ export class CoverageWriter {
 	/**
 	 * Promotes what `round` staged, in the commit that records its verdict: moves each changed file's epoch, spends every
 	 * file a `melian/injection-attempt` finding names, keeps the staged records of the rest, writes the pairs each
-	 * finding cites from `cited`, and drops the round's pending entry. A round with no pending entry, or several merge
-	 * bases, records no epoch or record and deletes the records of every file an injection attempt names; and without
-	 * `cited` no finding keeps its cited pairs, so each reads as changed.
+	 * finding cites from `cited` in place of every earlier round's, and drops the round's pending entry. A round with no
+	 * pending entry, or several merge bases, records no epoch or record and deletes the records of every file an
+	 * injection attempt names; and without `cited` no finding keeps its cited pairs, so each reads as changed.
 	 */
 	async promote(
 		round: string | undefined,
 		findings: readonly FindingCitation[],
 		cited: TreePairs | undefined,
 	): Promise<void> {
-		const state = await this.tx.doc(CoverageDocument, this.root);
+		const state = await this.#prune(round);
 		const pending = round === undefined ? undefined : state.pending[round];
 		if (pending !== undefined && state.changeset !== pending.changeset) {
 			Object.assign(state, {
@@ -225,15 +226,30 @@ export class CoverageWriter {
 			// With no pairs to move an epoch by, an injection attempt spends its files' records outright.
 			for (const records of Object.values(state.records)) for (const key of injected) delete records[key];
 		}
-		for (const finding of findings) {
-			if (covering && cited !== undefined) {
-				state.findings[finding.id] = {
-					round: round!,
-					cites: Object.fromEntries(finding.cited.map((path) => [path, cited.get(path)!])),
-				};
-			} else delete state.findings[finding.id];
-		}
+		state.findings =
+			covering && cited !== undefined
+				? Object.fromEntries(
+						findings.map((finding) => [
+							finding.id,
+							{
+								round: round!,
+								cites: Object.fromEntries(finding.cited.map((path) => [path, cited.get(path)!])),
+							},
+						]),
+					)
+				: {};
 		if (round !== undefined) delete state.pending[round];
+	}
+
+	// A round that is no longer its revision's current one will never be promoted: a later review of the revision minted
+	// another. Its pending entry goes, so a round that ends without a verdict leaves at most one per revision.
+	async #prune(promoting?: string): Promise<CoverageState> {
+		const state = await this.tx.doc(CoverageDocument, this.root);
+		const current = new Set(Object.values((await this.tx.doc(RoundsDocument, this.root)).current));
+		for (const round of Object.keys(state.pending)) {
+			if (round !== promoting && !current.has(round)) delete state.pending[round];
+		}
+		return state;
 	}
 }
 
