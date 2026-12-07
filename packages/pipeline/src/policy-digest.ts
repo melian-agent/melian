@@ -56,8 +56,9 @@ export class PolicyDigest {
 	/**
 	 * The digest of what `lens` reviews `file` under: the file's band for the lens; the lenses that apply to the file, by
 	 * name; the standards the lens reads for it; the lens's committed route at each level the band holds, its fallbacks
-	 * as a set; and each model tier's accepted models, `acceptOverridden` and level. The decision index is not hashed,
-	 * by the maintainer's ruling of 2026-12-07 in the coordinator's session.
+	 * as a set; the route of each held level's prober tier, its fallbacks as a set; and each model tier's accepted models,
+	 * `acceptOverridden` and thinking. The decision index is not hashed, by the maintainer's ruling of 2026-12-07 in the
+	 * coordinator's session.
 	 */
 	static of(input: {
 		readonly lens: Lens;
@@ -72,6 +73,12 @@ export class PolicyDigest {
 		const routes = new Map(
 			lens.declaredLevels().map((level) => [level, lensRoute ?? models[lens.level(level).tier]] as const),
 		);
+		// Each prober tier's accepted models are hashed with every tier's below. A lens that never probes adds nothing,
+		// so the digests already recorded for it hold.
+		const probers = levels.flatMap((level) => {
+			const tier = lens.level(level).probe?.prober;
+			return tier === undefined ? [] : [{ level, tier, route: routeInput(models[tier]) }];
+		});
 		const digested = {
 			band: { floor: band.floor, ceiling: band.ceiling },
 			applying: [...new Set(input.applying)].sort(),
@@ -86,6 +93,7 @@ export class PolicyDigest {
 				oversized: [...standards.oversized].sort(),
 			},
 			routes: levels.map((level) => ({ level, route: routeInput(routes.get(level)) })),
+			...(probers.length === 0 ? {} : { probers }),
 			tiers: modelTiers.map((tier) => {
 				const route = models[tier];
 				return {

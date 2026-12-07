@@ -961,6 +961,19 @@ describe("what the digest holds", () => {
 		expect(reasons["a.ts correctness"]).toBe("digest");
 	});
 
+	it("owes a file whose probing level's prober tier changed its model, and nothing else", async () => {
+		const probing = `${policy}  light: { model: fake/light }\n`;
+		mergeMain({
+			"melian.yaml": probing,
+			".melian/lenses/correctness/LENS.md":
+				"---\nname: correctness\nextends: correctness\nlevels: { careful: { probe: { prober: light } } }\n---\n",
+		});
+		await round(await resolve());
+		mergeMain({ "melian.yaml": probing.replace("fake/light", "fake/other") });
+
+		expect(await owed(await resolve())).toEqual({ "a.ts conventions": "", "a.ts correctness": "digest" });
+	});
+
 	it("keeps coverage when only a lens's own version moves", async () => {
 		mergeMain({
 			".melian/lenses/correctness/LENS.md": "---\nname: correctness\nextends: correctness\n---\nAlso this.\n",
