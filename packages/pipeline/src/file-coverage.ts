@@ -8,7 +8,14 @@ import {
 	TreeEntries,
 	type TreeEntry,
 } from "@melian-agent/core";
-import { type Context, type ConversationId, type DocumentReader, defineDoc, type Tx } from "./harness.ts";
+import {
+	type Context,
+	type ConversationId,
+	defineDoc,
+	ROOT_CONVERSATION_ID,
+	type Storage,
+	type Tx,
+} from "./harness.ts";
 import type { FilePolicies } from "./policy-digest.ts";
 import { RoundsDocument } from "./rounds.ts";
 
@@ -299,17 +306,24 @@ export class Coverage {
 	 * than one merge base, or one that is not the changeset's, every file is owed.
 	 */
 	static async owed(options: {
-		/** The store and its changeset's root conversation; `undefined` where nothing was stored, so no record covers. */
-		readonly store: { readonly reader: Pick<DocumentReader, "snapshot">; readonly root: ConversationId } | undefined;
+		/**
+		 * The changeset's store, read detached, as no harness is opened on it; `undefined` where nothing was stored, so no
+		 * record covers.
+		 */
+		readonly store: Storage | undefined;
 		readonly context: Context;
 		readonly changeset: Changeset;
 		readonly policies: FilePolicies;
 		readonly findings: readonly Finding[];
 	}): Promise<Coverage> {
 		const { changeset, policies } = options;
-		const { store } = options;
+		const { store, context } = options;
+		const scope = { kind: "conversation", conversationId: ROOT_CONVERSATION_ID } as const;
+		const found = await store?.findDocument({ kind: CoverageDocument.definition.kind, scope }, "current", context);
+		const document = found === undefined ? undefined : await store!.document(found.id, "current", context);
+		// A document of another version is not this build's to read, so it covers nothing.
 		const stored =
-			store === undefined ? undefined : await store.reader.snapshot(CoverageDocument, store.root, options.context);
+			document?.version === CoverageDocument.definition.version ? (document.value as CoverageState) : undefined;
 		const state = stored?.changeset === changeset.id ? stored : CoverageDocument.definition.initial();
 		const { repoRoot, revision } = changeset;
 		const bases = await changeset.mergeBases();

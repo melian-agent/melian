@@ -5,12 +5,11 @@ import {
 	type CoverageRow,
 	backgroundContext as context,
 	FilePolicies,
-	openReviewHarness,
 	RoundReader,
 	triageFloor,
 } from "@melian-agent/pipeline";
 import { type Io, ReviewSource, StoredReview } from "./commands.ts";
-import { idleModels, isScripted } from "./models.ts";
+import { isScripted } from "./models.ts";
 import { openStorage, storagePath } from "./repository.ts";
 
 /**
@@ -40,11 +39,9 @@ export async function coverage(io: Io, argument: string, options: { readonly jso
 		Coverage.owed({ ...fields, context, changeset, policies });
 	// With no store, no round recorded anything, so every lens owes every file.
 	if (!existsSync(path)) return print(io, (await owed({ store: undefined, findings: [] })).rows, options);
+	// Read detached: opening a review harness would abort a walkthrough a review left live.
 	const storage = await openStorage(path);
-	const reviewHarness = await openReviewHarness(storage, idleModels(io.env));
 	try {
-		const { harness } = reviewHarness;
-		const root = (await harness.root(context)).id;
 		// The changeset's latest decided round, whatever head it reviewed: a merge of main moves the head, and the findings
 		// whose cited files it changed are the ones that send a file back to its lens. Coverage records only minted rounds.
 		const decided = (await new RoundReader(storage).read(changeset.id))
@@ -55,9 +52,9 @@ export async function coverage(io: Io, argument: string, options: { readonly jso
 			verdict === undefined
 				? []
 				: [...Object.values(verdict.findings).flat(), ...verdict.dismissed, ...(verdict.refuted ?? [])];
-		return print(io, (await owed({ store: { reader: harness, root }, findings })).rows, options);
+		return print(io, (await owed({ store: storage, findings })).rows, options);
 	} finally {
-		await reviewHarness.close(context);
+		await storage.close(context);
 	}
 }
 

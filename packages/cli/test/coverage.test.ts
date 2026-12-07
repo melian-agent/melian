@@ -11,7 +11,9 @@ import {
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { builtBy } from "../../pipeline/src/built-by.ts";
 import { RoundsDocument, RoundWriter } from "../../pipeline/src/rounds.ts";
+import { SummaryTask } from "../../pipeline/src/summarize.ts";
 import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { Io } from "../src/commands.ts";
 import { main } from "../src/main.ts";
@@ -197,6 +199,42 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(text).toContain("x\\u2028.ts  correctness  owed: noRecord\n");
 		expect(raw.test(json)).toBe(false);
 		expect((JSON.parse(json) as { key: string }[]).map(({ key }) => key)).toEqual(expect.arrayContaining(names));
+	});
+
+	it("leaves a stored walkthrough task live, since it reads the store without opening a review", async () => {
+		await stage("quick");
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const fake = createFakeModels();
+		const review = await openReviewHarness(await openSqliteStorage(path), fake.review);
+		const root = await review.harness.root(context, { agent: { model: fake.ref() } });
+		const task = await root.commit(
+			(tx) =>
+				tx.createTask(
+					SummaryTask,
+					{
+						...builtBy("walkthrough"),
+						root: root.id,
+						revision: Revision.key(changeset.revision),
+						prompt: "Summarise the change.",
+						model: fake.ref(),
+						paths: ["a.ts"],
+					},
+					{ ownership: { kind: "conversation" } },
+				),
+			context,
+		);
+		await review.close(context);
+
+		expect(await main(["coverage", "main...feature", "--json"], io)).toBe(0);
+
+		expect(JSON.parse(printed())).toEqual([
+			{ key: "a.ts", lens: "correctness", owed: false, reasons: [] },
+			{ key: "b.ts", lens: "correctness", owed: true, reasons: ["noRecord"] },
+		]);
+		const storage = await openSqliteStorage(path);
+		const record = await storage.task(task, context);
+		await storage.close(context);
+		expect(record).toMatchObject({ abortRequested: false, state: { status: "pending" } });
 	});
 
 	it("takes one range or pull request", async () => {

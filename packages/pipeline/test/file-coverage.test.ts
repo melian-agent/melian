@@ -57,6 +57,7 @@ const policy = [
 
 let repo: string;
 let harness: Harness;
+let store: Storage;
 let root: ConversationId;
 let conversation: Awaited<ReturnType<Harness["root"]>>;
 let rounds: number;
@@ -78,6 +79,7 @@ afterEach(async () => {
 });
 
 async function open(storage: Storage) {
+	store = storage;
 	const fake = createFakeModels();
 	harness = await openHarness(storage, { models: fake.models, registry: createRegistry() });
 	opened.push(harness);
@@ -169,7 +171,7 @@ async function promote(changeset: Changeset, key: string | undefined, findings: 
 
 async function owed(changeset: Changeset, findings: readonly Finding[] = []) {
 	const coverage = await Coverage.owed({
-		store: { reader: harness, root },
+		store,
 		context,
 		changeset,
 		policies: await policiesOf(changeset),
@@ -754,7 +756,7 @@ describe("the rows coverage answers", () => {
 		await round(changeset, { only: ["a.ts"] });
 
 		const coverage = await Coverage.owed({
-			store: { reader: harness, root },
+			store,
 			context,
 			changeset,
 			policies: await policiesOf(changeset),
