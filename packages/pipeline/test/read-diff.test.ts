@@ -524,6 +524,7 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 describe("reachedWhole", () => {
 	it("reads a stage that records no prompt-shown files by its diff reads alone", () => {
 		expect(reachedWhole({ diffRead: [{ path: "src/a.ts" }] }, "src/a.ts")).toBe(true);
+		expect(reachedWhole({ diffRead: [{ path: "src/b.ts" }, { path: "src/a.ts" }] }, "src/a.ts")).toBe(true);
 		expect(reachedWhole({}, "src/a.ts")).toBe(false);
 	});
 });
