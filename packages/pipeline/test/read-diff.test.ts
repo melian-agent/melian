@@ -417,13 +417,23 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 
 	it("stores a hunk's changed rows alone, with git's no-final-newline note kept apart from the key", async () => {
 		repo = baseAndHead(
-			{ "src/a.ts": "export const keep = 0;\nexport const a = 1;\n" },
-			{ "src/a.ts": "export const keep = 0;\nexport const a = 2;" },
+			{ "src/a.ts": "export const keep = 0;\nexport const a = 1;\n", "src/b.ts": "export const b = 1;\n" },
+			{ "src/a.ts": "export const keep = 0;\nexport const a = 2;", "src/b.ts": "export const b = 2;\n" },
 		);
 		const changeset = await Changeset.resolve(repo, "main...feature");
 
-		const [file] = reviewFiles(changeset.revision.files);
+		const [file, plain] = reviewFiles(changeset.revision.files);
 
+		expect(plain!.hunks.map(({ file: _, index: __, ...hunk }) => hunk)).toEqual([
+			{
+				oldStart: 1,
+				oldLines: 1,
+				newStart: 1,
+				newLines: 1,
+				added: "export const b = 2;",
+				changes: "-export const b = 1;\n+export const b = 2;",
+			},
+		]);
 		expect(file!.hunks.map(({ file: _, index: __, ...hunk }) => hunk)).toEqual([
 			{
 				oldStart: 2,
