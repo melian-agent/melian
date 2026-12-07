@@ -315,10 +315,16 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 	it("keeps a file read when a part is read again, before or after the rest", async () => {
 		repo = baseAndHead(
 			{ "src/seed.ts": lines("export {};") },
-			{ "src/again.ts": added(maxRows + 499), "src/after.ts": added(maxRows + 499) },
+			{
+				"src/again.ts": added(maxRows + 499),
+				"src/after.ts": added(maxRows + 499),
+				"src/twice.ts": lines("export const twice = 1;"),
+			},
 		);
 
 		const { stage } = await review([
+			readDiff("src/twice.ts"),
+			readDiff("src/twice.ts"),
 			readDiff("src/again.ts", 1),
 			readDiff("src/again.ts", 1),
 			readDiff("src/again.ts", maxRows + 1),
@@ -327,7 +333,7 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 			readDiff("src/after.ts", 1),
 		]);
 
-		expect(stage.diffRead).toEqual([{ path: "src/again.ts" }, { path: "src/after.ts" }]);
+		expect(stage.diffRead).toEqual([{ path: "src/twice.ts" }, { path: "src/again.ts" }, { path: "src/after.ts" }]);
 	});
 
 	it("does not count a file read when the parts leave a gap of one row", async () => {
