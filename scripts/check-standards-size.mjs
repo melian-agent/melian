@@ -38,7 +38,18 @@ export async function readChains(root) {
 			path,
 			bytes: Buffer.byteLength(content, "utf8"),
 		}));
-		chains.push({ directory, sections: loaded });
+		// The loader omits a carrier that holds only imports, yet still reads it whole, so count it from the inventory.
+		const returned = new Set(loaded.map(({ path }) => path));
+		const importOnly = inventory.entries
+			.filter((entry) => "bytes" in entry && !returned.has(entry.path) && governs(entry.path, directory))
+			.map(({ path, bytes }) => ({ path, bytes }));
+		chains.push({ directory, sections: [...loaded, ...importOnly] });
 	}
 	return chains;
+}
+
+function governs(carrier, directory) {
+	const folder = posix.dirname(carrier);
+	const owner = folder === ".melian/standards" ? "." : folder.replace(/\/\.melian\/standards$/, "");
+	return owner === "." || directory === owner || directory.startsWith(`${owner}/`);
 }

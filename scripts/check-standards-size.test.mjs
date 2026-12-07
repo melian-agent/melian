@@ -88,6 +88,37 @@ describe("check-standards-size", () => {
 			return dir;
 		};
 
+		it("counts a carrier that holds nothing but imports, which the loader does not return", async () => {
+			const padding = " ".repeat(fileBound + 1 - "\n@README.md\n".length);
+			const dir = repository({ "AGENTS.md": `${padding}\n@README.md\n`, "README.md": "hello\n" });
+			try {
+				expect(sizeProblems(await readChains(dir))).toEqual([
+					`AGENTS.md is ${fileBound + 1} bytes; the gate allows ${fileBound}, 7/8 of the ${standardsLimits.fileBytes} past which Melian stops reading a standards file. Split it along its sections.`,
+				]);
+			} finally {
+				rmSync(dir, { recursive: true, force: true });
+			}
+		});
+
+		it("counts an import-only carrier for its own directory and those below it alone", async () => {
+			const dir = repository({
+				".melian/standards/shared.md": "@../../README.md\n",
+				"README.md": "hello\n",
+				"a/AGENTS.md": "@../README.md\n",
+				"b/AGENTS.md": "Rules for b.\n",
+			});
+			try {
+				const b = (await readChains(dir)).find(({ directory }) => directory === "b");
+				expect(b.sections.map(({ path }) => path).sort()).toEqual([
+					".melian/standards/shared.md",
+					"README.md",
+					"b/AGENTS.md",
+				]);
+			} finally {
+				rmSync(dir, { recursive: true, force: true });
+			}
+		});
+
 		it("reads every directory's standards, not only one package's", async () => {
 			const dir = repository({
 				"a/AGENTS.md": "Rules for a.\n",
