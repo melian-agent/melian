@@ -119,7 +119,7 @@ added fixture/leak.txt +1 -0
 modified src/load.ts +2 -1
 </untrusted-NONCE>
 
-This prompt quotes no diff. Read each file's diff with read_diff before judging it: a file counts as read only once its whole diff has been returned, and a file whose diff you have not read counts as not reviewed by you. The diff has no context lines; read the head revision with read_file for the code around each hunk.
+This prompt quotes no diff. Read each file's diff with read_diff before judging it, naming several files a call: a file counts as read only once its whole diff has been returned, and a file whose diff you have not read counts as not reviewed by you. The diff has no context lines; read the head revision with read_file for the code around each hunk.
 
 ## Findings a quicker look reported
 
@@ -250,7 +250,7 @@ added fixture/leak.txt +1 -0
 modified src/load.ts +2 -1
 </untrusted-NONCE>
 
-This prompt quotes no diff. Read each file's diff with read_diff before judging it: a file counts as read only once its whole diff has been returned, and a file whose diff you have not read counts as not reviewed by you. The diff has no context lines; read the head revision with read_file for the code around each hunk.
+This prompt quotes no diff. Read each file's diff with read_diff before judging it, naming several files a call: a file counts as read only once its whole diff has been returned, and a file whose diff you have not read counts as not reviewed by you. The diff has no context lines; read the head revision with read_file for the code around each hunk.
 
 ## Findings a quicker look reported
 
@@ -383,7 +383,7 @@ added fixture/leak.txt +1 -0
 modified src/load.ts +2 -1
 </untrusted-NONCE>
 
-This prompt quotes no diff. Read each file's diff with read_diff before judging it: a file counts as read only once its whole diff has been returned, and a file whose diff you have not read counts as not reviewed by you. The diff has no context lines; read the head revision with read_file for the code around each hunk.
+This prompt quotes no diff. Read each file's diff with read_diff before judging it, naming several files a call: a file counts as read only once its whole diff has been returned, and a file whose diff you have not read counts as not reviewed by you. The diff has no context lines; read the head revision with read_file for the code around each hunk.
 
 ## Findings a quicker look reported
 

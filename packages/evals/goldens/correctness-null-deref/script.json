@@ -5,7 +5,7 @@
         {
           "name": "read_diff",
           "arguments": {
-            "path": "src/user.ts"
+            "paths": ["src/user.ts"]
           },
           "expectToolResult": "@@ -"
         },

@@ -1226,80 +1226,148 @@ function diffRows(file: ReviewState["files"][number]): string[] {
 	return rows.length === 0 ? ["(no changed lines)"] : rows;
 }
 
+// What one read_diff call may name, and the argument bound that list needs: a hundred paths of up to about 600 bytes.
+export const maxDiffPaths = 100;
+const diffArgumentBytes = 64 * 1024;
+// The quoted listing of paths a call did not read keeps to this, and each path in it to `listedPathBytes`.
+const maxListingBytes = 16 * 1024;
+const listedPathBytes = 1024;
+
+// A path cut to `bytes`, marked when cut.
+function cutPath(path: string, bytes: number): string {
+	return Buffer.byteLength(path) <= bytes
+		? path
+		: `${new TextDecoder().decode(Buffer.from(path).subarray(0, bytes - 16), { stream: true })} [path cut]`;
+}
+
 /**
- * Returns one changed file's diff, in parts past the bound every lens tool shares, and records in its own commit the
- * rows it delivered whole, which decide whether the lens read the file.
+ * Returns the diffs of the changed files a call names, in order, each whole, in parts past the bound every lens tool
+ * shares, and records in its own commit the rows it delivered whole of each, which decide whether the lens read it.
  */
-export const readDiff = defineLensTool({
-	name: "read_diff",
-	description: `Read one changed file's diff, naming it by its path in the change's file list, its head path for a renamed file: each hunk's @@ header and its removed and added lines, with no context lines. Up to ${maxReadLines} rows a call, fewer when they are long; read a longer diff in parts from startLine, which counts the diff's rows from 1. A file counts as read only once every row of its diff has been returned whole.`,
-	parameters: Type.Object({
-		path: Type.String({
-			minLength: 1,
-			description:
-				"A changed file's path as the change's file list names it: its head path, or its base path when deleted",
+export const readDiff = defineLensTool(
+	{
+		name: "read_diff",
+		description: `Read the diffs of changed files, naming each by its path in the change's file list, its head path for a renamed file: each hunk's @@ header and its removed and added lines, with no context lines. Name several files a call, up to ${maxDiffPaths}: they return in the order named, each whole, up to ${maxReadLines} rows a call, fewer when they are long. A file that does not fit whole is left for the next call, and the result names it. The first file named may return in part: read the rest of a long diff from startLine, which counts its rows from 1, naming that file alone. A file counts as read only once every row of its diff has been returned whole.`,
+		parameters: Type.Object({
+			paths: Type.Array(
+				Type.String({
+					minLength: 1,
+					description:
+						"A changed file's path as the change's file list names it: its head path, or its base path when deleted",
+				}),
+				{ minItems: 1, maxItems: maxDiffPaths, description: "The files to read, in order" },
+			),
+			startLine: Type.Optional(
+				Type.Integer({
+					minimum: 1,
+					description: "First row of the diff to return, when paths names one file; 1 when absent",
+				}),
+			),
 		}),
-		startLine: Type.Optional(
-			Type.Integer({ minimum: 1, description: "First row of the diff to return; 1 when absent" }),
-		),
-	}),
-	replay: "safe",
-	outputLimits,
-	execute: (args, api, context) =>
-		budgeted(api, context, "read_diff", async (review) => {
-			// A file's key is its path: the head path, or the base path of a deletion. The file list prints it as
-			// `visibleText` does, so a lens may name it by that form; a key as stored wins over another's printed form.
-			const named = (form: (path: string) => string) => review.files.find((each) => form(each.path) === args.path);
-			const file = named((path) => path) ?? named(visibleText);
-			if (file === undefined) {
-				const renamed = review.files.find((each) => each.oldPath !== undefined && args.path === each.oldPath);
-				// The paths are the head's to choose, so they stay inside the quote.
-				return renamed === undefined
-					? text(
-							"The change does not hold that file. Read a file the change's file list names, by the path it gives.",
-						)
-					: text(
-							`${visibleText(renamed.oldPath!)} -> ${visibleText(renamed.path)}`,
-							(body) =>
-								`The change does not hold that path: the file it named was renamed, as quoted below. Read it by its new path.\n${quoteUntrusted("listing", body, review.nonce)}`,
+		replay: "safe",
+		// Above the shared limits by what a call of many files adds: a boundary tag pair per file and the listing.
+		outputLimits: {
+			maxBytes: outputLimits.maxBytes + 32 * 1024,
+			maxLines: outputLimits.maxLines + 3 * maxDiffPaths + 10,
+		},
+		execute: (args, api, context) =>
+			budgeted(api, context, "read_diff", async (review) => {
+				if (args.startLine !== undefined && args.paths.length > 1)
+					return text("startLine reads one file in parts: name that file alone, or leave startLine out.");
+				// A file's key is its path: the head path, or the base path of a deletion. The file list prints it as
+				// `visibleText` does, so a lens may name it by that form; a key as stored wins over another's printed form.
+				const named = (path: string, form: (path: string) => string) =>
+					review.files.find((each) => form(each.path) === path);
+				const wanted: ReviewState["files"] = [];
+				const skipped: { path: string; why: string }[] = [];
+				for (const path of args.paths) {
+					const file = named(path, (each) => each) ?? named(path, visibleText);
+					if (file !== undefined) {
+						if (!wanted.includes(file)) wanted.push(file);
+						continue;
+					}
+					const renamed = review.files.find((each) => each.oldPath !== undefined && path === each.oldPath);
+					skipped.push({
+						path,
+						why:
+							renamed === undefined
+								? "not in the change"
+								: `renamed to ${cutPath(visibleText(renamed.path), listedPathBytes)}`,
+					});
+				}
+				const paths = (file: ReviewState["files"][number]) =>
+					`${file.oldPath === undefined ? "" : `${visibleText(file.oldPath)} -> `}${visibleText(file.path)}`;
+				const blocks: string[] = [];
+				const delivered: { path: string; rows: number; first: number; last: number }[] = [];
+				const notes: string[] = [];
+				const [first, ...rest] = wanted;
+				let rows = 0;
+				let bytes = 0;
+				let reached = 0;
+				if (first !== undefined) {
+					const all = diffRows(first);
+					const start = args.startLine ?? 1;
+					if (start > all.length) return text(`[the diff of that file has ${all.length} rows]`);
+					const { body, count, lineCut } = fitting(all.slice(start - 1));
+					const end = start - 1 + count;
+					delivered.push({ path: first.path, rows: all.length, first: start, last: lineCut ? start - 1 : end });
+					// The body fills the shown bound, so the first file's paths keep to 8 KiB of what remains below Pi's output limit.
+					blocks.push(
+						quoteUntrusted("diff", `${cutPath(paths(first), 8192)} (${first.status})\n${body}`, review.nonce),
+					);
+					if (lineCut)
+						notes.push(
+							`[diff row ${start} is too long to show whole and was cut; this file does not count as read]`,
 						);
-			}
-			const rows = diffRows(file);
-			const start = args.startLine ?? 1;
-			if (start > rows.length) return text(`[the diff of that file has ${rows.length} rows]`);
-			const { body, count, lineCut } = fitting(rows.slice(start - 1));
-			const end = start - 1 + count;
-			await api.commit(async (tx) => {
-				const document = await tx.doc(LensDocument, api.conversationId);
-				document.diffRead ??= [];
-				DiffReads.of(document.diffRead).add(file.path, rows.length, start, lineCut ? start - 1 : end);
-			}, context);
-			// The body fills the shown bound, so the paths keep to 8 KiB of what remains below Pi's output limit.
-			const paths = `${file.oldPath === undefined ? "" : `${visibleText(file.oldPath)} -> `}${visibleText(file.path)}`;
-			const title =
-				Buffer.byteLength(paths) <= 8192
-					? paths
-					: `${new TextDecoder().decode(Buffer.from(paths).subarray(0, 8192 - 16), { stream: true })} [path cut]`;
-			const notes = [
-				lineCut
-					? `[diff row ${start} is too long to show whole and was cut; this file does not count as read]`
-					: undefined,
-				end < rows.length
-					? `[diff rows ${end + 1} onward not shown; call read_diff again with startLine ${end + 1}]`
-					: undefined,
-			].filter((note) => note !== undefined);
-			return {
-				content: [
-					{
-						type: "text" as const,
-						text: [quoteUntrusted("diff", `${title} (${file.status})\n${body}`, review.nonce), ...notes].join(
-							"\n",
-						),
-					},
-				],
-			};
-		}),
-});
+					if (end < all.length)
+						notes.push(`[diff rows ${end + 1} onward not shown; call read_diff again with startLine ${end + 1}]`);
+					rows = count;
+					bytes = Buffer.byteLength(body);
+					reached = 1;
+					// Each later file joins only whole, and only while the shared bound holds it with what came before.
+					for (const file of rest) {
+						const all = diffRows(file);
+						const block = `${paths(file)} (${file.status})\n${all.join("\n")}`;
+						const size = Buffer.byteLength(block) + 1;
+						if (rows + 1 + all.length > maxReadLines || bytes + size > maxShownBytes) break;
+						blocks.push(quoteUntrusted("diff", block, review.nonce));
+						delivered.push({ path: file.path, rows: all.length, first: 1, last: all.length });
+						rows += 1 + all.length;
+						bytes += size;
+						reached++;
+					}
+				}
+				if (delivered.length > 0)
+					await api.commit(async (tx) => {
+						const document = await tx.doc(LensDocument, api.conversationId);
+						document.diffRead ??= [];
+						const reads = DiffReads.of(document.diffRead);
+						for (const each of delivered) reads.add(each.path, each.rows, each.first, each.last);
+					}, context);
+				const left = [
+					...wanted
+						.slice(reached)
+						.map((file) => `${cutPath(visibleText(file.path), listedPathBytes)}: not reached`),
+					...skipped.map(({ path, why }) => `${cutPath(visibleText(path), listedPathBytes)}: ${why}`),
+				];
+				if (left.length > 0) {
+					const listed: string[] = [];
+					let size = 0;
+					for (const line of left) {
+						size += Buffer.byteLength(line) + 1;
+						if (size > maxListingBytes) break;
+						listed.push(line);
+					}
+					notes.push(
+						`[these paths you named were not read, as quoted below: name each file not reached again in the next call, a renamed file by its head path${listed.length < left.length ? `; ${left.length - listed.length} more are not listed, so name fewer files a call` : ""}]`,
+						quoteUntrusted("listing", listed.join("\n"), review.nonce),
+					);
+				}
+				return { content: [{ type: "text" as const, text: [...blocks, ...notes].join("\n") }] };
+			}),
+	},
+	diffArgumentBytes,
+);
 
 // The read-only tools a lens may be offered, by the names `LENS.md` lists them under.
 export const lensReadTools = lensReadToolsFor(new DependencyReads(defaultDependencySources));

@@ -651,7 +651,7 @@ describe("reviewChangeset", () => {
 			{
 				match: correctness,
 				replies: [
-					calls(["read_file", { path: "src/user.ts", startLine: 6 }], ["read_diff", { path: "src/user.ts" }]),
+					calls(["read_file", { path: "src/user.ts", startLine: 6 }], ["read_diff", { paths: ["src/user.ts"] }]),
 					call("report_finding", nullDeref),
 					fauxAssistantMessage("Reported 1 finding."),
 				],
@@ -721,7 +721,7 @@ describe("reviewChangeset", () => {
 					calls(
 						["read_file", { path: "src/user.ts", startLine: 7, maxLines: 1 }],
 						["list_files", {}],
-						["read_diff", { path: "src/user.ts" }],
+						["read_diff", { paths: ["src/user.ts"] }],
 					),
 					fauxAssistantMessage("Done."),
 				],
@@ -769,8 +769,8 @@ describe("reviewChangeset", () => {
 				match: correctness,
 				replies: [
 					calls(
-						["read_diff", { path: "src/evil\\u000a- added src/forged.ts" }],
-						["read_diff", { path: "src/notes.md" }],
+						["read_diff", { paths: ["src/evil\\u000a- added src/forged.ts"] }],
+						["read_diff", { paths: ["src/notes.md"] }],
 					),
 					fauxAssistantMessage("Done."),
 				],

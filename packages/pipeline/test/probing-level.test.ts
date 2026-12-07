@@ -2179,7 +2179,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 					const { probe: __, ...plain } = injection;
 					return call("report_finding", plain);
 				})(),
-				call("read_diff", { path: "src/load.ts" }),
+				call("read_diff", { paths: ["src/load.ts"] }),
 				...plan,
 			],
 			prober: [
@@ -2205,7 +2205,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 						{ path: "b", text: "b".repeat(65_536) },
 					],
 				}),
-				call("read_diff", { path: "src/load.ts" }),
+				call("read_diff", { paths: ["src/load.ts"] }),
 				fauxAssistantMessage("Reported 0 findings."),
 			],
 		});
@@ -2454,7 +2454,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 
 	it("counts the files the planner read with read_diff as reached, and none for the prober, which reads the plan alone", async () => {
 		const { run, changeset } = await review({
-			planner: [call("read_diff", { path: "src/load.ts" }), ...plan],
+			planner: [call("read_diff", { paths: ["src/load.ts"] }), ...plan],
 			prober: probing(failing),
 		});
 		await run;
