@@ -132,7 +132,11 @@ async function dirtyPaths(repoRoot: string): Promise<string[]> {
 	return paths;
 }
 
-// Pinned so that hunk boundaries do not depend on each user's diff configuration.
+/**
+ * The flags of every diff Melian reads, pinned so that hunks and rename pairs do not depend on a user's diff
+ * configuration. A change to the rename settings changes what a file's tree entries pair, so it moves the pipeline's
+ * coverage version.
+ */
 export const diffFlags = [
 	"--no-color",
 	"--no-ext-diff",
@@ -544,6 +548,22 @@ export class Changeset {
 			spec,
 			revision: Revision.from({ head, base, files }),
 		});
+	}
+
+	/**
+	 * Every merge base of the base side, as it names a commit now, and the revision's head, sorted, from `git merge-base
+	 * --all`; empty when they share no history. A two-dot range's base side is its base commit, so it answers that alone.
+	 * One answer that is not {@link Revision.base} means the base side moved since the changeset was resolved. Throws
+	 * `ChangesetError` as {@link Changeset.resolve} does for a ref that names no commit or a git that fails.
+	 */
+	async mergeBases(): Promise<string[]> {
+		if (this.spec.mode === "twoDot") return [this.revision.base];
+		const base = await commitOf(this.repoRoot, this.spec.base);
+		const args = ["merge-base", "--all", base, this.revision.head];
+		const result = await git(this.repoRoot, args);
+		if (result.code === 1 && result.stdout === "" && result.stderr.trim() === "") return [];
+		if (result.code !== 0) throw gitFailure(args, result);
+		return result.stdout.split("\n").filter(Boolean).sort();
 	}
 
 	/** The same range under another changeset ID, such as a pull request's from `pullRequestChangesetId`. */

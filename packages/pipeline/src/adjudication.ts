@@ -1,6 +1,7 @@
 import {
 	Adjudication,
 	type ChangedFile,
+	ChangesetError,
 	type CheckRecord,
 	type CheckStatus,
 	ConfigError,
@@ -26,11 +27,12 @@ import {
 import { verdictWithLegacyCaveats, withLegacyCaveats } from "./caveats.ts";
 import { codeVersion, melianInstall } from "./code-version.ts";
 import { configsFor } from "./configurations.ts";
+import { CoverageWriter, FindingCitation, TreePairs } from "./file-coverage.ts";
 import { findingsVersion, type Producer, readFindings, seenBefore } from "./findings.ts";
 import { type Context, type ConversationId, type DocumentReader, defineDoc, defineTask } from "./harness.ts";
 import type { StoredBudgetEnd } from "./lens-tools.ts";
 import { ReviewIndex } from "./review-index.ts";
-import { RoundWriter } from "./rounds.ts";
+import { RoundsDocument, RoundWriter } from "./rounds.ts";
 import { TaskTiming } from "./task-timing.ts";
 
 // Type aliases with mutable arrays, not core's interfaces: a document's value must satisfy Pi's JsonObject.
@@ -352,6 +354,15 @@ export const AdjudicationTask = defineTask<
 				await fail(error.message);
 				return;
 			}
+			// The verdict's findings come last, so a merged finding's entry, which holds every member's evidence, wins.
+			const decided = [...Object.values(verdict.findings).flat(), ...verdict.dismissed, ...(verdict.refuted ?? [])];
+			const citations = [...findings, ...decided].map((finding) => FindingCitation.from(finding));
+			const citedPaths = [...new Set(citations.flatMap(({ cited }) => cited))].sort();
+			// Without the cited pairs, every finding reads as changed at the next round, so a failed git costs a read only.
+			const cited = await TreePairs.ofPaths(repoRoot, base, head, citedPaths).catch((error: unknown) => {
+				if (error instanceof ChangesetError) return undefined;
+				throw error;
+			});
 			await runtime.commit(async (tx) => {
 				await timing.end(tx);
 				const current = (await tx.doc(ReviewIndex, root)).reviews[revision]?.adjudication?.task;
@@ -361,6 +372,8 @@ export const AdjudicationTask = defineTask<
 				}
 				const document = await tx.doc(VerdictDocument, root);
 				await new RoundWriter(tx, root).record(revision, runtime.taskId, verdict.toJSON(), task.input.provenance);
+				const round = (await tx.doc(RoundsDocument, root)).current[revision];
+				await new CoverageWriter(tx, root).promote(round, citations, cited);
 				document.verdicts[revision] = structuredClone(verdict.toJSON());
 				document.provenance = { ...document.provenance, [revision]: structuredClone(task.input.provenance) };
 				if (task.input.details !== undefined)

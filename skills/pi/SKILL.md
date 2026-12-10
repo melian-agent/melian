@@ -104,6 +104,16 @@ To list a target's stored rounds, including undecided ones, run `melian findings
 
 Pass `--all` to print silent, dismissed and refuted findings too, each dismissed one with who dismissed it and why. Refuted findings do not count in the verdict. Each verified finding names the judge and reason, with a correction when supplied; relay both.
 
+## See what the stored rounds cover
+
+When the user asks which files a later round still has to read, run this with the range or `"#N"` the review used:
+
+```bash
+melian coverage origin/main...HEAD
+```
+
+It runs no review and exits `0`. Each line names a changed file, a lens that applies to it, and either "covered" or "owed" with the reasons, such as a file whose content changed since the round that read it. Pass `--json` for the same rows as JSON. No lens records what it read yet, so until delta review reads those records every line reads owed. Relay it as information; it does not change what a review reads.
+
 ## Compare with other reviewers
 
 When the user asks how Melian's review compares with CodeRabbit's or another reviewer's, run `melian compare "#N" --from github`. Use `--from file:<path>` for a reviewer's JSON file, with the range or `"#N"` a stored review used. Show what it prints; it posts nothing. For Codex's adversarial review, save the "result" field of the companion's JSON output as that file, not the whole output.
