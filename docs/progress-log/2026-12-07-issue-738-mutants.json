@@ -6,6 +6,7 @@
 	},
 	"claimsIn": [
 		"packages/pipeline/src/diff-reads.ts",
+		"packages/pipeline/src/lens-request.ts",
 		"packages/pipeline/src/lens-tools.ts",
 		"packages/pipeline/src/review.ts",
 		"packages/pipeline/src/telemetry.ts"
@@ -1504,7 +1505,18 @@
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "03e72c9458bc164e8c4aeca57a09fe48d5818dc66402dfcaeacb6cad182fbb9d"
+			"id": "03e72c9458bc164e8c4aeca57a09fe48d5818dc66402dfcaeacb6cad182fbb9d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-request.test.ts",
+					"path": [
+						"lensRequest",
+						"keys the system prompt's policy and every tool the run's conversations are offered, by its whole definition"
+					]
+				}
+			},
+			"survivorClasses": []
 		},
 		{
 			"file": "packages/pipeline/src/lens-request.ts",
@@ -1515,7 +1527,18 @@
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "10a4614cecf4b8bd71e05a1852f802517926f3ec900726bffa04d3a474b12d03"
+			"id": "10a4614cecf4b8bd71e05a1852f802517926f3ec900726bffa04d3a474b12d03",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-request.test.ts",
+					"path": [
+						"lensRequest",
+						"keys the system prompt's policy and every tool the run's conversations are offered, by its whole definition"
+					]
+				}
+			},
+			"survivorClasses": []
 		},
 		{
 			"file": "packages/pipeline/src/lens-request.ts",
@@ -1526,7 +1549,18 @@
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "eb2cc716c5d5b8959e6605123a66661c8e7ed64ee1b4b54668370fe8e3dd1e4b"
+			"id": "eb2cc716c5d5b8959e6605123a66661c8e7ed64ee1b4b54668370fe8e3dd1e4b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-request.test.ts",
+					"path": [
+						"lensRequest",
+						"offers a lens that lists no tool no read_diff, since its prompt quotes the diff"
+					]
+				}
+			},
+			"survivorClasses": []
 		},
 		{
 			"file": "packages/pipeline/src/lens-request.ts",
@@ -1537,7 +1571,18 @@
 			"mutatorName": "EqualityOperator",
 			"replacement": "read.length !== 0",
 			"status": "generated",
-			"id": "9fae179e4456e761b3157996ce934faa56ae144e1519a67ab0575f7246cb5249"
+			"id": "9fae179e4456e761b3157996ce934faa56ae144e1519a67ab0575f7246cb5249",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-request.test.ts",
+					"path": [
+						"lensRequest",
+						"keys the system prompt's policy and every tool the run's conversations are offered, by its whole definition"
+					]
+				}
+			},
+			"survivorClasses": []
 		},
 		{
 			"file": "packages/pipeline/src/lens-request.ts",
@@ -1548,7 +1593,18 @@
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "ab80138185c85b70dba174f5392788c005bcc42e8b240694e15d3af2c8584cf2"
+			"id": "ab80138185c85b70dba174f5392788c005bcc42e8b240694e15d3af2c8584cf2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-request.test.ts",
+					"path": [
+						"lensRequest",
+						"offers a lens that lists no tool no read_diff, since its prompt quotes the diff"
+					]
+				}
+			},
+			"survivorClasses": []
 		},
 		{
 			"file": "packages/pipeline/src/lens-request.ts",
@@ -1559,7 +1615,18 @@
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "09a878b832f45cc8569912669ea9d6d8f697f577ceded308fb3913490904b5f5"
+			"id": "09a878b832f45cc8569912669ea9d6d8f697f577ceded308fb3913490904b5f5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-request.test.ts",
+					"path": [
+						"lensRequest",
+						"keys the system prompt's policy and every tool the run's conversations are offered, by its whole definition"
+					]
+				}
+			},
+			"survivorClasses": []
 		},
 		{
 			"file": "packages/pipeline/src/lens-request.ts",
@@ -1570,7 +1637,18 @@
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "c6b441da58ed2077d6d6025b1c81221f37011f4b114aed7c88697e14a559c793"
+			"id": "c6b441da58ed2077d6d6025b1c81221f37011f4b114aed7c88697e14a559c793",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-request.test.ts",
+					"path": [
+						"lensRequest",
+						"keys the system prompt's policy and every tool the run's conversations are offered, by its whole definition"
+					]
+				}
+			},
+			"survivorClasses": []
 		},
 		{
 			"file": "packages/pipeline/src/lens-request.ts",
@@ -1581,7 +1659,18 @@
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "9d38a5f1ca39757765a830d7d38f3d43b70f12eff8e2c82f737d1267220f1c1d"
+			"id": "9d38a5f1ca39757765a830d7d38f3d43b70f12eff8e2c82f737d1267220f1c1d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-request.test.ts",
+					"path": [
+						"lensRequest",
+						"offers a run that does not probe no planner tool, and keys no probing text"
+					]
+				}
+			},
+			"survivorClasses": []
 		},
 		{
 			"file": "packages/pipeline/src/lens-tools.ts",

@@ -121,6 +121,57 @@ describe("read_diff over several files", () => {
 		expect(past.document.diffRead?.map(({ path }) => path)).toEqual(["src/a.ts"]);
 	});
 
+	it("counts every file it took against the rows and bytes left for the next", async () => {
+		// After a and b, 500 rows are left; c costs 501.
+		const byRows = lensApi([
+			changed("src/a.ts", rowsOf(999)),
+			changed("src/b.ts", rowsOf(498)),
+			changed("src/c.ts", rowsOf(499)),
+		]);
+		await call(byRows.api, { paths: ["src/a.ts", "src/b.ts", "src/c.ts"] });
+		expect(byRows.document.diffRead?.map(({ path }) => path)).toEqual(["src/a.ts", "src/b.ts"]);
+
+		// After a and b, under 9 KiB is left; c costs over 9 KiB.
+		const byBytes = lensApi([
+			changed("src/a.ts", ["+".padEnd(30 * 1024, "a")]),
+			changed("src/b.ts", ["+".padEnd(9 * 1024, "b")]),
+			changed("src/c.ts", ["+".padEnd(9 * 1024, "c")]),
+		]);
+		await call(byBytes.api, { paths: ["src/a.ts", "src/b.ts", "src/c.ts"] });
+		expect(byBytes.document.diffRead?.map(({ path }) => path)).toEqual(["src/a.ts", "src/b.ts"]);
+	});
+
+	it("records nothing when it reads no file", async () => {
+		const { api, document } = lensApi([changed("src/a.ts", ["+a"])]);
+		const shown = await call(api, { paths: ["src/missing.ts"] });
+		expect(shown).toMatch(/^\[these paths you named were not read/);
+		expect(shown).toContain("src/missing.ts: not in the change");
+		expect(document.diffRead).toBeUndefined();
+	});
+
+	it("lists paths up to 16 KiB and counts the rest", async () => {
+		// Each listed line costs its bytes and a line break: `line` bytes in all.
+		const listing = async (line: number) => {
+			const tail = ": not in the change";
+			const paths = Array.from({ length: 20 }, (_, index) =>
+				`src/${String(index).padStart(2, "0")}`.padEnd(line - 1 - tail.length, "p"),
+			);
+			const shown = await call(lensApi([changed("src/a.ts", ["+a"])]).api, { paths });
+			const quoted = shown.split(`<untrusted-${nonce} label="listing">\n`)[1]?.split("\n</untrusted-")[0];
+			return { lines: quoted?.split("\n") ?? [], shown };
+		};
+		const at = await listing(1024);
+		expect(at.lines).toHaveLength(16);
+		expect(at.shown).toContain("; 4 more are not listed, so name fewer files a call");
+
+		const past = await listing(1025);
+		expect(past.lines).toHaveLength(15);
+		expect(past.shown).toContain("; 5 more are not listed, so name fewer files a call");
+
+		const few = await call(lensApi([changed("src/a.ts", ["+a"])]).api, { paths: ["src/x.ts"] });
+		expect(few).not.toContain("more are not listed");
+	});
+
 	it("reads a file named twice once", async () => {
 		const { api } = lensApi([changed("src/a.ts", ["+a"]), changed("src/b.ts", ["+b"])]);
 		const shown = await call(api, { paths: ["src/a.ts", "src/b.ts", "src/a.ts"] });
