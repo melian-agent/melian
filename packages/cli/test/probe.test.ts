@@ -351,6 +351,20 @@ fs.writeFileSync(stop + ".count", String(count));
 			expect(member).not.toHaveBeenCalled();
 		});
 
+		it("refuses an untrusted head before it provisions any tool the base names", async () => {
+			withPolicies("probe:\n  tools: [base-tool]\n", "probe:\n  tools: []\n");
+			const { member, provisioning } = fakeSource(["base-tool"]);
+			member.mockRejectedValue(new Error("the download failed"));
+			expect(await melian(["probe", "probes/first"])).toEqual({
+				status: 2,
+				stdout: "",
+				stderr:
+					"melian: the head's code may not run here: nothing git records says whose code the checkout is; pass --trust-head if you have read this code and want it probed\n",
+			});
+			expect(provisioning).not.toHaveBeenCalled();
+			expect(member).not.toHaveBeenCalled();
+		});
+
 		it("refuses, and opens nothing, when a pinned tool cannot be provisioned", async () => {
 			withPolicies("probe:\n  tools: [base-tool]\n", "probe:\n  tools: []\n");
 			const { member } = fakeSource(["base-tool"]);

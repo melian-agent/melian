@@ -155,7 +155,7 @@ export const probeConditions = { count: 16, length: 100, pattern: /^[A-Za-z0-9@_
  */
 export const probeTools = {
 	count: 8,
-	pattern: /^[a-z][a-z0-9-]*$/,
+	pattern: /^[a-z][a-z0-9-]{0,63}$/,
 	reserved: ["node", "npm", "npx", "corepack", "git"],
 } as const;
 

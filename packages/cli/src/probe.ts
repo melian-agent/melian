@@ -135,7 +135,11 @@ export async function probe(
 		const checkout = await git(io.cwd, ["rev-parse", "--show-toplevel"]);
 		const commit = await git(checkout, ["rev-parse", "--verify", "HEAD^{commit}"]);
 		const policy = await basePolicy(checkout);
-		const tools = policy.tools.length === 0 ? undefined : await pinnedTools(checkout, io.env, policy.tools);
+		// Probe.open refuses an untrusted head before anything else, so provision no tool for one.
+		const tools =
+			!options.trustHead || policy.tools.length === 0
+				? undefined
+				: await pinnedTools(checkout, io.env, policy.tools);
 		const opened = await Probe.open(input, {
 			head: { checkout, commit, read: policy.read },
 			conditions: policy.conditions,

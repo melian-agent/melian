@@ -172,6 +172,14 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 		expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "probe.tools" });
 	});
 
+	it("takes a probe tool name of 64 characters, and refuses one of 65", async () => {
+		const name = (length: number) => `t${"a".repeat(length - 1)}`;
+		writeFiles(repo, { "melian.yaml": `probe: { tools: [ok, ${name(64)}] }\n` });
+		expect((await load("src/index.ts")).config.probe.tools).toEqual(["ok", name(64)]);
+		writeFiles(repo, { "melian.yaml": `probe: { tools: [ok, ${name(65)}] }\n` });
+		expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "probe.tools.1" });
+	});
+
 	it.each([["Enola"], ["'-x'"], ["'1tool'"], ["'a b'"], ["''"], ["'a_b'"], ["'../x'"]])(
 		"refuses the probe tool %s, which no manifest names",
 		async (tool) => {
