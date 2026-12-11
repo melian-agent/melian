@@ -23,6 +23,7 @@ import {
 	type Review,
 	readFindings,
 	recordDismissal,
+	recordWithdrawal,
 	reviewChangeset,
 	type TaskId,
 } from "@melian-agent/pipeline";
@@ -324,6 +325,28 @@ describe("a dismissal carrying to a restatement", () => {
 			`Dismissed d1\n<${tag} label="findings">\n${JSON.stringify(claim)}\n</${tag}>`,
 		);
 		expect(`${prompt}\n${input}`).not.toContain(dismissal.reason);
+	});
+
+	it("refuses to withdraw an inherited dismissal from the restatement, naming the root to withdraw", async () => {
+		const root = await dismissedRoot();
+		pushElsewhere("other");
+		script([restatement]);
+		const [restated] = (await review()).findings;
+		const at = await revision();
+
+		await expect(
+			recordWithdrawal({
+				harness,
+				revision: at,
+				id: restated!.id,
+				withdrawal: { by: "Ana <ana@melian.invalid>", reason: "It can be absent.", at: "2026-10-05T01:00:00Z" },
+				repoRoot: repo,
+			}),
+		).rejects.toMatchObject({
+			name: "DismissError",
+			code: "inherited",
+			message: `the finding ${restated!.id} inherits the dismissal of ${root}; withdraw that one`,
+		});
 	});
 
 	// Pull request #329: a second round on the same head, after the lens's version changed, worded the dismissed

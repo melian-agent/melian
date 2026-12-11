@@ -36,12 +36,13 @@ import {
 	type VerificationPayload,
 	type Walkthrough,
 	type WalkthroughPayload,
+	type WithdrawalPayload,
 	withheld,
 } from "@melian-agent/core";
 import { blindCallers, lightTriage } from "./caveats.ts";
 import type { CheckRunRecord } from "./checks.ts";
 import { DismissError } from "./errors.ts";
-import type { FindingsState } from "./findings.ts";
+import type { FindingsState, Withdrawal } from "./findings.ts";
 import type { StoredBudgetEnd } from "./lens-tools.ts";
 import type { StaticProof } from "./static-proof.ts";
 
@@ -475,6 +476,18 @@ export class ReviewRecords {
 		});
 		if (standing.length === 0) return SharedRecord.parse(envelope, reviewPayloads);
 		return SharedRecord.parse({ ...envelope, supersedes: [...new Set(standing)].sort() }, reviewPayloads);
+	}
+
+	/**
+	 * The record of a withdrawal of the dismissal whose record has ID `dismissal`, keyed by that ID; like a dismissal's,
+	 * it carries no revision.
+	 */
+	withdrawal(dismissal: string, { by, reason, at }: Withdrawal): SharedRecord {
+		const payload: WithdrawalPayload = { v: 1, by, reason, at };
+		return SharedRecord.parse(
+			{ v: 1, changeset: this.changeset, kind: "withdrawal", key: dismissal, payload },
+			reviewPayloads,
+		);
 	}
 
 	// A record in `held` that is this dismissal, whatever its writer's listing let it supersede or name as its frontier.

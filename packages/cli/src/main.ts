@@ -12,7 +12,7 @@ import {
 	visibleText,
 } from "@melian-agent/core";
 import { probeLimits } from "@melian-agent/pipeline";
-import { dismiss, findings, type Io, publish, review, reviewExitCodes, telemetry } from "./commands.ts";
+import { dismiss, findings, type Io, publish, review, reviewExitCodes, telemetry, withdraw } from "./commands.ts";
 import {
 	adjudicateComparison,
 	compare,
@@ -72,6 +72,12 @@ Commands:
                          trust.writers: true; without it, the dismissal is never shared.
                          Exits 0 when recorded, 1 when the review or the finding is not found, or when the
                          dismissal was recorded but the verdict could not be decided again.
+  dismiss <range|#pr> <id> --withdraw --reason <text> [--only] [--records dir:<path>]
+                         Withdraw the dismissal that stands for a finding, with a reason, and decide the verdict
+                         again. It withdraws the dismissals of the reports a dismissal of the ID would have
+                         dismissed, and keeps each in the finding's history. --records writes a withdrawal of
+                         each dismissal's record that the store holds. Exits 1 when no dismissal of the finding
+                         stands, or the finding only inherits another finding's dismissal.
   compare <range|#pr> [--from <source>]... [--round <id|unattributed>]
                          Import other reviewers' findings and match them against the stored review of the head,
                          by site. A source is github for CodeRabbit's review threads, github:<login> for another
@@ -155,6 +161,7 @@ Options:
   --only                 Dismiss the report the ID names alone, leaving the reports merged with it live (dismiss).
   --kind <kind>          Why a finding does not stand: false-positive, wont-fix, or mitigated-elsewhere (dismiss).
   --mitigated-by <path>  A file at the head that handles the finding; repeat it for several (dismiss).
+  --withdraw             Withdraw the dismissal that stands for the finding, in place of dismissing it (dismiss).
   --from <source>        Where to import external findings from; repeat it for several (compare). records relay
                          takes one, the directory store its round wrote.
   --verdict <value>     valid, noise, or duplicate (compare adjudicate).
@@ -271,6 +278,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				only: { type: "boolean", default: false },
 				kind: { type: "string" },
 				"mitigated-by": { type: "string", multiple: true },
+				withdraw: { type: "boolean", default: false },
 				from: { type: "string", multiple: true, default: [] },
 				"claims-in": { type: "string", multiple: true },
 				color: { type: "boolean", default: true },
@@ -304,8 +312,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			throw new UsageError("--claims-in is only available for mutants list");
 		if (name !== "probe" && values.timeout !== undefined)
 			throw new UsageError("--timeout is only available for probe");
-		if (name !== "dismiss" && (values.kind !== undefined || values["mitigated-by"] !== undefined))
-			throw new UsageError("--kind and --mitigated-by are only available for dismiss");
+		if (name !== "dismiss" && (values.kind !== undefined || values["mitigated-by"] !== undefined || values.withdraw))
+			throw new UsageError("--kind, --mitigated-by and --withdraw are only available for dismiss");
 		if (name !== "review" && name !== "findings" && name !== "dismiss" && values.records !== undefined)
 			throw new UsageError("--records is only available for review, findings and dismiss");
 		if (values.records !== undefined && !/^dir:./.test(values.records))
@@ -432,6 +440,16 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				}
 				const reason = single(values.reason, "dismiss");
 				if (reason === undefined) throw new UsageError("dismiss needs --reason <text>");
+				if (values.withdraw) {
+					if (values.kind !== undefined || values["mitigated-by"] !== undefined)
+						throw new UsageError(
+							"dismiss --withdraw takes no --kind or --mitigated-by: it withdraws the dismissal that stands",
+						);
+					return await withdraw(scoped, target, id, readableReason(reason), {
+						only: values.only,
+						...(values.records === undefined ? {} : { records: values.records }),
+					});
+				}
 				const kind = dismissalKind(values.kind);
 				const mitigatedBy = values["mitigated-by"] ?? [];
 				if ((kind === "mitigated-elsewhere") !== mitigatedBy.length > 0)

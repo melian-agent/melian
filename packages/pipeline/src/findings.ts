@@ -25,15 +25,20 @@ import { type Context, type ConversationId, type DocumentReader, defineDoc, type
 
 // Type aliases, not interfaces: a document's value must satisfy Pi's JsonObject, which an interface never does.
 
-// A dismissal that no longer stands, kept so the reason is not lost: a later revision reopened it, or a later dismissal
-// replaced it. An entry from before re-dismissal kept history names only the revision that reopened it.
+// A dismissal that no longer stands, kept so the reason is not lost: a later revision reopened it, a later dismissal
+// replaced it, or someone withdrew it. An entry from before re-dismissal kept history names only the revision that
+// reopened it.
 type StoredPastDismissal = {
 	dismissedBy: string;
 	dismissedReason: string;
 	dismissedAt: string;
 	reopenedRevision?: string;
 	replacedAt?: string;
+	withdrawn?: Withdrawal;
 };
+
+/** Who withdrew a dismissal, why, and when, as an ISO 8601 timestamp the caller supplies so a replay writes the same. */
+export type Withdrawal = { by: string; reason: string; at: string };
 
 // A hunk that proves an affected finding's cause, as core's `ProvingHunk`.
 type StoredProvingHunk = { file: string; hash: string };
@@ -350,6 +355,14 @@ function unionOf(proof: readonly StoredProvingHunk[]): StoredProvingHunk[] {
 }
 
 function reopenedAt(lifecycle: FindingLifecycle, revision: string): FindingLifecycle {
+	return endedAt(lifecycle, { reopenedRevision: revision });
+}
+
+// The lifecycle once its dismissal stops standing, the dismissal kept in its history with how it ended.
+function endedAt(
+	lifecycle: FindingLifecycle,
+	how: { reopenedRevision: string } | { withdrawn: Withdrawal },
+): FindingLifecycle {
 	const {
 		dismissedBy,
 		dismissedReason,
@@ -372,7 +385,7 @@ function reopenedAt(lifecycle: FindingLifecycle, revision: string): FindingLifec
 				dismissedBy: dismissedBy ?? "",
 				dismissedReason: dismissedReason ?? "",
 				dismissedAt: dismissedAt ?? "",
-				reopenedRevision: revision,
+				...how,
 			},
 		],
 	};
@@ -733,6 +746,53 @@ export async function dismissFinding(
 	return replaced;
 }
 
+/**
+ * Withdraws the dismissal of the finding with ID `id`, which becomes `new` again, and returns the dismissal it
+ * withdrew, or `undefined`, changing nothing, when no dismissal of it stands. The dismissal moves to the finding's
+ * history with the withdrawal, so neither reason is lost. The reason is stored without surrounding whitespace.
+ * Throws core's `FindingError`: `unknownFinding` if no finding has the ID, and `invalidDismissal` for a blank `by` or
+ * `at` or a reason core's `dismissalReason` refuses.
+ */
+export async function withdrawFinding(
+	tx: Tx,
+	rootConversationId: ConversationId,
+	id: string,
+	{ by, reason, at }: Withdrawal,
+): Promise<Dismissal | undefined> {
+	const why = dismissalReason(reason);
+	for (const [field, value] of [
+		["by", by],
+		["at", at],
+	] as const) {
+		if (value.trim() === "") {
+			throw new FindingError(
+				"invalidDismissal",
+				`a withdrawal needs ${field === "by" ? "a withdrawer" : "a time"}`,
+				{
+					path: `/properties/withdrawal/${field}`,
+				},
+			);
+		}
+	}
+	const state = await tx.doc(FindingsDocument, rootConversationId);
+	const record = state.items[id];
+	if (record === undefined) {
+		throw new FindingError("unknownFinding", `no finding has ID ${id}`, { path: "/properties/id" });
+	}
+	const { lifecycle } = record;
+	if (lifecycle.status !== "dismissed") return undefined;
+	const withdrawn = {
+		by: lifecycle.dismissedBy ?? "",
+		reason: lifecycle.dismissedReason ?? "",
+		at: lifecycle.dismissedAt ?? "",
+		...(lifecycle.dismissedKind === undefined ? {} : { kind: lifecycle.dismissedKind }),
+		...(lifecycle.dismissedMitigatedBy === undefined ? {} : { mitigatedBy: [...lifecycle.dismissedMitigatedBy] }),
+	};
+	state.items[id] = { ...record, lifecycle: endedAt(lifecycle, { withdrawn: { by, reason: why, at } }) };
+	bump(state, affectedBy(state, id, record));
+	return withdrawn;
+}
+
 // The fields a dismissal's kind adds to its lifecycle, in the order `dismissFinding` writes them.
 function kindOf({
 	dismissedKind,
@@ -809,12 +869,20 @@ function dismissalsOf(lifecycle: FindingLifecycle): Pick<FindingProperties, "dis
 	const { status, dismissedBy, dismissedReason, dismissedAt, dismissedKind, dismissedMitigatedBy, history } =
 		lifecycle;
 	const past = history.map(
-		({ dismissedBy: by, dismissedReason: reason, dismissedAt: at, reopenedRevision, replacedAt }): PastDismissal => ({
+		({
+			dismissedBy: by,
+			dismissedReason: reason,
+			dismissedAt: at,
+			reopenedRevision,
+			replacedAt,
+			withdrawn,
+		}): PastDismissal => ({
 			by,
 			reason,
 			at,
 			...(reopenedRevision === undefined ? {} : { reopenedRevision }),
 			...(replacedAt === undefined ? {} : { replacedAt }),
+			...(withdrawn === undefined ? {} : { withdrawn: { ...withdrawn } }),
 		}),
 	);
 	return {

@@ -153,6 +153,7 @@ export const pastDismissalSchema = Type.Object(
 		at: Type.String(),
 		reopenedRevision: Type.Optional(text),
 		replacedAt: Type.Optional(text),
+		withdrawn: Type.Optional(Type.Object({ by: Type.String(), reason: Type.String(), at: Type.String() }, strict)),
 	},
 	strict,
 );
@@ -1290,12 +1291,14 @@ export class Finding {
 					: [
 							`    ${mark}${describeInheritance(dismissal)}, at ${visibleText(dismissal.at)}${kind}: ${prose(dismissal.reason, "      ")}`,
 						]),
-			...pastDismissals.map((past) => {
+			...pastDismissals.flatMap((past) => {
+				if (past.withdrawn !== undefined)
+					return [`    Earlier dismissal, withdrawn, ${said(past)}`, `      Withdrawn ${said(past.withdrawn)}`];
 				const ended =
 					past.replacedAt === undefined
 						? `reopened at ${visibleText(past.reopenedRevision ?? "a later revision")}`
 						: `replaced at ${visibleText(past.replacedAt)}`;
-				return `    Earlier dismissal, ${ended}, ${said(past)}`;
+				return [`    Earlier dismissal, ${ended}, ${said(past)}`];
 			}),
 		];
 	}

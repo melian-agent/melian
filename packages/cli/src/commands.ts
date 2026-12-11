@@ -52,6 +52,7 @@ import {
 	readProvenance,
 	readVerdict,
 	recordDismissal,
+	recordWithdrawal,
 	reviewChangeset,
 	runChecks,
 	StageTelemetry,
@@ -1043,6 +1044,88 @@ export async function dismiss(
 			io.stderr(`melian: the dismissal of ${report} is not shared with the records (${code})\n`);
 		const target = parseTarget(argument);
 		if (target.kind === "pullRequest") {
+			io.stdout(`Run melian publish ${shellQuote(argument)} to post the new verdict to the pull request.\n`);
+		}
+		return 0;
+	} finally {
+		await store?.close();
+		await dismissHarness.close(context);
+	}
+}
+
+// Withdraws the dismissal that stands for a finding of the stored review, and decides the verdict again.
+export async function withdraw(
+	io: Io,
+	argument: string,
+	id: string,
+	reason: string,
+	options: { readonly only: boolean; readonly records?: string },
+): Promise<number> {
+	const stored = await StoredReview.open(io, argument);
+	const { changeset } = stored;
+	const path = await storagePath(changeset.repoRoot, changeset.id, io.env, isScripted(io.env));
+	if (!existsSync(path)) throw stored.missing();
+	if (options.records !== undefined && !(await (await ReviewSource.ofStored(stored, io.env)).trustsWriters()))
+		throw new CliError(
+			"the base's melian.yaml does not set trust.writers: true, so no reader would count the withdrawal's record",
+		);
+	const by = await gitAuthor(changeset.repoRoot, "withdrew a dismissal");
+	const dismissHarness = await DismissHarness.open(await openStorage(path), idleModels(io.env));
+	let store: DirectoryRecordStore | undefined;
+	try {
+		if (options.records !== undefined)
+			store = await DirectoryRecordStore.open(resolve(io.cwd, options.records.slice("dir:".length)), reviewPayloads);
+		const recorded = await recordWithdrawal({
+			harness: dismissHarness.harness,
+			revision: changeset.revision,
+			id,
+			withdrawal: { by, reason, at: new Date().toISOString() },
+			only: options.only,
+			repoRoot: changeset.repoRoot,
+			...(store === undefined ? {} : { records: { store, changeset: changeset.id } }),
+		}).catch((error: unknown) => {
+			if (!(error instanceof DismissError)) throw error;
+			if (error.code === "notReviewed") throw stored.missing();
+			if (error.code === "storeFailed") {
+				const why = error.cause instanceof Error ? error.cause.message : String(error.cause);
+				throw new CliError(
+					`the withdrawal is not recorded, because the record store ${visibleText(options.records!)} failed: ${visibleText(why)}`,
+				);
+			}
+			if (error.code === "unknownFinding") {
+				throw new CliError(
+					`the review of ${short(changeset.revision.head)} has no finding ${id}; melian findings ${shellQuote(argument)} --all lists them`,
+				);
+			}
+			if (error.code === "notDismissed") {
+				throw new CliError(`no dismissal of ${id} stands in the review of ${short(changeset.revision.head)}`);
+			}
+			if (error.code === "inherited") throw new CliError(error.message);
+			throw error;
+		});
+		const { finding, withdrawn, also, verdict, unshared } = recorded;
+		const { path: file, id: shown } = finding.properties;
+		const line = finding.locations[0]!.physicalLocation.region.startLine;
+		io.stdout(
+			`Withdrew the dismissal of ${visibleText(finding.ruleId)} in ${visibleText(file)} line ${line} (${shown}) as ${visibleText(by)}.\n`,
+		);
+		io.stdout(`It was dismissed by ${visibleText(withdrawn.by)}: ${visibleText(withdrawn.reason)}\n`);
+		if (also.length > 0) {
+			const reports = also.map(
+				(other) => `  ${visibleText(other.ruleId)} from ${visibleText(other.check)} (${other.id})\n`,
+			);
+			io.stdout(`Also withdrawn, for reports adjudication merged into it:\n${reports.join("")}`);
+		}
+		io.stdout(`Verdict now: ${verdictWords[verdict.status]}${verdict.blocking ? ", blocking" : ""}.\n`);
+		if (store === undefined)
+			io.stdout(
+				"The withdrawal is not shared: a dismissal of the finding in a record store still stands there. Withdraw with --records to share it.\n",
+			);
+		for (const { finding: report, code } of unshared)
+			io.stderr(
+				`melian: the store holds no record of the dismissal of ${report}, so none is withdrawn there (${code})\n`,
+			);
+		if (parseTarget(argument).kind === "pullRequest") {
 			io.stdout(`Run melian publish ${shellQuote(argument)} to post the new verdict to the pull request.\n`);
 		}
 		return 0;

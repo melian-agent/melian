@@ -1582,6 +1582,34 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		});
 	});
 
+	it("withdraws a dismissal, shows it in the history, and refuses a finding no dismissal stands for", () => {
+		const { repo, env, id, member } = reviewedMerged();
+		melian(repo, ["dismiss", range, id, "--kind", "false-positive", "--reason", reason], env);
+
+		const withdrawn = melian(repo, ["dismiss", range, id, "--withdraw", "--reason", "It can be absent."], env);
+
+		expect(withdrawn).toMatchObject({ status: 0, stderr: "" });
+		expect(withdrawn.stdout).toBe(
+			[
+				`Withdrew the dismissal of null-dereference in src/user.ts line 7 (${id}) as Melian Test <test@melian.invalid>.`,
+				`It was dismissed by Melian Test <test@melian.invalid>: ${reason}`,
+				"Also withdrawn, for reports adjudication merged into it:",
+				`  changed-return from lens.contracts (${member})`,
+				"Verdict now: findings, blocking.",
+				"The withdrawal is not shared: a dismissal of the finding in a record store still stands there. Withdraw with --records to share it.",
+				"",
+			].join("\n"),
+		);
+		expect(melian(repo, ["findings", range, "--all"], env).stdout).toContain(
+			"      Withdrawn by Melian Test <test@melian.invalid> at ",
+		);
+		const again = melian(repo, ["dismiss", range, id, "--withdraw", "--reason", "Again."], env);
+		expect(again).toMatchObject({
+			status: 1,
+			stderr: expect.stringMatching(`^melian: no dismissal of ${id} stands in the review of [0-9a-f]+\n$`),
+		});
+	});
+
 	it("dismisses the one report --only names, and leaves the report merged with it live", () => {
 		const { repo, env, id, member } = reviewedMerged();
 
@@ -1734,12 +1762,32 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 			["dismiss", "main", "0123456789abcdef", "--kind", "wont-fix", "--mitigated-by", "a.ts", "--reason", reason],
 			"dismiss takes --mitigated-by <path> with --kind mitigated-elsewhere, and only then",
 		],
-		["--kind on another command", ["findings", "main", "--kind", "wont-fix"], "--kind and --mitigated-by are only"],
+		[
+			"--kind on another command",
+			["findings", "main", "--kind", "wont-fix"],
+			"--kind, --mitigated-by and --withdraw are only",
+		],
 		[
 			"--mitigated-by on another command",
 			["findings", "main", "--mitigated-by", "a.ts"],
-			"--kind and --mitigated-by are only",
+			"--kind, --mitigated-by and --withdraw are only",
 		],
+		[
+			"--withdraw on another command",
+			["findings", "main", "--withdraw"],
+			"--kind, --mitigated-by and --withdraw are only",
+		],
+		[
+			"--withdraw with a kind",
+			["dismiss", "main", "0123456789abcdef", "--withdraw", "--kind", "wont-fix", "--reason", reason],
+			"dismiss --withdraw takes no --kind or --mitigated-by",
+		],
+		[
+			"--withdraw with a mitigating file",
+			["dismiss", "main", "0123456789abcdef", "--withdraw", "--mitigated-by", "a.ts", "--reason", reason],
+			"dismiss --withdraw takes no --kind or --mitigated-by",
+		],
+		["--withdraw with no reason", ["dismiss", "main", "0123456789abcdef", "--withdraw"], "dismiss needs --reason"],
 	])("exits 64 for %s", (_, args, message) => {
 		expect(melian(root, args)).toMatchObject({ status: 64, stderr: expect.stringContaining(message) });
 	});

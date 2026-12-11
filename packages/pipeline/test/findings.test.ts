@@ -40,6 +40,7 @@ import {
 	recordRevision,
 	type Storage,
 	upsertFinding,
+	withdrawFinding,
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -1899,5 +1900,79 @@ describe("a dismissal's kind", () => {
 				reopenedRevision: "rev2",
 			},
 		]);
+	});
+});
+
+describe("withdrawing a dismissal", () => {
+	const finding = Finding.create(input);
+	const id = finding.properties.id;
+	const dismissal = { by: "tal", reason: "Checked by the caller.", at: "2026-12-01T00:00:00.000Z" };
+	const withdrawal = { by: "ana", reason: "  The caller can skip it.  ", at: "2026-12-02T00:00:00.000Z" };
+
+	let harness: Harness;
+	let root: Awaited<ReturnType<typeof open>>["root"];
+
+	beforeEach(async () => {
+		({ harness, root } = await open(createMemoryStorage()));
+		await root.commit((tx) => upsertFinding(tx, root.id, finding, "rev1"), context);
+	});
+
+	const state = async () => (await harness.snapshot(FindingsDocument, root.id, context))!;
+	const withdraw = (with_ = withdrawal, which = id) =>
+		root.commit((tx) => withdrawFinding(tx, root.id, which, with_), context);
+
+	it("moves the dismissal to the history with the trimmed withdrawal, and counts a change at each revision", async () => {
+		await root.commit((tx) => dismissFinding(tx, root.id, id, dismissal), context);
+		const before = (await state()).versions.rev1;
+
+		expect(await withdraw()).toEqual(dismissal);
+
+		const after = await state();
+		expect(after.items[id]!.lifecycle).toMatchObject({
+			status: "new",
+			history: [
+				{
+					dismissedBy: "tal",
+					dismissedReason: "Checked by the caller.",
+					dismissedAt: dismissal.at,
+					withdrawn: { by: "ana", reason: "The caller can skip it.", at: withdrawal.at },
+				},
+			],
+		});
+		expect(after.items[id]!.lifecycle.dismissedBy).toBeUndefined();
+		expect(after.items[id]!.lifecycle.dismissedTrigger).toBeUndefined();
+		expect(after.versions.rev1).toBe(before! + 1);
+	});
+
+	it("returns the withdrawn dismissal's kind and mitigating files", async () => {
+		const kinded = { ...dismissal, kind: "mitigated-elsewhere" as const, mitigatedBy: ["lib/guard.ts"] };
+		await root.commit((tx) => dismissFinding(tx, root.id, id, kinded), context);
+
+		expect(await withdraw()).toEqual(kinded);
+		expect((await state()).items[id]!.lifecycle.dismissedKind).toBeUndefined();
+	});
+
+	it("changes nothing for a finding no dismissal stands for", async () => {
+		const before = await state();
+
+		expect(await withdraw()).toBeUndefined();
+
+		expect(await state()).toEqual(before);
+	});
+
+	it("refuses an unknown finding", async () => {
+		await expect(withdraw(withdrawal, "0".repeat(16))).rejects.toMatchObject({ code: "unknownFinding" });
+	});
+
+	it.each([
+		["by", { ...withdrawal, by: " " }, "/properties/withdrawal/by"],
+		["at", { ...withdrawal, at: "" }, "/properties/withdrawal/at"],
+		["reason", { ...withdrawal, reason: "  " }, "/properties/dismissal/reason"],
+	])("refuses a blank %s, keeping the dismissal", async (_, with_, path) => {
+		await root.commit((tx) => dismissFinding(tx, root.id, id, dismissal), context);
+
+		await expect(withdraw(with_)).rejects.toMatchObject({ code: "invalidDismissal", path });
+
+		expect((await state()).items[id]!.lifecycle.status).toBe("dismissed");
 	});
 });

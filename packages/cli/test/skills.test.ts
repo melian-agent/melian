@@ -311,6 +311,8 @@ describe.each(hosts)("skills/%s/SKILL.md", (host) => {
 				"--cold",
 				"--rounds",
 				"--round",
+				"--kind",
+				"--withdraw",
 			]),
 		);
 		for (const option of [...passed, ...optionSpans(body)]) expect(options).toContain(option);

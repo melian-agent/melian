@@ -13,6 +13,7 @@ import {
 	type ReviewStatus,
 	Revision,
 	reviewPayloads,
+	SharedRecord,
 } from "@melian-agent/core";
 import {
 	CompareHarness,
@@ -29,6 +30,7 @@ import {
 	type Review,
 	readVerdict,
 	recordDismissal,
+	recordWithdrawal,
 	reviewChangeset,
 	type Storage,
 	type TaskId,
@@ -1864,5 +1866,178 @@ describe("recording a dismissal", () => {
 		expect((await reviewed(reopened)).verdict).toEqual(verdict);
 		expect(await adjudicationTask(reopened)).toBe(updated);
 		expect(fake.provider.state.callCount).toBe(calls);
+	});
+});
+
+describe("withdrawing a dismissal", () => {
+	const withdrawal = {
+		by: "Ana <ana@melian.invalid>",
+		reason: "The manager can be absent after all.",
+		at: "2026-10-05T01:00:00.000Z",
+	};
+
+	async function withdraw(harness: Harness, id: string, extra: { only?: boolean } = {}) {
+		return recordWithdrawal({ harness, revision: await revision(), id, withdrawal, repoRoot: repo, ...extra });
+	}
+
+	it("makes the finding live again, keeping the dismissal and the withdrawal in its history", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		await dismiss(harness, id);
+
+		const recorded = await withdraw(harness, id);
+
+		expect(recorded.withdrawn).toEqual(dismissal);
+		expect(recorded.also).toEqual([]);
+		expect(recorded.verdict).toMatchObject({ status: "findings", blocking: true, dismissed: [] });
+		expect(recorded.finding.properties).toMatchObject({ id, status: "new" });
+		expect(recorded.finding.properties.dismissal).toBeUndefined();
+		expect(recorded.finding.properties.pastDismissals).toEqual([{ ...dismissal, withdrawn: withdrawal }]);
+		const root = (await harness.root(context)).id;
+		expect(await readVerdict(harness, root, Revision.key(await revision()), context)).toEqual(recorded.verdict);
+	});
+
+	it("refuses a finding no dismissal stands for, and changes nothing", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		const task = await adjudicationTask(harness);
+
+		await expect(withdraw(harness, id)).rejects.toMatchObject({
+			name: "DismissError",
+			code: "notDismissed",
+			message: `the review of ${Revision.key(await revision())} has no dismissal of ${id} to withdraw`,
+		});
+		expect(await adjudicationTask(harness)).toBe(task);
+	});
+
+	it("refuses a withdrawal with no reason, and keeps the dismissal", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		await dismiss(harness, id);
+
+		await expect(
+			recordWithdrawal({
+				harness,
+				revision: await revision(),
+				id,
+				withdrawal: { ...withdrawal, reason: " " },
+				repoRoot: repo,
+			}),
+		).rejects.toMatchObject({ code: "invalidDismissal" });
+		const root = (await harness.root(context)).id;
+		const state = await harness.snapshot(FindingsDocument, root, context);
+		expect(state!.items[id]!.lifecycle.status).toBe("dismissed");
+	});
+
+	it("withdraws the dismissal of every report merged into the finding with it", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding(true);
+		const [shown] = (await reviewed(harness)).verdict.findings.block;
+		const member = shown!.properties.alsoReportedAs![0]!.id;
+		await dismiss(harness, shown!.properties.id);
+
+		const recorded = await withdraw(harness, shown!.properties.id);
+
+		expect(recorded.also.map((each) => each.id)).toEqual([member]);
+		expect(recorded.verdict).toMatchObject({ status: "findings", blocking: true, dismissed: [] });
+		expect(recorded.finding.properties.alsoReportedAs).toEqual([expect.not.objectContaining({ dismissed: true })]);
+	});
+
+	it("withdraws a merged report's own dismissal alone, leaving the finding it merged into dismissed", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding(true);
+		const [shown] = (await reviewed(harness)).verdict.findings.block;
+		const member = shown!.properties.alsoReportedAs![0]!.id;
+		await dismiss(harness, shown!.properties.id);
+
+		const recorded = await withdraw(harness, member);
+
+		expect(recorded.also).toEqual([]);
+		const root = (await harness.root(context)).id;
+		const { items } = (await harness.snapshot(FindingsDocument, root, context))!;
+		expect(items[member]!.lifecycle.status).toBe("new");
+		expect(items[shown!.properties.id]!.lifecycle.status).toBe("dismissed");
+	});
+
+	it("keeps the withdrawal in the history once the finding is dismissed again", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		await dismiss(harness, id);
+		await withdraw(harness, id);
+		const later = { ...dismissal, reason: "The caller checks it first.", at: "2026-10-06T01:00:00Z" };
+
+		const recorded = await dismiss(harness, id, later);
+
+		expect(recorded.replaced).toBeUndefined();
+		expect(recorded.finding.properties.dismissal).toEqual(later);
+		expect(recorded.finding.properties.pastDismissals).toEqual([{ ...dismissal, withdrawn: withdrawal }]);
+	});
+
+	describe("with a record store", () => {
+		async function stored() {
+			const harness = await reviewHarness(createMemoryStorage());
+			scriptFinding();
+			const id = (await reviewed(harness)).findings[0]!.properties.id;
+			const store = new MemoryRecordStore({ payloads: reviewPayloads });
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const records = { store, changeset: changeset.id };
+			return { harness, id, store, changeset, records };
+		}
+
+		it("writes a withdrawal record keyed by the ID of the dismissal's record", async () => {
+			const { harness, id, store, changeset, records } = await stored();
+			await recordDismissal({
+				harness,
+				revision: changeset.revision,
+				id,
+				dismissal: { ...dismissal, at: "2026-10-04T01:00:00.000Z", kind: "false-positive" },
+				repoRoot: repo,
+				records,
+			});
+			const [held] = await store.list(changeset.id);
+
+			const recorded = await recordWithdrawal({
+				harness,
+				revision: changeset.revision,
+				id,
+				withdrawal,
+				repoRoot: repo,
+				records,
+			});
+
+			expect(recorded.unshared).toEqual([]);
+			const withdrawals = (await store.list(changeset.id)).filter((each) => each.kind === "withdrawal");
+			expect(withdrawals).toEqual([
+				{
+					v: 1,
+					changeset: changeset.id,
+					kind: "withdrawal",
+					key: SharedRecord.parseEnvelope(held!).id,
+					payload: { v: 1, ...withdrawal },
+				},
+			]);
+		});
+
+		it("writes no withdrawal record for a dismissal the store holds none of, and says so", async () => {
+			const { harness, id, store, changeset, records } = await stored();
+			await dismiss(harness, id);
+
+			const recorded = await recordWithdrawal({
+				harness,
+				revision: changeset.revision,
+				id,
+				withdrawal,
+				repoRoot: repo,
+				records,
+			});
+
+			expect(recorded.unshared).toEqual([{ finding: id, code: "madeWithoutStore" }]);
+			expect(await store.list(changeset.id)).toEqual([]);
+			expect(recorded.finding.properties.status).toBe("new");
+		});
 	});
 });

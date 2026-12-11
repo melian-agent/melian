@@ -124,7 +124,7 @@ When the user asks how Melian's review compares with CodeRabbit's or another rev
 A user who decides a finding does not apply can dismiss it with a reason. Melian then counts it out of the verdict, never raises it again, and keeps it dismissed across new reviews and pushes until the code that triggered it changes. Dismiss only when the user tells you to dismiss a finding; never to make a review pass, and never on your own judgement that a finding is wrong. Say what you think if asked, and let the user decide.
 
 ```sh
-melian dismiss origin/main...HEAD 0123456789abcdef --reason "The input is a constant here."
+melian dismiss origin/main...HEAD 0123456789abcdef --kind false-positive --reason "The input is a constant here."
 ```
 
 The kind says why the finding does not stand, and is required: "false-positive" when the code does not do what the finding says, "wont-fix" when it does and the user accepts it, and "mitigated-elsewhere" when other code handles it. With "mitigated-elsewhere", name each file that handles it with `--mitigated-by`, once per file, as a path in the repository at the reviewed head. Ask the user which kind applies, and which files, unless they said.
@@ -132,6 +132,14 @@ The kind says why the finding does not stand, and is required: "false-positive" 
 Use the same range or `"#N"` the review used, and the finding's ID, the 16 hex digits that end its first line in what `melian review` and `melian findings` print. The reason is the user's, in their words, at most 1000 characters. It exits `0` when the dismissal is recorded and prints the verdict it decided again; show that. It exits `1` when nothing is stored for that range or pull request, or the review has no finding with that ID, and also when the dismissal was recorded but the verdict could not be decided again, which its message says; then run `melian review` with the same range or `"#N"`, which decides it. It exits `64` for a missing, blank, or overlong reason, a missing or unknown kind, `--mitigated-by` without "mitigated-elsewhere" or that kind without it, or an ID that is not 16 hex digits; show its message. It exits `1` for a `--mitigated-by` file the head does not hold.
 
 A finding can carry other reports of the same defect, which Melian merged into it because they flag the same code; each is printed under the finding's first line as "Merged report", with its severity, rule, check, and ID. Dismissing the finding by its own ID dismisses the reports merged with it on the same code, and the output names each one. A report merged with it only because one change caused both stays live, and the output lists it as still live. Before you dismiss such a finding, show the user its merged reports and ask whether each is the same defect. Giving the ID of a merged report dismisses that report alone. To dismiss the finding that speaks alone and keep its merged reports counting, add `--only`.
+
+When the user decides a dismissal was wrong, withdraw it with their reason. The finding counts again, and its history keeps both the dismissal and the withdrawal. Withdraw only when the user tells you to.
+
+```sh
+melian dismiss origin/main...HEAD 0123456789abcdef --withdraw --reason "The input can come from a request."
+```
+
+It takes no kind and no `--mitigated-by`, and exits `64` if given either. It exits `1` when no dismissal of the finding stands, or when the finding only inherits another finding's dismissal; its message names that finding, whose dismissal is the one to withdraw.
 
 If the repository's review policy changed in the working tree after the review, the dismissal is recorded but the verdict is not decided again. Run the review again, and it counts the dismissal.
 
