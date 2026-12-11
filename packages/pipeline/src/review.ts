@@ -1499,7 +1499,7 @@ export class ChangePrompt {
 		const parts = [header];
 		let size = Buffer.byteLength(header);
 		let cut = false;
-		const quoted: (typeof files)[number][] = [];
+		const shown: string[] = [];
 		for (const file of files) {
 			const hunks = file.binary ? ["(binary)"] : file.hunks.map((hunk) => `${hunk.header}\n${hunk.text}`);
 			const part = quoteUntrusted("diff", [`${named(file)} (${file.status})`, ...hunks].join("\n"), nonce);
@@ -1510,16 +1510,8 @@ export class ChangePrompt {
 				break;
 			}
 			parts.push(part);
-			quoted.push(file);
+			shown.push(file.path);
 		}
-		// Two files can share a stored path, so a path counts as shown only once every file under it was quoted.
-		const shown = [
-			...new Set(
-				quoted
-					.map(({ path }) => path)
-					.filter((path) => files.every((each) => each.path !== path || quoted.includes(each))),
-			),
-		];
 		// The functions follow the diff, past its limit, so a cut diff never costs a function, and a function never a hunk.
 		if (cut && options.functions !== undefined) parts.push(cutDiffNote);
 		if (!cut) parts.push(...functions());

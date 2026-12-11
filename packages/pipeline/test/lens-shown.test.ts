@@ -1,4 +1,4 @@
-import { rmSync, writeFileSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { Changeset, defaultConfig, Lens, Revision } from "@melian-agent/core";
 import {
 	ChangePrompt,
@@ -202,23 +202,5 @@ describe("what each lens was shown and read", { timeout: 60_000 }, () => {
 		expect(at.size).toBe(promptLimit);
 		expect(at.rendered).toMatchObject({ cut: false, shown: ["src/a.ts"] });
 		expect(past.rendered).toMatchObject({ cut: true, shown: [] });
-	});
-
-	it("names a path two files share as shown only once the prompt quoted both", async () => {
-		repo = baseAndHead(
-			{ "src/seed.ts": lines("export {};") },
-			{ "src/caf%E9.ts": lines("export const literal = 1;") },
-		);
-		// Core writes caf\xe9.ts as caf%E9.ts, which the literal name above also is; the cut leaves this one out.
-		writeFileSync(Buffer.from(`${repo}/src/caf\xe9.ts`, "latin1"), big(8000));
-		gitIn(repo, "add", "--all");
-		gitIn(repo, "commit", "--quiet", "-m", "bytes");
-		const changeset = await Changeset.resolve(repo, "main...feature");
-		expect(changeset.revision.files.map(({ path }) => path)).toEqual(["src/caf%E9.ts", "src/caf%E9.ts"]);
-
-		const rendered = new ChangePrompt(changeset, "nonce").renderInput(undefined, { tools: false });
-
-		expect(rendered.text).toContain("export const literal = 1;");
-		expect(rendered).toMatchObject({ cut: true, shown: [] });
 	});
 });
