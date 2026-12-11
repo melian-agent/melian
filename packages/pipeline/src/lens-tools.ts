@@ -1298,7 +1298,7 @@ export const readDiff = defineLensTool(
 					return text("Name files by their numbers or by their paths, not both.");
 				if (args.files === undefined && args.paths === undefined)
 					return text("Name the files to read by their numbers in the file list.");
-				if (args.startLine !== undefined && (args.files ?? args.paths ?? []).length > 1)
+				if (args.startLine !== undefined && (args.files ?? args.paths)!.length > 1)
 					return text("startLine reads one file in parts: name that file alone, or leave startLine out.");
 				// A file's key is its 1-based place in the file list. A path names a file only as stored, and only when no
 				// other file is stored under it: core writes a path that is not UTF-8 in its percent form, which a literal

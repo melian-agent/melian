@@ -320,17 +320,23 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 	});
 
 	it("lists a mode change and states it as the one row of a file whose content did not change", async () => {
-		const root = baseAndHead({ "run.sh": lines("echo run"), "link.txt": lines("target.txt") }, {});
+		const root = baseAndHead(
+			{ "run.sh": lines("echo run"), "link.txt": lines("target.txt"), "gone.sh": lines("echo gone") },
+			{},
+		);
 		repo = root;
 		chmodSync(join(root, "run.sh"), 0o755);
 		unlinkSync(join(root, "link.txt"));
 		symlinkSync("target.txt", join(root, "link.txt"));
-		commit(root, {});
+		unlinkSync(join(root, "gone.sh"));
+		commit(root, { "new.sh": lines("echo new") });
 		const changeset = await Changeset.resolve(root, "main...feature");
 		const listing = new ChangePrompt(changeset, "nonce").renderInput().text;
 		const place = (path: string) => changeset.revision.files.findIndex((file) => file.path === path) + 1;
 		expect(listing).toContain(`[${place("run.sh")}] modified run.sh mode 100644 -> 100755 +0 -0`);
 		expect(listing).toContain(`[${place("link.txt")}] modified link.txt mode 100644 -> 120000 +1 -1`);
+		expect(listing).toContain(`[${place("gone.sh")}] deleted gone.sh +0 -1\n`);
+		expect(listing).toContain(`[${place("new.sh")}] added new.sh +1 -0\n`);
 
 		const { results } = await review([readDiff("run.sh"), readDiff("link.txt")]);
 
@@ -384,7 +390,7 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 			readDiff("src/after.ts", 1),
 		]);
 
-		expect(stage.diffRead).toEqual([{ path: "src/twice.ts" }, { path: "src/again.ts" }, { path: "src/after.ts" }]);
+		expect(stage.diffRead).toEqual([{ path: "src/after.ts" }, { path: "src/again.ts" }, { path: "src/twice.ts" }]);
 	});
 
 	it("does not count a file read when the parts leave a gap of one row", async () => {

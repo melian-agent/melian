@@ -47,14 +47,15 @@ export class DiffReads {
 	 * files share is read only once both are.
 	 */
 	whole(files: readonly { path: string }[]): { path: string }[] {
-		const read = this.stored.filter(
-			({ file, rows, covered }) =>
-				file !== undefined && covered.length === 1 && covered[0]![0] === 1 && covered[0]![1] === rows,
+		const numbers = new Set(
+			this.stored.flatMap(({ file, rows, covered }) =>
+				file !== undefined && covered.length === 1 && covered[0]![0] === 1 && covered[0]![1] === rows ? [file] : [],
+			),
 		);
-		const numbers = new Set(read.map(({ file }) => file));
 		const paths = new Set(
-			read
-				.flatMap(({ file }) => files[file! - 1]?.path ?? [])
+			files
+				.filter((_, index) => numbers.has(index + 1))
+				.map(({ path }) => path)
 				.filter((path) => files.every((each, index) => each.path !== path || numbers.has(index + 1))),
 		);
 		return [...paths].map((path) => ({ path }));
