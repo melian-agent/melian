@@ -317,7 +317,7 @@ const samples: [string, RecordJson][] = [
 			kind: "mitigated-elsewhere",
 			mitigatedBy: ["lib/guard.ts", "src/check.ts"],
 			cited: [entries("a.ts"), entries("lib/c.ts", null), entries("src/run.ts")],
-			mitigating: [entries("lib/guard.ts"), entries("src/check.ts", undefined, null)],
+			mitigating: [entries("lib/guard.ts"), entries("src/check.ts", null)],
 		},
 	],
 ];
