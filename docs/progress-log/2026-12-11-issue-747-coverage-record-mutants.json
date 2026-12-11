@@ -1,0 +1,848 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "fd76ef52e89e9e7555d1b0faca838a4324a65596",
+		"head": "db7dbdb54c9be83a44519587e87e2be99c3c9167"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/file-coverage.ts",
+		"packages/core/src/tree-entries.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/core/src/tree-entries.ts",
+			"line": 54,
+			"column": 16,
+			"endLine": 54,
+			"endColumn": 99,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "1018b406fbb37e358340037462553fdf534d3741d5b57d9eda367e76aacc5482",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/tree-entries.test.ts",
+					"path": [
+						"TreeEntries.at",
+						"names each requested path's mode and object as the commit's tree holds it"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/core/src/tree-entries.ts",
+			"line": 54,
+			"column": 17,
+			"endLine": 54,
+			"endColumn": 38,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b95212c8acfc0e2d880b2fe716352f559b684ba2d88d3a0521f175201e23849e"
+		},
+		{
+			"file": "packages/core/src/tree-entries.ts",
+			"line": 54,
+			"column": 40,
+			"endLine": 54,
+			"endColumn": 49,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1f4d6b3eccdd793ba7195c458bade8b7e785e115acdba7704dabf25c8322c934"
+		},
+		{
+			"file": "packages/core/src/tree-entries.ts",
+			"line": 54,
+			"column": 51,
+			"endLine": 54,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dc884bb608ce8866e7f9984c1ef45f70b3d58b131e0d7d12a99d755eb209e066"
+		},
+		{
+			"file": "packages/core/src/tree-entries.ts",
+			"line": 54,
+			"column": 57,
+			"endLine": 54,
+			"endColumn": 61,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5e8833f8502ca2347ea8d802eaead051212194e4684c9b2b1699b5a8e8ecbede"
+		},
+		{
+			"file": "packages/core/src/tree-entries.ts",
+			"line": 54,
+			"column": 63,
+			"endLine": 54,
+			"endColumn": 76,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4c6723ad8bfa9d2110bb4c90a0a361788dac636e6cc3194ca63fba1b4c3ec127"
+		},
+		{
+			"file": "packages/core/src/tree-entries.ts",
+			"line": 54,
+			"column": 86,
+			"endLine": 54,
+			"endColumn": 90,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "97f360e82d32a5cc5c1d580b6bdc8338a9bbd5c343080bc06d1ce67a1cf254dd"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 121,
+			"column": 38,
+			"endLine": 121,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2f91e7c3b3ec4148f63a669ca035941cf619057ad9b61656b070311f51e3c46e"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 181,
+			"column": 43,
+			"endLine": 181,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9a99b50f3d2de91a5d2eb626aa62d963e7bf974a1ed044ee0cca303af675d7b7"
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 208,
+			"column": 6,
+			"endLine": 208,
+			"endColumn": 77,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "480897b24297956ed0f3b390b704c9ddd66598efb4a0954906419cb2ed28ad51",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"covers every file a round with a verdict staged, and only after the verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 208,
+			"column": 6,
+			"endLine": 208,
+			"endColumn": 77,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d2627bf9d1568c8cbc141353e6c69f72665c8fed9169f07c9e4575f75f8b768f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"changes nothing for a promotion with no round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 208,
+			"column": 6,
+			"endLine": 208,
+			"endColumn": 77,
+			"mutatorName": "EqualityOperator",
+			"replacement": "round === `r${(await this.tx.doc(RoundsDocument, this.root)).sequence}`",
+			"status": "generated",
+			"id": "400c7da8fb43c911bc50b0e270f939f2cbcb7da4bec6b8e113f945abf41dbd75",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"covers every file a round with a verdict staged, and only after the verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 208,
+			"column": 16,
+			"endLine": 208,
+			"endColumn": 77,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6e19e05a3050591aa25d074b3ac345149e7110e21416798c24b468e084d7cd89"
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 208,
+			"column": 79,
+			"endLine": 211,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d7b5a524726f153287c289338b0f018fe8d8dcc77ad0b0f73cbbe4bbd6ffe0c8",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"changes nothing for a promotion with no round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 209,
+			"column": 7,
+			"endLine": 209,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4bf362680216b0a9de22fe7c5a207594a358a8031cf165e7e4e6d2efb6434474",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The branch runs only for a round that is not the latest; with round undefined the delete removes state.pending[\"undefined\"], which no round key ever names, so the document is unchanged either way."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 209,
+			"column": 7,
+			"endLine": 209,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "73788d8741592c3026b7dadb7fcf0b822af1f03254a5dac390d2a9e859ab7965",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a round older than the changeset's latest",
+						"changes nothing when it promotes after a newer head's round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 209,
+			"column": 7,
+			"endLine": 209,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "round === undefined",
+			"status": "generated",
+			"id": "1395946241ae2c3f11ecdedc41101ca20842d8ab1418c3b99568c623573c2892",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a round older than the changeset's latest",
+						"changes nothing when it promotes after a newer head's round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 231,
+			"column": 6,
+			"endLine": 231,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "24bcee6e0f540cdd6b7a2ff035406b354fed089312aac9137400ac24842dc150",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a round adjudicated again, as after a dismissal",
+						"keeps the cited pairs its first promotion wrote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 231,
+			"column": 6,
+			"endLine": 231,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9b8bb149b7f96cfc941f6c731e9eb5b393c186f3fa6776b9c73e00d5414e3f9c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"covers every file a round with a verdict staged, and only after the verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 231,
+			"column": 6,
+			"endLine": 231,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "pending === undefined",
+			"status": "generated",
+			"id": "0833ca29196a91e1cb4263c07bfc71724aa5e39aab4db65f5905280a9e927127",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"covers every file a round with a verdict staged, and only after the verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 240,
+			"column": 8,
+			"endLine": 240,
+			"endColumn": 53,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "samePair(own(state.epochs, key)?.pair, pair)",
+			"status": "generated",
+			"id": "186ccc42cae02adf3455d9ca3db391a6545bba4377fef56a1d5b0456f2d7f277",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"covers every file a round with a verdict staged, and only after the verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 240,
+			"column": 8,
+			"endLine": 240,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ac3b1517f5e52fd2ba39ef84ab82b7cb4a42a85c1d190c63514265f2a92f28a9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"keeps a file covered across a later round that read only another file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 240,
+			"column": 8,
+			"endLine": 240,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9c9860d1174edc2583fb962d566484ed92a7ce1fa2fcec9c1f9f06381e6d2df1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"covers every file a round with a verdict staged, and only after the verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 240,
+			"column": 18,
+			"endLine": 240,
+			"endColumn": 46,
+			"mutatorName": "OptionalChaining",
+			"replacement": "own(state.epochs, key).pair",
+			"status": "generated",
+			"id": "710d781c74fa2296bb7983546386c12bd363118357923d9e8058aea63fcdf914",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"covers every file a round with a verdict staged, and only after the verdict"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 240,
+			"column": 75,
+			"endLine": 240,
+			"endColumn": 102,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f48b19dff759b7dc9bff484b89ed1cb198ebc15965b9be6f4b2dd900ec40e8ae",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"covers every file a round with a verdict staged, and only after the verdict"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 243,
+			"column": 8,
+			"endLine": 243,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "12b025d1322471d4f6f49df36541bc40e3f5d966305e8d23509cd0ba49f7e2bd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"spends a file an injection attempt cites after the diff stopped holding it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 243,
+			"column": 8,
+			"endLine": 243,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "08e4b0ea7bd61f3c4587abb9f3ef9ac46a20118eb0492e55893ac4b3af4f5ac0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"spends a file an injection attempt cites after the diff stopped holding it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 243,
+			"column": 63,
+			"endLine": 243,
+			"endColumn": 111,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "60763b9c40828b9c3abfd9384d5ee08af81b567549d4fcce8e57987e9b918078",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"an injection attempt",
+						"spends every changed file it cites, beside its own"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 245,
+			"column": 76,
+			"endLine": 245,
+			"endColumn": 78,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "f583754279e8a310a9a4162f1fcdeeb5f8ed9d27a29436e07c6f3bf806f3b32a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"several merge bases",
+						"owes every file and keeps no record"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 250,
+			"column": 13,
+			"endLine": 250,
+			"endColumn": 82,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7e81ed174f47ef955075a26ade7c0cbed6cb433b83c9d9bf7492b83c0e049118",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"covers every file a round with a verdict staged, and only after the verdict"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 256,
+			"column": 6,
+			"endLine": 256,
+			"endColumn": 15,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "covering",
+			"status": "generated",
+			"id": "c641d99559f5692a478487be10aef307f589bef301a9ad04dfce5ebdca0852bb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"spends a file an injection attempt cites after the diff stopped holding it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 256,
+			"column": 6,
+			"endLine": 256,
+			"endColumn": 15,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ca4cc6416db03304ab968750d64a2d68f5a0ad020f7c6e912b378574d0a668ab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"spends a file an injection attempt cites after the diff stopped holding it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 256,
+			"column": 6,
+			"endLine": 256,
+			"endColumn": 15,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "16e5a90e31b37128c864c2449154f966693838a022af8034bb7f6cabcd1e2a67",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"an injection attempt",
+						"spends every changed file it cites, beside its own"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 269,
+			"column": 6,
+			"endLine": 269,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ff69df7a019cedb4ab4ae25109035ecd6e454c47d52e549a2af25d7757214cb1",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The false arm is reached only by a round that is not covering but has a pending entry, a round with several merge bases. Such a round has never promoted, since promotion deletes its pending entry, and state.findings holds only the last promoting round's entries, so the filter by its own round yields {} as the else arm does."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 269,
+			"column": 6,
+			"endLine": 269,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "68ff3965ad01ca476dadb0fd45595cd88614b9021e225033577682ccd1a0e84f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a round adjudicated again, as after a dismissal",
+						"keeps the cited pairs its first promotion wrote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 269,
+			"column": 6,
+			"endLine": 269,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "pending !== undefined",
+			"status": "generated",
+			"id": "e33929f80a9413b28308ce842650f1572cb31102f95f37a874ae8506e45c7460",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a round adjudicated again, as after a dismissal",
+						"keeps the cited pairs its first promotion wrote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 271,
+			"column": 25,
+			"endLine": 271,
+			"endColumn": 100,
+			"mutatorName": "MethodExpression",
+			"replacement": "Object.entries(state.findings)",
+			"status": "generated",
+			"id": "2a533c0da715a1faadec3e65cb9bb95622d9ef0e5a481fb122dc0d730ee1d029",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a round adjudicated again, as after a dismissal",
+						"keeps no older round's cited pairs for a newer round that staged nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 271,
+			"column": 63,
+			"endLine": 271,
+			"endColumn": 99,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ae4faa60821027d6520fdaf64fe6850b86c4211ececd8f16520d8f6643e41018",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a round adjudicated again, as after a dismissal",
+						"keeps the cited pairs its first promotion wrote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 271,
+			"column": 78,
+			"endLine": 271,
+			"endColumn": 99,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "383def11f080e3a6fe2f9c2ba64fc503f37dce2c8a0f7803c144e4188902d020",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a round adjudicated again, as after a dismissal",
+						"keeps no older round's cited pairs for a newer round that staged nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 271,
+			"column": 78,
+			"endLine": 271,
+			"endColumn": 99,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1055e0c14281cfd2d3266dd2fc58dcd02ce0367cf492a534c4c42093e93e31c6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a round adjudicated again, as after a dismissal",
+						"keeps the cited pairs its first promotion wrote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/file-coverage.ts",
+			"line": 271,
+			"column": 78,
+			"endLine": 271,
+			"endColumn": 99,
+			"mutatorName": "EqualityOperator",
+			"replacement": "entry.round !== round",
+			"status": "generated",
+			"id": "f09ee9897c65bfc8752b3718f5da000406d963c32c8ef832df0d89b73c687d74",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a round adjudicated again, as after a dismissal",
+						"keeps the cited pairs its first promotion wrote"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 41,
+	"omitted": 0,
+	"unmutated": []
+}
