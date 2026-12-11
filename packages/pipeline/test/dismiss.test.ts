@@ -577,6 +577,35 @@ describe("recording a dismissal", () => {
 			]);
 		});
 
+		it("shares a record holding the entries of every file the finding cites, not only its own", async () => {
+			const harness = await reviewHarness(createMemoryStorage());
+			cite("user", "team");
+			const [first] = (await reviewed(harness)).findings;
+			const store = new MemoryRecordStore({ payloads: reviewPayloads });
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			await recordDismissal({
+				harness,
+				revision: changeset.revision,
+				id: first!.properties.id,
+				dismissal: { ...dismissal, at: "2026-10-04T01:00:00.000Z", kind: "false-positive" },
+				repoRoot: repo,
+				records: { store, changeset: changeset.id },
+			});
+			const entryAt = (commit: string, path: string) => {
+				const [mode, , oid] = gitIn(repo, "ls-tree", commit, "--", path).split("\t")[0]!.split(" ");
+				return { mode: mode!, oid: oid! };
+			};
+			const { base, head } = changeset.revision;
+			const [record] = await store.list(changeset.id);
+			expect((record!.payload as { cited: unknown }).cited).toEqual(
+				["src/org.ts", "src/team.ts", "src/user.ts"].map((path) => ({
+					path,
+					base: entryAt(base, path),
+					head: entryAt(head, path),
+				})),
+			);
+		});
+
 		it("keeps its dismissal when the lens lists the same causes in the other order", async () => {
 			const harness = await reviewHarness(createMemoryStorage());
 			twoCauses("user first");
