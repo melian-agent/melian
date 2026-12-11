@@ -3,7 +3,10 @@ import {
 	type CheckPayload,
 	type CheckRecord,
 	canonicalJson,
+	type DismissalKind,
+	type DismissalPayload,
 	type EnolaSnapshot,
+	type FileEntries,
 	type FindingSource,
 	hashPattern,
 	isReceipt,
@@ -103,6 +106,12 @@ export type DismissalFacts = {
 	// The rounds of the changeset the writer's store held as the dismissal was made, which only `made` knows.
 	readonly frontier?: readonly string[];
 	readonly trigger: { readonly hash: string; readonly proof: readonly { file: string; hash: string }[] };
+	// Why it was dismissed, the files that mitigate it, and the entries of the files it rests on; absent from a dismissal
+	// made without a kind, whose record is a version 1 record.
+	readonly kind?: DismissalKind;
+	readonly mitigatedBy?: readonly string[];
+	readonly cited?: readonly FileEntries[];
+	readonly mitigating?: readonly FileEntries[];
 };
 
 const micros = (dollars: number): number => Math.round(dollars * 1_000_000);
@@ -415,6 +424,17 @@ export class ReviewRecords {
 			},
 			rounds: [],
 			trigger: lifecycle.dismissedTrigger!,
+			...(lifecycle.dismissedKind === undefined
+				? {}
+				: {
+						kind: lifecycle.dismissedKind,
+						...(lifecycle.dismissedMitigatedBy === undefined
+							? {}
+							: { mitigatedBy: lifecycle.dismissedMitigatedBy }),
+						...(lifecycle.dismissedCited === undefined
+							? {}
+							: { cited: lifecycle.dismissedCited, mitigating: lifecycle.dismissedMitigating ?? [] }),
+					}),
 		};
 	}
 
@@ -422,8 +442,10 @@ export class ReviewRecords {
 	 * The record of a dismissal `melian dismiss` has just made, written once, keyed by the finding's ID; it carries no
 	 * revision, by rule 5, and names the head of its own sighting. `listing` holds the records the writer's store holds
 	 * as the dismissal is made: the record names every round of the changeset there as its frontier, and supersedes each
-	 * dismissal of its finding that stands there. The record `listing` already holds for this dismissal is returned as
-	 * it is, so a dismissal made again writes nothing new.
+	 * dismissal of its finding that stands there: of those, a version 2 record supersedes only a version 2 record whose
+	 * sighting cites the same files at the same entries, since one that rests on other code may still hold where it does
+	 * not. The record `listing` already holds for this dismissal is returned as it is, so a dismissal made again writes
+	 * nothing new.
 	 */
 	made(facts: DismissalFacts, listing: readonly RecordEnvelope[], proof?: StaticProof): SharedRecord {
 		const frontier = listing
@@ -434,8 +456,17 @@ export class ReviewRecords {
 		if (copy !== undefined) return copy;
 		const own = SharedRecord.parse(envelope, reviewPayloads).id;
 		// Only a record in the same slot supersedes, as `RecordSet` rules, so an edge from any other is no replacement.
+		const cited = (each: RecordEnvelope) => {
+			const payload = each.payload as { v?: unknown; cited?: unknown };
+			return payload.v === 2 ? canonicalJson(payload.cited as RecordJson) : undefined;
+		};
+		const citing = cited(envelope);
 		const slot = listing.filter(
-			(each) => each.kind === "dismissal" && each.changeset === this.changeset && each.key === facts.finding,
+			(each) =>
+				each.kind === "dismissal" &&
+				each.changeset === this.changeset &&
+				each.key === facts.finding &&
+				(citing === undefined || cited(each) === citing),
 		);
 		const replaced = new Set(slot.flatMap((each) => each.supersedes ?? []));
 		const standing = slot.flatMap((each) => {
@@ -479,7 +510,7 @@ export class ReviewRecords {
 				`The dismissed ${check} finding carries no proof that the run which sighted it stored none of its tool's text, so its dismissal is not shared.`,
 				{ revision: facts.sighting.revision, finding: facts.finding },
 			);
-		const payload: LegacyDismissalPayload = {
+		const legacy: LegacyDismissalPayload = {
 			v: 1,
 			by: facts.by,
 			reason: facts.reason,
@@ -494,6 +525,20 @@ export class ReviewRecords {
 			...(facts.frontier === undefined ? {} : { frontier: [...new Set(facts.frontier)].sort() }),
 			trigger: { hash: facts.trigger.hash, proof: facts.trigger.proof.map(({ file, hash }) => ({ file, hash })) },
 		};
+		const { kind, cited } = facts;
+		if (kind !== undefined && cited === undefined)
+			throw new Error(`a dismissal of ${facts.finding} has a kind and no entries of the files it rests on`);
+		const payload: LegacyDismissalPayload | DismissalPayload =
+			kind === undefined
+				? legacy
+				: {
+						...legacy,
+						v: 2,
+						kind,
+						mitigatedBy: facts.mitigatedBy === undefined ? null : [...facts.mitigatedBy],
+						cited: cited!.map(entriesOf),
+						mitigating: (facts.mitigating ?? []).map(entriesOf),
+					};
 		return {
 			v: 1,
 			changeset: this.changeset,
@@ -564,6 +609,11 @@ function sorted(sightings: readonly StoredFinding[]): RecordJson[] {
 
 // A static finding keeps its rule, place, snippet and trigger, which are the head's own, and none of its tool's text. Biome
 // and tsc are rewritten too: a build from before issue #281 stored their text, and the label cannot say which build wrote it.
+function entriesOf({ path, base, head }: FileEntries): FileEntries {
+	const entry = (each: FileEntries["base"]) => (each === null ? null : { mode: each.mode, oid: each.oid });
+	return { path, base: entry(base), head: entry(head) };
+}
+
 function sighting(finding: StoredFinding): StoredFinding {
 	const { check } = finding.properties.source;
 	if (!check.startsWith("static.")) return finding;

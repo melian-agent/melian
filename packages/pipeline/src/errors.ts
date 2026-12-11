@@ -133,7 +133,8 @@ export type DismissErrorCode =
 	| "adjudicationFailed"
 	| "unprovenRun"
 	| "madeWithoutStore"
-	| "storeFailed";
+	| "storeFailed"
+	| "reviewChanged";
 
 /** Why a dismissal has no shared record: one of the {@link DismissErrorCode} values an export reports and goes on. */
 export type UnsharedCode = "unprovenRun" | "madeWithoutStore";
@@ -146,7 +147,8 @@ export type UnsharedCode = "unprovenRun" | "madeWithoutStore";
  * no stored request that asks for check code storing none of its tool's text. `madeWithoutStore` means a dismissal was
  * made with no record store, so no record names the rounds its host held then, and none is shared; `melian dismiss
  * --records` shares it. `storeFailed` means the record store given failed, so nothing was recorded, on the host or in
- * the store. `revision` is the revision's key and `finding` the ID.
+ * the store. `reviewChanged` means a review of the revision changed the finding's sightings while the dismissal read the
+ * files they cite, so nothing was recorded. `revision` is the revision's key and `finding` the ID.
  */
 export class DismissError extends Error {
 	readonly code: DismissErrorCode;

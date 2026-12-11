@@ -7,10 +7,12 @@ import {
 	defaultConfig,
 	Lens,
 	type MelianConfig,
+	MemoryRecordStore,
 	type PullRequest,
 	type ReviewProvider,
 	type ReviewStatus,
 	Revision,
+	reviewPayloads,
 } from "@melian-agent/core";
 import {
 	CompareHarness,
@@ -291,6 +293,76 @@ async function dismissCutShort(harness: Harness, id: string, with_ = dismissal):
 }
 
 describe("recording a dismissal", () => {
+	describe("with a kind", () => {
+		const entryAt = (commit: string, path: string) => {
+			const [mode, , oid] = gitIn(repo, "ls-tree", commit, "--", path).split("\t")[0]!.split(" ");
+			return { mode: mode!, oid: oid! };
+		};
+
+		async function shared(with_: typeof dismissal & { kind?: string; mitigatedBy?: string[] }) {
+			const harness = await reviewHarness(createMemoryStorage());
+			scriptFinding();
+			const first = await reviewed(harness);
+			const id = first.findings[0]!.properties.id;
+			const store = new MemoryRecordStore({ payloads: reviewPayloads });
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const recorded = recordDismissal({
+				harness,
+				revision: changeset.revision,
+				id,
+				// A shared record holds a time as Melian stamps one, with milliseconds.
+				dismissal: { ...with_, at: "2026-10-04T01:00:00.000Z" } as typeof dismissal,
+				repoRoot: repo,
+				records: { store, changeset: changeset.id },
+			});
+			return { recorded, store, changeset, harness, id };
+		}
+
+		it("shares a version 2 record holding the entries of the files its finding cites and those mitigating it", async () => {
+			push("boss", unsafe, { "src/guard.ts": "export const guard = 1;\n" });
+			const { recorded, store, changeset } = await shared({
+				...dismissal,
+				kind: "mitigated-elsewhere",
+				mitigatedBy: ["src/guard.ts"],
+			});
+			await recorded;
+			const { base, head } = changeset.revision;
+			const [record] = await store.list(changeset.id);
+			expect(record!.payload).toMatchObject({
+				v: 2,
+				kind: "mitigated-elsewhere",
+				mitigatedBy: ["src/guard.ts"],
+				cited: [{ path: "src/user.ts", base: entryAt(base, "src/user.ts"), head: entryAt(head, "src/user.ts") }],
+				mitigating: [{ path: "src/guard.ts", base: null, head: entryAt(head, "src/guard.ts") }],
+			});
+		});
+
+		it("shares a version 1 record for a dismissal with no kind", async () => {
+			const { recorded, store, changeset } = await shared(dismissal);
+			await recorded;
+			const [record] = await store.list(changeset.id);
+			expect((record!.payload as { v: number }).v).toBe(1);
+		});
+
+		it("refuses a mitigating file the head does not hold, or a directory, and records nothing", async () => {
+			for (const path of ["src/missing.ts", "src"]) {
+				const { recorded, store, changeset, harness, id } = await shared({
+					...dismissal,
+					kind: "mitigated-elsewhere",
+					mitigatedBy: [path],
+				});
+				await expect(recorded).rejects.toMatchObject({
+					code: "invalidDismissal",
+					message: `the head holds no file at ${path}, which the dismissal names`,
+				});
+				expect(await store.list(changeset.id)).toEqual([]);
+				const root = (await harness.root(context)).id;
+				const state = await harness.snapshot(FindingsDocument, root, context);
+				expect(state!.items[id]!.lifecycle.status).not.toBe("dismissed");
+			}
+		});
+	});
+
 	it("keeps a code finding verified when returning to an earlier dismissed revision", async () => {
 		const harness = await reviewHarness(createMemoryStorage());
 		scriptFinding();
