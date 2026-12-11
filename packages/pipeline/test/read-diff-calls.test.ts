@@ -73,6 +73,8 @@ describe("read_diff over several files", () => {
 		const shown = await call(api, { paths: ["src/b.ts", "src/a.ts"] });
 		expect(blocks(shown, "diff")).toBe(2);
 		expect(shown.indexOf("src/b.ts (modified)")).toBeLessThan(shown.indexOf("src/a.ts (modified)"));
+		expect(shown).toContain("src/b.ts (modified)\n@@ -1 +1 @@\n+b\n</untrusted-");
+		expect(shown).toContain("src/a.ts (modified)\n@@ -1 +1 @@\n+a\n</untrusted-");
 		expect(document.diffRead).toEqual([
 			{ path: "src/b.ts", rows: 2, covered: [[1, 2]] },
 			{ path: "src/a.ts", rows: 2, covered: [[1, 2]] },
@@ -170,6 +172,33 @@ describe("read_diff over several files", () => {
 
 		const few = await call(lensApi([changed("src/a.ts", ["+a"])]).api, { paths: ["src/x.ts"] });
 		expect(few).not.toContain("more are not listed");
+	});
+
+	it("returns every hunk of a file and counts them all as its rows", async () => {
+		const file = changed("src/a.ts", ["+one"]);
+		file.hunks.push({ ...file.hunks[0]!, index: 1, oldStart: 20, newStart: 20, rows: "+twenty" });
+		const { api, document } = lensApi([changed("src/z.ts", ["+z"]), file]);
+		const shown = await call(api, { paths: ["src/z.ts", "src/a.ts"] });
+		expect(shown).toContain("src/a.ts (modified)\n@@ -1 +1 @@\n+one\n@@ -20 +20 @@\n+twenty\n</untrusted-");
+		expect(document.diffRead?.[1]).toEqual({ path: "src/a.ts", rows: 4, covered: [[1, 4]] });
+	});
+
+	it("replays a call cut short by a crash, so its rows are recorded", () => {
+		expect(readDiff.replay).toBe("safe");
+	});
+
+	it("lets Pi pass a call of a full diff, a long rename title and a full listing whole", async () => {
+		const { api } = lensApi([
+			changed("src/new.ts", rowsOf(100, "+".padEnd(1000, "n")), {
+				oldPath: `src/${"o".repeat(9000)}.ts`,
+				status: "renamed",
+			}),
+		]);
+		const unknown = Array.from({ length: 20 }, (_, index) => `src/${index}`.padEnd(1000, "u"));
+		const shown = await call(api, { paths: ["src/new.ts", ...unknown] });
+		expect(Buffer.byteLength(shown)).toBeGreaterThan(64 * 1024);
+		expect(Buffer.byteLength(shown)).toBeLessThanOrEqual(readDiff.outputLimits!.maxBytes!);
+		expect(shown.split("\n").length).toBeLessThanOrEqual(readDiff.outputLimits!.maxLines!);
 	});
 
 	it("reads a file named twice once", async () => {
