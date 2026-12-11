@@ -47,7 +47,6 @@ export const testPayloads: PayloadChecks = Object.fromEntries(
 		"telemetry",
 		"marker",
 		"dismissal",
-		"withdrawal",
 		"post",
 		"status",
 		"ledger-comment",

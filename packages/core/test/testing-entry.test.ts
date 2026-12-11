@@ -19,7 +19,6 @@ describe("core's testing entry", () => {
 				"triage",
 				"verification",
 				"walkthrough",
-				"withdrawal",
 			].sort(),
 		);
 		for (const check of Object.values(testPayloads)) expect(check({ any: ["payload"] })).toBeUndefined();

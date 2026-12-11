@@ -457,33 +457,21 @@ describe("Verdict.render", () => {
 			);
 		});
 
-		it("says who withdrew an earlier dismissal, when, and why", () => {
-			const withdrawn = { by: "Ana", reason: "It can be\u001b[2J absent.", at: "2026-10-05T00:00:00Z" };
-			const finding = Finding.from({
-				...reopened.toJSON(),
-				properties: { ...reopened.properties, pastDismissals: [{ ...dismissal, withdrawn }] },
-			});
-			expect(finding.render(new Rendering({ emoji: false }))).toContain(
-				"    Earlier dismissal, withdrawn, by Tal <tal@melian.invalid> at 2026-10-04T00:00:00Z: Retries are fixed.\n      See the runbook.\n      Withdrawn by Ana at 2026-10-05T00:00:00Z: It can be\\u001b[2J absent.\n",
-			);
-		});
-
-		it("says why an earlier dismissal was made, once withdrawn or reopened", () => {
-			const withdrawn = { by: "Ana", reason: "It is real.", at: "2026-10-05T00:00:00Z" };
+		it("says why an earlier dismissal was made, once replaced or reopened", () => {
 			const mitigated = { kind: "mitigated-elsewhere" as const, mitigatedBy: ["lib/guard.ts"] };
 			const finding = Finding.from({
 				...reopened.toJSON(),
 				properties: {
 					...reopened.properties,
 					pastDismissals: [
-						{ ...dismissal, ...mitigated, withdrawn },
+						{ ...dismissal, ...mitigated, replacedAt: "2026-10-05T00:00:00Z" },
 						{ ...dismissal, kind: "wont-fix" as const, reopenedRevision: "a..b" },
 					],
 				},
 			});
 			const text = finding.render(new Rendering({ emoji: false }));
 			expect(text).toContain(
-				"    Earlier dismissal, withdrawn, by Tal <tal@melian.invalid> at 2026-10-04T00:00:00Z, mitigated elsewhere in lib/guard.ts: Retries are fixed.\n",
+				"    Earlier dismissal, replaced at 2026-10-05T00:00:00Z, by Tal <tal@melian.invalid> at 2026-10-04T00:00:00Z, mitigated elsewhere in lib/guard.ts: Retries are fixed.\n",
 			);
 			expect(text).toContain(
 				"    Earlier dismissal, reopened at a..b, by Tal <tal@melian.invalid> at 2026-10-04T00:00:00Z, won't fix: Retries are fixed.\n",

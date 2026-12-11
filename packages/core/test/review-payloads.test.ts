@@ -320,7 +320,6 @@ const samples: [string, RecordJson][] = [
 			mitigating: [entries("lib/guard.ts"), entries("src/check.ts", undefined, null)],
 		},
 	],
-	["withdrawal", { v: 1, by: "maintainer", reason: "Dismissed in error", at: "2026-11-16T00:00:00.000Z" }],
 ];
 
 // A dismissal version 2 wrote, in the sample's form.
@@ -433,17 +432,7 @@ describe("review payload checks", () => {
 
 	it("has a check for every kind a review writes, and a dismissal", () => {
 		expect(Object.keys(reviewPayloads).sort()).toEqual(
-			[
-				"account",
-				"check",
-				"dismissal",
-				"lens",
-				"telemetry",
-				"triage",
-				"verification",
-				"walkthrough",
-				"withdrawal",
-			].sort(),
+			["account", "check", "dismissal", "lens", "telemetry", "triage", "verification", "walkthrough"].sort(),
 		);
 	});
 
@@ -870,12 +859,6 @@ describe("review payload checks", () => {
 	it("refuses a version 1 dismissal that states a kind", () => {
 		const payload = samples.find(([kind]) => kind === "dismissal")?.[1] as Record<string, RecordJson>;
 		expect(check("dismissal", { ...payload, kind: "wont-fix" })).toMatch(/schema/);
-	});
-
-	it.each(["2026-11-16", "2026-11-16T00:00:00Z", "later"])("refuses a withdrawal stamped %s", (at) => {
-		expect(check("withdrawal", { v: 1, by: "maintainer", reason: "Dismissed in error", at })).toBe(
-			"holds an `at` that is not a time as Melian stamps one",
-		);
 	});
 
 	it("refuses a dismissal whose sighting is not a finding", () => {

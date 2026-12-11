@@ -508,9 +508,6 @@ export const dismissalPayloadSchema = Type.Object(
 	strict,
 );
 
-/** A withdrawal record's payload: who withdrew the dismissal its key names, why, and when. */
-export const withdrawalPayloadSchema = Type.Object({ v, by: text, reason: text, at: text }, strict);
-
 const accountFields = {
 	checks: Type.Array(text),
 	records: Type.Array(recordId),
@@ -551,7 +548,6 @@ export type TelemetryPayload = Static<typeof telemetryPayloadSchema>;
 export type DismissalPayload = Static<typeof dismissalPayloadSchema>;
 export type LegacyDismissalPayload = Static<typeof legacyDismissalPayloadSchema>;
 export type FileEntries = Static<typeof fileEntriesSchema>;
-export type WithdrawalPayload = Static<typeof withdrawalPayloadSchema>;
 export type AccountPayload = Static<typeof accountPayloadSchema>;
 export type LegacyAccountPayload = Static<typeof legacyAccountPayloadSchema>;
 
@@ -636,7 +632,7 @@ const namedSource = (source: { check: string; version: string | null }, where: s
 		: `names a version at ${where} that is not one Melian writes`;
 
 /**
- * The payload check of each kind a review writes, and of a dismissal and a withdrawal, for {@link SharedRecord.parse}
+ * The payload check of each kind a review writes, and of a dismissal, for {@link SharedRecord.parse}
  * and {@link RecordSet.of}. Each refuses a payload missing any field, holding one more, or of a version it does not
  * know: a lens payload takes version 3, and versions 2 and 1, whose lineage names no `answeredAt` and whose version 1
  * names no unreached attacks; a verification payload takes version 2 and version 1, whose lineage names no
@@ -748,12 +744,5 @@ export const reviewPayloads: PayloadChecks = {
 		if (!names(cited, Finding.parse(parsed).cited()))
 			return "states the entries of other files than those its sighting cites";
 		return undefined;
-	},
-	withdrawal: (payload) => {
-		const refused = shape(withdrawalPayloadSchema, payload);
-		if (refused !== undefined) return refused;
-		return stampedTime((payload as WithdrawalPayload).at)
-			? undefined
-			: "holds an `at` that is not a time as Melian stamps one";
 	},
 };

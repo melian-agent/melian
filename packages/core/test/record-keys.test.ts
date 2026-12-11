@@ -54,27 +54,6 @@ describe("a shared record's key", () => {
 			);
 	});
 
-	it("is a dismissal record's ID for a withdrawal, which names no revision", () => {
-		expect(SharedRecord.parse(envelope({ kind: "withdrawal", key: hash("d") }), testPayloads).key).toBe(hash("d"));
-		for (const key of [token, "f".repeat(16), hash("d").slice(1)])
-			expect(refusal(envelope({ kind: "withdrawal", key }))).toBe(
-				"a record's key is not a key Melian writes for a withdrawal record",
-			);
-		expect(refusal(envelope({ kind: "withdrawal", key: hash("d"), revision }))).toBe(
-			"a withdrawal carries no revision",
-		);
-		expect(refusal(envelope({ kind: "withdrawal", key: hash("d"), supersedes: [hash("1")] }))).toBe(
-			"a withdrawal record may not supersede another",
-		);
-		expect(
-			SharedRecord.parse(envelope({ kind: "withdrawal", key: hash("d") }), testPayloads).refusedFromHeadCode({
-				changeset: "pull-0123456789abcdef",
-				revision,
-				fork: false,
-			}),
-		).toBe("the job that runs a writer's head hands over no withdrawal record");
-	});
-
 	it("takes the ID a finding is given as a dismissal's key", () => {
 		const id = findingId({ file: "src/a.ts", rule: "no-eval", snippet: "eval(input)", occurrence: 0 });
 		expect(SharedRecord.parse(envelope({ kind: "dismissal", key: id }), testPayloads).key).toBe(id);

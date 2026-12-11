@@ -14,7 +14,6 @@ import {
 	triagePayloadSchema,
 	verificationPayloadSchema,
 	walkthroughPayloadSchema,
-	withdrawalPayloadSchema,
 	withheld,
 } from "@melian-agent/core";
 import type { TSchema } from "typebox";
@@ -328,7 +327,6 @@ const payloads: readonly [string, RecordJson][] = [
 			],
 		},
 	],
-	["withdrawal", { v: 1, by: "maintainer", reason: "Dismissed in error", at: "2026-11-16T00:00:00.000Z" }],
 	["account", { v: 2, ...accountFields, resolutionPolicy: "2:0123456789abcdef" }],
 	["account", { v: 1, ...accountFields }],
 	[
@@ -375,7 +373,6 @@ const schemas: Record<string, TSchema> = {
 	telemetry: telemetryPayloadSchema,
 	dismissal: dismissalPayloadSchema,
 	"dismissal v1": legacyDismissalPayloadSchema,
-	withdrawal: withdrawalPayloadSchema,
 	account: accountPayloadSchema,
 	"account v1": legacyAccountPayloadSchema,
 };
@@ -455,7 +452,7 @@ const put = (value: RecordJson, path: Path, replacement: RecordJson) =>
 const envelope = (kind: string, payload: RecordJson): RecordJson => ({
 	v: 1,
 	changeset: hash("c"),
-	...(kind === "dismissal" || kind === "withdrawal" ? {} : { revision }),
+	...(kind === "dismissal" ? {} : { revision }),
 	kind,
 	key: kind === "dismissal" ? findingId : hash("d"),
 	payload,

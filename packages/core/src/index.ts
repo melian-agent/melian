@@ -626,9 +626,7 @@ export {
 	verificationPayloadSchema,
 	verifierVersionDigits,
 	type WalkthroughPayload,
-	type WithdrawalPayload,
 	walkthroughPayloadSchema,
-	withdrawalPayloadSchema,
 	withheld,
 } from "./record-payloads.ts";
 export {

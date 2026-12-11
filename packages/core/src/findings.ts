@@ -156,7 +156,6 @@ export const pastDismissalSchema = Type.Object(
 		mitigatedBy: Type.Optional(Type.Array(text, { minItems: 1 })),
 		reopenedRevision: Type.Optional(text),
 		replacedAt: Type.Optional(text),
-		withdrawn: Type.Optional(Type.Object({ by: Type.String(), reason: Type.String(), at: Type.String() }, strict)),
 	},
 	strict,
 );
@@ -515,8 +514,7 @@ export type FindingDismissal = Static<typeof findingDismissalSchema>;
 
 /**
  * A dismissal that no longer stands, kept so its reason and kind are not lost: `reopenedRevision` names the revision
- * whose trigger changed materially and reopened the finding, `replacedAt` the time a later dismissal replaced it, and
- * `withdrawn` who withdrew it.
+ * whose trigger changed materially and reopened the finding, and `replacedAt` the time a later dismissal replaced it.
  */
 export type PastDismissal = Static<typeof pastDismissalSchema>;
 
@@ -1295,17 +1293,12 @@ export class Finding {
 					: [
 							`    ${mark}${describeInheritance(dismissal)}, at ${visibleText(dismissal.at)}${kind}: ${prose(dismissal.reason, "      ")}`,
 						]),
-			...pastDismissals.flatMap((past) => {
-				if (past.withdrawn !== undefined)
-					return [
-						`    Earlier dismissal, withdrawn, ${said(past, describeKind(past))}`,
-						`      Withdrawn ${said(past.withdrawn)}`,
-					];
+			...pastDismissals.map((past) => {
 				const ended =
 					past.replacedAt === undefined
 						? `reopened at ${visibleText(past.reopenedRevision ?? "a later revision")}`
 						: `replaced at ${visibleText(past.replacedAt)}`;
-				return [`    Earlier dismissal, ${ended}, ${said(past, describeKind(past))}`];
+				return `    Earlier dismissal, ${ended}, ${said(past, describeKind(past))}`;
 			}),
 		];
 	}
