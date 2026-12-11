@@ -1,0 +1,116 @@
+{
+	"revisions": [
+		"rev1"
+	],
+	"items": {
+		"edf68f9185d238db": {
+			"lifecycle": {
+				"status": "dismissed",
+				"firstSeenRevision": "rev1",
+				"lastSeenRevision": "rev1",
+				"history": [],
+				"dismissedTrigger": {
+					"hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+					"proof": []
+				},
+				"dismissedSeverity": "P1",
+				"dismissedSighting": {
+					"revision": "rev1",
+					"sighting": {
+						"ruleId": "melian/path-traversal",
+						"level": "error",
+						"message": {
+							"text": "A head-controlled path leaves the checkout."
+						},
+						"partialFingerprints": {
+							"melian/v1": "edf68f9185d238db"
+						},
+						"locations": [
+							{
+								"physicalLocation": {
+									"artifactLocation": {
+										"uri": "src/a.ts"
+									},
+									"region": {
+										"startLine": 3,
+										"snippet": {
+											"text": "readFileSync(join(root, name));"
+										}
+									}
+								}
+							}
+						],
+						"properties": {
+							"id": "edf68f9185d238db",
+							"path": "src/a.ts",
+							"occurrence": 0,
+							"cause": "introduced",
+							"severity": "P1",
+							"explanation": {
+								"what": "A path leaves the checkout.",
+								"whyHere": "The change joins a head-controlled name.",
+								"whatToDo": "Resolve and check it."
+							},
+							"source": {
+								"check": "lens.trust-boundary",
+								"version": "1a2b3c4d5e6f"
+							}
+						}
+					}
+				},
+				"proof": [],
+				"dismissedBy": "ana",
+				"dismissedReason": "The name is checked upstream.",
+				"dismissedAt": "2026-12-01T00:00:00.000Z"
+			},
+			"sightings": {
+				"rev1": {
+					"lens.trust-boundary@1a2b3c4d5e6f": {
+						"ruleId": "melian/path-traversal",
+						"level": "error",
+						"message": {
+							"text": "A head-controlled path leaves the checkout."
+						},
+						"partialFingerprints": {
+							"melian/v1": "edf68f9185d238db"
+						},
+						"locations": [
+							{
+								"physicalLocation": {
+									"artifactLocation": {
+										"uri": "src/a.ts"
+									},
+									"region": {
+										"startLine": 3,
+										"snippet": {
+											"text": "readFileSync(join(root, name));"
+										}
+									}
+								}
+							}
+						],
+						"properties": {
+							"id": "edf68f9185d238db",
+							"path": "src/a.ts",
+							"occurrence": 0,
+							"cause": "introduced",
+							"severity": "P1",
+							"explanation": {
+								"what": "A path leaves the checkout.",
+								"whyHere": "The change joins a head-controlled name.",
+								"whatToDo": "Resolve and check it."
+							},
+							"source": {
+								"check": "lens.trust-boundary",
+								"version": "1a2b3c4d5e6f"
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"versions": {
+		"rev1": 2
+	}
+}

@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import {
 	type Cause,
+	type DismissalKind,
 	dismissalReason,
+	type FileEntries,
 	Finding,
 	type FindingDismissal,
 	FindingError,
@@ -51,6 +53,14 @@ type FindingLifecycle = {
 	// region from it alone, so neither a later sighting nor a rerun that replaces this one moves what was dismissed.
 	// `run` is the request key the check run that wrote the sighting stamped on its check, when one stood then.
 	dismissedSighting?: { revision: string; sighting: ProducerFinding; run?: string };
+	// Why the finding was dismissed, and the files that mitigate it when other code handles it; absent from a dismissal
+	// made before Melian asked, which therefore writes a version 1 record.
+	dismissedKind?: DismissalKind;
+	dismissedMitigatedBy?: string[];
+	// The tree entries, at the dismissed revision's base and head, of the files its sighting cites and of those that
+	// mitigate it, which a reader compares with a later revision's to tell whether the dismissal still holds.
+	dismissedCited?: FileEntries[];
+	dismissedMitigating?: FileEntries[];
 	firstSeenRevision: string;
 	lastSeenRevision: string;
 	history: StoredPastDismissal[];
@@ -96,6 +106,9 @@ export type FindingsState = {
 	checkRuns?: Record<string, Record<string, CheckStamp>>;
 };
 
+// Version 15 lets a dismissal hold why it was made, the files that mitigate it, and the tree entries of the files it
+// rests on. A version 14 document holds none and reads unchanged; an older Melian refuses version 15, so it never
+// replaces such a dismissal with one that drops them.
 // Version 14 lets a probing run's planner sight a finding under its own source, `<version>@<level>@planner`. A version 13
 // document holds no such sighting and reads unchanged; an older Melian refuses version 14, since it reads only the run's
 // own source and would leave a finding only the planner reported out of its verdict.
@@ -117,7 +130,7 @@ export type FindingsState = {
 // records. Version 5 made evidence a list of locations; a sighting stored before reads with its one location as a cause.
 export const FindingsDocument = defineDoc<FindingsState>({
 	kind: "melian.findings",
-	version: 14,
+	version: 15,
 	scope: "conversation",
 	history: "rewindable",
 	fork: "asOf",
@@ -344,6 +357,10 @@ function reopenedAt(lifecycle: FindingLifecycle, revision: string): FindingLifec
 		dismissedTrigger: _,
 		dismissedSeverity: __,
 		dismissedSighting: ___,
+		dismissedKind: ____,
+		dismissedMitigatedBy: _____,
+		dismissedCited: ______,
+		dismissedMitigating: _______,
 		...kept
 	} = lifecycle;
 	return {
@@ -570,19 +587,35 @@ export async function replaceCheckFindings(
  * nothing when the accepted content also matches. The reason is stored without surrounding whitespace.
  * `revision` selects the accepted trigger, defaulting to the last sighting for direct callers, from the sightings of
  * `producers`, the dismissed verdict's selection, or of every producer when absent.
+ * A dismissal with a `kind` that keeps its sighting, given `severity`, also keeps the tree entries `entries` gives for
+ * each file the sighting cites and each file in `mitigatedBy`.
  * Throws core's `FindingError`: `unknownFinding` if no finding has the ID, and `invalidDismissal` for a blank `by` or
- * `at`, or a reason core's `dismissalReason` refuses.
+ * `at`, a reason core's `dismissalReason` refuses, `mitigatedBy` given unless the kind is `mitigated-elsewhere` or
+ * missing when it is, or a kind given with a sighting and no `entries`.
  */
 export async function dismissFinding(
 	tx: Tx,
 	rootConversationId: ConversationId,
 	id: string,
-	{ by, reason, at }: Dismissal,
+	{ by, reason, at, kind, mitigatedBy }: Dismissal,
 	revision?: string,
 	severity?: Severity,
 	producers?: readonly Producer[],
+	entries?: (path: string) => FileEntries,
 ): Promise<Dismissal | undefined> {
 	const why = dismissalReason(reason);
+	if ((kind === "mitigated-elsewhere") !== (mitigatedBy !== undefined && mitigatedBy.length > 0)) {
+		throw new FindingError(
+			"invalidDismissal",
+			"a dismissal names the files that mitigate its finding if and only if it was dismissed as mitigated elsewhere",
+			{ path: "/properties/dismissal/mitigatedBy" },
+		);
+	}
+	if (kind !== undefined && severity !== undefined && entries === undefined) {
+		throw new FindingError("invalidDismissal", "a dismissal with a kind needs the entries of the files it rests on", {
+			path: "/properties/dismissal/kind",
+		});
+	}
 	for (const [field, value] of [
 		["by", by],
 		["at", at],
@@ -626,6 +659,25 @@ export async function dismissFinding(
 		...Object.values(atRevision).flatMap((each) => proofOf(each.properties.cause, each.properties.trigger)),
 	]);
 	const dismissedTrigger = { hash: triggerCode(trigger), proof };
+	const mitigating = [...new Set(mitigatedBy)].sort();
+	const kinded =
+		kind === undefined
+			? {}
+			: {
+					dismissedKind: kind,
+					...(mitigating.length === 0 ? {} : { dismissedMitigatedBy: mitigating }),
+					...(severity === undefined || entries === undefined
+						? {}
+						: {
+								dismissedCited: Finding.from({
+									...winner,
+									properties: { ...winner.properties, status: "new" },
+								} as StoredFinding)
+									.cited()
+									.map(entries),
+								dismissedMitigating: mitigating.map(entries),
+							}),
+				};
 	// Repeating the same dismissal of the same content at the same revision under the same run changes nothing, so the
 	// severity it was made at stands. A new run is taken, since the run is what proves a static sighting, and so is a new
 	// revision, since a shared dismissal holds only at the revision its sighting names.
@@ -634,6 +686,7 @@ export async function dismissFinding(
 		dismissedBy === by &&
 		dismissedReason === why &&
 		JSON.stringify(record.lifecycle.dismissedTrigger) === JSON.stringify(dismissedTrigger) &&
+		JSON.stringify(kindOf(record.lifecycle)) === JSON.stringify(kinded) &&
 		(severity === undefined ||
 			(record.lifecycle.dismissedSighting?.run === run &&
 				(record.lifecycle.dismissedSighting?.revision ?? accepting) === accepting))
@@ -643,11 +696,20 @@ export async function dismissFinding(
 		status === "dismissed"
 			? { by: dismissedBy ?? "", reason: dismissedReason ?? "", at: dismissedAt ?? "" }
 			: undefined;
-	const { dismissedSeverity: _, dismissedSighting: __, ...previous } = record.lifecycle;
+	const {
+		dismissedSeverity: _,
+		dismissedSighting: __,
+		dismissedKind: ___,
+		dismissedMitigatedBy: ____,
+		dismissedCited: _____,
+		dismissedMitigating: ______,
+		...previous
+	} = record.lifecycle;
 	const lifecycle: FindingLifecycle = {
 		...previous,
 		dismissedTrigger,
 		...shown,
+		...kinded,
 		proof,
 		status: "dismissed",
 		dismissedBy: by,
@@ -669,6 +731,20 @@ export async function dismissFinding(
 	items[id] = { ...record, lifecycle };
 	bump(state, affectedBy(state, id, record));
 	return replaced;
+}
+
+// The fields a dismissal's kind adds to its lifecycle, in the order `dismissFinding` writes them.
+function kindOf({
+	dismissedKind,
+	dismissedMitigatedBy,
+	dismissedCited,
+	dismissedMitigating,
+}: FindingLifecycle): Partial<FindingLifecycle> {
+	return {
+		...(dismissedKind === undefined ? {} : { dismissedKind }),
+		...(dismissedMitigatedBy === undefined ? {} : { dismissedMitigatedBy }),
+		...(dismissedCited === undefined ? {} : { dismissedCited, dismissedMitigating }),
+	};
 }
 
 // Drops every sighting `sources` made at `revision`, in the commit that starts their replacement run, so a verdict reads
@@ -730,7 +806,8 @@ export async function findingsVersion(
 
 // The lifecycle's dismissal, while it stands, and the dismissals before it, as a finding carries them.
 function dismissalsOf(lifecycle: FindingLifecycle): Pick<FindingProperties, "dismissal" | "pastDismissals"> {
-	const { status, dismissedBy, dismissedReason, dismissedAt, history } = lifecycle;
+	const { status, dismissedBy, dismissedReason, dismissedAt, dismissedKind, dismissedMitigatedBy, history } =
+		lifecycle;
 	const past = history.map(
 		({ dismissedBy: by, dismissedReason: reason, dismissedAt: at, reopenedRevision, replacedAt }): PastDismissal => ({
 			by,
@@ -742,7 +819,15 @@ function dismissalsOf(lifecycle: FindingLifecycle): Pick<FindingProperties, "dis
 	);
 	return {
 		...(status === "dismissed"
-			? { dismissal: { by: dismissedBy ?? "", reason: dismissedReason ?? "", at: dismissedAt ?? "" } }
+			? {
+					dismissal: {
+						by: dismissedBy ?? "",
+						reason: dismissedReason ?? "",
+						at: dismissedAt ?? "",
+						...(dismissedKind === undefined ? {} : { kind: dismissedKind }),
+						...(dismissedMitigatedBy === undefined ? {} : { mitigatedBy: [...dismissedMitigatedBy] }),
+					},
+				}
 			: {}),
 		...(past.length === 0 ? {} : { pastDismissals: past }),
 	};
@@ -937,13 +1022,24 @@ function identityOf({
 	dismissedSeverity,
 	dismissedSighting,
 	dismissedTrigger,
+	...rest
 }: FindingLifecycle): string | undefined {
 	if (status !== "dismissed") return undefined;
-	const fields = [dismissedBy, dismissedReason, dismissedAt, dismissedSeverity, dismissedSighting, dismissedTrigger];
+	const fields: unknown[] = [
+		dismissedBy,
+		dismissedReason,
+		dismissedAt,
+		dismissedSeverity,
+		dismissedSighting,
+		dismissedTrigger,
+	];
+	// Only a dismissal with a kind adds it, so every identity a version 14 document named stands.
+	const kind = kindOf({ status, ...rest } as FindingLifecycle);
+	if (Object.keys(kind).length > 0) fields.push(kind);
 	return createHash("sha256").update(JSON.stringify(fields)).digest("hex").slice(0, 16);
 }
 
-// An inherited dismissal carries the root's reason and time and never its dismisser; a proposal names the root.
+// An inherited dismissal carries the root's reason, time and kind, and never its dismisser; a proposal names the root.
 function linked(
 	link: StoredInheritance | undefined,
 	items: Readonly<Record<string, FindingRecord>>,
@@ -956,6 +1052,8 @@ function linked(
 			by: inheritedDismisser,
 			reason: root.dismissedReason!,
 			at: root.dismissedAt!,
+			...(root.dismissedKind === undefined ? {} : { kind: root.dismissedKind }),
+			...(root.dismissedMitigatedBy === undefined ? {} : { mitigatedBy: [...root.dismissedMitigatedBy] }),
 			inheritedFrom: link.from,
 		},
 	};
