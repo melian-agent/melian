@@ -525,7 +525,7 @@ describe("a round read back from its records", () => {
 
 // The finding `reported` makes, dismissed by the maintainer after a first review, and a second review that exports
 // the dismissal.
-async function dismissedAndReviewedAgain(reported: object = changedReturn) {
+async function dismissedAndReviewedAgain(reported: object = changedReturn, judged: object = {}) {
 	const store = exported();
 	const first = await review(store, { contracts: [reports(reported), quiet, quiet] });
 	const { id } = Object.values(first.verdict.findings).flat()[0]!.properties;
@@ -533,7 +533,7 @@ async function dismissedAndReviewedAgain(reported: object = changedReturn) {
 		harness: harness!,
 		revision: first.changeset.revision,
 		id,
-		dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" },
+		dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z", ...judged },
 		repoRoot: repo,
 		records: { store, changeset: first.changeset.id },
 	});
@@ -564,6 +564,15 @@ describe("a round read with the dismissals shared beside it", () => {
 		expect(standingOf(verdict)).toEqual([
 			[id, "dismissed", { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" }],
 		]);
+	});
+
+	it("carries the kind and mitigating files of the dismissal it reads, as the host does", async () => {
+		const judged = { kind: "mitigated-elsewhere", mitigatedBy: ["src/a.ts"] } as const;
+		const { reviewed, id } = await dismissedAndReviewedAgain(blocks, judged);
+		const verdict = await read(reviewed);
+		const dismissal = { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z", ...judged };
+		expect(standingOf(reviewed.verdict)).toEqual([[id, "dismissed", dismissal]]);
+		expect(standingOf(verdict)).toEqual([[id, "dismissed", dismissal]]);
 	});
 
 	it("leaves the finding live and blocking, never dropped, when the dismissal record does not count", async () => {

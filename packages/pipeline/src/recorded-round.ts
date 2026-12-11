@@ -363,7 +363,7 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 		.unsuperseded()
 		.filter((record) => record.kind === "dismissal" && record.changeset === round.changeset)
 		.flatMap((record): PendingDismissal[] => {
-			const { by, reason, at, trigger, sighting, frontier } = record.payload as DismissalPayload;
+			const { by, reason, at, trigger, sighting, frontier, ...judged } = record.payload as DismissalPayload;
 			if (frontier === undefined) return [];
 			const since = roundsSince(set, round, frontier);
 			if (since === undefined) return [];
@@ -384,6 +384,9 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 				by,
 				reason,
 				at,
+				...("kind" in judged ? { kind: judged.kind } : {}),
+				// A version 2 payload writes `null` for no mitigating files, and version 1 has no field.
+				...(judged.mitigatedBy ? { mitigatedBy: judged.mitigatedBy } : {}),
 				trigger,
 			};
 			const sightings = since
@@ -431,8 +434,8 @@ function sightingsOf(set: RecordSet, round: SharedRecord): StoredFinding[] {
 // The standing dismissals of each finding, in ID order, so of two made at one time the greater ID stands.
 function byFinding(dismissals: readonly SharedDismissalRecord[]): Map<string, SharedDismissal[]> {
 	const standing = new Map<string, SharedDismissal[]>();
-	for (const { finding, by, reason, at, trigger } of dismissals)
-		standing.set(finding, [...(standing.get(finding) ?? []), { by, reason, at, trigger }]);
+	for (const { finding, record: _, revision: __, supersedes: ___, ...shared } of dismissals)
+		standing.set(finding, [...(standing.get(finding) ?? []), shared]);
 	return standing;
 }
 

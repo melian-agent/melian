@@ -949,8 +949,8 @@ export function verificationClaims(
 		});
 }
 
-/** A dismissal shared as a record: who made it, why, when, and the trigger it accepted. */
-export type SharedDismissal = Readonly<Pick<FindingDismissal, "by" | "reason" | "at">> & {
+/** A dismissal shared as a record: who made it, why, when, of what kind, and the trigger it accepted. */
+export type SharedDismissal = Readonly<Pick<FindingDismissal, "by" | "reason" | "at" | "kind" | "mitigatedBy">> & {
 	readonly trigger: { readonly hash: string; readonly proof: readonly ProvingHunk[] };
 };
 
@@ -1018,7 +1018,16 @@ export function mergeSightings(
 			const status =
 				shared === undefined
 					? { status: "new" as const }
-					: { status: "dismissed" as const, dismissal: { by: shared.by, reason: shared.reason, at: shared.at } };
+					: {
+							status: "dismissed" as const,
+							dismissal: {
+								by: shared.by,
+								reason: shared.reason,
+								at: shared.at,
+								...(shared.kind === undefined ? {} : { kind: shared.kind }),
+								...(shared.mitigatedBy === undefined ? {} : { mitigatedBy: [...shared.mitigatedBy] }),
+							},
+						};
 			return [Finding.from({ ...winner, properties: { ...winner.properties, ...status, reportedBy } })];
 		});
 }
