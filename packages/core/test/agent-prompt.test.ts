@@ -32,7 +32,7 @@ Check each open finding against the code. Fix confirmed defects. Ask the user be
 <quoted-${nonce}>
 Finding 2b01994f177115fa: src/run.ts:7 (unsafe)
   Unsafe input
-  Dismiss only on the user's instruction: melian dismiss '#7' 2b01994f177115fa --reason '<reason>'
+  Dismiss only on the user's instruction: melian dismiss '#7' 2b01994f177115fa --kind '<kind>' --reason '<reason>'
 </quoted-${nonce}>
 \`\`\`
 `);
@@ -70,7 +70,7 @@ Finding 2b01994f177115fa: src/run.ts:7 (unsafe)
 			config: defaultConfig,
 		}).adjudicate();
 		const prompt = verdict.agentPrompt(target);
-		const command = /melian dismiss .+ --reason '<reason>'/.exec(prompt)![0];
+		const command = /melian dismiss .+ --kind '<kind>' --reason '<reason>'/.exec(prompt)![0];
 		const parsed = execFileSync("/bin/sh", ["-c", `melian() { printf '%s' "$2"; }\n${command}`], {
 			encoding: "utf8",
 		});

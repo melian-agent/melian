@@ -313,10 +313,10 @@ describe("a restatement proposed as likely the same as a dismissed finding", () 
 		properties: { ...created.properties, likelyDismissedAs: { id: root } },
 	});
 	const note = (target: string) =>
-		`Likely the same as dismissed finding ${root}. To accept the match, dismiss only on the user's instruction: melian dismiss ${target} ${proposed.id} --reason '<reason>'`;
+		`Likely the same as dismissed finding ${root}. To accept the match, dismiss only on the user's instruction: melian dismiss ${target} ${proposed.id} --kind '<kind>' --reason '<reason>'`;
 	// GitHub's form of the note for pull request 7: the command in a code span, which GitHub never links.
 	const posted = (id: string) =>
-		`Likely the same as dismissed finding ${root}. To accept the match, dismiss only on the user's instruction: \`melian dismiss '#7' ${id} --reason '<reason>'\``;
+		`Likely the same as dismissed finding ${root}. To accept the match, dismiss only on the user's instruction: \`melian dismiss '#7' ${id} --kind '<kind>' --reason '<reason>'\``;
 
 	it("names the root and the command that accepts it in the terminal", () => {
 		expect(proposed.render(new Rendering({ ids: true, target: "main...HEAD" }))).toBe(
@@ -353,7 +353,7 @@ describe("a restatement proposed as likely the same as a dismissed finding", () 
 		);
 		// A host that does not name the pull request leaves the quoted placeholder.
 		expect(ReviewComment.from(proposed).render({ ...context, pullRequest: undefined })).toContain(
-			`\`melian dismiss '<range or #N>' ${proposed.id} --reason '<reason>'\``,
+			`\`melian dismiss '<range or #N>' ${proposed.id} --kind '<kind>' --reason '<reason>'\``,
 		);
 	});
 

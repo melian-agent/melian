@@ -1774,7 +1774,7 @@ export class Finding {
 	likelyDismissalNotes(target = "<range or #N>", quote = (command: string) => command): string[] {
 		const { likelyDismissedAs, id } = this.properties;
 		if (likelyDismissedAs === undefined) return [];
-		const command = `melian dismiss '${target.replaceAll("'", "'\\''")}' ${id} --reason '<reason>'`;
+		const command = `melian dismiss '${target.replaceAll("'", "'\\''")}' ${id} --kind '<kind>' --reason '<reason>'`;
 		return [
 			`Likely the same as dismissed finding ${likelyDismissedAs.id}. To accept the match, dismiss only on the user's instruction: ${quote(command)}`,
 		];

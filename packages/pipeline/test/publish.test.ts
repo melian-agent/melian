@@ -258,7 +258,7 @@ describe("publication planning recovery", () => {
 		expect(state.ledgers).toHaveLength(1);
 		expect(state.ledgers[0]!.body).toContain(`"round":2,"verdict":"${proposed}"`);
 		expect(state.ledgers[0]!.body.split("\n").filter((line) => line.includes("Likely the same"))).toEqual([
-			`- ${finding.id}: \`src/a.ts\`:1 — \`unsafe\` (acknowledge): Unsafe Likely the same as dismissed finding 0123456789abcdef. To accept the match, dismiss only on the user's instruction: \`melian dismiss '#7' ${finding.id} --reason '<reason>'\``,
+			`- ${finding.id}: \`src/a.ts\`:1 — \`unsafe\` (acknowledge): Unsafe Likely the same as dismissed finding 0123456789abcdef. To accept the match, dismiss only on the user's instruction: \`melian dismiss '#7' ${finding.id} --kind '<kind>' --reason '<reason>'\``,
 		]);
 	});
 

@@ -2,7 +2,7 @@
 // A blank line parts every entry, so two pull requests that change different modules merge without a conflict.
 
 export const moduleHashes: Readonly<Record<string, string>> = {
-	"packages/core/src/adjudication.ts": "26cc9c5b8ced09e35c1b77d16747fccc27ddadbbaa47eeef81fd3f7ba2e3791a",
+	"packages/core/src/adjudication.ts": "d4aecc26fead336c777b1686155cfc19c3c8823c5a0f9581c5a31b77e7f2d1f4",
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
@@ -44,7 +44,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/evidence.ts": "65751e0a862d45e26897ab76048736b48505b386fcd27f5c46eb0e1f2e47365b",
 
-	"packages/core/src/findings.ts": "b4210c31982b51ac05ad10d786790527c68ec758190570114bd9f52d24217473",
+	"packages/core/src/findings.ts": "bb14fea1948161ea6ff8deb0d2d6089d42398d93049ef5da8fd961a92f83b2aa",
 
 	"packages/core/src/git.ts": "ab780bee79be2253aed96420c5947bd6db8ca2dbe4a9b63a1850e5b70603cbb9",
 

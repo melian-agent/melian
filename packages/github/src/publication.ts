@@ -396,7 +396,7 @@ export function renderReviewBody(draft: ReviewDraft, links: RepositoryLinks, opt
 	parts.push(...[...caveats].map((caveat) => `Reach: ${inline(caveat)}.`));
 	if (verdict.counted().some((finding) => finding.properties.resolution === "acknowledge")) {
 		parts.push(
-			`Dismiss unresolved acknowledgements with a reason, then publish. Use ${code(`melian dismiss "#${draft.pullRequest}" <id> --reason <text>`)} for this pull request.`,
+			`Dismiss unresolved acknowledgements with a reason, then publish. Use ${code(`melian dismiss "#${draft.pullRequest}" <id> --kind <kind> --reason <text>`)} for this pull request.`,
 		);
 	}
 	if (verdict.dismissed.length > 0) {

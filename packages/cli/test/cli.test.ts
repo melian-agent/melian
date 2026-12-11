@@ -1286,7 +1286,11 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		const stored = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
 		const id = stored.findings.block[0]!.properties.id;
 
-		const dismissed = melian(repo, ["dismiss", "trusting", id, "--reason", reason, "--records", `dir:${store}`], env);
+		const dismissed = melian(
+			repo,
+			["dismiss", "trusting", id, "--kind", "false-positive", "--reason", reason, "--records", `dir:${store}`],
+			env,
+		);
 
 		expect(dismissed).toMatchObject({ status: 0, stderr: "" });
 		expect(dismissed.stdout).toContain("Verdict now: passed.\n");
@@ -1320,7 +1324,11 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		const stored = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
 		const id = stored.findings.block[0]!.properties.id;
 		expect(
-			melian(repo, ["dismiss", "trusting", id, "--reason", reason, "--records", `dir:${store}`], env).status,
+			melian(
+				repo,
+				["dismiss", "trusting", id, "--kind", "false-positive", "--reason", reason, "--records", `dir:${store}`],
+				env,
+			).status,
 		).toBe(0);
 		const dismissedAt = `${git(repo, "merge-base", "trusting", "HEAD")}..${git(repo, "rev-parse", "HEAD")}`;
 		writeFileSync(join(repo, "notes.md"), "A push after the dismissal.\n");
@@ -1335,7 +1343,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		expect(notices[0]).toContain(`it was dismissed at revision ${dismissedAt}`);
 		expect(notices[0]).toContain("as after a push");
 		expect(notices[0]).toContain(
-			`To share it at this one, dismiss it again: melian dismiss trusting ${id} --reason "<text>" --records dir:${store}`,
+			`To share it at this one, dismiss it again: melian dismiss trusting ${id} --kind "<kind>" --reason "<text>" --records dir:${store}`,
 		);
 		expect(read.stdout).toContain(id);
 	});
@@ -1348,7 +1356,10 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		melian(repo, ["review", target, "--records", store], env);
 		const stored = JSON.parse(melian(repo, ["findings", target, "--json"], env).stdout) as StoredVerdict;
 		const id = stored.findings.block[0]!.properties.id;
-		expect(melian(repo, ["dismiss", target, id, "--reason", reason, "--records", store], env).status).toBe(0);
+		expect(
+			melian(repo, ["dismiss", target, id, "--kind", "false-positive", "--reason", reason, "--records", store], env)
+				.status,
+		).toBe(0);
 		writeFileSync(join(repo, "notes.md"), "A push after the dismissal.\n");
 		git(repo, "add", "notes.md");
 		git(repo, "commit", "--quiet", "-m", "push");
@@ -1373,6 +1384,8 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 			"dismiss",
 			target,
 			id,
+			"--kind",
+			"<kind>",
 			"--reason",
 			"<text>",
 			"--records",
@@ -1387,7 +1400,13 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		melian(repo, ["review", "trusting", "--records", store], env);
 		const stored = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
 		const id = stored.findings.block[0]!.properties.id;
-		expect(melian(repo, ["dismiss", "trusting", id, "--reason", reason, "--records", store], env).status).toBe(0);
+		expect(
+			melian(
+				repo,
+				["dismiss", "trusting", id, "--kind", "false-positive", "--reason", reason, "--records", store],
+				env,
+			).status,
+		).toBe(0);
 		writeFileSync(join(repo, "notes.md"), "A push after the dismissal.\n");
 		git(repo, "add", "notes.md");
 		git(repo, "commit", "--quiet", "-m", "push");
@@ -1413,7 +1432,11 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		const id = stored.findings.block[0]!.properties.id;
 
 		expect(
-			melian(repo, ["dismiss", "untrusting", id, "--reason", reason, "--records", `dir:${store}`], env),
+			melian(
+				repo,
+				["dismiss", "untrusting", id, "--kind", "false-positive", "--reason", reason, "--records", `dir:${store}`],
+				env,
+			),
 		).toMatchObject({
 			status: 1,
 			stderr:
@@ -1432,7 +1455,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		repos.push(worktree);
 		git(repo, "worktree", "add", "--quiet", "--detach", worktree, "HEAD");
 
-		const dismissed = melian(worktree, ["dismiss", range, id, "--reason", reason], env);
+		const dismissed = melian(worktree, ["dismiss", range, id, "--kind", "false-positive", "--reason", reason], env);
 
 		expect(dismissed).toMatchObject({ status: 0, stderr: "" });
 		expect(dismissed.stdout).toBe(
@@ -1468,9 +1491,13 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 
 	it("updates the reason of a finding dismissed again and keeps the first", () => {
 		const { repo, env, id } = reviewedNullDeref();
-		melian(repo, ["dismiss", range, id, "--reason", reason], env);
+		melian(repo, ["dismiss", range, id, "--kind", "false-positive", "--reason", reason], env);
 
-		const again = melian(repo, ["dismiss", range, id, "--reason", "Covered by the caller's check."], env);
+		const again = melian(
+			repo,
+			["dismiss", range, id, "--kind", "false-positive", "--reason", "Covered by the caller's check."],
+			env,
+		);
 
 		expect(again.status).toBe(0);
 		expect(again.stdout).toContain(`Updated the dismissal of null-dereference in src/user.ts line 7 (${id})`);
@@ -1508,7 +1535,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		);
 		expect(review.stdout).toContain(`    Rule null-dereference | Lines 7-8 | Finding ${id} | Status new\n`);
 
-		const dismissed = melian(repo, ["dismiss", range, id, "--reason", reason], env);
+		const dismissed = melian(repo, ["dismiss", range, id, "--kind", "false-positive", "--reason", reason], env);
 
 		expect(dismissed).toMatchObject({ status: 0, stderr: "" });
 		expect(dismissed.stdout).toBe(
@@ -1524,10 +1551,45 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		);
 	});
 
+	it("dismisses as mitigated elsewhere, and shows the kind and the files", () => {
+		const { repo, env, id } = reviewedMerged();
+		const dismissed = melian(
+			repo,
+			["dismiss", range, id, "--kind", "mitigated-elsewhere", "--mitigated-by", "src/user.ts", "--reason", reason],
+			env,
+		);
+		expect(dismissed).toMatchObject({ status: 0, stderr: "" });
+		const read = melian(repo, ["findings", range, "--all"], env);
+		expect(read.stdout).toContain(", mitigated elsewhere in src/user.ts");
+		const refused = melian(
+			repo,
+			[
+				"dismiss",
+				range,
+				id,
+				"--kind",
+				"mitigated-elsewhere",
+				"--mitigated-by",
+				"src/nowhere.ts",
+				"--reason",
+				reason,
+			],
+			env,
+		);
+		expect(refused).toMatchObject({
+			status: 1,
+			stderr: "melian: the head holds no file at src/nowhere.ts, which the dismissal names\n",
+		});
+	});
+
 	it("dismisses the one report --only names, and leaves the report merged with it live", () => {
 		const { repo, env, id, member } = reviewedMerged();
 
-		const dismissed = melian(repo, ["dismiss", range, id, "--only", "--reason", reason], env);
+		const dismissed = melian(
+			repo,
+			["dismiss", range, id, "--only", "--kind", "false-positive", "--reason", reason],
+			env,
+		);
 
 		expect(dismissed).toMatchObject({ status: 0, stderr: "" });
 		expect(dismissed.stdout).not.toContain("Also dismissed");
@@ -1544,7 +1606,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 	it("dismisses a merged report alone when its own ID names it, and leaves the finding it merged into live", () => {
 		const { repo, env, id, member } = reviewedMerged();
 
-		const dismissed = melian(repo, ["dismiss", range, member, "--reason", reason], env);
+		const dismissed = melian(repo, ["dismiss", range, member, "--kind", "false-positive", "--reason", reason], env);
 		const live = JSON.parse(melian(repo, ["findings", range, "--json"], env).stdout) as StoredVerdict;
 		expect(live.findings.block.map((each) => each.properties.id)).toEqual([id]);
 
@@ -1580,7 +1642,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 				stderr: () => undefined,
 				color: false,
 			};
-			expect(await dismissIn(io, range, target, reason, { only })).toBe(0);
+			expect(await dismissIn(io, range, target, reason, { kind: "false-positive", only })).toBe(0);
 			return out;
 		};
 		expect(await run(member)).toContain(
@@ -1599,12 +1661,16 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		// Only an identity set in configuration counts, so git cannot guess one from the host.
 		const strict = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "user.useConfigOnly", GIT_CONFIG_VALUE_0: "true" };
 
-		const result = spawnSync(process.execPath, [bin, "dismiss", range, id, "--reason", reason], {
-			cwd: repo,
-			encoding: "utf8",
-			env: { ...rest, ...strict },
-			timeout: 60_000,
-		});
+		const result = spawnSync(
+			process.execPath,
+			[bin, "dismiss", range, id, "--kind", "false-positive", "--reason", reason],
+			{
+				cwd: repo,
+				encoding: "utf8",
+				env: { ...rest, ...strict },
+				timeout: 60_000,
+			},
+		);
 
 		expect(result.status).toBe(1);
 		expect(result.stderr).toBe(
@@ -1614,12 +1680,16 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 
 	it("exits 1 when the review or the finding is not found", () => {
 		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!);
-		expect(melian(repo, ["dismiss", "main", "0123456789abcdef", "--reason", reason], env)).toMatchObject({
+		expect(
+			melian(repo, ["dismiss", "main", "0123456789abcdef", "--kind", "false-positive", "--reason", reason], env),
+		).toMatchObject({
 			status: 1,
 			stderr: expect.stringContaining("run melian review main"),
 		});
 		expect(melian(repo, ["review", "main"], env).status).toBe(1);
-		expect(melian(repo, ["dismiss", "main", "0123456789abcdef", "--reason", reason], env)).toMatchObject({
+		expect(
+			melian(repo, ["dismiss", "main", "0123456789abcdef", "--kind", "false-positive", "--reason", reason], env),
+		).toMatchObject({
 			status: 1,
 			stderr: expect.stringContaining("has no finding 0123456789abcdef; melian findings main --all lists them"),
 		});
@@ -1627,11 +1697,49 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 
 	it.each([
 		["no reason", ["dismiss", "main", "0123456789abcdef"], "dismiss needs --reason <text>"],
-		["a blank reason", ["dismiss", "main", "0123456789abcdef", "--reason", "  "], "a dismissal needs a reason"],
-		["an overlong reason", ["dismiss", "main", "0123456789abcdef", "--reason", "x".repeat(1001)], "the most is 1000"],
-		["a malformed ID", ["dismiss", "main", "null-dereference", "--reason", reason], "is not a finding ID"],
-		["no ID", ["dismiss", "main", "--reason", reason], "dismiss takes a range or pull request and a finding ID"],
+		[
+			"a blank reason",
+			["dismiss", "main", "0123456789abcdef", "--kind", "false-positive", "--reason", "  "],
+			"a dismissal needs a reason",
+		],
+		[
+			"an overlong reason",
+			["dismiss", "main", "0123456789abcdef", "--kind", "false-positive", "--reason", "x".repeat(1001)],
+			"the most is 1000",
+		],
+		[
+			"a malformed ID",
+			["dismiss", "main", "null-dereference", "--kind", "false-positive", "--reason", reason],
+			"is not a finding ID",
+		],
+		[
+			"no ID",
+			["dismiss", "main", "--kind", "false-positive", "--reason", reason],
+			"dismiss takes a range or pull request and a finding ID",
+		],
 		["findings with --open and --all", ["findings", "main", "--open", "--all"], "--open or --all, not both"],
+		["no kind", ["dismiss", "main", "0123456789abcdef", "--reason", reason], "dismiss needs --kind, one of"],
+		[
+			"an unknown kind",
+			["dismiss", "main", "0123456789abcdef", "--kind", "noise", "--reason", reason],
+			"noise is not a kind of dismissal; --kind takes false-positive, wont-fix, mitigated-elsewhere",
+		],
+		[
+			"mitigated elsewhere with no file",
+			["dismiss", "main", "0123456789abcdef", "--kind", "mitigated-elsewhere", "--reason", reason],
+			"dismiss takes --mitigated-by <path> with --kind mitigated-elsewhere, and only then",
+		],
+		[
+			"a mitigating file with another kind",
+			["dismiss", "main", "0123456789abcdef", "--kind", "wont-fix", "--mitigated-by", "a.ts", "--reason", reason],
+			"dismiss takes --mitigated-by <path> with --kind mitigated-elsewhere, and only then",
+		],
+		["--kind on another command", ["findings", "main", "--kind", "wont-fix"], "--kind and --mitigated-by are only"],
+		[
+			"--mitigated-by on another command",
+			["findings", "main", "--mitigated-by", "a.ts"],
+			"--kind and --mitigated-by are only",
+		],
 	])("exits 64 for %s", (_, args, message) => {
 		expect(melian(root, args)).toMatchObject({ status: 64, stderr: expect.stringContaining(message) });
 	});
