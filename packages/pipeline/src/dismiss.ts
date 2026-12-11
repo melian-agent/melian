@@ -562,7 +562,7 @@ export async function recordWithdrawal(options: WithdrawalOptions): Promise<Reco
 			if (from !== undefined)
 				throw new DismissError(
 					"inherited",
-					`the finding ${id} inherits the dismissal of ${from}; withdraw that one`,
+					`the finding ${id} inherits the dismissal of ${from}, and an inherited dismissal cannot be withdrawn yet: https://github.com/melian-agent/melian/issues/759. Withdrawing ${from} ends it for every finding that inherits it`,
 					where,
 				);
 			throw new DismissError(
