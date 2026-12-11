@@ -10,3 +10,7 @@ Round 3 raised twelve findings to acknowledge. Two fixes and two tests came from
 - A kinded dismissal's record holds the entries of every file its finding cites (05ebd5c5f). A link lapses when only the mitigating files or an entry change (33335afb5).
 
 Three findings about the local lifecycle are left to the reader's pull request, as cases on [issue #757](https://github.com/melian-agent/melian/issues/757#issuecomment-7619606220). One about non-UTF-8 names joins [issue #755](https://github.com/melian-agent/melian/issues/755#issuecomment-7619606660).
+
+The mutation inventory is [2026-12-11-issue-756-dismissal-kinds-mutants.json](2026-12-11-issue-756-dismissal-kinds-mutants.json), enumerated at 9b4418948 over the files that guard trust or durability. Of 337 mutants that owe a claim, 330 are killed by a named test, each run alone, passing unmutated and failing mutated, at 9b4418948 or at an earlier head whose mutated line is unchanged since; 7 are equivalent, with the reason in the row. Two tests were added for this proof: a kinded dismissal of an unreviewed revision is refused as not reviewed, and a missing mitigating file names its field (36bcedcf0).
+
+The withdrawal had moved the tail of `recordDismissal` into a helper it shared. With the withdrawal gone, that tail is back inline as main has it (9b4418948), so 23 mutants in code main already holds leave this pull request's diff. Main leaves them untested; [issue #761](https://github.com/melian-agent/melian/issues/761) lists them. The extraction returns with the withdrawal.
