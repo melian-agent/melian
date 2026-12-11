@@ -34,11 +34,10 @@ import {
 	openHarness,
 	type Storage,
 	type TaskId,
-	type Tx,
 } from "./harness.ts";
 import { modelsOf, type ReviewModels } from "./models.ts";
 import type { UnsharedDismissal } from "./review.ts";
-import { attachable, ReviewIndex, type ReviewIndexState, undecided } from "./review-index.ts";
+import { attachable, ReviewIndex, undecided } from "./review-index.ts";
 import { ReviewRecords } from "./review-records.ts";
 import { RoundWriter } from "./rounds.ts";
 import { StaticProof } from "./static-proof.ts";
@@ -81,112 +80,6 @@ export class DismissHarness {
 	close(context: Context = backgroundContext): Promise<void> {
 		return this.harness.close(context);
 	}
-}
-
-const again = "run melian review again";
-
-// The adjudication input the stored review of `revision` last decided with.
-function previousInput(
-	index: ReviewIndexState,
-	revision: string,
-	where: { revision: string; finding: string },
-): AdjudicationTaskInput {
-	const known = index.reviews[revision]?.adjudication;
-	if (known === undefined) {
-		throw new DismissError("notReviewed", `Melian has no adjudication of ${revision} to repeat; ${again}`, where);
-	}
-	return JSON.parse(known.input) as AdjudicationTaskInput;
-}
-
-// Inside the commit that changed a finding's lifecycle: the adjudication task that decides the verdict again, over the
-// review's own input with the findings version the change moved to, named in the review index, so a later review that
-// computes the same input attaches to it. The review's checkout stays while it exists, since another worktree may hold
-// another melian.yaml.
-async function adjudicateAgain(
-	tx: Tx,
-	root: ConversationId,
-	revision: string,
-	index: ReviewIndexState,
-	repoRoot: string,
-): Promise<TaskId<AdjudicationResult>> {
-	const entry = index.reviews[revision]!;
-	const known = entry.adjudication!;
-	const previous = JSON.parse(known.input) as AdjudicationTaskInput;
-	const findingsVersion = (await tx.doc(FindingsDocument, root)).versions[revision] ?? 0;
-	const checkout = existsSync(previous.repoRoot) ? previous.repoRoot : repoRoot;
-	const input: AdjudicationTaskInput = {
-		...previous,
-		checks: previous.checks.map(withLegacyCaveats),
-		repoRoot: checkout,
-		findingsVersion,
-		code: codeVersion("adjudication"),
-		packages: melianInstall().digest,
-		identified: melianInstall().identified,
-	};
-	const key = adjudicationKey(input);
-	// The same change again, as after a command a crash cut short, waits for the adjudication it started, unless that
-	// ended without deciding, failed included, as a review would rerun it.
-	if (
-		melianInstall().identified &&
-		known.input === key &&
-		(await attachable(tx, known.task, [...undecided, "failed"]))
-	) {
-		return known.task as TaskId<AdjudicationResult>;
-	}
-	const task = await tx.createTask(AdjudicationTask, input, { ownership: { kind: "conversation" } });
-	await new RoundWriter(tx, root).keep(revision, task);
-	index.reviews = { ...index.reviews, [revision]: { ...entry, adjudication: { task, input: key } } };
-	return task;
-}
-
-// After the commit: waits for `task`, or for the adjudication a review that started since replaced it with, and returns
-// the verdict it decided. Throws `notInstalled` when the harness cannot adjudicate, and `adjudicationFailed` unless the
-// adjudication recorded a verdict that `shows` the change.
-async function decided(
-	harness: Harness,
-	root: ConversationId,
-	revision: string,
-	task: TaskId<AdjudicationResult>,
-	change: { readonly act: string; readonly shows: (verdict: Verdict) => boolean },
-	where: { revision: string; finding: string },
-	context: Context,
-): Promise<Verdict> {
-	harness.resume();
-	const blocked = (await harness.inspect(context)).tasks.some(
-		(each) => each.record.id === (task as TaskId) && each.state.kind === "blocked",
-	);
-	if (blocked) {
-		await harness.abortTask(task, context);
-		throw new DismissError(
-			"notInstalled",
-			`the ${change.act} is recorded, but the harness cannot adjudicate; open it with DismissHarness, then ${again}`,
-			where,
-		);
-	}
-	let { outcome } = (await harness.waitForTask(task, context)).state;
-	// A review of the revision that started after the commit replaced its adjudication with one of its own, which reads
-	// the change; its verdict is the one to report.
-	if (outcome.status === "completed" && outcome.result === "superseded") {
-		const newer = (await harness.snapshot(ReviewIndex, root, context))?.reviews[revision]?.adjudication?.task;
-		if (newer !== undefined && newer !== (task as number)) {
-			({ outcome } = (await harness.waitForTask(newer as TaskId<AdjudicationResult>, context)).state);
-		}
-	}
-	const verdict = await readVerdict(harness, root, revision, context);
-	if (
-		outcome.status !== "completed" ||
-		outcome.result !== "recorded" ||
-		verdict === undefined ||
-		!change.shows(verdict)
-	) {
-		const why = outcome.status === "failed" ? `: ${outcome.error.message}` : "";
-		throw new DismissError(
-			"adjudicationFailed",
-			`the ${change.act} is recorded, but the verdict was not decided again${why}; ${again}`,
-			where,
-		);
-	}
-	return verdict;
 }
 
 /** What {@link recordDismissal} dismisses. */
@@ -293,6 +186,7 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 	const revision = Revision.key(options.revision);
 	const where = { revision, finding: id };
 	const root = await harness.root(context);
+	const again = "run melian review again";
 	// With a store, all or nothing: the record reaches the store inside the dismissal's commit, so a store that fails
 	// leaves no dismissal on the host. A commit that fails after the write leaves the record saying dismissed while the
 	// host still blocks, so a reader of the record passes what the host blocks until the same dismissal again commits
@@ -337,7 +231,12 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			throw new DismissError("unknownFinding", `the review of ${revision} has no finding ${id}`, where);
 		}
 		const index = await tx.doc(ReviewIndex, root.id);
-		const previous = previousInput(index, revision, where);
+		const entry = index.reviews[revision];
+		const known = entry?.adjudication;
+		if (known === undefined) {
+			throw new DismissError("notReviewed", `Melian has no adjudication of ${revision} to repeat; ${again}`, where);
+		}
+		const previous = JSON.parse(known.input) as AdjudicationTaskInput;
 		const findings = await tx.doc(FindingsDocument, root.id);
 		const recorded = findings.items;
 		// A report's site at this revision, as the snippet pass groups by, among the producers the review selected. A
@@ -387,6 +286,21 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			}
 			await refusing(() => target.store.add(made), true);
 		}
+		// The review's own input with the findings version the dismissal moved to, so a later review that computes the same
+		// input attaches to this task. The review's checkout stays while it exists, since
+		// another worktree may hold another melian.yaml.
+		const findingsVersion = (await tx.doc(FindingsDocument, root.id)).versions[revision] ?? 0;
+		const checkout = existsSync(previous.repoRoot) ? previous.repoRoot : repoRoot;
+		const input: AdjudicationTaskInput = {
+			...previous,
+			checks: previous.checks.map(withLegacyCaveats),
+			repoRoot: checkout,
+			findingsVersion,
+			code: codeVersion("adjudication"),
+			packages: melianInstall().digest,
+			identified: melianInstall().identified,
+		};
+		const key = adjudicationKey(input);
 		// Copies: the stored verdict is the commit's own view, unusable once the commit settles.
 		const also = found.members
 			.filter((other) => other.id !== own && dismissed.includes(other.id))
@@ -394,19 +308,55 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		const live = [found.speaker.report(), ...found.members]
 			.filter((other) => !reports.includes(other.id))
 			.map((other) => ({ ...other }));
-		const task = await adjudicateAgain(tx, root.id, revision, index, repoRoot);
+		// The same dismissal again, as after a dismiss a crash cut short, waits for the adjudication it started, unless
+		// that ended without deciding, failed included, as a review would rerun it.
+		if (
+			melianInstall().identified &&
+			known.input === key &&
+			(await attachable(tx, known.task, [...undecided, "failed"]))
+		) {
+			return { replaced, also, live, task: known.task as TaskId<AdjudicationResult> };
+		}
+		const task = await tx.createTask(AdjudicationTask, input, { ownership: { kind: "conversation" } });
+		await new RoundWriter(tx, root.id).keep(revision, task);
+		index.reviews = { ...index.reviews, [revision]: { ...entry, adjudication: { task, input: key } } };
 		return { replaced, also, live, task };
 	}, context);
-	const dismissedIn = (verdict: Verdict) => verdict.defect(id)?.speaker.properties.status === "dismissed";
-	const verdict = await decided(
-		harness,
-		root.id,
-		revision,
-		task,
-		{ act: "dismissal", shows: dismissedIn },
-		where,
-		context,
+	harness.resume();
+	const blocked = (await harness.inspect(context)).tasks.some(
+		(each) => each.record.id === (task as TaskId) && each.state.kind === "blocked",
 	);
-	const finding = verdict.defect(id)!.speaker;
+	if (blocked) {
+		await harness.abortTask(task, context);
+		throw new DismissError(
+			"notInstalled",
+			`the dismissal is recorded, but the harness cannot adjudicate; open it with DismissHarness, then ${again}`,
+			where,
+		);
+	}
+	let { outcome } = (await harness.waitForTask(task, context)).state;
+	// A review of the revision that started after the dismissal's commit replaced its adjudication with one of its own,
+	// which reads the dismissal; its verdict is the one to report.
+	if (outcome.status === "completed" && outcome.result === "superseded") {
+		const newer = (await harness.snapshot(ReviewIndex, root.id, context))?.reviews[revision]?.adjudication?.task;
+		if (newer !== undefined && newer !== (task as number)) {
+			({ outcome } = (await harness.waitForTask(newer as TaskId<AdjudicationResult>, context)).state);
+		}
+	}
+	const verdict = await readVerdict(harness, root.id, revision, context);
+	const finding = verdict?.defect(id)?.speaker;
+	if (
+		outcome.status !== "completed" ||
+		outcome.result !== "recorded" ||
+		finding?.properties.status !== "dismissed" ||
+		verdict === undefined
+	) {
+		const why = outcome.status === "failed" ? `: ${outcome.error.message}` : "";
+		throw new DismissError(
+			"adjudicationFailed",
+			`the dismissal is recorded, but the verdict was not decided again${why}; ${again}`,
+			where,
+		);
+	}
 	return { finding, also, live, ...(replaced === undefined ? {} : { replaced }), verdict, unshared };
 }
