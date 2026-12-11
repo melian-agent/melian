@@ -122,8 +122,8 @@ type PendingDismissal =
  * One round of a changeset as its shared records hold it, read without the store of the review that wrote them. Its
  * verdict is decided from the records the round names by ID and nothing else, so it never passes a round the review
  * that wrote it would not. A round whose records are missing, refused, or do not account for every check reads as
- * not reviewed. A finding reads as dismissed when a dismissal record of the changeset that counts, and that no other
- * record of its finding supersedes, was made at the revision the round reviewed, no round since it reviewed another,
+ * not reviewed. A finding reads as dismissed when a dismissal record of the changeset that counts, that no other
+ * record of its finding supersedes, and that no withdrawal that counts names, was made at the revision the round reviewed, no round since it reviewed another,
  * and every sighting since meets it by the host's reopen rule; it reads as new otherwise. A finding the host holds dismissed by
  * inheritance from another finding's dismissal reads as new here, so it blocks where the host's verdict would not.
  */
@@ -348,7 +348,8 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 	};
 }
 
-// The set's dismissal records of `round`'s changeset that no other supersedes, in ID order. A dismissal record names
+// The set's dismissal records of `round`'s changeset that no other supersedes and no withdrawal of the changeset that
+// counts names, in ID order. A dismissal record names
 // no round to apply to, so every round of the changeset reads it. Superseding only removes a dismissal, so it can only
 // make a round stricter. A dismissal holds only for the revision it was made at: `round`, or any round since it, at
 // another revision ends it, as a push does, whatever that round sighted, so no host's memory of another revision is
@@ -356,9 +357,17 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 // one whose record names no frontier: no record written before the field held one, and no shared store holds such a
 // record yet.
 function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
+	const withdrawn = new Set(
+		set
+			.records()
+			.filter((record) => record.kind === "withdrawal" && record.changeset === round.changeset)
+			.map((record) => record.key),
+	);
 	return set
 		.unsuperseded()
-		.filter((record) => record.kind === "dismissal" && record.changeset === round.changeset)
+		.filter(
+			(record) => record.kind === "dismissal" && record.changeset === round.changeset && !withdrawn.has(record.id),
+		)
 		.flatMap((record): PendingDismissal[] => {
 			const { by, reason, at, trigger, sighting, frontier } = record.payload as DismissalPayload;
 			if (frontier === undefined) return [];

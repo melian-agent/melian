@@ -1103,6 +1103,41 @@ describe("the dismissal records a reader applies", () => {
 		).toEqual([[SharedRecord.parseEnvelope(later).id, id, "later", [earlierId]]]);
 	});
 
+	it("applies no dismissal a withdrawal of its changeset names, and still applies one it does not name", async () => {
+		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
+		const dismissal = redismissed(reviewed);
+		const withdrawal = (key: string, changeset = dismissal.changeset) =>
+			SharedRecord.parseEnvelope({
+				v: 1,
+				changeset,
+				kind: "withdrawal",
+				key,
+				payload: { v: 1, by: "maintainer", reason: "it is real", at: "2026-11-17T00:00:00.000Z" },
+			}).toJSON();
+		const named = withdrawal(SharedRecord.parseEnvelope(dismissal).id);
+		const withdrawn = await read(reviewed, withDismissals(reviewed, [dismissal, named]));
+		expect([withdrawn.status, withdrawn.blocking]).toEqual(["findings", true]);
+		expect(standingOf(withdrawn)).toEqual([[id, "new", undefined]]);
+		const contents = (await RecordedRound.of(
+			withDismissals(reviewed, [dismissal, named]),
+			roundOf(reviewed.stored),
+			everyRecordCounts,
+		).contents(reviewed.changeset.revision)) as RecordedRoundContents;
+		expect(contents.dismissals).toEqual([]);
+		for (const other of [withdrawal("f".repeat(64)), withdrawal(named.key, "f".repeat(64))])
+			expect((await read(reviewed, withDismissals(reviewed, [dismissal, other]))).status).toBe("passed");
+		const uncounted = RecordedRound.of(
+			withDismissals(reviewed, [dismissal, named]),
+			roundOf(reviewed.stored),
+			(record) => record.kind !== "withdrawal",
+		);
+		expect(
+			((await uncounted.contents(reviewed.changeset.revision)) as RecordedRoundContents).dismissals.map(
+				({ record }) => record,
+			),
+		).toEqual([SharedRecord.parseEnvelope(dismissal).id]);
+	});
+
 	it("keeps a finding dismissed while either of two standing dismissals holds, and shows the one that holds", async () => {
 		const { reviewed } = await dismissedAndReviewedAgain(blocks);
 		const holding = redismissed(reviewed, { reason: "holds" });
