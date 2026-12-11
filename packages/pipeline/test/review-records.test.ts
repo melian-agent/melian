@@ -376,6 +376,28 @@ describe("ReviewRecords", () => {
 			expect(merged.unsuperseded().map(({ id }) => id)).toEqual([legacy.id, elsewhere.id, made.id].sort());
 		});
 
+		it("supersedes a dismissal resting on the same entries, whatever its kind and mitigating files", () => {
+			const falsePositive = records().made(resting("Not reachable", "b"), []);
+			const mitigated: DismissalFacts = {
+				...resting("The guard checks it", "b", "2026-11-15T00:00:02.000Z"),
+				kind: "mitigated-elsewhere",
+				mitigatedBy: ["lib/guard.ts"],
+				mitigating: [{ path: "lib/guard.ts", base: null, head: { mode: "100644", oid: "e".repeat(40) } }],
+			};
+			const guarded = records().made(mitigated, [falsePositive.toJSON()]);
+			expect(guarded.toJSON().supersedes).toEqual([falsePositive.id]);
+			const wontFix = records().made(
+				{ ...resting("Not worth it", "b", "2026-11-15T00:00:03.000Z"), kind: "wont-fix" },
+				[falsePositive.toJSON(), guarded.toJSON()],
+			);
+			expect(wontFix.toJSON().supersedes).toEqual([guarded.id]);
+			const merged = RecordSet.of([falsePositive, guarded, wontFix], {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			expect(merged.unsuperseded().map(({ id }) => id)).toEqual([wontFix.id]);
+		});
+
 		it("supersedes only a version 1 dismissal, for a dismissal with no kind", () => {
 			const legacy = firstRecord();
 			const kinded = records().made(resting("Not reachable", "b"), []);
