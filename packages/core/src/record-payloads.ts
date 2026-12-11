@@ -741,6 +741,8 @@ export const reviewPayloads: PayloadChecks = {
 			entries.length === paths.length && entries.every((each, index) => each.path === paths[index]);
 		if (!names(mitigating, mitigatedBy ?? []))
 			return "states the entries of other files than those that mitigate its finding";
+		if (mitigating.some(({ head }) => head === null || head.mode === "040000"))
+			return "states a file that mitigates its finding that is no file at its head";
 		if (!names(cited, Finding.parse(parsed).cited()))
 			return "states the entries of other files than those its sighting cites";
 		return undefined;

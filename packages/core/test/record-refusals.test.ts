@@ -576,6 +576,7 @@ const payloadRefused = "a dismissal record's payload ";
 const onlyIfMitigated = `${payloadRefused}names the files that mitigate its finding if and only if it was dismissed as mitigated elsewhere`;
 const otherMitigating = `${payloadRefused}states the entries of other files than those that mitigate its finding`;
 const otherCited = `${payloadRefused}states the entries of other files than those its sighting cites`;
+const noFile = `${payloadRefused}states a file that mitigates its finding that is no file at its head`;
 const tree = (path: string, mode = "100644", oid = "d".repeat(40)) => ({ path, base: null, head: { mode, oid } });
 
 describe("a version 2 dismissal record's refusal", () => {
@@ -612,6 +613,16 @@ describe("a version 2 dismissal record's refusal", () => {
 			"the entries of another mitigating file",
 			{ mitigating: [tree("lib/guard.ts"), tree("src/other.ts")] },
 			otherMitigating,
+		],
+		[
+			"a mitigating file with no entry at its head",
+			{ mitigating: [tree("lib/guard.ts"), { path: "src/check.ts", base: null, head: null }] },
+			noFile,
+		],
+		[
+			"a mitigating file that is a directory at its head",
+			{ mitigating: [tree("lib/guard.ts"), tree("src/check.ts", "040000")] },
+			noFile,
 		],
 		["the entries of one cited file more", { cited: [tree("src/run.ts"), tree("src/zz.ts")] }, otherCited],
 		["the entries of another cited file", { cited: [tree("src/other.ts")] }, otherCited],
