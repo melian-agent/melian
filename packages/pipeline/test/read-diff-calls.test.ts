@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
 import { backgroundContext as context } from "@melian-agent/pipeline";
 import { describe, expect, it } from "vitest";
-import { DiffReads, type StoredDiffRead } from "../src/diff-reads.ts";
+import type { StoredDiffRead } from "../src/diff-reads.ts";
 import type { ToolExecutionApi } from "../src/harness.ts";
 import { LensDocument, lensToolLimits, maxDiffPaths, readDiff } from "../src/lens-tools.ts";
 
@@ -87,8 +86,8 @@ describe("read_diff over several files", () => {
 		expect(shown).toContain("src/b.ts (modified)\n@@ -1 +1 @@\n+b\n</untrusted-");
 		expect(shown).toContain("src/a.ts (modified)\n@@ -1 +1 @@\n+a\n</untrusted-");
 		expect(document.diffRead).toEqual([
-			{ file: 2, path: "src/b.ts", rows: 2, covered: [[1, 2]] },
-			{ file: 1, path: "src/a.ts", rows: 2, covered: [[1, 2]] },
+			{ path: "src/b.ts", rows: 2, covered: [[1, 2]] },
+			{ path: "src/a.ts", rows: 2, covered: [[1, 2]] },
 		]);
 		expect(shown).not.toContain("not read");
 	});
@@ -100,7 +99,7 @@ describe("read_diff over several files", () => {
 			changed("src/c.ts", ["+c"]),
 		]);
 		const shown = await call(api, { paths: ["src/a.ts", "src/b.ts", "src/c.ts"] });
-		expect(document.diffRead).toEqual([{ file: 1, path: "src/a.ts", rows: 1501, covered: [[1, 1501]] }]);
+		expect(document.diffRead).toEqual([{ path: "src/a.ts", rows: 1501, covered: [[1, 1501]] }]);
 		expect(shown).toContain(
 			`<untrusted-${nonce} label="listing">\n[2] src/b.ts: not reached\n[3] src/c.ts: not reached\n</untrusted-`,
 		);
@@ -191,7 +190,7 @@ describe("read_diff over several files", () => {
 		const { api, document } = lensApi([changed("src/z.ts", ["+z"]), file]);
 		const shown = await call(api, { paths: ["src/z.ts", "src/a.ts"] });
 		expect(shown).toContain("src/a.ts (modified)\n@@ -1 +1 @@\n+one\n@@ -20 +20 @@\n+twenty\n</untrusted-");
-		expect(document.diffRead?.[1]).toEqual({ file: 2, path: "src/a.ts", rows: 4, covered: [[1, 4]] });
+		expect(document.diffRead?.[1]).toEqual({ path: "src/a.ts", rows: 4, covered: [[1, 4]] });
 	});
 
 	it("replays a call cut short by a crash, so its rows are recorded", () => {
@@ -380,7 +379,7 @@ describe("read_diff on a file with no hunks", () => {
 		const { api, document } = lensApi([file]);
 		const shown = await call(api, { files: [1] });
 		expect(shown).toContain(` (${file.status})\n${row}\n</untrusted-`);
-		expect(document.diffRead).toEqual([{ file: 1, path: file.path, rows: 1, covered: [[1, 1]] }]);
+		expect(document.diffRead).toEqual([{ path: file.path, rows: 1, covered: [[1, 1]] }]);
 	});
 
 	it("shows a hunk that starts from nothing with its zero count", async () => {
@@ -428,25 +427,4 @@ describe("read_diff's listing of a path it did not read", () => {
 			);
 		},
 	);
-});
-
-describe("the files read record", () => {
-	it("records only the file it read whole of two stored under one path", async () => {
-		// Core writes caf\xe9.ts as caf%E9.ts, and leaves a literal caf%E9.ts as it is.
-		const files = [changed("src/caf%E9.ts", ["+bytes"]), changed("src/caf%E9.ts", ["+literal"])];
-		const { api, document } = lensApi(files);
-		await call(api, { files: [1] });
-		expect(document.diffRead).toEqual([{ file: 1, path: "src/caf%E9.ts", rows: 2, covered: [[1, 2]] }]);
-		expect(DiffReads.of(document.diffRead!).whole(files)).toEqual([]);
-		await call(api, { files: [2] });
-		expect(DiffReads.of(document.diffRead!).whole(files)).toEqual([{ path: "src/caf%E9.ts" }]);
-	});
-
-	it("counts an entry main wrote by path alone as not read", () => {
-		const recorded = JSON.parse(
-			readFileSync(new URL("./fixtures/diff-read-main/document.json", import.meta.url), "utf8"),
-		) as { diffRead: StoredDiffRead[]; lens: { revision: { files: { path: string }[] } } };
-		expect(recorded.diffRead.map(({ path }) => path)).toEqual(["src/caf%E9.ts", "src/b.ts"]);
-		expect(DiffReads.of(recorded.diffRead).whole(recorded.lens.revision.files)).toEqual([]);
-	});
 });

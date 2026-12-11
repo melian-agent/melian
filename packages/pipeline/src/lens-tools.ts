@@ -1336,7 +1336,7 @@ export const readDiff = defineLensTool(
 				const paths = (file: ReviewState["files"][number]) =>
 					`${file.oldPath === undefined ? "" : `${visibleText(file.oldPath)} -> `}${visibleText(file.path)}`;
 				const blocks: string[] = [];
-				const delivered: { file: number; path: string; rows: number; first: number; last: number }[] = [];
+				const delivered: { path: string; rows: number; first: number; last: number }[] = [];
 				const notes: string[] = [];
 				const [first, ...rest] = wanted;
 				let rows = 0;
@@ -1348,13 +1348,7 @@ export const readDiff = defineLensTool(
 					if (start > all.length) return text(`[the diff of that file has ${all.length} rows]`);
 					const { body, count, lineCut } = fitting(all.slice(start - 1));
 					const end = start - 1 + count;
-					delivered.push({
-						file: number(first),
-						path: first.path,
-						rows: all.length,
-						first: start,
-						last: lineCut ? start - 1 : end,
-					});
+					delivered.push({ path: first.path, rows: all.length, first: start, last: lineCut ? start - 1 : end });
 					// The body fills the shown bound, so the first file's paths keep to 8 KiB of what remains below Pi's output limit.
 					blocks.push(
 						quoteUntrusted(
@@ -1379,7 +1373,7 @@ export const readDiff = defineLensTool(
 						const size = Buffer.byteLength(block) + 1;
 						if (rows + 1 + all.length > maxReadLines || bytes + size > maxShownBytes) break;
 						blocks.push(quoteUntrusted("diff", block, review.nonce));
-						delivered.push({ file: number(file), path: file.path, rows: all.length, first: 1, last: all.length });
+						delivered.push({ path: file.path, rows: all.length, first: 1, last: all.length });
 						rows += 1 + all.length;
 						bytes += size;
 						reached++;
@@ -1390,7 +1384,7 @@ export const readDiff = defineLensTool(
 						const document = await tx.doc(LensDocument, api.conversationId);
 						document.diffRead ??= [];
 						const reads = DiffReads.of(document.diffRead);
-						for (const each of delivered) reads.add(each.file, each.path, each.rows, each.first, each.last);
+						for (const each of delivered) reads.add(each.path, each.rows, each.first, each.last);
 					}, context);
 				const left = [
 					...wanted.slice(reached).map((file) => `${listed(file)}: not reached`),

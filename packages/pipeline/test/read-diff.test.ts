@@ -390,7 +390,7 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 			readDiff("src/after.ts", 1),
 		]);
 
-		expect(stage.diffRead).toEqual([{ path: "src/after.ts" }, { path: "src/again.ts" }, { path: "src/twice.ts" }]);
+		expect(stage.diffRead).toEqual([{ path: "src/twice.ts" }, { path: "src/again.ts" }, { path: "src/after.ts" }]);
 	});
 
 	it("does not count a file read when the parts leave a gap of one row", async () => {
