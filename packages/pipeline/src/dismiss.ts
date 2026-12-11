@@ -523,10 +523,16 @@ export async function recordWithdrawal(options: WithdrawalOptions): Promise<Reco
 						.filter(({ payload }) => {
 							const made = payload as { by?: unknown; reason?: unknown; at?: unknown };
 							return made.by === by && made.reason === reason && made.at === at;
-						})
-						.map((each) => SharedRecord.parseEnvelope(each).id);
+						});
+					if (new Set(held.map((each) => ReviewRecords.sameDismissal(each))).size > 1)
+						throw new DismissError(
+							"ambiguousRecord",
+							`the store holds two dismissals of ${report} made by ${by} at ${at} for one reason, so the withdrawal cannot tell which it ended; nothing was written`,
+							where,
+						);
 					if (held.length === 0) unshared.push({ finding: report, code: "madeWithoutStore" });
 					return held
+						.map((each) => SharedRecord.parseEnvelope(each).id)
 						.filter((made) => !withdrawals.has(made))
 						.map((made) => records.withdrawal(made, withdrawn!).toJSON());
 				});

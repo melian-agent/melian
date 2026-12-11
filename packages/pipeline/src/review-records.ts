@@ -503,7 +503,11 @@ export class ReviewRecords {
 		return copy === undefined ? undefined : SharedRecord.parse(copy, reviewPayloads);
 	}
 
-	// The ID of a dismissal record with no `supersedes` and no frontier: what two records of one dismissal share.
+	/** The ID a dismissal record has with no `supersedes` and no frontier: what two records of one dismissal share. */
+	static sameDismissal(envelope: RecordEnvelope): string {
+		return ReviewRecords.#bare(envelope);
+	}
+
 	static #bare(envelope: RecordEnvelope): string {
 		const { supersedes: _, payload, ...rest } = envelope;
 		const { frontier: __, ...kept } = payload as { frontier?: unknown };

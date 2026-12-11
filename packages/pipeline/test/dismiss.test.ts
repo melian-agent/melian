@@ -9,6 +9,8 @@ import {
 	type MelianConfig,
 	MemoryRecordStore,
 	type PullRequest,
+	type RecordEnvelope,
+	type RecordJson,
 	type ReviewProvider,
 	type ReviewStatus,
 	Revision,
@@ -2102,6 +2104,46 @@ describe("withdrawing a dismissal", () => {
 					payload: { v: 1, ...withdrawal },
 				},
 			]);
+		});
+
+		// A repeated withdrawal finds its dismissal record by who made it, why and when, since the history keeps no more.
+		describe("repeated over another dismissal of the finding in the store", () => {
+			const at = "2026-10-04T01:00:00.000Z";
+			async function withAnother(other: Record<string, RecordJson>) {
+				const { harness, id, store, changeset, records } = await stored();
+				await recordDismissal({
+					harness,
+					revision: changeset.revision,
+					id,
+					dismissal: { ...dismissal, at },
+					repoRoot: repo,
+					records,
+				});
+				const [held] = await store.list(changeset.id);
+				const another = {
+					...held!,
+					payload: { ...(held!.payload as Record<string, RecordJson>), ...other },
+				} as RecordEnvelope;
+				await store.add([another]);
+				await recordWithdrawal({ harness, revision: changeset.revision, id, withdrawal, repoRoot: repo });
+				const repeat = () =>
+					recordWithdrawal({ harness, revision: changeset.revision, id, withdrawal, repoRoot: repo, records });
+				const withdrawals = async () =>
+					(await store.list(changeset.id)).filter((each) => each.kind === "withdrawal").map(({ key }) => key);
+				return { held: SharedRecord.parseEnvelope(held!).id, repeat, withdrawals };
+			}
+
+			it("withdraws only the one made at the time the history names", async () => {
+				const { held, repeat, withdrawals } = await withAnother({ at: "2026-10-04T02:00:00.000Z" });
+				await repeat();
+				expect(await withdrawals()).toEqual([held]);
+			});
+
+			it("refuses, and writes nothing, when two made by one person for one reason at one time differ", async () => {
+				const { repeat, withdrawals } = await withAnother({ severity: "P3" });
+				await expect(repeat()).rejects.toMatchObject({ code: "ambiguousRecord" });
+				expect(await withdrawals()).toEqual([]);
+			});
 		});
 
 		it("writes no withdrawal record for a dismissal the store holds none of, and says so", async () => {

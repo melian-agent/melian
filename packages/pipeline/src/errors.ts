@@ -136,7 +136,8 @@ export type DismissErrorCode =
 	| "storeFailed"
 	| "reviewChanged"
 	| "notDismissed"
-	| "inherited";
+	| "inherited"
+	| "ambiguousRecord";
 
 /** Why a dismissal has no shared record: one of the {@link DismissErrorCode} values an export reports and goes on. */
 export type UnsharedCode = "unprovenRun" | "madeWithoutStore";
@@ -151,7 +152,9 @@ export type UnsharedCode = "unprovenRun" | "madeWithoutStore";
  * --records` shares it. `storeFailed` means the record store given failed, so nothing was recorded, on the host or in
  * the store. `reviewChanged` means a review of the revision changed the finding's sightings while the dismissal read the
  * files they cite, so nothing was recorded. A withdrawal throws `notDismissed` when no dismissal of the finding stands,
- * and `inherited` when the finding only inherits another finding's dismissal. `revision` is the revision's key and
+ * and `inherited` when the finding only inherits another finding's dismissal. A repeated withdrawal throws
+ * `ambiguousRecord` when the store holds two dismissals of the finding with the dismisser, reason and time it ended, so
+ * it cannot tell which record to end, and writes nothing. `revision` is the revision's key and
  * `finding` the ID.
  */
 export class DismissError extends Error {
