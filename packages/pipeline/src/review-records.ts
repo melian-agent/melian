@@ -444,8 +444,8 @@ export class ReviewRecords {
 	 * as the dismissal is made: the record names every round of the changeset there as its frontier, and supersedes each
 	 * dismissal of its finding that stands there: of those, a version 2 record supersedes only a version 2 record whose
 	 * sighting cites the same files at the same entries, since one that rests on other code may still hold where it does
-	 * not, and a version 1 record only a version 1 record. The record `listing` already holds for this dismissal is returned as it is, so a dismissal made again writes
-	 * nothing new.
+	 * not, and a version 1 record only a version 1 record. The record `listing` already holds for this dismissal is
+	 * returned as it is, so a dismissal made again writes nothing new.
 	 */
 	made(facts: DismissalFacts, listing: readonly RecordEnvelope[], proof?: StaticProof): SharedRecord {
 		const frontier = listing

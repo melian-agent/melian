@@ -246,7 +246,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-index.ts": "61b5a5a0fa2dc128a2e6199bec9cde0bc924793590ef98a5cc6f592263ecad9d",
 
-	"packages/pipeline/src/review-records.ts": "2b3e9622a8875af78169d0c2c499477719be6d6a6f0918420e14aaac6003ddb8",
+	"packages/pipeline/src/review-records.ts": "838df595fa32de9d77bacdc424b18a1abd9f6784b9ce41b2a054a37e349ec870",
 
 	"packages/pipeline/src/review.ts": "1aa70ce4dc1ddea5a96e183aa33df53513e2c82e8ef22691d7b206fe84ca072a",
 
