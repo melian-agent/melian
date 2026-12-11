@@ -366,6 +366,7 @@ export {
 	describeBudgetEnd,
 	describeDecision,
 	describeInheritance,
+	describeKind,
 	describeLineage,
 	describeStoppedShort,
 	Rendering,

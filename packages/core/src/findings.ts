@@ -17,6 +17,7 @@ import type { DiffLines, Placement } from "./publication.ts";
 import {
 	describeDecision,
 	describeInheritance,
+	describeKind,
 	evidenceLines,
 	messageContinuation,
 	plural,
@@ -1285,7 +1286,7 @@ export class Finding {
 		const said = ({ by, at, reason }: { by: string; at: string; reason: string }, kind = "") =>
 			`by ${visibleText(by)} at ${visibleText(at)}${kind}: ${prose(reason, "      ")}`;
 		const mark = rendering.show(outcomeMarks.dismissed);
-		const kind = dismissal === undefined ? "" : kindPhrase(dismissal);
+		const kind = dismissal === undefined ? "" : describeKind(dismissal);
 		return [
 			...(dismissal === undefined
 				? []
@@ -1297,14 +1298,14 @@ export class Finding {
 			...pastDismissals.flatMap((past) => {
 				if (past.withdrawn !== undefined)
 					return [
-						`    Earlier dismissal, withdrawn, ${said(past, kindPhrase(past))}`,
+						`    Earlier dismissal, withdrawn, ${said(past, describeKind(past))}`,
 						`      Withdrawn ${said(past.withdrawn)}`,
 					];
 				const ended =
 					past.replacedAt === undefined
 						? `reopened at ${visibleText(past.reopenedRevision ?? "a later revision")}`
 						: `replaced at ${visibleText(past.replacedAt)}`;
-				return [`    Earlier dismissal, ${ended}, ${said(past, kindPhrase(past))}`];
+				return [`    Earlier dismissal, ${ended}, ${said(past, describeKind(past))}`];
 			}),
 		];
 	}
@@ -2082,11 +2083,3 @@ export class FindingsLog {
 }
 
 // What a dismissal's kind adds after its time: ", a false positive", ", won't fix", or the files that mitigate it.
-function kindPhrase({ kind, mitigatedBy = [] }: Pick<FindingDismissal, "kind" | "mitigatedBy">): string {
-	if (kind === "false-positive") return ", a false positive";
-	if (kind === "wont-fix") return ", won't fix";
-	if (kind !== "mitigated-elsewhere") return "";
-	const files = mitigatedBy.map(visibleText);
-	const listed = files.length < 2 ? files.join("") : `${files.slice(0, -1).join(", ")} and ${files.at(-1)}`;
-	return `, mitigated elsewhere in ${listed}`;
-}

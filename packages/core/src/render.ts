@@ -135,6 +135,22 @@ export function describeInheritance(
 	return inheritedFrom === undefined ? "" : `, inherited from ${quote(inheritedFrom)}`;
 }
 
+/**
+ * Says why a dismissal stands, for an author: ", a false positive", ", won't fix", or ", mitigated elsewhere in a.ts and
+ * b.ts", each file as `quote` gives it, or nothing for a dismissal made with no kind.
+ */
+export function describeKind(
+	{ kind, mitigatedBy = [] }: { readonly kind?: string; readonly mitigatedBy?: readonly string[] },
+	quote: (text: string) => string = visibleText,
+): string {
+	if (kind === "false-positive") return ", a false positive";
+	if (kind === "wont-fix") return ", won't fix";
+	if (kind !== "mitigated-elsewhere") return "";
+	const files = mitigatedBy.map(quote);
+	const listed = files.length < 2 ? files.join("") : `${files.slice(0, -1).join(", ")} and ${files.at(-1)}`;
+	return `, mitigated elsewhere in ${listed}`;
+}
+
 const budgetNames: Readonly<Record<BudgetEnd["budget"], string>> = { tokens: "token", tools: "tool call" };
 
 /**

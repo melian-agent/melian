@@ -3,6 +3,7 @@ import {
 	type ClosedFinding,
 	describeBudgetEnd,
 	describeInheritance,
+	describeKind,
 	describeLineage,
 	describeStoppedShort,
 	dismissalVersion,
@@ -409,7 +410,7 @@ export function renderReviewBody(draft: ReviewDraft, links: RepositoryLinks, opt
 		}
 		const lines = [...reasons].flatMap(([reason, covered]) => {
 			const named = ({ id, ruleId, path, dismissal }: (typeof covered)[number]) =>
-				`${code(id)} ${code(ruleId)} in ${code(path)}${describeInheritance(dismissal ?? {}, code)}`;
+				`${code(id)} ${code(ruleId)} in ${code(path)}${describeInheritance(dismissal ?? {}, code)}${describeKind(dismissal ?? {}, code)}`;
 			if (covered.length === 1) return [`- ${named(covered[0]!)}: ${inline(reason)}`];
 			return [`- ${inline(reason)}`, ...covered.map((finding) => `  - ${named(finding)}`)];
 		});
@@ -452,7 +453,9 @@ export function renderReviewBody(draft: ReviewDraft, links: RepositoryLinks, opt
 	const dismissed = draft.resolved.flatMap((finding) =>
 		finding.dismissal === undefined
 			? []
-			: [`${named(finding)}${describeInheritance(finding.dismissal, code)}: ${inline(finding.dismissal.reason)}`],
+			: [
+					`${named(finding)}${describeInheritance(finding.dismissal, code)}${describeKind(finding.dismissal, code)}: ${inline(finding.dismissal.reason)}`,
+				],
 	);
 	if (dismissed.length > 0) parts.push(["Dismissed since the last review:", "", ...dismissed].join("\n"));
 	const carried = new Set(draft.carried);
@@ -538,7 +541,7 @@ export function renderResolvedReply(finding: ClosedFinding, revision: string, se
 	const version = finding.dismissal === undefined ? {} : { dismissal: dismissalVersion(finding.dismissal) };
 	const head = marker(revision, "resolved", finding.id, secret, version);
 	if (finding.dismissal !== undefined) {
-		return `${head}\nDismissed at ${code(short(revision))}${describeInheritance(finding.dismissal, code)}: ${inline(finding.dismissal.reason)}`;
+		return `${head}\nDismissed at ${code(short(revision))}${describeInheritance(finding.dismissal, code)}${describeKind(finding.dismissal, code)}: ${inline(finding.dismissal.reason)}`;
 	}
 	return `${head}\nResolved at ${code(short(revision))}: this revision no longer reports ${code(finding.ruleId)} here.`;
 }

@@ -44,7 +44,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/evidence.ts": "65751e0a862d45e26897ab76048736b48505b386fcd27f5c46eb0e1f2e47365b",
 
-	"packages/core/src/findings.ts": "0f7f37ee4812e6bfaec0bdb7ed37bfe8a7a3736dbd85803d47e8ae990dc59b86",
+	"packages/core/src/findings.ts": "86a93ea66e91b468495ac8451111aedbea806c22747c019cdc2d539968567842",
 
 	"packages/core/src/git.ts": "ab780bee79be2253aed96420c5947bd6db8ca2dbe4a9b63a1850e5b70603cbb9",
 
@@ -56,7 +56,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "a316763ea620b8eac24c842f3d039580f7f78492413f7fa5bfb3716f571b8b30",
+	"packages/core/src/index.ts": "e7dee0940d837734a192558bb9ef7822a769303d135a437f0203a7ea044da7f1",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -94,7 +94,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/record.ts": "8962c4a31ae8d4c1cb2790b3f015f450e7f574b3ae6450c4d5f87a1f69b7ed74",
 
-	"packages/core/src/render.ts": "2f322eb211917ffac64a255b798487f6059fd2bdb35c0835ebe8bc385c3bb048",
+	"packages/core/src/render.ts": "be5e305491d43419d4f05aa1a73ba8b6f5baf3f3fe4529b7323ce0ffb1e30f58",
 
 	"packages/core/src/request-key.ts": "f6f5073c852eed5b34a06395ac898cadb231f0af31ce116315d272ade8eb827e",
 
