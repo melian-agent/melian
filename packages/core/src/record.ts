@@ -54,6 +54,7 @@ const kinds = new Set([
 	"account",
 	"telemetry",
 	"marker",
+	"withdrawal",
 ]);
 // Rule 6: the kinds the job that runs a writer's head may hand over, and the one a fork's head may. The amendment of
 // 2026-11-16 puts an account beside a round: it comes from whoever makes the round.
@@ -161,7 +162,11 @@ function fieldsExactly(value: unknown, names: readonly string[], what: string): 
 // request. The kinds no command writes yet keep any non-empty key until one does.
 function key(value: unknown, kind: string, what: string): void {
 	if (typeof value !== "string" || value === "") throw invalid(`${what} is a non-empty string`);
-	if (kind === "dismissal" ? !findingIdKey.test(value) : writerRelayed.has(kind) && !recordId.test(value))
+	if (
+		kind === "dismissal"
+			? !findingIdKey.test(value)
+			: (writerRelayed.has(kind) || kind === "withdrawal") && !recordId.test(value)
+	)
 		throw invalid(`${what} is not a key Melian writes for a ${kind} record`);
 }
 
@@ -262,7 +267,8 @@ export class SharedRecord {
 		if ("revision" in envelope) {
 			if (typeof envelope.revision !== "string" || !revisionPattern.test(envelope.revision))
 				throw invalid("a record's revision is two full lower-case object IDs joined by ..");
-			if (envelope.kind === "dismissal") throw invalid("a dismissal carries no revision");
+			if (envelope.kind === "dismissal" || envelope.kind === "withdrawal")
+				throw invalid(`a ${envelope.kind} carries no revision`);
 		}
 		if ("supersedes" in envelope) {
 			if (idList(envelope.supersedes, "supersedes").length === 0)

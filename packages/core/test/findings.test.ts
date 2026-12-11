@@ -51,6 +51,34 @@ describe("Finding.claimAs", () => {
 	});
 });
 
+describe("Finding.cited", () => {
+	const at = (file: string) => ({
+		file,
+		startLine: 1,
+		role: "context" as const,
+		revision: "head" as const,
+		snippet: "x",
+	});
+
+	it("names the finding's own file alone when it has no evidence", () => {
+		expect(Finding.create(evalInput).cited()).toEqual([evalInput.file]);
+	});
+
+	it("names each file its evidence and each merged claim's evidence cites, in order, once", () => {
+		const finding = Finding.create(evalInput);
+		const claim = { ...finding.claimAs(), source: { check: "lens.tests" }, evidence: [at("z.ts"), at("a.ts")] };
+		const merged = Finding.from({
+			...finding.toJSON(),
+			properties: {
+				...finding.properties,
+				evidence: [at("lib/b.ts"), at(evalInput.file), at("a.ts")],
+				otherClaims: [claim, { ...claim, evidence: undefined }],
+			},
+		});
+		expect(merged.cited()).toEqual(["a.ts", "lib/b.ts", evalInput.file, "z.ts"].sort());
+	});
+});
+
 describe("Finding.decision", () => {
 	it("counts the source check without reportedBy beside a protected display-only claim", () => {
 		const trust = Finding.create({

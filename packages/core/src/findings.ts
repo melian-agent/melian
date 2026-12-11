@@ -94,9 +94,27 @@ export const findingExplanationSchema = Type.Object({ what: text, whyHere: text,
 /** The JSON Schema of a {@link FindingSource}. */
 export const findingSourceSchema = Type.Object({ check: text, version: Type.Optional(text) }, strict);
 
+/** Why a finding was dismissed: the finding is wrong, it is right and stays, or other code handles it. */
+export const dismissalKinds = ["false-positive", "wont-fix", "mitigated-elsewhere"] as const;
+export type DismissalKind = (typeof dismissalKinds)[number];
+
+/** The JSON Schema of a {@link DismissalKind}. */
+export const dismissalKindSchema = Type.Union([
+	Type.Literal("false-positive"),
+	Type.Literal("wont-fix"),
+	Type.Literal("mitigated-elsewhere"),
+]);
+
 /** The JSON Schema of a {@link FindingDismissal}. */
 export const findingDismissalSchema = Type.Object(
-	{ by: text, reason: text, at: text, inheritedFrom: Type.Optional(idSchema) },
+	{
+		by: text,
+		reason: text,
+		at: text,
+		inheritedFrom: Type.Optional(idSchema),
+		kind: Type.Optional(dismissalKindSchema),
+		mitigatedBy: Type.Optional(Type.Array(text, { minItems: 1 })),
+	},
 	strict,
 );
 
@@ -1260,16 +1278,17 @@ export class Finding {
 	// Who dismissed the finding and why, and each dismissal before that no longer stands.
 	#dismissals(rendering: Rendering): string[] {
 		const { dismissal, pastDismissals = [] } = this.properties;
-		const said = ({ by, at, reason }: { by: string; at: string; reason: string }) =>
-			`by ${visibleText(by)} at ${visibleText(at)}: ${prose(reason, "      ")}`;
+		const said = ({ by, at, reason }: { by: string; at: string; reason: string }, kind = "") =>
+			`by ${visibleText(by)} at ${visibleText(at)}${kind}: ${prose(reason, "      ")}`;
 		const mark = rendering.show(outcomeMarks.dismissed);
+		const kind = dismissal === undefined ? "" : kindPhrase(dismissal);
 		return [
 			...(dismissal === undefined
 				? []
 				: dismissal.inheritedFrom === undefined
-					? [`    ${mark} ${said(dismissal)}`]
+					? [`    ${mark} ${said(dismissal, kind)}`]
 					: [
-							`    ${mark}${describeInheritance(dismissal)}, at ${visibleText(dismissal.at)}: ${prose(dismissal.reason, "      ")}`,
+							`    ${mark}${describeInheritance(dismissal)}, at ${visibleText(dismissal.at)}${kind}: ${prose(dismissal.reason, "      ")}`,
 						]),
 			...pastDismissals.map((past) => {
 				const ended =
@@ -1279,6 +1298,13 @@ export class Finding {
 				return `    Earlier dismissal, ${ended}, ${said(past)}`;
 			}),
 		];
+	}
+
+	/** Every file the finding names, in order: its own, and each file its evidence or a merged claim's evidence cites. */
+	cited(): string[] {
+		const { path, evidence = [], otherClaims = [] } = this.properties;
+		const files = [...evidence, ...otherClaims.flatMap((claim) => claim.evidence ?? [])].map(({ file }) => file);
+		return [...new Set([path, ...files])].sort();
 	}
 
 	// Every verification the finding carries: the one it shows, then each claim's own.
@@ -2044,4 +2070,14 @@ export class FindingsLog {
 		const { $schema, version, runs } = this;
 		return { $schema, version, runs };
 	}
+}
+
+// What a dismissal's kind adds after its time: ", a false positive", ", won't fix", or the files that mitigate it.
+function kindPhrase({ kind, mitigatedBy = [] }: FindingDismissal): string {
+	if (kind === "false-positive") return ", a false positive";
+	if (kind === "wont-fix") return ", won't fix";
+	if (kind !== "mitigated-elsewhere") return "";
+	const files = mitigatedBy.map(visibleText);
+	const listed = files.length < 2 ? files.join("") : `${files.slice(0, -1).join(", ")} and ${files.at(-1)}`;
+	return `, mitigated elsewhere in ${listed}`;
 }

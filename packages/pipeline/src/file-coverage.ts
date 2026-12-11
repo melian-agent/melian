@@ -138,14 +138,13 @@ export class FindingCitation {
 	static from(finding: Finding): FindingCitation {
 		const { properties } = finding;
 		const others = properties.otherClaims ?? [];
-		const evidence = [properties.evidence ?? [], ...others.map((claim) => claim.evidence ?? [])].flat();
 		const checks = [properties.source, ...(properties.reportedBy ?? []), ...others.map((claim) => claim.source)].map(
 			(source) => source.check,
 		);
 		return new FindingCitation({
 			id: finding.id,
 			path: properties.path,
-			cited: [...new Set([properties.path, ...evidence.map((location) => location.file)])].sort(),
+			cited: finding.cited(),
 			lenses: [
 				...new Set(checks.filter((check) => check.startsWith("lens.")).map((check) => check.slice(5))),
 			].sort(),

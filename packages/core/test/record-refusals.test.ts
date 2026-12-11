@@ -4,6 +4,7 @@ import {
 	dismissalPayloadSchema,
 	Finding,
 	legacyAccountPayloadSchema,
+	legacyDismissalPayloadSchema,
 	lensPayloadSchema,
 	RecordError,
 	type RecordJson,
@@ -13,6 +14,7 @@ import {
 	triagePayloadSchema,
 	verificationPayloadSchema,
 	walkthroughPayloadSchema,
+	withdrawalPayloadSchema,
 	withheld,
 } from "@melian-agent/core";
 import type { TSchema } from "typebox";
@@ -50,6 +52,7 @@ function finding(check: string, version: string | undefined): RecordJson {
 	}).toJSON() as unknown as RecordJson;
 }
 
+const blob = { mode: "100644", oid: "d".repeat(40) };
 const budgetEnded = { budget: "tokens", limit: 10, tokens: 11, tools: 2 };
 const coverage = { graph: hash("4"), review: hash("5"), test: hash("6") };
 const lineage = {
@@ -303,6 +306,29 @@ const payloads: readonly [string, RecordJson][] = [
 			},
 		},
 	],
+	[
+		"dismissal",
+		{
+			v: 2,
+			by: "maintainer",
+			reason: "Handled by the guard",
+			at: "2026-11-15T00:00:00.000Z",
+			severity: "P1",
+			sighting: { revision, finding: finding("lens.security", `${lensVersion}@careful`) },
+			head,
+			rounds: [hash("1"), hash("2")],
+			frontier: [hash("1"), hash("2")],
+			trigger: { hash: hash("7"), proof: [{ file: "src/a.ts", hash: hash("8") }] },
+			kind: "mitigated-elsewhere",
+			mitigatedBy: ["lib/guard.ts", "src/check.ts"],
+			cited: [{ path: "src/run.ts", base: blob, head: blob }],
+			mitigating: [
+				{ path: "lib/guard.ts", base: blob, head: blob },
+				{ path: "src/check.ts", base: null, head: blob },
+			],
+		},
+	],
+	["withdrawal", { v: 1, by: "maintainer", reason: "Dismissed in error", at: "2026-11-16T00:00:00.000Z" }],
 	["account", { v: 2, ...accountFields, resolutionPolicy: "2:0123456789abcdef" }],
 	["account", { v: 1, ...accountFields }],
 	[
@@ -348,6 +374,8 @@ const schemas: Record<string, TSchema> = {
 	triage: triagePayloadSchema,
 	telemetry: telemetryPayloadSchema,
 	dismissal: dismissalPayloadSchema,
+	"dismissal v1": legacyDismissalPayloadSchema,
+	withdrawal: withdrawalPayloadSchema,
 	account: accountPayloadSchema,
 	"account v1": legacyAccountPayloadSchema,
 };
@@ -427,7 +455,7 @@ const put = (value: RecordJson, path: Path, replacement: RecordJson) =>
 const envelope = (kind: string, payload: RecordJson): RecordJson => ({
 	v: 1,
 	changeset: hash("c"),
-	...(kind === "dismissal" ? {} : { revision }),
+	...(kind === "dismissal" || kind === "withdrawal" ? {} : { revision }),
 	kind,
 	key: kind === "dismissal" ? findingId : hash("d"),
 	payload,
@@ -490,7 +518,7 @@ describe("a shared record's refusal", () => {
 					([each, payload]) =>
 						each === kind && (version === undefined || (payload as { v: number }).v === Number(version)),
 				)
-				.filter(([, payload]) => name !== "account" || (payload as { v: number }).v === 2)
+				.filter(([, payload]) => (name !== "account" && name !== "dismissal") || (payload as { v: number }).v === 2)
 				.flatMap(([, payload]) => strings(payload).map((path) => `/${pattern(path).join("/")}`)),
 		);
 		expect(stringFields(schema).filter((field) => !held.has(field))).toEqual([]);

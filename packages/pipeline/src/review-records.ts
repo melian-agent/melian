@@ -3,13 +3,13 @@ import {
 	type CheckPayload,
 	type CheckRecord,
 	canonicalJson,
-	type DismissalPayload,
 	type EnolaSnapshot,
 	type FindingSource,
 	hashPattern,
 	isReceipt,
 	isToolVersion,
 	KeyedRequest,
+	type LegacyDismissalPayload,
 	type LensPayload,
 	type NamedRecord,
 	objectIdPattern,
@@ -479,7 +479,7 @@ export class ReviewRecords {
 				`The dismissed ${check} finding carries no proof that the run which sighted it stored none of its tool's text, so its dismissal is not shared.`,
 				{ revision: facts.sighting.revision, finding: facts.finding },
 			);
-		const payload: DismissalPayload = {
+		const payload: LegacyDismissalPayload = {
 			v: 1,
 			by: facts.by,
 			reason: facts.reason,

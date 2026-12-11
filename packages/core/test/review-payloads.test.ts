@@ -35,6 +35,23 @@ function finding(check: string, version: string | undefined): RecordJson {
 	}).toJSON() as unknown as RecordJson;
 }
 
+// A sighting whose evidence cites `files` beside its own file.
+function cites(check: string, version: string, files: readonly string[]): RecordJson {
+	const json = finding(check, version) as { properties: Record<string, RecordJson> };
+	const evidence = files.map((file) => ({ file, startLine: 1, role: "context", revision: "head", snippet: "x" }));
+	return { ...json, properties: { ...json.properties, evidence } } as unknown as RecordJson;
+}
+
+// A file's tree entries, a file at both sides unless a side is given; `null` for a side that holds none.
+function entries(
+	path: string,
+	base: RecordJson | undefined = undefined,
+	tip: RecordJson | undefined = undefined,
+): RecordJson {
+	const blob = { mode: "100644", oid: "d".repeat(40) };
+	return { path, base: base === undefined ? blob : base, head: tip === undefined ? blob : tip };
+}
+
 const snapshot = {
 	commit: head,
 	snapshotId,
@@ -284,7 +301,34 @@ const samples: [string, RecordJson][] = [
 			trigger: { hash: hash("7"), proof: [{ file: "src/run.ts", hash: hash("8") }] },
 		},
 	],
+	[
+		"dismissal",
+		{
+			v: 2,
+			by: "maintainer",
+			reason: "Not a defect",
+			at: "2026-11-15T00:00:00.000Z",
+			severity: "P1",
+			sighting: { revision, finding: cites("lens.security", `${lensVersion}@careful`, ["lib/c.ts", "a.ts"]) },
+			head,
+			rounds: [dismissalRecord],
+			frontier: ["1".repeat(64), dismissalRecord],
+			trigger: { hash: hash("7"), proof: [{ file: "src/run.ts", hash: hash("8") }] },
+			kind: "mitigated-elsewhere",
+			mitigatedBy: ["lib/guard.ts", "src/check.ts"],
+			cited: [entries("a.ts"), entries("lib/c.ts", null), entries("src/run.ts")],
+			mitigating: [entries("lib/guard.ts"), entries("src/check.ts", undefined, null)],
+		},
+	],
+	["withdrawal", { v: 1, by: "maintainer", reason: "Dismissed in error", at: "2026-11-16T00:00:00.000Z" }],
 ];
+
+// A dismissal version 2 wrote, in the sample's form.
+const dismissalV2 = () =>
+	samples.find(([kind, payload]) => kind === "dismissal" && (payload as { v: number }).v === 2)?.[1] as Record<
+		string,
+		RecordJson
+	>;
 
 const account = {
 	v: 2,
@@ -389,7 +433,17 @@ describe("review payload checks", () => {
 
 	it("has a check for every kind a review writes, and a dismissal", () => {
 		expect(Object.keys(reviewPayloads).sort()).toEqual(
-			["account", "check", "dismissal", "lens", "telemetry", "triage", "verification", "walkthrough"].sort(),
+			[
+				"account",
+				"check",
+				"dismissal",
+				"lens",
+				"telemetry",
+				"triage",
+				"verification",
+				"walkthrough",
+				"withdrawal",
+			].sort(),
 		);
 	});
 
@@ -409,7 +463,7 @@ describe("review payload checks", () => {
 	});
 
 	it.each(samples)("refuses a %s payload of another version, sample %#", (kind, payload) => {
-		const known = kind === "lens" ? 3 : kind === "verification" ? 3 : kind === "account" ? 2 : 1;
+		const known = kind === "lens" || kind === "verification" ? 3 : kind === "account" || kind === "dismissal" ? 2 : 1;
 		for (const v of [0, known + 1])
 			expect(check(kind, { ...(payload as Record<string, RecordJson>), v })).toMatch(/schema/);
 	});
@@ -744,6 +798,82 @@ describe("review payload checks", () => {
 	])("refuses a dismissal that lists its frontier %s", (_, frontier) => {
 		const payload = samples.find(([kind]) => kind === "dismissal")?.[1] as Record<string, RecordJson>;
 		expect(check("dismissal", { ...payload, frontier })).toBe("lists its frontier out of order, or one twice");
+	});
+
+	it.each([
+		["false-positive", null],
+		["wont-fix", null],
+		["mitigated-elsewhere", ["lib/guard.ts"]],
+	])("accepts a dismissal of kind %s", (kind, mitigatedBy) => {
+		const mitigating = mitigatedBy === null ? [] : [entries("lib/guard.ts")];
+		expect(check("dismissal", { ...dismissalV2(), kind, mitigatedBy, mitigating })).toBeUndefined();
+	});
+
+	it.each([
+		["a false positive with mitigating files", { kind: "false-positive" }],
+		["a won't-fix with mitigating files", { kind: "wont-fix" }],
+		["one mitigated elsewhere by no file", { mitigatedBy: null, mitigating: [] }],
+	])("refuses %s", (_, change) => {
+		expect(check("dismissal", { ...dismissalV2(), ...change })).toBe(
+			"names the files that mitigate its finding if and only if it was dismissed as mitigated elsewhere",
+		);
+	});
+
+	it.each([
+		["out of order", ["src/check.ts", "lib/guard.ts"]],
+		["twice", ["lib/guard.ts", "lib/guard.ts"]],
+	])("refuses a dismissal that lists its mitigating files %s", (_, mitigatedBy) => {
+		const mitigating = mitigatedBy.map((path) => entries(path));
+		expect(check("dismissal", { ...dismissalV2(), mitigatedBy, mitigating })).toBe(
+			"lists the files that mitigate its finding out of order, or one twice",
+		);
+	});
+
+	it.each([
+		["leaves one out", [entries("lib/guard.ts")]],
+		["adds one", [entries("lib/guard.ts"), entries("lib/other.ts"), entries("src/check.ts")]],
+		["names them out of order", [entries("src/check.ts"), entries("lib/guard.ts")]],
+	])("refuses a dismissal whose mitigating entries %s", (_, mitigating) => {
+		expect(check("dismissal", { ...dismissalV2(), mitigating })).toBe(
+			"states the entries of other files than those that mitigate its finding",
+		);
+	});
+
+	it.each([
+		["leaves out an evidence file", [entries("a.ts"), entries("src/run.ts")]],
+		["leaves out the finding's own file", [entries("a.ts"), entries("lib/c.ts")]],
+		["adds a file", [entries("a.ts"), entries("b.ts"), entries("lib/c.ts"), entries("src/run.ts")]],
+		["names them out of order", [entries("lib/c.ts"), entries("a.ts"), entries("src/run.ts")]],
+		["names one twice", [entries("a.ts"), entries("a.ts"), entries("lib/c.ts"), entries("src/run.ts")]],
+	])("refuses a dismissal whose cited entries %s", (_, cited) => {
+		expect(check("dismissal", { ...dismissalV2(), cited })).toBe(
+			"states the entries of other files than those its sighting cites",
+		);
+	});
+
+	it.each([
+		["cited/0/base/mode", "100664"],
+		["cited/0/head/oid", "d".repeat(39)],
+		["cited", []],
+		["mitigatedBy", []],
+		["kind", "fixed"],
+	])("refuses a dismissal with %s set to %j", (path, value) => {
+		expect(check("dismissal", at(dismissalV2(), path.split("/"), value))).toMatch(/schema/);
+	});
+
+	it.each(["040000", "100644", "100755", "120000", "160000"])("takes a tree entry of mode %s", (mode) => {
+		expect(check("dismissal", at(dismissalV2(), ["cited", "0", "head", "mode"], mode))).toBeUndefined();
+	});
+
+	it("refuses a version 1 dismissal that states a kind", () => {
+		const payload = samples.find(([kind]) => kind === "dismissal")?.[1] as Record<string, RecordJson>;
+		expect(check("dismissal", { ...payload, kind: "wont-fix" })).toMatch(/schema/);
+	});
+
+	it.each(["2026-11-16", "2026-11-16T00:00:00Z", "later"])("refuses a withdrawal stamped %s", (at) => {
+		expect(check("withdrawal", { v: 1, by: "maintainer", reason: "Dismissed in error", at })).toBe(
+			"holds an `at` that is not a time as Melian stamps one",
+		);
 	});
 
 	it("refuses a dismissal whose sighting is not a finding", () => {
