@@ -376,10 +376,14 @@ describe("ReviewRecords", () => {
 			expect(merged.unsuperseded().map(({ id }) => id)).toEqual([legacy.id, elsewhere.id, made.id].sort());
 		});
 
-		it("supersedes every standing dismissal, as before, for a dismissal with no kind", () => {
+		it("supersedes only a version 1 dismissal, for a dismissal with no kind", () => {
+			const legacy = firstRecord();
 			const kinded = records().made(resting("Not reachable", "b"), []);
-			const made = records().made(facts("Accepted"), [kinded.toJSON()]);
-			expect(made.toJSON().supersedes).toEqual([kinded.id]);
+			const made = records().made({ ...facts("Accepted"), at: "2026-11-15T00:00:02.000Z" }, [
+				legacy.toJSON(),
+				kinded.toJSON(),
+			]);
+			expect(made.toJSON().supersedes).toEqual([legacy.id]);
 		});
 
 		it("writes no record keyed by one finding whose sighting is of another", () => {
