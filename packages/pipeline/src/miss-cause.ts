@@ -9,7 +9,7 @@ import {
 	type Revision,
 	VerificationState,
 } from "@melian-agent/core";
-import type { Stage } from "./telemetry.ts";
+import { reachedWhole, type Stage } from "./telemetry.ts";
 
 type Ranges = readonly (readonly [number, number])[];
 
@@ -48,9 +48,9 @@ export class MissLines {
 		return stage.name === "melian.lens" && stage.coverage !== undefined && lensCovers(stage.coverage, this.file);
 	}
 
-	/** Whether `stage`'s prompt carried the file's diff whole. */
+	/** Whether `stage` reached the file's whole diff: its prompt carried it, or `read_diff` returned all of it. */
 	shownWhole(stage: Stage): boolean {
-		return stage.shown?.includes(this.file) ?? false;
+		return reachedWhole(stage, this.file);
 	}
 
 	/** Whether `stage` saw the lines: shown them in the file's whole diff, or delivered one by `read_file`. */

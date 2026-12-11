@@ -168,7 +168,7 @@ describe("what each lens was shown and read", { timeout: 60_000 }, () => {
 		expect((await lensStage("correctness")).read).toEqual([{ path: "src/b.ts", ranges: [[2, 2]] }]);
 	});
 
-	it("names every file whose diff block the prompt carried whole", async () => {
+	it("names no file as shown to a lens with tools, whose prompt lists the files and quotes no diff", async () => {
 		repo = baseAndHead(
 			{ "src/seed.ts": lines("export {};") },
 			{ "src/a.ts": lines("export const a = 1;"), "src/b.ts": lines("export const b = 1;") },
@@ -178,14 +178,19 @@ describe("what each lens was shown and read", { timeout: 60_000 }, () => {
 			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
 		]);
 
-		expect((await lensStage("correctness")).shown).toEqual(["src/a.ts", "src/b.ts"]);
+		expect((await lensStage("correctness")).shown).toEqual([]);
 	});
 
-	it("shows a file whose block ends the prompt at its byte limit, and cuts it one byte past", async () => {
+	it("shows a reader without tools a file whose block ends the prompt at its byte limit, and cuts it one byte past", async () => {
 		// The prompt counts its header and each block, not the blank lines that join them.
 		const sized = async (line: string) => {
 			repo = baseAndHead({ "src/seed.ts": lines("export {};") }, { "src/a.ts": lines(line) });
-			const rendered = new ChangePrompt(await Changeset.resolve(repo, "main...feature"), "nonce").renderInput();
+			const rendered = new ChangePrompt(await Changeset.resolve(repo, "main...feature"), "nonce").renderInput(
+				undefined,
+				{
+					tools: false,
+				},
+			);
 			rmSync(repo, { recursive: true, force: true });
 			return { size: Buffer.byteLength(rendered.text) - 2, rendered };
 		};

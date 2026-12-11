@@ -868,6 +868,24 @@ describe("measureParity", { timeout: 60_000 }, () => {
 		expect(results().attempts[0]!.stages.map(({ unread }) => unread)).toEqual([[], ["src/scan.ts"]]);
 	});
 
+	it("counts a covered file a cut lens read whole with read_diff as seen, and one whose diff it read beside as unread", async () => {
+		const cut = (id: string, diffRead: string[]) =>
+			lensStage({
+				id,
+				ended: "tokens",
+				limits: { tokens: 50 },
+				coverage: { scope: "", paths: ["src/**"], nearer: [] },
+				shown: [],
+				read: [],
+				diffRead: diffRead.map((path) => ({ path })),
+			});
+		await measure(
+			{ ...env, MELIAN_EVAL_PARITY_MISSES: "one" },
+			runners([[cut("s", ["src/scan.ts"]), cut("b", ["src/rules.ts"])]]),
+		);
+		expect(results().attempts[0]!.stages.map(({ unread }) => unread)).toEqual([[], ["src/scan.ts"]]);
+	});
+
 	it("resumes from its results file, skipping what it finished, and refuses one another commit measured", async () => {
 		await measure({ ...env, MELIAN_EVAL_PARITY_STOP_RUN: "200" }, runners());
 		expect(results().stopped).toMatch(/the run's 360 tokens reached MELIAN_EVAL_PARITY_STOP_RUN, 200/);

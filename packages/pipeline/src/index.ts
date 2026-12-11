@@ -210,6 +210,7 @@ export { summarizeReview } from "./summarize.ts";
 export {
 	type ProberRecord,
 	type ProbeStage,
+	reachedWhole,
 	type Stage,
 	StageTelemetry,
 	TelemetryReader,

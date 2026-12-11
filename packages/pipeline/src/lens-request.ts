@@ -11,6 +11,7 @@ import {
 	injectionPolicySection,
 	lensListedTools,
 	lensToolLimits,
+	readDiff,
 	recordPlan,
 	reportFinding,
 	runProbe,
@@ -141,7 +142,9 @@ export function lensRequest<Run extends LensRequestRun>(
 			packages: melianInstall().digest,
 			identified: melianInstall().identified,
 			policy: { section: injectionPolicySection.key, text: injectionPolicy(identityNonce) },
-			tools: [...read, reportFinding, ...(probes ? [recordPlan] : [])].map(specOf),
+			tools: [...read, ...(read.length === 0 ? [] : [readDiff]), reportFinding, ...(probes ? [recordPlan] : [])].map(
+				specOf,
+			),
 			limits: lensToolLimits,
 			handover: handoverWording,
 			...(probes

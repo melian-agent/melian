@@ -3,6 +3,13 @@
     {
       "calls": [
         {
+          "name": "read_diff",
+          "arguments": {
+            "paths": ["src/user.ts"]
+          },
+          "expectToolResult": "@@ -"
+        },
+        {
           "name": "read_file",
           "arguments": {
             "path": "src/user.ts"

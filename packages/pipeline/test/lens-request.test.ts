@@ -13,6 +13,7 @@ import { handoverWording, lensRequest, type MutantLister } from "../src/lens-req
 import {
 	injectionPolicySection,
 	lensListedTools,
+	readDiff,
 	recordPlan,
 	reportFinding,
 	runProbe,
@@ -145,7 +146,7 @@ describe("lensRequest", () => {
 		expect(request.policy).toEqual({ section: "injection_policy", text: injectionPolicy(identityNonce) });
 		expect(request.handover).toEqual({ continue: handoverWording.continue, fresh: handoverWording.fresh });
 		expect(request.tools).toEqual(
-			[lensListedTools.read_file, lensListedTools.search, reportFinding, recordPlan].map(specOf),
+			[lensListedTools.read_file, lensListedTools.search, readDiff, reportFinding, recordPlan].map(specOf),
 		);
 		expect(request.probing).toEqual({
 			tools: [lensListedTools.read_file, lensListedTools.search, reportFinding, runProbe, skipAttack].map(specOf),
@@ -270,8 +271,17 @@ describe("lensRequest", () => {
 		const { probe: _, ...run } = sample.run;
 		const { callers: _c, ...rest } = sample;
 		const { request } = lensRequest({ ...rest, run: () => run });
-		expect(request.tools).toEqual([lensListedTools.read_file, lensListedTools.search, reportFinding].map(specOf));
+		expect(request.tools).toEqual(
+			[lensListedTools.read_file, lensListedTools.search, readDiff, reportFinding].map(specOf),
+		);
 		expect(request).not.toHaveProperty("probing");
+	});
+
+	it("offers a lens that lists no tool no read_diff, since its prompt quotes the diff", () => {
+		const { probe: _, ...run } = sample.run;
+		const { callers: _c, ...rest } = sample;
+		const { request } = lensRequest({ ...rest, run: () => ({ ...run, tools: [] }) });
+		expect(request.tools).toEqual([reportFinding].map(specOf));
 	});
 
 	it("keys a run under one configuration mode apart from the same run under the other, either way round", () => {
