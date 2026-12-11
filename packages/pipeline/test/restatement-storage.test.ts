@@ -148,15 +148,18 @@ describe("restatement links", () => {
 	it.each([
 		["its mitigating files change", { mitigatedBy: ["lib/check.ts"] }, entries],
 		["an entry it rests on changes", {}, entriesAt("b")],
-	] as const)("lapses a link when only %s, and keeps it when the dismissal is repeated", async (_, change, at_) => {
-		const guarded = { kind: "mitigated-elsewhere" as const, mitigatedBy: ["lib/guard.ts"] };
-		const first = await dismissRoot(guarded);
-		expect(await link({ [restated.id]: { from: root.id, kind: "inherited" } })).toBe(true);
-		expect(await dismissRoot(guarded)).toBe(first);
-		expect((await read())[restated.id]!.properties.status).toBe("dismissed");
-		expect(await dismissRoot({ ...guarded, ...change }, at_)).not.toBe(first);
-		expect((await read())[restated.id]!.properties.status).toBe("new");
-	});
+	] as [string, { mitigatedBy?: string[] }, typeof entries][])(
+		"lapses a link when only %s, and keeps it when the dismissal is repeated",
+		async (_, change, at_) => {
+			const guarded = { kind: "mitigated-elsewhere" as const, mitigatedBy: ["lib/guard.ts"] };
+			const first = await dismissRoot(guarded);
+			expect(await link({ [restated.id]: { from: root.id, kind: "inherited" } })).toBe(true);
+			expect(await dismissRoot(guarded)).toBe(first);
+			expect((await read())[restated.id]!.properties.status).toBe("dismissed");
+			expect(await dismissRoot({ ...guarded, ...change }, at_)).not.toBe(first);
+			expect((await read())[restated.id]!.properties.status).toBe("new");
+		},
+	);
 
 	it("reads an inherited finding under the root's kind and mitigating files", async () => {
 		await dismissRoot({ kind: "mitigated-elsewhere", mitigatedBy: ["lib/guard.ts"] });

@@ -20,6 +20,7 @@ import {
 	backgroundContext as context,
 	createMemoryStorage,
 	createReviewRegistry,
+	type DismissalOptions,
 	DismissHarness,
 	type Harness,
 	openHarness,
@@ -187,7 +188,7 @@ async function revision() {
 	return (await Changeset.resolve(repo, "main...feature")).revision;
 }
 
-async function dismiss(harness: Harness, id: string, with_ = dismissal) {
+async function dismiss(harness: Harness, id: string, with_: DismissalOptions["dismissal"] = dismissal) {
 	return recordDismissal({ harness, revision: await revision(), id, dismissal: with_, repoRoot: repo });
 }
 
