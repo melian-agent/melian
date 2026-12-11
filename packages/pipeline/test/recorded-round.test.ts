@@ -1743,6 +1743,26 @@ describe("the dismissal records a reader applies", () => {
 		]);
 	});
 
+	it("names no dismissal as ended while another dismissal of its finding holds at the revision read", async () => {
+		const { id, elsewhere, first, second, after, revision } = await citedAcross("lens");
+		const [records, read] = after([second], [first, second, elsewhere], [first]);
+		const ended = records.find((each) => each.kind === "dismissal")!;
+		const rounds = records.filter((each) => each.kind === "round").map((each) => SharedRecord.parseEnvelope(each).id);
+		const again = SharedRecord.parseEnvelope({
+			...ended,
+			payload: {
+				...(ended.payload as object),
+				at: "2026-12-01T00:00:00.000Z",
+				frontier: [...rounds].sort(),
+			} as unknown as RecordJson,
+		}).toJSON();
+		const contents = RecordedRound.of([...records, again], read, everyRecordCounts).contents(revision);
+		expect("refused" in contents ? contents.refused : contents.dismissals.map(({ finding }) => finding)).toEqual([
+			id,
+		]);
+		expect("refused" in contents ? contents.refused : contents.ended).toEqual([]);
+	});
+
 	it("reopens an introduced dismissal once a round since sights it as affected with a new trigger, as the host does", async () => {
 		const { id, proof, first, roundOn, citingAt, readAfter, revision } = await citedAcross(
 			"lens",

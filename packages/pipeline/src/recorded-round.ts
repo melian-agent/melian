@@ -78,7 +78,7 @@ export type RecordedRoundContents = {
 	 * record ID order.
 	 */
 	readonly dismissals: readonly SharedDismissalRecord[];
-	/** Every such dismissal a round at another revision than the one it was made at ended, in record ID order. */
+	/** Every such dismissal a round at another revision than the one it was made at ended, in record ID order, of a finding no other dismissal holds at this revision. */
 	readonly ended: readonly EndedDismissal[];
 };
 
@@ -173,7 +173,10 @@ export class RecordedRound {
 		for (const pending of pieces.dismissals)
 			if ("ended" in pending) ended.push(pending.ended);
 			else if (sharedDismissalHolds(pending.dismissal, pending.sightings, hunks)) dismissals.push(pending.dismissal);
-		return { revision: asked, sightings: pieces.sightings, hunks, dismissals, ended };
+		// A finding another dismissal holds at this revision is not live, so no dismissal of it reads as ended.
+		const held = new Set(dismissals.map(({ finding }) => finding));
+		const live = ended.filter(({ finding }) => !held.has(finding));
+		return { revision: asked, sightings: pieces.sightings, hunks, dismissals, ended: live };
 	}
 
 	/** The verdict the round's records decide under `context`, as the review's adjudication would decide it. */
