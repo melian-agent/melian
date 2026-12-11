@@ -75,7 +75,7 @@ try {
 		repoRoot: repo,
 	});
 	await publish();
-	const snapshot = async <T,>(document: { definition: { version: number } }, read: () => Promise<T>) => ({
+	const snapshot = async <T>(document: { definition: { version: number } }, read: () => Promise<T>) => ({
 		version: document.definition.version,
 		value: await read(),
 	});
