@@ -195,7 +195,7 @@ export class CoverageWriter {
 	 * finding cites from `cited` in place of every earlier round's, and drops the round's pending entry. A round with
 	 * several merge bases moves epochs and drops files alike but keeps no record; it and a round with no pending entry
 	 * delete the records of every file an injection attempt names. Without `cited` no finding keeps its cited pairs, so
-	 * each reads as changed. A round
+	 * each reads as changed, and a round with no pending entry keeps only those its own earlier promotion wrote. A round
 	 * that is not the changeset's latest minted one promotes nothing.
 	 */
 	async promote(
@@ -266,7 +266,10 @@ export class CoverageWriter {
 							},
 						]),
 					)
-				: {};
+				: pending === undefined
+					? // A round adjudicated again, as after a dismissal, was promoted already and keeps what it cited then.
+						Object.fromEntries(Object.entries(state.findings).filter(([, entry]) => entry.round === round))
+					: {};
 		delete state.pending[round];
 	}
 

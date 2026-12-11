@@ -612,6 +612,19 @@ describe("a round older than the changeset's latest", () => {
 	});
 });
 
+describe("a round adjudicated again, as after a dismissal", () => {
+	it("keeps the cited pairs its first promotion wrote", async () => {
+		branches({ "a.ts": "a\n", "b.ts": "b\n" }, { "a.ts": "a2\n", "b.ts": "b2\n" });
+		const changeset = await resolve();
+		const kept = finding("b.ts", { cites: ["a.ts"] });
+		const key = await round(changeset, {}, [kept]);
+
+		await promote(changeset, key, [kept]);
+
+		expect(await owed(changeset, [kept])).toEqual(covered(["a.ts", "b.ts"]));
+	});
+});
+
 describe("evidence that cites a path outside the change", () => {
 	it("owes the finding's file to its lens once a merge of main changes the cited path, and carries it once it holds", async () => {
 		branches({ "a.ts": "a\n", "lib/x.ts": "x\n", "z.txt": "z\n" }, { "a.ts": "a2\n" });
