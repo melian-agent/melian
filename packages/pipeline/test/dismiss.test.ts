@@ -1898,6 +1898,37 @@ describe("withdrawing a dismissal", () => {
 		expect(await readVerdict(harness, root, Revision.key(await revision()), context)).toEqual(recorded.verdict);
 	});
 
+	it("finishes a withdrawal a stop cut short after its commit when it is repeated, adding no history", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		await dismiss(harness, id);
+		const controller = new AbortController();
+		const dying = new Proxy(harness, {
+			get(target, name) {
+				if (name === "resume") return () => controller.abort(new Error("killed"));
+				if (name === "waitForTask") return () => Promise.reject(controller.signal.reason);
+				const value = Reflect.get(target, name, target);
+				return typeof value === "function" ? value.bind(target) : value;
+			},
+		});
+		await expect(withdraw(dying, id)).rejects.toThrow();
+		const pending = await adjudicationTask(harness);
+
+		const recorded = await recordWithdrawal({
+			harness,
+			revision: await revision(),
+			id,
+			withdrawal: { ...withdrawal, at: "2026-10-06T00:00:00.000Z" },
+			repoRoot: repo,
+		});
+
+		expect(recorded.withdrawn).toEqual(dismissal);
+		expect(recorded.verdict).toMatchObject({ status: "findings", blocking: true, dismissed: [] });
+		expect(recorded.finding.properties.pastDismissals).toEqual([{ ...dismissal, withdrawn: withdrawal }]);
+		expect(await adjudicationTask(harness)).toBe(pending);
+	});
+
 	it("keeps a past dismissal's kind and mitigating files, once withdrawn or replaced", async () => {
 		const harness = await reviewHarness(createMemoryStorage());
 		scriptFinding();
@@ -2030,6 +2061,39 @@ describe("withdrawing a dismissal", () => {
 			expect(recorded.unshared).toEqual([]);
 			const withdrawals = (await store.list(changeset.id)).filter((each) => each.kind === "withdrawal");
 			expect(withdrawals).toEqual([
+				{
+					v: 1,
+					changeset: changeset.id,
+					kind: "withdrawal",
+					key: SharedRecord.parseEnvelope(held!).id,
+					payload: { v: 1, ...withdrawal },
+				},
+			]);
+		});
+
+		it("shares a withdrawal made without the store when it is repeated with it, and writes it once", async () => {
+			const { harness, id, store, changeset, records } = await stored();
+			await recordDismissal({
+				harness,
+				revision: changeset.revision,
+				id,
+				dismissal: { ...dismissal, at: "2026-10-04T01:00:00.000Z" },
+				repoRoot: repo,
+				records,
+			});
+			const [held] = await store.list(changeset.id);
+			await recordWithdrawal({ harness, revision: changeset.revision, id, withdrawal, repoRoot: repo });
+			expect(await store.list(changeset.id)).toEqual([held]);
+
+			const later = { ...withdrawal, at: "2026-10-06T00:00:00.000Z" };
+			const shared = async () =>
+				recordWithdrawal({ harness, revision: changeset.revision, id, withdrawal: later, repoRoot: repo, records });
+			const recorded = await shared();
+			await shared();
+
+			expect(recorded.unshared).toEqual([]);
+			expect(recorded.finding.properties.status).toBe("new");
+			expect((await store.list(changeset.id)).filter((each) => each.kind === "withdrawal")).toEqual([
 				{
 					v: 1,
 					changeset: changeset.id,

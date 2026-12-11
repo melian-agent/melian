@@ -7,6 +7,7 @@ import {
 	type RecordEnvelope,
 	type RecordStore,
 	Revision,
+	SharedRecord,
 	type StoredFinding,
 	TreeEntries,
 	type TreeEntry,
@@ -501,6 +502,55 @@ export async function recordWithdrawal(options: WithdrawalOptions): Promise<Reco
 		const standing = [...new Set(reports)].filter(
 			(report) => findings.items[report]?.lifecycle.status === "dismissed",
 		);
+		// A report's dismissal as its history keeps it once withdrawn, while none has replaced it.
+		const ended = (report: string) => {
+			const lifecycle = findings.items[report]?.lifecycle;
+			const last = lifecycle?.history.at(-1);
+			return lifecycle?.status !== "dismissed" && last?.withdrawn !== undefined ? last : undefined;
+		};
+		const again = standing.includes(own!) ? undefined : ended(own!);
+		// A withdrawal repeated writes the records it wrote, wherever they are missing, and decides the verdict again.
+		if (again !== undefined) {
+			const same = (report: string) => JSON.stringify(ended(report)?.withdrawn) === JSON.stringify(again.withdrawn);
+			const repeated = [...new Set(reports)].filter(same);
+			if (target !== undefined) {
+				const records = ReviewRecords.of(target.changeset, options.revision);
+				const withdrawals = new Set(listing!.filter((each) => each.kind === "withdrawal").map(({ key }) => key));
+				const made = repeated.flatMap((report) => {
+					const { dismissedBy: by, dismissedReason: reason, dismissedAt: at, withdrawn } = ended(report)!;
+					const held = listing!
+						.filter((each) => each.kind === "dismissal" && each.key === report)
+						.filter(({ payload }) => {
+							const made = payload as { by?: unknown; reason?: unknown; at?: unknown };
+							return made.by === by && made.reason === reason && made.at === at;
+						})
+						.map((each) => SharedRecord.parseEnvelope(each).id);
+					if (held.length === 0) unshared.push({ finding: report, code: "madeWithoutStore" });
+					return held
+						.filter((made) => !withdrawals.has(made))
+						.map((made) => records.withdrawal(made, withdrawn!).toJSON());
+				});
+				await refusing(() => target.store.add(made), true);
+			}
+			const {
+				dismissedBy: by,
+				dismissedReason: reason,
+				dismissedAt: at,
+				dismissedKind: kind,
+				dismissedMitigatedBy,
+			} = again;
+			const withdrawn: Dismissal = {
+				by,
+				reason,
+				at,
+				...(kind === undefined ? {} : { kind }),
+				...(dismissedMitigatedBy === undefined ? {} : { mitigatedBy: [...dismissedMitigatedBy] }),
+			};
+			const also = found.members
+				.filter((other) => other.id !== own && repeated.includes(other.id))
+				.map((other) => ({ ...other }));
+			return { withdrawn, also, task: await adjudicateAgain(tx, root.id, revision, index, repoRoot) };
+		}
 		if (!standing.includes(own!)) {
 			const from = own === found.speaker.id ? found.speaker.properties.dismissal?.inheritedFrom : undefined;
 			if (from !== undefined)
