@@ -358,6 +358,7 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		gitIn(root, "mv", "old.ts", "new.ts");
 		writeFileSync(join(root, "tool.sh"), "");
 		chmodSync(join(root, "tool.sh"), 0o755);
+		writeFileSync(join(root, "image.bin"), Buffer.from([0x89, 0, 1, 2, 0, 3]));
 		commit(root, {}, ["gone.sh"]);
 		const emptied = baseAndHead({ "gone.txt": "", "seed.ts": lines("export {};") }, {});
 		commit(emptied, {}, ["gone.txt"]);
@@ -380,6 +381,8 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 			"old.ts -> new.ts (renamed)\n(no changed lines: the file moved, its content unchanged)\n",
 		);
 		expect(quoted).toContain("tool.sh (added)\n(no changed lines: the file was added empty)\n");
+		expect(quoted).toContain("image.bin (added)\n(binary)\n");
+		expect(quoted).not.toContain("image.bin (added)\n(no changed lines");
 		expect(deleted).toContain("\ndeleted gone.txt\n");
 		expect(deleted).toContain("gone.txt (deleted)\n(no changed lines: the file was deleted empty)\n");
 		expect(listed).toContain("\nadded tool.sh mode 100755 +0 -0\n");
