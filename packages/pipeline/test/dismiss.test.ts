@@ -49,7 +49,7 @@ import { AdjudicationTask, type AdjudicationTaskInput } from "../src/adjudicatio
 import * as codeVersionModule from "../src/code-version.ts";
 import { ComparisonDocument } from "../src/compare.ts";
 import { configsFor } from "../src/configurations.ts";
-import { FindingsDocument } from "../src/findings.ts";
+import { FindingsDocument, type FindingsState } from "../src/findings.ts";
 import { defineTask } from "../src/harness.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, lines, writeFiles } from "./fixtures/repo.ts";
@@ -700,6 +700,45 @@ describe("recording a dismissal", () => {
 		expect(live[0]!.properties.alsoReportedAs).toEqual([
 			expect.objectContaining({ id: shown!.properties.id, dismissed: true }),
 		]);
+	});
+
+	// The dismissal reads the files a sighting cites before its commit; a review that sights the finding in that gap
+	// cites files it never read, as a snapshot taken before any sighting stands for here.
+	it("records nothing when a review sights the finding after the dismissal read the files it cites", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const [shown] = (await reviewed(harness)).verdict.findings.block;
+		const id = shown!.properties.id;
+		const typed = { ...dismissal, kind: "false-positive" as const };
+		const early = new Proxy(harness, {
+			get(target, property) {
+				if (property === "snapshot")
+					return async (token: unknown, ...rest: unknown[]) => {
+						const state = await (target.snapshot as (...args: unknown[]) => Promise<unknown>)(token, ...rest);
+						if (token !== FindingsDocument) return state;
+						const { items } = state as FindingsState;
+						const unsighted = Object.entries(items).map(([each, record]) => [each, { ...record, sightings: {} }]);
+						return { ...(state as FindingsState), items: Object.fromEntries(unsighted) };
+					};
+				const value = Reflect.get(target, property);
+				return typeof value === "function" ? value.bind(target) : value;
+			},
+		});
+
+		await expect(
+			recordDismissal({ harness: early, revision: await revision(), id, dismissal: typed, repoRoot: repo }),
+		).rejects.toMatchObject({ code: "reviewChanged" });
+		const root = (await harness.root(context)).id;
+		expect((await harness.snapshot(FindingsDocument, root, context))!.items[id]!.lifecycle.status).toBe("new");
+
+		const recorded = await recordDismissal({
+			harness,
+			revision: await revision(),
+			id,
+			dismissal: typed,
+			repoRoot: repo,
+		});
+		expect(recorded.finding.properties.status).toBe("dismissed");
 	});
 
 	it.each([
