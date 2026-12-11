@@ -503,7 +503,7 @@ function variants(record: RecordJson): RecordJson[] {
 const reached = new Set<string>();
 
 describe("a shared record's refusal", () => {
-	it.each(payloads)("accepts the %s sample", (kind, payload) => {
+	it.each(payloads)("accepts the %s sample %#", (kind, payload) => {
 		expect(refusal(envelope(kind, payload))).toBeUndefined();
 	});
 
@@ -525,7 +525,7 @@ describe("a shared record's refusal", () => {
 	// repeats only those characters, and the sentinel's terminalEscape fails the pattern before it.
 	// A verification record has the most variants, and took past five seconds on a loaded runner on main too.
 	it.each([...payloads, ...sighted])(
-		"repeats no text from a %s record",
+		"repeats no text from a %s record %#",
 		(kind, payload) => {
 			for (const record of [...variants(envelope(kind, payload)), ...[envelope(kind, payload)]]) {
 				const refused = refusal(record) ?? "";
