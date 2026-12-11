@@ -951,7 +951,7 @@ export class TelemetryReader {
 		// A stored policy that names no revision gives no paths or nonce to read against.
 		const read =
 			name !== "melian.lens" || policy?.lens?.revision === undefined ? [] : delivered(records, policy.lens);
-		const diffRead = DiffReads.of(policy?.diffRead ?? []).whole();
+		const diffRead = DiffReads.of(policy?.diffRead ?? []).whole(policy?.lens?.revision?.files ?? []);
 		return {
 			id: `conversation:${id}`,
 			name,

@@ -1472,15 +1472,19 @@ export class ChangePrompt {
 				const rows = file.hunks.flatMap((hunk) => hunk.text.split("\n"));
 				const added = rows.filter((row) => row.startsWith("+")).length;
 				const removed = rows.filter((row) => row.startsWith("-")).length;
-				return `${file.status} ${named(file)} +${added} -${removed}`;
+				const mode =
+					file.oldMode !== undefined && file.newMode !== undefined && file.oldMode !== file.newMode
+						? ` mode ${file.oldMode} -> ${file.newMode}`
+						: "";
+				return `[${this.changeset.revision.files.indexOf(file) + 1}] ${file.status} ${named(file)}${mode} +${added} -${removed}`;
 			};
 			const text = [
 				`Review the change from ${base.slice(0, 12)} to ${head.slice(0, 12)}.`,
 				"",
-				"Files changed, each with its count of added and removed lines:",
+				"Files changed, each with its number, a changed mode, and its count of added and removed lines:",
 				quoteUntrusted("listing", files.map(counted).join("\n"), nonce),
 				"",
-				"This prompt quotes no diff. Read each file's diff with read_diff before judging it, naming several files a call: a file counts as read only once its whole diff has been returned, and a file whose diff you have not read counts as not reviewed by you. The diff has no context lines; read the head revision with read_file for the code around each hunk.",
+				"This prompt quotes no diff. Read each file's diff with read_diff before judging it, naming several files a call by their numbers: a file counts as read only once its whole diff has been returned, and a file whose diff you have not read counts as not reviewed by you. The diff has no context lines; read the head revision with read_file for the code around each hunk.",
 			].join("\n");
 			return { text: [text, ...functions()].join("\n\n"), cut: false, shown: [] };
 		}
