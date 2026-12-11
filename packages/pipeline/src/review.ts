@@ -149,6 +149,7 @@ import {
 	lensPolicyHook,
 	lensReadToolsFor,
 	lensSources,
+	noChangedLines,
 	provingHunk,
 	type ReviewState,
 	readDiff,
@@ -1467,16 +1468,18 @@ export class ChangePrompt {
 						files.map((file) => file.path),
 						nonce,
 					);
+		const listed = (file: (typeof files)[number]) =>
+			`${file.status} ${named(file)}${
+				file.oldMode !== undefined && file.newMode !== undefined && file.oldMode !== file.newMode
+					? ` mode ${file.oldMode} -> ${file.newMode}`
+					: ""
+			}`;
 		if (options.tools !== false) {
 			const counted = (file: (typeof files)[number]) => {
 				const rows = file.hunks.flatMap((hunk) => hunk.text.split("\n"));
 				const added = rows.filter((row) => row.startsWith("+")).length;
 				const removed = rows.filter((row) => row.startsWith("-")).length;
-				const mode =
-					file.oldMode !== undefined && file.newMode !== undefined && file.oldMode !== file.newMode
-						? ` mode ${file.oldMode} -> ${file.newMode}`
-						: "";
-				return `${file.status} ${named(file)}${mode} +${added} -${removed}`;
+				return `${listed(file)} +${added} -${removed}`;
 			};
 			const text = [
 				`Review the change from ${base.slice(0, 12)} to ${head.slice(0, 12)}.`,
@@ -1492,7 +1495,7 @@ export class ChangePrompt {
 			`Review the change from ${base.slice(0, 12)} to ${head.slice(0, 12)}.`,
 			"",
 			"Files changed:",
-			quoteUntrusted("listing", files.map((file) => `${file.status} ${named(file)}`).join("\n"), nonce),
+			quoteUntrusted("listing", files.map(listed).join("\n"), nonce),
 			"",
 			"Each file's diff follows in its own block, whose first line names the file. The diff has no context lines.",
 		].join("\n");
@@ -1501,7 +1504,11 @@ export class ChangePrompt {
 		let cut = false;
 		const shown: string[] = [];
 		for (const file of files) {
-			const hunks = file.binary ? ["(binary)"] : file.hunks.map((hunk) => `${hunk.header}\n${hunk.text}`);
+			const hunks = file.binary
+				? ["(binary)"]
+				: file.hunks.length === 0
+					? [noChangedLines[file.status]]
+					: file.hunks.map((hunk) => `${hunk.header}\n${hunk.text}`);
 			const part = quoteUntrusted("diff", [`${named(file)} (${file.status})`, ...hunks].join("\n"), nonce);
 			size += Buffer.byteLength(part);
 			if (size > maxPromptBytes) {

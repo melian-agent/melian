@@ -329,6 +329,22 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		expect(results[1]).not.toContain("mode or type");
 	});
 
+	it("states a changed mode, and the one row of a file whose content did not change, to a lens with no tools", async () => {
+		const root = baseAndHead({ "run.sh": lines("echo run"), "seed.ts": lines("export {};") }, {});
+		repo = root;
+		chmodSync(join(root, "run.sh"), 0o755);
+		commit(root, { "new.ts": "" });
+
+		const { prompt, stage } = await review([], (lens) => Lens.from({ ...lens.toJSON(), tools: [] }));
+
+		expect(prompt).toContain("\nmodified run.sh mode 100644 -> 100755\n");
+		expect(prompt).toContain(
+			"run.sh (modified)\n(no changed lines: only the file's mode or type changed; the file list shows its modes)\n",
+		);
+		expect(prompt).toContain("new.ts (added)\n(no changed lines: the file was added empty)\n");
+		expect(stage).toMatchObject({ shown: ["new.ts", "run.sh"] });
+	});
+
 	it("quotes the diff to a lens with no tools, and refuses it read_diff", async () => {
 		repo = baseAndHead({ "src/seed.ts": lines("export {};") }, { "src/d.ts": lines("export const d = 4;") });
 
