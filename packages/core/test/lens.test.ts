@@ -259,7 +259,7 @@ describe("built-in lenses", () => {
 			conventions: "b90c3c10a547",
 			correctness: "0e97ba8ead01",
 			design: "8ef87345a0ca",
-			durability: "4d8315f0b3d9",
+			durability: "40f87ccab781",
 			"removed-behaviour": "43e08d26718c",
 			tests: "6729b89e52b7",
 			"trust-boundary": "b88b40f8a618",

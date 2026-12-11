@@ -39,9 +39,11 @@ Pi Durable's documents remain where a running review keeps its working state. [I
 
 ## What follows
 
-The coverage document of pull request #742 breaks rules 1 to 3. No round and no gate reads it yet. It is replaced by a reader over records before anything does, in the work [issue #732](https://github.com/melian-agent/melian/issues/732) tracks, with its own decision. [Pull request #748](https://github.com/melian-agent/melian/pull/748), which repaired that document's ordering, is held until then.
+The coverage document of pull request #742 breaks rules 1 to 3. No round and no gate reads it yet. It is replaced by a reader over records before anything does, in the work [issue #732](https://github.com/melian-agent/melian/issues/732) tracks, with its own decision. [Pull request #748](https://github.com/melian-agent/melian/pull/748), which repaired that document's ordering, was closed unmerged on 2026-12-11 by the maintainer's word, in the coordinator's session.
 
-The durability lens gains a rule, `stored-answer`, so a review raises a stored answer that a decision reads back.
+No lens gains a rule here. A first draft added one, `stored-answer`, to the durability lens, and its review showed the lens keeps only a finding that names a crash, a restart or an interleaving, which several stored-answer failures lack. [Issue #752](https://github.com/melian-agent/melian/issues/752) tracks the rule with a golden. Until then the design lens raises a stored answer under `contradicts-documented-decision` and `single-slot-overwrite`.
+
+One name already breaks rule 5. Melian calls the comment it owns on a pull request the ledger, and `melian publish` edits that comment in place. It is a rendering of the stored rounds, and no decision reads it back, so only its name is wrong. The maintainer chose on 2026-12-11, in the coordinator's session, to rename it ("ledger rename") and not to exempt it. [Issue #751](https://github.com/melian-agent/melian/issues/751) tracks the rename, and the name is a known breach until it lands.
 
 ## What it costs
 

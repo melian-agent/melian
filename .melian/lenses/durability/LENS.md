@@ -15,8 +15,6 @@ rules:
     description: A check that must hold whenever a tool runs lives only in a `beforeTool` hook, which a replay after the intent commit skips and which cannot tell a retried call from a new one.
   - id: stale-task-write
     description: A task a newer one superseded, or one resumed for a target, input, or revision that has since moved, still writes, posts, or is attached to.
-  - id: stored-answer
-    description: A value that a decision reads across rounds, heads or hosts is kept as an answer that a later write overwrites, retires, promotes or prunes, or is ordered by which write landed or which task finished last, where it should be computed from records that are only added to.
   - id: idempotency-key
     description: A key that deduplicates, attaches, or caches work leaves out an input that changes the result, or is trusted beyond its scope, as a requestId is beyond its conversation.
   - id: memory-across-replay
