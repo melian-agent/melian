@@ -294,7 +294,7 @@ describe.each(hosts)("skills/%s/SKILL.md", (host) => {
 		const used = shellCommands(body).filter((command) => command.executable === "melian" && command.args.length > 0);
 		const names = used.map((each) => each.args[0]);
 		expect(new Set(names)).toEqual(
-			new Set(["doctor", "tools", "review", "findings", "dismiss", "publish", "compare"]),
+			new Set(["doctor", "tools", "review", "findings", "coverage", "dismiss", "publish", "compare"]),
 		);
 		for (const command of names) expect(commands).toContain(command);
 		const passed = used.flatMap((each) => each.args.filter((arg) => arg.startsWith("--")));
