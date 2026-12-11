@@ -132,14 +132,6 @@ Use the same range or `"#N"` the review used, and the finding's ID, the 16 hex d
 
 A finding can carry other reports of the same defect, which Melian merged into it because they flag the same code; each is printed under the finding's first line as "Merged report", with its severity, rule, check, and ID. Dismissing the finding by its own ID dismisses the reports merged with it on the same code, and the output names each one. A report merged with it only because one change caused both stays live, and the output lists it as still live. Before you dismiss such a finding, show the user its merged reports and ask whether each is the same defect. Giving the ID of a merged report dismisses that report alone. To dismiss the finding that speaks alone and keep its merged reports counting, add `--only`.
 
-When the user decides a dismissal was wrong, withdraw it with their reason. The finding counts again, and its history keeps both the dismissal and the withdrawal. Withdraw only when the user tells you to.
-
-```sh
-melian dismiss origin/main...HEAD 0123456789abcdef --withdraw --reason "The input can come from a request."
-```
-
-It takes no kind and no `--mitigated-by`, and exits `64` if given either. It exits `1` when no dismissal of the finding stands, or when the finding only inherits another finding's dismissal; its message names that finding, whose dismissal is the one to withdraw.
-
 If the repository's review policy changed in the working tree after the review, the dismissal is recorded but the verdict is not decided again. Run the review again, and it counts the dismissal.
 
 Dismissing a finding again replaces its reason and keeps the old one. A dismissal stays on this machine until it is published: for a pull request, it reaches GitHub only through `melian publish`, which still waits for the user to say so.
