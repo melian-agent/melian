@@ -1557,12 +1557,31 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		const { repo, env, id } = reviewedMerged();
 		const dismissed = melian(
 			repo,
-			["dismiss", range, id, "--kind", "mitigated-elsewhere", "--mitigated-by", "src/user.ts", "--reason", reason],
+			[
+				"dismiss",
+				range,
+				id,
+				"--kind",
+				"mitigated-elsewhere",
+				"--mitigated-by",
+				"src/user.ts",
+				"--mitigated-by",
+				"src/org-chart.ts",
+				"--mitigated-by",
+				"src/user.ts",
+				"--reason",
+				reason,
+			],
 			env,
 		);
 		expect(dismissed).toMatchObject({ status: 0, stderr: "" });
 		const read = melian(repo, ["findings", range, "--all"], env);
-		expect(read.stdout).toContain(", mitigated elsewhere in src/user.ts");
+		expect(read.stdout).toContain(", mitigated elsewhere in src/org-chart.ts and src/user.ts:");
+		const stored = JSON.parse(melian(repo, ["findings", range, "--json"], env).stdout) as StoredVerdict;
+		expect(stored.dismissed.find((each) => each.properties.id === id)!.properties.dismissal!.mitigatedBy).toEqual([
+			"src/org-chart.ts",
+			"src/user.ts",
+		]);
 		const refused = melian(
 			repo,
 			[
