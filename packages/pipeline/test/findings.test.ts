@@ -1845,6 +1845,17 @@ describe("a dismissal's kind", () => {
 		expect(kept.dismissedMitigating).toBeUndefined();
 	});
 
+	it("keeps no entries when it keeps no sighting, though it could read them", async () => {
+		await dismiss({ ...kinded, kind: "wont-fix", mitigatedBy: undefined } as unknown as typeof kinded, {
+			severity: undefined,
+		});
+		const kept = (await lifecycle())!;
+		expect(kept.dismissedKind).toBe("wont-fix");
+		expect(kept.dismissedSeverity).toBeUndefined();
+		expect(kept.dismissedCited).toBeUndefined();
+		expect(kept.dismissedMitigating).toBeUndefined();
+	});
+
 	it("refuses mitigating files unless the kind is mitigated elsewhere, and that kind without them", async () => {
 		for (const refused of [
 			{ ...kinded, kind: "false-positive" as const },
