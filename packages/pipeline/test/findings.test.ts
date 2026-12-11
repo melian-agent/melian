@@ -1883,7 +1883,7 @@ describe("a dismissal's kind", () => {
 		expect((await lifecycle())!.history).toHaveLength(2);
 	});
 
-	it("drops the kind and entries when the finding reopens", async () => {
+	it("drops the kind and entries when the finding reopens, and keeps the kind in its history", async () => {
 		await dismiss(kinded);
 		const changed = triggered("run(eval(input), { strict: true })");
 		expect(changed.properties.id).toBe(id);
@@ -1897,6 +1897,8 @@ describe("a dismissal's kind", () => {
 				dismissedBy: "tal",
 				dismissedReason: "the guard in lib/guard.ts checks it",
 				dismissedAt: "2026-12-01T00:00:00.000Z",
+				dismissedKind: "mitigated-elsewhere",
+				dismissedMitigatedBy: ["lib/check.ts", "lib/guard.ts"],
 				reopenedRevision: "rev2",
 			},
 		]);

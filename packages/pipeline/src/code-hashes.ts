@@ -44,7 +44,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/evidence.ts": "65751e0a862d45e26897ab76048736b48505b386fcd27f5c46eb0e1f2e47365b",
 
-	"packages/core/src/findings.ts": "da6a3ac3c91b3ab53a7ebc7cfb1572b827aba222965054ab58daa8a63a5e39f1",
+	"packages/core/src/findings.ts": "0f7f37ee4812e6bfaec0bdb7ed37bfe8a7a3736dbd85803d47e8ae990dc59b86",
 
 	"packages/core/src/git.ts": "ab780bee79be2253aed96420c5947bd6db8ca2dbe4a9b63a1850e5b70603cbb9",
 
@@ -182,7 +182,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/file-coverage.ts": "4582b805aadddcf35315c34340006115a54df322bf620a7147d89ecb5fd42a24",
 
-	"packages/pipeline/src/findings.ts": "a57575942b0558e41cd4c02386deffc3582bcb3b0fa39e495a340beb8574bd7f",
+	"packages/pipeline/src/findings.ts": "49154ccfe33b6eee24e6e60aaae797f2a17cbf2a1fbbaf43f73a5832ebbdec8e",
 
 	"packages/pipeline/src/graph-cache.ts": "e1e730c5a1f86852d9159f67664b36abc5fc69fad4c9bf56595e99289d194039",
 

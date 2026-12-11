@@ -151,6 +151,8 @@ export const pastDismissalSchema = Type.Object(
 		by: Type.String(),
 		reason: Type.String(),
 		at: Type.String(),
+		kind: Type.Optional(dismissalKindSchema),
+		mitigatedBy: Type.Optional(Type.Array(text, { minItems: 1 })),
 		reopenedRevision: Type.Optional(text),
 		replacedAt: Type.Optional(text),
 		withdrawn: Type.Optional(Type.Object({ by: Type.String(), reason: Type.String(), at: Type.String() }, strict)),
@@ -511,8 +513,9 @@ export type FindingEvidence = Static<typeof findingEvidenceSchema>;
 export type FindingDismissal = Static<typeof findingDismissalSchema>;
 
 /**
- * A dismissal that no longer stands, kept so its reason is not lost: `reopenedRevision` names the revision whose
- * trigger changed materially and reopened the finding, and `replacedAt` the time a later dismissal replaced it.
+ * A dismissal that no longer stands, kept so its reason and kind are not lost: `reopenedRevision` names the revision
+ * whose trigger changed materially and reopened the finding, `replacedAt` the time a later dismissal replaced it, and
+ * `withdrawn` who withdrew it.
  */
 export type PastDismissal = Static<typeof pastDismissalSchema>;
 
@@ -1293,12 +1296,15 @@ export class Finding {
 						]),
 			...pastDismissals.flatMap((past) => {
 				if (past.withdrawn !== undefined)
-					return [`    Earlier dismissal, withdrawn, ${said(past)}`, `      Withdrawn ${said(past.withdrawn)}`];
+					return [
+						`    Earlier dismissal, withdrawn, ${said(past, kindPhrase(past))}`,
+						`      Withdrawn ${said(past.withdrawn)}`,
+					];
 				const ended =
 					past.replacedAt === undefined
 						? `reopened at ${visibleText(past.reopenedRevision ?? "a later revision")}`
 						: `replaced at ${visibleText(past.replacedAt)}`;
-				return [`    Earlier dismissal, ${ended}, ${said(past)}`];
+				return [`    Earlier dismissal, ${ended}, ${said(past, kindPhrase(past))}`];
 			}),
 		];
 	}
@@ -2076,7 +2082,7 @@ export class FindingsLog {
 }
 
 // What a dismissal's kind adds after its time: ", a false positive", ", won't fix", or the files that mitigate it.
-function kindPhrase({ kind, mitigatedBy = [] }: FindingDismissal): string {
+function kindPhrase({ kind, mitigatedBy = [] }: Pick<FindingDismissal, "kind" | "mitigatedBy">): string {
 	if (kind === "false-positive") return ", a false positive";
 	if (kind === "wont-fix") return ", won't fix";
 	if (kind !== "mitigated-elsewhere") return "";

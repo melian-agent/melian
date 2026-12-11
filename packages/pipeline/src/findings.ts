@@ -32,6 +32,8 @@ type StoredPastDismissal = {
 	dismissedBy: string;
 	dismissedReason: string;
 	dismissedAt: string;
+	dismissedKind?: DismissalKind;
+	dismissedMitigatedBy?: string[];
 	reopenedRevision?: string;
 	replacedAt?: string;
 	withdrawn?: Withdrawal;
@@ -370,10 +372,10 @@ function endedAt(
 		dismissedTrigger: _,
 		dismissedSeverity: __,
 		dismissedSighting: ___,
-		dismissedKind: ____,
-		dismissedMitigatedBy: _____,
-		dismissedCited: ______,
-		dismissedMitigating: _______,
+		dismissedKind,
+		dismissedMitigatedBy,
+		dismissedCited: ____,
+		dismissedMitigating: _____,
 		...kept
 	} = lifecycle;
 	return {
@@ -385,6 +387,7 @@ function endedAt(
 				dismissedBy: dismissedBy ?? "",
 				dismissedReason: dismissedReason ?? "",
 				dismissedAt: dismissedAt ?? "",
+				...pastKind(dismissedKind, dismissedMitigatedBy),
 				...how,
 			},
 		],
@@ -737,6 +740,7 @@ export async function dismissFinding(
 							dismissedBy: replaced.by,
 							dismissedReason: replaced.reason,
 							dismissedAt: replaced.at,
+							...pastKind(record.lifecycle.dismissedKind, record.lifecycle.dismissedMitigatedBy),
 							replacedAt: at,
 						},
 					],
@@ -791,6 +795,14 @@ export async function withdrawFinding(
 	state.items[id] = { ...record, lifecycle: endedAt(lifecycle, { withdrawn: { by, reason: why, at } }) };
 	bump(state, affectedBy(state, id, record));
 	return withdrawn;
+}
+
+// The kind and mitigating files a dismissal that no longer stands keeps in its history.
+function pastKind(kind: DismissalKind | undefined, mitigatedBy: string[] | undefined): Partial<StoredPastDismissal> {
+	return {
+		...(kind === undefined ? {} : { dismissedKind: kind }),
+		...(mitigatedBy === undefined ? {} : { dismissedMitigatedBy: [...mitigatedBy] }),
+	};
 }
 
 // The fields a dismissal's kind adds to its lifecycle, in the order `dismissFinding` writes them.
@@ -873,6 +885,8 @@ function dismissalsOf(lifecycle: FindingLifecycle): Pick<FindingProperties, "dis
 			dismissedBy: by,
 			dismissedReason: reason,
 			dismissedAt: at,
+			dismissedKind: kind,
+			dismissedMitigatedBy: mitigatedBy,
 			reopenedRevision,
 			replacedAt,
 			withdrawn,
@@ -880,6 +894,8 @@ function dismissalsOf(lifecycle: FindingLifecycle): Pick<FindingProperties, "dis
 			by,
 			reason,
 			at,
+			...(kind === undefined ? {} : { kind }),
+			...(mitigatedBy === undefined ? {} : { mitigatedBy: [...mitigatedBy] }),
 			...(reopenedRevision === undefined ? {} : { reopenedRevision }),
 			...(replacedAt === undefined ? {} : { replacedAt }),
 			...(withdrawn === undefined ? {} : { withdrawn: { ...withdrawn } }),

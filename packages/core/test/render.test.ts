@@ -468,6 +468,28 @@ describe("Verdict.render", () => {
 			);
 		});
 
+		it("says why an earlier dismissal was made, once withdrawn or reopened", () => {
+			const withdrawn = { by: "Ana", reason: "It is real.", at: "2026-10-05T00:00:00Z" };
+			const mitigated = { kind: "mitigated-elsewhere" as const, mitigatedBy: ["lib/guard.ts"] };
+			const finding = Finding.from({
+				...reopened.toJSON(),
+				properties: {
+					...reopened.properties,
+					pastDismissals: [
+						{ ...dismissal, ...mitigated, withdrawn },
+						{ ...dismissal, kind: "wont-fix" as const, reopenedRevision: "a..b" },
+					],
+				},
+			});
+			const text = finding.render(new Rendering({ emoji: false }));
+			expect(text).toContain(
+				"    Earlier dismissal, withdrawn, by Tal <tal@melian.invalid> at 2026-10-04T00:00:00Z, mitigated elsewhere in lib/guard.ts: Retries are fixed.\n",
+			);
+			expect(text).toContain(
+				"    Earlier dismissal, reopened at a..b, by Tal <tal@melian.invalid> at 2026-10-04T00:00:00Z, won't fix: Retries are fixed.\n",
+			);
+		});
+
 		it("counts them and leaves out IDs by default", () => {
 			const text = shown.render();
 			expect(text).toContain("1 silent finding and 1 dismissed finding not shown.");

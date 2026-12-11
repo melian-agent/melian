@@ -1898,6 +1898,23 @@ describe("withdrawing a dismissal", () => {
 		expect(await readVerdict(harness, root, Revision.key(await revision()), context)).toEqual(recorded.verdict);
 	});
 
+	it("keeps a past dismissal's kind and mitigating files, once withdrawn or replaced", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		const mitigated = { ...dismissal, kind: "mitigated-elsewhere", mitigatedBy: ["src/user.ts"] } as typeof dismissal;
+		await dismiss(harness, id, mitigated);
+		const wontFix = { ...dismissal, at: "2026-10-04T02:00:00.000Z", kind: "wont-fix" } as typeof dismissal;
+		await dismiss(harness, id, wontFix);
+
+		const recorded = await withdraw(harness, id);
+
+		expect(recorded.finding.properties.pastDismissals).toEqual([
+			{ ...mitigated, replacedAt: wontFix.at },
+			{ ...wontFix, withdrawn: withdrawal },
+		]);
+	});
+
 	it("refuses a finding no dismissal stands for, and changes nothing", async () => {
 		const harness = await reviewHarness(createMemoryStorage());
 		scriptFinding();
