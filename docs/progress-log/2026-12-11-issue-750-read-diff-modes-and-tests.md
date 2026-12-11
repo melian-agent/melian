@@ -2,7 +2,7 @@
 
 [Issue #750](https://github.com/melian-agent/melian/issues/750) closes faults the maintainer read on [pull request #739](https://github.com/melian-agent/melian/pull/739).
 
-A file with no hunks now says what changed: only its mode or type, a move with its content unchanged, or an empty file added or deleted. Every prompt's file list shows a changed mode. The quoted diff that triage and a lens with no tools read gives such a file the same row. Codex's review of the first reviewed head found the quoted diff left both out.
+A file with no hunks now says what changed: only its mode or type, a move with its content unchanged, or an empty file added or deleted. Every prompt's file list shows a changed mode, and the mode of a file added or deleted when it is not `100644`. The quoted diff that triage and a lens with no tools read gives such a file the same row. Codex's review of the first reviewed head found the quoted diff left both out. The `melian round` on the fix found an empty executable added or deleted read like an empty plain file, and that the quoted rows were tested for two of the four statuses; a later commit fixed both.
 
 Three missing tests are added. One reads a hunk header with a zero count. One cuts a listed path at 1,024 bytes and one past it, in each of its three uses. One refuses a call with an empty list of paths.
 

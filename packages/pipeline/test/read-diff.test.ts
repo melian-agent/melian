@@ -345,6 +345,48 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		expect(stage).toMatchObject({ shown: ["new.ts", "run.sh"] });
 	});
 
+	it("quotes each status's row for a file with no hunks, and the mode of a file on one side alone", async () => {
+		const root = baseAndHead(
+			{ "run.sh": lines("echo run"), "old.ts": lines("export const moved = 1;"), "gone.sh": lines("echo gone") },
+			{},
+		);
+		repo = root;
+		chmodSync(join(root, "gone.sh"), 0o755);
+		commit(root, {});
+		gitIn(root, "branch", "--force", "main");
+		chmodSync(join(root, "run.sh"), 0o755);
+		gitIn(root, "mv", "old.ts", "new.ts");
+		writeFileSync(join(root, "tool.sh"), "");
+		chmodSync(join(root, "tool.sh"), 0o755);
+		commit(root, {}, ["gone.sh"]);
+		const emptied = baseAndHead({ "gone.txt": "", "seed.ts": lines("export {};") }, {});
+		commit(emptied, {}, ["gone.txt"]);
+		const render = async (at: string, tools?: false) =>
+			new ChangePrompt(await Changeset.resolve(at, "main...feature"), "nonce").renderInput(
+				undefined,
+				tools === undefined ? {} : { tools },
+			).text;
+
+		const quoted = await render(root, false);
+		const listed = await render(root);
+		const deleted = await render(emptied, false);
+		rmSync(emptied, { recursive: true, force: true });
+
+		expect(quoted).toContain("\nadded tool.sh mode 100755\n");
+		expect(quoted).toContain("\ndeleted gone.sh mode 100755\n");
+		expect(quoted).toContain("\nrenamed old.ts -> new.ts\n");
+		expect(quoted).toContain("run.sh (modified)\n(no changed lines: only the file's mode or type changed;");
+		expect(quoted).toContain(
+			"old.ts -> new.ts (renamed)\n(no changed lines: the file moved, its content unchanged)\n",
+		);
+		expect(quoted).toContain("tool.sh (added)\n(no changed lines: the file was added empty)\n");
+		expect(deleted).toContain("\ndeleted gone.txt\n");
+		expect(deleted).toContain("gone.txt (deleted)\n(no changed lines: the file was deleted empty)\n");
+		expect(listed).toContain("\nadded tool.sh mode 100755 +0 -0\n");
+		expect(listed).toContain("\ndeleted gone.sh mode 100755 +0 -1\n");
+		expect(listed).toContain("\nrenamed old.ts -> new.ts +0 -0\n");
+	});
+
 	it("quotes the diff to a lens with no tools, and refuses it read_diff", async () => {
 		repo = baseAndHead({ "src/seed.ts": lines("export {};") }, { "src/d.ts": lines("export const d = 4;") });
 

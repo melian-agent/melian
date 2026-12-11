@@ -1468,12 +1468,16 @@ export class ChangePrompt {
 						files.map((file) => file.path),
 						nonce,
 					);
-		const listed = (file: (typeof files)[number]) =>
-			`${file.status} ${named(file)}${
-				file.oldMode !== undefined && file.newMode !== undefined && file.oldMode !== file.newMode
-					? ` mode ${file.oldMode} -> ${file.newMode}`
-					: ""
-			}`;
+		// A file on one side alone shows its mode only when it is not a plain file's, so an empty executable is told apart.
+		const mode = ({ oldMode, newMode }: (typeof files)[number]) =>
+			oldMode === newMode
+				? ""
+				: oldMode === undefined || newMode === undefined
+					? (oldMode ?? newMode) === "100644"
+						? ""
+						: ` mode ${oldMode ?? newMode}`
+					: ` mode ${oldMode} -> ${newMode}`;
+		const listed = (file: (typeof files)[number]) => `${file.status} ${named(file)}${mode(file)}`;
 		if (options.tools !== false) {
 			const counted = (file: (typeof files)[number]) => {
 				const rows = file.hunks.flatMap((hunk) => hunk.text.split("\n"));
