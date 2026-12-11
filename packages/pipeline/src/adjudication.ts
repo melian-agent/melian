@@ -178,7 +178,9 @@ class VerdictState {
 
 export const VerdictDocument = defineDoc<StoredVerdictState>({
 	kind: "melian.verdicts",
-	version: 17,
+	version: 18,
+	// Version 18 lets a finding's dismissal hold its kind and mitigating files, so an older build refuses a store this
+	// one wrote rather than fail on them; a version 17 document reads unchanged.
 	// Version 17 keeps walkthroughs by the key of the request that wrote them, and the verdict's provenance names the
 	// request it was decided beside; a version 15 or 16 document's walkthroughs move to `slotWalkthroughs`, and a version
 	// 16 reader refuses this one.
@@ -199,7 +201,7 @@ export const VerdictDocument = defineDoc<StoredVerdictState>({
 	// version 7 finding holds neither and reads unchanged.
 	// Version 7 lets a verdict list its important pre-existing findings and a finding hold an original severity; a
 	// version 6 verdict has neither and reads unchanged. Older records keep head-only keys and leave per-lens standards absent.
-	migrate: (value, from) => VerdictState.upgrade(value, from),
+	migrate: (value, from) => (from >= 17 ? (value as StoredVerdictState) : VerdictState.upgrade(value, from)),
 });
 
 // What the adjudication task decides from. Everything is fixed when the review creates it, so a rerun decides alike.
