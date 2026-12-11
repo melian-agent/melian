@@ -833,6 +833,7 @@ describe("review payload checks", () => {
 		["leaves one out", [entries("lib/guard.ts")]],
 		["adds one", [entries("lib/guard.ts"), entries("lib/other.ts"), entries("src/check.ts")]],
 		["names them out of order", [entries("src/check.ts"), entries("lib/guard.ts")]],
+		["join them into one path", [entries("lib/guard.ts\0src/check.ts")]],
 	])("refuses a dismissal whose mitigating entries %s", (_, mitigating) => {
 		expect(check("dismissal", { ...dismissalV2(), mitigating })).toBe(
 			"states the entries of other files than those that mitigate its finding",
@@ -845,6 +846,7 @@ describe("review payload checks", () => {
 		["adds a file", [entries("a.ts"), entries("b.ts"), entries("lib/c.ts"), entries("src/run.ts")]],
 		["names them out of order", [entries("lib/c.ts"), entries("a.ts"), entries("src/run.ts")]],
 		["names one twice", [entries("a.ts"), entries("a.ts"), entries("lib/c.ts"), entries("src/run.ts")]],
+		["join two into one path", [entries("a.ts\0lib/c.ts"), entries("src/run.ts")]],
 	])("refuses a dismissal whose cited entries %s", (_, cited) => {
 		expect(check("dismissal", { ...dismissalV2(), cited })).toBe(
 			"states the entries of other files than those its sighting cites",

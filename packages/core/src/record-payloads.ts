@@ -741,10 +741,11 @@ export const reviewPayloads: PayloadChecks = {
 			return "names the files that mitigate its finding if and only if it was dismissed as mitigated elsewhere";
 		if (mitigatedBy !== null && !ordered(mitigatedBy, byText))
 			return "lists the files that mitigate its finding out of order, or one twice";
-		const paths = (entries: readonly FileEntries[]) => entries.map((each) => each.path).join("\0");
-		if (paths(mitigating) !== (mitigatedBy ?? []).join("\0"))
+		const names = (entries: readonly FileEntries[], paths: readonly string[]) =>
+			entries.length === paths.length && entries.every((each, index) => each.path === paths[index]);
+		if (!names(mitigating, mitigatedBy ?? []))
 			return "states the entries of other files than those that mitigate its finding";
-		if (paths(cited) !== Finding.parse(parsed).cited().join("\0"))
+		if (!names(cited, Finding.parse(parsed).cited()))
 			return "states the entries of other files than those its sighting cites";
 		return undefined;
 	},
