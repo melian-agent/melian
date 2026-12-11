@@ -1583,7 +1583,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		const all = melian(repo, ["findings", range, "--all"], env).stdout;
 		expect(all).toContain(": Covered by the caller's check.\n");
 		expect(all).toMatch(
-			new RegExp(`Earlier dismissal, replaced at [^,]+, by Melian Test <test@melian\\.invalid> at [^ ]+: ${reason}`),
+			new RegExp(`Earlier dismissal, replaced at [^,]+, by Melian Test <test@melian\\.invalid> at [^ ]+, a false positive: ${reason}`),
 		);
 	});
 
