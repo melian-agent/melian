@@ -1903,11 +1903,12 @@ describe("withdrawing a dismissal", () => {
 		scriptFinding();
 		const id = (await reviewed(harness)).findings[0]!.properties.id;
 		const task = await adjudicationTask(harness);
+		const key = Revision.key(await revision());
 
 		await expect(withdraw(harness, id)).rejects.toMatchObject({
 			name: "DismissError",
 			code: "notDismissed",
-			message: `the review of ${Revision.key(await revision())} has no dismissal of ${id} to withdraw`,
+			message: `the review of ${key} has no dismissal of ${id} to withdraw`,
 		});
 		expect(await adjudicationTask(harness)).toBe(task);
 	});
