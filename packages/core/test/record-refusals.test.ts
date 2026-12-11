@@ -549,3 +549,54 @@ describe("a shared record's refusal", () => {
 		);
 	});
 });
+
+const [, mitigatedSample] = payloads.find(
+	([kind, payload]) => kind === "dismissal" && (payload as { v: number }).v === 2,
+) as [string, { [key: string]: RecordJson }];
+const payloadRefused = "a dismissal record's payload ";
+const onlyIfMitigated = `${payloadRefused}names the files that mitigate its finding if and only if it was dismissed as mitigated elsewhere`;
+const otherMitigating = `${payloadRefused}states the entries of other files than those that mitigate its finding`;
+const otherCited = `${payloadRefused}states the entries of other files than those its sighting cites`;
+const tree = (path: string, mode = "100644", oid = "d".repeat(40)) => ({ path, base: null, head: { mode, oid } });
+
+describe("a version 2 dismissal record's refusal", () => {
+	it.each([
+		[
+			"a tree entry of a mode git does not write",
+			{ cited: [tree("src/run.ts", "100600")] },
+			`${payloadRefused}does not match its schema at /cited/0/head/mode: must match pattern "^(?:040000|100644|100755|120000|160000)$"`,
+		],
+		[
+			"a tree entry whose object is no object ID",
+			{ cited: [tree("src/run.ts", "100644", "d".repeat(39))] },
+			`${payloadRefused}does not match its schema at /cited/0/head/oid: must match pattern "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"`,
+		],
+		[
+			"an empty list of mitigating files",
+			{ mitigatedBy: [], mitigating: [] },
+			`${payloadRefused}does not match its schema at /mitigatedBy: must not have fewer than 1 items`,
+		],
+		[
+			"no entry of a file its sighting cites",
+			{ cited: [] },
+			`${payloadRefused}does not match its schema at /cited: must not have fewer than 1 items`,
+		],
+		["mitigating files for a false positive", { kind: "false-positive" }, onlyIfMitigated],
+		["no mitigating files for a finding mitigated elsewhere", { mitigatedBy: null, mitigating: [] }, onlyIfMitigated],
+		[
+			"mitigating files out of order",
+			{ mitigatedBy: ["src/check.ts", "lib/guard.ts"], mitigating: [tree("src/check.ts"), tree("lib/guard.ts")] },
+			`${payloadRefused}lists the files that mitigate its finding out of order, or one twice`,
+		],
+		["the entries of one mitigating file fewer", { mitigating: [tree("lib/guard.ts")] }, otherMitigating],
+		[
+			"the entries of another mitigating file",
+			{ mitigating: [tree("lib/guard.ts"), tree("src/other.ts")] },
+			otherMitigating,
+		],
+		["the entries of one cited file more", { cited: [tree("src/run.ts"), tree("src/zz.ts")] }, otherCited],
+		["the entries of another cited file", { cited: [tree("src/other.ts")] }, otherCited],
+	])("refuses a record holding %s", (_, change, message) => {
+		expect(refusal(envelope("dismissal", { ...mitigatedSample, ...change } as RecordJson))).toBe(message);
+	});
+});
