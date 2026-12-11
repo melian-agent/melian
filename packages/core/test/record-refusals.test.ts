@@ -327,6 +327,25 @@ const payloads: readonly [string, RecordJson][] = [
 			],
 		},
 	],
+	[
+		"dismissal",
+		{
+			v: 2,
+			by: "maintainer",
+			reason: "Not reachable",
+			at: "2026-11-15T00:00:00.000Z",
+			severity: "P1",
+			sighting: { revision, finding: finding("lens.security", `${lensVersion}@careful`) },
+			head,
+			rounds: [hash("1")],
+			frontier: [hash("1")],
+			trigger: { hash: hash("7"), proof: [{ file: "src/a.ts", hash: hash("8") }] },
+			kind: "false-positive",
+			mitigatedBy: null,
+			cited: [{ path: "src/run.ts", base: null, head: blob }],
+			mitigating: [],
+		},
+	],
 	["account", { v: 2, ...accountFields, resolutionPolicy: "2:0123456789abcdef" }],
 	["account", { v: 1, ...accountFields }],
 	[
@@ -596,6 +615,11 @@ describe("a version 2 dismissal record's refusal", () => {
 		],
 		["the entries of one cited file more", { cited: [tree("src/run.ts"), tree("src/zz.ts")] }, otherCited],
 		["the entries of another cited file", { cited: [tree("src/other.ts")] }, otherCited],
+		[
+			"a sighting by a lens level Melian does not write",
+			{ sighting: { revision, finding: finding("lens.security", `${lensVersion}@reckless`) } },
+			`${payloadRefused}names a version at /sighting/finding/properties/source/version that is not one Melian writes`,
+		],
 	])("refuses a record holding %s", (_, change, message) => {
 		expect(refusal(envelope("dismissal", { ...mitigatedSample, ...change } as RecordJson))).toBe(message);
 	});
