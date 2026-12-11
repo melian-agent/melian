@@ -100,3 +100,65 @@ describe("a dismissal with a kind, on GitHub", () => {
 		expect(text).toContain(`- ${finding.id} \`null-dereference\`${said}`);
 	});
 });
+
+describe("a mitigating file whose name holds a bidirectional override, on GitHub", () => {
+	// Built at run time, since a formatting pass would write the character itself into the source.
+	const override = String.fromCharCode(0x202e);
+	const mitigated = Finding.from({
+		...finding.toJSON(),
+		properties: {
+			...finding.properties,
+			dismissal: { ...finding.properties.dismissal!, mitigatedBy: [`lib/guard${override}.ts`] },
+		},
+	});
+	const verdictOf = new Adjudication({
+		findings: [mitigated],
+		manifest: [],
+		checks: [],
+		config: defaultConfig,
+	}).adjudicate();
+	const posted = verdictOf.publication(
+		{
+			[mitigated.id]: {
+				ruleId: "null-dereference",
+				path: "src/user.ts",
+				line: 3,
+				revision: "e".repeat(40),
+				thread: "100",
+			},
+		},
+		{},
+		head,
+	);
+	const reply = posted.resolved.find((each) => each.id === mitigated.id)!;
+	const shown = ", mitigated elsewhere in `lib/guard\\u202e.ts`: The loader checks it.";
+
+	it("shows the override as an escape wherever a dismissal is said, never as the character", () => {
+		const body = renderReviewBody(
+			{
+				pullRequest: 7,
+				revision: head,
+				base,
+				fingerprint: verdictOf.fingerprint(),
+				round: 1,
+				verdict: verdictOf,
+				findings: [],
+				stillOpen: 0,
+				resolved: [reply].map(({ thread: _, ...rest }) => rest),
+				secret,
+			},
+			links,
+		);
+		const ledger = Ledger.from(
+			verdictOf,
+			{ rounds: [{ base, head, round: 1, verdict: verdictOf.toJSON(), resolved: [] } satisfies LedgerRound] },
+			{ pullRequest: 7, secret, walkthrough: { enabled: false, collapsed: true, diagrams: false } },
+		).render(links);
+		expect(renderResolvedReply(reply, head, secret).split("\n").at(-1)).toBe(
+			`Dismissed at \`${head.slice(0, 12)}\`${shown}`,
+		);
+		expect(body).toContain(`- \`${mitigated.id}\` \`null-dereference\` in \`src/user.ts\`${shown}\n`);
+		expect(ledger).toContain(`- ${mitigated.id} \`null-dereference\`${shown}`);
+		expect([body, ledger].some((text) => text.includes(override))).toBe(false);
+	});
+});

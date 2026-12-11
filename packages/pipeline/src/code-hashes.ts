@@ -94,7 +94,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/record.ts": "4415fe0d0a45037e2ef5bed01d2f784d186f7c52426e31c3011b9c25a01bf459",
 
-	"packages/core/src/render.ts": "be5e305491d43419d4f05aa1a73ba8b6f5baf3f3fe4529b7323ce0ffb1e30f58",
+	"packages/core/src/render.ts": "953d4a2fedbef1b70695e7ea1a4404a24d0078a385d6c39133cc6c38ce730fae",
 
 	"packages/core/src/request-key.ts": "f6f5073c852eed5b34a06395ac898cadb231f0af31ce116315d272ade8eb827e",
 

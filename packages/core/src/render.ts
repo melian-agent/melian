@@ -146,7 +146,8 @@ export function describeKind(
 	if (kind === "false-positive") return ", a false positive";
 	if (kind === "wont-fix") return ", won't fix";
 	if (kind !== "mitigated-elsewhere") return "";
-	const files = mitigatedBy.map(quote);
+	// `quote` may be a renderer, such as GitHub's code span, that leaves bidirectional controls in place.
+	const files = mitigatedBy.map((file) => quote(visibleText(file)));
 	const listed = files.length < 2 ? files.join("") : `${files.slice(0, -1).join(", ")} and ${files.at(-1)}`;
 	return `, mitigated elsewhere in ${listed}`;
 }
