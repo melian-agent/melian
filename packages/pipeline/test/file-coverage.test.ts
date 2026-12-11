@@ -590,7 +590,8 @@ describe("a round older than the changeset's latest", () => {
 
 		await promote(older, late, [finding("a.ts")]);
 
-		expect({ ...(await state()), pending: {} }).toEqual({ ...before, pending: {} });
+		expect(before.pending).toHaveProperty(late);
+		expect(await state()).toEqual({ ...before, pending: {} });
 		expect(await owed(newer, [finding("b.ts")])).toEqual(covered(["a.ts", "b.ts"]));
 	});
 
@@ -622,6 +623,17 @@ describe("a round adjudicated again, as after a dismissal", () => {
 		await promote(changeset, key, [kept]);
 
 		expect(await owed(changeset, [kept])).toEqual(covered(["a.ts", "b.ts"]));
+	});
+
+	it("keeps no older round's cited pairs for a newer round that staged nothing", async () => {
+		branches({ "a.ts": "a\n", "b.ts": "b\n" }, { "a.ts": "a2\n", "b.ts": "b2\n" });
+		const changeset = await resolve();
+		const older = await round(changeset, {}, [finding("b.ts", { cites: ["a.ts"] })]);
+		expect(Object.values((await state()).findings)).toEqual([expect.objectContaining({ round: older })]);
+
+		await promote(changeset, `r${++rounds}`);
+
+		expect((await state()).findings).toEqual({});
 	});
 });
 
