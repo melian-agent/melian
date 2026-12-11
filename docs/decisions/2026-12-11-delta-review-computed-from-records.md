@@ -2,6 +2,7 @@
 
 Amends: [the coverage decision](2026-12-07-delta-review-is-coverage-by-file-content.md), retires "only the lens's latest record for a file covers it", the coverage document, and per-file lens selection
 Amends: [the shared record decision](2026-11-13-shared-record-behind-a-store-port.md), what a dismissal record states, and which dismissals one supersedes
+Amends: [the dismissal decision](2026-10-04-dismissal.md), the command takes `--kind`, and `--mitigated-by` with `mitigated-elsewhere`
 
 Status: the rules are on [issue #732](https://github.com/melian-agent/melian/issues/732#issuecomment-7608095419). The maintainer answered its three open points on 2026-12-11, in the coordinator's session, as [the coordinator recorded](https://github.com/melian-agent/melian/issues/732#issuecomment-7608848729): "reader decides", "present state only" and "accept". The coordinator answered the plan's questions in [this comment](https://github.com/melian-agent/melian/issues/732#issuecomment-7608419432); those answers are not rulings. On 2026-12-11, in [issue #754](https://github.com/melian-agent/melian/issues/754), the maintainer ruled "refuse such names": Melian refuses a change that holds a path that is not valid UTF-8, or one that `visibleText` escapes, so a record may key a file by its stored path. The first pull request, for [issue #756](https://github.com/melian-agent/melian/issues/756), builds the dismissal rules below. This file grows as each pull request of [the plan](https://github.com/melian-agent/melian/issues/732#issuecomment-7608863285) lands.
 
@@ -17,12 +18,12 @@ Every answer, covered or owed, standing or gone, dismissed or live, is a functio
 
 A dismissal record of payload version 2 holds:
 
-- `kind`: `false-positive`, `wont-fix` or `mitigated-elsewhere`. `melian dismiss` requires `--kind` for every new dismissal.
+- `kind`: `false-positive`, `wont-fix` or `mitigated-elsewhere`. `melian dismiss` requires `--kind` for every new dismissal. A command written to the dismissal decision, such as `melian dismiss "#123" <id> --reason <text>`, exits `64` with `dismiss needs --kind, one of false-positive, wont-fix, mitigated-elsewhere, to say why the finding does not stand`, before anything is written; a script adds the kind.
 - `mitigatedBy`: the mitigating paths, sorted, present only for `mitigated-elsewhere`, and never empty there. `--mitigated-by <path>` gives one and may repeat. A path with no entry at the head is refused before anything is written.
 - `cited`: the base and head tree entries of every path the finding cites, as `FindingCitation.from` lists them.
 - `mitigating`: each mitigating path's entries at the merge base and the head when the dismissal is made. It is kept apart from `cited`, since no sighting cites a mitigating path: `cited` must match a standing sighting, and each `mitigating` entry must equal that path's entry now.
 
-The kind joins no key. A version 2 dismissal supersedes only a version 2 dismissal of the same finding whose `cited` is equal. So two dismissals of one finding at different states both stand, each where its own sighting stands, and a store cannot lose an earlier state's dismissal.
+The kind joins no key. A version 2 dismissal supersedes only a version 2 dismissal of the same finding whose `cited` is equal, and a version 1 dismissal only a version 1 dismissal. So two dismissals of one finding at different states both stand, each where its own sighting stands, and a store cannot lose an earlier state's dismissal.
 
 A version 1 dismissal states no entries. Once the reader decides, in the third pull request, it applies nowhere, and a finding dismissed before this work shows again until it is dismissed again with a kind. This fails closed.
 
