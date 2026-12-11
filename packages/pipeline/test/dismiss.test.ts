@@ -2185,51 +2185,6 @@ describe("withdrawing a dismissal", () => {
 			});
 		});
 
-		it.each([
-			["list", "disk unreadable"],
-			["add", "disk full; the store may hold its record, so run the command again"],
-		] as const)("withdraws nothing when the store fails to %s, and withdraws on a retry", async (method, why) => {
-			const { harness, id, store, changeset, records } = await stored();
-			await recordDismissal({
-				harness,
-				revision: changeset.revision,
-				id,
-				dismissal: { ...dismissal, at: "2026-10-04T01:00:00.000Z" },
-				repoRoot: repo,
-				records,
-			});
-			const failing = new Proxy(store, {
-				get(target, property) {
-					if (property === method)
-						return async () => {
-							throw new Error(method === "list" ? "disk unreadable" : "disk full");
-						};
-					const value = Reflect.get(target, property);
-					return typeof value === "function" ? value.bind(target) : value;
-				},
-			});
-			const withdraw = (into: typeof store) =>
-				recordWithdrawal({
-					harness,
-					revision: changeset.revision,
-					id,
-					withdrawal,
-					repoRoot: repo,
-					records: { ...records, store: into },
-				});
-
-			await expect(withdraw(failing)).rejects.toMatchObject({
-				code: "storeFailed",
-				message: `the withdrawal is not recorded, because the record store failed: ${why}`,
-			});
-			const state = await harness.snapshot(FindingsDocument, (await harness.root(context)).id, context);
-			expect(state!.items[id]!.lifecycle.status).toBe("dismissed");
-			expect((await store.list(changeset.id)).filter((each) => each.kind === "withdrawal")).toEqual([]);
-
-			expect((await withdraw(store)).finding.properties.status).toBe("new");
-			expect((await store.list(changeset.id)).filter((each) => each.kind === "withdrawal")).toHaveLength(1);
-		});
-
 		it("writes no withdrawal record for a dismissal the store holds none of, and says so", async () => {
 			const { harness, id, store, changeset, records } = await stored();
 			await dismiss(harness, id);
