@@ -1254,6 +1254,38 @@ describe("a document this build wrote", () => {
 	});
 });
 
+describe("a document of another storage version", () => {
+	it.each([0, 2])("covers nothing when the stored document is version %i", async (version) => {
+		branches({ "a.ts": "a\n" }, { "a.ts": "a2\n" });
+		const changeset = await resolve();
+		await round(changeset);
+		expect(await owed(changeset)).toEqual(covered(["a.ts"]));
+		// The storage answers as another build's would: the same value, under another document version.
+		const other = new Proxy(store, {
+			get(target, property) {
+				if (property !== "document") return Reflect.get(target, property, target).bind(target);
+				return async (...args: Parameters<Storage["document"]>) => {
+					const stored = await target.document(...args);
+					return stored?.record.kind === CoverageDocument.definition.kind ? { ...stored, version } : stored;
+				};
+			},
+		});
+
+		const coverage = await Coverage.owed({
+			store: other,
+			context,
+			changeset,
+			policies: await policiesOf(changeset),
+			findings: [],
+		});
+
+		expect(coverage.rows.map(({ key, lens, reasons }) => `${key} ${lens} ${reasons.join(",")}`)).toEqual([
+			"a.ts conventions noRecord",
+			"a.ts correctness noRecord",
+		]);
+	});
+});
+
 describe("a file named for an object's own property", () => {
 	it("reads noRecord for a name never staged, and covered for one staged, after an SQLite reopen", async () => {
 		const names = ["__proto__", "a.ts", "constructor", "hasOwnProperty", "toString"];
