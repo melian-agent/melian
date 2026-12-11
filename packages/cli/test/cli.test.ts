@@ -1505,7 +1505,9 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		const all = melian(repo, ["findings", range, "--all"], env).stdout;
 		expect(all).toContain(": Covered by the caller's check.\n");
 		expect(all).toMatch(
-			new RegExp(`Earlier dismissal, replaced at [^,]+, by Melian Test <test@melian\\.invalid> at [^ ]+, a false positive: ${reason}`),
+			new RegExp(
+				`Earlier dismissal, replaced at [^,]+, by Melian Test <test@melian\\.invalid> at [^ ]+, a false positive: ${reason}`,
+			),
 		);
 	});
 
@@ -1734,11 +1736,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 			["dismiss", "main", "0123456789abcdef", "--kind", "wont-fix", "--mitigated-by", "a.ts", "--reason", reason],
 			"dismiss takes --mitigated-by <path> with --kind mitigated-elsewhere, and only then",
 		],
-		[
-			"--kind on another command",
-			["findings", "main", "--kind", "wont-fix"],
-			"--kind and --mitigated-by are only",
-		],
+		["--kind on another command", ["findings", "main", "--kind", "wont-fix"], "--kind and --mitigated-by are only"],
 		[
 			"--mitigated-by on another command",
 			["findings", "main", "--mitigated-by", "a.ts"],

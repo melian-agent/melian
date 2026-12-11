@@ -40,10 +40,7 @@ export {
 	type DismissalOptions,
 	DismissHarness,
 	type RecordedDismissal,
-	type RecordedWithdrawal,
 	recordDismissal,
-	recordWithdrawal,
-	type WithdrawalOptions,
 } from "./dismiss.ts";
 export {
 	CredentialError,
@@ -87,8 +84,6 @@ export {
 	readFindings,
 	recordRevision,
 	upsertFinding,
-	type Withdrawal,
-	withdrawFinding,
 } from "./findings.ts";
 export * from "./harness.ts";
 export { type Install, InstalledPackagesError } from "./installed-packages.ts";
