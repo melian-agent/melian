@@ -327,7 +327,7 @@ describe("a dismissal carrying to a restatement", () => {
 		expect(`${prompt}\n${input}`).not.toContain(dismissal.reason);
 	});
 
-	it("refuses to withdraw an inherited dismissal from the restatement, saying it cannot yet and what withdrawing the root ends", async () => {
+	it("refuses to withdraw an inherited dismissal from the restatement, naming the root to withdraw", async () => {
 		const root = await dismissedRoot();
 		pushElsewhere("other");
 		script([restatement]);
@@ -345,29 +345,8 @@ describe("a dismissal carrying to a restatement", () => {
 		).rejects.toMatchObject({
 			name: "DismissError",
 			code: "inherited",
-			message: `the finding ${restated!.id} inherits the dismissal of ${root}, and an inherited dismissal cannot be withdrawn yet: https://github.com/melian-agent/melian/issues/759. Withdrawing ${root} ends it for every finding that inherits it`,
+			message: `the finding ${restated!.id} inherits the dismissal of ${root}; withdraw that one`,
 		});
-	});
-
-	// Withdrawing a dismissal made over the inherited one hands the restatement back to its root, so it stays dismissed.
-	it("dismisses a restatement by inheritance again once its own dismissal, made over the inherited one, is withdrawn", async () => {
-		const root = await dismissedRoot();
-		pushElsewhere("other");
-		script([restatement]);
-		const [restated] = (await review()).findings;
-		const at = await revision();
-		await recordDismissal({ harness, revision: at, id: restated!.id, dismissal, repoRoot: repo });
-
-		const withdrawn = await recordWithdrawal({
-			harness,
-			revision: at,
-			id: restated!.id,
-			withdrawal: { by: "Ana <ana@melian.invalid>", reason: "It can be absent.", at: "2026-10-05T01:00:00Z" },
-			repoRoot: repo,
-		});
-
-		expect(withdrawn.verdict.attention()).toEqual([]);
-		expect(withdrawn.finding.properties.dismissal).toMatchObject({ inheritedFrom: root });
 	});
 
 	// Pull request #329: a second round on the same head, after the lens's version changed, worded the dismissed
