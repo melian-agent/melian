@@ -194,7 +194,8 @@ export class CoverageWriter {
 	 * finding names, by its path or, for a renamed file, its old one, keeps the staged records of the rest, writes the pairs each
 	 * finding cites from `cited` in place of every earlier round's, and drops the round's pending entry. A round with no
 	 * pending entry, or several merge bases, records no epoch or record and deletes the records of every file an
-	 * injection attempt names; and without `cited` no finding keeps its cited pairs, so each reads as changed.
+	 * injection attempt names; and without `cited` no finding keeps its cited pairs, so each reads as changed. A round
+	 * that is not the changeset's latest minted one promotes nothing.
 	 */
 	async promote(
 		round: string | undefined,
@@ -202,7 +203,12 @@ export class CoverageWriter {
 		cited: TreePairs | undefined,
 	): Promise<void> {
 		const state = await this.#prune(round);
-		const pending = round === undefined ? undefined : state.pending[round];
+		// Only the latest record covers: an older round's adjudication that finishes late would overwrite a newer head's.
+		if (round !== `r${(await this.tx.doc(RoundsDocument, this.root)).sequence}`) {
+			if (round !== undefined) delete state.pending[round];
+			return;
+		}
+		const pending = state.pending[round];
 		if (pending !== undefined && state.changeset !== pending.changeset) {
 			Object.assign(state, {
 				...CoverageDocument.definition.initial(),
@@ -230,18 +236,17 @@ export class CoverageWriter {
 				for (const records of Object.values(state.records)) delete records[key];
 			}
 			for (const [key, pair] of Object.entries(pending.pairs)) {
-				if (!samePair(own(state.epochs, key)?.pair, pair)) state.epochs[key] = { pair, since: seq, round: round! };
+				if (!samePair(own(state.epochs, key)?.pair, pair)) state.epochs[key] = { pair, since: seq, round };
 			}
 			for (const key of injected) {
-				if (Object.hasOwn(pending.pairs, key))
-					state.epochs[key] = { pair: pending.pairs[key]!, since: seq, round: round! };
+				if (Object.hasOwn(pending.pairs, key)) state.epochs[key] = { pair: pending.pairs[key]!, since: seq, round };
 			}
 			for (const [lens, staged] of Object.entries(pending.lenses)) {
 				for (const [key, record] of Object.entries(staged)) {
 					if (injected.has(key)) continue;
 					state.records[lens] = {
 						...state.records[lens],
-						[key]: { ...record, pair: pending.pairs[key]!, coverageVersion, round: round!, seq },
+						[key]: { ...record, pair: pending.pairs[key]!, coverageVersion, round, seq },
 					};
 				}
 			}
@@ -255,13 +260,13 @@ export class CoverageWriter {
 						findings.map((finding) => [
 							finding.id,
 							{
-								round: round!,
+								round,
 								cites: Object.fromEntries(finding.cited.map((path) => [path, cited.get(path)!])),
 							},
 						]),
 					)
 				: {};
-		if (round !== undefined) delete state.pending[round];
+		delete state.pending[round];
 	}
 
 	// A round that is no longer its revision's current one will never be promoted: a later review of the revision minted

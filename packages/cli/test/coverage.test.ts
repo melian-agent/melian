@@ -51,8 +51,6 @@ afterEach(() => {
 
 const printed = () => io.stdout.mock.calls.map(([text]) => text).join("");
 
-let rounds = 0;
-
 // One round with a verdict that records `key` read at careful, under the digest a band of `floor` gives it.
 async function stage(floor: "quick" | "careful", key = "a.ts") {
 	const changeset = await Changeset.resolve(repo, "main...feature");
@@ -68,8 +66,10 @@ async function stage(floor: "quick" | "careful", key = "a.ts") {
 	const fake = createFakeModels();
 	const review = await openReviewHarness(await openSqliteStorage(path), fake.review);
 	const root = await review.harness.root(context, { agent: { model: fake.ref() } });
-	const round = `r${++rounds}`;
 	await root.commit(async (tx) => {
+		const revision = Revision.key(changeset.revision);
+		await new RoundWriter(tx, root.id).mint(revision, 1, new Date(0).toISOString());
+		const round = (await tx.doc(RoundsDocument, root.id)).current[revision]!;
 		const writer = new CoverageWriter(tx, root.id);
 		await writer.begin(round, {
 			changeset: changeset.id,

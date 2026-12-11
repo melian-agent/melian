@@ -131,6 +131,17 @@ async function round(changeset: Changeset, stage: Stage | false = {}, findings: 
 	return key;
 }
 
+// Mints round `key` as a review does before it begins coverage, unless the rounds document already holds it, so the
+// round is the changeset's latest when it promotes.
+async function mintRound(key: string) {
+	await conversation.commit(async (tx) => {
+		const rounds = await tx.doc(RoundsDocument, root);
+		if (Object.hasOwn(rounds.items, key)) return;
+		await new RoundWriter(tx, root).mint(`base..${key}`, Number(key.slice(1)), "2026-12-07T00:00:00.000Z");
+		expect(rounds.current[`base..${key}`]).toBe(key);
+	}, context);
+}
+
 async function begin(
 	changeset: Changeset,
 	key: string,
@@ -138,6 +149,7 @@ async function begin(
 	policies: FilePolicies,
 	stage: Stage | false,
 ) {
+	await mintRound(key);
 	await conversation.commit(async (tx) => {
 		const writer = new CoverageWriter(tx, root);
 		await writer.begin(key, pending);
@@ -164,6 +176,7 @@ async function promote(changeset: Changeset, key: string | undefined, findings: 
 		changeset.revision.head,
 		[...new Set(citations.flatMap(({ cited }) => cited))].sort(),
 	);
+	if (key !== undefined) await mintRound(key);
 	await conversation.commit(async (tx) => {
 		await new CoverageWriter(tx, root).promote(key, citations, cited);
 	}, context);
@@ -334,20 +347,16 @@ describe("a record covers a file", () => {
 		expect((await state()).records).toEqual({});
 	});
 
-	it("records nothing for a promotion with no round, and drops the cited pairs of its findings", async () => {
+	it("changes nothing for a promotion with no round", async () => {
 		branches({ "a.ts": "a\n" }, { "a.ts": "a2\n" });
 		const changeset = await resolve();
-		const reported = finding("a.ts");
-		await round(changeset, {}, [reported]);
-		expect(Object.keys((await state()).findings)).toEqual([reported.id]);
+		const reported = finding("a.ts", { rule: "melian/injection-attempt" });
+		await round(changeset, {}, [finding("a.ts")]);
+		const before = await state();
 
 		await promote(changeset, undefined, [reported]);
 
-		expect((await state()).findings).toEqual({});
-		expect(await owed(changeset, [reported])).toEqual({
-			"a.ts conventions": "",
-			"a.ts correctness": "changedFinding",
-		});
+		expect(await state()).toEqual(before);
 	});
 
 	it("never covers one changeset's file with another's record", async () => {
@@ -514,6 +523,47 @@ describe("several merge bases", () => {
 		expect(Object.values(reasons).every((each) => each.startsWith("mergeBases,"))).toBe(true);
 		const after = await state();
 		expect({ ...after, pending: {} }).toEqual({ ...before, pending: {} });
+	});
+});
+
+describe("a round older than the changeset's latest", () => {
+	it("changes nothing when it promotes after a newer head's round", async () => {
+		branches({ "a.ts": "a\n", "b.ts": "b\n" }, { "a.ts": "a2\n" });
+		const older = await resolve();
+		const late = `r${++rounds}`;
+		await begin(
+			older,
+			late,
+			{ changeset: older.id, mergeBases: await older.mergeBases(), pairs: await TreePairs.ofChange(older) },
+			await policiesOf(older),
+			{},
+		);
+		commit({ "b.ts": "b2\n" }, "newer head");
+		const newer = await resolve();
+		await round(newer, {}, [finding("b.ts")]);
+		const before = await state();
+
+		await promote(older, late, [finding("a.ts")]);
+
+		expect({ ...(await state()), pending: {} }).toEqual({ ...before, pending: {} });
+		expect(await owed(newer, [finding("b.ts")])).toEqual(covered(["a.ts", "b.ts"]));
+	});
+
+	it("keeps no record it staged before a newer round's injection attempt spent the same entries", async () => {
+		branches({ "a.ts": "a\n" }, { "a.ts": "a2\n" });
+		const changeset = await resolve();
+		const pending = async () => ({
+			changeset: changeset.id,
+			mergeBases: await changeset.mergeBases(),
+			pairs: await TreePairs.ofChange(changeset),
+		});
+		const late = `r${++rounds}`;
+		await begin(changeset, late, await pending(), await policiesOf(changeset), {});
+		await round(changeset, false, [finding("a.ts", { rule: "melian/injection-attempt" })]);
+
+		await promote(changeset, late);
+
+		expect(await owed(changeset)).toEqual({ "a.ts conventions": "noRecord", "a.ts correctness": "noRecord" });
 	});
 });
 
