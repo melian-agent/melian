@@ -1256,33 +1256,20 @@ function cutPath(path: string, bytes: number): string {
 export const readDiff = defineLensTool(
 	{
 		name: "read_diff",
-		description: `Read the diffs of changed files, naming each by its number in the change's file list: each hunk's @@ header and its removed and added lines, with no context lines. Name several files a call, up to ${maxDiffPaths}: they return in the order named, each whole, up to ${maxReadLines} rows a call, fewer when they are long. A file that does not fit whole is left for the next call, and the result names it. The first file named may return in part: read the rest of a long diff from startLine, which counts its rows from 1, naming that file alone. A file counts as read only once every row of its diff has been returned whole.`,
+		description: `Read the diffs of changed files, naming each by its path in the change's file list, its head path for a renamed file: each hunk's @@ header and its removed and added lines, with no context lines. Name several files a call, up to ${maxDiffPaths}: they return in the order named, each whole, up to ${maxReadLines} rows a call, fewer when they are long. A file that does not fit whole is left for the next call, and the result names it. The first file named may return in part: read the rest of a long diff from startLine, which counts its rows from 1, naming that file alone. A file counts as read only once every row of its diff has been returned whole.`,
 		parameters: Type.Object({
-			files: Type.Optional(
-				Type.Array(Type.Integer({ minimum: 1, description: "A changed file's number in the change's file list" }), {
-					minItems: 1,
-					maxItems: maxDiffPaths,
-					description: "The files to read, in order",
+			paths: Type.Array(
+				Type.String({
+					minLength: 1,
+					description:
+						"A changed file's path as the change's file list names it: its head path, or its base path when deleted",
 				}),
-			),
-			paths: Type.Optional(
-				Type.Array(
-					Type.String({
-						minLength: 1,
-						description:
-							"A changed file's path exactly as stored: its head path, or its base path when deleted. Prefer files.",
-					}),
-					{
-						minItems: 1,
-						maxItems: maxDiffPaths,
-						description: "The files to read, in order, when not named by number",
-					},
-				),
+				{ minItems: 1, maxItems: maxDiffPaths, description: "The files to read, in order" },
 			),
 			startLine: Type.Optional(
 				Type.Integer({
 					minimum: 1,
-					description: "First row of the diff to return, when one file is named; 1 when absent",
+					description: "First row of the diff to return, when paths names one file; 1 when absent",
 				}),
 			),
 		}),
@@ -1294,43 +1281,27 @@ export const readDiff = defineLensTool(
 		},
 		execute: (args, api, context) =>
 			budgeted(api, context, "read_diff", async (review) => {
-				if (args.files !== undefined && args.paths !== undefined)
-					return text("Name files by their numbers or by their paths, not both.");
-				if (args.files === undefined && args.paths === undefined)
-					return text("Name the files to read by their numbers in the file list.");
-				if (args.startLine !== undefined && (args.files ?? args.paths)!.length > 1)
+				if (args.startLine !== undefined && args.paths.length > 1)
 					return text("startLine reads one file in parts: name that file alone, or leave startLine out.");
-				// A file's key is its 1-based place in the file list. A path names a file only as stored, and only when no
-				// other file is stored under it: core writes a path that is not UTF-8 in its percent form, which a literal
-				// name can match, and the printed form of a control character is text another name can hold.
-				const number = (file: ReviewState["files"][number]) => review.files.indexOf(file) + 1;
-				const listed = (file: ReviewState["files"][number]) =>
-					`[${number(file)}] ${cutPath(visibleText(file.path), listedPathBytes)}`;
+				// A file's key is its path: the head path, or the base path of a deletion. The file list prints it as
+				// `visibleText` does, so a lens may name it by that form; a key as stored wins over another's printed form.
+				const named = (path: string, form: (path: string) => string) =>
+					review.files.find((each) => form(each.path) === path);
 				const wanted: ReviewState["files"] = [];
 				const skipped: { path: string; why: string }[] = [];
-				const want = (file: ReviewState["files"][number]) => {
-					if (!wanted.includes(file)) wanted.push(file);
-				};
-				for (const place of args.files ?? []) {
-					const file = review.files[place - 1];
-					if (file === undefined) skipped.push({ path: `${place}`, why: "not in the change" });
-					else want(file);
-				}
-				for (const path of args.paths ?? []) {
-					const matches = review.files.filter((each) => each.path === path);
-					if (matches.length === 1) {
-						want(matches[0]!);
+				for (const path of args.paths) {
+					const file = named(path, (each) => each) ?? named(path, visibleText);
+					if (file !== undefined) {
+						if (!wanted.includes(file)) wanted.push(file);
 						continue;
 					}
 					const renamed = review.files.find((each) => each.oldPath !== undefined && path === each.oldPath);
 					skipped.push({
 						path,
 						why:
-							matches.length > 1
-								? `names files ${matches.map(number).join(" and ")}; name each by its number`
-								: renamed === undefined
-									? "not in the change"
-									: `renamed to ${listed(renamed)}`,
+							renamed === undefined
+								? "not in the change"
+								: `renamed to ${cutPath(visibleText(renamed.path), listedPathBytes)}`,
 					});
 				}
 				const paths = (file: ReviewState["files"][number]) =>
@@ -1351,11 +1322,7 @@ export const readDiff = defineLensTool(
 					delivered.push({ path: first.path, rows: all.length, first: start, last: lineCut ? start - 1 : end });
 					// The body fills the shown bound, so the first file's paths keep to 8 KiB of what remains below Pi's output limit.
 					blocks.push(
-						quoteUntrusted(
-							"diff",
-							`[${number(first)}] ${cutPath(paths(first), 8192)} (${first.status})\n${body}`,
-							review.nonce,
-						),
+						quoteUntrusted("diff", `${cutPath(paths(first), 8192)} (${first.status})\n${body}`, review.nonce),
 					);
 					if (lineCut)
 						notes.push(
@@ -1369,7 +1336,7 @@ export const readDiff = defineLensTool(
 					// Each later file joins only whole, and only while the shared bound holds it with what came before.
 					for (const file of rest) {
 						const all = diffRows(file);
-						const block = `[${number(file)}] ${paths(file)} (${file.status})\n${all.join("\n")}`;
+						const block = `${paths(file)} (${file.status})\n${all.join("\n")}`;
 						const size = Buffer.byteLength(block) + 1;
 						if (rows + 1 + all.length > maxReadLines || bytes + size > maxShownBytes) break;
 						blocks.push(quoteUntrusted("diff", block, review.nonce));
@@ -1387,7 +1354,9 @@ export const readDiff = defineLensTool(
 						for (const each of delivered) reads.add(each.path, each.rows, each.first, each.last);
 					}, context);
 				const left = [
-					...wanted.slice(reached).map((file) => `${listed(file)}: not reached`),
+					...wanted
+						.slice(reached)
+						.map((file) => `${cutPath(visibleText(file.path), listedPathBytes)}: not reached`),
 					...skipped.map(({ path, why }) => `${cutPath(visibleText(path), listedPathBytes)}: ${why}`),
 				];
 				if (left.length > 0) {
@@ -1399,7 +1368,7 @@ export const readDiff = defineLensTool(
 						listed.push(line);
 					}
 					notes.push(
-						`[these paths you named were not read, as quoted below: name each file not reached again by its number in the next call${listed.length < left.length ? `; ${left.length - listed.length} more are not listed, so name fewer files a call` : ""}]`,
+						`[these paths you named were not read, as quoted below: name each file not reached again in the next call, a renamed file by its head path${listed.length < left.length ? `; ${left.length - listed.length} more are not listed, so name fewer files a call` : ""}]`,
 						quoteUntrusted("listing", listed.join("\n"), review.nonce),
 					);
 				}
