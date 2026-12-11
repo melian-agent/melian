@@ -14,6 +14,7 @@ import {
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { dismissFinding, FindingsDocument } from "../src/findings.ts";
+import linked from "./fixtures/findings-v14-links/findings.json" with { type: "json" };
 import recorded from "./fixtures/findings-v14-previous/findings.json" with { type: "json" };
 
 let directory: string;
@@ -67,6 +68,27 @@ it("reopens a version 14 document unchanged, its dismissal with no kind", async 
 		reason: "The name is checked upstream.",
 		at: "2026-12-01T00:00:00.000Z",
 	});
+});
+
+it("keeps the inherited and proposed links a version 14 document stored", async () => {
+	const first = await open();
+	await first.root.commit(async (tx) => {
+		Object.assign(await tx.doc(previous, first.root.id), linked);
+	}, context);
+	const rootId = first.root.id;
+	await first.harness.close(context);
+	opened = [];
+	const { harness } = await open();
+	const findings = Object.fromEntries(
+		(await readFindings(harness, rootId, "rev1", context)).map((each) => [each.id, each]),
+	);
+	expect(findings["17fbc475fd2c36c8"]!.properties.dismissal).toEqual({
+		by: "melian",
+		reason: "Cold runs never read it.",
+		at: "2026-12-01T00:00:00.000Z",
+		inheritedFrom: "130980e114783a07",
+	});
+	expect(findings["18165d0e50dba13d"]!.properties.likelyDismissedAs).toEqual({ id: "130980e114783a07" });
 });
 
 it("is refused by a version 14 Melian once it may hold a dismissal's kind", async () => {
