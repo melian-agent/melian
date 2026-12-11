@@ -498,7 +498,7 @@ describe("a merge of main, a rebase and a retarget", () => {
 });
 
 describe("several merge bases", () => {
-	it("owes every file and records nothing", async () => {
+	it("owes every file and keeps no record", async () => {
 		branches({ "a.ts": "a\n", "main.txt": "m\n" }, { "a.ts": "a2\n" });
 		const featureOne = gitIn(repo, "rev-parse", "HEAD");
 		await round(await resolve());
@@ -522,7 +522,52 @@ describe("several merge bases", () => {
 		});
 		expect(Object.values(reasons).every((each) => each.startsWith("mergeBases,"))).toBe(true);
 		const after = await state();
-		expect({ ...after, pending: {} }).toEqual({ ...before, pending: {} });
+		expect(after.records).toEqual(before.records);
+		expect(after.findings).toEqual({});
+	});
+});
+
+describe("a round on a head with several merge bases", () => {
+	// The pending entry a criss-cross history writes; the range itself has one merge base again when coverage reads.
+	async function criss(changeset: Changeset) {
+		const key = `r${++rounds}`;
+		const pending = {
+			changeset: changeset.id,
+			mergeBases: [changeset.revision.base, changeset.revision.head],
+			pairs: await TreePairs.ofChange(changeset),
+		};
+		await begin(changeset, key, pending, await policiesOf(changeset), {});
+		await promote(changeset, key);
+	}
+
+	it("spends a file whose entries it saw change, so the old entries never cover again", async () => {
+		branches({ "a.ts": "a\n", "b.ts": "b\n" }, { "a.ts": "eval(input)\n", "b.ts": "b2\n" });
+		await round(await resolve());
+		commit({ "a.ts": "safe(input)\n" }, "safe");
+		await criss(await resolve());
+
+		commit({ "a.ts": "eval(input)\n" }, "unsafe again");
+
+		expect(await owed(await resolve())).toEqual({
+			...covered(["b.ts"]),
+			"a.ts conventions": "spent",
+			"a.ts correctness": "spent",
+		});
+	});
+
+	it("drops the records of a file its diff no longer holds", async () => {
+		branches({ "a.ts": "a\n", "b.ts": "b\n" }, { "a.ts": "eval(input)\n", "b.ts": "b2\n" });
+		await round(await resolve());
+		commit({ "a.ts": "a\n" }, "back to base");
+		await criss(await resolve());
+
+		commit({ "a.ts": "eval(input)\n" }, "unsafe again");
+
+		expect(await owed(await resolve())).toEqual({
+			...covered(["b.ts"]),
+			"a.ts conventions": "noRecord",
+			"a.ts correctness": "noRecord",
+		});
 	});
 });
 

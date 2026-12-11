@@ -192,9 +192,10 @@ export class CoverageWriter {
 	 * Promotes what `round` staged, in the commit that records its verdict: moves each changed file's epoch, drops the
 	 * epoch and records of every file the round's diff no longer holds, spends every file a `melian/injection-attempt`
 	 * finding names, by its path or, for a renamed file, its old one, keeps the staged records of the rest, writes the pairs each
-	 * finding cites from `cited` in place of every earlier round's, and drops the round's pending entry. A round with no
-	 * pending entry, or several merge bases, records no epoch or record and deletes the records of every file an
-	 * injection attempt names; and without `cited` no finding keeps its cited pairs, so each reads as changed. A round
+	 * finding cites from `cited` in place of every earlier round's, and drops the round's pending entry. A round with
+	 * several merge bases moves epochs and drops files alike but keeps no record; it and a round with no pending entry
+	 * delete the records of every file an injection attempt names. Without `cited` no finding keeps its cited pairs, so
+	 * each reads as changed. A round
 	 * that is not the changeset's latest minted one promotes nothing.
 	 */
 	async promote(
@@ -227,7 +228,7 @@ export class CoverageWriter {
 			...named,
 			...pairs.filter(([, pair]) => pair.base !== null && named.has(pair.base.path)).map(([key]) => key),
 		]);
-		if (covering) {
+		if (pending !== undefined) {
 			const seq = ++state.sequence;
 			// A file the diff no longer holds went back to its base, so its records never cover a later return of the change.
 			for (const key of Object.keys(state.epochs)) {
@@ -241,7 +242,7 @@ export class CoverageWriter {
 			for (const key of injected) {
 				if (Object.hasOwn(pending.pairs, key)) state.epochs[key] = { pair: pending.pairs[key]!, since: seq, round };
 			}
-			for (const [lens, staged] of Object.entries(pending.lenses)) {
+			for (const [lens, staged] of covering ? Object.entries(pending.lenses) : []) {
 				for (const [key, record] of Object.entries(staged)) {
 					if (injected.has(key)) continue;
 					state.records[lens] = {
@@ -250,10 +251,10 @@ export class CoverageWriter {
 					};
 				}
 			}
-		} else {
-			// With no pairs to move an epoch by, an injection attempt spends its files' records outright.
-			for (const records of Object.values(state.records)) for (const key of injected) delete records[key];
 		}
+		// A round that records no record spends an injection attempt's files outright.
+		if (!covering)
+			for (const records of Object.values(state.records)) for (const key of injected) delete records[key];
 		state.findings =
 			covering && cited !== undefined
 				? Object.fromEntries(
