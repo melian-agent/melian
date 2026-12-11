@@ -1447,6 +1447,84 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		expect(after.dismissed).toEqual([]);
 	});
 
+	it("writes the withdrawal's record to the store, and says nothing of sharing, under a base that trusts writers", async () => {
+		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
+		policyBase(repo, "trusting", trustingPolicy);
+		const store = join(scratch, "records");
+		melian(repo, ["review", "trusting"], env);
+		const stored = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
+		const id = stored.findings.block[0]!.properties.id;
+		expect(
+			melian(
+				repo,
+				["dismiss", "trusting", id, "--kind", "false-positive", "--reason", reason, "--records", `dir:${store}`],
+				env,
+			).status,
+		).toBe(0);
+
+		const withdrawn = melian(
+			repo,
+			["dismiss", "trusting", id, "--withdraw", "--reason", "It can be absent.", "--records", `dir:${store}`],
+			env,
+		);
+
+		expect(withdrawn).toMatchObject({ status: 0, stderr: "" });
+		expect(withdrawn.stdout).toContain("Verdict now: findings, blocking.\n");
+		expect(withdrawn.stdout).not.toContain("The withdrawal is not shared");
+		const [changeset] = readdirSync(join(store, "changesets"));
+		const records = await DirectoryRecordStore.open(store, reviewPayloads);
+		const written = await records.list(changeset!);
+		await records.close();
+		const [dismissal] = written.filter(({ kind }) => kind === "dismissal");
+		expect(
+			written
+				.filter(({ kind }) => kind === "withdrawal")
+				.map(({ key, payload }) => [key, (payload as { reason: string }).reason]),
+		).toEqual([[SharedRecord.parse(dismissal, reviewPayloads).id, "It can be absent."]]);
+	});
+
+	it.each([
+		["sets trust.writers: false", "trust:\n  writers: false\n"],
+		["leaves trust.writers at its default", ""],
+	])("refuses a withdrawal with --records, and withdraws nothing, when the base %s", (_, trust) => {
+		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
+		policyBase(repo, "untrusting", `${guardrailsOnly}${trust}`);
+		const store = join(scratch, "records");
+		melian(repo, ["review", "untrusting"], env);
+		const stored = JSON.parse(melian(repo, ["findings", "untrusting", "--json"], env).stdout) as StoredVerdict;
+		const id = stored.findings.block[0]!.properties.id;
+		expect(
+			melian(repo, ["dismiss", "untrusting", id, "--kind", "false-positive", "--reason", reason], env).status,
+		).toBe(0);
+
+		expect(
+			melian(
+				repo,
+				["dismiss", "untrusting", id, "--withdraw", "--reason", "It can be absent.", "--records", `dir:${store}`],
+				env,
+			),
+		).toMatchObject({
+			status: 1,
+			stderr:
+				"melian: the base's melian.yaml does not set trust.writers: true, so no reader would count the withdrawal's record\n",
+		});
+		expect(existsSync(store)).toBe(false);
+		const after = JSON.parse(melian(repo, ["findings", "untrusting", "--json"], env).stdout) as StoredVerdict;
+		expect(after.dismissed.map(({ properties }) => properties.id)).toEqual([id]);
+	});
+
+	it("refuses a withdrawal on a head Melian has no review of, and says how to make one", () => {
+		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
+		policyBase(repo, "trusting", trustingPolicy);
+
+		expect(
+			melian(repo, ["dismiss", "trusting", "0123456789abcdef", "--withdraw", "--reason", "It can be absent."], env),
+		).toMatchObject({
+			status: 1,
+			stderr: expect.stringMatching(/^melian: Melian has no review of [0-9a-f]+; run melian review trusting\n$/),
+		});
+	});
+
 	it("records a dismissal from any worktree of the clone, and the verdict, findings, and a rerun count it out", () => {
 		const { repo, env, id } = reviewedNullDeref();
 		// The storage sits in the git common directory, so a second worktree of the clone shares it.
@@ -1584,6 +1662,11 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 
 	it("withdraws a dismissal, shows it in the history, and refuses a finding no dismissal stands for", () => {
 		const { repo, env, id, member } = reviewedMerged();
+		const never = melian(repo, ["dismiss", range, id, "--withdraw", "--reason", "Never dismissed."], env);
+		expect(never).toMatchObject({
+			status: 1,
+			stderr: expect.stringMatching(`^melian: no dismissal of ${id} stands in the review of [0-9a-f]+\n$`),
+		});
 		melian(repo, ["dismiss", range, id, "--kind", "false-positive", "--reason", reason], env);
 
 		const withdrawn = melian(repo, ["dismiss", range, id, "--withdraw", "--reason", "It can be absent."], env);
@@ -1604,10 +1687,10 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 			"      Withdrawn by Melian Test <test@melian.invalid> at ",
 		);
 		const again = melian(repo, ["dismiss", range, id, "--withdraw", "--reason", "Again."], env);
-		expect(again).toMatchObject({
-			status: 1,
-			stderr: expect.stringMatching(`^melian: no dismissal of ${id} stands in the review of [0-9a-f]+\n$`),
-		});
+		expect(again).toMatchObject({ status: 0, stderr: "" });
+		expect(again.stdout).toContain(`It was dismissed by Melian Test <test@melian.invalid>: ${reason}\n`);
+		const history = melian(repo, ["findings", range, "--all"], env).stdout;
+		expect(history.split("Withdrawn by Melian Test")).toHaveLength(2);
 	});
 
 	it("dismisses the one report --only names, and leaves the report merged with it live", () => {
