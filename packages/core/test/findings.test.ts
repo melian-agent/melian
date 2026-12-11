@@ -351,6 +351,33 @@ describe("dismissalReason", () => {
 		);
 	});
 
+	it.each(["dismissal", "pastDismissals"])(
+		"accepts a %s naming the files that mitigate its finding, and refuses one naming an empty list of them",
+		(field) => {
+			const finding = Finding.create(minimalInput);
+			const mitigated = (mitigatedBy: string[]) => {
+				const dismissal = {
+					by: "Tal",
+					reason: "Checked upstream.",
+					at: "2026-10-04T00:00:00Z",
+					kind: "mitigated-elsewhere",
+				};
+				const stated = { ...dismissal, mitigatedBy };
+				return {
+					...finding,
+					properties: {
+						...finding.properties,
+						status: "dismissed" as const,
+						dismissal: field === "dismissal" ? stated : dismissal,
+						...(field === "pastDismissals" ? { pastDismissals: [stated] } : {}),
+					},
+				};
+			};
+			expect(Finding.parse(mitigated(["src/guard.ts"])).properties.status).toBe("dismissed");
+			expect(rejection(mitigated([])).code).toBe("invalidFinding");
+		},
+	);
+
 	it("accepts an inherited dismissal naming its root by ID, and a proposal naming a likely root, and nothing looser", () => {
 		const finding = Finding.create(minimalInput);
 		const inherited = {
