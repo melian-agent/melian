@@ -354,6 +354,7 @@ describe("recording a dismissal", () => {
 				await expect(recorded).rejects.toMatchObject({
 					code: "invalidDismissal",
 					message: `the head holds no file at ${path}, which the dismissal names`,
+					path: "/properties/dismissal/mitigatedBy",
 				});
 				expect(await store.list(changeset.id)).toEqual([]);
 				const root = (await harness.root(context)).id;
@@ -1881,6 +1882,13 @@ describe("recording a dismissal", () => {
 			name: "DismissError",
 			code: "notReviewed",
 		});
+		await expect(
+			dismiss(harness, "0123456789abcdef", {
+				...dismissal,
+				kind: "mitigated-elsewhere",
+				mitigatedBy: ["src/user.ts"],
+			}),
+		).rejects.toMatchObject({ name: "DismissError", code: "notReviewed" });
 		scriptFinding();
 		await reviewed(harness);
 		await expect(dismiss(harness, "0123456789abcdef")).rejects.toMatchObject({
