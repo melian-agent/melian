@@ -2905,9 +2905,12 @@ async function triage(
  * a decider, `adjudicationFailed` when no verdict was recorded, `foreignCheckRun` when a check run handed in names another base, head or tier than the review's, `superseded` when a later review replaced this one's lens run,
  * `allModelsFailed` when every model of a lens's route
  * failed, naming them, and `lensFailed` when a lens did not finish for another reason. The last two carry the findings
- * reported so far and the `not-reviewed` verdict already recorded.
+ * reported so far and the `not-reviewed` verdict already recorded. Throws `ChangesetError` `unsafePath`, before any
+ * task, check or record is stored, for a changeset with a path {@link Revision.refuseUnsafePaths} refuses.
  */
 export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
+	// A library caller can build a changeset without `Changeset.resolve`.
+	request.changeset.revision.refuseUnsafePaths();
 	const supplied = request.checkRun?.records ?? request.checks;
 	if (supplied === undefined && !(request.harness instanceof ReviewHarness)) {
 		throw new ReviewError(
@@ -3733,8 +3736,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		(changeFacts ??= Promise.all([changeset.mergeBases(), TreePairs.ofChange(changeset), filePolicies()]));
 	const changedFiles = new Map(reviewFiles(revision.files).map((file) => [file.path, file]));
 	// What `run` was shown: each file its prompt carried whole, and each file `read_diff` delivered any row of to its
-	// conversations. `null` for a run an older Melian created, which kept no record of its prompt, and for a run shown a
-	// file git names by bytes, which has no entries.
+	// conversations. `null` for a run an older Melian created, which kept no record of its prompt.
 	const deliveryOf = async (
 		run: LensRun,
 		outcome: LensResult[string] | undefined,
@@ -3752,7 +3754,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				for (const [first, last] of covered.length === 0 ? [[1, 0]] : covered) reads.add(path, rows, first, last);
 		const whole = new Set([...run.shown, ...reads.whole().map(({ path }) => path)]);
 		const shown = [...new Set([...run.shown, ...reads.shown()])];
-		if (shown.some((key) => pairs.get(key) === undefined || !changedFiles.has(key))) return null;
 		return {
 			coverageVersion,
 			mergeBases: mergeBases.length,

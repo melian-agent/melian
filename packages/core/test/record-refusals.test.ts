@@ -739,6 +739,22 @@ describe("a version 4 lens record's refusal", () => {
 		expect(refusal(envelope("lens", { ...lensSample, delivery: null } as RecordJson))).toBeUndefined();
 	});
 
+	it.each(["rows", "policy"])("takes a shown file's %s only as a sha256", (field) => {
+		const delivery = (lensSample as unknown as { delivery: { shown: Record<string, unknown>[] } }).delivery;
+		const at = (value: string) =>
+			refusal(
+				envelope("lens", {
+					...lensSample,
+					delivery: { ...delivery, shown: [delivery.shown[0], { ...delivery.shown[1], [field]: value }] },
+				} as RecordJson),
+			);
+		expect(at(hash("c"))).toBeUndefined();
+		for (const value of ["not-a-hash", "c".repeat(63), "c".repeat(65), "C".repeat(64)])
+			expect(at(value)).toMatch(
+				new RegExp(`^a lens record's payload does not match its schema at /delivery/shown/1/${field}\\b`),
+			);
+	});
+
 	it("takes coverage version 1 and refuses 0", () => {
 		const delivery = (lensSample as unknown as { delivery: Record<string, unknown> }).delivery;
 		const at = (coverageVersion: number) =>

@@ -1,6 +1,7 @@
 import { rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { Changeset } from "@melian-agent/core";
+import { changesetWithUnsafePaths } from "@melian-agent/core/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HeadProgram } from "../src/compiler-graph.ts";
 import {
@@ -648,7 +649,7 @@ describe("ChangePrompt with functions", () => {
 				"}",
 			);
 		repo = baseAndHead({ [path]: body("") }, { [path]: body("+ 1") });
-		const changeset = await Changeset.resolve(repo, "main...feature");
+		const changeset = await changesetWithUnsafePaths(repo, "main", "feature");
 		const functions = await EnclosingFunctions.read(changeset);
 		const text = new ChangePrompt(changeset, nonce).render(undefined, { functions });
 

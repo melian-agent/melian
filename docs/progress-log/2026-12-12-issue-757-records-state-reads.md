@@ -2,7 +2,7 @@ Lens and verification records now state what their runs were shown and what each
 
 - A verification record of payload version 4 holds `cited` on each claim: the base and head entries of every path `FindingCitation.from` lists for the claim's finding (2f9c11b5a).
 - A lens record of payload version 4 holds `cited` on each sighting, and the payload check refuses a sighting without it (348483c69).
-- A lens record of payload version 4 holds `delivery`: the coverage version, the number of merge bases, and each file the run's prompt carried whole or `read_diff` delivered any row of, with its entries, a hash of its diff rows, whether the run saw every row, and its policy digest for the lens. A run an older Melian created, or one shown a file git names by bytes, states `null` (7bdcd3c74).
+- A lens record of payload version 4 holds `delivery`: the coverage version, the number of merge bases, and each file the run's prompt carried whole or `read_diff` delivered any row of, with its entries, a hash of its diff rows, whether the run saw every row, and its policy digest for the lens. A run an older Melian created states `null` (7bdcd3c74).
 - `test/fixtures/records-v3-main/`, recorded by main at `7b247773f`, reopens a version 3 lens and verification record (d56d2e782).
 - Two tests owed from [pull request #758](https://github.com/melian-agent/melian/pull/758): a dismissal's identity moves when only a mitigating entry changes (77cd8f1b5), and supersession compares whole cited entries (56c171004).
 
@@ -16,3 +16,16 @@ The mutation inventory is [2026-12-12-issue-757-records-state-reads-mutants.json
 - A run that reads the diff of a file its lens does not review states no policy for it; a test now proves it (d0efa18dd).
 - The mutants these commits moved were run again at d0efa18dd: 7 killed, none survived. The rest carry their result from 7bdcd3c74 by git's zero-context line map, with the source text unchanged.
 - Twelve survivors are equivalent. Five change a path comparison only where V8's sort cannot tell, since it reads only whether a comparison is below zero. Four guard a state no review reaches: a missing findings document, twice, which the review's first commit writes; a missing `melian.lens` document, which each conversation's creating commit writes; and a verification result without its check, which the code always sets beside it. Three change a value in a way no reader can see: an empty read run, a seed filed under no claim's key, and a sort of paths already in order.
+
+## The fix pass after the first reviews
+
+Codex's adversarial review found nothing at 38a3473d4. The review of record and round [48927617112](https://github.com/melian-agent/melian/actions/runs/48927617112) raised these, each fixed from a test that failed first:
+
+- A payload check accepted any text as a shown file's `rows` or `policy`. A test now refuses each unless it is a sha256 (f4323e598).
+- Nothing tested the number of merge bases a delivery states. A test of a criss-cross history now expects two (d6cbd2a43).
+- The test of a run's delivery read `rows` only as a hash of some shape. It now asserts the hash of the exact rows the run was shown (6d1070679).
+- The test that a failure other than git ends the review passed with either catch removed. It is now one case per record, and each fails with its own catch removed (f9b004fb6).
+
+The review of record found that a sighting citing a changed file git names by bytes stated the entries of a literal file that spelt its percent-encoded path. The round found the same collision in `delivery`. Two commits answered with `null`. [Pull request #764](https://github.com/melian-agent/melian/pull/764) then landed on main: it refuses a change whose changed files have unsafe names before any lens runs. After merging main, no review reaches either `null`. A finding cites a file only by evidence Melian read at that exact path, and `cited` takes entries by the same path, so it names the file the finding read. A test now proves it beside an unchanged file whose name git gives by bytes. This pass removed both `null`s, their tests, and the delivery guard on a shown file with no entries, which the earlier inventory's claims covered and no review now reaches.
+
+The round's other design finding, that a policy digest is keyed by lens name alone, is left to a follow-up issue, by the coordinator's choice.
