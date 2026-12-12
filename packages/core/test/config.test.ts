@@ -198,6 +198,70 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 		},
 	);
 
+	describe("workspace", () => {
+		const digest = "a".repeat(64);
+		const image = `docker.io/library/node@sha256:${digest}`;
+
+		it("names no image and no prepare commands by default, and takes the root policy's recipe", async () => {
+			expect((await load("src/index.ts")).config.workspace).toEqual({ prepare: [] });
+			writeFiles(repo, { "melian.yaml": `workspace: { image: '${image}', prepare: ['npm ci --ignore-scripts'] }\n` });
+			expect((await load("src/index.ts")).config.workspace).toEqual({ image, prepare: ["npm ci --ignore-scripts"] });
+		});
+
+		it.each([
+			["a tag alone", "docker.io/library/node:26-slim"],
+			["a tag beside no digest", "node:26"],
+			["a short digest", `node@sha256:${"a".repeat(63)}`],
+			["an upper-case digest", `node@sha256:${"A".repeat(64)}`],
+			["a leading dash, which would read as a flag", `-node@sha256:${digest}`],
+			["a space", `no de@sha256:${digest}`],
+			["another algorithm", `node@sha512:${digest}`],
+		])("refuses an image named by %s", async (_, named) => {
+			writeFiles(repo, { "melian.yaml": `workspace: { image: '${named}' }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "workspace.image" });
+		});
+
+		it("takes eight prepare commands of 1000 characters, and refuses a ninth or a longer one", async () => {
+			const command = "x".repeat(1000);
+			const many = (count: number) => Array.from({ length: count }, () => `'${command}'`).join(", ");
+			writeFiles(repo, { "melian.yaml": `workspace: { prepare: [${many(8)}] }\n` });
+			expect((await load("src/index.ts")).config.workspace.prepare).toHaveLength(8);
+			writeFiles(repo, { "melian.yaml": `workspace: { prepare: [${many(9)}] }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "workspace.prepare" });
+			writeFiles(repo, { "melian.yaml": `workspace: { prepare: [ok, '${command}x'] }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({
+				code: "invalidValue",
+				key: "workspace.prepare.1",
+			});
+		});
+
+		it.each([
+			["a newline", '"npm ci\\nrm -rf /"'],
+			["a carriage return", '"npm ci\\rx"'],
+			["an empty command", "''"],
+		])("refuses a prepare command holding %s", async (_, command) => {
+			writeFiles(repo, { "melian.yaml": `workspace: { prepare: [ok, ${command}] }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({
+				code: "invalidValue",
+				key: "workspace.prepare.1",
+			});
+		});
+
+		it("refuses a key the recipe does not have", async () => {
+			writeFiles(repo, { "melian.yaml": "workspace: { network: true }\n" });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "unknownKey", key: "workspace.network" });
+		});
+
+		it("refuses a recipe in a nested policy", async () => {
+			writeFiles(repo, { "services/melian.yaml": `workspace: { image: '${image}' }\n` });
+			expect(await rejection(load("services/api.ts"))).toMatchObject({
+				code: "invalidValue",
+				key: "workspace",
+				file: "services/melian.yaml",
+			});
+		});
+	});
+
 	it("refuses probe tools in a nested policy", async () => {
 		writeFiles(repo, { "services/melian.yaml": "probe: { tools: [enola] }\n" });
 		expect(await rejection(load("services/api.ts"))).toMatchObject({
@@ -880,6 +944,15 @@ describe("melian.local.yaml", () => {
 		expect(await rejection(loadConfig(repo, { kind: "worktree" }, "src/index.ts"))).toMatchObject({
 			code: "invalidValue",
 			key: "comparison",
+			file: "melian.local.yaml",
+		});
+	});
+
+	it("refuses a workspace recipe in clone preferences", async () => {
+		writeFiles(repo, { "melian.local.yaml": "workspace: { prepare: [npm ci] }\n" });
+		expect(await rejection(loadConfig(repo, { kind: "worktree" }, "src/index.ts"))).toMatchObject({
+			code: "invalidValue",
+			key: "workspace",
 			file: "melian.local.yaml",
 		});
 	});
