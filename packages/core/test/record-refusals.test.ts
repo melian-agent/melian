@@ -740,7 +740,7 @@ describe("a version 4 lens record's refusal", () => {
 	});
 
 	it("takes coverage version 1 and refuses 0", () => {
-		const delivery = (lensSample as unknown as { delivery: RecordJson }).delivery;
+		const delivery = (lensSample as unknown as { delivery: Record<string, unknown> }).delivery;
 		const at = (coverageVersion: number) =>
 			refusal(envelope("lens", { ...lensSample, delivery: { ...delivery, coverageVersion } } as RecordJson));
 		expect(at(1)).toBeUndefined();
