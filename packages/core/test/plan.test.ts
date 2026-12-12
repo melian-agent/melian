@@ -877,6 +877,18 @@ describe("verifier routing", () => {
 		});
 	});
 
+	it("names every finder model ahead of a finder third in its route", () => {
+		const mini = "openai/gpt-5.4-mini";
+		const resolved = plan(
+			{ heavy: { model: opus, fallbacks: [mini, gpt] }, verifier: { model: gpt } },
+			{ anthropic: "key", openai: "key" },
+		);
+		expect(resolved.lines()).toContainEqual({
+			state: "ok",
+			text: `${gpt} could be judged by ${gpt} (its own model) if ${opus} fails and ${mini} fails, by the maintainer's choice`,
+		});
+	});
+
 	it("accepts a Terra-only verifier override under the repository's committed policy", async () => {
 		const fixture = temporaryDirectory();
 		try {

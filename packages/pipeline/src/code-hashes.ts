@@ -78,7 +78,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pattern.ts": "71f8a503d7ee9b25beed602d7c832a0fc26dcc0ca4159d1173a2008422d6f122",
 
-	"packages/core/src/plan.ts": "e1542c93ddcda675f7251d2a502d631c265138f340961bb5cd103e860e850980",
+	"packages/core/src/plan.ts": "6029f860ec6a245b9896313b3841922275d518ccab7680e8cc25a3e869ae17e0",
 
 	"packages/core/src/probing-wording.ts": "ed03a72a3b16b0952b5d6aa4da436630d15be75be2b188fd17fcaa7ad63f7eb8",
 

@@ -1003,7 +1003,7 @@ export class ReviewPlan {
 		const finders = [
 			...[...this.used(true).keys()].map((tier) => this.tier(tier).models),
 			...this.lensRoutes.map(({ models }) => models),
-		].flatMap((models) => models.map((finder) => ({ ...finder, primary: models[0]!.model })));
+		].flatMap((models) => models.map((finder, index) => ({ ...finder, before: models.slice(0, index) })));
 		const matches = finders.flatMap((finder) => {
 			const route = this.verifierRoute(finder.model);
 			const matching = route.filter(this.ownModel(finder.model));
@@ -1011,7 +1011,7 @@ export class ReviewPlan {
 			const failures = [
 				...new Set([
 					...route.slice(0, route.length - matching.length).map(({ model }) => model),
-					...(finder.model === finder.primary ? [] : [finder.primary]),
+					...finder.before.map(({ model }) => model),
 				]),
 			];
 			const accepted =
