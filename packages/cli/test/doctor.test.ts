@@ -755,7 +755,9 @@ describe("doctor workspace", () => {
 		const short = commitPolicy(`workspace: { image: '${image}' }\n`);
 		gitIn(repo, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD");
 		gitIn(repo, "update-ref", "-d", "refs/remotes/origin/main");
-		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({ kind: "container 1.7.1" } as pipeline.ContainerAdapter);
+		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+			kind: "container 1.7.1",
+		} as pipeline.ContainerAdapter);
 		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
 		const { status, stdout } = await run(github());
 		expect(line(stdout)?.split(/ {2,}/)).toEqual([
