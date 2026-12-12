@@ -27,6 +27,12 @@ The kind joins no key. A version 2 dismissal supersedes only a version 2 dismiss
 
 A version 1 dismissal states no entries. Once the reader decides, in the third pull request, it applies nowhere, and a finding dismissed before this work shows again until it is dismissed again with a kind. This fails closed.
 
+## A lens run states what it was shown
+
+A lens record of payload version 4 states what its run was shown, by [issue #757](https://github.com/melian-agent/melian/issues/757). Its `delivery` holds the coverage version, the number of merge bases, and each file shown: its prompt carried the file whole, or `read_diff` delivered any row of it. Each file has its stored path, its base and head entries, the hash of its diff rows, whether the run saw every row, and its policy digest for the lens. Each sighting holds `cited`, the entries of every path the finding cites, and a verification record of version 4 holds the same on each claim. A record states only what its writer saw; the reader decides from it.
+
+A run is shown a file by its prompt or by a tool call, so the record names both. A run an older Melian created kept no record of what its prompt carried, so its `delivery` is `null`, and the reader owes its files again. A change whose changed files have names git gives by bytes, or names that would print as something else, is refused before any lens runs, by [pull request #764](https://github.com/melian-agent/melian/pull/764), so every file a run is shown has entries. A finding cites a file only by evidence Melian read at that exact path, and the entries come from the same exact path, so `cited` always names the file the finding read, even beside an unchanged file whose name git gives by bytes.
+
 ## A withdrawal
 
 A dismissal is withdrawn by a record that names it: a record of the kind `withdrawal`, keyed by the ID of the dismissal record it ends, holding who withdrew it, why and when. A dismissal applies until a withdrawal names it. A withdrawal decides which dismissal records it names from the record set, never from one host's history of the finding. The command, `melian dismiss --withdraw`, arrives with [issue #760](https://github.com/melian-agent/melian/issues/760). [Pull request #758](https://github.com/melian-agent/melian/pull/758) first built it from local state, and two review rounds each found another case where that state and the shared records disagree, so it was taken out.

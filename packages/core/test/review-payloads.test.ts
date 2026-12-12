@@ -169,6 +169,40 @@ const samples: [string, RecordJson][] = [
 		}),
 	],
 	["lens", lens({ status: "unanswered", reason: withheld }, null)],
+	// A lens record whose sighting states the tree entries of the file it cites.
+	[
+		"lens",
+		{
+			...lens({ status: "unanswered", reason: withheld }),
+			v: 4,
+			sightings: [
+				{
+					finding: finding("lens.security", `${lensVersion}@careful`),
+					cited: [
+						{
+							path: "src/run.ts",
+							base: { mode: "100644", oid: "c".repeat(40) },
+							head: { mode: "100755", oid: "d".repeat(64) },
+						},
+					],
+				},
+			],
+			delivery: {
+				coverageVersion: 1,
+				mergeBases: 2,
+				shown: [
+					{
+						path: "src/run.ts",
+						base: null,
+						head: { mode: "100644", oid: "e".repeat(40) },
+						rows: hash("7"),
+						whole: true,
+						policy: hash("8"),
+					},
+				],
+			},
+		},
+	],
 	[
 		"lens",
 		lens(
@@ -235,6 +269,43 @@ const samples: [string, RecordJson][] = [
 				{ candidate: "3333333333333333", outcome: { status: "unanswered", reason: withheld } },
 			],
 			check: decided("verifier", verifierVersion, null, legacyLineage),
+		},
+	],
+	[
+		"verification",
+		{
+			v: 4,
+			claims: [
+				{
+					id: dismissed,
+					source: { check: "lens.security", version: `${lensVersion}@careful` },
+					verification: { ...verification, choice: "none" },
+					cited: [
+						{ path: "src/a.ts", base: { mode: "100644", oid: "a".repeat(40) }, head: null },
+						{ path: "src/b.ts", base: null, head: { mode: "100644", oid: "b".repeat(40) } },
+					],
+				},
+			],
+			dismissals: [{ finding: dismissed, record: dismissalRecord }],
+			outcomes: [{ candidate: "1111111111111111", outcome: { status: "done", model: "anthropic/opus" } }],
+			check: decided("verifier", verifierVersion, null),
+		},
+	],
+	// A verification record main wrote at version 3, whose claims state no entries.
+	[
+		"verification",
+		{
+			v: 3,
+			claims: [
+				{
+					id: dismissed,
+					source: { check: "lens.security", version: `${lensVersion}@careful` },
+					verification: { ...verification, choice: "none" },
+				},
+			],
+			dismissals: [{ finding: dismissed, record: dismissalRecord }],
+			outcomes: [],
+			check: decided("verifier", verifierVersion, null),
 		},
 	],
 	[
@@ -452,7 +523,7 @@ describe("review payload checks", () => {
 	});
 
 	it.each(samples)("refuses a %s payload of another version, sample %#", (kind, payload) => {
-		const known = kind === "lens" || kind === "verification" ? 3 : kind === "account" || kind === "dismissal" ? 2 : 1;
+		const known = kind === "verification" || kind === "lens" ? 4 : kind === "account" || kind === "dismissal" ? 2 : 1;
 		for (const v of [0, known + 1])
 			expect(check(kind, { ...(payload as Record<string, RecordJson>), v })).toMatch(/schema/);
 	});
@@ -748,6 +819,31 @@ describe("review payload checks", () => {
 		expect(check("verification", { ...payload, dismissals: [] })).toBe(
 			`matches claim 0 against ${dismissed}, which names no dismissal record`,
 		);
+	});
+
+	it("refuses a version 4 claim that states no entries, or lists them out of path order or one twice", () => {
+		const payload = samples.find(
+			([kind, each]) => kind === "verification" && (each as { v: number }).v === 4,
+		)?.[1] as {
+			claims: { cited: RecordJson[] }[];
+		};
+		const [claim] = payload.claims;
+		const [a, b] = claim!.cited;
+		const citing = (cited: RecordJson[] | undefined) =>
+			check("verification", { ...(payload as object), claims: [{ ...claim, cited }] } as RecordJson);
+		expect(citing([a!, b!])).toBeUndefined();
+		expect(citing([b!, a!])).toBe("lists the files at /claims/0/cited out of path order, or one twice");
+		expect(citing([a!, a!])).toBe("lists the files at /claims/0/cited out of path order, or one twice");
+		expect(citing([])).toMatch(/^does not match its schema at \/claims\/0\/cited/);
+		expect(citing(undefined)).toMatch(/^does not match its schema/);
+	});
+
+	it("refuses a version 3 claim that states entries", () => {
+		const [v4, v3] = [4, 3].map(
+			(v) => samples.find(([kind, each]) => kind === "verification" && (each as { v: number }).v === v)?.[1],
+		) as { claims: Record<string, RecordJson>[] }[];
+		const claims = [{ ...v3!.claims[0], cited: v4!.claims[0]!.cited! }];
+		expect(check("verification", { ...(v3 as object), claims } as RecordJson)).toMatch(/^does not match its schema/);
 	});
 
 	it("refuses a verification that names one dismissed finding twice", () => {

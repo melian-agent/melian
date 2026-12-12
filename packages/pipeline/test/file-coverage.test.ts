@@ -233,6 +233,20 @@ describe("the pairs of a change", () => {
 			},
 		});
 	});
+
+	it("states a file's entries as a record does, null on the side without it, and refuses a path it never read", async () => {
+		branches({ "gone.ts": "gone\n" }, { "added.ts": "new\n" });
+		gitIn(repo, "rm", "--quiet", "gone.ts");
+		commit({}, "remove");
+		const pairs = await TreePairs.ofChange(await resolve());
+		const entry = (side: string) => ({ mode: "100644", oid: gitIn(repo, "rev-parse", side) });
+
+		expect([pairs.entries("added.ts"), pairs.entries("gone.ts")]).toEqual([
+			{ path: "added.ts", base: null, head: entry("feature:added.ts") },
+			{ path: "gone.ts", base: entry("main:gone.ts"), head: null },
+		]);
+		expect(() => pairs.entries("unread.ts")).toThrow(new RangeError("no entries were read for unread.ts"));
+	});
 });
 
 describe("a record covers a file", () => {

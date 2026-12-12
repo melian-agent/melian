@@ -104,7 +104,14 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 		const finding = sighting(token);
 		const result = { name: "static.biome", status: "ran", findings: 1, notes: [], version: token } as CheckRunRecord;
 		expect(bytes(records.check("e".repeat(64), result, [finding]))).not.toContain(token);
-		const claims = [{ id: finding.properties.id, source: finding.properties.source, verification: verdict }];
+		const claims = [
+			{
+				id: finding.properties.id,
+				source: finding.properties.source,
+				verification: verdict,
+				cited: [{ path: finding.properties.path, base: null, head: { mode: "100644", oid: "c".repeat(40) } }],
+			},
+		];
 		expect(bytes(records.verification("f".repeat(64), { claims, dismissals: [], outcomes: [] }))).not.toContain(
 			token,
 		);
@@ -251,7 +258,14 @@ describe("an exported record keeps what Melian defines", () => {
 
 	it("keeps a lens's own version where a finding's source names it", () => {
 		const finding = sighting("0123456789ab@careful", "lens.security");
-		const claims = [{ id: finding.properties.id, source: finding.properties.source, verification: verdict }];
+		const claims = [
+			{
+				id: finding.properties.id,
+				source: finding.properties.source,
+				verification: verdict,
+				cited: [{ path: finding.properties.path, base: null, head: { mode: "100644", oid: "c".repeat(40) } }],
+			},
+		];
 		const record = records.verification("f".repeat(64), { claims, dismissals: [], outcomes: [] });
 		expect((payload(record).claims as { source: unknown }[])[0]!.source).toEqual({
 			check: "lens.security",

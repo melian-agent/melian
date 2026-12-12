@@ -608,6 +608,7 @@ describe("RelayBatch", () => {
 				model: "a/m",
 				version: verifierVersion,
 			} as const,
+			cited: [{ path: "src/review.ts", base: null, head: { mode: "100644", oid: "c".repeat(40) } }],
 		});
 		const verification = (source: string) =>
 			records().verification("f".repeat(64), {

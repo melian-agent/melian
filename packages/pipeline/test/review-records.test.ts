@@ -35,6 +35,11 @@ function finding(check: string, version: string | undefined, rule: string): Stor
 }
 
 const records = () => ReviewRecords.of(changeset, { base, head });
+// A finding as a lens record holds it, with the entries of the one file it cites.
+const cited = (sighting: StoredFinding) => ({
+	finding: sighting,
+	cited: [{ path: "src/run.ts", base: { mode: "100644", oid: "e".repeat(40) }, head: null }],
+});
 
 describe("ReviewRecords", () => {
 	it("writes a lens run's record that its kind's check accepts, with its findings in ID order", () => {
@@ -44,7 +49,7 @@ describe("ReviewRecords", () => {
 		const record = records().lens(
 			lensRun,
 			{ status: "done", model: "openai/sol", usage: { models: ["openai/sol"], tokens: 12, cost: 0.0123456 } },
-			[high, low],
+			[high, low].map(cited),
 		);
 		expect(SharedRecord.parse(record.toJSON(), reviewPayloads).id).toBe(record.id);
 		expect(record.toJSON()).toEqual({
@@ -54,7 +59,7 @@ describe("ReviewRecords", () => {
 			kind: "lens",
 			key: request,
 			payload: {
-				v: 3,
+				v: 4,
 				name: "security",
 				version: "0123456789ab",
 				level: "careful",
@@ -67,7 +72,7 @@ describe("ReviewRecords", () => {
 					escalation: null,
 					usage: { models: ["openai/sol"], tokens: 12, costMicros: 12346 },
 				},
-				sightings: [low, high],
+				sightings: [low, high].map(cited),
 				delivery: null,
 				check: null,
 			},
@@ -100,7 +105,7 @@ describe("ReviewRecords", () => {
 		});
 		expect(SharedRecord.parse(verification.toJSON(), reviewPayloads).id).toBe(verification.id);
 		expect(verification.toJSON().payload).toMatchObject({
-			v: 3,
+			v: 4,
 			check: { lineage: { ...expected, answeredAt: "high" } },
 		});
 	});
@@ -123,6 +128,7 @@ describe("ReviewRecords", () => {
 			claims: claims.map((claim) => ({
 				...claim,
 				source: { check: "lens.security", version: "0123456789ab@careful" },
+				cited: [{ path: "src/review.ts", base: null, head: { mode: "100644", oid: "c".repeat(40) } }],
 			})),
 			dismissals: [],
 			outcomes: [],
@@ -193,14 +199,16 @@ describe("ReviewRecords", () => {
 
 	it("gives the same bytes and ID when a record is built twice", () => {
 		const sighting = finding("lens.security", "0123456789ab@careful", "one");
-		const build = () => records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [sighting]);
+		const build = () => records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [cited(sighting)]);
 		expect(build().bytes).toBe(build().bytes);
 		expect(build().id).toBe(build().id);
 	});
 
 	it("refuses a lens record holding another producer's finding", () => {
 		const other = finding("lens.design", "0123456789ab@careful", "one");
-		expect(() => records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [other])).toThrow(RecordError);
+		expect(() => records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [cited(other)])).toThrow(
+			RecordError,
+		);
 	});
 
 	it("keys a check record by the run, the revision and the check's name", () => {
@@ -374,6 +382,44 @@ describe("ReviewRecords", () => {
 				payloads: reviewPayloads,
 			});
 			expect(merged.unsuperseded().map(({ id }) => id)).toEqual([legacy.id, elsewhere.id, made.id].sort());
+		});
+
+		it("supersedes no dismissal whose entries share its object IDs and differ in base or mode", () => {
+			const at = (reason: string, entry: Pick<DismissalFacts, "cited">, time: string): DismissalFacts => ({
+				...resting(reason, "b", time),
+				...entry,
+			});
+			const blob = (oid: string, mode = "100644") => ({ mode, oid: oid.repeat(40) });
+			const added = records().made(
+				at(
+					"Added",
+					{ cited: [{ path: sighting.properties.path, base: null, head: blob("b") }] },
+					"2026-11-15T00:00:01.000Z",
+				),
+				[],
+			);
+			const changed = records().made(
+				at(
+					"Changed",
+					{ cited: [{ path: sighting.properties.path, base: blob("a"), head: blob("b") }] },
+					"2026-11-15T00:00:02.000Z",
+				),
+				[added.toJSON()],
+			);
+			const executable = records().made(
+				at(
+					"Made executable",
+					{ cited: [{ path: sighting.properties.path, base: null, head: blob("b", "100755") }] },
+					"2026-11-15T00:00:03.000Z",
+				),
+				[added.toJSON(), changed.toJSON()],
+			);
+			expect([changed, executable].map((each) => each.toJSON().supersedes ?? [])).toEqual([[], []]);
+			const merged = RecordSet.of([added, changed, executable], {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			expect(merged.unsuperseded().map(({ id }) => id)).toEqual([added.id, changed.id, executable.id].sort());
 		});
 
 		it("supersedes a dismissal resting on the same entries, whatever its kind and mitigating files", () => {

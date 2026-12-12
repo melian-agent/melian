@@ -148,6 +148,11 @@ describe("restatement links", () => {
 	it.each([
 		["its mitigating files change", { mitigatedBy: ["lib/check.ts"] }, entries],
 		["an entry it rests on changes", {}, entriesAt("b")],
+		[
+			"a mitigating file's entry changes",
+			{},
+			(path: string) => (path === "lib/guard.ts" ? entriesAt("b") : entries)(path),
+		],
 	] as [string, { mitigatedBy?: string[] }, typeof entries][])(
 		"lapses a link when only %s, and keeps it when the dismissal is repeated",
 		async (_, change, at_) => {

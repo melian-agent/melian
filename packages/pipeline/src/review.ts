@@ -13,7 +13,7 @@ import {
 	describeLineage,
 	EscalationRule,
 	type EscalationTrigger,
-	type Finding,
+	Finding,
 	type FindingSource,
 	GraphSnapshot,
 	Lens,
@@ -91,9 +91,10 @@ import {
 	readRecordedDecision,
 } from "./decisions.ts";
 import { DependencyReads } from "./dependency-reads.ts";
+import { DiffReads } from "./diff-reads.ts";
 import { cutDiffNote, EnclosingFunctions } from "./enclosing-functions.ts";
 import { DismissError, ReviewError, type UnsharedCode } from "./errors.ts";
-import { CoverageWriter, TreePairs } from "./file-coverage.ts";
+import { CoverageWriter, coverageVersion, TreePairs } from "./file-coverage.ts";
 import {
 	clearSightings,
 	clearVerifications,
@@ -141,6 +142,7 @@ import { type LensCopy, lensCopies } from "./lens-reuse.ts";
 import {
 	budgetEnded,
 	dependenciesUnread,
+	diffRowsDigest,
 	findingsCapped,
 	injectionPolicySection,
 	LensDocument,
@@ -164,6 +166,7 @@ import {
 } from "./lens-tools.ts";
 import { hasCredentials, modelsOf, type ReviewModels } from "./models.ts";
 import { MutationEnumerationError, TypeScriptMutationAdapter } from "./mutation-enumeration.ts";
+import { FilePolicies } from "./policy-digest.ts";
 import { Probe, type ProbeSandbox, probeLimits } from "./probe.ts";
 import { type ProbeTool, type ProbeToolSource, ProbeTools } from "./probe-tools.ts";
 import {
@@ -202,7 +205,7 @@ import {
 	stillOwns,
 	undecided,
 } from "./review-index.ts";
-import { inManifestOrder, ReviewRecords, type VerificationOutcome } from "./review-records.ts";
+import { inManifestOrder, type LensDelivery, ReviewRecords, type VerificationOutcome } from "./review-records.ts";
 import { RoundsDocument, RoundWriter } from "./rounds.ts";
 import { PrepareSpans } from "./spans.ts";
 import { StaticProof } from "./static-proof.ts";
@@ -3714,6 +3717,64 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			await watch.stop();
 		}
 	};
+	// What the change is at this revision, read once for every lens record: its merge bases, each changed file's entries,
+	// and the committed policy of each file, absent when the review's policy is not a revision.
+	let changeFacts: Promise<[string[], TreePairs, FilePolicies | undefined]> | undefined;
+	const filePolicies = async () =>
+		options.policy?.kind === "revision" && standards instanceof Standards
+			? FilePolicies.read({
+					changeset,
+					policy: options.policy,
+					lenses: options.lenses,
+					tier,
+					standards,
+					floor: triageFloor(options),
+				})
+			: undefined;
+	// A failed git leaves a record unwritten; any other failure is a defect and ends the review.
+	const unlessGitFailed = (error: unknown): undefined => {
+		if (error instanceof ChangesetError) return undefined;
+		throw error;
+	};
+	const changeFactsOnce = () =>
+		(changeFacts ??= Promise.all([changeset.mergeBases(), TreePairs.ofChange(changeset), filePolicies()]).catch(
+			(error: unknown) => {
+				// A later export reads again, so a passing git failure in an early one costs no record.
+				changeFacts = undefined;
+				throw error;
+			},
+		));
+	const changedFiles = new Map(reviewFiles(revision.files).map((file) => [file.path, file]));
+	// What `run` was shown: each file its prompt carried whole, and each file `read_diff` delivered any row of to its
+	// conversations. `null` for a run an older Melian created, which kept no record of its prompt.
+	const deliveryOf = async (
+		run: LensRun,
+		outcome: LensResult[string] | undefined,
+		mergeBases: readonly string[],
+		pairs: TreePairs,
+		policies: FilePolicies | undefined,
+	): Promise<LensDelivery | null> => {
+		if (run.shown === undefined) return null;
+		const reads = DiffReads.of([]);
+		// A prober reads the plan alone and is offered no read_diff, so only the lens's own conversation reads diffs.
+		const conversation = outcome?.conversation;
+		if (conversation !== undefined)
+			for (const { path, rows, covered } of (await harness.snapshot(LensDocument, conversation, context))
+				?.diffRead ?? [])
+				for (const [first, last] of covered.length === 0 ? [[1, 0]] : covered) reads.add(path, rows, first, last);
+		const whole = new Set([...run.shown, ...reads.whole().map(({ path }) => path)]);
+		const shown = [...new Set([...run.shown, ...reads.shown()])];
+		return {
+			coverageVersion,
+			mergeBases: mergeBases.length,
+			shown: shown.map((key) => ({
+				...pairs.entries(key),
+				rows: diffRowsDigest(changedFiles.get(key)!),
+				whole: whole.has(key),
+				policy: policies?.digest(key, run.name)?.value ?? null,
+			})),
+		};
+	};
 	// The record of each run with an outcome and a request key, with the findings it reported at this revision and the
 	// check `decided` holds for it once adjudication has decided. A run an older Melian created has no request key, and so
 	// no record.
@@ -3725,6 +3786,35 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	): Promise<{ name: string; record: SharedRecord; check?: CheckRecord }[]> => {
 		const state = read ?? (await harness.snapshot(FindingsDocument, root, context));
 		const records = ReviewRecords.of(changeset.id, { base, head });
+		const sighted = new Map(
+			runsOf(runs).map((run) => [
+				run.key,
+				state === undefined
+					? []
+					: lensSources(run.name, run.version, run.level).flatMap((source) =>
+							producerSightings(state, reviewed, source).map((finding) => ({
+								finding,
+								paths: Finding.from(finding).cited(),
+							})),
+						),
+			]),
+		);
+		// Without the entries no sighting can state what it rests on, so a failed git writes no lens record.
+		const facts = await Promise.all([
+			TreePairs.ofPaths(changeset.repoRoot, base, head, [
+				...new Set([...sighted.values()].flatMap((each) => each.flatMap(({ paths }) => paths))),
+			]),
+			changeFactsOnce(),
+		]).catch(unlessGitFailed);
+		if (facts === undefined) return [];
+		const [entries, [mergeBases, pairs, policies]] = facts;
+		const delivered = new Map(
+			await Promise.all(
+				runsOf(runs).map(
+					async (run) => [run.key, await deliveryOf(run, outcomes[run.key], mergeBases, pairs, policies)] as const,
+				),
+			),
+		);
 		return runsOf(runs).flatMap((run) => {
 			const outcome = outcomes[run.key];
 			if (outcome === undefined || run.request === undefined) return [];
@@ -3736,12 +3826,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					record: records.lens(
 						{ ...identity, probe: run.probe !== undefined },
 						outcome,
-						state === undefined
-							? []
-							: lensSources(run.name, run.version, run.level).flatMap((source) =>
-									producerSightings(state, reviewed, source),
-								),
+						sighted.get(run.key)!.map(({ finding, paths }) => ({
+							finding,
+							cited: paths.map((path) => entries.entries(path)),
+						})),
 						check,
+						delivered.get(run.key)!,
 					),
 					...(check === undefined ? {} : { check }),
 				},
@@ -3899,6 +3989,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const exported = new Set<string>();
 		try {
 			for (;;) {
+				// The task can end while a pass reads, so the pass that starts after it ends is the last.
+				const last = finished;
 				const changed = new Promise<void>((resolve) => {
 					wake = resolve;
 				});
@@ -3911,7 +4003,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				const made = await lensRecords(runs, fresh);
 				if (made.length > 0) await store.add(made.map(({ record }) => record.toJSON()));
 				for (const key of Object.keys(fresh)) exported.add(key);
-				if (finished) return;
+				if (last) return;
 				await changed;
 			}
 		} catch {
@@ -4470,11 +4562,27 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const findings = findingsDecided;
 		const shown = new Set(verified?.dismissals.map(({ finding }) => finding));
 		const claims = findings === undefined ? [] : verificationClaims(findings, reviewed, producers, shown);
+		// A claim rests on every file its merged finding cites, which holds each member's evidence; the verdict holds a
+		// merged finding for every report its adjudication decided from.
+		const judged = [...Object.values(verdict.findings).flat(), ...verdict.dismissed, ...(verdict.refuted ?? [])];
+		const citing = new Map<string, Set<string>>();
+		const cite = (id: string, paths: readonly string[]) =>
+			citing.set(id, new Set([...(citing.get(id) ?? []), ...paths]));
+		for (const merged of judged)
+			for (const id of [merged.id, ...(merged.properties.otherClaims ?? []).map((member) => member.id)])
+				cite(id, merged.cited());
+		// Without the entries no claim can state what it rests on, so a failed git writes no verification record.
+		const entries = await TreePairs.ofPaths(changeset.repoRoot, base, head, [
+			...new Set([...citing.values()].flatMap((paths) => [...paths])),
+		]).catch(unlessGitFailed);
 		const verification =
-			verified === undefined || verificationCheck === undefined
+			verified === undefined || verificationCheck === undefined || entries === undefined
 				? undefined
 				: ReviewRecords.of(changeset.id, { base, head }).verification(verified.key, {
-						claims,
+						claims: claims.map((claim) => ({
+							...claim,
+							cited: [...citing.get(claim.id)!].sort().map((path) => entries.entries(path)),
+						})),
 						dismissals: verified.dismissals,
 						outcomes: Object.entries(verified.result).map(([candidate, outcome]) => ({
 							candidate,

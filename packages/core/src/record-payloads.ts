@@ -289,50 +289,93 @@ export const lensOutcomeSchema = Type.Union([
 	Type.Object({ status: Type.Literal("exhausted"), tried: Type.Array(text), reason: code }, strict),
 ]);
 
+// A tree entry's mode, as git writes one: a directory, a file, an executable, a symlink or a submodule.
+const entry = Type.Object(
+	{
+		mode: Type.String({ pattern: "^(?:040000|100644|100755|120000|160000)$" }),
+		oid: Type.String({ pattern: `^${objectId}$` }),
+	},
+	strict,
+);
+
 /**
- * A lens record's payload: the lens, its version and level, whether the run probed, its outcome, the findings it
- * reported, its delivery evidence, `null` until Melian works delivery evidence out, and the check record the review
- * decided for the run that stands for the lens, `null` in a record exported as the lens ended, before the review
- * decided. Since version 2 its check names the attacks its prober's own budget stopped it reaching, `null` when there
- * were none, and since version 3 its lineage names `answeredAt`.
+ * A file's tree entries at a revision's merge base and head, `null` on a side that holds no such path. A record lists
+ * files in path order, each once, so one set of files has one form.
+ */
+export const fileEntriesSchema = Type.Object({ path: text, base: nullable(entry), head: nullable(entry) }, strict);
+/**
+ * What a lens run was shown of the change: the coverage version its reads are judged under, the number of merge bases
+ * the round saw, and each changed file the run was shown any line of, in path order. A file states its key, its entries
+ * at the merge base and the head, the sha256 of its diff rows as `read_diff` serves them, whether the run was shown
+ * every row, and the digest of the committed policy it ran under for that file, `null` under a policy no revision holds.
+ */
+export const deliverySchema = Type.Object(
+	{
+		coverageVersion: Type.Integer({ minimum: 1 }),
+		mergeBases: count,
+		shown: Type.Array(
+			Type.Object(
+				{ ...fileEntriesSchema.properties, rows: hash, whole: Type.Boolean(), policy: nullable(hash) },
+				strict,
+			),
+		),
+	},
+	strict,
+);
+/**
+ * A lens record's payload: the lens, its version and level, whether the run probed, its outcome, each finding it
+ * reported with the tree entries of every file that finding cites, what the run was shown, `null` where Melian could
+ * not name it, and the check record the review decided for the run that stands for the lens, `null` in a
+ * record exported as the lens ended, before the review decided. Since version 2 its check names the attacks its prober's
+ * own budget stopped it reaching, `null` when there were none, since version 3 its lineage names `answeredAt`, and
+ * since version 4 each sighting states its cited entries and its delivery states what the run was shown.
  */
 export const lensPayloadSchema = Type.Object(
 	{
-		v: Type.Literal(3),
+		v: Type.Literal(4),
 		name: text,
 		version: Type.String({ pattern: lensVersion.source }),
 		level,
 		probe: Type.Boolean(),
 		outcome: lensOutcomeSchema,
-		sightings,
-		delivery: Type.Null(),
+		sightings: Type.Array(Type.Object({ finding: Type.Unknown(), cited: Type.Array(fileEntriesSchema) }, strict)),
+		delivery: nullable(deliverySchema),
 		check: nullable(lensCheckSchema),
 	},
 	strict,
 );
 
+/** A lens record's payload as version 3 wrote it, whose sightings state no cited entries. */
+const lensPayloadV3Schema = Type.Object(
+	{ ...lensPayloadSchema.properties, v: Type.Literal(3), sightings, delivery: Type.Null() },
+	strict,
+);
+
 /** A lens record's payload as version 2 wrote it, whose check names the attacks it never reached but no `answeredAt`. */
 const lensPayloadV2Schema = Type.Object(
-	{ ...lensPayloadSchema.properties, v: Type.Literal(2), check: nullable(unreachedLensCheckSchema) },
+	{ ...lensPayloadV3Schema.properties, v: Type.Literal(2), check: nullable(unreachedLensCheckSchema) },
 	strict,
 );
 
 /** A lens record's payload as version 1 wrote it, whose check names neither its unreached attacks nor `answeredAt`. */
 export const legacyLensPayloadSchema = Type.Object(
-	{ ...lensPayloadSchema.properties, v, check: nullable(legacyDecidedCheckSchema) },
+	{ ...lensPayloadV3Schema.properties, v, check: nullable(legacyDecidedCheckSchema) },
 	strict,
 );
 
 const source = Type.Object({ check: text, version: nullable(text) }, strict);
 
+const claim = { id: findingId, source, verification: verificationSchema };
+
 /**
- * A verification record's payload: each claim's verdict, each dismissed finding the verifier was shown with the ID of
- * its dismissal record, each candidate's outcome, and the verifier's check record, `null` when the review decided none.
+ * A verification record's payload: each claim's verdict with the tree entries of every file its merged finding's
+ * members cite, each dismissed finding the verifier was shown with the ID of its dismissal record, each candidate's
+ * outcome, and the verifier's check record, `null` when the review decided none.
  */
 export const verificationPayloadSchema = Type.Object(
 	{
-		v: Type.Literal(3),
-		claims: Type.Array(Type.Object({ id: findingId, source, verification: verificationSchema }, strict)),
+		v: Type.Literal(4),
+		claims: Type.Array(Type.Object({ ...claim, cited: Type.Array(fileEntriesSchema, { minItems: 1 }) }, strict)),
 		dismissals: Type.Array(Type.Object({ finding: findingId, record: recordId }, strict)),
 		outcomes: Type.Array(
 			Type.Object(
@@ -364,6 +407,12 @@ const unchosenClaims = Type.Array(
 		},
 		strict,
 	),
+);
+
+/** A verification record's payload as version 3 wrote it, whose claims state no entries. */
+const verificationPayloadV3Schema = Type.Object(
+	{ ...verificationPayloadSchema.properties, v: Type.Literal(3), claims: Type.Array(Type.Object(claim, strict)) },
+	strict,
 );
 
 /** A verification record's payload as version 2 wrote it, whose claims state no choice of severity. */
@@ -452,20 +501,6 @@ export const telemetryPayloadSchema = Type.Object(
 	strict,
 );
 
-// A tree entry's mode, as git writes one: a directory, a file, an executable, a symlink or a submodule.
-const entry = Type.Object(
-	{
-		mode: Type.String({ pattern: "^(?:040000|100644|100755|120000|160000)$" }),
-		oid: Type.String({ pattern: `^${objectId}$` }),
-	},
-	strict,
-);
-
-/**
- * A file's tree entries at a revision's merge base and head, `null` on a side that holds no such path. A record lists
- * files in path order, each once, so one set of files has one form.
- */
-export const fileEntriesSchema = Type.Object({ path: text, base: nullable(entry), head: nullable(entry) }, strict);
 const files = Type.Array(fileEntriesSchema);
 
 /**
@@ -540,6 +575,13 @@ export const legacyAccountPayloadSchema = Type.Object({ v, ...accountFields }, s
 export type CheckPayload = Static<typeof checkPayloadSchema>;
 export type LensPayload = Static<typeof lensPayloadSchema>;
 export type LegacyLensPayload = Static<typeof legacyLensPayloadSchema>;
+/** A lens record's payload as version 3 wrote it, its sightings bare findings. */
+export type LensPayloadV3 = Static<typeof lensPayloadV3Schema>;
+
+/** The findings a lens record's payload of any version holds, without the entries a version 4 sighting states. */
+export function lensFindings(payload: LensPayload | LensPayloadV3 | LegacyLensPayload): unknown[] {
+	return payload.v === 4 ? payload.sightings.map(({ finding }) => finding) : payload.sightings;
+}
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;
 export type LegacyVerificationPayload = Static<typeof legacyVerificationPayloadSchema>;
 export type WalkthroughPayload = Static<typeof walkthroughPayloadSchema>;
@@ -594,9 +636,10 @@ function sightingsOf(
 	values: readonly unknown[],
 	check: string,
 	versions: readonly (string | undefined)[],
+	field = "",
 ): string | undefined {
 	for (const [index, value] of values.entries()) {
-		const parsed = finding(value, `/sightings/${index}`);
+		const parsed = finding(value, `/sightings/${index}${field}`);
 		if (typeof parsed === "string") return parsed;
 		const { source } = parsed.properties;
 		if (source.check !== check || !versions.includes(source.version))
@@ -604,6 +647,10 @@ function sightingsOf(
 	}
 	return undefined;
 }
+
+// Whether `entries` state exactly the files at `paths`, in their order.
+const names = (entries: readonly FileEntries[], paths: readonly string[]) =>
+	entries.length === paths.length && entries.every((each, index) => each.path === paths[index]);
 
 // Whether `values` is in the order `compare` sets, with none twice, so one account has one form.
 function ordered<T>(values: readonly T[], compare: (a: T, b: T) => number): boolean {
@@ -634,9 +681,10 @@ const namedSource = (source: { check: string; version: string | null }, where: s
 /**
  * The payload check of each kind a review writes, and of a dismissal, for {@link SharedRecord.parse}
  * and {@link RecordSet.of}. Each refuses a payload missing any field, holding one more, or of a version it does not
- * know: a lens payload takes version 3, and versions 2 and 1, whose lineage names no `answeredAt` and whose version 1
- * names no unreached attacks; a verification payload takes version 2 and version 1, whose lineage names no
- * `answeredAt`; an account takes version 2 and version 1, which names no resolution policy; a dismissal takes version
+ * know: a lens payload takes version 4, and versions 3, 2 and 1, whose sightings state no cited entries, whose versions
+ * 2 and 1 name no `answeredAt` in a lineage, and whose version 1 names no unreached attacks; a version 4 sighting must state
+ * the entries of exactly the files it cites; a verification payload takes version 4, and versions 3, 2 and 1, whose claims state no
+ * entries, whose versions 2 and 1 state no choice of severity, and whose version 1 lineage names no `answeredAt`; an account takes version 2 and version 1, which names no resolution policy; a dismissal takes version
  * 2, and version 1, which states no kind and no entries; every other is version 1. A version 2 dismissal must state the
  * entries of exactly the files its sighting cites.
  */
@@ -657,15 +705,38 @@ export const reviewPayloads: PayloadChecks = {
 	},
 	lens: (payload) => {
 		const named = versioned(payload);
-		const schema = named === 1 ? legacyLensPayloadSchema : named === 2 ? lensPayloadV2Schema : lensPayloadSchema;
+		const schema =
+			named === 1
+				? legacyLensPayloadSchema
+				: named === 2
+					? lensPayloadV2Schema
+					: named === 3
+						? lensPayloadV3Schema
+						: lensPayloadSchema;
 		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
-		const { name, version, level, probe, sightings, check } = payload as LensPayload | LegacyLensPayload;
+		const { name, version, level, probe, sightings, check } = payload as LensPayloadV3 | LegacyLensPayload;
 		if (check !== null && (check.name !== `lens.${name}` || check.version !== version || check.level !== level))
 			return "holds the check of another lens, version or level than its own";
 		// Only a run that probes has a planner of its own, so only its record holds the planner's sightings.
 		const run = `${version}@${level}`;
-		return sightingsOf(sightings, `lens.${name}`, probe ? [run, `${run}@${plannerRole}`] : [run]);
+		const versions = probe ? [run, `${run}@${plannerRole}`] : [run];
+		if (named !== 4) return sightingsOf(sightings, `lens.${name}`, versions);
+		const cited = (payload as LensPayload).sightings;
+		const foreign = sightingsOf(
+			cited.map(({ finding }) => finding),
+			`lens.${name}`,
+			versions,
+			"/finding",
+		);
+		if (foreign !== undefined) return foreign;
+		const uncited = cited.findIndex(({ finding, cited }) => !names(cited, Finding.parse(finding).cited()));
+		if (uncited !== -1)
+			return `states the entries of other files at /sightings/${uncited}/cited than those its sighting cites`;
+		const { delivery } = payload as LensPayload;
+		if (delivery !== null && !ordered(delivery.shown, (a, b) => byText(a.path, b.path)))
+			return "lists the files it was shown at /delivery/shown out of path order, or one twice";
+		return undefined;
 	},
 	verification: (payload) => {
 		const named = versioned(payload);
@@ -674,7 +745,9 @@ export const reviewPayloads: PayloadChecks = {
 				? legacyVerificationPayloadSchema
 				: named === 2
 					? verificationPayloadV2Schema
-					: verificationPayloadSchema;
+					: named === 3
+						? verificationPayloadV3Schema
+						: verificationPayloadSchema;
 		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
 		const { claims, dismissals, check } = payload as VerificationPayload | LegacyVerificationPayload;
@@ -692,6 +765,10 @@ export const reviewPayloads: PayloadChecks = {
 		for (const [index, claim] of claims.entries())
 			for (const id of Object.keys(claim.verification.matches ?? {}))
 				if (!shown.has(id)) return `matches claim ${index} against ${id}, which names no dismissal record`;
+		const unsorted = (claims as readonly { cited?: readonly FileEntries[] }[]).findIndex(
+			({ cited }) => cited !== undefined && !ordered(cited, (a, b) => byText(a.path, b.path)),
+		);
+		if (unsorted !== -1) return `lists the files at /claims/${unsorted}/cited out of path order, or one twice`;
 		return undefined;
 	},
 	walkthrough: (payload) => shape(walkthroughPayloadSchema, payload),
@@ -737,8 +814,6 @@ export const reviewPayloads: PayloadChecks = {
 			return "names the files that mitigate its finding if and only if it was dismissed as mitigated elsewhere";
 		if (mitigatedBy !== null && !ordered(mitigatedBy, byText))
 			return "lists the files that mitigate its finding out of order, or one twice";
-		const names = (entries: readonly FileEntries[], paths: readonly string[]) =>
-			entries.length === paths.length && entries.every((each, index) => each.path === paths[index]);
 		if (!names(mitigating, mitigatedBy ?? []))
 			return "states the entries of other files than those that mitigate its finding";
 		if (mitigating.some(({ head }) => head === null || head.mode === "040000"))

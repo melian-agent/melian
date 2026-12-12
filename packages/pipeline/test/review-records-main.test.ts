@@ -1,5 +1,12 @@
 import { readFileSync } from "node:fs";
-import { type RecordEnvelope, reviewPayloads, SharedRecord } from "@melian-agent/core";
+import {
+	type LensPayloadV3,
+	lensFindings,
+	type RecordEnvelope,
+	reviewPayloads,
+	SharedRecord,
+	type StoredFinding,
+} from "@melian-agent/core";
 import { RecordedRound } from "@melian-agent/pipeline";
 import { describe, expect, it } from "vitest";
 
@@ -119,6 +126,39 @@ describe("a verification record main's build wrote before a claim stated its cho
 		expect(claims).toHaveLength(1);
 		expect(claims[0]!.verification).toMatchObject({ lowered: { from: "P2", to: "P3" } });
 		expect(claims[0]!.verification).not.toHaveProperty("choice");
+	});
+
+	it("stands the round those records make", () => {
+		const round = SharedRecord.parseEnvelope(recorded.records.find(({ kind }) => kind === "round")!).id;
+		expect(RecordedRound.of(recorded.records, round, () => true).refusal()).toBeUndefined();
+	});
+});
+
+describe("records main's build wrote before lens and verification records stated the files they rest on", () => {
+	const recorded = JSON.parse(
+		readFileSync(new URL("./fixtures/records-v3-main/recorded.json", import.meta.url), "utf8"),
+	) as { commit: string; records: RecordEnvelope[] };
+	const [verification] = recorded.records.filter(({ kind }) => kind === "verification");
+
+	it("reads the verification record under version 3, its claim stating no cited entries", () => {
+		expect(recorded.commit).toBe("7b247773f");
+		const { v, claims } = SharedRecord.parse(verification!, reviewPayloads).payload as {
+			v: number;
+			claims: { source: { check: string } }[];
+		};
+		expect(v).toBe(3);
+		expect(claims.map(({ source }) => source.check)).toEqual(["lens.contracts"]);
+		expect(claims[0]).not.toHaveProperty("cited");
+	});
+
+	it("reads each lens record under version 3, its sightings bare findings", () => {
+		const lenses = recorded.records
+			.filter(({ kind }) => kind === "lens")
+			.map((record) => SharedRecord.parse(record, reviewPayloads).payload as LensPayloadV3);
+		expect(lenses.map(({ v }) => v)).toEqual([3, 3, 3, 3]);
+		const sighted = lenses.flatMap((payload) => lensFindings(payload) as StoredFinding[]);
+		expect(sighted.map(({ properties }) => properties.source.check)).toEqual(["lens.contracts", "lens.contracts"]);
+		expect(sighted).toEqual(lenses.flatMap(({ sightings }) => sightings));
 	});
 
 	it("stands the round those records make", () => {
