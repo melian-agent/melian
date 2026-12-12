@@ -1,13 +1,15 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+	Changeset,
 	DirectoryRecordStore,
 	everyRecordCounts,
 	type FileEntries,
 	Finding,
 	Lens,
+	type LensPayload,
 	LevelBand,
 	type ModelRoute,
 	type RecordEnvelope,
@@ -23,10 +25,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type CoverageAnswer, CoverageReader, PresentChange } from "../src/coverage-reader.ts";
 import { TreePairs } from "../src/file-coverage.ts";
 import { reopens, type SharedDismissal, sharedDismissalHolds } from "../src/findings.ts";
+import { diffRowsDigest, reviewFiles } from "../src/lens-tools.ts";
 import { PolicyDigest } from "../src/policy-digest.ts";
 import type { LensRunOutcome } from "../src/review-records.ts";
 import { ReviewRecords } from "../src/review-records.ts";
-import { baseAndHead, removeRepository } from "./fixtures/repo.ts";
+import { baseAndHead, commit, gitIn, removeRepository } from "./fixtures/repo.ts";
 
 // Each file's object at the base and the head, by one hex digit, `null` where the side holds no such path.
 type World = Readonly<Record<string, readonly [string | null, string | null]>>;
@@ -1098,5 +1101,106 @@ describe("the five cases moved from issue #757: the reader's answer, beside toda
 		const records = [...reviewed(run({ world: W1, sightings: [F()] })), dismissal(F(), W2)];
 		expect(read(records, { world: W1 }).findings[0]).toMatchObject({ dismissed: [], candidate: true });
 		expect(today(F())).toEqual(unchanged);
+	});
+});
+
+describe("on real git", () => {
+	const repos: string[] = [];
+	afterAll(() => {
+		for (const path of repos) removeRepository(path);
+	});
+
+	// A counted lens run as the review records it: each changed file shown whole at its entries now, and each sighting
+	// citing its files at theirs.
+	async function reviewedNow(changeset: Changeset, sightings: readonly StoredFinding[] = []): Promise<RecordSet> {
+		const { revision } = changeset;
+		const changed = await TreePairs.ofChange(changeset);
+		const cited = sightings.flatMap((each) => Finding.from(each).cited());
+		const pairsOf = await TreePairs.ofPaths(
+			changeset.repoRoot,
+			revision.base,
+			revision.head,
+			[...new Set(cited)].sort(),
+		);
+		const rows = new Map(reviewFiles(revision.files).map((file) => [file.path, diffRowsDigest(file)]));
+		const record = ReviewRecords.of(changeset.id, revision).lens(
+			{ name: "correctness", version: correctness.version, level: "careful", request: "a".repeat(64), probe: false },
+			{ status: "done", model: "fake/heavy" },
+			sightings.map((finding) => ({
+				finding,
+				cited: Finding.from(finding)
+					.cited()
+					.map((path) => pairsOf.entries(path)),
+			})),
+			{
+				name: "lens.correctness",
+				status: "ran",
+				version: correctness.version,
+				level: "careful",
+				lineage: { model: "fake/heavy", by: "melian.yaml", outside: false },
+			},
+			{
+				coverageVersion: 1,
+				mergeBases: 1,
+				shown: revision.files.map(({ path }) => ({
+					...changed.entries(path),
+					rows: rows.get(path)!,
+					whole: true,
+					policy: digestOf(correctness).value,
+				})),
+			},
+		);
+		const round = ReviewRecords.of(changeset.id, revision).round([record], undefined, [], []);
+		return RecordSet.of([record, round], { counts: everyRecordCounts, payloads: reviewPayloads });
+	}
+	const answer = async (changeset: Changeset, set: RecordSet) =>
+		CoverageReader.of(set, changeset.id).read(await PresentChange.read(changeset, set), lenses());
+
+	it("states a file's exact modes, made executable or a symlink (mode test)", async () => {
+		const repo = baseAndHead({ "run.sh": "echo\n", link: "plain\n" }, {});
+		repos.push(repo);
+		gitIn(repo, "rm", "--quiet", "link");
+		symlinkSync("run.sh", join(repo, "link"));
+		gitIn(repo, "update-index", "--add", "--chmod=+x", "run.sh");
+		gitIn(repo, "add", "link");
+		gitIn(repo, "commit", "--quiet", "--amend", "-m", "head");
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const set = await reviewedNow(changeset);
+		const shown = (set.records().find((each) => each.kind === "lens")!.payload as LensPayload).delivery!.shown;
+		expect(shown.map(({ path, base, head }) => [path, base?.mode, head?.mode])).toEqual([
+			["link", "100644", "120000"],
+			["run.sh", "100644", "100755"],
+		]);
+		expect(summary(await answer(changeset, set))).toEqual([
+			"link correctness: covered",
+			"run.sh correctness: covered",
+		]);
+	});
+
+	it("records an unchanged file whose name prints as a changed file's against the changed file (present behaviour, #755)", async () => {
+		// Git's output decodes the unchanged name's byte 0xE9 to U+FFFD, the changed file's literal name. A backslash, as in
+		// `a\u0009b.ts`, is a path no finding may name.
+		const printed = "caf\uFFFD.ts";
+		const unchanged = Buffer.from("caf\xe9.ts", "latin1");
+		const repo = baseAndHead({ [printed]: "1\n" }, {});
+		repos.push(repo);
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFileSync(Buffer.concat([Buffer.from(`${repo}/`), unchanged]), "unchanged\n");
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "--amend", "-m", "base");
+		gitIn(repo, "checkout", "--quiet", "-B", "feature");
+		commit(repo, { [printed]: "2\n" });
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const onUnchanged = finding(printed);
+		const set = await reviewedNow(changeset, [onUnchanged]);
+		const sighted = (set.records().find((each) => each.kind === "lens")!.payload as LensPayload).sightings[0]!.cited;
+		expect(sighted).toEqual([(await TreePairs.ofChange(changeset)).entries(printed)]);
+		commit(repo, { [printed]: "3\n" });
+		const seen = await Changeset.resolve(repo, "main...feature");
+		expect((await answer(seen, set)).findings[0]!.standing).toBe(false);
+		// Once the unchanged file changes too, Melian refuses the change, by #764's rule.
+		writeFileSync(Buffer.concat([Buffer.from(`${repo}/`), unchanged]), "changed\n");
+		commit(repo, {});
+		await expect(Changeset.resolve(repo, "main...feature")).rejects.toThrow(/not UTF-8/);
 	});
 });
