@@ -87,6 +87,16 @@ describe("TreeEntries.at", () => {
 		expect(entries.get("dir/one.txt")).toBeNull();
 	});
 
+	it("reads a directory asked for beside a path inside it", async () => {
+		writeFiles(repo, { "dir/one.txt": lines("1") });
+		const head = commit("dir");
+
+		const entries = await TreeEntries.at(repo, head, ["dir", "dir/one.txt"]);
+
+		expect(entries.get("dir")).toEqual({ path: "dir", mode: "040000", oid: gitIn(repo, "rev-parse", `${head}:dir`) });
+		expect(entries.get("dir/one.txt")?.oid).toBe(gitIn(repo, "rev-parse", `${head}:dir/one.txt`));
+	});
+
 	it("keeps none of what a pathspec ending in a slash lists inside the directory", async () => {
 		writeFiles(repo, { "dir/one.txt": lines("1") });
 		const head = commit("dir");

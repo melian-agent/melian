@@ -36,7 +36,12 @@ export {
 	type RecordedDecision,
 	readRecordedDecision,
 } from "./decisions.ts";
-export { type DismissalOptions, DismissHarness, type RecordedDismissal, recordDismissal } from "./dismiss.ts";
+export {
+	type DismissalOptions,
+	DismissHarness,
+	type RecordedDismissal,
+	recordDismissal,
+} from "./dismiss.ts";
 export {
 	CredentialError,
 	type CredentialErrorCode,

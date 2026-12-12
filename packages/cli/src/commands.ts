@@ -5,6 +5,7 @@ import {
 	Changeset,
 	checksOfTier,
 	DirectoryRecordStore,
+	type DismissalKind,
 	describeInheritance,
 	FindingsLog,
 	Lens,
@@ -871,7 +872,7 @@ async function recordedFindings(
 		const contents = round.contents(changeset.revision);
 		for (const ended of "refused" in contents ? [] : contents.ended)
 			io.stderr(
-				`melian: finding ${ended.finding} is live again in round ${id}: it was dismissed at revision ${ended.madeAt}, and round ${ended.round} reviewed ${ended.at}, as after a push. A shared dismissal holds only at the revision it was made at. To share it at this one, dismiss it again: melian dismiss ${shellQuote(argument)} ${ended.finding} --reason "<text>" --records ${shellQuote(store)}\n`,
+				`melian: finding ${ended.finding} is live again in round ${id}: it was dismissed at revision ${ended.madeAt}, and round ${ended.round} reviewed ${ended.at}, as after a push. A shared dismissal holds only at the revision it was made at. To share it at this one, dismiss it again: melian dismiss ${shellQuote(argument)} ${ended.finding} --kind "<kind>" --reason "<text>" --records ${shellQuote(store)}\n`,
 			);
 		decided.push({
 			round: id,
@@ -956,7 +957,12 @@ export async function dismiss(
 	argument: string,
 	id: string,
 	reason: string,
-	options: { readonly only: boolean; readonly records?: string },
+	options: {
+		readonly kind: DismissalKind;
+		readonly mitigatedBy?: readonly string[];
+		readonly only: boolean;
+		readonly records?: string;
+	},
 ): Promise<number> {
 	const stored = await StoredReview.open(io, argument);
 	const { changeset } = stored;
@@ -974,7 +980,13 @@ export async function dismiss(
 	try {
 		if (options.records !== undefined)
 			store = await DirectoryRecordStore.open(resolve(io.cwd, options.records.slice("dir:".length)), reviewPayloads);
-		const dismissal = { by, reason, at: new Date().toISOString() };
+		const dismissal = {
+			by,
+			reason,
+			at: new Date().toISOString(),
+			kind: options.kind,
+			...(options.mitigatedBy === undefined ? {} : { mitigatedBy: [...options.mitigatedBy] }),
+		};
 		const recorded = await recordDismissal({
 			harness: dismissHarness.harness,
 			revision: changeset.revision,

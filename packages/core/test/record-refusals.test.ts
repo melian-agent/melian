@@ -4,6 +4,7 @@ import {
 	dismissalPayloadSchema,
 	Finding,
 	legacyAccountPayloadSchema,
+	legacyDismissalPayloadSchema,
 	lensPayloadSchema,
 	RecordError,
 	type RecordJson,
@@ -50,6 +51,7 @@ function finding(check: string, version: string | undefined): RecordJson {
 	}).toJSON() as unknown as RecordJson;
 }
 
+const blob = { mode: "100644", oid: "d".repeat(40) };
 const budgetEnded = { budget: "tokens", limit: 10, tokens: 11, tools: 2 };
 const coverage = { graph: hash("4"), review: hash("5"), test: hash("6") };
 const lineage = {
@@ -303,6 +305,47 @@ const payloads: readonly [string, RecordJson][] = [
 			},
 		},
 	],
+	[
+		"dismissal",
+		{
+			v: 2,
+			by: "maintainer",
+			reason: "Handled by the guard",
+			at: "2026-11-15T00:00:00.000Z",
+			severity: "P1",
+			sighting: { revision, finding: finding("lens.security", `${lensVersion}@careful`) },
+			head,
+			rounds: [hash("1"), hash("2")],
+			frontier: [hash("1"), hash("2")],
+			trigger: { hash: hash("7"), proof: [{ file: "src/a.ts", hash: hash("8") }] },
+			kind: "mitigated-elsewhere",
+			mitigatedBy: ["lib/guard.ts", "src/check.ts"],
+			cited: [{ path: "src/run.ts", base: blob, head: blob }],
+			mitigating: [
+				{ path: "lib/guard.ts", base: blob, head: blob },
+				{ path: "src/check.ts", base: null, head: blob },
+			],
+		},
+	],
+	[
+		"dismissal",
+		{
+			v: 2,
+			by: "maintainer",
+			reason: "Not reachable",
+			at: "2026-11-15T00:00:00.000Z",
+			severity: "P1",
+			sighting: { revision, finding: finding("lens.security", `${lensVersion}@careful`) },
+			head,
+			rounds: [hash("1")],
+			frontier: [hash("1")],
+			trigger: { hash: hash("7"), proof: [{ file: "src/a.ts", hash: hash("8") }] },
+			kind: "false-positive",
+			mitigatedBy: null,
+			cited: [{ path: "src/run.ts", base: null, head: blob }],
+			mitigating: [],
+		},
+	],
 	["account", { v: 2, ...accountFields, resolutionPolicy: "2:0123456789abcdef" }],
 	["account", { v: 1, ...accountFields }],
 	[
@@ -348,6 +391,7 @@ const schemas: Record<string, TSchema> = {
 	triage: triagePayloadSchema,
 	telemetry: telemetryPayloadSchema,
 	dismissal: dismissalPayloadSchema,
+	"dismissal v1": legacyDismissalPayloadSchema,
 	account: accountPayloadSchema,
 	"account v1": legacyAccountPayloadSchema,
 };
@@ -478,7 +522,7 @@ function variants(record: RecordJson): RecordJson[] {
 const reached = new Set<string>();
 
 describe("a shared record's refusal", () => {
-	it.each(payloads)("accepts the %s sample", (kind, payload) => {
+	it.each(payloads)("accepts the %s sample %#", (kind, payload) => {
 		expect(refusal(envelope(kind, payload))).toBeUndefined();
 	});
 
@@ -490,7 +534,7 @@ describe("a shared record's refusal", () => {
 					([each, payload]) =>
 						each === kind && (version === undefined || (payload as { v: number }).v === Number(version)),
 				)
-				.filter(([, payload]) => name !== "account" || (payload as { v: number }).v === 2)
+				.filter(([, payload]) => (name !== "account" && name !== "dismissal") || (payload as { v: number }).v === 2)
 				.flatMap(([, payload]) => strings(payload).map((path) => `/${pattern(path).join("/")}`)),
 		);
 		expect(stringFields(schema).filter((field) => !held.has(field))).toEqual([]);
@@ -500,7 +544,7 @@ describe("a shared record's refusal", () => {
 	// repeats only those characters, and the sentinel's terminalEscape fails the pattern before it.
 	// A verification record has the most variants, and took past five seconds on a loaded runner on main too.
 	it.each([...payloads, ...sighted])(
-		"repeats no text from a %s record",
+		"repeats no text from a %s record %#",
 		(kind, payload) => {
 			for (const record of [...variants(envelope(kind, payload)), ...[envelope(kind, payload)]]) {
 				const refused = refusal(record) ?? "";
@@ -522,5 +566,72 @@ describe("a shared record's refusal", () => {
 				expect.stringMatching(/keeps the findings at /),
 			]),
 		);
+	});
+});
+
+const [, mitigatedSample] = payloads.find(
+	([kind, payload]) => kind === "dismissal" && (payload as { v: number }).v === 2,
+) as [string, { [key: string]: RecordJson }];
+const payloadRefused = "a dismissal record's payload ";
+const onlyIfMitigated = `${payloadRefused}names the files that mitigate its finding if and only if it was dismissed as mitigated elsewhere`;
+const otherMitigating = `${payloadRefused}states the entries of other files than those that mitigate its finding`;
+const otherCited = `${payloadRefused}states the entries of other files than those its sighting cites`;
+const noFile = `${payloadRefused}states a file that mitigates its finding that is no file at its head`;
+const tree = (path: string, mode = "100644", oid = "d".repeat(40)) => ({ path, base: null, head: { mode, oid } });
+
+describe("a version 2 dismissal record's refusal", () => {
+	it.each([
+		[
+			"a tree entry of a mode git does not write",
+			{ cited: [tree("src/run.ts", "100600")] },
+			`${payloadRefused}does not match its schema at /cited/0/head/mode: must match pattern "^(?:040000|100644|100755|120000|160000)$"`,
+		],
+		[
+			"a tree entry whose object is no object ID",
+			{ cited: [tree("src/run.ts", "100644", "d".repeat(39))] },
+			`${payloadRefused}does not match its schema at /cited/0/head/oid: must match pattern "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"`,
+		],
+		[
+			"an empty list of mitigating files",
+			{ mitigatedBy: [], mitigating: [] },
+			`${payloadRefused}does not match its schema at /mitigatedBy: must not have fewer than 1 items`,
+		],
+		[
+			"no entry of a file its sighting cites",
+			{ cited: [] },
+			`${payloadRefused}does not match its schema at /cited: must not have fewer than 1 items`,
+		],
+		["mitigating files for a false positive", { kind: "false-positive" }, onlyIfMitigated],
+		["no mitigating files for a finding mitigated elsewhere", { mitigatedBy: null, mitigating: [] }, onlyIfMitigated],
+		[
+			"mitigating files out of order",
+			{ mitigatedBy: ["src/check.ts", "lib/guard.ts"], mitigating: [tree("src/check.ts"), tree("lib/guard.ts")] },
+			`${payloadRefused}lists the files that mitigate its finding out of order, or one twice`,
+		],
+		["the entries of one mitigating file fewer", { mitigating: [tree("lib/guard.ts")] }, otherMitigating],
+		[
+			"the entries of another mitigating file",
+			{ mitigating: [tree("lib/guard.ts"), tree("src/other.ts")] },
+			otherMitigating,
+		],
+		[
+			"a mitigating file with no entry at its head",
+			{ mitigating: [tree("lib/guard.ts"), { path: "src/check.ts", base: null, head: null }] },
+			noFile,
+		],
+		[
+			"a mitigating file that is a directory at its head",
+			{ mitigating: [tree("lib/guard.ts"), tree("src/check.ts", "040000")] },
+			noFile,
+		],
+		["the entries of one cited file more", { cited: [tree("src/run.ts"), tree("src/zz.ts")] }, otherCited],
+		["the entries of another cited file", { cited: [tree("src/other.ts")] }, otherCited],
+		[
+			"a sighting by a lens level Melian does not write",
+			{ sighting: { revision, finding: finding("lens.security", `${lensVersion}@reckless`) } },
+			`${payloadRefused}names a version at /sighting/finding/properties/source/version that is not one Melian writes`,
+		],
+	])("refuses a record holding %s", (_, change, message) => {
+		expect(refusal(envelope("dismissal", { ...mitigatedSample, ...change } as RecordJson))).toBe(message);
 	});
 });

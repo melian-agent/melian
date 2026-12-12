@@ -16,6 +16,8 @@ import {
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+	type Dismissal,
+	dismissedRoots,
 	FindingsDocument,
 	findingsVersion,
 	replaceInheritances,
@@ -117,6 +119,59 @@ describe("restatement links", () => {
 		});
 		expect(JSON.stringify(findings[restated.id])).not.toContain("Tal");
 		expect(findings[other.id]!.properties.status).toBe("new");
+	});
+
+	const entriesAt = (oid: string) => (path: string) => ({
+		path,
+		base: null,
+		head: { mode: "100644", oid: oid.repeat(40) },
+	});
+	const entries = entriesAt("a");
+	const dismissRoot = async (change: Partial<Dismissal>, at_ = entries) => {
+		const owner = await harness.root(context);
+		await owner.commit(
+			(tx) => dismissFinding(tx, id, root.id, { ...dismissal, ...change }, at, "P2", undefined, at_),
+			context,
+		);
+		return dismissedRoots((await harness.snapshot(FindingsDocument, id, context))!).find(
+			(each) => each.id === root.id,
+		)?.dismissal;
+	};
+
+	it("gives a dismissal another identity when only its kind changes, and the same one when it is repeated", async () => {
+		const falsePositive = await dismissRoot({ kind: "false-positive" });
+		const wontFix = await dismissRoot({ kind: "wont-fix" });
+		expect(wontFix).not.toBe(falsePositive);
+		expect(await dismissRoot({ kind: "wont-fix" })).toBe(wontFix);
+	});
+
+	it.each([
+		["its mitigating files change", { mitigatedBy: ["lib/check.ts"] }, entries],
+		["an entry it rests on changes", {}, entriesAt("b")],
+	] as [string, { mitigatedBy?: string[] }, typeof entries][])(
+		"lapses a link when only %s, and keeps it when the dismissal is repeated",
+		async (_, change, at_) => {
+			const guarded = { kind: "mitigated-elsewhere" as const, mitigatedBy: ["lib/guard.ts"] };
+			const first = await dismissRoot(guarded);
+			expect(await link({ [restated.id]: { from: root.id, kind: "inherited" } })).toBe(true);
+			expect(await dismissRoot(guarded)).toBe(first);
+			expect((await read())[restated.id]!.properties.status).toBe("dismissed");
+			expect(await dismissRoot({ ...guarded, ...change }, at_)).not.toBe(first);
+			expect((await read())[restated.id]!.properties.status).toBe("new");
+		},
+	);
+
+	it("reads an inherited finding under the root's kind and mitigating files", async () => {
+		await dismissRoot({ kind: "mitigated-elsewhere", mitigatedBy: ["lib/guard.ts"] });
+		expect(await link({ [restated.id]: { from: root.id, kind: "inherited" } })).toBe(true);
+		expect((await read())[restated.id]!.properties.dismissal).toEqual({
+			by: "melian",
+			reason: dismissal.reason,
+			at: dismissal.at,
+			kind: "mitigated-elsewhere",
+			mitigatedBy: ["lib/guard.ts"],
+			inheritedFrom: root.id,
+		});
 	});
 
 	it("reads a proposal live, naming the likely root", async () => {

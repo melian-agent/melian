@@ -4,7 +4,7 @@ import Value from "typebox/value";
 import { noRecord } from "./adjudication.ts";
 import { severitySchema, thinkingLevelSchema } from "./config.ts";
 import { type CheckErrorCode, FindingError } from "./errors.ts";
-import { Finding, findingIdPattern, type StoredFinding } from "./findings.ts";
+import { dismissalKindSchema, Finding, findingIdPattern, type StoredFinding } from "./findings.ts";
 import { lensVersionDigits, type ScrutinyLevel, scrutinyLevels } from "./lens.ts";
 import { canonicalJson, hashPattern, type PayloadChecks, type RecordJson } from "./record.ts";
 import { verificationSchema } from "./verification.ts";
@@ -452,6 +452,22 @@ export const telemetryPayloadSchema = Type.Object(
 	strict,
 );
 
+// A tree entry's mode, as git writes one: a directory, a file, an executable, a symlink or a submodule.
+const entry = Type.Object(
+	{
+		mode: Type.String({ pattern: "^(?:040000|100644|100755|120000|160000)$" }),
+		oid: Type.String({ pattern: `^${objectId}$` }),
+	},
+	strict,
+);
+
+/**
+ * A file's tree entries at a revision's merge base and head, `null` on a side that holds no such path. A record lists
+ * files in path order, each once, so one set of files has one form.
+ */
+export const fileEntriesSchema = Type.Object({ path: text, base: nullable(entry), head: nullable(entry) }, strict);
+const files = Type.Array(fileEntriesSchema);
+
 /**
  * A dismissal record's payload, by rule 5 of the shared record decision: the dismisser, the reason, the time, the
  * severity the verdict showed, the frozen sighting with the revision it was seen at, the head the dismissal was made
@@ -459,7 +475,7 @@ export const telemetryPayloadSchema = Type.Object(
  * of the changeset its writer's store held as the dismissal was made; a reader counts the sightings of a round neither
  * it nor any ancestor of it names, and applies no dismissal whose record has none.
  */
-export const dismissalPayloadSchema = Type.Object(
+export const legacyDismissalPayloadSchema = Type.Object(
 	{
 		v,
 		by: text,
@@ -471,6 +487,23 @@ export const dismissalPayloadSchema = Type.Object(
 		rounds: Type.Array(recordId),
 		frontier: Type.Optional(Type.Array(recordId)),
 		trigger: Type.Object({ hash, proof: Type.Array(Type.Object({ file: text, hash }, strict)) }, strict),
+	},
+	strict,
+);
+
+/**
+ * A dismissal record's payload since version 2: version 1's fields, why the finding was dismissed, the files that
+ * mitigate it when other code handles it, and the tree entries of the files its sighting cites and of those mitigating
+ * files at the sighting's revision. A reader holds the dismissal only while those entries stand.
+ */
+export const dismissalPayloadSchema = Type.Object(
+	{
+		...legacyDismissalPayloadSchema.properties,
+		v: Type.Literal(2),
+		kind: dismissalKindSchema,
+		mitigatedBy: nullable(Type.Array(text, { minItems: 1 })),
+		cited: Type.Array(fileEntriesSchema, { minItems: 1 }),
+		mitigating: files,
 	},
 	strict,
 );
@@ -513,6 +546,8 @@ export type WalkthroughPayload = Static<typeof walkthroughPayloadSchema>;
 export type TriagePayload = Static<typeof triagePayloadSchema>;
 export type TelemetryPayload = Static<typeof telemetryPayloadSchema>;
 export type DismissalPayload = Static<typeof dismissalPayloadSchema>;
+export type LegacyDismissalPayload = Static<typeof legacyDismissalPayloadSchema>;
+export type FileEntries = Static<typeof fileEntriesSchema>;
 export type AccountPayload = Static<typeof accountPayloadSchema>;
 export type LegacyAccountPayload = Static<typeof legacyAccountPayloadSchema>;
 
@@ -580,6 +615,12 @@ const versioned = (payload: RecordJson) => (payload as { v?: RecordJson } | null
 
 const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+// A time as Melian stamps one: an ISO 8601 instant that reads back unchanged.
+const stampedTime = (at: string) => {
+	const stamped = new Date(at);
+	return !Number.isNaN(stamped.getTime()) && stamped.toISOString() === at;
+};
+
 // A message names the field and never repeats its value, which may be the very text the record must not hold.
 const decidedVersion = (check: { name: string; version: string | null } | null, where: string) =>
 	check === null || check.version === null || checkVersion(check.name, check.version)
@@ -591,11 +632,13 @@ const namedSource = (source: { check: string; version: string | null }, where: s
 		: `names a version at ${where} that is not one Melian writes`;
 
 /**
- * The payload check of each kind a review writes, and of a dismissal, for {@link SharedRecord.parse} and
- * {@link RecordSet.of}. Each refuses a payload missing any field, holding one more, or of a version it does not know:
- * a lens payload takes version 3, and versions 2 and 1, whose lineage names no `answeredAt` and whose version 1 names no
- * unreached attacks; a verification payload takes version 2 and version 1, whose lineage names no `answeredAt`; an
- * account takes version 2 and version 1, which names no resolution policy; every other is version 1.
+ * The payload check of each kind a review writes, and of a dismissal, for {@link SharedRecord.parse}
+ * and {@link RecordSet.of}. Each refuses a payload missing any field, holding one more, or of a version it does not
+ * know: a lens payload takes version 3, and versions 2 and 1, whose lineage names no `answeredAt` and whose version 1
+ * names no unreached attacks; a verification payload takes version 2 and version 1, whose lineage names no
+ * `answeredAt`; an account takes version 2 and version 1, which names no resolution policy; a dismissal takes version
+ * 2, and version 1, which states no kind and no entries; every other is version 1. A version 2 dismissal must state the
+ * entries of exactly the files its sighting cites.
  */
 export const reviewPayloads: PayloadChecks = {
 	check: (payload) => {
@@ -677,17 +720,31 @@ export const reviewPayloads: PayloadChecks = {
 		return undefined;
 	},
 	dismissal: (payload) => {
-		const refused = shape(dismissalPayloadSchema, payload);
+		const legacy = versioned(payload) === 1;
+		const refused = shape(legacy ? legacyDismissalPayloadSchema : dismissalPayloadSchema, payload);
 		if (refused !== undefined) return refused;
-		const { at, sighting, head, frontier } = payload as DismissalPayload;
-		const stamped = new Date(at);
-		if (Number.isNaN(stamped.getTime()) || stamped.toISOString() !== at)
-			return "holds an `at` that is not a time as Melian stamps one";
+		const { at, sighting, head, frontier } = payload as DismissalPayload | LegacyDismissalPayload;
+		if (!stampedTime(at)) return "holds an `at` that is not a time as Melian stamps one";
 		if (sighting.revision.split("..")[1] !== head) return "names a head that is not its sighting's revision's";
 		if (frontier !== undefined && !ordered(frontier, byText)) return "lists its frontier out of order, or one twice";
 		const parsed = finding(sighting.finding, "/sighting/finding");
 		if (typeof parsed === "string") return parsed;
 		const { check, version } = parsed.properties.source;
-		return namedSource({ check, version: version ?? null }, "/sighting/finding/properties/source/version");
+		const unwritten = namedSource({ check, version: version ?? null }, "/sighting/finding/properties/source/version");
+		if (unwritten !== undefined || legacy) return unwritten;
+		const { kind, mitigatedBy, cited, mitigating } = payload as DismissalPayload;
+		if ((kind === "mitigated-elsewhere") !== (mitigatedBy !== null))
+			return "names the files that mitigate its finding if and only if it was dismissed as mitigated elsewhere";
+		if (mitigatedBy !== null && !ordered(mitigatedBy, byText))
+			return "lists the files that mitigate its finding out of order, or one twice";
+		const names = (entries: readonly FileEntries[], paths: readonly string[]) =>
+			entries.length === paths.length && entries.every((each, index) => each.path === paths[index]);
+		if (!names(mitigating, mitigatedBy ?? []))
+			return "states the entries of other files than those that mitigate its finding";
+		if (mitigating.some(({ head }) => head === null || head.mode === "040000"))
+			return "states a file that mitigates its finding that is no file at its head";
+		if (!names(cited, Finding.parse(parsed).cited()))
+			return "states the entries of other files than those its sighting cites";
+		return undefined;
 	},
 };

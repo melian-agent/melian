@@ -2,6 +2,8 @@ import { parseArgs } from "node:util";
 import {
 	ComparisonAdjudication,
 	ComparisonError,
+	type DismissalKind,
+	dismissalKinds,
 	dismissalReason,
 	type ExportedMissReason,
 	exportedMissReasons,
@@ -57,8 +59,12 @@ Commands:
   telemetry <range|#pr>  Read durable stage timings without running tasks. --json prints JSON.
   coverage <range|#pr>   List each changed file and each lens that applies to it, as covered by a stored round or
                          owed a read, with why. It runs nothing. --json prints JSON.
-  dismiss <range|#pr> <id> --reason <text> [--only] [--records dir:<path>]
-                         Dismiss a finding of the stored review, with a reason, and decide its verdict again. It
+  dismiss <range|#pr> <id> --kind <kind> --reason <text> [--mitigated-by <path>]... [--only]
+          [--records dir:<path>]
+                         Dismiss a finding of the stored review, with a reason, and decide its verdict again. The
+                         kind says why: false-positive, wont-fix, or mitigated-elsewhere, which names each file
+                         that handles it with --mitigated-by. The dismissal keeps the tree entries of the files
+                         the finding cites and of those, at the review's base and head. It
                          dismisses the reports merged into the finding by snippet unless --only names one report
                          alone; a report merged only through a hunk stays live, and the ID of a merged report
                          dismisses that report alone. --records writes the dismissal's record to the store now,
@@ -147,6 +153,8 @@ Options:
                          per round; only a GitHub thread a later round compares replaces its earlier miss. Read
                          the misses and enter each one's lines by hand before a measurement uses them.
   --only                 Dismiss the report the ID names alone, leaving the reports merged with it live (dismiss).
+  --kind <kind>          Why a finding does not stand: false-positive, wont-fix, or mitigated-elsewhere (dismiss).
+  --mitigated-by <path>  A file at the head that handles the finding; repeat it for several (dismiss).
   --from <source>        Where to import external findings from; repeat it for several (compare). records relay
                          takes one, the directory store its round wrote.
   --verdict <value>     valid, noise, or duplicate (compare adjudicate).
@@ -169,6 +177,16 @@ Quote a pull request number: an unquoted # starts a comment in most shells.
 `;
 
 class UsageError extends Error {}
+
+function dismissalKind(kind: string | undefined): DismissalKind {
+	if (kind === undefined)
+		throw new UsageError(
+			`dismiss needs --kind, one of ${dismissalKinds.join(", ")}, to say why the finding does not stand`,
+		);
+	if (!(dismissalKinds as readonly string[]).includes(kind))
+		throw new UsageError(`${kind} is not a kind of dismissal; --kind takes ${dismissalKinds.join(", ")}`);
+	return kind as DismissalKind;
+}
 
 // A reason Melian refuses, blank or too long, is a command line it cannot read.
 function readableReason(reason: string): string {
@@ -251,6 +269,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				rule: { type: "string" },
 				note: { type: "string" },
 				only: { type: "boolean", default: false },
+				kind: { type: "string" },
+				"mitigated-by": { type: "string", multiple: true },
 				from: { type: "string", multiple: true, default: [] },
 				"claims-in": { type: "string", multiple: true },
 				color: { type: "boolean", default: true },
@@ -284,6 +304,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			throw new UsageError("--claims-in is only available for mutants list");
 		if (name !== "probe" && values.timeout !== undefined)
 			throw new UsageError("--timeout is only available for probe");
+		if (name !== "dismiss" && (values.kind !== undefined || values["mitigated-by"] !== undefined))
+			throw new UsageError("--kind and --mitigated-by are only available for dismiss");
 		if (name !== "review" && name !== "findings" && name !== "dismiss" && values.records !== undefined)
 			throw new UsageError("--records is only available for review, findings and dismiss");
 		if (values.records !== undefined && !/^dir:./.test(values.records))
@@ -410,7 +432,15 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				}
 				const reason = single(values.reason, "dismiss");
 				if (reason === undefined) throw new UsageError("dismiss needs --reason <text>");
+				const kind = dismissalKind(values.kind);
+				const mitigatedBy = values["mitigated-by"] ?? [];
+				if ((kind === "mitigated-elsewhere") !== mitigatedBy.length > 0)
+					throw new UsageError(
+						"dismiss takes --mitigated-by <path> with --kind mitigated-elsewhere, and only then",
+					);
 				return await dismiss(scoped, target, id, readableReason(reason), {
+					kind,
+					...(mitigatedBy.length === 0 ? {} : { mitigatedBy }),
 					only: values.only,
 					...(values.records === undefined ? {} : { records: values.records }),
 				});

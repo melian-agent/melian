@@ -50,7 +50,8 @@ export class TreeEntries {
 		const wanted = new Set(paths);
 		const entries = new Map<string, TreeEntry>();
 		for (const run of batches([...wanted])) {
-			const args = ["--literal-pathspecs", "ls-tree", "-z", "--full-tree", commit, "--", ...run];
+			// Git walks into a directory to reach a path inside it and, without `-t`, then prints no entry for the directory.
+			const args = ["--literal-pathspecs", "ls-tree", "-z", "-t", "--full-tree", commit, "--", ...run];
 			// Node throws a spawn failure such as E2BIG from `spawn` itself, so it reaches here as a plain error.
 			const output = await gitOutputBytes(repoRoot, args).catch((cause: unknown) => {
 				if (cause instanceof ChangesetError) throw cause;

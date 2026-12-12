@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import {
 	Adjudication,
+	type DismissalKind,
 	defaultConfig,
 	describeDecision,
 	describeLineage,
@@ -416,6 +417,64 @@ describe("Verdict.render", () => {
 			);
 			expect(text).toContain(
 				"    Earlier dismissal, reopened at a..b, by Tal <tal@melian.invalid> at 2026-10-04T00:00:00Z: Constant\\u001b[2J.\n",
+			);
+		});
+
+		it.each([
+			[{ kind: "false-positive" }, ", a false positive"],
+			[{ kind: "wont-fix" }, ", won't fix"],
+			[{ kind: "mitigated-elsewhere", mitigatedBy: ["src/guard.ts"] }, ", mitigated elsewhere in src/guard.ts"],
+			[
+				{ kind: "mitigated-elsewhere", mitigatedBy: ["b.ts", "lib/c.ts"] },
+				", mitigated elsewhere in b.ts and lib/c.ts",
+			],
+			[
+				{ kind: "mitigated-elsewhere", mitigatedBy: ["a.ts", "b\u001b[2J.ts", "c.ts"] },
+				", mitigated elsewhere in a.ts, b\\u001b[2J.ts and c.ts",
+			],
+			[{}, ""],
+		] as [{ kind?: DismissalKind; mitigatedBy?: string[] }, string][])(
+			"says why it was dismissed, for %j",
+			(kind, said) => {
+				const finding = Finding.from({
+					...dismissed.toJSON(),
+					properties: { ...dismissed.properties, dismissal: { ...dismissal, ...kind } },
+				});
+				expect(finding.render(new Rendering({ emoji: false }))).toContain(
+					`    Dismissed by Tal <tal@melian.invalid> at 2026-10-04T00:00:00Z${said}: Retries are fixed.\n`,
+				);
+			},
+		);
+
+		it("says why an inherited dismissal was made", () => {
+			const inherited = { ...dismissal, kind: "wont-fix", inheritedFrom: "root-a" } as const;
+			const finding = Finding.from({
+				...dismissed.toJSON(),
+				properties: { ...dismissed.properties, dismissal: inherited },
+			});
+			expect(finding.render(new Rendering({ emoji: false }))).toContain(
+				", inherited from root-a, at 2026-10-04T00:00:00Z, won't fix: Retries are fixed.\n",
+			);
+		});
+
+		it("says why an earlier dismissal was made, once replaced or reopened", () => {
+			const mitigated = { kind: "mitigated-elsewhere" as const, mitigatedBy: ["lib/guard.ts"] };
+			const finding = Finding.from({
+				...reopened.toJSON(),
+				properties: {
+					...reopened.properties,
+					pastDismissals: [
+						{ ...dismissal, ...mitigated, replacedAt: "2026-10-05T00:00:00Z" },
+						{ ...dismissal, kind: "wont-fix" as const, reopenedRevision: "a..b" },
+					],
+				},
+			});
+			const text = finding.render(new Rendering({ emoji: false }));
+			expect(text).toContain(
+				"    Earlier dismissal, replaced at 2026-10-05T00:00:00Z, by Tal <tal@melian.invalid> at 2026-10-04T00:00:00Z, mitigated elsewhere in lib/guard.ts: Retries are fixed.\n",
+			);
+			expect(text).toContain(
+				"    Earlier dismissal, reopened at a..b, by Tal <tal@melian.invalid> at 2026-10-04T00:00:00Z, won't fix: Retries are fixed.\n",
 			);
 		});
 
