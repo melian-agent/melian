@@ -78,6 +78,13 @@ describe("write", () => {
 		expect(readFileSync(join(tree.path, "fixtures/deep/input.json"), "utf8")).toBe("{}");
 	});
 
+	// Finding d169b8ebb8cba3ec: a write over a longer file must leave only the new bytes.
+	it("replaces an existing file whole, though the new contents are shorter", async () => {
+		writeFileSync(join(tree.path, "report.json"), "a much longer earlier report\n");
+		await tree.write([{ name: "report.json", bytes: Buffer.from("{}") }]);
+		expect(readFileSync(join(tree.path, "report.json"), "utf8")).toBe("{}");
+	});
+
 	it("writes into a directory the tree already holds", async () => {
 		mkdirSync(join(tree.path, "src"));
 		await tree.write([{ name: "src/new.json", bytes: Buffer.from("{}") }]);
@@ -245,8 +252,10 @@ describe("remove", () => {
 			"sh",
 			tree.path,
 		]);
-		await tree.remove();
+		expect(await tree.remove()).toEqual({ removed: true });
 		expect(existsSync(tree.path)).toBe(false);
+		// Finding 0fb9314f5434706e: a removal that renames the tree and then leaves it must not pass.
+		expect(existsSync(`${tree.path}.trash`)).toBe(false);
 	});
 
 	it("fails, and removes nothing, when it cannot move the tree aside", async () => {
