@@ -1288,7 +1288,12 @@ describe("on real git", () => {
 		gitIn(repo, "merge", "--quiet", "--no-edit", "main~1");
 		commit(repo, { "a.ts": "3\n" });
 		expect(gitIn(repo, "merge-base", "--all", "main", "feature").split("\n")).toHaveLength(2);
-		expect(await after(repo, "main...feature")).toEqual(["several", "a.ts correctness: mergeBases"]);
+		// Which merge base git diffs from follows commit times, so m.ts is a key or not by the second the merges ran.
+		const [state, ...rows] = await after(repo, "main...feature");
+		expect([state, rows.filter((row) => row !== "m.ts correctness: mergeBases")]).toEqual([
+			"several",
+			["a.ts correctness: mergeBases"],
+		]);
 	});
 
 	it("answers no rows, and says so, when the base side now shares no history with the head", async () => {
