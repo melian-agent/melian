@@ -607,7 +607,7 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		type Row = { key: string; lens: string; owed: boolean; reasons: string[] };
 		const rows = (JSON.parse(answer.stdout) as { rows: Row[] }).rows;
 		expect(answer.status).toBe(0);
-		// Every digest and entry matches; the run kept its committed route, so it records no lineage, which rule 3 owes.
+		// Scripted mode routes every tier as --model would, and the base commits no route, so none accepts its model.
 		expect(rows.find(({ lens }) => lens === "correctness")?.reasons).toEqual(["model"]);
 
 		rmSync(state, { recursive: true, force: true });

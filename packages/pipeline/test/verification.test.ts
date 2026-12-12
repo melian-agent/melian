@@ -1586,8 +1586,8 @@ describe("the verifier", () => {
 		]);
 		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
 		// (a) 4: the reader reads the review's selection, so the nested file has a row whose digest matches its stamp. A
-		// review given no plan records no lineage, which owes `model` alone.
-		expect(await readerRows(records)).toEqual(["services/pay/b.ts reading: model", "src/a.ts reading: model"]);
+		// run on its committed route records no lineage, and the route accepts the model its outcome names.
+		expect(await readerRows(records)).toEqual(["services/pay/b.ts reading: covered", "src/a.ts reading: covered"]);
 	});
 
 	it("stamps a file whose nearer melian.yaml names other lenses in its tier, since the run selects from the root ((a) 2)", async () => {
@@ -1652,11 +1652,11 @@ describe("the verifier", () => {
 		]);
 		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
 		// (a) 2: the nested tier names only reading, yet the review runs helper on the nested file, and so does the reader.
-		// Helper read nothing, so it holds no read; reading owes `model` alone, as in (a) 4.
+		// Helper read nothing, so it holds no read; reading covers, as in (a) 4.
 		expect(await readerRows(records)).toEqual([
-			"services/pay/b.ts reading: model",
+			"services/pay/b.ts reading: covered",
 			"services/pay/b.ts helper: noRecord",
-			"src/a.ts reading: model",
+			"src/a.ts reading: covered",
 			"src/a.ts helper: noRecord",
 		]);
 	});
@@ -1723,11 +1723,11 @@ describe("the verifier", () => {
 		]);
 		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
 		// (a) 1: the nested file turns helper off, yet the review runs it there, and the reader keeps its row.
-		// Helper read nothing, so it holds no read; reading owes `model` alone, as in (a) 4.
+		// Helper read nothing, so it holds no read; reading covers, as in (a) 4.
 		expect(await readerRows(records)).toEqual([
-			"services/pay/b.ts reading: model",
+			"services/pay/b.ts reading: covered",
 			"services/pay/b.ts helper: noRecord",
-			"src/a.ts reading: model",
+			"src/a.ts reading: covered",
 			"src/a.ts helper: noRecord",
 		]);
 	});

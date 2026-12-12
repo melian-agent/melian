@@ -136,6 +136,7 @@ type Run = {
 	readonly outcome?: LensRunOutcome;
 	readonly check?: "ran" | "failed" | null;
 	readonly model?: string;
+	readonly lineage?: null;
 	readonly coverageVersion?: number;
 	readonly mergeBases?: number;
 	readonly version?: string;
@@ -167,7 +168,9 @@ function run(fields: Run): SharedRecord {
 					version,
 					level,
 					...(ended === undefined ? {} : { budgetEnded: ended }),
-					lineage: { model: fields.model ?? "fake/heavy", by: "melian.yaml", outside: false },
+					...(fields.lineage === null
+						? {}
+						: { lineage: { model: fields.model ?? "fake/heavy", by: "melian.yaml", outside: false } }),
 				},
 		{
 			coverageVersion: fields.coverageVersion ?? 1,
@@ -397,6 +400,16 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 		expect(summary(read(reviewed(run({ world: W1, ...fields })), { world: W1, ...now }))).toEqual([
 			`a.ts correctness: ${reason}`,
 		]);
+	});
+
+	// A run on its committed route records no lineage, so its outcome names the model that answered.
+	it.each([
+		["covers", { status: "done", model: "fake/heavy" }, "covered"],
+		["owes model for", { status: "done", model: "fake/other" }, "model"],
+		["owes model for", { status: "done", model: null }, "model"],
+	] as const)("%s a run with no lineage whose outcome names %j", (_, outcome, answer) => {
+		const record = run({ world: W1, lineage: null, outcome: outcome as LensRunOutcome });
+		expect(summary(read(reviewed(record), { world: W1 }))).toEqual([`a.ts correctness: ${answer}`]);
 	});
 
 	it("owes a file whose diff rows differ though its entries do not", () => {

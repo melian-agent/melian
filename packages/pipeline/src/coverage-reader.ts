@@ -497,7 +497,9 @@ function reasonsFor(
 	if (delivery.mergeBases !== 1) reasons.push("mergeBases");
 	if (digest === undefined || shown.policy !== digest.value) reasons.push("digest");
 	if (digest === undefined || rank(payload.level) < rank(digest.required)) reasons.push("level");
-	const model = payload.check?.lineage?.model;
+	// A run on its committed route records no lineage; its outcome names the model that answered.
+	const model =
+		payload.check?.lineage?.model ?? (payload.outcome.status === "done" ? payload.outcome.model : null) ?? undefined;
 	if (digest === undefined || model === undefined || !digest.accepts(payload.level, model)) reasons.push("model");
 	return reasons;
 }
