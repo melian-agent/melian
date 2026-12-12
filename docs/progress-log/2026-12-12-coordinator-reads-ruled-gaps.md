@@ -5,4 +5,4 @@ The maintainer ruled on 2026-12-12, in the coordinator's session, that the coord
 - `AGENTS.md` states the second delegation under "Who does what", and "Ready and queued" and step 5 of the loop say who records a read.
 - No code changes. No file here guards trust or durability in code, so no mutation inventory is owed.
 
-By the maintainer's word, "just push the change fast track, no need for another review", this pull request ran a Melian round for its status and no Codex review, review of record or attacking review.
+This pull request had a Melian round on each head. It had no Codex review, review of record or attacking review, which the maintainer agreed to on 2026-12-12, in the coordinator's session. Its first round raised five findings to acknowledge; the second commit rewords two quotes the round read as instructions to reviewers, makes the later paragraph of "Ready and queued" agree with the new rule, amends the Actions-round decision, and ties the delegation to lines unchanged since the ruling.
