@@ -792,6 +792,32 @@ describe("rule 7: injection voids, for good unless a dismissal that applies lift
 		]);
 	});
 
+	it("voids a run by each file it was shown at the entries the injection cites, a new file's at its head alone", () => {
+		// The other lens's run, at the entries the sighting cites, then the run under test, shown `shown` at the world now.
+		const row = (cited: World, now: World, shown: string, evidence?: string[]) => {
+			const sighting = finding("a.ts", { rule: "melian/injection-attempt", lens: "trust-boundary", evidence });
+			const records = [
+				...reviewed(run({ world: cited, lens: "trust-boundary", sightings: [sighting], shown: ["a.ts"] })),
+				...reviewed(run({ world: now, sides: R2, shown: [shown] })),
+			];
+			return summary(read(records, { world: now, keys: [shown] }))[0];
+		};
+		const paired = { ...W1, "x.ts": ["5", "5"] } as const;
+		expect([
+			row(W1, { ...W1, "b.ts": ["1", "2"] }, "b.ts"),
+			row(W1, { "a.ts": ["3", "2"] }, "a.ts"),
+			row(W1, { "a.ts": ["1", "3"] }, "a.ts"),
+			row({ "a.ts": [null, "2"] }, W1, "a.ts"),
+			row(paired, paired, "a.ts", ["x.ts"]),
+		]).toEqual([
+			"b.ts correctness: covered",
+			"a.ts correctness: covered",
+			"a.ts correctness: covered",
+			"a.ts correctness: injection",
+			"a.ts correctness: injection",
+		]);
+	});
+
 	it("lifts the void only while the dismissal applies, its mitigating file unchanged", () => {
 		const world: World = { ...W1, "b.ts": ["3", "4"], "src/guard.ts": ["5", "5"] };
 		const met = injection("a.ts");

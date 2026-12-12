@@ -168,6 +168,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 
 			expect(await main(["coverage", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
 
+			expect(printed()).toBe(`${JSON.stringify(JSON.parse(printed()), null, 2)}\n`);
 			expect(JSON.parse(printed()).rows).toEqual([
 				{ key: "a.ts", lens: "correctness", owed: false, reasons: [], records: {}, coveredBy: [covering] },
 				{
