@@ -127,6 +127,29 @@ describe("a verification record main's build wrote before a claim stated its cho
 	});
 });
 
+describe("records main's build wrote before lens and verification records stated the files they rest on", () => {
+	const recorded = JSON.parse(
+		readFileSync(new URL("./fixtures/records-v3-main/recorded.json", import.meta.url), "utf8"),
+	) as { commit: string; records: RecordEnvelope[] };
+	const [verification] = recorded.records.filter(({ kind }) => kind === "verification");
+
+	it("reads the verification record under version 3, its claim stating no cited entries", () => {
+		expect(recorded.commit).toBe("7b247773f");
+		const { v, claims } = SharedRecord.parse(verification!, reviewPayloads).payload as {
+			v: number;
+			claims: { source: { check: string } }[];
+		};
+		expect(v).toBe(3);
+		expect(claims.map(({ source }) => source.check)).toEqual(["lens.contracts"]);
+		expect(claims[0]).not.toHaveProperty("cited");
+	});
+
+	it("stands the round those records make", () => {
+		const round = SharedRecord.parseEnvelope(recorded.records.find(({ kind }) => kind === "round")!).id;
+		expect(RecordedRound.of(recorded.records, round, () => true).refusal()).toBeUndefined();
+	});
+});
+
 describe("records main's build wrote for a level that probes, before its planner reported under a key of its own", () => {
 	const recorded = JSON.parse(
 		readFileSync(new URL("./fixtures/probing-records-main/recorded.json", import.meta.url), "utf8"),
