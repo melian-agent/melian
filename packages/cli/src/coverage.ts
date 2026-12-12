@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+	ChangesetError,
 	DirectoryRecordStore,
 	everyRecordCounts,
 	Lens,
@@ -11,7 +12,14 @@ import {
 	Standards,
 	visibleText,
 } from "@melian-agent/core";
-import { ChangeLenses, CoverageReader, FilePolicies, PresentChange, triageFloor } from "@melian-agent/pipeline";
+import {
+	ChangeLenses,
+	CoverageAnswer,
+	CoverageReader,
+	FilePolicies,
+	PresentChange,
+	triageFloor,
+} from "@melian-agent/pipeline";
 import { type Io, ReviewSource, StoredReview } from "./commands.ts";
 import { CliError } from "./repository.ts";
 
@@ -26,7 +34,24 @@ export async function coverage(
 	argument: string,
 	options: { readonly json: boolean; readonly records?: string },
 ): Promise<number> {
-	const stored = await StoredReview.open(io, argument);
+	const stored = await StoredReview.open(io, argument).catch((error: unknown) => {
+		if (error instanceof ChangesetError && error.code === "noMergeBase") return undefined;
+		throw error;
+	});
+	// A range whose sides never shared history has no changeset to read, and gets the answer such a head gets.
+	if (stored === undefined)
+		return print(
+			io,
+			options.json,
+			new CoverageAnswer({
+				revision: argument,
+				mergeBases: "none",
+				rows: [],
+				findings: [],
+				stoppedShort: 0,
+				legacyDismissals: 0,
+			}),
+		);
 	const { changeset } = stored;
 	const reviewed = await ReviewSource.ofStored(stored, io.env);
 	// Coverage holds only under committed policy, so a range whose head is checked out reads its base, not the tree.
@@ -72,9 +97,13 @@ export async function coverage(
 	}
 	const records = RecordSet.of(listed, { counts: everyRecordCounts, payloads: reviewPayloads });
 	const answer = CoverageReader.of(records, changeset.id).read(await PresentChange.read(changeset, records), policies);
+	return print(io, options.json, answer);
+}
+
+function print(io: Io, json: boolean, answer: CoverageAnswer): number {
 	// A path is the head's to choose, so it reaches the terminal only as escapes.
 	io.stdout(
-		options.json
+		json
 			? `${JSON.stringify(answer, null, 2).split("\n").map(visibleText).join("\n")}\n`
 			: answer.render(visibleText),
 	);

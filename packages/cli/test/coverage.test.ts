@@ -225,6 +225,17 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		);
 	});
 
+	it("exits 2 with no rows for a range whose head never shared history with its base", async () => {
+		gitIn(repo, "checkout", "--quiet", "--orphan", "lonely");
+		commit(repo, { "c.ts": "c\n" });
+
+		expect(await main(["coverage", "main...lonely"], io)).toBe(2);
+
+		expect(printed()).toBe(
+			"No merge base: the head shares no history with its base. Fetch the history or fix the base.\n0 covered reads came from runs their budget ended.\n",
+		);
+	});
+
 	it("takes one range or pull request", async () => {
 		expect(await main(["coverage"], io)).toBe(64);
 		expect(await main(["coverage", "main", "feature"], io)).toBe(64);
