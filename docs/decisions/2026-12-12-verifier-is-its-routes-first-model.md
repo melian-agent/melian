@@ -3,6 +3,8 @@
 Amends: [the subscription verifier decision](2026-10-08-verifier-on-codex-subscription.md), its preference for another family within the chosen route and its family notices: the route keeps its own order, and only the finder's own model moves last and earns a notice
 Amends: [the restored verifier clauses](2026-11-08-restore-verifier-clauses.md), "another family first" and the stored, derived and printed family: a planned model stores its catalogue name instead, and doctor prints no family
 Amends: [the restored credentials clauses](2026-11-08-restore-credentials-clauses.md), "a different family from its finder when available": each candidate's verifier is the first credentialed model of its route that is not the finder's own
+Amends: [A trust-boundary level that runs probes](2026-11-07-trust-boundary-level-that-probes.md), "judged against the prober's family too": a probing run's verifier route puts the prober's own model last, and no family is judged
+Amends: [A probing planner reports what it reads](2026-12-04-a-probing-planner-reports-what-it-reads.md), item 1's "the planner's own family may judge it": the planner's own model may judge it, since only the prober's model moves last, and no family is judged
 
 Status: the maintainer said "drop the family preference" on 2026-12-12, in the coordinator's session. The guard against the finder's own model, and its notice, are the coordinator's choice of approach on [issue #766](https://github.com/melian-agent/melian/issues/766), not a ruling.
 
