@@ -1115,6 +1115,84 @@ describe("the verifier", () => {
 		expect(kinds.sort()).toEqual(["account", "round"]);
 	});
 
+	it("ends the review when finding the entries fails for a reason other than git", async () => {
+		// Adjudication asks for entries too, and fails on any error; only the record export's own calls fail here.
+		const ofPaths = TreePairs.ofPaths.bind(TreePairs);
+		vi.spyOn(TreePairs, "ofPaths").mockImplementation((...args) =>
+			new Error().stack?.includes("/src/review.ts") ? Promise.reject(new TypeError("not git")) : ofPaths(...args),
+		);
+		scripts();
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		await expect(
+			reviewChangeset({
+				harness,
+				checks: [],
+				changeset,
+				lenses,
+				standards: [],
+				models: fake.review,
+				records: new MemoryRecordStore({ payloads: reviewPayloads }),
+				config: {
+					...defaultConfig,
+					tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+					stages: { "pull-request": "full" },
+					models: {
+						heavy: { model: `${finder.provider}/${finder.modelId}` },
+						verifier: { model: `${judge.provider}/${judge.modelId}` },
+					},
+				},
+			}),
+		).rejects.toThrow("not git");
+	});
+
+	it("states no policy for a file a run read whose diff the lens does not review", async () => {
+		const policy = "tiers:\n  full: [lens.reading]\n";
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{ "melian.yaml": policy, "src/a.ts": "export const a = 1;\n", "src/b.ts": "export const b = 1;\n" },
+			{ "melian.yaml": policy, "src/a.ts": "export const a = 2;\n", "src/b.ts": "export const b = 2;\n" },
+		);
+		changeset = await Changeset.resolve(repo, "main...feature");
+		lenses = [
+			Lens.from({ ...lenses[0]!.toJSON(), name: "reading", instructions: "reading finder", paths: ["src/a.ts"] }),
+		];
+		scriptConversations(fake, [
+			{
+				match: "reading finder",
+				replies: [
+					fauxAssistantMessage(fauxToolCall("read_diff", { paths: ["src/b.ts"] }), { stopReason: "toolUse" }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+		]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const source = { kind: "revision", commit: changeset.revision.base } as const;
+		await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: await Standards.load(repo, source, changeset.revision.paths()),
+			policy: source,
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: ["lens.reading"] },
+				stages: { "pull-request": "full" },
+				models: { heavy: { model: `${finder.provider}/${finder.modelId}` } },
+			},
+		});
+		const shown = (await records.list(changeset.id))
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload)
+			.map(({ delivery }) => delivery?.shown.map(({ path, whole, policy }) => [path, whole, policy === null]));
+		expect(shown[0]).toEqual([["src/b.ts", true, true]]);
+		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
+	});
+
 	it.each([true, false])(
 		"verifies through a subscription credential on openai-codex, with plan %s",
 		async (planned) => {

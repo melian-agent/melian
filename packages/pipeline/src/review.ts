@@ -3722,6 +3722,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					floor: triageFloor(options),
 				})
 			: undefined;
+	// A failed git leaves a record unwritten; any other failure is a defect and ends the review.
+	const unlessGitFailed = (error: unknown): undefined => {
+		if (error instanceof ChangesetError) return undefined;
+		throw error;
+	};
 	const changeFactsOnce = () =>
 		(changeFacts ??= Promise.all([changeset.mergeBases(), TreePairs.ofChange(changeset), filePolicies()]));
 	const changedFiles = new Map(reviewFiles(revision.files).map((file) => [file.path, file]));
@@ -3787,10 +3792,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				...new Set([...sighted.values()].flatMap((each) => each.flatMap(({ paths }) => paths))),
 			]),
 			changeFactsOnce(),
-		]).catch((error: unknown) => {
-			if (error instanceof ChangesetError) return undefined;
-			throw error;
-		});
+		]).catch(unlessGitFailed);
 		if (facts === undefined) return [];
 		const [entries, [mergeBases, pairs, policies]] = facts;
 		const delivered = new Map(
@@ -4559,10 +4561,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		// Without the entries no claim can state what it rests on, so a failed git writes no verification record.
 		const entries = await TreePairs.ofPaths(changeset.repoRoot, base, head, [
 			...new Set([...citing.values()].flatMap((paths) => [...paths])),
-		]).catch((error: unknown) => {
-			if (error instanceof ChangesetError) return undefined;
-			throw error;
-		});
+		]).catch(unlessGitFailed);
 		const verification =
 			verified === undefined || verificationCheck === undefined || entries === undefined
 				? undefined
