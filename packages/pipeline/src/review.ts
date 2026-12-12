@@ -3714,8 +3714,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	// What the change is at this revision, read once for every lens record: its merge bases, each changed file's entries,
 	// and the committed policy of each file, absent when the review's policy is not a revision.
 	let changeFacts: Promise<[string[], TreePairs, FilePolicies | undefined]> | undefined;
+	// Standards the policy does not vouch for leave every file owed: the digest would hash them as if it did.
 	const filePolicies = async () =>
-		options.policy?.kind === "revision" && standards instanceof Standards
+		options.policy?.kind === "revision" && standards instanceof Standards && standardsSource === "revision"
 			? FilePolicies.read({
 					changeset,
 					policy: options.policy,
