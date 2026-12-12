@@ -357,6 +357,15 @@ describe("rule 1: a lens record counts when a round of its own revision names it
 		]);
 	});
 
+	it("keeps the sightings of a v4 record with no delivery, though it has no read to cover from", () => {
+		const F = finding("a.ts");
+		const undelivered = older(run({ world: W1, sightings: [F] }), () => ({ delivery: null }));
+		expect(summary(read(reviewed(undelivered), { world: W1 }), { F })).toEqual([
+			"a.ts correctness: noRecord",
+			"F: candidate",
+		]);
+	});
+
 	it("counts no record whose round is another changeset's", () => {
 		const record = run({ world: W1 });
 		const foreign = ReviewRecords.of("pr.2", R1).round([record], undefined, [], []);

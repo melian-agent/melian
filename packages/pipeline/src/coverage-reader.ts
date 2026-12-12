@@ -278,10 +278,11 @@ class CountedRecords {
 			if (record.kind === "lens") {
 				if (!named.has(canonicalJson([record.revision ?? null, record.key, record.id]))) continue;
 				const lens = payload as LensPayload;
-				// A lens record of an earlier payload version has no delivery.
-				if (lens.delivery === null) continue;
-				const read = new CountedRead(record, lens, lens.delivery.shown);
-				reads.push(read);
+				// A lens record of an earlier payload version has no delivery, and its sightings cite nothing.
+				if (payload.v !== 4) continue;
+				// A v4 record with no delivery has no read to cover from, and its sightings still stand.
+				const read = new CountedRead(record, lens, lens.delivery?.shown ?? []);
+				if (lens.delivery !== null) reads.push(read);
 				for (const { finding, cited } of lens.sightings)
 					sightings.push(new Sighting(read, Finding.parse(finding), cited));
 			} else if (record.kind === "verification" && payload.v === 4)
