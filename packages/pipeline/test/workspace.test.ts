@@ -546,7 +546,8 @@ describe("close", () => {
 		expect(await workspace.close()).toEqual({ removed: true });
 	});
 
-	it("returns the leftover and the reason when its scratch cannot be removed", async (context) => {
+	// Finding b5edbe3bdf252852: the leftover a failed close names must be the path that holds what remains.
+	it("returns the path that remains and the reason when its scratch cannot be removed, to every caller", async (context) => {
 		if (process.platform !== "darwin") {
 			process.stderr.write("skipped: only macOS's chflags makes a file the owner cannot remove\n");
 			context.skip();
@@ -555,18 +556,16 @@ describe("close", () => {
 		const locked = join(workspace.path, "locked");
 		writeFileSync(locked, "x");
 		execFileSync("/usr/bin/chflags", ["uchg", locked]);
-		const scratchOf = dirname(workspace.path);
-		const cleanup = await workspace.close();
-		const leftover = readdirSync(dirname(scratchOf))
-			.filter((name) => name.startsWith(`${basename(scratchOf)}.trash.`))
-			.map((name) => join(dirname(scratchOf), name));
+		const [cleanup, together] = await Promise.all([workspace.close(), workspace.close()]);
+		const leftover = cleanup.removed ? "" : cleanup.leftover;
 		try {
-			expect(cleanup).toEqual({ removed: false, leftover: scratchOf, reason: expect.stringMatching(/\S/) });
+			expect(cleanup).toMatchObject({ removed: false, reason: expect.stringMatching(/\S/) });
+			expect(existsSync(join(leftover, basename(workspace.path), "locked"))).toBe(true);
+			expect(together).toBe(cleanup);
+			expect(await workspace.close()).toBe(cleanup);
 		} finally {
-			for (const path of leftover) {
-				execFileSync("/usr/bin/chflags", ["-R", "nouchg", path]);
-				rmSync(path, { recursive: true, force: true });
-			}
+			execFileSync("/usr/bin/chflags", ["-R", "nouchg", leftover]);
+			rmSync(leftover, { recursive: true, force: true });
 		}
 	});
 });
@@ -802,7 +801,7 @@ describe("availability", () => {
 			});
 		} finally {
 			const leftover = readdirSync(tmpdir())
-				.filter((name) => name.startsWith("melian-workspace-") && name.includes(".trash."))
+				.filter((name) => name.startsWith("melian-workspace-") && name.endsWith(".trash"))
 				.map((name) => join(tmpdir(), name))
 				.find((path) => existsSync(join(path, "copy-1", "locked")));
 			if (leftover !== undefined) {

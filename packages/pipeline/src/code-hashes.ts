@@ -281,9 +281,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/verification.ts": "a748cfb679bfcf5825baa0d293ecb27b1d7b3ae88b690a344416d100bc2f8eb3",
 
-	"packages/pipeline/src/workspace-files.ts": "92454327b78d97451826bb67e9a726a26a08135cde44c2fa9fdbee720abcde39",
+	"packages/pipeline/src/workspace-files.ts": "475c1fe0d7853cad6b2a33ea24bdd27eda3dadea0bebd593ce0c328b854b8e19",
 
-	"packages/pipeline/src/workspace.ts": "075debaf00ab5706b1c45d743bb15e69d6a85bdf0eac38eb80cc8b5e71f9520c",
+	"packages/pipeline/src/workspace.ts": "a5b96bb131c20e414078fb10006ed518df92df497b74aad89f044b654ccd6d75",
 };
 
 export const producerModules: Readonly<Record<string, readonly string[]>> = {

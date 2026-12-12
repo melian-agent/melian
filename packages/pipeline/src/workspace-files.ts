@@ -1,9 +1,8 @@
 import { execFile } from "node:child_process";
-import { randomBytes } from "node:crypto";
 import { constants, existsSync, realpathSync } from "node:fs";
 import { cp, type FileHandle, lstat, mkdir, mkdtemp, open, rename, rm, writeFile } from "node:fs/promises";
 import { platform, tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { asStored, git } from "./probe.ts";
 
@@ -63,6 +62,33 @@ function program(paths: readonly string[], what: string): string {
 	const found = paths.find((path) => existsSync(path));
 	if (found === undefined) throw new WorkspaceError("unavailable", `${what} is not at ${paths.join(" or ")}`);
 	return found;
+}
+
+/** What a removal did: removed the tree, or left it at `leftover`, with the reason. */
+export type WorkspaceCleanup =
+	| { readonly removed: true }
+	| { readonly removed: false; readonly leftover: string; readonly reason: string };
+
+async function present(path: string): Promise<boolean> {
+	return lstat(path).then(
+		() => true,
+		(error: NodeJS.ErrnoException) => {
+			if (error.code === "ENOENT") return false;
+			throw error;
+		},
+	);
+}
+
+// Deletes a tree nothing runs in. find -P never follows a link and -type d never names one; -execdir hands chmod
+// `./<name>` from inside the parent, so neither a long path nor a leading dash reaches it, and each directory opens
+// before find reads it. rm walks by directory, so a tree deeper than a path can name goes too, where Node's fails.
+async function purge(path: string): Promise<void> {
+	await execFileAsync(
+		program(findPaths, "find"),
+		["-P", path, "-type", "d", "!", "-perm", "-u=rwx", "-execdir", program(chmodPaths, "chmod"), "u+rwx", "{}", ";"],
+		{ env: {}, maxBuffer: 1_048_576 },
+	);
+	await execFileAsync(program(rmPaths, "rm"), ["-rf", "--", path], { env: {}, maxBuffer: 1_048_576 });
 }
 
 /**
@@ -138,9 +164,7 @@ export class WorkspaceTree {
 				() => false,
 			);
 			if (cloned) return new WorkspaceTree(target);
-			await WorkspaceTree.at(target)
-				.remove()
-				.catch(() => undefined);
+			await WorkspaceTree.at(target).remove();
 		}
 		await cp(this.path, target, {
 			recursive: true,
@@ -244,40 +268,31 @@ export class WorkspaceTree {
 	}
 
 	/**
-	 * Removes the tree, once nothing runs in it: renames it aside, gives the owner every permission on each directory
-	 * without following a link, then deletes it. A mode-000 directory, a link out, a FIFO, a name with a newline or a
-	 * leading dash, and a tree too deep for a path all go. A link is removed, never followed.
+	 * Removes the tree, once nothing runs in it: renames it aside to `<path>.trash`, gives the owner every permission on
+	 * each directory without following a link, then deletes it. A mode-000 directory, a link out, a FIFO, a name with a
+	 * newline or a leading dash, and a tree too deep for a path all go. A link is removed, never followed. The name aside
+	 * is fixed, so a later removal finds what an earlier one left there and removes it first. A removal that fails
+	 * returns the path that still holds the tree, with the reason; it never throws.
 	 */
-	async remove(): Promise<void> {
-		const aside = join(dirname(this.path), `${basename(this.path)}.trash.${randomBytes(4).toString("hex")}`);
+	async remove(): Promise<WorkspaceCleanup> {
+		const aside = `${this.path}.trash`;
 		try {
-			await rename(this.path, aside);
+			if (await present(aside)) await purge(aside);
+			try {
+				await rename(this.path, aside);
+			} catch (error) {
+				if ((error as NodeJS.ErrnoException).code === "ENOENT") return { removed: true };
+				throw error;
+			}
+			await purge(aside);
+			return { removed: true };
 		} catch (error) {
-			if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
-			throw error;
+			return {
+				removed: false,
+				leftover: (await present(aside)) ? aside : this.path,
+				reason: error instanceof Error ? error.message : String(error),
+			};
 		}
-		// find -P never follows a link and -type d never names one; -execdir hands chmod `./<name>` from inside the
-		// parent, so neither a long path nor a leading dash reaches it, and each directory opens before find reads it.
-		await execFileAsync(
-			program(findPaths, "find"),
-			[
-				"-P",
-				aside,
-				"-type",
-				"d",
-				"!",
-				"-perm",
-				"-u=rwx",
-				"-execdir",
-				program(chmodPaths, "chmod"),
-				"u+rwx",
-				"{}",
-				";",
-			],
-			{ env: {}, maxBuffer: 1_048_576 },
-		);
-		// rm walks by directory, so a tree deeper than a path can name goes too, where Node's removal fails.
-		await execFileAsync(program(rmPaths, "rm"), ["-rf", "--", aside], { env: {}, maxBuffer: 1_048_576 });
 	}
 
 	/**

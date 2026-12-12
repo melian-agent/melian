@@ -8,9 +8,21 @@ import { builtBy } from "./built-by.ts";
 import type { WriterTrust } from "./checks.ts";
 import { melianInstall } from "./code-version.ts";
 import { completeUtf8, git } from "./probe.ts";
-import { WorkspaceError, type WorkspaceFile, type WorkspaceRead, WorkspaceTree } from "./workspace-files.ts";
+import {
+	type WorkspaceCleanup,
+	WorkspaceError,
+	type WorkspaceFile,
+	type WorkspaceRead,
+	WorkspaceTree,
+} from "./workspace-files.ts";
 
-export { WorkspaceError, type WorkspaceErrorCode, type WorkspaceFile, type WorkspaceRead } from "./workspace-files.ts";
+export {
+	type WorkspaceCleanup,
+	WorkspaceError,
+	type WorkspaceErrorCode,
+	type WorkspaceFile,
+	type WorkspaceRead,
+} from "./workspace-files.ts";
 
 /** The bounds a workspace's commands run within. A limit past its `max` is refused. */
 export const workspaceLimits = {
@@ -133,11 +145,6 @@ export interface WorkspaceOptions {
 	readonly interval?: number;
 }
 
-/** What a workspace's close did: removed its scratch, or left it with the reason. */
-export type WorkspaceCleanup =
-	| { readonly removed: true }
-	| { readonly removed: false; readonly leftover: string; readonly reason: string };
-
 export type WorkspaceAvailability =
 	| { readonly available: true }
 	| { readonly available: false; readonly reason: string };
@@ -218,6 +225,7 @@ export class Workspace {
 	#running = false;
 	#closed = false;
 	#broken: string | undefined;
+	#closing: Promise<WorkspaceCleanup> | undefined;
 
 	private constructor(
 		scratch: string,
@@ -265,9 +273,7 @@ export class Workspace {
 			const copy = await basis.clone(join(scratch, "copy-1"));
 			return new Workspace(scratch, basis, copy, { recipe, adapter: options.adapter, freeSpace, interval });
 		} catch (error) {
-			await WorkspaceTree.at(scratch)
-				.remove()
-				.catch(() => undefined);
+			await WorkspaceTree.at(scratch).remove();
 			throw error;
 		}
 	}
@@ -433,29 +439,22 @@ export class Workspace {
 			this.#copy = await this.#basis.clone(join(this.#scratch, `copy-${this.#copies}`));
 			this.#fresh = true;
 			this.#written = [];
-			await old.remove();
+			const removed = await old.remove();
+			if (!removed.removed)
+				throw new WorkspaceError("refused", `the old copy is left at ${removed.leftover}: ${removed.reason}`);
 		} finally {
 			this.#running = false;
 		}
 	}
 
 	/**
-	 * Removes the workspace's scratch. Safe to call twice. A removal that fails never throws: it returns the leftover with
-	 * the reason, so it cannot replace a command's result.
+	 * Removes the workspace's scratch, once. Every call, at once or later, gets the one result. A removal that fails never
+	 * throws: it returns the path that still holds the scratch, with the reason, so it cannot replace a command's result.
 	 */
-	async close(): Promise<WorkspaceCleanup> {
-		if (this.#closed) return { removed: true };
+	close(): Promise<WorkspaceCleanup> {
 		this.#closed = true;
-		try {
-			await WorkspaceTree.at(this.#scratch).remove();
-			return { removed: true };
-		} catch (error) {
-			return {
-				removed: false,
-				leftover: this.#scratch,
-				reason: error instanceof Error ? error.message : String(error),
-			};
-		}
+		this.#closing ??= WorkspaceTree.at(this.#scratch).remove();
+		return this.#closing;
 	}
 }
 

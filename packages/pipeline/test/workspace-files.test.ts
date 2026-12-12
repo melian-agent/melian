@@ -225,11 +225,14 @@ describe("remove", () => {
 		chmodSync(at("locked"), 0o000);
 		chmodSync(outside, 0o555);
 		const before = statSync(join(outside, "secret.txt")).mode;
-		await tree.remove();
-		chmodSync(outside, 0o755);
+		try {
+			expect(await tree.remove()).toEqual({ removed: true });
+			expect(statSync(outside).mode & 0o777).toBe(0o555);
+		} finally {
+			chmodSync(outside, 0o755);
+		}
 		expect(existsSync(tree.path)).toBe(false);
 		expect(statSync(join(outside, "secret.txt")).mode).toBe(before);
-		expect(statSync(outside).mode & 0o777).toBe(0o755);
 		expect(readFileSync(join(outside, "secret.txt"), "utf8")).toBe("host file\n");
 		expect(execFileSync("/bin/ls", ["-A", scratch], { encoding: "utf8" }).trim()).toBe("outside");
 	});
@@ -254,16 +257,41 @@ describe("remove", () => {
 		writeFileSync(join(tree.path, "a"), "a");
 		chmodSync(scratch, 0o555);
 		try {
-			await expect(tree.remove()).rejects.toThrow();
+			expect(await tree.remove()).toEqual({
+				removed: false,
+				leftover: tree.path,
+				reason: expect.stringMatching(/\S/),
+			});
 		} finally {
 			chmodSync(scratch, 0o755);
 		}
 		expect(readFileSync(join(tree.path, "a"), "utf8")).toBe("a");
 	});
 
+	// Finding cc8ca9594305ffb5: a removal that fails after its rename must name what remains, and a retry must find it.
+	it("names the path that remains when a removal fails, and a later removal finds and removes it", async (context) => {
+		if (process.platform !== "darwin") {
+			process.stderr.write("skipped: only macOS's chflags makes a file the owner cannot remove\n");
+			context.skip();
+		}
+		writeFileSync(join(tree.path, "locked"), "x");
+		execFileSync("/usr/bin/chflags", ["uchg", join(tree.path, "locked")]);
+		const failed = await tree.remove();
+		expect(failed).toMatchObject({ removed: false, reason: expect.stringMatching(/\S/) });
+		const leftover = failed.removed ? "" : failed.leftover;
+		try {
+			expect(existsSync(join(leftover, "locked"))).toBe(true);
+		} finally {
+			execFileSync("/usr/bin/chflags", ["-R", "nouchg", leftover]);
+		}
+		expect(await tree.remove()).toEqual({ removed: true });
+		expect(existsSync(leftover)).toBe(false);
+		expect(execFileSync("/bin/ls", ["-A", scratch], { encoding: "utf8" }).trim()).toBe("outside");
+	});
+
 	it("is done when the tree is already gone", async () => {
-		await tree.remove();
-		await tree.remove();
+		expect(await tree.remove()).toEqual({ removed: true });
+		expect(await tree.remove()).toEqual({ removed: true });
 		expect(existsSync(tree.path)).toBe(false);
 	});
 });
