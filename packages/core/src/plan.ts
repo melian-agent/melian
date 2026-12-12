@@ -55,6 +55,9 @@ export type TierStatus = "routed" | "unrouted" | "uncredentialed" | "unavailable
 export type PlannedModel = {
 	model: string;
 	credential: string;
+	/** The catalogue's name for the model, which tells the same model apart under another provider; absent on older plans. */
+	name?: string;
+	/** The model's family, still written so an older build reads the plan as it did; nothing in this build reads it. */
 	family?: string;
 	thinking?: ModelRoute["thinking"];
 	/** Where a fallback entry on either side names a level, the level it runs at when that is not its committed entry's. */
@@ -351,7 +354,9 @@ export class ReviewPlan {
 				(model): PlannedModel => ({
 					model,
 					credential: credentials[parse(model).provider] ?? "none",
-					...(entry(model) === undefined ? {} : { family: sameModel(entry(model)!.name).split(" ")[0]! }),
+					...(entry(model) === undefined
+						? {}
+						: { name: entry(model)!.name, family: sameModel(entry(model)!.name).split(" ")[0]! }),
 					...(own(model) === undefined ? {} : { thinking: own(model) }),
 					...(relevelled(model) === undefined ? {} : { thinkingOverride: relevelled(model) }),
 				}),
@@ -594,7 +599,7 @@ export class ReviewPlan {
 		return routes;
 	}
 
-	/** The verifier route for a finder, other families first, preserving order within each family. */
+	/** The verifier route for a finder in the route's own order, with the finder's own model moved last, never removed. */
 	verifierRoute(finder: string): PlannedModel[] {
 		const own = this.tier("verifier");
 		if (this.refusal("verifier") !== undefined) return [];
@@ -615,14 +620,19 @@ export class ReviewPlan {
 					]),
 			).values(),
 		];
-		const family = [...this.tiers, ...this.lensRoutes]
+		const finders = this.ownModel(finder);
+		return [...models.filter((model) => !finders(model)), ...models.filter(finders)];
+	}
+
+	// Whether a model is `finder`'s own, under any provider's name. A plan stored before models kept their catalogue
+	// name can tell only the same reference.
+	private ownModel(finder: string): (model: PlannedModel) => boolean {
+		const name = [...this.tiers, ...this.lensRoutes]
 			.flatMap((route) => route.models)
-			.find((model) => model.model === finder)?.family;
-		return models.sort(
-			(left, right) =>
-				Number(left.family === family || left.family === undefined) -
-				Number(right.family === family || right.family === undefined),
-		);
+			.find((model) => model.model === finder)?.name;
+		return (model) =>
+			model.model === finder ||
+			(name !== undefined && model.name !== undefined && sameModel(model.name) === sameModel(name));
 	}
 
 	/** The lineage of the verifier on the model it actually used, including a lens-tier fallback. */
@@ -983,24 +993,29 @@ export class ReviewPlan {
 				});
 			if (this.refusal("verifier") !== undefined)
 				verification.push({ state: "warn", text: `verifier fails: ${this.refusal("verifier")}` });
-			verification.push(...this.familyMessages());
+			verification.push(...this.ownModelMessages());
 		}
 		return verification;
 	}
 
-	private familyMessages(): PlanLine[] {
+	// A note, never a block, wherever a finder's own model could judge its claims: directly, or once every model the
+	// verifier's route tries first has failed.
+	private ownModelMessages(): PlanLine[] {
 		const own = this.tier("verifier");
 		const finders = [
 			...[...this.used(true).keys()].map((tier) => this.tier(tier).models),
 			...this.lensRoutes.map(({ models }) => models),
-		].flatMap((models) => models.map((finder) => ({ ...finder, primary: models[0]!.model })));
+		].flatMap((models) => models.map((finder, index) => ({ ...finder, before: models.slice(0, index) })));
 		const matches = finders.flatMap((finder) => {
 			const route = this.verifierRoute(finder.model);
-			const matching = route.filter((model) => model.family === finder.family);
+			const matching = route.filter(this.ownModel(finder.model));
 			if (matching.length === 0) return [];
-			const failures: string[] = [];
-			if (route[0]!.family !== finder.family) failures.push(route[0]!.model);
-			if (finder.model !== finder.primary) failures.push(finder.primary);
+			const failures = [
+				...new Set([
+					...route.slice(0, route.length - matching.length).map(({ model }) => model),
+					...finder.before.map(({ model }) => model),
+				]),
+			];
 			const accepted =
 				own.status === "routed" && matching.every((model) => own.accept?.includes(model.model) === true);
 			return [{ finder, matching, failures, accepted }];
@@ -1011,20 +1026,20 @@ export class ReviewPlan {
 			return [
 				{
 					state: accepted ? "ok" : "warn",
-					text: `${finder.model} could be judged by ${listed(matching.map(({ model }) => model))} (same family) if ${failures.map((model) => `${model} fails`).join(" and ")}${accepted ? ", by the maintainer's choice" : ""}`,
+					text: `${finder.model} could be judged by ${listed(matching.map(({ model }) => model))} (its own model) if ${failures.map((model) => `${model} fails`).join(" and ")}${accepted ? ", by the maintainer's choice" : ""}`,
 				},
 			];
 		});
 		if (direct.length > 0) {
-			// Direct matches share the verifier primary's family, matching route and acceptance.
+			// A direct match leaves the route nothing but the finder's own model, so every direct match has the same route.
 			const accepted = direct[0]!.accepted;
 			messages.push({
 				state: accepted ? "ok" : "warn",
 				text: accepted
-					? "the verifier shares the finder's family by the maintainer's choice"
+					? "the verifier is the finder's own model by the maintainer's choice"
 					: direct.length === finders.length
-						? "every verification candidate would be judged by its finder's own family"
-						: "some verification candidates would be judged by their finder's own family",
+						? "every verification candidate would be judged by its finder's own model"
+						: "some verification candidates would be judged by their finder's own model",
 			});
 		}
 		return messages;
@@ -1063,8 +1078,8 @@ export class ReviewPlan {
 			if (status !== "routed") continue;
 			const route = models
 				.map(
-					({ model, credential, family, thinking }) =>
-						`${model}${tier === "verifier" ? ` (${family ?? "unknown family"})` : ""}${thinking === undefined ? "" : ` at ${thinking}`} with ${credential}`,
+					({ model, credential, thinking }) =>
+						`${model}${thinking === undefined ? "" : ` at ${thinking}`} with ${credential}`,
 				)
 				.join(", then ");
 			const origin =
@@ -1098,7 +1113,7 @@ export class ReviewPlan {
 		}
 		if (this.lenses.length > 0 && this.tier("verifier").status !== "routed") {
 			const route = this.verifierRoute("")
-				.map(({ model, family }) => `${model} (${family ?? "unknown family"})`)
+				.map(({ model }) => model)
 				.join(", then ");
 			if (route !== "")
 				lines.push({ state: "warn", text: visibleText(`verifier: ${route}; fallback from lens tiers`) });

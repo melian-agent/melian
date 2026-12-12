@@ -1,0 +1,138 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "ff5e3b16ea95b14d68e44895c23c4a3a3d6bd397",
+		"head": "d30b701e28d0085544a70b80c5b5be93f0613e04"
+	},
+	"claimsIn": [
+		"packages/core/src/plan.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 357,
+			"column": 9,
+			"endLine": 357,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6cf82277aff722a65a7c1ab19b96074204036a2252e63d558a7b25159f18937c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"the verifier's route order",
+						"counts the finder's model under another provider's name as the finder's own"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 357,
+			"column": 9,
+			"endLine": 357,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "331b225c5de7d735c0044a1ff76656c5d5b045f4ec6db2c4b06b1d2fa98eba1a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a resolved plan",
+						"escapes a model name from melian.yaml in every line it prints"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 357,
+			"column": 9,
+			"endLine": 357,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "entry(model) !== undefined",
+			"status": "generated",
+			"id": "74d8e1d0db219daafaa651d07bc60069781d5ee639137df0006a0ae84f31d226",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"the verifier's route order",
+						"counts the finder's model under another provider's name as the finder's own"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 359,
+			"column": 8,
+			"endLine": 359,
+			"endColumn": 90,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "387e5a19e5e1222e78866df76365f455f33582c773b22b2b9d47e328e35517f7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"ReviewPlan.resolve",
+						"routes the committed route, keeping only the models the catalogue holds and some credential covers"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 359,
+			"column": 80,
+			"endLine": 359,
+			"endColumn": 83,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1e7fd8379951b627da17e4247a46fd9c5047eded59cb27629e338caef51a5c62"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 81,
+			"column": 30,
+			"endLine": 81,
+			"endColumn": 96,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "adda995953bd82267c024c55a0d5d17ca4c586cd4db9310bee49b24f6067ce66"
+		}
+	],
+	"total": 6,
+	"omitted": 0,
+	"unmutated": []
+}

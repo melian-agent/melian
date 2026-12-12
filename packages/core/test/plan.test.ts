@@ -9,6 +9,7 @@ import {
 	type ModelRoute,
 	ModelRoutingError,
 	type PlanInput,
+	type PlannedModel,
 	ReviewPlan,
 } from "@melian-agent/core";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -29,11 +30,12 @@ const catalog: CatalogModel[] = [
 ];
 
 const opus = "anthropic/claude-opus-5-5";
+const sonnet = "anthropic/claude-sonnet-5-5";
 const gpt = "openai/gpt-5.5";
 
 const fallbackWarning =
 	"lenses verify, but the verifier tier routes no model of its own; verification falls back to lens tiers, heavy then medium then light";
-const familyWarning = "every verification candidate would be judged by its finder's own family";
+const ownModelWarning = "every verification candidate would be judged by its finder's own model";
 
 let lenses: Lens[];
 let repo: string;
@@ -149,9 +151,14 @@ describe("ReviewPlan.resolve", () => {
 			accept: [opus, "nowhere/model", "openai/gpt-5.4-mini", gpt],
 			unknown: [{ model: "nowhere/model", by: "melian.yaml", provider: "nowhere" }],
 			models: [
-				{ model: opus, credential: "ANTHROPIC_API_KEY", family: "claude" },
-				{ model: "openai/gpt-5.4-mini", credential: "work-openai in melian.secrets.yaml", family: "gpt" },
-				{ model: gpt, credential: "work-openai in melian.secrets.yaml", family: "gpt" },
+				{ model: opus, credential: "ANTHROPIC_API_KEY", name: "Claude Opus 5.5", family: "claude" },
+				{
+					model: "openai/gpt-5.4-mini",
+					credential: "work-openai in melian.secrets.yaml",
+					name: "GPT-5.4 mini",
+					family: "gpt",
+				},
+				{ model: gpt, credential: "work-openai in melian.secrets.yaml", name: "GPT-5.5", family: "gpt" },
 			],
 		});
 		expect(resolved.routes()).toEqual({ heavy: { model: opus, fallbacks: ["openai/gpt-5.4-mini", gpt] } });
@@ -159,9 +166,9 @@ describe("ReviewPlan.resolve", () => {
 		expect(resolved.warnings()).toEqual([
 			"heavy: nowhere/model, set by melian.yaml, is not a model the catalogue holds; it knows no provider nowhere",
 			fallbackWarning,
-			`${opus} could be judged by ${opus} (same family) if openai/gpt-5.4-mini fails`,
-			`openai/gpt-5.4-mini could be judged by openai/gpt-5.4-mini and ${gpt} (same family) if ${opus} fails and ${opus} fails`,
-			`${gpt} could be judged by openai/gpt-5.4-mini and ${gpt} (same family) if ${opus} fails and ${opus} fails`,
+			`${opus} could be judged by ${opus} (its own model) if openai/gpt-5.4-mini fails and ${gpt} fails`,
+			`openai/gpt-5.4-mini could be judged by openai/gpt-5.4-mini (its own model) if ${opus} fails and ${gpt} fails`,
+			`${gpt} could be judged by ${gpt} (its own model) if ${opus} fails and openai/gpt-5.4-mini fails`,
 		]);
 	});
 
@@ -203,7 +210,7 @@ describe("ReviewPlan.resolve", () => {
 		expect(resolved.warnings()).toEqual([
 			`heavy runs ${gpt}, which the committed route accepts, since ${opus} has no credentials`,
 			fallbackWarning,
-			familyWarning,
+			ownModelWarning,
 		]);
 	});
 
@@ -224,7 +231,7 @@ describe("ReviewPlan.resolve", () => {
 		expect(resolved.warnings()).toEqual([
 			`heavy runs amazon-bedrock/anthropic.claude-opus-5-5, derived since no model of its route has credentials; the committed route wants ${opus}, and does not accept amazon-bedrock/anthropic.claude-opus-5-5`,
 			fallbackWarning,
-			familyWarning,
+			ownModelWarning,
 		]);
 	});
 
@@ -237,7 +244,7 @@ describe("ReviewPlan.resolve", () => {
 			})),
 			{
 				state: "ok",
-				text: "verifier: amazon-bedrock/anthropic.claude-opus-5-5 (claude) with AWS_PROFILE; derived, since no model of the committed route has credentials",
+				text: "verifier: amazon-bedrock/anthropic.claude-opus-5-5 with AWS_PROFILE; derived, since no model of the committed route has credentials",
 			},
 			{
 				state: "warn",
@@ -638,7 +645,7 @@ describe("a resolved plan", () => {
 	it("omits moved-lens lineage when no committed route was left", () => {
 		const resolved = plan({ light: { model: gpt } }, { openai: "key" }, { retier: { correctness: "light" } });
 		expect(resolved.judge("correctness", "careful")).toEqual({});
-		expect(resolved.warnings()).toEqual([fallbackWarning, familyWarning]);
+		expect(resolved.warnings()).toEqual([fallbackWarning, ownModelWarning]);
 	});
 
 	it("marks each lens record whose level's tier left the committed route, and only those", () => {
@@ -735,16 +742,19 @@ describe("a resolved plan", () => {
 			{ state: "ok", text: `heavy: ${opus} with ANTHROPIC_API_KEY; routed by melian.yaml` },
 			{
 				state: "warn",
-				text: "verifier: anthropic/claude-opus-5-5 (claude), then anthropic/claude-sonnet-5-5 (claude); fallback from lens tiers",
+				text: "verifier: anthropic/claude-opus-5-5, then anthropic/claude-sonnet-5-5; fallback from lens tiers",
 			},
 			{
 				state: "ok",
 				text: `correctness and tests: quick on medium (anthropic/claude-sonnet-5-5), careful on heavy (${opus}), deep on heavy (${opus})`,
 			},
 			{ state: "warn", text: fallbackWarning },
-			{ state: "warn", text: familyWarning },
+			{ state: "warn", text: `${sonnet} could be judged by ${sonnet} (its own model) if ${opus} fails` },
+			{ state: "warn", text: `${opus} could be judged by ${opus} (its own model) if ${sonnet} fails` },
 		]);
-		expect(resolved.summary()).toBe(`Plan: ${fallbackWarning}\nPlan: ${familyWarning}\n`);
+		expect(resolved.summary()).toBe(
+			`Plan: ${fallbackWarning}\nPlan: ${sonnet} could be judged by ${sonnet} (its own model) if ${opus} fails\nPlan: ${opus} could be judged by ${opus} (its own model) if ${sonnet} fails\n`,
+		);
 	});
 
 	it("names a provider only a level other than careful needs, since triage may choose it", () => {
@@ -786,11 +796,11 @@ describe("a resolved plan", () => {
 });
 
 describe("verifier routing", () => {
-	it.each([true, false])("reports a matching verifier fallback, accepted %s", (accepted) => {
+	it.each([true, false])("reports a verifier fallback that is the finder's own model, accepted %s", (accepted) => {
 		const terra = "openai-codex/gpt-5.6-terra";
 		const resolved = plan(
 			{
-				heavy: { model: gpt },
+				heavy: { model: terra },
 				verifier: { model: opus, fallbacks: [terra], accept: accepted ? [terra] : [opus] },
 			},
 			{ anthropic: "key", openai: "key", "openai-codex": "Pi login" },
@@ -799,77 +809,88 @@ describe("verifier routing", () => {
 				catalog: [...catalog, model("openai-codex", "gpt-5.6-terra", "GPT-5.6 Terra", 2, 10)],
 			},
 		);
-		expect(resolved.verifierRoute(gpt).map(({ model }) => model)).toEqual([opus, terra]);
-		const text = `${gpt} could be judged by ${terra} (same family) if ${opus} fails${accepted ? ", by the maintainer's choice" : ""}`;
+		expect(resolved.verifierRoute(terra).map(({ model }) => model)).toEqual([opus, terra]);
+		const text = `${terra} could be judged by ${terra} (its own model) if ${opus} fails${accepted ? ", by the maintainer's choice" : ""}`;
 		expect(resolved.lines()).toContainEqual({ state: accepted ? "ok" : "warn", text });
 		expect(resolved.summary()).toContain(`Plan: ${text}\n`);
 		expect(resolved.warnings().includes(text)).toBe(!accepted);
-		expect(resolved.lines()).not.toContainEqual({ state: "warn", text: familyWarning });
+		expect(resolved.lines()).not.toContainEqual({ state: "warn", text: ownModelWarning });
 		expect(ReviewPlan.from(resolved.toJSON()).lines()).toEqual(resolved.lines());
 	});
 
-	it("warns if one of two matching verifier fallbacks is unaccepted", () => {
-		const mini = "openai/gpt-5.4-mini";
+	it("warns if one of two verifier fallbacks that are the finder's own model is unaccepted", () => {
+		const bedrock = "amazon-bedrock/anthropic.claude-opus-5-5";
 		const resolved = plan(
-			{ heavy: { model: gpt }, verifier: { model: opus, fallbacks: [gpt, mini], accept: [opus, gpt] } },
-			{ anthropic: "key", openai: "key" },
+			{ heavy: { model: opus }, verifier: { model: gpt, fallbacks: [opus, bedrock], accept: [gpt, opus] } },
+			{ anthropic: "key", openai: "key", "amazon-bedrock": "key" },
 		);
 		expect(resolved.lines()).toContainEqual({
 			state: "warn",
-			text: `${gpt} could be judged by ${gpt} and ${mini} (same family) if ${opus} fails`,
+			text: `${opus} could be judged by ${opus} and ${bedrock} (its own model) if ${gpt} fails`,
 		});
 	});
 
-	it("says nothing about families when no verifier model matches", () => {
+	it("says nothing when no verifier model is the finder's own, though one shares its family", () => {
 		const resolved = plan(
-			{ heavy: { model: gpt }, verifier: { model: opus, fallbacks: ["anthropic/claude-sonnet-5-5"] } },
+			{ heavy: { model: gpt }, verifier: { model: "openai/gpt-5.4-mini", fallbacks: [opus] } },
 			{ anthropic: "key", openai: "key" },
 		);
+		expect(resolved.verifierRoute(gpt).map(({ model }) => model)).toEqual(["openai/gpt-5.4-mini", opus]);
 		expect(resolved.warnings()).toEqual([]);
 		expect(resolved.summary()).toBe("");
-		expect(resolved.lines().filter(({ text }) => text.includes("same family") || text.includes("finder's"))).toEqual(
+		expect(resolved.lines().filter(({ text }) => text.includes("own model") || text.includes("finder's"))).toEqual(
 			[],
 		);
 	});
 
-	it("names the preferred cross-family primary after reordering the verifier route", () => {
+	it("names the model the verifier tries first once the finder's own model moves last", () => {
 		const resolved = plan(
 			{ heavy: { model: gpt }, verifier: { model: gpt, fallbacks: [opus] } },
 			{ anthropic: "key", openai: "key" },
 		);
 		expect(resolved.lines()).toContainEqual({
 			state: "ok",
-			text: `${gpt} could be judged by ${gpt} (same family) if ${opus} fails, by the maintainer's choice`,
+			text: `${gpt} could be judged by ${gpt} (its own model) if ${opus} fails, by the maintainer's choice`,
 		});
 	});
 
-	it.each([true, false])("reports a matching finder fallback, accepted %s", (accepted) => {
-		const sonnet = "anthropic/claude-sonnet-5-5";
+	it.each([true, false])("reports a finder fallback whose own model verifies, accepted %s", (accepted) => {
 		const resolved = plan(
 			{
 				heavy: { model: gpt, fallbacks: [opus] },
-				verifier: { model: sonnet, accept: accepted ? [sonnet] : [gpt] },
+				verifier: { model: sonnet, accept: accepted ? [sonnet, opus] : [sonnet] },
 			},
 			{ anthropic: "key", openai: "key" },
-			{ preferences: { verifier: { model: sonnet, fallbacks: [] } } },
+			{ preferences: { verifier: { model: opus, fallbacks: [] } } },
 		);
-		const text = `${opus} could be judged by ${sonnet} (same family) if ${gpt} fails${accepted ? ", by the maintainer's choice" : ""}`;
+		const text = `${opus} could be judged by ${opus} (its own model) if ${gpt} fails${accepted ? ", by the maintainer's choice" : ""}`;
 		expect(resolved.lines()).toContainEqual({ state: accepted ? "ok" : "warn", text });
 		expect(resolved.warnings().includes(text)).toBe(!accepted);
 		expect(resolved.summary()).toContain(`Plan: ${text}\n`);
-		expect(resolved.lines().some(({ text }) => text === familyWarning)).toBe(false);
+		expect(resolved.lines().some(({ text }) => text === ownModelWarning)).toBe(false);
 	});
 
-	it("names both failures when only the finder and verifier fallbacks share a family", () => {
-		const sonnet = "anthropic/claude-sonnet-5-5";
+	it("names both failures when only the finder's fallback is the verifier's fallback", () => {
 		const mini = "openai/gpt-5.4-mini";
 		const resolved = plan(
-			{ heavy: { model: gpt, fallbacks: [opus] }, verifier: { model: mini, fallbacks: [sonnet] } },
+			{ heavy: { model: gpt, fallbacks: [opus] }, verifier: { model: mini, fallbacks: [opus] } },
 			{ anthropic: "key", openai: "key" },
 		);
 		expect(resolved.lines()).toContainEqual({
 			state: "ok",
-			text: `${opus} could be judged by ${sonnet} (same family) if ${mini} fails and ${gpt} fails, by the maintainer's choice`,
+			text: `${opus} could be judged by ${opus} (its own model) if ${mini} fails and ${gpt} fails, by the maintainer's choice`,
+		});
+	});
+
+	it("names every finder model ahead of a finder third in its route", () => {
+		const mini = "openai/gpt-5.4-mini";
+		const resolved = plan(
+			{ heavy: { model: opus, fallbacks: [mini, gpt] }, verifier: { model: gpt } },
+			{ anthropic: "key", openai: "key" },
+		);
+		expect(resolved.lines()).toContainEqual({
+			state: "ok",
+			text: `${gpt} could be judged by ${gpt} (its own model) if ${opus} fails and ${mini} fails, by the maintainer's choice`,
 		});
 	});
 
@@ -898,7 +919,7 @@ describe("verifier routing", () => {
 				checks: ["lens.correctness"],
 			});
 			expect(resolved.verifierRoute("openai-codex/gpt-6.1-sol")).toEqual([
-				{ model: terra, credential: "Pi login", family: "gpt" },
+				{ model: terra, credential: "Pi login", name: "GPT-5.6 Terra", family: "gpt" },
 			]);
 			expect(resolved.verifierLineage(terra)).toEqual({
 				model: terra,
@@ -906,43 +927,44 @@ describe("verifier routing", () => {
 				by: "verifier override",
 				outside: false,
 			});
-			const notice = "the verifier shares the finder's family by the maintainer's choice";
+			const notice = "the verifier is the finder's own model by the maintainer's choice";
 			expect(resolved.lines()).toContainEqual({ state: "ok", text: notice });
 			expect(resolved.warnings()).not.toContain(notice);
-			expect(resolved.warnings()).not.toContain(familyWarning);
+			expect(resolved.warnings()).not.toContain(ownModelWarning);
 		} finally {
 			removeDirectory(fixture);
 		}
 	});
 
-	it.each([true, false])("reports a same-family verifier at a non-default verified level, accepted %s", (accepted) => {
-		const terra = "openai-codex/gpt-5.6-terra";
-		const correctness = lenses.find((lens) => lens.name === "correctness")!;
-		const mixed = Lens.from({
-			...correctness.toJSON(),
-			levels: { ...correctness.levels, quick: { ...correctness.level("quick"), verify: true } },
-		});
-		const resolved = plan(
-			{
-				heavy: { model: opus },
-				medium: { model: gpt },
-				verifier: { model: opus, accept: accepted ? [opus, terra] : [opus] },
-			},
-			{ anthropic: "key", openai: "key", "openai-codex": "Pi login" },
-			{
-				preferences: { verifier: { model: terra, fallbacks: [] } },
-				catalog: [...catalog, model("openai-codex", "gpt-5.6-terra", "GPT-5.6 Terra", 2, 10)],
-				lenses: [mixed],
-			},
-		);
-		const text = accepted
-			? "the verifier shares the finder's family by the maintainer's choice"
-			: "some verification candidates would be judged by their finder's own family";
-		expect(resolved.lines()).toContainEqual({ state: accepted ? "ok" : "warn", text });
-		expect(resolved.summary()).toContain(`Plan: ${text}\n`);
-		expect(resolved.warnings().includes(text)).toBe(!accepted);
-		expect(ReviewPlan.from(resolved.toJSON()).lines()).toContainEqual({ state: accepted ? "ok" : "warn", text });
-	});
+	it.each([true, false])(
+		"reports the finder's own model verifying at a non-default verified level, accepted %s",
+		(accepted) => {
+			const correctness = lenses.find((lens) => lens.name === "correctness")!;
+			const mixed = Lens.from({
+				...correctness.toJSON(),
+				levels: { ...correctness.levels, quick: { ...correctness.level("quick"), verify: true } },
+			});
+			const resolved = plan(
+				{
+					heavy: { model: opus },
+					medium: { model: gpt },
+					verifier: { model: opus, accept: accepted ? [opus, gpt] : [opus] },
+				},
+				{ anthropic: "key", openai: "key" },
+				{
+					preferences: { verifier: { model: gpt, fallbacks: [] } },
+					lenses: [mixed],
+				},
+			);
+			const text = accepted
+				? "the verifier is the finder's own model by the maintainer's choice"
+				: "some verification candidates would be judged by their finder's own model";
+			expect(resolved.lines()).toContainEqual({ state: accepted ? "ok" : "warn", text });
+			expect(resolved.summary()).toContain(`Plan: ${text}\n`);
+			expect(resolved.warnings().includes(text)).toBe(!accepted);
+			expect(ReviewPlan.from(resolved.toJSON()).lines()).toContainEqual({ state: accepted ? "ok" : "warn", text });
+		},
+	);
 
 	it("includes an unverified non-default level among potential finders", () => {
 		const resolved = plan(
@@ -951,7 +973,7 @@ describe("verifier routing", () => {
 		);
 		expect(resolved.lines()).toContainEqual({
 			state: "ok",
-			text: "the verifier shares the finder's family by the maintainer's choice",
+			text: "the verifier is the finder's own model by the maintainer's choice",
 		});
 	});
 
@@ -967,21 +989,19 @@ describe("verifier routing", () => {
 				},
 			}),
 		);
-		const terra = "openai-codex/gpt-5.6-terra";
 		const resolved = plan(
 			{
 				heavy: { model: gpt },
 				medium: { model: gpt },
-				verifier: { model: opus, accept: accepted ? [opus, terra] : [opus] },
+				verifier: { model: opus, accept: accepted ? [opus, gpt] : [opus] },
 			},
-			{ openai: "key", "openai-codex": "Pi login" },
+			{ openai: "key" },
 			{
 				lenses: unverified,
-				preferences: { verifier: { model: terra, fallbacks: [] } },
-				catalog: [...catalog, model("openai-codex", "gpt-5.6-terra", "GPT-5.6 Terra", 2, 10)],
+				preferences: { verifier: { model: gpt, fallbacks: [] } },
 			},
 		);
-		const text = accepted ? "the verifier shares the finder's family by the maintainer's choice" : familyWarning;
+		const text = accepted ? "the verifier is the finder's own model by the maintainer's choice" : ownModelWarning;
 		expect(resolved.lines()).toContainEqual({ state: accepted ? "ok" : "warn", text });
 		expect(resolved.summary()).toContain(`Plan: ${text}\n`);
 		expect(resolved.warnings().includes(text)).toBe(!accepted);
@@ -996,55 +1016,55 @@ describe("verifier routing", () => {
 		for (const lens of stored.lenses) lens.levels = lens.levels.map((level) => ({ ...level, verify }));
 		expect(ReviewPlan.from(stored).lines()).toContainEqual({
 			state: "ok",
-			text: "the verifier shares the finder's family by the maintainer's choice",
+			text: "the verifier is the finder's own model by the maintainer's choice",
 		});
 	});
 
-	it("warns when a same-family fallback leaves the accepted route", () => {
+	it("warns when the finder's own model is a fallback outside the accepted route", () => {
 		const resolved = plan(
-			{
-				heavy: { model: opus },
-				verifier: { model: opus, accept: [opus], fallbacks: ["anthropic/claude-sonnet-5-5"] },
-			},
+			{ heavy: { model: opus }, verifier: { model: sonnet, accept: [sonnet], fallbacks: [opus] } },
 			{ anthropic: "key" },
 		);
-		expect(resolved.verifierRoute(opus)).toHaveLength(2);
-		expect(resolved.warnings()).toContain(familyWarning);
+		expect(resolved.verifierRoute(opus).map(({ model }) => model)).toEqual([sonnet, opus]);
+		expect(resolved.warnings()).toContain(`${opus} could be judged by ${opus} (its own model) if ${sonnet} fails`);
 	});
 
-	it("warns on a stored same-family route without acceptance policy", () => {
+	it("warns on a stored route of the finder's own model without acceptance policy", () => {
 		const stored = plan(
 			{ heavy: { model: gpt }, medium: { model: gpt }, verifier: { model: gpt } },
 			{ openai: "key" },
 		).toJSON();
 		delete stored.tiers.find(({ tier }) => tier === "verifier")!.accept;
 		const resolved = ReviewPlan.from(stored);
-		expect(resolved.lines()).toContainEqual({ state: "warn", text: familyWarning });
-		expect(resolved.warnings()).toContain(familyWarning);
+		expect(resolved.lines()).toContainEqual({ state: "warn", text: ownModelWarning });
+		expect(resolved.warnings()).toContain(ownModelWarning);
 	});
 
-	it.each([true, false])("judges a same-family Codex override against policy acceptance %s", (accepted) => {
-		const terra = "openai-codex/gpt-5.6-terra";
-		const resolved = plan(
-			{ heavy: { model: gpt }, verifier: { model: opus, accept: accepted ? [opus, terra] : [opus] } },
-			{ openai: "key", "openai-codex": "Pi login" },
-			{
-				preferences: { verifier: { model: terra, fallbacks: [] } },
-				catalog: [...catalog, model("openai-codex", "gpt-5.6-terra", "GPT-5.6 Terra", 2, 10)],
-			},
-		);
-		expect(resolved.verifierLineage(terra)?.outside).toBe(!accepted);
-		const notice = "the verifier shares the finder's family by the maintainer's choice";
-		expect(resolved.lines()).toContainEqual({
-			state: accepted ? "ok" : "warn",
-			text: accepted ? notice : familyWarning,
-		});
-		expect(resolved.summary()).toContain(`Plan: ${accepted ? notice : familyWarning}\n`);
-		expect(resolved.warnings().includes(familyWarning)).toBe(!accepted);
-		expect(resolved.warnings()).not.toContain(notice);
-	});
+	it.each([true, false])(
+		"judges a Codex override to the finder's own model against policy acceptance %s",
+		(accepted) => {
+			const terra = "openai-codex/gpt-5.6-terra";
+			const resolved = plan(
+				{ heavy: { model: terra }, verifier: { model: opus, accept: accepted ? [opus, terra] : [opus] } },
+				{ "openai-codex": "Pi login" },
+				{
+					preferences: { verifier: { model: terra, fallbacks: [] } },
+					catalog: [...catalog, model("openai-codex", "gpt-5.6-terra", "GPT-5.6 Terra", 2, 10)],
+				},
+			);
+			expect(resolved.verifierLineage(terra)?.outside).toBe(!accepted);
+			const notice = "the verifier is the finder's own model by the maintainer's choice";
+			expect(resolved.lines()).toContainEqual({
+				state: accepted ? "ok" : "warn",
+				text: accepted ? notice : ownModelWarning,
+			});
+			expect(resolved.summary()).toContain(`Plan: ${accepted ? notice : ownModelWarning}\n`);
+			expect(resolved.warnings().includes(ownModelWarning)).toBe(!accepted);
+			expect(resolved.warnings()).not.toContain(notice);
+		},
+	);
 
-	it("recognises Bedrock and OpenRouter Claude names and puts GPT first", () => {
+	it("recognises the finder's own model under Bedrock's and OpenRouter's names, and moves both last", () => {
 		const resolved = plan(
 			{
 				heavy: { model: opus },
@@ -1054,28 +1074,31 @@ describe("verifier routing", () => {
 			},
 			{ anthropic: "key", "amazon-bedrock": "key", openrouter: "key", openai: "key" },
 		);
-		expect(resolved.verifierRoute(opus).map((model) => [model.model, model.family])).toEqual([
-			[gpt, "gpt"],
-			["amazon-bedrock/us.anthropic.claude-opus-5-5", "claude"],
-			["openrouter/anthropic/claude-opus-5.5", "claude"],
+		expect(resolved.verifierRoute(opus).map((model) => [model.model, model.name])).toEqual([
+			[gpt, "GPT-5.5"],
+			["amazon-bedrock/us.anthropic.claude-opus-5-5", "Claude Opus 5.5 (US)"],
+			["openrouter/anthropic/claude-opus-5.5", "Anthropic: Claude Opus 5.5"],
 		]);
-		expect(resolved.lines().some((line) => line.text.includes("(gpt)"))).toBe(true);
-	});
-
-	it("keeps an accepted single-family route in order and prints a notice", () => {
-		const resolved = plan(
-			{ heavy: { model: opus }, verifier: { model: opus, fallbacks: ["anthropic/claude-sonnet-5-5"] } },
-			{ anthropic: "key" },
-		);
-		expect(resolved.verifierRoute(opus).map((model) => model.model)).toEqual([opus, "anthropic/claude-sonnet-5-5"]);
-		expect(resolved.warnings()).not.toContain(familyWarning);
 		expect(resolved.lines()).toContainEqual({
 			state: "ok",
-			text: "the verifier shares the finder's family by the maintainer's choice",
+			text: `${opus} could be judged by amazon-bedrock/us.anthropic.claude-opus-5-5 and openrouter/anthropic/claude-opus-5.5 (its own model) if ${gpt} fails, by the maintainer's choice`,
 		});
 	});
 
-	it("falls back heavy then medium then light, another family first, with lineage", () => {
+	it("moves the finder's own model behind another model of its family, and prints a notice", () => {
+		const resolved = plan(
+			{ heavy: { model: opus }, verifier: { model: opus, fallbacks: [sonnet] } },
+			{ anthropic: "key" },
+		);
+		expect(resolved.verifierRoute(opus).map((model) => model.model)).toEqual([sonnet, opus]);
+		expect(resolved.warnings()).not.toContain(ownModelWarning);
+		expect(resolved.lines()).toContainEqual({
+			state: "ok",
+			text: `${opus} could be judged by ${opus} (its own model) if ${sonnet} fails, by the maintainer's choice`,
+		});
+	});
+
+	it("falls back heavy then medium then light, the finder's own model last, with lineage", () => {
 		const resolved = plan({ heavy: { model: opus }, medium: { model: gpt } }, { anthropic: "key", openai: "key" });
 		expect(resolved.verifierRoute(opus).map((model) => model.model)).toEqual([gpt, opus]);
 		expect(resolved.verifierLineage(gpt)?.by).toBe("lens tiers");
@@ -1101,7 +1124,7 @@ describe("verifier routing", () => {
 		});
 		expect(resolved.warnings()).toContain(`verifier fails: none of ${gpt} has credentials`);
 		expect(resolved.warnings()).not.toContain(fallbackWarning);
-		expect(resolved.warnings()).not.toContain(familyWarning);
+		expect(resolved.warnings()).not.toContain(ownModelWarning);
 		expect(resolved.lines()).toContainEqual({
 			state: "warn",
 			text: `verifier fails: none of ${gpt} has credentials`,
@@ -1114,6 +1137,65 @@ describe("verifier routing", () => {
 		);
 		expect(resolved.refusal("verifier")).toContain("unavailable is fail");
 		expect(resolved.verifierRoute(gpt)).toEqual([]);
+	});
+});
+
+describe("the verifier's route order", () => {
+	it("verifies with a route whose one model is the finder's own, and notes it", () => {
+		const resolved = plan({ heavy: { model: opus }, verifier: { model: opus } }, { anthropic: "key" });
+		expect(resolved.verifierRoute(opus).map(({ model }) => model)).toEqual([opus]);
+		expect(resolved.lines()).toContainEqual({
+			state: "ok",
+			text: "the verifier is the finder's own model by the maintainer's choice",
+		});
+	});
+
+	it("counts the finder's model under another provider's name as the finder's own", () => {
+		const bedrock = "amazon-bedrock/us.anthropic.claude-opus-5-5";
+		const resolved = plan(
+			{ heavy: { model: bedrock }, verifier: { model: opus, fallbacks: [sonnet, gpt] } },
+			{ anthropic: "key", "amazon-bedrock": "key", openai: "key" },
+		);
+		expect(resolved.verifierRoute(bedrock).map(({ model }) => model)).toEqual([sonnet, gpt, opus]);
+		const openrouter = "openrouter/anthropic/claude-opus-5.5";
+		const routed = plan(
+			{ heavy: { model: openrouter }, verifier: { model: opus, fallbacks: [sonnet, gpt] } },
+			{ anthropic: "key", openrouter: "key", openai: "key" },
+		);
+		expect(routed.verifierRoute(openrouter).map(({ model }) => model)).toEqual([sonnet, gpt, opus]);
+	});
+
+	it("notes a failover that ends on the finder's own model", () => {
+		const resolved = plan(
+			{ heavy: { model: opus }, verifier: { model: sonnet, fallbacks: [opus] } },
+			{ anthropic: "key" },
+		);
+		expect(resolved.verifierRoute(opus).map(({ model }) => model)).toEqual([sonnet, opus]);
+		const text = `${opus} could be judged by ${opus} (its own model) if ${sonnet} fails, by the maintainer's choice`;
+		expect(resolved.lines()).toContainEqual({ state: "ok", text });
+		expect(resolved.summary()).toContain(`Plan: ${text}\n`);
+	});
+
+	it("keeps each candidate's own thinking level when the finder's model moves last", () => {
+		const resolved = plan(
+			{
+				heavy: { model: opus },
+				verifier: {
+					model: opus,
+					thinking: "high",
+					fallbacks: [
+						{ model: sonnet, thinking: "low" },
+						{ model: gpt, thinking: "medium" },
+					],
+				},
+			},
+			{ anthropic: "key", openai: "key" },
+		);
+		expect(resolved.verifierRoute(opus).map(({ model, thinking }) => ({ model, thinking }))).toEqual([
+			{ model: sonnet, thinking: "low" },
+			{ model: gpt, thinking: "medium" },
+			{ model: opus, thinking: undefined },
+		]);
 	});
 });
 
@@ -1424,7 +1506,7 @@ describe("a lens route", () => {
 			lens: "correctness",
 			scope: "",
 			status: "routed",
-			models: [{ model: gpt, credential: "OPENAI_API_KEY", family: "gpt" }],
+			models: [{ model: gpt, credential: "OPENAI_API_KEY", name: "GPT-5.5", family: "gpt" }],
 			wanted: gpt,
 			accept: [gpt],
 		});
@@ -1450,7 +1532,7 @@ describe("a lens route", () => {
 			lens: "constructor",
 			scope: "",
 			status: "routed",
-			models: [{ model: gpt, credential: "OPENAI_API_KEY", family: "gpt" }],
+			models: [{ model: gpt, credential: "OPENAI_API_KEY", name: "GPT-5.5", family: "gpt" }],
 			wanted: gpt,
 			accept: [gpt],
 		});
@@ -1827,7 +1909,7 @@ describe("a lens route", () => {
 					state: "ok",
 					text: `correctness route: ${opus} with ANTHROPIC_API_KEY, then ${gpt} at medium with OPENAI_API_KEY; routed by melian.local.yaml`,
 				},
-				{ state: "warn", text: `verifier: ${gpt} (gpt); fallback from lens tiers` },
+				{ state: "warn", text: `verifier: ${gpt}; fallback from lens tiers` },
 				{
 					state: "ok",
 					text: `correctness: quick on lens route (${opus}), careful on lens route (${opus}), deep on lens route (${opus})`,
@@ -1836,7 +1918,7 @@ describe("a lens route", () => {
 				{ state: "warn", text: `correctness fails at careful: ${refused}` },
 				{ state: "warn", text: `correctness fails at deep: ${refused}` },
 				{ state: "warn", text: fallbackWarning },
-				{ state: "warn", text: `${gpt} could be judged by ${gpt} (same family) if ${opus} fails` },
+				{ state: "warn", text: `${gpt} could be judged by ${gpt} (its own model) if ${opus} fails` },
 			]);
 		});
 
@@ -1848,7 +1930,7 @@ describe("a lens route", () => {
 				...thinkingLines,
 				{ state: "ok", text: `heavy: ${gpt} with OPENAI_API_KEY; routed by melian.yaml` },
 				{ state: "ok", text: `correctness route: ${gpt} with OPENAI_API_KEY; routed by melian.local.yaml` },
-				{ state: "warn", text: `verifier: ${gpt} (gpt); fallback from lens tiers` },
+				{ state: "warn", text: `verifier: ${gpt}; fallback from lens tiers` },
 				{
 					state: "ok",
 					text: `correctness: quick on lens route (${gpt}), careful on lens route (${gpt}), deep on lens route (${gpt})`,
@@ -1862,12 +1944,12 @@ describe("a lens route", () => {
 					text: `correctness runs ${gpt}, moved from heavy to lens route by melian.local.yaml, whose route is set by melian.local.yaml; the committed route wants ${opus}`,
 				},
 				{ state: "warn", text: fallbackWarning },
-				{ state: "warn", text: familyWarning },
+				{ state: "warn", text: ownModelWarning },
 			]);
 		});
 	});
 
-	it("prints each model of a lens route and of a stored verifier route that lost its family", () => {
+	it("prints each model of a lens route and of a stored verifier route with no catalogue names", () => {
 		const resolved = plan({}, both, {
 			lensRoutes: { correctness: { model: opus, fallbacks: [{ model: gpt, thinking: "high" }] } },
 		});
@@ -1879,36 +1961,53 @@ describe("a lens route", () => {
 		const stored = {
 			...verifier,
 			tiers: verifier.tiers.map((tier) =>
-				tier.tier === "verifier" ? { ...tier, models: tier.models.map(({ family: _, ...model }) => model) } : tier,
+				tier.tier === "verifier" ? { ...tier, models: tier.models.map(({ name: _, ...model }) => model) } : tier,
 			),
 		};
 		expect(ReviewPlan.from(stored).lines()).toContainEqual({
 			state: "ok",
-			text: `verifier: ${gpt} (unknown family) with OPENAI_API_KEY; routed by melian.yaml`,
+			text: `verifier: ${gpt} with OPENAI_API_KEY; routed by melian.yaml`,
 		});
 	});
 
-	it("tries a verifier of another family before one whose family a stored route lost", () => {
-		const sonnet = "anthropic/claude-sonnet-5-5";
-		const verifier = plan({ heavy: { model: opus }, verifier: { model: sonnet, fallbacks: [gpt] } }, both).toJSON();
+	it("tells the finder's own model in a stored plan with no catalogue names by its reference alone", () => {
+		const bedrock = "amazon-bedrock/anthropic.claude-opus-5-5";
+		const verifier = plan(
+			{ heavy: { model: opus }, verifier: { model: sonnet, fallbacks: [opus, gpt] } },
+			{ ...both, "amazon-bedrock": "AWS_PROFILE" },
+			{ lensRoutes: { correctness: { model: bedrock } } },
+		).toJSON();
+		const unnamed = ({ name: _, ...model }: PlannedModel) => model;
 		const stored = {
 			...verifier,
-			tiers: verifier.tiers.map((tier) =>
-				tier.tier === "verifier"
-					? {
-							...tier,
-							models: tier.models.map(({ family, ...model }) =>
-								model.model === sonnet ? model : { ...model, family },
-							),
-						}
-					: tier,
-			),
+			tiers: verifier.tiers.map((tier) => ({ ...tier, models: tier.models.map(unnamed) })),
+			lensRoutes: verifier.lensRoutes!.map((route) => ({ ...route, models: route.models.map(unnamed) })),
+		};
+		const route = (finder: string) =>
+			ReviewPlan.from(stored)
+				.verifierRoute(finder)
+				.map(({ model }) => model);
+		expect(route(opus)).toEqual([sonnet, gpt, opus]);
+		expect(route(bedrock)).toEqual([sonnet, opus, gpt]);
+	});
+
+	it("orders a stored plan in which the finder's model keeps its catalogue name and another model has none", () => {
+		const verifier = plan(
+			{ heavy: { model: opus }, verifier: { model: sonnet, fallbacks: [opus, gpt] } },
+			both,
+		).toJSON();
+		const stored = {
+			...verifier,
+			tiers: verifier.tiers.map((tier) => ({
+				...tier,
+				models: tier.models.map(({ name, ...model }) => (model.model === opus ? { ...model, name } : model)),
+			})),
 		};
 		expect(
 			ReviewPlan.from(stored)
 				.verifierRoute(opus)
 				.map(({ model }) => model),
-		).toEqual([gpt, sonnet]);
+		).toEqual([sonnet, gpt, opus]);
 	});
 
 	it("refuses a moved route whose thinking differs from a guarded committed tier's", () => {
@@ -1933,13 +2032,16 @@ describe("a lens route", () => {
 		});
 	});
 
-	it("reads a finder's family from a lens route for the verifier's order and its family warnings", () => {
-		const resolved = plan({ heavy: { model: gpt, fallbacks: [opus] } }, both, {
-			lensRoutes: { correctness: { model: mini } },
-		});
-		expect(resolved.verifierRoute(mini).map(({ model }) => model)).toEqual([opus, gpt]);
-		const same = plan({ heavy: { model: gpt } }, both, { lensRoutes: { correctness: { model: mini } } });
-		expect(same.warnings()).toContain(familyWarning);
+	it("reads a finder's model from a lens route for the verifier's order and its notes", () => {
+		const bedrock = "amazon-bedrock/anthropic.claude-opus-5-5";
+		const resolved = plan(
+			{ heavy: { model: opus, fallbacks: [gpt] } },
+			{ ...both, "amazon-bedrock": "AWS_PROFILE" },
+			{ lensRoutes: { correctness: { model: bedrock } } },
+		);
+		expect(resolved.verifierRoute(bedrock).map(({ model }) => model)).toEqual([gpt, opus]);
+		const same = plan({ heavy: { model: gpt } }, both, { lensRoutes: { correctness: { model: gpt } } });
+		expect(same.warnings()).toContain(ownModelWarning);
 	});
 
 	it("names a preference file it cannot name, and adds no ignored tier to a lens with none", () => {
@@ -2188,8 +2290,8 @@ describe("a fallback's level in melian doctor", () => {
 			"heavy: nowhere/first, set by melian.local.yaml, is not a model the catalogue holds; it knows no provider nowhere",
 			`heavy runs ${opus}, set by melian.local.yaml; the committed route accepts ${opus}; thinking high set by melian.local.yaml; committed policy wants unset; it answers at thinking high`,
 			"lenses verify, but the verifier tier routes no model of its own; verification falls back to lens tiers, heavy then medium then light",
-			`${opus} could be judged by ${opus} (same family) if ${gpt} fails`,
-			`${gpt} could be judged by ${gpt} (same family) if ${opus} fails and ${opus} fails`,
+			`${opus} could be judged by ${opus} (its own model) if ${gpt} fails`,
+			`${gpt} could be judged by ${gpt} (its own model) if ${opus} fails`,
 		]);
 	});
 

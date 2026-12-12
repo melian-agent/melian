@@ -3547,12 +3547,18 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				) ?? candidateState.claims[0]!;
 			const run = runOfClaim(finderClaim.source)!;
 			const outcome = lensResult?.[run.key];
-			// A probing run's findings come from its prober, so the verifier is chosen against the prober's model, and against
-			// its route when the run failed before naming the model it finished on.
-			const finder =
-				outcome?.status === "done" && (outcome.probing?.model ?? outcome.model) !== undefined
-					? (outcome.probing?.model ?? outcome.model)!
-					: modelName((run.probe?.route ?? run.route)[0]!);
+			// The verifier is chosen against the model that wrote the speaker's claim: a probing planner's, whose source
+			// differs from the run's by its version alone, or else the prober's, and against that role's route's first model
+			// when the record names none it finished on.
+			const fromPlanner = lensSources(run.name, run.version, run.level)[1]?.version === finderClaim.source.version;
+			const answered = fromPlanner
+				? outcome?.status === "done"
+					? outcome.model
+					: outcome?.planner?.model
+				: outcome?.status === "done"
+					? (outcome.probing?.model ?? outcome.model)
+					: undefined;
+			const finder = answered ?? modelName((fromPlanner ? run.route : (run.probe?.route ?? run.route))[0]!);
 			let route: RoutedModel[] | undefined = request.plan?.verifierRoute(finder).map(({ model, thinking }) => ({
 				...parseModelReference(model, "verifier"),
 				...(thinking === undefined ? {} : { thinking }),
