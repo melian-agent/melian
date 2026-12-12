@@ -149,6 +149,7 @@ import {
 	lensPolicyHook,
 	lensReadToolsFor,
 	lensSources,
+	noChangedLines,
 	provingHunk,
 	type ReviewState,
 	readDiff,
@@ -1467,17 +1468,27 @@ export class ChangePrompt {
 						files.map((file) => file.path),
 						nonce,
 					);
+		// A file on one side alone shows its mode only when it is not a plain file's, so an empty executable is told apart.
+		const mode = ({ oldMode, newMode }: (typeof files)[number]) =>
+			oldMode === newMode
+				? ""
+				: oldMode === undefined || newMode === undefined
+					? (oldMode ?? newMode) === "100644"
+						? ""
+						: ` mode ${oldMode ?? newMode}`
+					: ` mode ${oldMode} -> ${newMode}`;
+		const listed = (file: (typeof files)[number]) => `${file.status} ${named(file)}${mode(file)}`;
 		if (options.tools !== false) {
 			const counted = (file: (typeof files)[number]) => {
 				const rows = file.hunks.flatMap((hunk) => hunk.text.split("\n"));
 				const added = rows.filter((row) => row.startsWith("+")).length;
 				const removed = rows.filter((row) => row.startsWith("-")).length;
-				return `${file.status} ${named(file)} +${added} -${removed}`;
+				return `${listed(file)} +${added} -${removed}`;
 			};
 			const text = [
 				`Review the change from ${base.slice(0, 12)} to ${head.slice(0, 12)}.`,
 				"",
-				"Files changed, each with its count of added and removed lines:",
+				"Files changed, each with its count of added and removed lines, and its modes when they changed:",
 				quoteUntrusted("listing", files.map(counted).join("\n"), nonce),
 				"",
 				"This prompt quotes no diff. Read each file's diff with read_diff before judging it, naming several files a call: a file counts as read only once its whole diff has been returned, and a file whose diff you have not read counts as not reviewed by you. The diff has no context lines; read the head revision with read_file for the code around each hunk.",
@@ -1488,7 +1499,7 @@ export class ChangePrompt {
 			`Review the change from ${base.slice(0, 12)} to ${head.slice(0, 12)}.`,
 			"",
 			"Files changed:",
-			quoteUntrusted("listing", files.map((file) => `${file.status} ${named(file)}`).join("\n"), nonce),
+			quoteUntrusted("listing", files.map(listed).join("\n"), nonce),
 			"",
 			"Each file's diff follows in its own block, whose first line names the file. The diff has no context lines.",
 		].join("\n");
@@ -1497,7 +1508,11 @@ export class ChangePrompt {
 		let cut = false;
 		const shown: string[] = [];
 		for (const file of files) {
-			const hunks = file.binary ? ["(binary)"] : file.hunks.map((hunk) => `${hunk.header}\n${hunk.text}`);
+			const hunks = file.binary
+				? ["(binary)"]
+				: file.hunks.length === 0
+					? [noChangedLines[file.status]]
+					: file.hunks.map((hunk) => `${hunk.header}\n${hunk.text}`);
 			const part = quoteUntrusted("diff", [`${named(file)} (${file.status})`, ...hunks].join("\n"), nonce);
 			size += Buffer.byteLength(part);
 			if (size > maxPromptBytes) {
