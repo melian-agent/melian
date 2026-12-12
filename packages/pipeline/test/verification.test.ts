@@ -338,58 +338,63 @@ describe("finder own-model notices", () => {
 		]);
 	});
 
-	it.each([true, false])("reports a carried quick finder's own model after escalation, accepted %s", async (accepted) => {
-		const decider = new RecordedDecider({
-			triage: { version: "1", answers: { correctness: { distribution: { quick: 1 } } } },
-		});
-		registry.install(decisionExtension(decider));
-		const { config, plan, verifier } = await routing(accepted);
-		const verifierRoute = vi.spyOn(plan, "verifierRoute");
-		const requests = scriptConversations(fake, [
-			{
-				match: lenses[0]!.instructions,
-				replies: [
-					(_messages, model) => {
-						expect(model).toBe("finder");
-						return fauxAssistantMessage(fauxToolCall("report_finding", crashFinding), { stopReason: "toolUse" });
-					},
-					fauxAssistantMessage("Done."),
-					(_messages, model) => {
-						expect(model).toBe("claude");
-						return fauxAssistantMessage("Done.");
-					},
-				],
-			},
-		]);
-		const result = await reviewChangeset({
-			harness,
-			checks: [],
-			changeset,
-			lenses,
-			standards: [],
-			models: fake.review,
-			config,
-			plan,
-			decider,
-		});
-		expect(result.verdict.ran).toContainEqual(
-			expect.objectContaining({
-				name: "lens.correctness",
-				level: "careful",
-				reason: expect.stringContaining("which careful neither restated nor refuted"),
-			}),
-		);
-		expect(result.findings).toHaveLength(1);
-		expect(result.findings[0]!.properties.source.version).toBe(`${lenses[0]!.version}@quick`);
-		expect(result.findings[0]!.properties.verification).toMatchObject({ verdict: "confirmed", model: verifier });
-		expect(requests[verifierMarker]).toHaveLength(2);
-		expect(verifierRoute).toHaveBeenCalledWith(`${fake.ref("finder").provider}/finder`);
-		const text = accepted
-			? "the verifier is the finder's own model by the maintainer's choice"
-			: "some verification candidates would be judged by their finder's own model";
-		expect(plan.lines()).toContainEqual({ state: accepted ? "ok" : "warn", text });
-		expect(plan.warnings().includes(text)).toBe(!accepted);
-	});
+	it.each([true, false])(
+		"reports a carried quick finder's own model after escalation, accepted %s",
+		async (accepted) => {
+			const decider = new RecordedDecider({
+				triage: { version: "1", answers: { correctness: { distribution: { quick: 1 } } } },
+			});
+			registry.install(decisionExtension(decider));
+			const { config, plan, verifier } = await routing(accepted);
+			const verifierRoute = vi.spyOn(plan, "verifierRoute");
+			const requests = scriptConversations(fake, [
+				{
+					match: lenses[0]!.instructions,
+					replies: [
+						(_messages, model) => {
+							expect(model).toBe("finder");
+							return fauxAssistantMessage(fauxToolCall("report_finding", crashFinding), {
+								stopReason: "toolUse",
+							});
+						},
+						fauxAssistantMessage("Done."),
+						(_messages, model) => {
+							expect(model).toBe("claude");
+							return fauxAssistantMessage("Done.");
+						},
+					],
+				},
+			]);
+			const result = await reviewChangeset({
+				harness,
+				checks: [],
+				changeset,
+				lenses,
+				standards: [],
+				models: fake.review,
+				config,
+				plan,
+				decider,
+			});
+			expect(result.verdict.ran).toContainEqual(
+				expect.objectContaining({
+					name: "lens.correctness",
+					level: "careful",
+					reason: expect.stringContaining("which careful neither restated nor refuted"),
+				}),
+			);
+			expect(result.findings).toHaveLength(1);
+			expect(result.findings[0]!.properties.source.version).toBe(`${lenses[0]!.version}@quick`);
+			expect(result.findings[0]!.properties.verification).toMatchObject({ verdict: "confirmed", model: verifier });
+			expect(requests[verifierMarker]).toHaveLength(2);
+			expect(verifierRoute).toHaveBeenCalledWith(`${fake.ref("finder").provider}/finder`);
+			const text = accepted
+				? "the verifier is the finder's own model by the maintainer's choice"
+				: "some verification candidates would be judged by their finder's own model";
+			expect(plan.lines()).toContainEqual({ state: accepted ? "ok" : "warn", text });
+			expect(plan.warnings().includes(text)).toBe(!accepted);
+		},
+	);
 
 	it.each([true, false])(
 		"reports a carried quick finder's own model when neither level verifies, accepted %s",
