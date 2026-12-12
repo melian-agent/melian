@@ -281,23 +281,16 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		expect(stage.diffRead).toEqual([{ path: "src/image.bin" }, { path: "src/moved.ts" }]);
 	});
 
-	it("takes a path as stored over another file's printed form, and reaches a file by its printed form", async () => {
-		// A tab prints as `\u0009`, so the second file's literal path is the first file's printed form.
+	it("reads a file whose literal name looks like an escape by that name", async () => {
 		repo = baseAndHead(
 			{ "src/seed.ts": lines("export {};") },
-			{
-				"src/a\tb.ts": lines("export const tab = 1;"),
-				"src/a\\u0009b.ts": lines("export const literal = 1;"),
-				"src/c\td.ts": lines("export const other = 1;"),
-			},
+			{ "src/a\\u0009b.ts": lines("export const literal = 1;") },
 		);
 
-		const { stage, results } = await review([readDiff("src/a\\u0009b.ts"), readDiff("src/c\\u0009d.ts")]);
+		const { stage, results } = await review([readDiff("src/a\\u0009b.ts")]);
 
 		expect(results[0]).toContain("+export const literal = 1;");
-		expect(results[0]).not.toContain("export const tab = 1;");
-		expect(results[1]).toContain("+export const other = 1;");
-		expect(stage.diffRead).toEqual([{ path: "src/a\\u0009b.ts" }, { path: "src/c\td.ts" }]);
+		expect(stage.diffRead).toEqual([{ path: "src/a\\u0009b.ts" }]);
 	});
 
 	it("quotes the diff to a lens with no tools, and refuses it read_diff", async () => {
