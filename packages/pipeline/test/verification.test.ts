@@ -1482,6 +1482,128 @@ describe("the verifier", () => {
 		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
 	});
 
+	it("states no policy for a file whose nearer melian.yaml runs the lens beside other lenses than the run's", async () => {
+		const finder = fake.ref("finder");
+		const model = `${finder.provider}/${finder.modelId}`;
+		const policy = `tiers:\n  full: [lens.reading, lens.helper]\nmodels:\n  heavy: { model: ${model} }\n`;
+		const nested = "tiers:\n  full: [lens.reading]\n";
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{
+				"melian.yaml": policy,
+				"services/pay/melian.yaml": nested,
+				"src/a.ts": "export const a = 1;\n",
+				"services/pay/b.ts": "export const b = 1;\n",
+			},
+			{
+				"melian.yaml": policy,
+				"services/pay/melian.yaml": nested,
+				"src/a.ts": "export const a = 2;\n",
+				"services/pay/b.ts": "export const b = 2;\n",
+			},
+		);
+		changeset = await Changeset.resolve(repo, "main...feature");
+		const first = lenses[0]!.toJSON();
+		lenses = [
+			Lens.from({ ...first, name: "reading", instructions: "reading finder", version: "a".repeat(12) }),
+			Lens.from({ ...first, name: "helper", instructions: "helper finder", version: "b".repeat(12) }),
+		];
+		scriptConversations(fake, [
+			{
+				match: "reading finder",
+				replies: [
+					fauxAssistantMessage(fauxToolCall("read_diff", { paths: ["services/pay/b.ts", "src/a.ts"] }), {
+						stopReason: "toolUse",
+					}),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ match: "helper finder", replies: [fauxAssistantMessage("Done.")] },
+		]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const source = { kind: "revision", commit: changeset.revision.base } as const;
+		await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: await Standards.load(repo, source, changeset.revision.paths()),
+			policy: source,
+			models: fake.review,
+			records,
+			config: (await loadConfig(repo, source, ".")).config,
+		});
+		const shown = (await records.list(changeset.id))
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload)
+			.filter(({ version }) => version === lenses[0]!.version)
+			.map(({ delivery }) => delivery?.shown.map(({ path, policy }) => [path, policy === null]));
+		expect(shown[0]).toEqual([
+			["services/pay/b.ts", true],
+			["src/a.ts", false],
+		]);
+		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
+	});
+
+	it("states no policy for a file whose nearer melian.yaml gives the lens another band than the run's", async () => {
+		const finder = fake.ref("finder");
+		const model = `${finder.provider}/${finder.modelId}`;
+		const policy = `tiers:\n  full: [lens.reading]\nmodels:\n  heavy: { model: ${model} }\n`;
+		const nested = "lenses:\n  reading:\n    level: { floor: careful, ceiling: careful }\n";
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{
+				"melian.yaml": policy,
+				"services/pay/melian.yaml": nested,
+				"src/a.ts": "export const a = 1;\n",
+				"services/pay/b.ts": "export const b = 1;\n",
+			},
+			{
+				"melian.yaml": policy,
+				"services/pay/melian.yaml": nested,
+				"src/a.ts": "export const a = 2;\n",
+				"services/pay/b.ts": "export const b = 2;\n",
+			},
+		);
+		changeset = await Changeset.resolve(repo, "main...feature");
+		const first = lenses[0]!.toJSON();
+		lenses = [Lens.from({ ...first, name: "reading", instructions: "reading finder" })];
+		scriptConversations(fake, [
+			{
+				match: "reading finder",
+				replies: [
+					fauxAssistantMessage(fauxToolCall("read_diff", { paths: ["services/pay/b.ts", "src/a.ts"] }), {
+						stopReason: "toolUse",
+					}),
+					fauxAssistantMessage("Done."),
+				],
+			},
+		]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const source = { kind: "revision", commit: changeset.revision.base } as const;
+		await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: await Standards.load(repo, source, changeset.revision.paths()),
+			policy: source,
+			models: fake.review,
+			records,
+			config: (await loadConfig(repo, source, ".")).config,
+		});
+		const shown = (await records.list(changeset.id))
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload)
+			.filter(({ version }) => version === lenses[0]!.version)
+			.map(({ delivery }) => delivery?.shown.map(({ path, policy }) => [path, policy === null]));
+		expect(shown[0]).toEqual([
+			["services/pay/b.ts", true],
+			["src/a.ts", false],
+		]);
+		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
+	});
+
 	it("states no policy for a file whose nearer melian.yaml routes the lens's tier to another model than the run's", async () => {
 		const finder = fake.ref("finder");
 		const model = `${finder.provider}/${finder.modelId}`;

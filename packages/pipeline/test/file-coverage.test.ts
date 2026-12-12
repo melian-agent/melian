@@ -1114,6 +1114,24 @@ describe("what the digest holds", () => {
 		expect(await owed(await resolve())).toEqual({ "a.ts conventions": "digest", "a.ts correctness": "" });
 	});
 
+	it("stamps a file only by one digest for its own policy and the review's, so a field the digest gains changes both", async () => {
+		const of = PolicyDigest.of.bind(PolicyDigest);
+		const plain = await policiesOf(await resolve());
+		const lens = plain.lenses("a.ts")[0]!;
+		const spy = vi
+			.spyOn(PolicyDigest, "of")
+			.mockImplementation((input) => of({ ...input, applying: [...input.applying, "gained"] }));
+		try {
+			const gained = await policiesOf(await resolve());
+
+			expect(plain.stamp("a.ts", lens)?.value).toMatch(/^[0-9a-f]{64}$/);
+			expect(gained.stamp("a.ts", lens)?.value).toBe(gained.digest("a.ts", lens)?.value);
+			expect(gained.stamp("a.ts", lens)?.value).not.toBe(plain.stamp("a.ts", lens)?.value);
+		} finally {
+			spy.mockRestore();
+		}
+	});
+
 	it("owes a file whose committed route changed", async () => {
 		mergeMain({ "melian.yaml": policy.replace("fallbacks: [fake/backup]", "fallbacks: [fake/backup, fake/third]") });
 
