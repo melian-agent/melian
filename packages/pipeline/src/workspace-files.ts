@@ -289,7 +289,8 @@ export class WorkspaceTree {
 		} catch (error) {
 			return {
 				removed: false,
-				leftover: (await present(aside)) ? aside : this.path,
+				// A parent that cannot be searched fails this look too; the tree is then wherever the rename left it.
+				leftover: (await present(aside).catch(() => false)) ? aside : this.path,
 				reason: error instanceof Error ? error.message : String(error),
 			};
 		}
@@ -302,8 +303,8 @@ export class WorkspaceTree {
 	 * during the walk counts as gone. Throws when the tree itself, or any directory, cannot be read, so a caller bounding
 	 * a command's disk use fails closed rather than counting less.
 	 */
-	async usage(): Promise<number> {
-		const read = await execFileAsync(program(duPaths, "du"), ["-s", "-k", "-P", "-x", this.path], {
+	async usage(du: string = program(duPaths, "du")): Promise<number> {
+		const read = await execFileAsync(du, ["-s", "-k", "-P", "-x", this.path], {
 			env: {},
 			maxBuffer: 1_048_576,
 		}).then(

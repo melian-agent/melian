@@ -10,7 +10,7 @@ import {
 	type ToolProcess,
 	type ToolResult,
 } from "../src/container-workspace.ts";
-import { WorkspaceError } from "../src/workspace.ts";
+import { WorkspaceError, workspaceLimits } from "../src/workspace.ts";
 
 // The adapter against a fake tool. The fake process has no kill method, as ToolProcess has none: the adapter can end a
 // command only by asking the tool to kill its machine by name, and these tests prove each path that does.
@@ -250,6 +250,23 @@ describe("start", () => {
 		process.close(0);
 		await command.wait();
 		expect(Buffer.concat(chunks).length).toBe(131_072);
+	});
+
+	it("keeps standard error before the marker up to one byte past the largest output limit", async () => {
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options());
+		let size = 0;
+		const command = adapter.start(request, (chunk) => {
+			size += chunk.length;
+		});
+		const process = tool.processes[0]!;
+		process.stderr!.write(Buffer.alloc(workspaceLimits.output.max, 97));
+		process.stderr!.write(Buffer.alloc(1, 98));
+		process.stderr!.write(Buffer.alloc(1, 99));
+		process.stdout!.write(`${marker(tool.spawns[0]!)}\n`);
+		process.close(0);
+		await command.wait();
+		expect(size).toBe(workspaceLimits.output.max + 1);
 	});
 
 	it("reads a machine that never printed the marker as never started, with the tool's own words", async () => {

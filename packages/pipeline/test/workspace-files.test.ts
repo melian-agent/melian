@@ -481,6 +481,37 @@ describe("usage", () => {
 		expect(readings.every((reading) => Number.isFinite(reading) && reading < 16 * 1024 * 1024)).toBe(true);
 	});
 
+	// A stand-in for du that prints `stdout` and `stderr` and exits `code`, to pin how a reading is judged.
+	function du(stdout: string, stderr: string, code: number): string {
+		const path = join(scratch, `du-${code}-${Math.random().toString(16).slice(2)}`);
+		writeFileSync(path, `#!/bin/sh\nprintf '%s' '${stdout}'\nprintf '%s' '${stderr}' >&2\nexit ${code}\n`, {
+			mode: 0o755,
+		});
+		return path;
+	}
+
+	it("takes du's total in KiB, and keeps it when du's only errors name entries that vanished", async () => {
+		expect(await tree.usage(du("12\t/copy\n", "", 0))).toBe(12 * 1024);
+		const vanished = "du: /copy/a: No such file or directory\ndu: /copy/b: No such file or directory\n";
+		expect(await tree.usage(du("7\t/copy\n", vanished, 1))).toBe(7 * 1024);
+		expect(await tree.usage(du("9\t/copy\n", "du: odd note\n", 0))).toBe(9 * 1024);
+	});
+
+	it("fails on any other error, on a vanished entry beside it, and on no total, naming what du said", async () => {
+		const refused = await rejection(
+			tree.usage(du("5\t/copy\n", "du: /copy/x: Permission denied\n", 1)),
+			WorkspaceError,
+		);
+		expect(refused).toMatchObject({
+			code: "refused",
+			message: `the size of ${tree.path} cannot be read: du: /copy/x: Permission denied`,
+		});
+		const mixed = "du: /copy/a: No such file or directory\ndu: /copy/x: Permission denied\n";
+		expect((await rejection(tree.usage(du("5\t/copy\n", mixed, 1)), WorkspaceError)).code).toBe("refused");
+		expect((await rejection(tree.usage(du("", "", 0)), WorkspaceError)).code).toBe("refused");
+		expect((await rejection(tree.usage(du("x 5\t/copy\n", "", 0)), WorkspaceError)).code).toBe("refused");
+	});
+
 	it("fails when the tree itself is gone", async () => {
 		rmSync(tree.path, { recursive: true });
 		await expect(tree.usage()).rejects.toThrow();

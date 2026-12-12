@@ -218,16 +218,25 @@ describe("run", () => {
 	});
 
 	// J4: the host stopped reading at the output cap, and the command kept running.
-	it("ends a command at its output limit, keeping exactly the limit", async () => {
+	it("ends a command at its output limit, keeping exactly the limit, with no stray failure", async () => {
 		adapter.script = async (_, output, ended) => {
 			output(Buffer.from("12345"));
 			output(Buffer.from("6789"));
 			await ended;
 			return { exitCode: 137, signal: null };
 		};
-		const workspace = await open();
-		const run = await workspace.run("yes", { output: 8 });
-		expect(run).toMatchObject({ bound: "output", output: "12345678", truncated: true });
+		const stray: unknown[] = [];
+		const listener = (reason: unknown) => stray.push(reason);
+		process.on("unhandledRejection", listener);
+		try {
+			const workspace = await open();
+			const run = await workspace.run("yes", { output: 8 });
+			await new Promise((resolve) => setTimeout(resolve, 20));
+			expect(run).toMatchObject({ bound: "output", output: "12345678", truncated: true });
+			expect(stray).toEqual([]);
+		} finally {
+			process.off("unhandledRejection", listener);
+		}
 	});
 
 	it("keeps output that fills the limit exactly, uncut", async () => {
@@ -323,7 +332,10 @@ describe("run", () => {
 			throw new WorkspaceError("unavailable", "the command never started: no such image");
 		};
 		const workspace = await open();
-		expect((await rejection(workspace.run("true"), WorkspaceError)).code).toBe("unavailable");
+		expect(await rejection(workspace.run("true"), WorkspaceError)).toMatchObject({
+			code: "unavailable",
+			message: "the command never started: no such image",
+		});
 		expect(adapter.ends).toBe(1);
 		expect(workspace.clean).toBe(false);
 	});
@@ -592,7 +604,9 @@ describe("an ending that could not be confirmed", () => {
 		adapter.endFails = true;
 		const workspace = await open();
 		const copy = workspace.path;
-		expect((await rejection(workspace.run("true"), WorkspaceError)).message).toContain("never started");
+		const failed = await rejection(workspace.run("true"), WorkspaceError);
+		expect(failed.message).toBe("the command never started: lost the client, and the machine did not stop");
+		expect(failed.cause).toBeInstanceOf(WorkspaceError);
 		for (const attempt of [
 			() => workspace.run("true"),
 			() => workspace.write([{ name: "a", bytes: Buffer.from("a") }]),
@@ -663,6 +677,7 @@ describe("an ending that could not be confirmed", () => {
 		const left = scratchEntries().filter((name) => !before.includes(name));
 		expect(left).toHaveLength(1);
 		expect(error.message).toContain(join(tmpdir(), left[0]!));
+		expect(error.cause).toBeInstanceOf(WorkspaceError);
 		rmSync(join(tmpdir(), left[0]!), { recursive: true, force: true });
 	});
 });
@@ -684,6 +699,23 @@ describe("close", () => {
 	});
 
 	// Finding b5edbe3bdf252852: the leftover a failed close names must be the path that holds what remains.
+	it("refuses a reset whose old copy cannot be removed, naming where it is left", async (context) => {
+		if (process.platform !== "darwin") {
+			process.stderr.write("skipped: only macOS's chflags makes a file the owner cannot remove\n");
+			context.skip();
+		}
+		const workspace = await open();
+		const old = workspace.path;
+		execFileSync("/usr/bin/chflags", ["uchg", join(old, "package.json")]);
+		try {
+			expect((await rejection(workspace.reset(), WorkspaceError)).message).toMatch(
+				new RegExp(`^the old copy is left at ${old}\\.trash: `),
+			);
+		} finally {
+			execFileSync("/usr/bin/chflags", ["-R", "nouchg", `${old}.trash`]);
+		}
+	});
+
 	it("returns the path that remains and the reason when its scratch cannot be removed, to every caller", async (context) => {
 		if (process.platform !== "darwin") {
 			process.stderr.write("skipped: only macOS's chflags makes a file the owner cannot remove\n");
