@@ -604,6 +604,16 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		expect(summary(read(records, { world }), { F: narrow }).slice(1)).toEqual(["F: candidate"]);
 	});
 
+	it("applies a verification only when a round of its revision names it", () => {
+		const F = finding("a.ts");
+		const confirmed = verdict(F, W1, "confirmed");
+		const sighted = reviewed(run({ world: W1, sightings: [F] }));
+		expect(summary(read([...sighted, confirmed], { world: W1 }), { F }).slice(1)).toEqual(["F: candidate"]);
+		expect(summary(read([...sighted, ...reviewed(confirmed)], { world: W1 }), { F }).slice(1)).toEqual([
+			"F: verified",
+		]);
+	});
+
 	it("applies no judgement from another changeset (X5)", () => {
 		const F = finding("a.ts");
 		const other = (record: SharedRecord) =>
@@ -620,7 +630,10 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		const X = finding("a.ts");
 		const Y = finding("b.ts");
 		const world: World = { ...W1, "b.ts": ["3", "4"] };
-		const records = [...reviewed(run({ world, sightings: [X, Y] })), verdict(X, world, "refuted", ["b.ts"])];
+		const records = [
+			...reviewed(run({ world, sightings: [X, Y] })),
+			...reviewed(verdict(X, world, "refuted", ["b.ts"])),
+		];
 		expect(summary(read(records, { world }), { X, Y }).slice(1)).toEqual(["X: candidate", "Y: candidate"]);
 	});
 
@@ -629,8 +642,7 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 			const F = finding("a.ts");
 			const records = [
 				...reviewed(run({ world: W1, sightings: [F] })),
-				verdict(F, W1, "refuted"),
-				verdict(F, W1, outcome),
+				...reviewed(verdict(F, W1, "refuted"), verdict(F, W1, outcome)),
 			];
 			expect(summary(read(records, { world: W1 }), { F }).slice(1)).toEqual(["F: verified"]);
 		}
@@ -644,7 +656,7 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		const dismissed = dismissal(F, world);
 		const confirmed = verdict(F, world, "confirmed");
 		// A version 3 verification states no cited entries, so its confirmation judges nothing.
-		const records = [...reviewed(sighted), refuted, verificationV3(confirmed), dismissed];
+		const records = [...reviewed(sighted), ...reviewed(refuted), verificationV3(confirmed), dismissed];
 		const judged = (fields: Partial<ReadFinding>): ReadFinding => ({
 			id: F.properties.id,
 			standing: true,
@@ -656,7 +668,7 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 			...fields,
 		});
 		expect(read(records, { world }).findings).toEqual([judged({})]);
-		expect(read([...records, confirmed], { world }).findings).toEqual([
+		expect(read([...records, ...reviewed(confirmed)], { world }).findings).toEqual([
 			judged({ verified: [confirmed.id], refuted: [] }),
 		]);
 		expect(read(records, { world: moved }).findings).toEqual([
@@ -671,23 +683,23 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		const moreFiles = finding("a.ts", { lens: "trust-boundary", evidence: ["y.ts"] });
 		const names = ["correctness", "trust-boundary"];
 		const sighted = reviewed(run({ world, sightings: [byCorrectness] }));
-		const older = verdict(byCorrectness, world, "refuted");
+		const older = reviewed(verdict(byCorrectness, world, "refuted"));
 		const joined = (by: StoredFinding) =>
 			reviewed(run({ world, lens: "trust-boundary", sides: R2, sightings: [by] }));
-		expect(summary(read([...sighted, older], { world }), { F: byCorrectness }).at(-1)).toBe("F: refuted");
+		expect(summary(read([...sighted, ...older], { world }), { F: byCorrectness }).at(-1)).toBe("F: refuted");
 		expect(
-			summary(read([...sighted, older, ...joined(sameFiles)], { world }, names), { F: byCorrectness }).at(-1),
+			summary(read([...sighted, ...older, ...joined(sameFiles)], { world }, names), { F: byCorrectness }).at(-1),
 		).toBe("F: candidate");
 		// Every sighting has a claim, but the claims leave out the file the second cites.
-		const short = verdict([byCorrectness, moreFiles], world, "refuted", ["a.ts", "x.ts"]);
+		const short = reviewed(verdict([byCorrectness, moreFiles], world, "refuted", ["a.ts", "x.ts"]));
 		expect(
-			summary(read([...sighted, short, ...joined(moreFiles)], { world }, names), { F: byCorrectness }).at(-1),
+			summary(read([...sighted, ...short, ...joined(moreFiles)], { world }, names), { F: byCorrectness }).at(-1),
 		).toBe("F: candidate");
 		// Claims for both sightings and every file, but split across two verifications, each of part of the defect.
-		const halves = [
+		const halves = reviewed(
 			verdict(byCorrectness, world, "refuted"),
 			verdict(moreFiles, world, "refuted", ["a.ts", "x.ts", "y.ts"]),
-		];
+		);
 		expect(
 			summary(read([...sighted, ...halves, ...joined(moreFiles)], { world }, names), { F: byCorrectness }).at(-1),
 		).toBe("F: candidate");
@@ -700,10 +712,12 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 				sightings: [finding("a.ts", { evidence: ["x.ts"], level: "quick" })],
 			}),
 		);
-		expect(summary(read([...sighted, older, ...quick], { world }), { F: byCorrectness }).at(-1)).toBe("F: candidate");
-		const whole = verdict([byCorrectness, moreFiles], world, "refuted", ["a.ts", "x.ts", "y.ts"]);
+		expect(summary(read([...sighted, ...older, ...quick], { world }), { F: byCorrectness }).at(-1)).toBe(
+			"F: candidate",
+		);
+		const whole = reviewed(verdict([byCorrectness, moreFiles], world, "refuted", ["a.ts", "x.ts", "y.ts"]));
 		expect(
-			summary(read([...sighted, whole, ...joined(moreFiles)], { world }, names), { F: byCorrectness }).at(-1),
+			summary(read([...sighted, ...whole, ...joined(moreFiles)], { world }, names), { F: byCorrectness }).at(-1),
 		).toBe("F: refuted");
 	});
 
@@ -1096,7 +1110,7 @@ const twoLenses = (now: World): Case => {
 				run({ world: then, sightings: [byCorrectness] }),
 				run({ world: then, lens: "trust-boundary", sightings: [bySecurity] }),
 			),
-			verdict([byCorrectness, bySecurity], then, "refuted", ["a.ts", "x.ts", "y.ts"]),
+			...reviewed(verdict([byCorrectness, bySecurity], then, "refuted", ["a.ts", "x.ts", "y.ts"])),
 		],
 		now: { world: now },
 		names: ["correctness", "trust-boundary"],
@@ -1169,7 +1183,7 @@ const cases: Record<string, () => Case> = {
 	"the reverted fix: sighted and verified, fixed, reverted": () => ({
 		records: () => [
 			...reviewed(run({ world: W1, sightings: [F()] })),
-			verdict(F(), W1, "confirmed"),
+			...reviewed(verdict(F(), W1, "confirmed")),
 			...reviewed(run({ world: W2, sides: R2 })),
 		],
 		now: { world: W1, sides: at("d") },
@@ -1217,7 +1231,7 @@ const cases: Record<string, () => Case> = {
 		return {
 			records: () => [
 				...reviewed(run({ world, shown: ["a.ts", "b.ts"], sightings: [X, Y] })),
-				verdict(X, world, "refuted", ["b.ts"]),
+				...reviewed(verdict(X, world, "refuted", ["b.ts"])),
 			],
 			now: { world, keys: ["a.ts", "b.ts"] },
 			ids: () => ({ X, Y }),
@@ -1225,7 +1239,7 @@ const cases: Record<string, () => Case> = {
 		};
 	},
 	"2a: a force push that keeps content": () => ({
-		records: () => [...reviewed(run({ world: W1, sightings: [F()] })), verdict(F(), W1, "confirmed")],
+		records: () => [...reviewed(run({ world: W1, sightings: [F()] })), ...reviewed(verdict(F(), W1, "confirmed"))],
 		now: { world: W1, sides: R2 },
 		ids: () => ({ F: F() }),
 		expected: ["a.ts correctness: covered", "F: verified"],
@@ -1314,8 +1328,7 @@ const cases: Record<string, () => Case> = {
 	"8b: both stand, one refuted, one confirmed": () => ({
 		records: () => [
 			...reviewed(run({ world: W1, sightings: [F()] })),
-			verdict(F(), W1, "refuted"),
-			verdict(F(), W1, "confirmed"),
+			...reviewed(verdict(F(), W1, "refuted"), verdict(F(), W1, "confirmed")),
 		],
 		now: { world: W1 },
 		ids: () => ({ F: F() }),

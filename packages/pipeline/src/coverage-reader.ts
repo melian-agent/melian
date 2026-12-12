@@ -262,7 +262,7 @@ class CountedRecords {
 
 	static of(records: RecordSet, changeset: string): CountedRecords {
 		const own = records.records().filter((record) => record.changeset === changeset);
-		// Only a round has a manifest, and the set is asked only of lens records, whose IDs no other record shares.
+		// Only a round has a manifest, and the set is asked only of lens and verification records, whose IDs no other record shares.
 		const named = new Set(
 			own.flatMap((round) =>
 				(round.manifest()?.read ?? []).map(({ key, id }) => canonicalJson([round.revision ?? null, key, id])),
@@ -285,7 +285,11 @@ class CountedRecords {
 				if (lens.delivery !== null) reads.push(read);
 				for (const { finding, cited } of lens.sightings)
 					sightings.push(new Sighting(read, Finding.parse(finding), cited));
-			} else if (record.kind === "verification" && payload.v === 4)
+			} else if (
+				record.kind === "verification" &&
+				payload.v === 4 &&
+				named.has(canonicalJson([record.revision ?? null, record.key, record.id]))
+			)
 				for (const claim of (payload as VerificationPayload).claims) claims.push({ id: record.id, claim });
 			else if (record.kind === "dismissal") {
 				if (payload.v === 2) dismissals.push({ record, payload: payload as DismissalPayload });
