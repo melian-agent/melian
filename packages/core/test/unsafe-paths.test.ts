@@ -120,6 +120,11 @@ describe("Changeset.resolve refuses a change whose paths Melian cannot name safe
 		await refused('"old\\377.ts"', '"caf\\303\\251.ts"');
 	});
 
+	it("refuses a rename between UTF-8 names when one side holds a control character, naming both sides", async () => {
+		change([["a b.ts", code]], [["a b\u0001.ts", code]]);
+		await refused("a b.ts", '"a b\\001.ts"');
+	});
+
 	it("refuses a name holding a character a lens is shown escaped (a4')", async () => {
 		change(
 			[["a\\^G.ts", code]],
@@ -136,8 +141,8 @@ describe("Changeset.resolve refuses a change whose paths Melian cannot name safe
 		["a tab", "tab\there.ts", '"tab\\there.ts"'],
 		["a delete", "del\u007f.ts", '"del\\177.ts"'],
 		["a C1 control", "c1\u0085.ts", '"c1\\302\\205.ts"'],
-		["a bidi override", "bidi‮.ts", '"bidi\\342\\200\\256.ts"'],
-		["a line separator", "sep .ts", '"sep\\342\\200\\250.ts"'],
+		["a bidi override", `bidi${String.fromCharCode(0x202e)}.ts`, '"bidi\\342\\200\\256.ts"'],
+		["a line separator", `sep${String.fromCharCode(0x2028)}.ts`, '"sep\\342\\200\\250.ts"'],
 	])("refuses a name holding %s", async (_, name, quoted) => {
 		change(
 			[["seed.ts", code]],
