@@ -108,9 +108,9 @@ describe("a fallback's own thinking level", () => {
 			status: "routed",
 			thinking: "low",
 			models: [
-				{ model: "faux/first", credential: "test", family: "first" },
-				{ model: "faux/second", credential: "test", family: "second", thinking: "medium" },
-				{ model: "faux/third", credential: "test", family: "third" },
+				{ model: "faux/first", credential: "test", name: "first" },
+				{ model: "faux/second", credential: "test", name: "second", thinking: "medium" },
+				{ model: "faux/third", credential: "test", name: "third" },
 			],
 		});
 		expect(plan.tier("heavy").models[0]).not.toHaveProperty("thinking");
@@ -127,7 +127,7 @@ describe("a fallback's own thinking level", () => {
 		const plan = planOf({
 			heavy: { model: "faux/first", thinking: "low", fallbacks: [{ model: "faux/first", thinking: "high" }] },
 		});
-		expect(plan.tier("heavy").models[0]).toEqual({ model: "faux/first", credential: "test", family: "first" });
+		expect(plan.tier("heavy").models[0]).toEqual({ model: "faux/first", credential: "test", name: "first" });
 	});
 
 	it("runs --model at the route's level, though a fallback entry names that model's own", () => {
@@ -139,7 +139,7 @@ describe("a fallback's own thinking level", () => {
 			{
 				model: "faux/second",
 				credential: "test",
-				family: "second",
+				name: "second",
 				thinkingOverride: { level: "low", wanted: "medium", by: "--model" },
 			},
 		]);
@@ -150,8 +150,8 @@ describe("a fallback's own thinking level", () => {
 			verifier: { model: "faux/first", fallbacks: [{ model: "faux/second", thinking: "high" }] },
 		});
 		expect(plan.verifierRoute("faux/third")).toEqual([
-			{ model: "faux/first", credential: "test", family: "first" },
-			{ model: "faux/second", credential: "test", family: "second", thinking: "high" },
+			{ model: "faux/first", credential: "test", name: "first" },
+			{ model: "faux/second", credential: "test", name: "second", thinking: "high" },
 		]);
 	});
 
@@ -222,8 +222,8 @@ describe("a fallback's own thinking level", () => {
 		});
 		expect(plan.tier("verifier").status).toBe("unrouted");
 		expect(plan.verifierRoute("faux/third")).toEqual([
-			{ model: "faux/first", credential: "test", family: "first" },
-			{ model: "faux/second", credential: "test", family: "second" },
+			{ model: "faux/first", credential: "test", name: "first" },
+			{ model: "faux/second", credential: "test", name: "second" },
 		]);
 	});
 });
@@ -315,7 +315,7 @@ describe("a preference that changes a fallback's level", () => {
 		expect(plan.tier("heavy").models[1]).toEqual({
 			model: "faux/second",
 			credential: "test",
-			family: "second",
+			name: "second",
 			thinking: "high",
 			thinkingOverride: { level: "high", wanted: "medium", by: "melian.local.yaml" },
 		});
@@ -327,7 +327,7 @@ describe("a preference that changes a fallback's level", () => {
 			false,
 		);
 		expect(plan.tier("heavy")).toMatchObject({ status: "routed" });
-		expect(plan.tier("heavy").models).toEqual([{ model: "faux/first", credential: "test", family: "first" }]);
+		expect(plan.tier("heavy").models).toEqual([{ model: "faux/first", credential: "test", name: "first" }]);
 	});
 
 	it("keeps a fallback a preference restates at its committed level under acceptOverridden false", async () => {
@@ -360,8 +360,8 @@ describe("a preference that changes a fallback's level", () => {
 		});
 		expect(plan.tier("heavy")).toMatchObject({ status: "routed" });
 		expect(plan.tier("heavy").models).toEqual([
-			{ model: "faux/third", credential: "test", family: "third" },
-			{ model: "faux/second", credential: "test", family: "second", thinking: "high" },
+			{ model: "faux/third", credential: "test", name: "third" },
+			{ model: "faux/second", credential: "test", name: "second", thinking: "high" },
 		]);
 	});
 
@@ -380,8 +380,8 @@ describe("a preference that changes a fallback's level", () => {
 		});
 		expect(plan.tier("heavy")).toMatchObject({ status: "routed" });
 		expect(plan.tier("heavy").models).toEqual([
-			{ model: "faux/second", credential: "test", family: "second", thinking: "high" },
-			{ model: "faux/third", credential: "test", family: "third" },
+			{ model: "faux/second", credential: "test", name: "second", thinking: "high" },
+			{ model: "faux/third", credential: "test", name: "third" },
 		]);
 	});
 
@@ -400,8 +400,8 @@ describe("a preference that changes a fallback's level", () => {
 		});
 		expect(plan.tier("heavy")).toMatchObject({ status: "routed" });
 		expect(plan.tier("heavy").models).toEqual([
-			{ model: "faux/second", credential: "test", family: "second" },
-			{ model: "faux/third", credential: "test", family: "third", thinking: "high" },
+			{ model: "faux/second", credential: "test", name: "second" },
+			{ model: "faux/third", credential: "test", name: "third", thinking: "high" },
 		]);
 	});
 
@@ -462,7 +462,7 @@ describe("the lineage of a fallback a preference file relevelled", () => {
 			{
 				model: "faux/second",
 				credential: "test",
-				family: "second",
+				name: "second",
 				thinking: "medium",
 				thinkingOverride: { level: "medium", wanted: "unset", by: "melian.local.yaml" },
 			},
@@ -474,7 +474,7 @@ describe("the lineage of a fallback a preference file relevelled", () => {
 			{ model: "gone/sol", thinking: "high", fallbacks: ["faux/second"] },
 			{ model: "gone/sol", thinking: "low", fallbacks: ["faux/second"] },
 		);
-		expect(plan.tier("heavy").models).toStrictEqual([{ model: "faux/second", credential: "test", family: "second" }]);
+		expect(plan.tier("heavy").models).toStrictEqual([{ model: "faux/second", credential: "test", name: "second" }]);
 	});
 
 	it("records no level when the fallback keeps its committed one", () => {

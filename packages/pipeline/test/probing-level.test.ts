@@ -4713,7 +4713,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(record(verdict).status).not.toBe("ran");
 	});
 
-	it("chooses the verifier against the prober's family, which reported the finding, not the planner's", async () => {
+	it("moves the prober's own model, which reported the finding, last in the verifier's route, not the planner's", async () => {
 		const fake = createFakeModels({
 			models: [
 				{ id: "plan", name: "Claude Planner" },
@@ -4741,7 +4741,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 					models: {
 						heavy: { model: `${provider}/plan` },
 						light: { model: `${provider}/probe` },
-						verifier: { model: `${provider}/gpt-judge`, fallbacks: [`${provider}/claude-judge`] },
+						verifier: { model: `${provider}/probe`, fallbacks: [`${provider}/claude-judge`] },
 					},
 				},
 				plan: async (config, lenses, models) => {
@@ -4761,7 +4761,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(judged[0]).toBe("claude-judge");
 	});
 
-	it("chooses the verifier against the family of the model the prober finished on, not its first", async () => {
+	it("moves the model the prober finished on last in the verifier's route, not its first", async () => {
 		const fake = createFakeModels({
 			models: [
 				{ id: "plan", name: "Claude Planner" },
@@ -4792,7 +4792,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 					models: {
 						heavy: { model: `${provider}/plan` },
 						light: { model: `${provider}/first`, fallbacks: [`${provider}/second`] },
-						verifier: { model: `${provider}/gpt-judge`, fallbacks: [`${provider}/claude-judge`] },
+						verifier: { model: `${provider}/second`, fallbacks: [`${provider}/claude-judge`] },
 					},
 				},
 				plan: async (config, lenses, models) => {
@@ -6289,7 +6289,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(judged[0]).toBe("probe");
 	});
 
-	it("chooses the verifier against the prober's family for a finding whose prober failed after reporting it", async () => {
+	it("moves the prober's own model last in the verifier's route for a finding whose prober failed after reporting it", async () => {
 		const fake = createFakeModels({
 			models: [
 				{ id: "plan", name: "Claude Planner" },
@@ -6317,7 +6317,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 					models: {
 						heavy: { model: `${provider}/plan` },
 						light: { model: `${provider}/probe` },
-						verifier: { model: `${provider}/gpt-judge`, fallbacks: [`${provider}/claude-judge`] },
+						verifier: { model: `${provider}/probe`, fallbacks: [`${provider}/claude-judge`] },
 					},
 				},
 				plan: async (config, lenses, models) => {

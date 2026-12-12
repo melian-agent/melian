@@ -1368,7 +1368,7 @@ describe("a preference file's resolution", () => {
 	});
 });
 
-describe("same-family verifier policy", () => {
+describe("a verifier override of the same family", () => {
 	it.each([true, false])("retains committed acceptance under a Codex override: %s", async (accepted) => {
 		const terra = "openai-codex/gpt-5.6-terra";
 		writeFiles(repo, {
@@ -1395,12 +1395,8 @@ describe("same-family verifier policy", () => {
 			checks: ["lens.correctness"],
 		});
 		expect(plan.verifierLineage(terra)?.outside).toBe(!accepted);
-		expect(plan.lines()).toContainEqual({
-			state: accepted ? "ok" : "warn",
-			text: accepted
-				? "the verifier shares the finder's family by the maintainer's choice"
-				: "every verification candidate would be judged by its finder's own family",
-		});
+		// Another model of the finder's family is no longer a note: only the finder's own model is.
+		expect(plan.lines().filter(({ text }) => text.includes("own model"))).toEqual([]);
 	});
 });
 

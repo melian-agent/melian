@@ -860,7 +860,7 @@ it("asks a later bare fallback at the route's level, never a promoted fallback's
 	}
 });
 
-it("asks a planned verifier's bare model at the route's level when the finder's family moves a promoted fallback behind it", async () => {
+it("asks a planned verifier's bare model at the route's level when the finder's own model moves a promoted fallback behind it", async () => {
 	const repo = crashRepository();
 	const fake = createFakeModels({ models: [{ id: "finder" }, { id: "judge" }] });
 	const asked: string[] = [];

@@ -159,7 +159,7 @@ function planWarnings(stderr: string): string {
 }
 
 const verifierWarnings =
-	"melian: Plan: lenses verify, but the verifier tier routes no model of its own; verification falls back to lens tiers, heavy then medium then light\nmelian: Plan: every verification candidate would be judged by its finder's own family\n";
+	"melian: Plan: lenses verify, but the verifier tier routes no model of its own; verification falls back to lens tiers, heavy then medium then light\nmelian: Plan: every verification candidate would be judged by its finder's own model\n";
 
 describe("melian review and findings", { timeout: 60_000 }, () => {
 	it("renders a recorded review failure as visible terminal text", async () => {
@@ -1968,7 +1968,7 @@ describe("melian doctor", { timeout: 60_000 }, () => {
 		expect(routed.stdout).toContain(
 			`ok    plan        ${lenses}: quick on medium (no model), careful on heavy (anthropic/claude-opus-5-5), deep on heavy (anthropic/claude-opus-5-5)\n`,
 		);
-		expect(routed.stdout).toContain("verifier: anthropic/claude-opus-5-5 (claude); fallback from lens tiers");
+		expect(routed.stdout).toContain("verifier: anthropic/claude-opus-5-5; fallback from lens tiers");
 		expect(user.stdout).toContain(
 			`ok    plan        heavy: anthropic/claude-sonnet-5-5 ${credential}; routed by ${preferences}\n`,
 		);
