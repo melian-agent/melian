@@ -1,0 +1,223 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "939f7eec4c9161a8354e5b523a9426c22a67db74",
+		"head": "54046652e06a8f8a9e9926895a7af176d2bd11aa"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/policy-digest.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 225,
+			"column": 43,
+			"endLine": 225,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c1f0b382c1f844275457f9a9b79fc99cb1b77779eb91e1e708bbe1dfa0785939"
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 219,
+			"column": 9,
+			"endLine": 219,
+			"endColumn": 56,
+			"mutatorName": "OptionalChaining",
+			"replacement": "this.#digests.get(digestKey(key, lens)).digest",
+			"status": "generated",
+			"id": "15c8922f72b1010ed6b77d6c56ede6e50f21c8d599a270b383751227c76090b8",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"what changes a file's pair",
+						"gives each variant its own digest when a rename moves a file under a nearer variant of the lens"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 228,
+			"column": 9,
+			"endLine": 228,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5d9756b48d96b41cba5fc984884eccb470ab73b08569a4fb4a3114189447ca37",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states no policy for a file a run read whose diff the lens does not review"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 228,
+			"column": 9,
+			"endLine": 228,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c99039a32451489712a65686a6b0a2994ccfa02e9a5581f038cf3584c21a482c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states no policy for a file a run read whose diff the lens does not review"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 228,
+			"column": 9,
+			"endLine": 228,
+			"endColumn": 36,
+			"mutatorName": "EqualityOperator",
+			"replacement": "entry?.routedAlike !== true",
+			"status": "generated",
+			"id": "7cb7642117337a79e3041cfb5cccc6bdfa41893634c5e85ff2b2fe9d50f12547",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states the files each lens run was shown, their entries and rows, and which it saw whole, under a revision's policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 228,
+			"column": 9,
+			"endLine": 228,
+			"endColumn": 27,
+			"mutatorName": "OptionalChaining",
+			"replacement": "entry.routedAlike",
+			"status": "generated",
+			"id": "aa4a4c24146d0ba7140a34c30255d9e6ab3625b9660b174208539f68591e03f7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states no policy for a file a run read whose diff the lens does not review"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 228,
+			"column": 32,
+			"endLine": 228,
+			"endColumn": 36,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "781d647f3dbaf4c35d65236c49c70120694501152d750ab2afd1d31fa90efc65",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states the files each lens run was shown, their entries and rows, and which it saw whole, under a revision's policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 235,
+			"column": 18,
+			"endLine": 235,
+			"endColumn": 119,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "013a968a7c1fa5c2c57736031bcf08485f6e5631db14526e5330f6cb92046b24",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"what changes a file's pair",
+						"gives each variant its own digest when a rename moves a file under a nearer variant of the lens"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 235,
+			"column": 88,
+			"endLine": 235,
+			"endColumn": 118,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "4cd18aea808f97f65c86bf284077128347093d647cac411655d7f77e2ea880b9",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"what changes a file's pair",
+						"gives each variant its own digest when a rename moves a file under a nearer variant of the lens"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		}
+	],
+	"total": 9,
+	"omitted": 0,
+	"unmutated": []
+}

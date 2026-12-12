@@ -414,6 +414,7 @@ describe("what changes a file's pair", () => {
 		const digests = variants.map((lens) => policies.digest("services/pay/old.ts", lens)?.value);
 		expect(digests).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/), expect.stringMatching(/^[0-9a-f]{64}$/)]);
 		expect(new Set(digests).size).toBe(2);
+		expect(policies.digest("services/pay/old.ts", { name: "correctness", version: "0".repeat(12) })).toBeUndefined();
 		await expect(owed(changeset)).resolves.toBeDefined();
 	});
 
