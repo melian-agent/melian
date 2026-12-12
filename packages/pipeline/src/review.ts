@@ -3738,7 +3738,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		paths.some((path) => unnamed.has(path)) ? null : paths.map((path) => pairs.entries(path));
 	// What `run` was shown: each file its prompt carried whole, and each file `read_diff` delivered any row of to its
 	// conversations. `null` for a run an older Melian created, which kept no record of its prompt, and for a run shown a
-	// file git names by bytes, which has no entries.
+	// file git names by bytes, which has no entries, or a path that spells one.
 	const deliveryOf = async (
 		run: LensRun,
 		outcome: LensResult[string] | undefined,
@@ -3756,7 +3756,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				for (const [first, last] of covered.length === 0 ? [[1, 0]] : covered) reads.add(path, rows, first, last);
 		const whole = new Set([...run.shown, ...reads.whole().map(({ path }) => path)]);
 		const shown = [...new Set([...run.shown, ...reads.shown()])];
-		if (shown.some((key) => pairs.get(key) === undefined || !changedFiles.has(key))) return null;
+		if (shown.some((key) => unnamed.has(key) || pairs.get(key) === undefined || !changedFiles.has(key))) return null;
 		return {
 			coverageVersion,
 			mergeBases: mergeBases.length,

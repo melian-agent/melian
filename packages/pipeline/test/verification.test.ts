@@ -864,22 +864,26 @@ describe("the verifier", () => {
 		]);
 	});
 
-	it("states no cited entries for a finding that cites a path git gives as a non-UTF-8 name's encoding", async () => {
+	it("states no cited entries, and no delivery, where a path spells a file git names by bytes", async () => {
 		const base = gitIn(repo, "show", "main:src/user.ts");
 		const head = gitIn(repo, "show", "feature:src/user.ts");
 		rmSync(repo, { recursive: true, force: true });
 		// A file named src/%FF.ts on both sides spells what git gives for the non-UTF-8 name the head adds.
 		repo = baseAndHead(
-			{ "src/user.ts": `${base}\n`, "src/%FF.ts": "export const same = 1;\n" },
-			{ "src/user.ts": `${head}\n`, "src/%FF.ts": "export const same = 1;\n" },
+			{ "src/user.ts": `${base}\n`, "src/%FF.ts": "export const spelt = 1;\n" },
+			{ "src/user.ts": `${head}\n`, "src/%FF.ts": "export const spelt = 2;\n" },
 		);
 		gitIn(repo, "checkout", "--quiet", "feature");
 		writeFileSync(Buffer.concat([Buffer.from(`${repo}/src/`), Buffer.from([0xff, 0x2e, 0x74, 0x73])]), "x\n");
 		gitIn(repo, "add", "--all");
 		gitIn(repo, "commit", "--quiet", "-m", "unreadable");
 		changeset = await Changeset.resolve(repo, "main...feature");
-		expect(changeset.revision.files.filter((file) => file.percentEncoded === true).map(({ path }) => path)).toEqual([
-			"src/%FF.ts",
+		expect(
+			changeset.revision.files.map(({ path, percentEncoded }) => [path, percentEncoded === true]).sort(),
+		).toEqual([
+			["src/%FF.ts", false],
+			["src/%FF.ts", true],
+			["src/user.ts", false],
 		]);
 		const first = lenses[0]!.toJSON();
 		lenses = ["trust-boundary", "second"].map((name) =>
@@ -895,6 +899,13 @@ describe("the verifier", () => {
 			...lenses.map((lens, index) => ({
 				match: lens.instructions,
 				replies: [
+					...(index === 0
+						? [
+								fauxAssistantMessage(fauxToolCall("read_diff", { paths: ["src/%FF.ts"] }), {
+									stopReason: "toolUse",
+								}),
+							]
+						: []),
 					fauxAssistantMessage(
 						fauxToolCall("report_finding", {
 							...crashFinding,
@@ -946,11 +957,16 @@ describe("the verifier", () => {
 			["lens.second", null],
 			["lens.trust-boundary", null],
 		]);
-		const sightings = listed
+		const decided = listed
 			.filter(({ kind }) => kind === "lens")
 			.map(({ payload }) => payload as LensPayload)
-			.filter(({ check }) => check !== null)
-			.flatMap(({ sightings }) => sightings);
+			.filter(({ check }) => check !== null);
+		// The path the first run read names both the literal file and the one git names by bytes.
+		expect(decided.map(({ name, delivery }) => [name, delivery?.shown.length ?? null]).sort()).toEqual([
+			["second", 0],
+			["trust-boundary", null],
+		]);
+		const sightings = decided.flatMap(({ sightings }) => sightings);
 		expect(
 			sightings.map(({ finding, cited }) => [(finding as StoredFinding).properties.source.check, cited]).sort(),
 		).toEqual([
