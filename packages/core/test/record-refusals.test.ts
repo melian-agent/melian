@@ -735,6 +735,18 @@ describe("a version 4 lens record's refusal", () => {
 		).toBe(`${lensRefused}lists the files it was shown at /delivery/shown out of path order, or one twice`);
 	});
 
+	it("takes a record that could not name what its run was shown", () => {
+		expect(refusal(envelope("lens", { ...lensSample, delivery: null } as RecordJson))).toBeUndefined();
+	});
+
+	it("takes coverage version 1 and refuses 0", () => {
+		const delivery = (lensSample as unknown as { delivery: RecordJson }).delivery;
+		const at = (coverageVersion: number) =>
+			refusal(envelope("lens", { ...lensSample, delivery: { ...delivery, coverageVersion } } as RecordJson));
+		expect(at(1)).toBeUndefined();
+		expect(at(0)).toMatch(/^a lens record's payload does not match its schema at \/delivery\/coverageVersion\b/);
+	});
+
 	it("refuses a sighting that is a bare finding", () => {
 		expect(refusal(envelope("lens", { ...lensSample, sightings: [seen] } as RecordJson))).toMatch(
 			/^a lens record's payload does not match its schema at \/sightings\/0/,
