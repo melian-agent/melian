@@ -1,0 +1,17 @@
+A lens run's delivery now stamps a file with a policy digest only when the run reviewed that file under the file's own policy, for [issue #770](https://github.com/melian-agent/melian/issues/770), which blocks [issue #762](https://github.com/melian-agent/melian/issues/762)'s reader.
+
+Before, `deliveryOf` in `review.ts` stamped each file a run read with the file's digest for any lens of the run's name. Three runs got a digest they never ran under:
+
+- The root `reading` lens read `services/pay/b.ts`, which a nearer `services/pay` variant of `reading` reviews. The file was stamped with the variant's digest.
+- A nearer `services/pay/melian.yaml` moved `reading` to the light tier. The root run, on heavy, was stamped with the light tier's digest.
+- A nearer `melian.yaml` routed the heavy tier to another model. The run, on the root's model, was stamped with the nearer file's digest.
+
+Once the reader lands, each would count the file as covered by a review it never had. All three are tests in `verification.test.ts`, and each failed on 38a3473d4 with `services/pay/b.ts` stamped, then passed (cafd55ad7).
+
+- `FilePolicies.digest` takes the lens, not its name, and returns the file's digest only when the lens the file's own policy selects by that name has the lens's version. The version names the variant and how its configuration tunes it, so both of the first two cases fail it.
+- `FilePolicies.stamp` also requires that the review's configuration routes the lens as the file's own does. `FilePolicies.read` takes that configuration; the review passes its own, and `melian coverage` passes the root configuration it already loads.
+- `PolicyDigest` hashes the lens's name and scope. So no digest written before this change equals one written after: a record that [pull request #767](https://github.com/melian-agent/melian/pull/767)'s code stamped reads as owed for `digest`, which the rewritten `fixtures/coverage-v1` reopen test showed before the fixture was recorded again.
+- The identity guideline's covered-file, delivery and policy-digest rows say so.
+
+The mutation inventory is [2026-12-12-issue-770-policy-digest-from-run-mutants.json](2026-12-12-issue-770-policy-digest-from-run-mutants.json), enumerated at cafd55ad7. It lists 25 mutants and claims the 18 in `policy-digest.ts` and `review.ts`, the files that guard trust or durability; `file-coverage.ts` changed one argument and has no mutant. A scratch runner applied each claimed mutant at cafd55ad7, checked the replaced text, and ran its named test alone, unmutated first: all 18 passed unmutated and failed mutated. Three are killed by tests this change adds, and 15 by existing tests.
+
