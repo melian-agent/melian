@@ -1114,6 +1114,34 @@ describe("what the digest holds", () => {
 		expect(await owed(await resolve())).toEqual({ "a.ts conventions": "digest", "a.ts correctness": "" });
 	});
 
+	it("stamps a file under a review whose tier names a check that ends in a lens's name, since only lenses count", async () => {
+		const changeset = await resolve();
+		const source = { kind: "revision", commit: changeset.revision.base } as const;
+		const paths = changeset.revision.paths();
+		const loaded = await Lens.load(repo, source, paths);
+		const { config } = await loadConfig(repo, source, ".");
+		const policies = await FilePolicies.read({
+			changeset,
+			policy: source,
+			lenses: [
+				...loaded,
+				Lens.from({
+					...loaded.find(({ name }) => name === "correctness")!.toJSON(),
+					name: "rails",
+					version: "c".repeat(12),
+				}),
+			],
+			tier: "full",
+			standards: await Standards.load(repo, source, paths),
+			floor: "quick",
+			config: { ...config, tiers: { ...config.tiers, full: ["guardrails", ...config.tiers.full!] } },
+		});
+
+		const correctness = policies.lenses("a.ts").find(({ name }) => name === "correctness")!;
+		expect(policies.stamp("a.ts", correctness)?.value).toBe(policies.digest("a.ts", correctness)?.value);
+		expect(policies.stamp("a.ts", correctness)?.value).toMatch(/^[0-9a-f]{64}$/);
+	});
+
 	it("stamps a file only by one digest for its own policy and the review's, so a field the digest gains changes both", async () => {
 		const of = PolicyDigest.of.bind(PolicyDigest);
 		const plain = await policiesOf(await resolve());
