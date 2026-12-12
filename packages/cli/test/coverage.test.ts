@@ -106,6 +106,21 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(printed()).toBe("a.ts  correctness  owed: noRecord\nb.ts  correctness  owed: noRecord\n");
 	});
 
+	it("owes each file to the lenses of the tier the pull-request stage names", async () => {
+		commit(repo, {
+			"melian.yaml":
+				"tiers:\n  full: [lens.correctness]\n  light: [lens.conventions]\nstages:\n  pull-request: light\nmodels:\n  medium: { model: fake/medium }\n  heavy: { model: fake/heavy }\n",
+		});
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--ff-only", "feature");
+		gitIn(repo, "checkout", "--quiet", "-b", "next");
+		commit(repo, { "a.ts": "a3\n" });
+
+		expect(await main(["coverage", "main...next"], io)).toBe(0);
+
+		expect(printed()).toBe("a.ts  conventions  owed: noRecord\n");
+	});
+
 	it("reads the rounds a store holds, and prints rows as JSON", async () => {
 		await stage("quick");
 
