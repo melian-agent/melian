@@ -3734,7 +3734,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		throw error;
 	};
 	const changeFactsOnce = () =>
-		(changeFacts ??= Promise.all([changeset.mergeBases(), TreePairs.ofChange(changeset), filePolicies()]));
+		(changeFacts ??= Promise.all([changeset.mergeBases(), TreePairs.ofChange(changeset), filePolicies()]).catch(
+			(error: unknown) => {
+				// A later export reads again, so a passing git failure in an early one costs no record.
+				changeFacts = undefined;
+				throw error;
+			},
+		));
 	const changedFiles = new Map(reviewFiles(revision.files).map((file) => [file.path, file]));
 	// What `run` was shown: each file its prompt carried whole, and each file `read_diff` delivered any row of to its
 	// conversations. `null` for a run an older Melian created, which kept no record of its prompt.
