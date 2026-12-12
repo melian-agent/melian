@@ -29,3 +29,13 @@ Codex's adversarial review found nothing at 38a3473d4. The review of record and 
 The review of record found that a sighting citing a changed file git names by bytes stated the entries of a literal file that spelt its percent-encoded path. The round found the same collision in `delivery`. Two commits answered with `null`. [Pull request #764](https://github.com/melian-agent/melian/pull/764) then landed on main: it refuses a change whose changed files have unsafe names before any lens runs. After merging main, no review reaches either `null`. A finding cites a file only by evidence Melian read at that exact path, and `cited` takes entries by the same path, so it names the file the finding read. A test now proves it beside an unchanged file whose name git gives by bytes. This pass removed both `null`s, their tests, and the delivery guard on a shown file with no entries, which the earlier inventory's claims covered and no review now reaches.
 
 The round's other design finding, that a policy digest is keyed by lens name alone, is left to a follow-up issue, by the coordinator's choice.
+
+## The second fix pass
+
+Round [48934367250](https://github.com/melian-agent/melian/actions/runs/48934367250) on 762355e24 raised two findings in this pull request's own code, each fixed from a test that failed first:
+
+- The change facts were cached with their failure, so a passing git failure in an early lens export left the final export with no lens records. The cache now drops a failed read (3009eadd1). Its test failed at 00b84a0ed with no decided lens record, and passes after. The test kills all three mutants `melian mutants list 00b84a0ed...3009eadd1` gives for `review.ts`: `&&=` for `??=`, the emptied array and the emptied `catch` block. Each ran against that test alone, after it passed unmutated.
+- No test exported a verification record for a finding whose claims were all refuted. A test now asserts each refuted claim's cited entries (00b84a0ed). With `...(verdict.refuted ?? [])` deleted it fails with a `TypeError`, as the round said, and it passes on the source.
+
+The round's two policy-digest findings are [issue #770](https://github.com/melian-agent/melian/issues/770)'s.
+
