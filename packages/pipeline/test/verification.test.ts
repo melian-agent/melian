@@ -1298,6 +1298,48 @@ describe("the verifier", () => {
 		).rejects.toThrow("not git");
 	});
 
+	it("states each lens record once git reads the change again after an early export's read failed", async () => {
+		const ofChange = TreePairs.ofChange.bind(TreePairs);
+		let failed = 0;
+		vi.spyOn(TreePairs, "ofChange").mockImplementation((...args) => {
+			if (failed === 0 && (new Error().stack ?? "").includes("changeFactsOnce")) {
+				failed += 1;
+				return Promise.reject(new ChangesetError("gitFailed", "git failed once"));
+			}
+			return ofChange(...args);
+		});
+		scripts();
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		const result = await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: {
+					heavy: { model: `${finder.provider}/${finder.modelId}` },
+					verifier: { model: `${judge.provider}/${judge.modelId}` },
+				},
+			},
+		});
+		expect(failed).toBe(1);
+		expect(result.verdict.attention()).toHaveLength(1);
+		const decided = (await records.list(changeset.id))
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload)
+			.filter(({ check }) => check !== null)
+			.map(({ name }) => name);
+		expect(decided.sort()).toEqual(lenses.map(({ name }) => name).sort());
+	});
+
 	it("states no policy for a file a run read whose diff the lens does not review", async () => {
 		const policy = "tiers:\n  full: [lens.reading]\n";
 		rmSync(repo, { recursive: true, force: true });
