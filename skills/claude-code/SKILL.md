@@ -105,7 +105,7 @@ To list a target's stored rounds, including undecided ones, run `melian findings
 
 Pass `--all` to print silent, dismissed and refuted findings too, each dismissed one with who dismissed it and why. Refuted findings do not count in the verdict. Each verified finding names the judge and reason, with a correction when supplied; relay both.
 
-## See what the stored rounds cover
+## See what the recorded rounds cover
 
 When the user asks which files a later round still has to read, run this with the range or `"#N"` the review used:
 
@@ -113,7 +113,7 @@ When the user asks which files a later round still has to read, run this with th
 melian coverage origin/main...HEAD
 ```
 
-It runs no review and exits `0`. Each line names a changed file, a lens that applies to it, and either "covered" or "owed" with the reasons, such as a file whose content changed since the round that read it. Pass `--json` for the same rows as JSON. No lens records what it read yet, so until delta review reads those records every line reads owed. Relay it as information; it does not change what a review reads.
+It runs no review and exits `0`. Each line names a changed file, a lens that applies to it, and either "covered" or "owed" with the reasons, such as a file whose content changed since the round that read it. It reads only the records in a store a review wrote with `--records dir:<path>`; pass the same option here, or every line reads owed. After the rows it names each finding a record sighted and what judges it. Pass `--json` for the same answer as JSON. Relay it as information; it does not change what a review reads.
 
 ## Compare with other reviewers
 
