@@ -13,7 +13,7 @@ import {
 	describeLineage,
 	EscalationRule,
 	type EscalationTrigger,
-	type Finding,
+	Finding,
 	type FindingSource,
 	GraphSnapshot,
 	Lens,
@@ -3716,6 +3716,27 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	): Promise<{ name: string; record: SharedRecord; check?: CheckRecord }[]> => {
 		const state = read ?? (await harness.snapshot(FindingsDocument, root, context));
 		const records = ReviewRecords.of(changeset.id, { base, head });
+		const sighted = new Map(
+			runsOf(runs).map((run) => [
+				run.key,
+				state === undefined
+					? []
+					: lensSources(run.name, run.version, run.level).flatMap((source) =>
+							producerSightings(state, reviewed, source).map((finding) => ({
+								finding,
+								paths: Finding.from(finding).cited(),
+							})),
+						),
+			]),
+		);
+		// Without the entries no sighting can state what it rests on, so a failed git writes no lens record.
+		const entries = await TreePairs.ofPaths(changeset.repoRoot, base, head, [
+			...new Set([...sighted.values()].flatMap((each) => each.flatMap(({ paths }) => paths))),
+		]).catch((error: unknown) => {
+			if (error instanceof ChangesetError) return undefined;
+			throw error;
+		});
+		if (entries === undefined) return [];
 		return runsOf(runs).flatMap((run) => {
 			const outcome = outcomes[run.key];
 			if (outcome === undefined || run.request === undefined) return [];
@@ -3727,11 +3748,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					record: records.lens(
 						{ ...identity, probe: run.probe !== undefined },
 						outcome,
-						state === undefined
-							? []
-							: lensSources(run.name, run.version, run.level).flatMap((source) =>
-									producerSightings(state, reviewed, source),
-								),
+						sighted.get(run.key)!.map(({ finding, paths }) => ({
+							finding,
+							cited: paths.map((path) => entries.entries(path)),
+						})),
 						check,
 					),
 					...(check === undefined ? {} : { check }),

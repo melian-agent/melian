@@ -11,6 +11,8 @@ import {
 	everyRecordCounts,
 	Finding,
 	Lens,
+	type LensPayload,
+	lensFindings,
 	type MelianConfig,
 	MemoryRecordStore,
 	type RecordEnvelope,
@@ -301,8 +303,10 @@ describe("a review that names a record store", () => {
 		expect(account.filled.map(({ name }) => name)).toEqual(["decisions.fast"]);
 		const contractsRun = stored.find(
 			({ kind, payload }) => kind === "lens" && (payload as { name: string }).name === "contracts",
-		)!.payload as { sightings: { ruleId: string }[] };
-		expect(contractsRun.sightings.map(({ ruleId }) => ruleId)).toEqual(["changed-return"]);
+		)!.payload as LensPayload;
+		expect((lensFindings(contractsRun) as { ruleId: string }[]).map(({ ruleId }) => ruleId)).toEqual([
+			"changed-return",
+		]);
 		expect(stored.every((record) => record.changeset === changeset.id)).toBe(true);
 	});
 
@@ -1137,7 +1141,7 @@ describe("a review that names a record store and writes a walkthrough", () => {
 		const sighted = stored
 			.filter((each) => each.kind === "lens" && named.has(SharedRecord.parseEnvelope(each).id))
 			.flatMap((each) =>
-				(each.payload as { sightings: { ruleId: string }[] }).sightings.map(({ ruleId }) => ruleId),
+				(lensFindings(each.payload as LensPayload) as { ruleId: string }[]).map(({ ruleId }) => ruleId),
 			);
 
 		expect(verdict.all().map(({ properties }) => properties.source.check)).toEqual(["lens.contracts"]);
@@ -1387,7 +1391,7 @@ describe("a dismissal shared across hosts that each hold some of its rounds", ()
 			for (const id of order.filter((each) => !held.has(each))) {
 				const round = records.get(id)!;
 				for (const { id: read } of round.manifest()!.read)
-					for (const seen of (records.get(read)!.payload as { sightings?: StoredFinding[] }).sightings ?? [])
+					for (const seen of sightingsOf(records.get(read)!))
 						if (seen.properties.id === finding.id) await meet(Finding.parse(seen), round.revision!);
 			}
 			return (await statusOn(replay, finding.id)) === "dismissed";
@@ -1555,3 +1559,9 @@ describe("a dismissal shared across hosts that each hold some of its rounds", ()
 		expect(outcomes.neither?.length ?? 0).toBeGreaterThan(0);
 	});
 });
+
+// The findings a lens or check record sighted.
+function sightingsOf(record: SharedRecord): StoredFinding[] {
+	if (record.kind === "lens") return lensFindings(record.payload as LensPayload) as StoredFinding[];
+	return (record.payload as { sightings?: StoredFinding[] }).sightings ?? [];
+}

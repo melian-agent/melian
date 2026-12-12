@@ -11,6 +11,8 @@ import {
 	Lens,
 	LensError,
 	type LensPayload,
+	type LensPayloadV3,
+	lensFindings,
 	loadConfig,
 	type MelianConfig,
 	type ProvingHunk,
@@ -311,7 +313,8 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 			checks.push(present(result) as unknown as CheckRecord);
 			sightings.push(...(seen as unknown as StoredFinding[]));
 		} else if (record.kind === "lens") {
-			const { name, version, level, outcome, check, sightings: seen } = record.payload as LensPayload;
+			const payload = record.payload as LensPayload | LensPayloadV3;
+			const { name, version, level, outcome, check } = payload;
 			// A run that stands for its lens is a producer, and its record holds what adjudication decided of it.
 			if (check === null && producers.has(`lens.${name}@${version}@${level}`))
 				return { refused: `names the record of lens.${name} at ${level} without the check its run decided` };
@@ -323,7 +326,7 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 					: null;
 			if (check !== null)
 				checks.push(present({ ...check, ...(capped === null ? {} : { capped }) }) as unknown as CheckRecord);
-			sightings.push(...(seen as unknown as StoredFinding[]));
+			sightings.push(...(lensFindings(payload) as StoredFinding[]));
 		} else if (record.kind === "verification") {
 			const { check, claims: judged, outcomes } = record.payload as VerificationPayload;
 			if (check === null) return { refused: "names a verification without the verifier's check" };
@@ -428,7 +431,12 @@ function sightingsOf(set: RecordSet, round: SharedRecord): StoredFinding[] {
 	return set
 		.records()
 		.filter((record) => named.has(record.id) && (record.kind === "lens" || record.kind === "check"))
-		.flatMap((record) => (record.payload as { sightings: unknown[] }).sightings as StoredFinding[]);
+		.flatMap(
+			(record) =>
+				(record.kind === "lens"
+					? lensFindings(record.payload as LensPayload | LensPayloadV3)
+					: (record.payload as CheckPayload).sightings) as StoredFinding[],
+		);
 }
 
 // The standing dismissals of each finding, in ID order, so of two made at one time the greater ID stands.

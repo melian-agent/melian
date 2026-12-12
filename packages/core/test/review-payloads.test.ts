@@ -169,6 +169,26 @@ const samples: [string, RecordJson][] = [
 		}),
 	],
 	["lens", lens({ status: "unanswered", reason: withheld }, null)],
+	// A lens record whose sighting states the tree entries of the file it cites.
+	[
+		"lens",
+		{
+			...lens({ status: "unanswered", reason: withheld }),
+			v: 4,
+			sightings: [
+				{
+					finding: finding("lens.security", `${lensVersion}@careful`),
+					cited: [
+						{
+							path: "src/run.ts",
+							base: { mode: "100644", oid: "c".repeat(40) },
+							head: { mode: "100755", oid: "d".repeat(64) },
+						},
+					],
+				},
+			],
+		},
+	],
 	[
 		"lens",
 		lens(
@@ -489,8 +509,7 @@ describe("review payload checks", () => {
 	});
 
 	it.each(samples)("refuses a %s payload of another version, sample %#", (kind, payload) => {
-		const known =
-			kind === "verification" ? 4 : kind === "lens" ? 3 : kind === "account" || kind === "dismissal" ? 2 : 1;
+		const known = kind === "verification" || kind === "lens" ? 4 : kind === "account" || kind === "dismissal" ? 2 : 1;
 		for (const v of [0, known + 1])
 			expect(check(kind, { ...(payload as Record<string, RecordJson>), v })).toMatch(/schema/);
 	});

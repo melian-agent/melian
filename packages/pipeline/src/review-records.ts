@@ -137,6 +137,9 @@ const hashed = new RegExp(hashPattern);
 const coverageId = (id: string | undefined): string | null => (id !== undefined && hashed.test(id) ? id : null);
 const caveat = (text: string): typeof blindCallers | typeof lightTriage | typeof withheld =>
 	text.startsWith(blindCallers) ? blindCallers : text === lightTriage ? lightTriage : withheld;
+/** A finding a lens run reported, with the tree entries of every file it cites. */
+export type CitedSighting = { readonly finding: StoredFinding; readonly cited: readonly FileEntries[] };
+
 const byId = (a: StoredFinding, b: StoredFinding): number =>
 	a.properties.id < b.properties.id ? -1 : a.properties.id > b.properties.id ? 1 : 0;
 
@@ -177,23 +180,25 @@ export class ReviewRecords {
 	}
 
 	/**
-	 * A lens run's record, keyed by its request's key, with the findings it reported at this revision and, once the review
-	 * has decided it, the check the run stands for.
+	 * A lens run's record, keyed by its request's key, with the findings it reported at this revision, each with the tree
+	 * entries of every file it cites, and, once the review has decided it, the check the run stands for.
 	 */
 	lens(
 		run: LensRunIdentity,
 		outcome: LensRunOutcome,
-		sightings: readonly StoredFinding[],
+		sightings: readonly CitedSighting[],
 		check?: CheckRecord,
 	): SharedRecord {
 		const payload: LensPayload = {
-			v: 3,
+			v: 4,
 			name: run.name,
 			version: run.version,
 			level: run.level,
 			probe: run.probe,
 			outcome: lensOutcome(outcome),
-			sightings: sorted(sightings),
+			sightings: [...sightings]
+				.sort((a, b) => byId(a.finding, b.finding))
+				.map(({ finding, cited }) => ({ finding: shareable(sighting(finding)), cited: cited.map(entriesOf) })),
 			// Delivery evidence waits on the coverage ledger, which works it out from the transcript.
 			delivery: null,
 			check:

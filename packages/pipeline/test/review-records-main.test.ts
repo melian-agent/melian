@@ -1,5 +1,12 @@
 import { readFileSync } from "node:fs";
-import { type RecordEnvelope, reviewPayloads, SharedRecord } from "@melian-agent/core";
+import {
+	type LensPayloadV3,
+	lensFindings,
+	type RecordEnvelope,
+	reviewPayloads,
+	SharedRecord,
+	type StoredFinding,
+} from "@melian-agent/core";
 import { RecordedRound } from "@melian-agent/pipeline";
 import { describe, expect, it } from "vitest";
 
@@ -142,6 +149,16 @@ describe("records main's build wrote before lens and verification records stated
 		expect(v).toBe(3);
 		expect(claims.map(({ source }) => source.check)).toEqual(["lens.contracts"]);
 		expect(claims[0]).not.toHaveProperty("cited");
+	});
+
+	it("reads each lens record under version 3, its sightings bare findings", () => {
+		const lenses = recorded.records
+			.filter(({ kind }) => kind === "lens")
+			.map((record) => SharedRecord.parse(record, reviewPayloads).payload as LensPayloadV3);
+		expect(lenses.map(({ v }) => v)).toEqual([3, 3, 3, 3]);
+		const sighted = lenses.flatMap((payload) => lensFindings(payload) as StoredFinding[]);
+		expect(sighted.map(({ properties }) => properties.source.check)).toEqual(["lens.contracts", "lens.contracts"]);
+		expect(sighted).toEqual(lenses.flatMap(({ sightings }) => sightings));
 	});
 
 	it("stands the round those records make", () => {

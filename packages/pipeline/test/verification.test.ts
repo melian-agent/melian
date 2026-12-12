@@ -6,10 +6,12 @@ import {
 	defaultConfig,
 	Finding,
 	Lens,
+	type LensPayload,
 	MemoryRecordStore,
 	ReviewPlan,
 	Revision,
 	reviewPayloads,
+	type StoredFinding,
 	type Verification,
 	VerificationState,
 } from "@melian-agent/core";
@@ -773,7 +775,7 @@ describe("the verifier", () => {
 		expect(instructions).toMatch(/label="listing"/);
 		expect(decisions).toHaveBeenCalledWith(repo, changeset.revision.base);
 	});
-	it("states on every claim of a merged finding the entries of each file its members cite", async () => {
+	it("states on every claim of a merged finding, and on every sighting, the entries of each file they cite", async () => {
 		const base = gitIn(repo, "show", "main:src/user.ts");
 		const head = gitIn(repo, "show", "feature:src/user.ts");
 		rmSync(repo, { recursive: true, force: true });
@@ -846,8 +848,19 @@ describe("the verifier", () => {
 			["lens.second", [entries("src/guard.ts"), entries("src/user.ts")]],
 			["lens.trust-boundary", [entries("src/guard.ts"), entries("src/user.ts")]],
 		]);
+		const sightings = (await records.list(changeset.id))
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload)
+			.filter(({ check }) => check !== null)
+			.flatMap(({ sightings }) => sightings);
+		expect(
+			sightings.map(({ finding, cited }) => [(finding as StoredFinding).properties.source.check, cited]).sort(),
+		).toEqual([
+			["lens.second", [entries("src/user.ts")]],
+			["lens.trust-boundary", [entries("src/guard.ts"), entries("src/user.ts")]],
+		]);
 	});
-	it("writes no verification record when git cannot name the entries its claims cite", async () => {
+	it("writes no lens or verification record when git cannot name the entries their findings cite", async () => {
 		vi.spyOn(TreePairs, "ofPaths").mockRejectedValue(new ChangesetError("gitFailed", "git failed"));
 		scripts();
 		const records = new MemoryRecordStore({ payloads: reviewPayloads });
@@ -873,8 +886,7 @@ describe("the verifier", () => {
 		});
 		expect(result.verdict.attention()).toHaveLength(1);
 		const kinds = (await records.list(changeset.id)).map(({ kind }) => kind);
-		expect(kinds).toContain("lens");
-		expect(kinds).not.toContain("verification");
+		expect(kinds.sort()).toEqual(["account", "round"]);
 	});
 
 	it.each([true, false])(

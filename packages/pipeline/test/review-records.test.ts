@@ -35,6 +35,11 @@ function finding(check: string, version: string | undefined, rule: string): Stor
 }
 
 const records = () => ReviewRecords.of(changeset, { base, head });
+// A finding as a lens record holds it, with the entries of the one file it cites.
+const cited = (sighting: StoredFinding) => ({
+	finding: sighting,
+	cited: [{ path: "src/run.ts", base: { mode: "100644", oid: "e".repeat(40) }, head: null }],
+});
 
 describe("ReviewRecords", () => {
 	it("writes a lens run's record that its kind's check accepts, with its findings in ID order", () => {
@@ -44,7 +49,7 @@ describe("ReviewRecords", () => {
 		const record = records().lens(
 			lensRun,
 			{ status: "done", model: "openai/sol", usage: { models: ["openai/sol"], tokens: 12, cost: 0.0123456 } },
-			[high, low],
+			[high, low].map(cited),
 		);
 		expect(SharedRecord.parse(record.toJSON(), reviewPayloads).id).toBe(record.id);
 		expect(record.toJSON()).toEqual({
@@ -54,7 +59,7 @@ describe("ReviewRecords", () => {
 			kind: "lens",
 			key: request,
 			payload: {
-				v: 3,
+				v: 4,
 				name: "security",
 				version: "0123456789ab",
 				level: "careful",
@@ -67,7 +72,7 @@ describe("ReviewRecords", () => {
 					escalation: null,
 					usage: { models: ["openai/sol"], tokens: 12, costMicros: 12346 },
 				},
-				sightings: [low, high],
+				sightings: [low, high].map(cited),
 				delivery: null,
 				check: null,
 			},
@@ -194,14 +199,16 @@ describe("ReviewRecords", () => {
 
 	it("gives the same bytes and ID when a record is built twice", () => {
 		const sighting = finding("lens.security", "0123456789ab@careful", "one");
-		const build = () => records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [sighting]);
+		const build = () => records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [cited(sighting)]);
 		expect(build().bytes).toBe(build().bytes);
 		expect(build().id).toBe(build().id);
 	});
 
 	it("refuses a lens record holding another producer's finding", () => {
 		const other = finding("lens.design", "0123456789ab@careful", "one");
-		expect(() => records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [other])).toThrow(RecordError);
+		expect(() => records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [cited(other)])).toThrow(
+			RecordError,
+		);
 	});
 
 	it("keys a check record by the run, the revision and the check's name", () => {

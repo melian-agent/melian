@@ -293,8 +293,18 @@ describe("an exported record keeps what a static finding shares", () => {
 			request: "d".repeat(64),
 			probe: false,
 		} as const;
-		const payload = records.lens(run, { status: "done" }, lens).toJSON().payload as { sightings: StoredFinding[] };
-		expect(payload.sightings).toEqual(lens);
+		const cited = (finding: StoredFinding) =>
+			Finding.from(finding)
+				.cited()
+				.map((path) => ({ path, base: null, head: { mode: "100644", oid: "e".repeat(40) } }));
+		const payload = records
+			.lens(
+				run,
+				{ status: "done" },
+				lens.map((finding) => ({ finding, cited: cited(finding) })),
+			)
+			.toJSON().payload as { sightings: { finding: StoredFinding }[] };
+		expect(payload.sightings.map(({ finding }) => finding)).toEqual(lens);
 	});
 
 	it("keeps the three fields of Enola's receipt Melian checks, and withholds a receipt it cannot read", () => {
