@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { rejection } from "../../core/test/fixtures/repo.ts";
 import { ContainerAdapter } from "../src/container-workspace.ts";
-import { WorkspaceError } from "../src/workspace.ts";
+import { Workspace, WorkspaceError } from "../src/workspace.ts";
 
 // The adapter's own calls and client, against a stand-in for Apple's tool: a shell script that answers --version, logs
 // every call, and for `run` executes the command the adapter wrapped, on this host, as the tool would in a machine. It
@@ -99,6 +99,27 @@ describe("the adapter's calls to the tool", () => {
 			code: "unavailable",
 			message: expect.stringContaining("the container tool did not start"),
 		});
+	});
+
+	// Finding 942b6ed606d66ab7: a command a signal ended reads as that signal, through the client and the workspace.
+	it("records the signal that ended a command, through the client and the workspace", async () => {
+		const adapter = await ContainerAdapter.find({
+			platform: "darwin",
+			paths: [tool],
+			name: () => "melian-ws-signal",
+		});
+		const workspace = await Workspace.open({
+			recipe: { image, prepare: [] },
+			adapter,
+			writer: { trusted: true, by: "reviewer" },
+			trustWriters: true,
+			freeSpace: async () => 1024 ** 4,
+		});
+		try {
+			expect(await workspace.run("kill -TERM $$")).toMatchObject({ exitCode: null, signal: "SIGTERM", bound: null });
+		} finally {
+			await workspace.close();
+		}
 	});
 
 	// Rule 9: nothing of the host's environment reaches the tool, so nothing of it can reach a machine.

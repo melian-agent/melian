@@ -119,11 +119,20 @@ async function open(overrides: Partial<WorkspaceOptions> = {}): Promise<Workspac
 	return workspace;
 }
 
+// The machines this run started that the tool still lists. A listing that fails, or that is not a list of machines
+// with IDs, fails the test: it says nothing about what remains.
 function machines(): string[] {
-	return call("ls", "-a", "--format", "json")
-		.stdout.split(/"id"\s*:\s*"/)
-		.slice(1)
-		.map((rest) => rest.slice(0, rest.indexOf('"')))
+	const listing = call("ls", "-a", "--format", "json");
+	expect(listing.status).toBe(0);
+	const listed: unknown = JSON.parse(listing.stdout);
+	expect(Array.isArray(listed)).toBe(true);
+	return (listed as { configuration?: { id?: unknown }; id?: unknown }[])
+		.map((machine) => {
+			const id = machine.configuration?.id ?? machine.id;
+			if (typeof id !== "string")
+				throw new Error(`the tool listed a machine with no ID: ${JSON.stringify(machine)}`);
+			return id;
+		})
 		.filter((id) => id.startsWith(prefix));
 }
 

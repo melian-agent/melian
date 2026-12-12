@@ -333,6 +333,19 @@ describe("clone", () => {
 		expect(readFileSync(join(tree.path, "src/a.js"), "utf8")).toBe("a + b\n");
 	});
 
+	// Finding 78ba92c67a1c0d26: a cloner can make part of the copy before it fails, and Node's copy must not meet it.
+	it("removes what a failed cloner left before Node copies the tree whole", async () => {
+		mkdirSync(join(tree.path, "src"));
+		writeFileSync(join(tree.path, "src/a.js"), "a + b\n");
+		writeFileSync(join(tree.path, "b.js"), "b\n");
+		const partial = join(scratch, "partial-cp");
+		writeFileSync(partial, `#!/bin/sh\nmkdir -p "$5/src" && echo partial > "$5/src/a.js"\nexit 1\n`, { mode: 0o755 });
+		const copy = await tree.clone(join(scratch, "clone"), partial);
+		expect(readFileSync(join(copy.path, "src/a.js"), "utf8")).toBe("a + b\n");
+		expect(readFileSync(join(copy.path, "b.js"), "utf8")).toBe("b\n");
+		expect(readdirSync(scratch).filter((name) => name.endsWith(".trash"))).toEqual([]);
+	});
+
 	it.each<[string, string | null]>([
 		["a file clone", "/bin/cp"],
 		["Node's copy", null],

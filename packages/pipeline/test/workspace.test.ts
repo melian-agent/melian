@@ -474,6 +474,14 @@ describe("run", () => {
 		expect(adapter.requests).toHaveLength(1);
 	});
 
+	// Finding c0ff8a6a0bc2504c: the bound is in bytes, so a command of two-byte characters meets it at half the length.
+	it("takes a command of two-byte characters at its byte bound, and refuses one character more", async () => {
+		const workspace = await open();
+		const command = "\u00e9".repeat(workspaceLimits.command / 2);
+		expect((await workspace.run(command)).command).toBe(command);
+		expect((await rejection(workspace.run(`${command}\u00e9`), WorkspaceError)).code).toBe("invalid");
+	});
+
 	it.each([[""], ["a\0b"], ["x".repeat(workspaceLimits.command + 1)]])("refuses the command %#", async (command) => {
 		const workspace = await open();
 		expect((await rejection(workspace.run(command), WorkspaceError)).code).toBe("invalid");
@@ -780,9 +788,12 @@ describe("prepare", () => {
 		expect(adapter.requests[0]!.directory).not.toBe(workspace.path);
 	});
 
-	it("opens no workspace when a prepare command fails, saying which", async () => {
+	it("opens no workspace when a prepare command fails, saying which, and removes its scratch", async () => {
 		adapter.script = async (request) => ({ exitCode: request.command === "npm run build" ? 1 : 0, signal: null });
+		const before = scratchEntries();
 		const error = await rejection(open({ recipe }), WorkspaceError);
+		// Finding 18607a0af7e140d3: an ordinary failed open leaves nothing behind.
+		expect(scratchEntries()).toEqual(before);
 		expect(error).toMatchObject({
 			code: "refused",
 			message: expect.stringContaining("prepare command 2 of 2 exited 1"),
