@@ -301,9 +301,13 @@ class Judgements {
 		this.#present = present;
 	}
 
-	// Every entry `cited` holds is cited alike by a standing sighting of the finding, its merged sightings taken together.
+	// One standing sighting of the finding cites exactly the entries `cited` holds, no fewer and no more.
 	#rests(standing: readonly Sighting[], cited: readonly FileEntries[]): boolean {
-		return cited.every((entry) => standing.some((sighting) => sighting.cited.some((each) => same(each, entry))));
+		return standing.some(
+			(sighting) =>
+				cited.every((entry) => sighting.cited.some((each) => same(each, entry))) &&
+				sighting.cited.every((each) => cited.some((entry) => same(each, entry))),
+		);
 	}
 
 	of(id: string, standing: readonly Sighting[]): Omit<ReadFinding, "id" | "standing" | "sightings" | "candidate"> {

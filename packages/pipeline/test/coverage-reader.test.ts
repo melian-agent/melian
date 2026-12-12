@@ -564,6 +564,20 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		expect(summary(read(records, { world: W1 }), { F, G }).slice(1)).toEqual(["F: dismissed", "G: candidate"]);
 	});
 
+	it("applies a dismissal only to a sighting whose cited entries equal its own, not to one that cites more", () => {
+		const world: World = { ...W1, "x.ts": ["5", "5"] };
+		const narrow = finding("a.ts");
+		const wider = finding("a.ts", { evidence: ["x.ts"] });
+		expect(wider.properties.id).toBe(narrow.properties.id);
+		const records = [...reviewed(run({ world, sightings: [wider] })), dismissal(narrow, world)];
+		expect(summary(read(records, { world }), { F: wider }).slice(1)).toEqual(["F: candidate"]);
+		const both = [
+			...reviewed(run({ world, sightings: [narrow] }), run({ world, sightings: [wider] })),
+			dismissal(narrow, world),
+		];
+		expect(summary(read(both, { world }), { F: wider }).slice(1)).toEqual(["F: dismissed"]);
+	});
+
 	it("applies no judgement from another changeset (X5)", () => {
 		const F = finding("a.ts");
 		const other = (record: SharedRecord) =>
@@ -838,6 +852,19 @@ describe("rule 7: injection voids, for good unless a dismissal that applies lift
 			"b.ts trust-boundary: injection",
 			"I: candidate",
 		]);
+	});
+
+	it("keeps the void of an injection sighting that cites more than the dismissal made of it", () => {
+		const world: World = { ...W1, "b.ts": ["3", "4"], "x.ts": ["5", "5"] };
+		const narrow = injection("a.ts");
+		const wider = finding("a.ts", { rule: "melian/injection-attempt", lens: "trust-boundary", evidence: ["x.ts"] });
+		const records = [
+			...reviewed(run({ world, lens: "trust-boundary", shown: ["b.ts"], sightings: [wider] })),
+			dismissal(narrow, world),
+		];
+		expect(summary(read(records, { world, keys: ["b.ts"] }, ["trust-boundary"]))[0]).toBe(
+			"b.ts trust-boundary: injection",
+		);
 	});
 
 	it("voids the other reads of a run shown part of the injected file (8a)", () => {
