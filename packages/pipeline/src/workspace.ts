@@ -205,6 +205,19 @@ function trusted(options: WorkspaceOptions): void {
 
 type Bounded = Omit<WorkspaceRun, "command" | "clean" | "written">;
 
+// What a bounded run reports beyond its record: the way to end it early, and an ending it could not confirm.
+interface RunContext {
+	readonly recipe: WorkspaceRecipe;
+	readonly freeSpace: (path: string) => Promise<number>;
+	readonly interval: number;
+	readonly started?: (halt: () => Promise<void>) => void;
+	readonly unended: (reason: string) => void;
+}
+
+function message(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
+
 /**
  * A writable copy of a head's tree where commands run, one at a time, through an adapter. Open it with
  * {@link Workspace.open}, run commands with {@link Workspace.run}, return it to the pristine tree with
@@ -222,7 +235,9 @@ export class Workspace {
 	#copies = 1;
 	#fresh = true;
 	#written: string[] = [];
-	#running = false;
+	// The operation under way, which close waits for, and the way to end the command it runs, if any.
+	#busy: Promise<void> | undefined;
+	#halt: (() => Promise<void>) | undefined;
 	#closed = false;
 	#broken: string | undefined;
 	#closing: Promise<WorkspaceCleanup> | undefined;
@@ -261,6 +276,7 @@ export class Workspace {
 		const scratch = realpathSync(await mkdtemp(join(tmpdir(), "melian-workspace-")));
 		const freeSpace = options.freeSpace ?? Workspace.freeSpace;
 		const interval = options.interval ?? workspaceLimits.interval;
+		let unended: string | undefined;
 		try {
 			const pristine =
 				options.head === undefined
@@ -269,12 +285,27 @@ export class Workspace {
 			const basis =
 				recipe.prepare.length === 0
 					? pristine
-					: await Workspace.#prepared(pristine, scratch, options, { recipe, freeSpace, interval });
+					: await Workspace.#prepared(pristine, scratch, options, {
+							recipe,
+							freeSpace,
+							interval,
+							unended: (reason) => {
+								unended ??= reason;
+							},
+						});
 			const copy = await basis.clone(join(scratch, "copy-1"));
 			return new Workspace(scratch, basis, copy, { recipe, adapter: options.adapter, freeSpace, interval });
 		} catch (error) {
-			await WorkspaceTree.at(scratch).remove();
-			throw error;
+			if (unended === undefined) {
+				await WorkspaceTree.at(scratch).remove();
+				throw error;
+			}
+			// A prepare command may still write its copy, so nothing of the scratch is touched.
+			throw new WorkspaceError(
+				error instanceof WorkspaceError ? error.code : "unavailable",
+				`${message(error)}; nothing was removed, since a prepare command may still run, and the scratch is left at ${scratch}`,
+				{ cause: error },
+			);
 		}
 	}
 
@@ -284,7 +315,7 @@ export class Workspace {
 		pristine: WorkspaceTree,
 		scratch: string,
 		options: WorkspaceOptions,
-		context: { recipe: WorkspaceRecipe; freeSpace: (path: string) => Promise<number>; interval: number },
+		context: RunContext,
 	): Promise<WorkspaceTree> {
 		const install = melianInstall();
 		const tree =
@@ -372,8 +403,26 @@ export class Workspace {
 	#usable(): void {
 		if (this.#closed) throw new WorkspaceError("closed", "the workspace is closed");
 		if (this.#broken !== undefined)
-			throw new WorkspaceError("unavailable", `the workspace takes no more commands: ${this.#broken}`);
-		if (this.#running) throw new WorkspaceError("invalid", "a workspace runs one command at a time");
+			throw new WorkspaceError(
+				"unavailable",
+				`the workspace takes no more commands and touches nothing of its copy, since one may still run: ${this.#broken}`,
+			);
+		if (this.#busy !== undefined) throw new WorkspaceError("invalid", "a workspace runs one command at a time");
+	}
+
+	// Runs `work` as the workspace's one operation, which close waits for before it removes anything.
+	async #exclusive<T>(work: () => Promise<T>): Promise<T> {
+		this.#usable();
+		let release!: () => void;
+		this.#busy = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		try {
+			return await work();
+		} finally {
+			this.#busy = undefined;
+			release();
+		}
 	}
 
 	/** Writes named files into the copy, only before any command has run in it. */
@@ -389,14 +438,14 @@ export class Workspace {
 				"invalid",
 				`a write takes at most ${workspaceLimits.files} files of ${workspaceLimits.fileBytes} bytes together`,
 			);
-		this.#running = true;
-		try {
-			await this.#copy.write(files);
-		} finally {
-			this.#running = false;
-			// A write that failed part-way may have written some of the files, so each name counts as written.
-			this.#written.push(...files.map((file) => file.name));
-		}
+		await this.#exclusive(async () => {
+			try {
+				await this.#copy.write(files);
+			} finally {
+				// A write that failed part-way may have written some of the files, so each name counts as written.
+				this.#written.push(...files.map((file) => file.name));
+			}
+		});
 	}
 
 	/** Reads at most `limit` bytes of the regular file `name` in the copy. */
@@ -412,28 +461,32 @@ export class Workspace {
 		this.#usable();
 		validCommand(command);
 		const bounds = resolved(limits);
-		const clean = this.#fresh;
-		const written = [...this.#written];
-		this.#fresh = false;
-		this.#running = true;
-		try {
-			const run = await runBounded(this.#adapter, this.#copy, command, false, bounds, {
-				recipe: this.#recipe,
-				freeSpace: this.#freeSpace,
-				interval: this.#interval,
-			});
-			if (run.error !== undefined) this.#broken = run.error;
-			return { command, ...run, clean, written };
-		} finally {
-			this.#running = false;
-		}
+		return this.#exclusive(async () => {
+			const clean = this.#fresh;
+			const written = [...this.#written];
+			this.#fresh = false;
+			try {
+				const run = await runBounded(this.#adapter, this.#copy, command, false, bounds, {
+					recipe: this.#recipe,
+					freeSpace: this.#freeSpace,
+					interval: this.#interval,
+					started: (halt) => {
+						this.#halt = halt;
+					},
+					unended: (reason) => {
+						this.#broken ??= reason;
+					},
+				});
+				return { command, ...run, clean, written };
+			} finally {
+				this.#halt = undefined;
+			}
+		});
 	}
 
 	/** Returns the workspace to the pristine tree: a fresh copy at a fresh path, and the old one removed. */
 	async reset(): Promise<void> {
-		this.#usable();
-		this.#running = true;
-		try {
+		await this.#exclusive(async () => {
 			const old = this.#copy;
 			this.#copies += 1;
 			this.#copy = await this.#basis.clone(join(this.#scratch, `copy-${this.#copies}`));
@@ -442,19 +495,30 @@ export class Workspace {
 			const removed = await old.remove();
 			if (!removed.removed)
 				throw new WorkspaceError("refused", `the old copy is left at ${removed.leftover}: ${removed.reason}`);
-		} finally {
-			this.#running = false;
-		}
+		});
 	}
 
 	/**
-	 * Removes the workspace's scratch, once. Every call, at once or later, gets the one result. A removal that fails never
-	 * throws: it returns the path that still holds the scratch, with the reason, so it cannot replace a command's result.
+	 * Ends a running command, waits for the operation under way, then removes the workspace's scratch, once. Every call,
+	 * at once or later, gets the one result. After an ending Melian could not confirm, it removes nothing and returns the
+	 * scratch's path with the reason. It never throws, so it cannot replace a command's result.
 	 */
 	close(): Promise<WorkspaceCleanup> {
-		this.#closed = true;
-		this.#closing ??= WorkspaceTree.at(this.#scratch).remove();
+		this.#closing ??= this.#close();
 		return this.#closing;
+	}
+
+	async #close(): Promise<WorkspaceCleanup> {
+		this.#closed = true;
+		await this.#halt?.();
+		await this.#busy;
+		if (this.#broken !== undefined)
+			return {
+				removed: false,
+				leftover: this.#scratch,
+				reason: `nothing was removed, since a command may still run: ${this.#broken}`,
+			};
+		return WorkspaceTree.at(this.#scratch).remove();
 	}
 }
 
@@ -474,7 +538,7 @@ async function runBounded(
 	command: string,
 	network: boolean,
 	limits: { timeout: number; output: number; size: number },
-	context: { recipe: WorkspaceRecipe; freeSpace: (path: string) => Promise<number>; interval: number },
+	context: RunContext,
 ): Promise<Bounded> {
 	const { timeout, output: outputLimit, size: sizeLimit } = limits;
 	const chunks: Buffer[] = [];
@@ -487,10 +551,16 @@ async function runBounded(
 	const abandoned = new Promise<AdapterExit>((resolve) => {
 		abandon = () => resolve({ exitCode: null, signal: null });
 	});
+	// Ends the command early. An ending that fails is reported at once, and the run stops waiting for the command.
+	const halt = async () => {
+		await started?.end().catch((failure: unknown) => {
+			context.unended(message(failure));
+			abandon();
+		});
+	};
 	const stop = (at: WorkspaceBound) => {
 		reached ??= at;
-		// The run's own end() below reports the failure; this one starts the ending early.
-		void started?.end().catch(abandon);
+		void halt();
 	};
 	started = adapter.start({ directory: tree.path, command, image: context.recipe.image, network }, (chunk) => {
 		if (truncated) return;
@@ -505,6 +575,7 @@ async function runBounded(
 		chunks.push(chunk);
 		size += chunk.length;
 	});
+	context.started?.(halt);
 	// Output can pass its limit before start returns, while there is nothing yet to end.
 	if (reached !== null) stop(reached);
 	const timer = setTimeout(() => stop("time"), timeout);
@@ -529,8 +600,17 @@ async function runBounded(
 	try {
 		exit = await Promise.race([started.wait(), abandoned]);
 	} catch (failure) {
-		await started.end().catch(() => undefined);
-		throw failure;
+		const ending = await started.end().then(
+			() => undefined,
+			(problem: unknown) => message(problem),
+		);
+		if (ending === undefined) throw failure;
+		context.unended(ending);
+		throw new WorkspaceError(
+			failure instanceof WorkspaceError ? failure.code : "unavailable",
+			`${message(failure)}, and ${ending}`,
+			{ cause: failure },
+		);
 	} finally {
 		clearTimeout(timer);
 		clearInterval(watch);
@@ -541,7 +621,8 @@ async function runBounded(
 	try {
 		await started.end();
 	} catch (failure) {
-		error = failure instanceof Error ? failure.message : String(failure);
+		error = message(failure);
+		context.unended(error);
 	}
 	const bytes = Buffer.concat(chunks);
 	const output = new TextDecoder().decode(truncated ? bytes.subarray(0, completeUtf8(bytes)) : bytes);

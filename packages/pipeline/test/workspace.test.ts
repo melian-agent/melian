@@ -101,7 +101,11 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-	for (const workspace of opened.splice(0)) await workspace.close();
+	for (const workspace of opened.splice(0)) {
+		// A workspace whose ending failed removes nothing, by design; the fake's command is long gone, so the test may.
+		const cleanup = await workspace.close();
+		if (!cleanup.removed) rmSync(cleanup.leftover, { recursive: true, force: true });
+	}
 	rmSync(scratch, { recursive: true, force: true });
 });
 
@@ -530,6 +534,93 @@ describe("read", () => {
 	});
 });
 
+// One rule: after an ending Melian could not confirm, nothing touches the workspace, its removal included.
+describe("an ending that could not be confirmed", () => {
+	const neverStarted: Script = async () => {
+		throw new WorkspaceError("unavailable", "the command never started: lost the client");
+	};
+
+	// R3 and Codex's first finding: the never-started path swallowed a failed end(), and the workspace ran on.
+	it("leaves a workspace whose command never started taking nothing more, and close removes nothing", async () => {
+		adapter.script = neverStarted;
+		adapter.endFails = true;
+		const workspace = await open();
+		const copy = workspace.path;
+		expect((await rejection(workspace.run("true"), WorkspaceError)).message).toContain("never started");
+		for (const attempt of [
+			() => workspace.run("true"),
+			() => workspace.write([{ name: "a", bytes: Buffer.from("a") }]),
+			() => workspace.read("a", 1),
+			() => workspace.reset(),
+		])
+			expect(await rejection(attempt(), WorkspaceError)).toMatchObject({
+				code: "unavailable",
+				message: expect.stringContaining("the machine did not stop"),
+			});
+		expect(await workspace.close()).toEqual({
+			removed: false,
+			leftover: dirname(copy),
+			reason: expect.stringContaining("the machine did not stop"),
+		});
+		expect(existsSync(copy)).toBe(true);
+		adapter.endFails = false;
+		rmSync(dirname(copy), { recursive: true, force: true });
+	});
+
+	// Codex's second finding: close removed the scratch after an ending that failed.
+	it("removes nothing at close after a command whose ending failed", async () => {
+		adapter.endFails = true;
+		const workspace = await open();
+		const copy = workspace.path;
+		expect(await workspace.run("true")).toMatchObject({ error: "the machine did not stop" });
+		expect(await workspace.close()).toMatchObject({ removed: false, leftover: dirname(copy) });
+		expect(existsSync(copy)).toBe(true);
+		rmSync(dirname(copy), { recursive: true, force: true });
+	});
+
+	// R2: close during a run neither ended the command nor waited, and removed the copy under it.
+	it("ends a running command at close, and removes the copy only once it has ended", async () => {
+		let present: boolean | undefined;
+		adapter.script = async (request, _, ended) => {
+			await ended;
+			present = existsSync(request.directory);
+			return { exitCode: 137, signal: null };
+		};
+		const workspace = await open();
+		const running = workspace.run("sleep");
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(await workspace.close()).toEqual({ removed: true });
+		expect(present).toBe(true);
+		expect(adapter.ends).toBeGreaterThanOrEqual(1);
+		expect((await running).exitCode).toBe(137);
+		expect(existsSync(workspace.path)).toBe(false);
+	});
+
+	it("removes nothing at close when the running command it ends cannot be ended", async () => {
+		adapter.script = () => new Promise<AdapterExit>(() => {});
+		adapter.endFails = true;
+		const workspace = await open();
+		const copy = workspace.path;
+		const running = workspace.run("sleep");
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(await workspace.close()).toMatchObject({ removed: false, leftover: dirname(copy) });
+		expect(await running).toMatchObject({ error: "the machine did not stop" });
+		expect(existsSync(copy)).toBe(true);
+		rmSync(dirname(copy), { recursive: true, force: true });
+	});
+
+	// Finding 2c7f5f7394b5163b: open removed its scratch after a prepare command that could not be ended.
+	it("leaves the scratch of an open whose prepare command could not be ended, and names it", async () => {
+		adapter.endFails = true;
+		const before = scratchEntries();
+		const error = await rejection(open({ recipe: { image, prepare: ["npm ci"] } }), WorkspaceError);
+		const left = scratchEntries().filter((name) => !before.includes(name));
+		expect(left).toHaveLength(1);
+		expect(error.message).toContain(join(tmpdir(), left[0]!));
+		rmSync(join(tmpdir(), left[0]!), { recursive: true, force: true });
+	});
+});
+
 describe("close", () => {
 	it("removes the scratch, and refuses use afterwards", async () => {
 		const workspace = await open();
@@ -617,7 +708,11 @@ describe("prepare", () => {
 	it("opens no workspace when a prepare command could not be ended, though it exited 0", async () => {
 		adapter.endFails = true;
 		const error = await rejection(open({ recipe: { image, prepare: ["npm ci"] } }), WorkspaceError);
-		expect(error.message).toBe("prepare command 1 of 1 exited 0, and the machine did not stop: ");
+		const left = /the scratch is left at (\S+)$/.exec(error.message)?.[1];
+		expect(error.message).toBe(
+			`prepare command 1 of 1 exited 0, and the machine did not stop: ; nothing was removed, since a prepare command may still run, and the scratch is left at ${left}`,
+		);
+		rmSync(left!, { recursive: true, force: true });
 	});
 
 	it("names the last 2048 characters of a failed prepare command's output", async () => {
@@ -773,12 +868,16 @@ describe("availability", () => {
 		});
 	});
 
-	it("says why, when `true` cannot be ended", async () => {
+	it("says why, when `true` cannot be ended, and removes nothing", async () => {
 		adapter.endFails = true;
+		const before = scratchEntries();
 		expect(await Workspace.availability(recipe, adapter)).toEqual({
 			available: false,
 			reason: "the machine did not stop",
 		});
+		const left = scratchEntries().filter((name) => !before.includes(name));
+		expect(left).toHaveLength(1);
+		rmSync(join(tmpdir(), left[0]!), { recursive: true, force: true });
 	});
 
 	it("says why, when its scratch cannot be removed", async (context) => {

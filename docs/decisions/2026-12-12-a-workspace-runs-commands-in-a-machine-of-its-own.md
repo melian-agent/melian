@@ -43,7 +43,7 @@ Builder agent, on issue #778. Where the brief left a choice, the builder took th
 - The size reading asks `du -s -k -P -x`, the authority on what a tree holds, rather than walking by path. Two probes on macOS decided it, a command swapping a directory for a link to an outside directory holding 8 MiB, and a command making and removing 80 files in a loop: over 5,113 and 4,640 readings in six seconds each, `du` never counted the outside file, and its only errors named entries that had vanished. The old Node walk followed the swapped link, by a probe of the round on the head, and read a vanished entry as past the limit. `du` walks by directory handle, BSD's through `fts` and GNU's through `openat`, so a path swapped after its listing is never reopened. Every error line `du` prints must end with `No such file or directory`, or the reading fails; no window is known to remain.
 - A command that never started still uses up its copy: the next command in it is not clean.
 - The adapter pulls no image. A missing one opens no workspace, and the reason names the command that pulls it, so Melian never fetches on the host by itself.
-- Once a machine will not stop after five kills, the workspace takes no more commands, since the command may still be writing its copy.
+- Once a machine will not stop after five kills, the workspace touches nothing of its copy again, since the command may still be writing it: no command, read, write, reset or removal. That holds on every path that ends a command, a command that never started and a prepare command included, and `close` then returns the scratch's path with the reason. `close` during a run ends the command and waits for a confirmed ending before it removes anything.
 
 ## What it gives up
 
