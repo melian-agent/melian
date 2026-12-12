@@ -3,7 +3,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { mkdir, mkdtemp, rename, statfs } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { KeyedRequest, workspaceRecipe } from "@melian-agent/core";
+import { KeyedRequest, withoutReplacements, workspaceRecipe } from "@melian-agent/core";
 import { builtBy } from "./built-by.ts";
 import type { WriterTrust } from "./checks.ts";
 import { melianInstall } from "./code-version.ts";
@@ -322,9 +322,12 @@ export class Workspace {
 			options.head === undefined
 				? null
 				: // Replacement refs off, as the pristine tree is read, so the key names the tree the workspace holds.
-					await git(options.head.checkout, ["rev-parse", "--verify", `${options.head.commit}^{tree}`], scratch, {
-						GIT_NO_REPLACE_OBJECTS: "1",
-					});
+					await git(
+						options.head.checkout,
+						["rev-parse", "--verify", `${options.head.commit}^{tree}`],
+						scratch,
+						withoutReplacements({}) as Record<string, string>,
+					);
 		const key = prepareRequest({
 			image: context.recipe.image,
 			prepare: context.recipe.prepare,

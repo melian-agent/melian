@@ -883,6 +883,33 @@ describe("prepare", () => {
 		expect(adapter.requests.filter((request) => request.network)).toHaveLength(4);
 	});
 
+	// Findings b1fcfef7dd86eaf7 and c4fc87d20c0be7d0: git 2.40 and 2.41 let a clone's core.useReplaceRefs outrank
+	// GIT_NO_REPLACE_OBJECTS. No host here runs those versions, so a git stand-in records what the lookup is given.
+	it("pins core.useReplaceRefs off for the git that names the key's tree, in a clone that turns it on", async () => {
+		const real = execFileSync("/bin/sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+		const bin = join(scratch, "bin");
+		mkdirSync(bin);
+		const log = join(scratch, "git.log");
+		writeFileSync(
+			join(bin, "git"),
+			`#!/bin/sh\nprintf '%s|%s|%s\\n' "$*" "$GIT_NO_REPLACE_OBJECTS" "$GIT_CONFIG_PARAMETERS" >> '${log}'\nexec '${real}' "$@"\n`,
+			{ mode: 0o755 },
+		);
+		gitIn(checkout, "config", "core.useReplaceRefs", "true");
+		adapter.script = async () => ({ exitCode: 0, signal: null });
+		const path = process.env.PATH;
+		process.env.PATH = `${bin}:${path}`;
+		try {
+			await open({ recipe: { image, prepare: ["npm ci"] }, keep: join(scratch, "keep") });
+		} finally {
+			process.env.PATH = path;
+		}
+		const lookups = readFileSync(log, "utf8")
+			.split("\n")
+			.filter((line) => line.startsWith(`rev-parse --verify ${commit}^{tree}|`));
+		expect(lookups).toEqual([`rev-parse --verify ${commit}^{tree}|1|'core.useReplaceRefs=false'`]);
+	});
+
 	it("keeps nothing a later command writes in its copy", async () => {
 		const keep = join(scratch, "keep");
 		adapter.script = async (request) => {
