@@ -1,6 +1,8 @@
 # The coverage reader's rules
 
 Amends: [the records decision](2026-12-11-delta-review-computed-from-records.md), how the reader answers from the records
+Amends: [the budget-end decision](2026-11-29-a-budget-end-counts-with-a-note.md), a run its budget ended covers
+Amends: [the coverage ledger decision](2026-10-23-coverage-ledger-and-delta-review.md), a run its budget ended covers
 
 Status: two of these rules are the maintainer's, given on 2026-12-12 in the coordinator's session and recorded by the coordinator: M4 and M5 [on issue #762](https://github.com/melian-agent/melian/issues/762#issuecomment-7648402732), and the merge-base rule [on issue #775](https://github.com/melian-agent/melian/issues/775#issuecomment-7649734409). The rule that a lens owes a finding's file by its own sightings is the coordinator's tightening of the plan's rule 4, not a ruling. The rule that a verification applies only to the whole defect it judged answers a review finding on [pull request #785](https://github.com/melian-agent/melian/pull/785).
 
@@ -19,6 +21,8 @@ Example: planted text in `docs/a.md` reaches a run, and a second run reads `docs
 ## A run its budget ended counts
 
 The maintainer ruled "count it" (M5). A run its budget ended covers the files whose whole diff it was returned, and the answer says how many covered reads came from such runs. The other choice would make most of Melian's own rounds read again.
+
+Both older decisions say a record its budget ended or its findings cap stopped covers nothing. M5 changes that for a budget end alone. A run its findings budget capped still covers nothing: M5 named budget-ended runs, and leaving the cap out fails closed, since the file is owed again. That choice is the coordinator's, given on 2026-12-12, not a ruling.
 
 ## Merge bases: one, several or none
 

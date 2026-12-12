@@ -214,9 +214,13 @@ class CountedRead {
 		this.shown = shown;
 	}
 
-	/** Rule 2: only a finished run whose check ran covers; a null check bars its reads and not its sightings. */
+	/**
+	 * Rule 2: only a finished run whose check ran covers; a null check bars its reads and not its sightings. A run its
+	 * findings budget capped has not finished: M5 counts a run its budget ended, and names no cap.
+	 */
 	finished(): boolean {
-		return this.payload.outcome.status === "done" && this.payload.check?.status === "ran";
+		const { outcome, check } = this.payload;
+		return outcome.status === "done" && outcome.capped === null && check?.status === "ran";
 	}
 }
 

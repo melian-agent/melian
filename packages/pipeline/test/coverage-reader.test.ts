@@ -382,6 +382,7 @@ describe("rule 2: only a finished run whose check ran covers", () => {
 		["a run with no check", { check: null }],
 		["an unanswered run whose check ran", { outcome: { status: "unanswered", reason: "no reply" }, check: "ran" }],
 		["a done run whose check failed", { check: "failed" }],
+		["a done run its findings budget capped", { outcome: { status: "done", model: "fake/heavy", capped: 8 } }],
 	] as const)("owes a file to %s", (_, fields) => {
 		expect(summary(read(reviewed(run({ world: W1, ...fields })), { world: W1 }))[0]).toMatch(
 			/^a\.ts correctness: .*unfinished/,
