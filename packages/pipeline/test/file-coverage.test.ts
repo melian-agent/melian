@@ -418,6 +418,35 @@ describe("what changes a file's pair", () => {
 		await expect(owed(changeset)).resolves.toBeDefined();
 	});
 
+	it("covers no variant of a renamed file by another variant's record, though both share the lens's name", async () => {
+		branches(
+			{
+				"old.ts": "one\ntwo\nthree\n",
+				"services/pay/.melian/lenses/correctness/LENS.md": "---\nname: correctness\nextends: correctness\n---\n",
+			},
+			{ "services/pay/old.ts": "one\ntwo\nthree\n" },
+		);
+		gitIn(repo, "rm", "--quiet", "old.ts");
+		commit({}, "move");
+		const changeset = await resolve();
+		await round(changeset);
+
+		const coverage = await Coverage.owed({
+			store,
+			context,
+			changeset,
+			policies: await policiesOf(changeset),
+			findings: [],
+		});
+
+		expect(
+			coverage.rows
+				.filter(({ key, lens }) => key === "services/pay/old.ts" && lens === "correctness")
+				.map(({ reasons }) => reasons.join(","))
+				.sort(),
+		).toEqual(["", "digest"]);
+	});
+
 	it("owes a file renamed without edits, by its new pair", async () => {
 		branches({ "old.ts": "one\ntwo\nthree\n" }, { "new.ts": "one\ntwo\nthree\n", "a.ts": "a\n" });
 		await round(await resolve());
