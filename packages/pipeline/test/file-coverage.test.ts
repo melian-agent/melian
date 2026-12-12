@@ -396,6 +396,27 @@ describe("a record covers a file", () => {
 });
 
 describe("what changes a file's pair", () => {
+	it("gives each variant its own digest when a rename moves a file under a nearer variant of the lens", async () => {
+		branches(
+			{
+				"old.ts": "one\ntwo\nthree\n",
+				"services/pay/.melian/lenses/correctness/LENS.md": "---\nname: correctness\nextends: correctness\n---\n",
+			},
+			{ "services/pay/old.ts": "one\ntwo\nthree\n" },
+		);
+		gitIn(repo, "rm", "--quiet", "old.ts");
+		commit({}, "move");
+		const changeset = await resolve();
+		const policies = await policiesOf(changeset);
+		const variants = policies.lenses("services/pay/old.ts").filter(({ name }) => name === "correctness");
+
+		expect(variants.map(({ scope }) => scope).sort()).toEqual(["", "services/pay"]);
+		const digests = variants.map((lens) => policies.digest("services/pay/old.ts", lens)?.value);
+		expect(digests).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/), expect.stringMatching(/^[0-9a-f]{64}$/)]);
+		expect(new Set(digests).size).toBe(2);
+		await expect(owed(changeset)).resolves.toBeDefined();
+	});
+
 	it("owes a file renamed without edits, by its new pair", async () => {
 		branches({ "old.ts": "one\ntwo\nthree\n" }, { "new.ts": "one\ntwo\nthree\n", "a.ts": "a\n" });
 		await round(await resolve());

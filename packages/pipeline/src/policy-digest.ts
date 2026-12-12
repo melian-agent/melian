@@ -196,8 +196,7 @@ export class FilePolicies {
 						models: by.models,
 					});
 				const digest = routed(config);
-				digests.set(digestKey(file.path, lens.name), {
-					lens,
+				digests.set(digestKey(file.path, lens), {
 					digest,
 					routedAlike: routed(options.config).value === digest.value,
 				});
@@ -212,12 +211,12 @@ export class FilePolicies {
 	}
 
 	/**
-	 * The digest of `lens` for the changed file keyed `key`, or `undefined` when the lens the file's own policy selects
-	 * by that name has another version: another folder's variant, or one its configuration tunes another way.
+	 * The digest of `lens` for the changed file keyed `key`, or `undefined` when no lens the file's own policy selects
+	 * has its name and version: another folder's variant has another, and so does one its configuration tunes another
+	 * way. A file renamed across folders can select two variants of one name, and each has its own digest.
 	 */
 	digest(key: string, lens: Pick<Lens, "name" | "version">): PolicyDigest | undefined {
-		const entry = this.#digests.get(digestKey(key, lens.name));
-		return entry?.lens.version === lens.version ? entry.digest : undefined;
+		return this.#digests.get(digestKey(key, lens))?.digest;
 	}
 
 	/**
@@ -225,14 +224,15 @@ export class FilePolicies {
 	 * configuration routes the lens as the file's own does; otherwise `undefined`, so the file stays owed.
 	 */
 	stamp(key: string, lens: Pick<Lens, "name" | "version">): PolicyDigest | undefined {
-		const digest = this.digest(key, lens);
-		return this.#digests.get(digestKey(key, lens.name))?.routedAlike === true ? digest : undefined;
+		const entry = this.#digests.get(digestKey(key, lens));
+		return entry?.routedAlike === true ? entry.digest : undefined;
 	}
 }
 
-type FileDigest = { readonly lens: Lens; readonly digest: PolicyDigest; readonly routedAlike: boolean };
+type FileDigest = { readonly digest: PolicyDigest; readonly routedAlike: boolean };
 
-const digestKey = (key: string, lens: string) => JSON.stringify([key, lens]);
+// A lens's version hashes its scope, so two variants a renamed file's two paths select keep an entry each.
+const digestKey = (key: string, lens: Pick<Lens, "name" | "version">) => JSON.stringify([key, lens.name, lens.version]);
 
 /** A changed file's paths, its old path first: the paths whose policy it is reviewed under. */
 function coveragePaths(file: ChangedFile): string[] {
