@@ -57,7 +57,7 @@ export type PlannedModel = {
 	credential: string;
 	/** The catalogue's name for the model, which tells the same model apart under another provider; absent on older plans. */
 	name?: string;
-	/** What an older plan stored before the verifier kept its route's order; nothing reads it. */
+	/** The model's family, still written so an older build reads the plan as it did; nothing in this build reads it. */
 	family?: string;
 	thinking?: ModelRoute["thinking"];
 	/** Where a fallback entry on either side names a level, the level it runs at when that is not its committed entry's. */
@@ -354,7 +354,9 @@ export class ReviewPlan {
 				(model): PlannedModel => ({
 					model,
 					credential: credentials[parse(model).provider] ?? "none",
-					...(entry(model) === undefined ? {} : { name: entry(model)!.name }),
+					...(entry(model) === undefined
+						? {}
+						: { name: entry(model)!.name, family: sameModel(entry(model)!.name).split(" ")[0]! }),
 					...(own(model) === undefined ? {} : { thinking: own(model) }),
 					...(relevelled(model) === undefined ? {} : { thinkingOverride: relevelled(model) }),
 				}),

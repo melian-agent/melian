@@ -151,9 +151,14 @@ describe("ReviewPlan.resolve", () => {
 			accept: [opus, "nowhere/model", "openai/gpt-5.4-mini", gpt],
 			unknown: [{ model: "nowhere/model", by: "melian.yaml", provider: "nowhere" }],
 			models: [
-				{ model: opus, credential: "ANTHROPIC_API_KEY", name: "Claude Opus 5.5" },
-				{ model: "openai/gpt-5.4-mini", credential: "work-openai in melian.secrets.yaml", name: "GPT-5.4 mini" },
-				{ model: gpt, credential: "work-openai in melian.secrets.yaml", name: "GPT-5.5" },
+				{ model: opus, credential: "ANTHROPIC_API_KEY", name: "Claude Opus 5.5", family: "claude" },
+				{
+					model: "openai/gpt-5.4-mini",
+					credential: "work-openai in melian.secrets.yaml",
+					name: "GPT-5.4 mini",
+					family: "gpt",
+				},
+				{ model: gpt, credential: "work-openai in melian.secrets.yaml", name: "GPT-5.5", family: "gpt" },
 			],
 		});
 		expect(resolved.routes()).toEqual({ heavy: { model: opus, fallbacks: ["openai/gpt-5.4-mini", gpt] } });
@@ -914,7 +919,7 @@ describe("verifier routing", () => {
 				checks: ["lens.correctness"],
 			});
 			expect(resolved.verifierRoute("openai-codex/gpt-6.1-sol")).toEqual([
-				{ model: terra, credential: "Pi login", name: "GPT-5.6 Terra" },
+				{ model: terra, credential: "Pi login", name: "GPT-5.6 Terra", family: "gpt" },
 			]);
 			expect(resolved.verifierLineage(terra)).toEqual({
 				model: terra,
@@ -1501,7 +1506,7 @@ describe("a lens route", () => {
 			lens: "correctness",
 			scope: "",
 			status: "routed",
-			models: [{ model: gpt, credential: "OPENAI_API_KEY", name: "GPT-5.5" }],
+			models: [{ model: gpt, credential: "OPENAI_API_KEY", name: "GPT-5.5", family: "gpt" }],
 			wanted: gpt,
 			accept: [gpt],
 		});
@@ -1527,7 +1532,7 @@ describe("a lens route", () => {
 			lens: "constructor",
 			scope: "",
 			status: "routed",
-			models: [{ model: gpt, credential: "OPENAI_API_KEY", name: "GPT-5.5" }],
+			models: [{ model: gpt, credential: "OPENAI_API_KEY", name: "GPT-5.5", family: "gpt" }],
 			wanted: gpt,
 			accept: [gpt],
 		});

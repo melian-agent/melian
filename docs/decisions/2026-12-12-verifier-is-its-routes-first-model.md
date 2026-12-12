@@ -1,7 +1,7 @@
 # The verifier is its route's first model
 
 Amends: [the subscription verifier decision](2026-10-08-verifier-on-codex-subscription.md), its preference for another family within the chosen route and its family notices: the route keeps its own order, and only the finder's own model moves last and earns a notice
-Amends: [the restored verifier clauses](2026-11-08-restore-verifier-clauses.md), "another family first" and the stored, derived and printed family: a planned model stores its catalogue name instead, and doctor prints no family
+Amends: [the restored verifier clauses](2026-11-08-restore-verifier-clauses.md), "another family first" and the printed family: a planned model stores its catalogue name beside the derived family, and doctor prints no family
 Amends: [the restored credentials clauses](2026-11-08-restore-credentials-clauses.md), "a different family from its finder when available": each candidate's verifier is the first credentialed model of its route that is not the finder's own
 Amends: [A trust-boundary level that runs probes](2026-11-07-trust-boundary-level-that-probes.md), "judged against the prober's family too": a probing run's verifier route puts the prober's own model last, and no family is judged
 Amends: [A probing planner reports what it reads](2026-12-04-a-probing-planner-reports-what-it-reads.md), item 1's "the verifier is chosen against the prober's model" and "the planner's own family may judge it": a claim the planner reports by reading is guarded against the planner's model, and no family is judged
@@ -23,7 +23,7 @@ The verifier never sees the lens's conversation, only the claim and its evidence
 4. Wherever the finder's own model could judge, first or after failover, the plan prints a notice: `ok`, "by the maintainer's choice", when the verifier's committed route accepts the model, and `warn` otherwise. Nothing blocks on it. A failover notice names every model that must fail first.
 5. A merged claim is guarded against its speaker's model alone, as before.
 6. In a probing run, the speaker's source says which role wrote its claim: a planner reports under `<version>@<level>@planner`, by [the decision of 2026-12-05](2026-12-05-a-probing-planner-reports-under-its-own-source.md). A claim the planner reported by reading is guarded against the planner's model, and a probe-backed claim against the prober's. Each is the model its record names as having answered, and the role route's first model when the record names none, as for a run that failed after reporting whose planner never failed over. No stored field is added.
-7. A stored plan's optional `family` still loads, and nothing reads it.
+7. A plan still writes each model's derived `family`, as `main` did before this decision, so an older build reads a newer plan as it did and no stored version changes. Nothing in this build reads it. The maintainer chose this on 2026-12-12, in the coordinator's session, over bumping the three containers that store a plan.
 
 ## Consequences
 
