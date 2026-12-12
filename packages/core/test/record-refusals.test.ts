@@ -216,6 +216,29 @@ const payloads: readonly [string, RecordJson][] = [
 		},
 	],
 	[
+		"verification",
+		{
+			v: 4,
+			claims: [
+				{
+					id: findingId,
+					source: { check: "lens.security", version: `${lensVersion}@careful` },
+					verification: { ...verification, choice: "none" },
+					cited: [
+						{ path: "src/a.ts", base: { mode: "100644", oid: "a".repeat(40) }, head: null },
+						{ path: "src/b.ts", base: null, head: { mode: "100755", oid: "b".repeat(64) } },
+					],
+				},
+			],
+			dismissals: [
+				{ finding: otherId, record: hash("3") },
+				{ finding: findingId, record: hash("4") },
+			],
+			outcomes: [],
+			check: null,
+		},
+	],
+	[
 		"walkthrough",
 		{
 			v: 1,

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -274,6 +275,15 @@ describe("a review that names a record store", () => {
 		expect(verification.check).toMatchObject({ name: "verifier", status: "ran" });
 		expect(verification.claims).toHaveLength(1);
 		expect(verification.claims[0]!.verification.matches).toBeUndefined();
+		const blob = (revision: string) => ({
+			mode: "100644",
+			oid: execFileSync("git", ["-C", changeset.repoRoot, "rev-parse", `${revision}:src/a.ts`], {
+				encoding: "utf8",
+			}).trim(),
+		});
+		expect((verification.claims[0] as { cited?: unknown }).cited).toEqual([
+			{ path: "src/a.ts", base: blob(changeset.revision.base), head: blob(changeset.revision.head) },
+		]);
 		expect(verification.dismissals).toEqual([]);
 		const account = stored.find(({ kind }) => kind === "account")!.payload as {
 			checks: string[];

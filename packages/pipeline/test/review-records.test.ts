@@ -100,7 +100,7 @@ describe("ReviewRecords", () => {
 		});
 		expect(SharedRecord.parse(verification.toJSON(), reviewPayloads).id).toBe(verification.id);
 		expect(verification.toJSON().payload).toMatchObject({
-			v: 3,
+			v: 4,
 			check: { lineage: { ...expected, answeredAt: "high" } },
 		});
 	});
@@ -123,6 +123,7 @@ describe("ReviewRecords", () => {
 			claims: claims.map((claim) => ({
 				...claim,
 				source: { check: "lens.security", version: "0123456789ab@careful" },
+				cited: [{ path: "src/review.ts", base: null, head: { mode: "100644", oid: "c".repeat(40) } }],
 			})),
 			dismissals: [],
 			outcomes: [],

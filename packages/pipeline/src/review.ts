@@ -4446,11 +4446,30 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const findings = findingsDecided;
 		const shown = new Set(verified?.dismissals.map(({ finding }) => finding));
 		const claims = findings === undefined ? [] : verificationClaims(findings, reviewed, producers, shown);
+		// A claim rests on every file its merged finding cites, which holds each member's evidence; the verdict holds a
+		// merged finding for every report its adjudication decided from.
+		const judged = [...Object.values(verdict.findings).flat(), ...verdict.dismissed, ...(verdict.refuted ?? [])];
+		const citing = new Map<string, Set<string>>();
+		const cite = (id: string, paths: readonly string[]) =>
+			citing.set(id, new Set([...(citing.get(id) ?? []), ...paths]));
+		for (const merged of judged)
+			for (const id of [merged.id, ...(merged.properties.otherClaims ?? []).map((member) => member.id)])
+				cite(id, merged.cited());
+		// Without the entries no claim can state what it rests on, so a failed git writes no verification record.
+		const entries = await TreePairs.ofPaths(changeset.repoRoot, base, head, [
+			...new Set([...citing.values()].flatMap((paths) => [...paths])),
+		]).catch((error: unknown) => {
+			if (error instanceof ChangesetError) return undefined;
+			throw error;
+		});
 		const verification =
-			verified === undefined || verificationCheck === undefined
+			verified === undefined || verificationCheck === undefined || entries === undefined
 				? undefined
 				: ReviewRecords.of(changeset.id, { base, head }).verification(verified.key, {
-						claims,
+						claims: claims.map((claim) => ({
+							...claim,
+							cited: [...citing.get(claim.id)!].sort().map((path) => entries.entries(path)),
+						})),
 						dismissals: verified.dismissals,
 						outcomes: Object.entries(verified.result).map(([candidate, outcome]) => ({
 							candidate,

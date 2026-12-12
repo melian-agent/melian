@@ -1,6 +1,7 @@
 import {
 	type Changeset,
 	canonicalJson,
+	type FileEntries,
 	type Finding,
 	injectionAttemptRuleId,
 	type ScrutinyLevel,
@@ -112,6 +113,14 @@ export class TreePairs {
 
 	get(key: string): Pair | undefined {
 		return this.#pairs.get(key);
+	}
+
+	/** The entries of `path`, as a record states them: each side's mode and object ID, `null` where it holds no such path. */
+	entries(path: string): FileEntries {
+		const pair = this.#pairs.get(path);
+		if (pair === undefined) throw new RangeError(`no entries were read for ${path}`);
+		const side = (entry: TreeEntry | null) => (entry === null ? null : { mode: entry.mode, oid: entry.oid });
+		return { path, base: side(pair.base), head: side(pair.head) };
 	}
 
 	toJSON(): Record<string, Pair> {

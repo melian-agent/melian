@@ -86,7 +86,12 @@ export type VerificationOutcome = Outcome extends infer Each
 
 /** A verification's claims, the dismissals its verifier was shown, and each candidate's outcome, as its record holds them. */
 export type VerificationFacts = {
-	readonly claims: readonly { id: string; source: FindingSource; verification: Verification }[];
+	readonly claims: readonly {
+		id: string;
+		source: FindingSource;
+		verification: Verification;
+		cited: readonly FileEntries[];
+	}[];
 	readonly dismissals: readonly { finding: string; record: string }[];
 	readonly outcomes: readonly { candidate: string; outcome: VerificationOutcome }[];
 	// The verifier's check as the review decided it, or none while its run has not ended.
@@ -205,13 +210,14 @@ export class ReviewRecords {
 	/** A verification's record, keyed by its request's key. */
 	verification(key: string, facts: VerificationFacts): SharedRecord {
 		const payload: VerificationPayload = {
-			v: 3,
+			v: 4,
 			claims: [...facts.claims]
 				.sort((a, b) => compare(claimOrder(a), claimOrder(b)))
-				.map(({ id, source, verification }) => ({
+				.map(({ id, source, verification, cited }) => ({
 					id,
 					source: { check: source.check, version: sharedVersion(source) },
 					verification,
+					cited: cited.map(entriesOf),
 				})),
 			dismissals: [...facts.dismissals].sort((a, b) => compare(a.finding, b.finding)),
 			outcomes: [...facts.outcomes]

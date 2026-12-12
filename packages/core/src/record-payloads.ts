@@ -323,16 +323,33 @@ export const legacyLensPayloadSchema = Type.Object(
 	strict,
 );
 
-const source = Type.Object({ check: text, version: nullable(text) }, strict);
+// A tree entry's mode, as git writes one: a directory, a file, an executable, a symlink or a submodule.
+const entry = Type.Object(
+	{
+		mode: Type.String({ pattern: "^(?:040000|100644|100755|120000|160000)$" }),
+		oid: Type.String({ pattern: `^${objectId}$` }),
+	},
+	strict,
+);
 
 /**
- * A verification record's payload: each claim's verdict, each dismissed finding the verifier was shown with the ID of
- * its dismissal record, each candidate's outcome, and the verifier's check record, `null` when the review decided none.
+ * A file's tree entries at a revision's merge base and head, `null` on a side that holds no such path. A record lists
+ * files in path order, each once, so one set of files has one form.
+ */
+export const fileEntriesSchema = Type.Object({ path: text, base: nullable(entry), head: nullable(entry) }, strict);
+const source = Type.Object({ check: text, version: nullable(text) }, strict);
+
+const claim = { id: findingId, source, verification: verificationSchema };
+
+/**
+ * A verification record's payload: each claim's verdict with the tree entries of every file its merged finding's
+ * members cite, each dismissed finding the verifier was shown with the ID of its dismissal record, each candidate's
+ * outcome, and the verifier's check record, `null` when the review decided none.
  */
 export const verificationPayloadSchema = Type.Object(
 	{
-		v: Type.Literal(3),
-		claims: Type.Array(Type.Object({ id: findingId, source, verification: verificationSchema }, strict)),
+		v: Type.Literal(4),
+		claims: Type.Array(Type.Object({ ...claim, cited: Type.Array(fileEntriesSchema, { minItems: 1 }) }, strict)),
 		dismissals: Type.Array(Type.Object({ finding: findingId, record: recordId }, strict)),
 		outcomes: Type.Array(
 			Type.Object(
@@ -364,6 +381,12 @@ const unchosenClaims = Type.Array(
 		},
 		strict,
 	),
+);
+
+/** A verification record's payload as version 3 wrote it, whose claims state no entries. */
+const verificationPayloadV3Schema = Type.Object(
+	{ ...verificationPayloadSchema.properties, v: Type.Literal(3), claims: Type.Array(Type.Object(claim, strict)) },
+	strict,
 );
 
 /** A verification record's payload as version 2 wrote it, whose claims state no choice of severity. */
@@ -452,20 +475,6 @@ export const telemetryPayloadSchema = Type.Object(
 	strict,
 );
 
-// A tree entry's mode, as git writes one: a directory, a file, an executable, a symlink or a submodule.
-const entry = Type.Object(
-	{
-		mode: Type.String({ pattern: "^(?:040000|100644|100755|120000|160000)$" }),
-		oid: Type.String({ pattern: `^${objectId}$` }),
-	},
-	strict,
-);
-
-/**
- * A file's tree entries at a revision's merge base and head, `null` on a side that holds no such path. A record lists
- * files in path order, each once, so one set of files has one form.
- */
-export const fileEntriesSchema = Type.Object({ path: text, base: nullable(entry), head: nullable(entry) }, strict);
 const files = Type.Array(fileEntriesSchema);
 
 /**
@@ -635,8 +644,8 @@ const namedSource = (source: { check: string; version: string | null }, where: s
  * The payload check of each kind a review writes, and of a dismissal, for {@link SharedRecord.parse}
  * and {@link RecordSet.of}. Each refuses a payload missing any field, holding one more, or of a version it does not
  * know: a lens payload takes version 3, and versions 2 and 1, whose lineage names no `answeredAt` and whose version 1
- * names no unreached attacks; a verification payload takes version 2 and version 1, whose lineage names no
- * `answeredAt`; an account takes version 2 and version 1, which names no resolution policy; a dismissal takes version
+ * names no unreached attacks; a verification payload takes version 4, and versions 3, 2 and 1, whose claims state no
+ * entries, whose versions 2 and 1 state no choice of severity, and whose version 1 lineage names no `answeredAt`; an account takes version 2 and version 1, which names no resolution policy; a dismissal takes version
  * 2, and version 1, which states no kind and no entries; every other is version 1. A version 2 dismissal must state the
  * entries of exactly the files its sighting cites.
  */
@@ -674,7 +683,9 @@ export const reviewPayloads: PayloadChecks = {
 				? legacyVerificationPayloadSchema
 				: named === 2
 					? verificationPayloadV2Schema
-					: verificationPayloadSchema;
+					: named === 3
+						? verificationPayloadV3Schema
+						: verificationPayloadSchema;
 		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
 		const { claims, dismissals, check } = payload as VerificationPayload | LegacyVerificationPayload;
@@ -692,6 +703,10 @@ export const reviewPayloads: PayloadChecks = {
 		for (const [index, claim] of claims.entries())
 			for (const id of Object.keys(claim.verification.matches ?? {}))
 				if (!shown.has(id)) return `matches claim ${index} against ${id}, which names no dismissal record`;
+		const unsorted = (claims as readonly { cited?: readonly FileEntries[] }[]).findIndex(
+			({ cited }) => cited !== undefined && !ordered(cited, (a, b) => byText(a.path, b.path)),
+		);
+		if (unsorted !== -1) return `lists the files at /claims/${unsorted}/cited out of path order, or one twice`;
 		return undefined;
 	},
 	walkthrough: (payload) => shape(walkthroughPayloadSchema, payload),

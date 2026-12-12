@@ -2,6 +2,7 @@ import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	Changeset,
+	ChangesetError,
 	defaultConfig,
 	Finding,
 	Lens,
@@ -30,6 +31,7 @@ import {
 	reviewChangeset,
 	type TaskId,
 	TelemetryReader,
+	TreePairs,
 	unlockCredentials,
 	upsertFinding,
 } from "@melian-agent/pipeline";
@@ -771,6 +773,110 @@ describe("the verifier", () => {
 		expect(instructions).toMatch(/label="listing"/);
 		expect(decisions).toHaveBeenCalledWith(repo, changeset.revision.base);
 	});
+	it("states on every claim of a merged finding the entries of each file its members cite", async () => {
+		const base = gitIn(repo, "show", "main:src/user.ts");
+		const head = gitIn(repo, "show", "feature:src/user.ts");
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{ "src/user.ts": `${base}\n`, "src/guard.ts": "export const guard = 1;\n" },
+			{ "src/user.ts": `${head}\n`, "src/guard.ts": "export const guard = 2;\n" },
+		);
+		changeset = await Changeset.resolve(repo, "main...feature");
+		const first = lenses[0]!.toJSON();
+		lenses = ["trust-boundary", "second"].map((name) =>
+			Lens.from({
+				...first,
+				name,
+				instructions: `${name} finder`,
+				rules: [{ id: `${name}-rule`, description: "Same failure." }],
+			}),
+		);
+		const guarded = { file: "src/guard.ts", line: 1, role: "context" };
+		scriptConversations(fake, [
+			...lenses.map((lens, index) => ({
+				match: lens.instructions,
+				replies: [
+					fauxAssistantMessage(
+						fauxToolCall("report_finding", {
+							...crashFinding,
+							rule: lens.rules[0]!.id,
+							severity: index === 0 ? "P0" : "P1",
+							evidence: index === 0 ? [...crashFinding.evidence, guarded] : crashFinding.evidence,
+						}),
+						{ stopReason: "toolUse" },
+					),
+					fauxAssistantMessage("Done."),
+				],
+			})),
+			{
+				match: verifierMarker,
+				replies: [0, 1].flatMap(() => [(messages) => scriptVerifier(messages), fauxAssistantMessage("Done.")]),
+			},
+		]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		const result = await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: {
+					heavy: { model: `${finder.provider}/${finder.modelId}` },
+					verifier: { model: `${judge.provider}/${judge.modelId}` },
+				},
+			},
+		});
+		expect(result.verdict.attention()).toHaveLength(1);
+		const entries = (path: string) => {
+			const side = (revision: string) => ({ mode: "100644", oid: gitIn(repo, "rev-parse", `${revision}:${path}`) });
+			return { path, base: side(changeset.revision.base), head: side(changeset.revision.head) };
+		};
+		const verification = (await records.list(changeset.id)).find(({ kind }) => kind === "verification")!.payload as {
+			claims: { source: { check: string }; cited: unknown }[];
+		};
+		expect(verification.claims.map(({ source, cited }) => [source.check, cited]).sort()).toEqual([
+			["lens.second", [entries("src/guard.ts"), entries("src/user.ts")]],
+			["lens.trust-boundary", [entries("src/guard.ts"), entries("src/user.ts")]],
+		]);
+	});
+	it("writes no verification record when git cannot name the entries its claims cite", async () => {
+		vi.spyOn(TreePairs, "ofPaths").mockRejectedValue(new ChangesetError("gitFailed", "git failed"));
+		scripts();
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		const result = await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: {
+					heavy: { model: `${finder.provider}/${finder.modelId}` },
+					verifier: { model: `${judge.provider}/${judge.modelId}` },
+				},
+			},
+		});
+		expect(result.verdict.attention()).toHaveLength(1);
+		const kinds = (await records.list(changeset.id)).map(({ kind }) => kind);
+		expect(kinds).toContain("lens");
+		expect(kinds).not.toContain("verification");
+	});
+
 	it.each([true, false])(
 		"verifies through a subscription credential on openai-codex, with plan %s",
 		async (planned) => {
