@@ -526,6 +526,14 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			coveredBy: [],
 		});
 	});
+
+	it("lists every record behind a reason, and every covering read", () => {
+		const partials = [run({ world: W1, whole: [] }), run({ world: W1, whole: [] })];
+		const covering = [run({ world: W1 }), run({ world: W1 })];
+		const ids = (list: SharedRecord[]) => list.map(({ id }) => id).sort();
+		expect(read(reviewed(...partials), { world: W1 }).rows[0]!.records).toEqual({ partial: ids(partials) });
+		expect(read(reviewed(...covering), { world: W1 }).rows[0]!.coveredBy).toEqual(ids(covering));
+	});
 });
 
 describe("rule 4: a sighting stands when every file it cites is at the entries it states", () => {
