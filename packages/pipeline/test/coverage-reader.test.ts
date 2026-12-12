@@ -190,27 +190,27 @@ const round = (sides: Sides, read: readonly SharedRecord[]) =>
 // Lens runs with the round of their revision that names them.
 const reviewed = (...runs: SharedRecord[]) => [...runs, round(Revision.parseKey(runs[0]!.revision!)!, runs)];
 
+// A verification with one claim for each sighting given, each citing `cited`, or the first sighting's files.
 function verdict(
-	sighting: StoredFinding,
+	sightings: StoredFinding | readonly StoredFinding[],
 	world: World,
 	outcome: "confirmed" | "plausible" | "refuted",
 	cited?: readonly string[],
 ) {
+	const each = [sightings].flat();
 	return ReviewRecords.of(changeset, R1).verification((++requests).toString(16).padStart(64, "0"), {
-		claims: [
-			{
-				id: sighting.properties.id,
-				source: sighting.properties.source,
-				verification: {
-					verdict: outcome,
-					reason: "Read it.",
-					executor: "llm",
-					model: "fake/heavy",
-					version: "0123456789abcdef",
-				},
-				cited: (cited ?? Finding.from(sighting).cited()).map((path) => entries(world, path)),
+		claims: each.map((sighting) => ({
+			id: sighting.properties.id,
+			source: sighting.properties.source,
+			verification: {
+				verdict: outcome,
+				reason: "Read it.",
+				executor: "llm" as const,
+				model: "fake/heavy",
+				version: "0123456789abcdef",
 			},
-		],
+			cited: (cited ?? Finding.from(each[0]!).cited()).map((path) => entries(world, path)),
+		})),
 		dismissals: [],
 		outcomes: [],
 	});
@@ -568,6 +568,31 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		}
 	});
 
+	it("applies no verification that leaves out a sighting the finding gained since", () => {
+		const world: World = { ...W1, "x.ts": ["5", "5"], "y.ts": ["6", "6"] };
+		const byCorrectness = finding("a.ts", { evidence: ["x.ts"] });
+		const sameFiles = finding("a.ts", { lens: "trust-boundary", evidence: ["x.ts"] });
+		const moreFiles = finding("a.ts", { lens: "trust-boundary", evidence: ["y.ts"] });
+		const names = ["correctness", "trust-boundary"];
+		const sighted = reviewed(run({ world, sightings: [byCorrectness] }));
+		const older = verdict(byCorrectness, world, "refuted");
+		const joined = (by: StoredFinding) =>
+			reviewed(run({ world, lens: "trust-boundary", sides: R2, sightings: [by] }));
+		expect(summary(read([...sighted, older], { world }), { F: byCorrectness }).at(-1)).toBe("F: refuted");
+		expect(
+			summary(read([...sighted, older, ...joined(sameFiles)], { world }, names), { F: byCorrectness }).at(-1),
+		).toBe("F: candidate");
+		// Every sighting has a claim, but the claims leave out the file the second cites.
+		const short = verdict([byCorrectness, moreFiles], world, "refuted", ["a.ts", "x.ts"]);
+		expect(
+			summary(read([...sighted, short, ...joined(moreFiles)], { world }, names), { F: byCorrectness }).at(-1),
+		).toBe("F: candidate");
+		const whole = verdict([byCorrectness, moreFiles], world, "refuted", ["a.ts", "x.ts", "y.ts"]);
+		expect(
+			summary(read([...sighted, whole, ...joined(moreFiles)], { world }, names), { F: byCorrectness }).at(-1),
+		).toBe("F: refuted");
+	});
+
 	it("applies a dismissal only while its mitigating file is at the entries it states", () => {
 		const F = finding("a.ts");
 		const then: World = { ...W1, "src/guard.ts": ["5", "5"] };
@@ -813,7 +838,7 @@ const twoLenses = (now: World): Case => {
 				run({ world: then, sightings: [byCorrectness] }),
 				run({ world: then, lens: "trust-boundary", sightings: [bySecurity] }),
 			),
-			verdict(byCorrectness, then, "refuted", ["a.ts", "x.ts", "y.ts"]),
+			verdict([byCorrectness, bySecurity], then, "refuted", ["a.ts", "x.ts", "y.ts"]),
 		],
 		now: { world: now },
 		names: ["correctness", "trust-boundary"],

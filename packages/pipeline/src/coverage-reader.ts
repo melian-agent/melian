@@ -316,7 +316,26 @@ class Judgements {
 	}
 
 	of(id: string, standing: readonly Sighting[]): Omit<ReadFinding, "id" | "standing" | "sightings" | "candidate"> {
-		const claims = this.#records.claims.filter(({ claim }) => claim.id === id && this.#rests(standing, claim.cited));
+		// A verification judges the defect only whole: a claim for every standing sighting's source, and every file they cite.
+		const member = (source: { check: string; version?: string | null }) =>
+			canonicalJson([source.check, source.version ?? null]);
+		const union = (cited: readonly FileEntries[]) =>
+			canonicalJson(sorted(cited.map((entry) => canonicalJson(entry))));
+		const sources = standing.map(({ finding }) => member(finding.properties.source));
+		const cites = union(standing.flatMap((sighting) => sighting.cited));
+		const own = this.#records.claims.filter(({ claim }) => claim.id === id);
+		const whole = new Set(
+			own
+				.map((each) => each.id)
+				.filter((record) => {
+					const mine = own.filter((each) => each.id === record).map(({ claim }) => claim);
+					return (
+						sources.every((source) => mine.some((claim) => member(claim.source) === source)) &&
+						union(mine.flatMap((claim) => claim.cited)) === cites
+					);
+				}),
+		);
+		const claims = own.filter((each) => whole.has(each.id));
 		const verified = claims.filter(({ claim }) => claim.verification.verdict !== "refuted").map((each) => each.id);
 		const refuted = claims.filter(({ claim }) => claim.verification.verdict === "refuted").map((each) => each.id);
 		return {
