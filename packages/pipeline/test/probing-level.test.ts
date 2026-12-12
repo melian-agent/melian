@@ -6336,6 +6336,99 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect((await failure(run)).code).toBe("lensFailed");
 		expect(judged[0]).toBe("claude-judge");
 	});
+
+	// A route where the planner's model is first and the prober's second: only the claim's own writer moves last.
+	const plannerFirst = (provider: string, planning: string) => ({
+		lens: probingWith({ prober: "light" }),
+		config: {
+			models: {
+				heavy: { model: `${provider}/${planning}` },
+				light: { model: `${provider}/probe` },
+				verifier: { model: `${provider}/plan`, fallbacks: [`${provider}/probe`] },
+			},
+		},
+	});
+
+	it("moves the planner's own model last in the verifier's route for a finding the planner reported by reading", async () => {
+		const fake = createFakeModels({ models: [{ id: "plan" }, { id: "probe" }] });
+		const provider = fake.ref("plan").provider;
+		const { probe: _, ...read } = finding("p1");
+		const judged: string[] = [];
+		const judge: ScriptedReply = (messages, model) => {
+			judged.push(model);
+			return scriptVerifier(messages);
+		};
+		let resolved: ReviewPlan | undefined;
+		const { run } = await review(
+			{
+				planner: [call("report_finding", read), ...plan],
+				prober: [call("skip_attack", { attack: 1, reason: "no probe can run it" }), fauxAssistantMessage("Done.")],
+				others: [{ match: "Melian adversarial verifier", replies: [judge, judge] }],
+			},
+			{
+				fake,
+				...plannerFirst(provider, "plan"),
+				plan: async (config, lenses, models) => {
+					const { catalog, credentials } = await planInputs(models.review);
+					resolved = ReviewPlan.resolve({
+						config,
+						routes: { committed: config.models, overridden: {}, lensTiers: {}, retiered: {} },
+						catalog,
+						credentials,
+						lenses,
+						checks: ["lens.trust-boundary"],
+					});
+					return resolved;
+				},
+			},
+		);
+		expect((await run).verdict.counted()).toHaveLength(1);
+		expect(judged[0]).toBe("probe");
+		// The plan's notice names the planner's model as a finder its own model judges only after the prober's fails.
+		expect(resolved!.summary()).toContain(
+			`Plan: ${provider}/plan could be judged by ${provider}/plan (its own model) if ${provider}/probe fails, by the maintainer's choice\n`,
+		);
+	});
+
+	it("moves the model a planner answered on last for its reading finding when the probing run failed after it", async () => {
+		const fake = createFakeModels({ models: [{ id: "refusing" }, { id: "plan" }, { id: "probe" }] });
+		const provider = fake.ref("plan").provider;
+		const { probe: _, ...read } = finding("p1");
+		const judged: string[] = [];
+		const judge: ScriptedReply = (messages, model) => {
+			judged.push(model);
+			return scriptVerifier(messages);
+		};
+		const { config, ...options } = plannerFirst(provider, "refusing");
+		const { run } = await review(
+			{
+				// The planner's first model refuses, so the record names the one that answered; the prober then fails.
+				planner: [flagged, call("report_finding", read), ...plan],
+				prober: [call("run_probe", { attack: 1, script: failing })],
+				others: [{ match: "Melian adversarial verifier", replies: [judge, judge] }],
+			},
+			{
+				fake,
+				...options,
+				config: {
+					models: { ...config.models, heavy: { model: `${provider}/refusing`, fallbacks: [`${provider}/plan`] } },
+				},
+				plan: async (config, lenses, models) => {
+					const { catalog, credentials } = await planInputs(models.review);
+					return ReviewPlan.resolve({
+						config,
+						routes: { committed: config.models, overridden: {}, lensTiers: {}, retiered: {} },
+						catalog,
+						credentials,
+						lenses,
+						checks: ["lens.trust-boundary"],
+					});
+				},
+			},
+		);
+		expect((await failure(run)).code).toBe("lensFailed");
+		expect(judged[0]).toBe("probe");
+	});
 });
 
 // Every fixed line Melian sends a lens, its planner or its prober as a system prompt or an input comes from what the
