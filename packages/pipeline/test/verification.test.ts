@@ -1192,6 +1192,56 @@ describe("the verifier", () => {
 		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
 	});
 
+	it("states the policy for an unchanged file a planned run read under a committed route that accepts models", async () => {
+		const finder = fake.ref("finder");
+		const model = `${finder.provider}/${finder.modelId}`;
+		const policy = `tiers:\n  full: [lens.reading]\nmodels:\n  heavy: { model: ${model}, accept: [${model}] }\n`;
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{ "melian.yaml": policy, "src/a.ts": "export const a = 1;\n" },
+			{ "melian.yaml": policy, "src/a.ts": "export const a = 2;\n" },
+		);
+		changeset = await Changeset.resolve(repo, "main...feature");
+		lenses = [Lens.from({ ...lenses[0]!.toJSON(), name: "reading", instructions: "reading finder", paths: ["**"] })];
+		scriptConversations(fake, [
+			{
+				match: "reading finder",
+				replies: [
+					fauxAssistantMessage(fauxToolCall("read_diff", { paths: ["src/a.ts"] }), { stopReason: "toolUse" }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+		]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const source = { kind: "revision", commit: changeset.revision.base } as const;
+		const loaded = await loadConfig(repo, source, ".");
+		const plan = ReviewPlan.resolve({
+			...(await planInputs(fake.review)),
+			config: loaded.config,
+			routes: loaded.routes,
+			lenses,
+			checks: loaded.config.tiers.full ?? [],
+		});
+		await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: await Standards.load(repo, source, changeset.revision.paths()),
+			policy: source,
+			models: fake.review,
+			records,
+			plan,
+			config: loaded.config,
+		});
+		const shown = (await records.list(changeset.id))
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload)
+			.map(({ delivery }) => delivery?.shown.map(({ path, policy }) => [path, policy === null]));
+		expect(shown[0]).toEqual([["src/a.ts", false]]);
+		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
+	});
+
 	it("states no policy for a file a run read whose own lens is a nearer folder's variant of that name", async () => {
 		const finder = fake.ref("finder");
 		const policy = `tiers:\n  full: [lens.reading]\nmodels:\n  heavy: { model: ${finder.provider}/${finder.modelId} }\n`;

@@ -3720,7 +3720,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					tier,
 					standards,
 					floor: triageFloor(options),
-					config,
+					// The review's own routes: the plan's drop each tier's `accept`, which a file's digest hashes.
+					config: request.config,
 				})
 			: undefined;
 	// A failed git leaves a record unwritten; any other failure is a defect and ends the review.
