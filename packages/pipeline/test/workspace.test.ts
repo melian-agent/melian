@@ -297,6 +297,20 @@ describe("run", () => {
 		expect(order).toEqual(["end", "reading"]);
 	});
 
+	it("reads nothing of the copy after an ending that failed", async () => {
+		adapter.endFails = true;
+		let readings = 0;
+		const workspace = await open({
+			interval: 60_000,
+			freeSpace: async () => {
+				readings += 1;
+				return 1024 ** 4;
+			},
+		});
+		expect(await workspace.run("true")).toMatchObject({ error: "the machine did not stop", bound: null });
+		expect(readings).toBe(0);
+	});
+
 	it("lets a workspace below its size limit run on", async () => {
 		adapter.script = async (request) => {
 			writeFileSync(join(request.directory, "small"), Buffer.alloc(1024, 1));
