@@ -3,9 +3,8 @@ import {
 	type ChangedFile,
 	type Changeset,
 	canonicalJson,
-	checksOfTier,
 	configLookup,
-	Lens,
+	type Lens,
 	LevelBand,
 	type MelianConfig,
 	type ModelRoute,
@@ -16,6 +15,7 @@ import {
 	StandardsReading,
 	type TriageChoice,
 } from "@melian-agent/core";
+import type { ChangeLenses } from "./change-lenses.ts";
 
 type Fallback = NonNullable<ModelRoute["fallbacks"]>[number];
 
@@ -132,8 +132,9 @@ export class PolicyDigest {
 }
 
 /**
- * The committed policy of each changed file of a changeset, read once: which of a tier's lenses apply to each file, and
- * each lens's {@link PolicyDigest} for it. Policy comes from a revision, so no preference file reaches it.
+ * The committed policy of each changed file of a changeset, read once: which of the review's lenses cover each file,
+ * and each lens's {@link PolicyDigest} for it. The lenses are the review's own {@link ChangeLenses}, so a file's rows and
+ * digests name the lens objects the review runs. Policy comes from a revision, so no preference file reaches it.
  */
 export class FilePolicies {
 	readonly #applying: ReadonlyMap<string, readonly Lens[]>;
@@ -145,37 +146,36 @@ export class FilePolicies {
 	}
 
 	/**
-	 * Reads each changed file's policy from `policy`, a revision, under `tier`. A file's band is taken across its path
-	 * and its old path, each end at `floor` where no file sets it, as the review takes it. `config` is the configuration
-	 * the review selects and routes its lenses with, which a nearer file can do differently.
+	 * Reads each changed file's policy from `policy`, a revision. A file's lenses are those of `lenses` that cover its
+	 * path or its old path. Its band is taken across both paths, each end at `floor` where no file sets it, from the
+	 * `melian.yaml` nearest each. `config` is the configuration the review routes its lenses with.
 	 */
 	static async read(options: {
 		readonly changeset: Changeset;
 		readonly policy: Extract<RepositorySource, { kind: "revision" }>;
-		readonly lenses: readonly Lens[];
-		readonly tier: string;
+		readonly lenses: ChangeLenses;
 		readonly standards: Standards;
 		readonly floor: TriageChoice;
 		readonly config: MelianConfig;
 	}): Promise<FilePolicies> {
-		const { changeset, policy } = options;
+		const { changeset, policy, lenses } = options;
 		const lookup = configLookup(changeset.repoRoot, policy);
 		const applying = new Map<string, readonly Lens[]>();
 		const digests = new Map<string, FileDigest>();
 		for (const file of changeset.revision.files) {
 			const paths = coveragePaths(file);
+			const covering = lenses.covering
+				.filter(({ covers }) => paths.some((path) => covers.includes(path)))
+				.map(({ lens }) => lens);
 			const configs = await Promise.all(paths.map((path) => lookup(path)));
-			const own = selection({ ...options, paths, configs });
+			const own = selection({ ...options, lenses: covering, paths, configs });
 			const run = new Map(
-				selection({ ...options, paths, configs: [options.config] }).map(({ lens, digest }) => [
+				selection({ ...options, lenses: covering, paths, configs: [options.config] }).map(({ lens, digest }) => [
 					digestKey(file.path, lens),
 					digest,
 				]),
 			);
-			applying.set(
-				file.path,
-				own.map(({ lens }) => lens),
-			);
+			applying.set(file.path, covering);
 			for (const { lens, digest } of own) {
 				const key = digestKey(file.path, lens);
 				digests.set(key, { digest, reviewedAlike: run.get(key)?.value === digest.value });
@@ -184,24 +184,24 @@ export class FilePolicies {
 		return new FilePolicies(applying, digests);
 	}
 
-	/** The lenses that apply to the changed file keyed `key`, in selection order; none for a file outside the change. */
+	/** The lenses that cover the changed file keyed `key`, in selection order; none for a file outside the change. */
 	lenses(key: string): readonly Lens[] {
 		return this.#applying.get(key) ?? [];
 	}
 
 	/**
-	 * The digest of `lens` for the changed file keyed `key`, or `undefined` when no lens the file's own policy selects
-	 * has its name and version: another folder's variant has another, and so does one its configuration tunes another
-	 * way. A file renamed across folders can select two variants of one name, and each has its own digest.
+	 * The digest of `lens` for the changed file keyed `key`, or `undefined` when no lens that covers the file has its
+	 * name and version. A file renamed across folders can be covered by two variants of one name, and each has its own
+	 * digest.
 	 */
 	digest(key: string, lens: Pick<Lens, "name" | "version">): PolicyDigest | undefined {
 		return this.#digests.get(digestKey(key, lens))?.digest;
 	}
 
 	/**
-	 * The digest a run of `lens` reviewed the changed file keyed `key` under: its {@link digest}, while the review's own
-	 * selection for the file, under the review's configuration, gives the same digest; otherwise `undefined`, so the
-	 * file stays owed.
+	 * The digest a run of `lens` reviewed the changed file keyed `key` under: its {@link digest}, while the file's band
+	 * under the review's configuration alone gives the same digest; otherwise `undefined`, so the file stays owed. A file
+	 * under a nearer band is never stamped.
 	 */
 	stamp(key: string, lens: Pick<Lens, "name" | "version">): PolicyDigest | undefined {
 		const entry = this.#digests.get(digestKey(key, lens));
@@ -211,29 +211,19 @@ export class FilePolicies {
 
 type FileDigest = { readonly digest: PolicyDigest; readonly reviewedAlike: boolean };
 
-// Each lens the nearest of `configs` selects for a file's `paths`, with its digest. The file's own policy and the
-// review's selection both come from here, so the stamp compares every field the digest hashes.
+// Each of `lenses` with its digest for a file's `paths`, its band from `configs`, and its route from the review's
+// `config`. The file's own policy and the review's both come from here, so the stamp compares every field the digest
+// hashes.
 function selection(options: {
 	readonly lenses: readonly Lens[];
-	readonly tier: string;
 	readonly standards: Standards;
 	readonly floor: TriageChoice;
 	readonly paths: readonly string[];
 	readonly configs: readonly MelianConfig[];
+	readonly config: MelianConfig;
 }): { readonly lens: Lens; readonly digest: PolicyDigest }[] {
-	const { paths, configs, floor, standards } = options;
-	const config = configs.at(-1)!;
-	const named = new Set(
-		checksOfTier(config, options.tier)
-			.filter((name) => name.startsWith("lens."))
-			.map((name) => name.slice("lens.".length)),
-	);
-	const selected = Lens.select(
-		options.lenses.filter((lens) => named.has(lens.name)),
-		config,
-		paths,
-	).map(({ lens }) => lens);
-	return selected.map((lens) => ({
+	const { lenses, paths, configs, config, floor, standards } = options;
+	return lenses.map((lens) => ({
 		lens,
 		digest: PolicyDigest.of({
 			lens,
@@ -242,7 +232,7 @@ function selection(options: {
 					LevelBand.of(Object.hasOwn(each.lenses, lens.name) ? each.lenses[lens.name]!.level : undefined, floor),
 				),
 			),
-			applying: selected.map(({ name }) => name),
+			applying: lenses.map(({ name }) => name),
 			standards: lens.standards ? standards.forFiles(paths) : StandardsReading.from([]),
 			lensRoute: Object.hasOwn(config.lenses, lens.name) ? config.lenses[lens.name]!.route : undefined,
 			models: config.models,

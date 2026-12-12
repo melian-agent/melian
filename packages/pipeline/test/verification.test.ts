@@ -53,6 +53,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdjudicationTask, readDecision, readVerdict } from "../src/adjudication.ts";
 import { builtBy } from "../src/built-by.ts";
+import { ChangeLenses } from "../src/change-lenses.ts";
 import { clearSightings } from "../src/findings.ts";
 import { diffRowsDigest, LensDocument, lensReadTools, lensToolLimits, reviewFiles } from "../src/lens-tools.ts";
 import { hasCredentials } from "../src/models.ts";
@@ -1083,8 +1084,14 @@ describe("the verifier", () => {
 				? await FilePolicies.read({
 						changeset,
 						policy: source,
-						lenses,
-						tier: "full",
+						lenses: await ChangeLenses.read({
+							changeset,
+							lenses,
+							config,
+							tier: "full",
+							policy: source,
+							floor: "careful",
+						}),
 						standards: standards as Standards,
 						floor: "careful",
 						config,
@@ -1501,7 +1508,7 @@ describe("the verifier", () => {
 		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
 	});
 
-	it("states no policy for a file whose nearer melian.yaml routes the lens on another tier than the run's", async () => {
+	it("stamps a file whose nearer melian.yaml routes the lens on another tier, since the run selects from the root ((a) 4)", async () => {
 		const finder = fake.ref("finder");
 		const model = `${finder.provider}/${finder.modelId}`;
 		const policy = `tiers:\n  full: [lens.reading]\nmodels:\n  heavy: { model: ${model} }\n  light: { model: ${model} }\n`;
@@ -1552,13 +1559,13 @@ describe("the verifier", () => {
 			.map(({ payload }) => payload as LensPayload)
 			.map(({ delivery }) => delivery?.shown.map(({ path, policy }) => [path, policy === null]));
 		expect(shown[0]).toEqual([
-			["services/pay/b.ts", true],
+			["services/pay/b.ts", false],
 			["src/a.ts", false],
 		]);
 		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
 	});
 
-	it("states no policy for a file whose nearer melian.yaml runs the lens beside other lenses than the run's", async () => {
+	it("stamps a file whose nearer melian.yaml names other lenses in its tier, since the run selects from the root ((a) 2)", async () => {
 		const finder = fake.ref("finder");
 		const model = `${finder.provider}/${finder.modelId}`;
 		const policy = `tiers:\n  full: [lens.reading, lens.helper]\nmodels:\n  heavy: { model: ${model} }\n`;
@@ -1615,7 +1622,7 @@ describe("the verifier", () => {
 			.filter(({ version }) => version === lenses[0]!.version)
 			.map(({ delivery }) => delivery?.shown.map(({ path, policy }) => [path, policy === null]));
 		expect(shown[0]).toEqual([
-			["services/pay/b.ts", true],
+			["services/pay/b.ts", false],
 			["src/a.ts", false],
 		]);
 		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
@@ -1799,7 +1806,7 @@ describe("the verifier", () => {
 		expect(after.get("services/pay/b.ts")).not.toBe(before.get("services/pay/b.ts"));
 	});
 
-	it("states no policy for a file whose nearer melian.yaml routes the lens's tier to another model than the run's", async () => {
+	it("stamps a file whose nearer melian.yaml routes the lens's tier to another model, since the run routes from the root", async () => {
 		const finder = fake.ref("finder");
 		const model = `${finder.provider}/${finder.modelId}`;
 		const policy = `tiers:\n  full: [lens.reading]\nmodels:\n  heavy: { model: ${model} }\n  light: { model: ${model} }\n`;
@@ -1851,7 +1858,7 @@ describe("the verifier", () => {
 			.map(({ payload }) => payload as LensPayload)
 			.map(({ delivery }) => delivery?.shown.map(({ path, policy }) => [path, policy === null]));
 		expect(shown[0]).toEqual([
-			["services/pay/b.ts", true],
+			["services/pay/b.ts", false],
 			["src/a.ts", false],
 		]);
 		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);

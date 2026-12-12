@@ -2,7 +2,7 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Changeset, Lens, loadConfig, Standards } from "@melian-agent/core";
-import { FilePolicies } from "@melian-agent/pipeline";
+import { ChangeLenses, FilePolicies } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
 
@@ -56,14 +56,21 @@ async function lenses(changeset: Changeset) {
 
 async function policiesAt(changeset: Changeset, commit: string, loaded: readonly Lens[]) {
 	const source = { kind: "revision", commit } as const;
+	const { config } = await loadConfig(repo, source, ".");
 	return FilePolicies.read({
 		changeset,
 		policy: source,
-		lenses: loaded,
-		tier: "full",
+		lenses: await ChangeLenses.read({
+			changeset,
+			lenses: loaded,
+			config,
+			tier: "full",
+			policy: source,
+			floor: "quick",
+		}),
 		standards: await Standards.load(repo, source, ["a.ts"]),
 		floor: "quick",
-		config: (await loadConfig(repo, source, ".")).config,
+		config,
 	});
 }
 

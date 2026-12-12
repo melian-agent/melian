@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { type Finding, Lens, loadConfig, Standards, visibleText } from "@melian-agent/core";
 import {
+	ChangeLenses,
 	Coverage,
 	type CoverageRow,
 	backgroundContext as context,
@@ -25,16 +26,24 @@ export async function coverage(io: Io, argument: string, options: { readonly jso
 		reviewed.kind === "revision" ? reviewed : ({ kind: "revision", commit: changeset.revision.base } as const);
 	const paths = changeset.revision.paths();
 	const { config } = await loadConfig(changeset.repoRoot, policy, ".");
+	// The floor the review of this target takes. A pull request's policy is a revision, and no decider the CLI builds is
+	// calibrated, so where its policy comes from decides it.
+	const floor = triageFloor({ policy: reviewed });
+	const lenses = await ChangeLenses.read({
+		changeset,
+		lenses: await Lens.load(changeset.repoRoot, policy, paths),
+		config,
+		tier: config.stages["pull-request"] ?? "full",
+		policy,
+		floor,
+	});
 	const policies = await FilePolicies.read({
 		changeset,
 		policy,
-		lenses: await Lens.load(changeset.repoRoot, policy, paths),
-		tier: config.stages["pull-request"] ?? "full",
+		lenses,
 		config,
 		standards: await Standards.load(changeset.repoRoot, policy, paths),
-		// The floor the review of this target takes. A pull request's policy is a revision, and no decider the CLI builds
-		// is calibrated, so where its policy comes from decides it.
-		floor: triageFloor({ policy: reviewed }),
+		floor,
 	});
 	const path = await storagePath(changeset.repoRoot, changeset.id, io.env, isScripted(io.env));
 	const owed = (fields: Omit<Parameters<typeof Coverage.owed>[0], "context" | "changeset" | "policies">) =>

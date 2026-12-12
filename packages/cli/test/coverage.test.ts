@@ -10,6 +10,7 @@ import {
 	Standards,
 } from "@melian-agent/core";
 import {
+	ChangeLenses,
 	CoverageWriter,
 	backgroundContext as context,
 	FilePolicies,
@@ -69,14 +70,21 @@ let rounds = 0;
 async function stage(floor: "quick" | "careful", key = "a.ts") {
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const policy = { kind: "revision", commit: changeset.revision.base } as const;
+	const config = (await loadConfig(repo, policy, ".")).config;
 	const policies = await FilePolicies.read({
 		changeset,
 		policy,
-		lenses: await Lens.load(repo, policy, changeset.revision.paths()),
-		tier: "full",
+		lenses: await ChangeLenses.read({
+			changeset,
+			lenses: await Lens.load(repo, policy, changeset.revision.paths()),
+			config,
+			tier: "full",
+			policy,
+			floor,
+		}),
 		standards: await Standards.load(repo, policy, changeset.revision.paths()),
 		floor,
-		config: (await loadConfig(repo, policy, ".")).config,
+		config,
 	});
 	const fake = createFakeModels();
 	const review = await openReviewHarness(await openSqliteStorage(path), fake.review);
