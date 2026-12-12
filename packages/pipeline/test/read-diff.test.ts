@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Changeset, defaultConfig, Lens, Revision } from "@melian-agent/core";
@@ -277,7 +277,9 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		const { stage, results } = await review([readDiff("src/image.bin"), readDiff("src/moved.ts")]);
 
 		expect(results[0]).toContain("src/image.bin (added)\n(binary)");
-		expect(results[1]).toContain("src/same.ts -> src/moved.ts (renamed)\n(no changed lines)");
+		expect(results[1]).toContain(
+			"src/same.ts -> src/moved.ts (renamed)\n(no changed lines: the file moved, its content unchanged)\n",
+		);
 		expect(stage.diffRead).toEqual([{ path: "src/image.bin" }, { path: "src/moved.ts" }]);
 	});
 
@@ -298,6 +300,94 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		expect(results[0]).not.toContain("export const tab = 1;");
 		expect(results[1]).toContain("+export const other = 1;");
 		expect(stage.diffRead).toEqual([{ path: "src/a\\u0009b.ts" }, { path: "src/c\td.ts" }]);
+	});
+
+	it("lists a mode change and states it as the one row of a file whose content did not change", async () => {
+		const root = baseAndHead(
+			{ "run.sh": lines("echo run"), "link.txt": lines("target.txt"), "gone.sh": lines("echo gone") },
+			{},
+		);
+		repo = root;
+		chmodSync(join(root, "run.sh"), 0o755);
+		unlinkSync(join(root, "link.txt"));
+		symlinkSync("target.txt", join(root, "link.txt"));
+		unlinkSync(join(root, "gone.sh"));
+		commit(root, { "new.sh": lines("echo new") });
+		const changeset = await Changeset.resolve(root, "main...feature");
+		const listing = new ChangePrompt(changeset, "nonce").renderInput().text;
+		expect(listing).toContain("modified run.sh mode 100644 -> 100755 +0 -0");
+		expect(listing).toContain("modified link.txt mode 100644 -> 120000 +1 -1");
+		expect(listing).toContain("deleted gone.sh +0 -1\n");
+		expect(listing).toContain("added new.sh +1 -0\n");
+
+		const { results } = await review([readDiff("run.sh"), readDiff("link.txt")]);
+
+		expect(results[0]).toContain(
+			"run.sh (modified)\n(no changed lines: only the file's mode or type changed; the file list shows its modes)\n",
+		);
+		expect(results[1]).toContain("link.txt (modified)\n@@ -1 +0,0 @@\n-target.txt\n@@ -0,0 +1 @@\n+target.txt\n");
+		expect(results[1]).not.toContain("mode or type");
+	});
+
+	it("states a changed mode, and the one row of a file whose content did not change, to a lens with no tools", async () => {
+		const root = baseAndHead({ "run.sh": lines("echo run"), "seed.ts": lines("export {};") }, {});
+		repo = root;
+		chmodSync(join(root, "run.sh"), 0o755);
+		commit(root, { "new.ts": "" });
+
+		const { prompt, stage } = await review([], (lens) => Lens.from({ ...lens.toJSON(), tools: [] }));
+
+		expect(prompt).toContain("\nmodified run.sh mode 100644 -> 100755\n");
+		expect(prompt).toContain(
+			"run.sh (modified)\n(no changed lines: only the file's mode or type changed; the file list shows its modes)\n",
+		);
+		expect(prompt).toContain("new.ts (added)\n(no changed lines: the file was added empty)\n");
+		expect(stage).toMatchObject({ shown: ["new.ts", "run.sh"] });
+	});
+
+	it("quotes each status's row for a file with no hunks, and the mode of a file on one side alone", async () => {
+		const root = baseAndHead(
+			{ "run.sh": lines("echo run"), "old.ts": lines("export const moved = 1;"), "gone.sh": lines("echo gone") },
+			{},
+		);
+		repo = root;
+		chmodSync(join(root, "gone.sh"), 0o755);
+		commit(root, {});
+		gitIn(root, "branch", "--force", "main");
+		chmodSync(join(root, "run.sh"), 0o755);
+		gitIn(root, "mv", "old.ts", "new.ts");
+		writeFileSync(join(root, "tool.sh"), "");
+		chmodSync(join(root, "tool.sh"), 0o755);
+		writeFileSync(join(root, "image.bin"), Buffer.from([0x89, 0, 1, 2, 0, 3]));
+		commit(root, {}, ["gone.sh"]);
+		const emptied = baseAndHead({ "gone.txt": "", "seed.ts": lines("export {};") }, {});
+		commit(emptied, {}, ["gone.txt"]);
+		const render = async (at: string, tools?: false) =>
+			new ChangePrompt(await Changeset.resolve(at, "main...feature"), "nonce").renderInput(
+				undefined,
+				tools === undefined ? {} : { tools },
+			).text;
+
+		const quoted = await render(root, false);
+		const listed = await render(root);
+		const deleted = await render(emptied, false);
+		rmSync(emptied, { recursive: true, force: true });
+
+		expect(quoted).toContain("\nadded tool.sh mode 100755\n");
+		expect(quoted).toContain("\ndeleted gone.sh mode 100755\n");
+		expect(quoted).toContain("\nrenamed old.ts -> new.ts\n");
+		expect(quoted).toContain("run.sh (modified)\n(no changed lines: only the file's mode or type changed;");
+		expect(quoted).toContain(
+			"old.ts -> new.ts (renamed)\n(no changed lines: the file moved, its content unchanged)\n",
+		);
+		expect(quoted).toContain("tool.sh (added)\n(no changed lines: the file was added empty)\n");
+		expect(quoted).toContain("image.bin (added)\n(binary)\n");
+		expect(quoted).not.toContain("image.bin (added)\n(no changed lines");
+		expect(deleted).toContain("\ndeleted gone.txt\n");
+		expect(deleted).toContain("gone.txt (deleted)\n(no changed lines: the file was deleted empty)\n");
+		expect(listed).toContain("\nadded tool.sh mode 100755 +0 -0\n");
+		expect(listed).toContain("\ndeleted gone.sh mode 100755 +0 -1\n");
+		expect(listed).toContain("\nrenamed old.ts -> new.ts +0 -0\n");
 	});
 
 	it("quotes the diff to a lens with no tools, and refuses it read_diff", async () => {

@@ -659,6 +659,22 @@ describe("triage", () => {
 		});
 	});
 
+	it("states a changed mode, and a file with no changed lines, in the change triage reads", async () => {
+		gitIn(repo, "update-index", "--chmod=+x", "src/user.ts");
+		writeFiles(repo, { "src/empty.ts": "" });
+		gitIn(repo, "add", "src/empty.ts");
+		gitIn(repo, "commit", "--quiet", "-m", "a mode and an empty file");
+		const decider = choosing("careful");
+		await open(decider);
+		scriptConversations(fake, [{ match: correctness, replies: [done] }]);
+
+		await review({ decider });
+
+		const [request] = decider.requests;
+		expect(request!.state).toContain("\nmodified src/user.ts mode 100644 -> 100755\n");
+		expect(request!.state).toContain("src/empty.ts (added)\n(no changed lines: the file was added empty)\n");
+	});
+
 	it("runs a lens at its runnable floor when triage chooses skip from a cut change prompt", async () => {
 		writeFiles(repo, { "src/large.ts": `export const text = "${"x".repeat(210 * 1024)}";\n` });
 		gitIn(repo, "add", "--all");

@@ -20,7 +20,10 @@ function changed(path: string, rows: string[], extra: { oldPath?: string; status
 }
 
 // A lens conversation's document holding `files`, behind the snapshot and commit `read_diff` uses.
-function lensApi(files: ReturnType<typeof changed>[], lens: { role?: string; tools?: string[] } = {}) {
+function lensApi(
+	files: ReturnType<typeof changed | typeof hunkless>[],
+	lens: { role?: string; tools?: string[] } = {},
+) {
 	const document: { lens: object; diffRead?: StoredDiffRead[] } = {
 		lens: {
 			name: "correctness",
@@ -47,6 +50,10 @@ function lensApi(files: ReturnType<typeof changed>[], lens: { role?: string; too
 		},
 	} as unknown as ToolExecutionApi;
 	return { api, document };
+}
+
+function hunkless(path: string, status: string, oldPath?: string) {
+	return { ...changed(path, [], { status, ...(oldPath === undefined ? {} : { oldPath }) }), hunks: [] };
 }
 
 async function call(api: ToolExecutionApi, args: { paths: string[]; startLine?: number }): Promise<string> {
@@ -260,4 +267,79 @@ describe("read_diff over several files", () => {
 		expect(shown).not.toContain("+a");
 		expect(document.diffRead).toBeUndefined();
 	});
+});
+
+describe("read_diff's arguments", () => {
+	it("refuses an empty list of paths before the tool runs, and accepts one path", () => {
+		expect(() => readDiff.prepareArguments!({ paths: [] })).toThrow(/paths/);
+		expect(() => readDiff.prepareArguments!({ paths: ["src/a.ts"] })).not.toThrow();
+	});
+});
+
+describe("read_diff on a file with no hunks", () => {
+	it.each([
+		[
+			"a modified file",
+			hunkless("a.sh", "modified"),
+			"(no changed lines: only the file's mode or type changed; the file list shows its modes)",
+		],
+		[
+			"a pure rename",
+			hunkless("src/new.ts", "renamed", "src/old.ts"),
+			"(no changed lines: the file moved, its content unchanged)",
+		],
+		["an empty file added", hunkless("empty.txt", "added"), "(no changed lines: the file was added empty)"],
+		["an empty file deleted", hunkless("empty.txt", "deleted"), "(no changed lines: the file was deleted empty)"],
+	])("says what changed in %s, in one row that counts as read", async (_, file, row) => {
+		const { api, document } = lensApi([file]);
+		const shown = await call(api, { paths: [file.path] });
+		expect(shown).toContain(` (${file.status})\n${row}\n</untrusted-`);
+		expect(document.diffRead).toEqual([{ path: file.path, rows: 1, covered: [[1, 1]] }]);
+	});
+
+	it("shows a hunk that starts from nothing with its zero count", async () => {
+		const file = changed("src/new.ts", ["+first"], { status: "added" });
+		file.hunks[0] = { ...file.hunks[0]!, oldStart: 0, oldLines: 0, newStart: 1, newLines: 1 };
+		const gone = changed("src/old.ts", ["-last"], { status: "deleted" });
+		gone.hunks[0] = { ...gone.hunks[0]!, oldStart: 1, oldLines: 3, newStart: 0, newLines: 0 };
+		const shown = await call(lensApi([file, gone]).api, { paths: ["src/new.ts", "src/old.ts"] });
+		expect(shown).toContain("(added)\n@@ -0,0 +1 @@\n+first\n</untrusted-");
+		expect(shown).toContain("(deleted)\n@@ -1,3 +0,0 @@\n-last\n</untrusted-");
+	});
+});
+
+describe("read_diff's listing of a path it did not read", () => {
+	const quoted = (shown: string) =>
+		shown.split(`<untrusted-${nonce} label="listing">\n`)[1]?.split("\n</untrusted-")[0];
+	const long = (bytes: number) => `src/${"p".repeat(bytes - 4)}`;
+
+	it.each([1024, 1025])("shows a path of %i bytes it could not find whole up to 1,024 bytes", async (bytes) => {
+		const shown = quoted(await call(lensApi([changed("src/a.ts", ["+a"])]).api, { paths: [long(bytes)] }));
+		expect(shown).toBe(
+			bytes === 1024
+				? `${long(1024)}: not in the change`
+				: `${long(1025).slice(0, 1008)} [path cut]: not in the change`,
+		);
+	});
+
+	it.each([1024, 1025])("shows a path of %i bytes it did not reach whole up to 1,024 bytes", async (bytes) => {
+		const { api } = lensApi([changed("src/a.ts", rowsOf(1999)), changed(long(bytes), ["+b"])]);
+		const shown = quoted(await call(api, { paths: ["src/a.ts", long(bytes)] }));
+		expect(shown).toBe(
+			bytes === 1024 ? `${long(1024)}: not reached` : `${long(1025).slice(0, 1008)} [path cut]: not reached`,
+		);
+	});
+
+	it.each([1024, 1025])(
+		"shows the head path of %i bytes a renamed file moved to whole up to 1,024 bytes",
+		async (bytes) => {
+			const { api } = lensApi([changed(long(bytes), ["+n"], { oldPath: "src/old.ts", status: "renamed" })]);
+			const shown = quoted(await call(api, { paths: ["src/old.ts"] }));
+			expect(shown).toBe(
+				bytes === 1024
+					? `src/old.ts: renamed to ${long(1024)}`
+					: `src/old.ts: renamed to ${long(1025).slice(0, 1008)} [path cut]`,
+			);
+		},
+	);
 });
