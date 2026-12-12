@@ -22,7 +22,14 @@ import {
 	snippetHash,
 } from "@melian-agent/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type CoverageAnswer, CoverageReader, type MergeBases, PresentChange } from "../src/coverage-reader.ts";
+import {
+	CoverageAnswer,
+	CoverageReader,
+	type MergeBases,
+	PresentChange,
+	type ReadFinding,
+	type ReadRow,
+} from "../src/coverage-reader.ts";
 import { TreePairs } from "../src/file-coverage.ts";
 import { reopens, type SharedDismissal, sharedDismissalHolds } from "../src/findings.ts";
 import { diffRowsDigest, reviewFiles } from "../src/lens-tools.ts";
@@ -140,7 +147,8 @@ type Run = {
 	readonly coverageVersion?: number;
 	readonly mergeBases?: number;
 	readonly version?: string;
-	readonly budgetEnded?: boolean;
+	readonly budgetEnded?: boolean | "outcome" | "check";
+	readonly changeset?: string;
 };
 
 // A lens run's record as the review writes it, its sightings citing their files at the run's world.
@@ -151,9 +159,13 @@ function run(fields: Run): SharedRecord {
 	const shown = fields.shown ?? ["a.ts"];
 	const ended = fields.budgetEnded ? { budget: "tools" as const, limit: 9, tokens: 1, tools: 9 } : undefined;
 	const lens = byName(name);
-	return ReviewRecords.of(changeset, fields.sides ?? R1).lens(
+	const ends = (side: "outcome" | "check") =>
+		ended === undefined || fields.budgetEnded === (side === "outcome" ? "check" : "outcome")
+			? {}
+			: { budgetEnded: ended };
+	return ReviewRecords.of(fields.changeset ?? changeset, fields.sides ?? R1).lens(
 		{ name, version, level, request: (++requests).toString(16).padStart(64, "0"), probe: false },
-		fields.outcome ?? { status: "done", model: "fake/heavy", ...(ended === undefined ? {} : { budgetEnded: ended }) },
+		fields.outcome ?? { status: "done", model: "fake/heavy", ...ends("outcome") },
 		(fields.sightings ?? []).map((each) => ({
 			finding: each,
 			cited: Finding.from(each)
@@ -167,7 +179,7 @@ function run(fields: Run): SharedRecord {
 					status: fields.check ?? "ran",
 					version,
 					level,
-					...(ended === undefined ? {} : { budgetEnded: ended }),
+					...ends("check"),
 					...(fields.lineage === null
 						? {}
 						: { lineage: { model: fields.model ?? "fake/heavy", by: "melian.yaml", outside: false } }),
@@ -184,6 +196,22 @@ function run(fields: Run): SharedRecord {
 		},
 	);
 }
+
+// A record as an earlier payload version stored it, from this version's record with `payload` laid over its own.
+const older = (record: SharedRecord, payload: (stored: Record<string, unknown>) => object) =>
+	SharedRecord.parse(
+		{
+			...record.toJSON(),
+			payload: { ...(record.payload as object), ...payload(record.payload as Record<string, unknown>) },
+		},
+		reviewPayloads,
+	);
+const lensV3 = (record: SharedRecord) =>
+	older(record, (stored) => ({
+		v: 3,
+		delivery: null,
+		sightings: (stored.sightings as { finding: unknown }[]).map(({ finding }) => finding),
+	}));
 
 const round = (sides: Sides, read: readonly SharedRecord[]) =>
 	ReviewRecords.of(changeset, sides).round(read, undefined, [], []);
@@ -331,25 +359,9 @@ describe("rule 1: a lens record counts when a round of its own revision names it
 
 	it("counts a version 3 lens record, and a v4 record with no delivery, as no read (6)", () => {
 		const record = run({ world: W1 });
-		const payload = record.payload as { sightings: { finding: unknown }[] };
-		const older = SharedRecord.parse(
-			{
-				...record.toJSON(),
-				payload: {
-					...(record.payload as object),
-					v: 3,
-					delivery: null,
-					sightings: payload.sightings.map(({ finding }) => finding),
-				},
-			},
-			reviewPayloads,
-		);
-		const undelivered = SharedRecord.parse(
-			{ ...record.toJSON(), payload: { ...(record.payload as object), delivery: null } },
-			reviewPayloads,
-		);
+		const undelivered = older(record, () => ({ delivery: null }));
 		const legacy = dismissal(finding("a.ts"), W1, { legacy: true });
-		const answer = read([...reviewed(older), ...reviewed(undelivered), legacy], { world: W1 });
+		const answer = read([...reviewed(lensV3(record)), ...reviewed(undelivered), legacy], { world: W1 });
 		expect(summary(answer)).toEqual(["a.ts correctness: noRecord"]);
 		expect(answer.legacyDismissals).toBe(1);
 	});
@@ -362,6 +374,7 @@ describe("rule 2: only a finished run whose check ran covers", () => {
 			{ outcome: { status: "unanswered", reason: "no reply" }, check: "failed" },
 		],
 		["a run with no check", { check: null }],
+		["an unanswered run whose check ran", { outcome: { status: "unanswered", reason: "no reply" }, check: "ran" }],
 		["a done run whose check failed", { check: "failed" }],
 	] as const)("owes a file to %s", (_, fields) => {
 		expect(summary(read(reviewed(run({ world: W1, ...fields })), { world: W1 }))[0]).toMatch(
@@ -469,6 +482,15 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 		).toEqual(["a.ts correctness: covered"]);
 	});
 
+	it("owes every policy reason where the review stamps no policy, and `model` for a run that names no model", () => {
+		const unstamped = { "a.ts correctness": undefined };
+		expect(summary(read(reviewed(run({ world: W1 })), { world: W1 }, ["correctness"], unstamped))).toEqual([
+			"a.ts correctness: digest,level,model",
+		]);
+		const unnamed = run({ world: W1, lineage: null, outcome: { status: "done" } });
+		expect(summary(read(reviewed(unnamed), { world: W1 }))).toEqual(["a.ts correctness: model"]);
+	});
+
 	it("matches a record to a lens by name, whatever its version (X6)", () => {
 		expect(summary(read(reviewed(run({ world: W1, version: "a".repeat(12) })), { world: W1 }))).toEqual([
 			"a.ts correctness: covered",
@@ -566,6 +588,28 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 			];
 			expect(summary(read(records, { world: W1 }), { F }).slice(1)).toEqual(["F: verified"]);
 		}
+	});
+
+	it("answers a refuted and dismissed finding as no candidate, and a fallen one as judged by nothing", () => {
+		const F = finding("a.ts");
+		const sighted = run({ world: W1, sightings: [F] });
+		const refuted = verdict(F, W1, "refuted");
+		const dismissed = dismissal(F, W1);
+		const records = [...reviewed(sighted), refuted, dismissed];
+		const judged = (fields: Partial<ReadFinding>): ReadFinding => ({
+			id: F.properties.id,
+			standing: true,
+			sightings: [sighted.id],
+			verified: [],
+			refuted: [refuted.id],
+			dismissed: [dismissed.id],
+			candidate: false,
+			...fields,
+		});
+		expect(read(records, { world: W1 }).findings).toEqual([judged({})]);
+		expect(read(records, { world: W2 }).findings).toEqual([
+			judged({ standing: false, sightings: [], refuted: [], dismissed: [] }),
+		]);
 	});
 
 	it("applies no verification that leaves out a sighting the finding gained since", () => {
@@ -775,8 +819,113 @@ describe("rule 8: a run its budget ended covers, and is counted", () => {
 	it("counts each covered read of a run that stopped short", () => {
 		const answer = read(reviewed(run({ world: W1, budgetEnded: true })), { world: W1 });
 		expect(summary(answer)).toEqual(["a.ts correctness: covered"]);
-		expect(answer.stoppedShort).toBe(1);
-		expect(read(reviewed(run({ world: W1 })), { world: W1 }).stoppedShort).toBe(0);
+		const stopped = (budgetEnded: Run["budgetEnded"], now: Partial<Now> = {}) =>
+			read(reviewed(run({ world: W1, budgetEnded })), { world: W1, ...now }).stoppedShort;
+		expect([
+			stopped(true),
+			stopped("outcome"),
+			stopped("check"),
+			stopped(false),
+			stopped(true, { mergeBases: "several" }),
+		]).toEqual([1, 1, 1, 0, 0]);
+	});
+});
+
+describe("the answer whole", () => {
+	it("answers each row whole, covered by its reads or owed with no record, and each finding in ID order", () => {
+		const world: World = { ...W1, "b.ts": ["3", "4"] };
+		const record = run({ world });
+		expect(read(reviewed(record), { world, keys: ["a.ts", "b.ts"] }).rows).toEqual([
+			{ key: "a.ts", lens: "correctness", owed: false, reasons: [], records: {}, coveredBy: [record.id] },
+			{
+				key: "b.ts",
+				lens: "correctness",
+				owed: true,
+				reasons: ["noRecord"],
+				records: { noRecord: [] },
+				coveredBy: [],
+			},
+		]);
+		const [F, G] = [finding("a.ts"), finding("a.ts", { rule: "other" })];
+		for (const [first, second] of [
+			[F, G],
+			[G, F],
+		] as const) {
+			const records = [
+				...reviewed(run({ world: W1, sightings: [first] })),
+				...reviewed(run({ world: W1, sightings: [second] })),
+			];
+			expect(read(records, { world: W1 }).findings.map(({ id }) => id)).toEqual(
+				[F.properties.id, G.properties.id].sort(),
+			);
+		}
+	});
+
+	it("answers no entries for a path it holds none of", () => {
+		const now = present({ world: W1 });
+		expect([now.changed("a.ts"), now.changed("b.ts"), now.cited("a.ts"), now.cited("b.ts")]).toEqual([
+			entries(W1, "a.ts"),
+			undefined,
+			entries(W1, "a.ts"),
+			undefined,
+		]);
+	});
+
+	it("renders each row and finding, then what holds of the whole change", () => {
+		const row = (key: string, reasons: ReadRow["reasons"]): ReadRow => ({
+			key,
+			lens: "correctness",
+			owed: reasons.length > 0,
+			reasons,
+			records: {},
+			coveredBy: [],
+		});
+		const state = (id: string, fields: Partial<ReadFinding>): ReadFinding => ({
+			id,
+			standing: true,
+			sightings: [],
+			verified: [],
+			refuted: [],
+			dismissed: [],
+			candidate: false,
+			...fields,
+		});
+		const answer = (mergeBases: MergeBases, legacyDismissals: number) =>
+			new CoverageAnswer({
+				revision: "r",
+				mergeBases,
+				rows: [row("a.ts", []), row("b.ts", ["fileChanged", "partial"])],
+				findings: [
+					state("F1", { standing: false, verified: ["v"] }),
+					state("F2", { dismissed: ["d1", "d2"], verified: ["v"] }),
+					state("F3", { verified: ["v1", "v2"], refuted: ["r"] }),
+					state("F4", { refuted: ["r1", "r2"] }),
+					state("F5", { candidate: true }),
+				],
+				stoppedShort: 2,
+				legacyDismissals,
+			});
+		const lines = [
+			"<a.ts  correctness  covered>",
+			"<b.ts  correctness  owed: fileChanged, partial>",
+			"<finding F1: no sighting stands>",
+			"<finding F2: dismissed by d1, d2>",
+			"<finding F3: verified by v1, v2>",
+			"<finding F4: refuted by r1, r2>",
+			"<finding F5: a candidate for the verifier>",
+		];
+		const render = (each: CoverageAnswer) => each.render((text) => `<${text}>`);
+		expect(render(answer("one", 0))).toBe(
+			`${[...lines, "2 covered reads came from runs their budget ended."].join("\n")}\n`,
+		);
+		expect(render(answer("several", 3))).toBe(
+			`${[
+				...lines,
+				"Every file is owed: the change has several merge bases, or one that is not the revision's base.",
+				"2 covered reads came from runs their budget ended.",
+				"3 version 1 dismissals apply nowhere.",
+			].join("\n")}\n`,
+		);
 	});
 });
 
@@ -1309,6 +1458,47 @@ describe("on real git", () => {
 		const read = await answer(changeset, set);
 		expect([read.mergeBases, ...summary(read)]).toEqual(["none"]);
 		expect(read.render((text) => text)).toContain("No merge base: the head shares no history with its base");
+	});
+
+	it("reads now the entries of every path a record of the changeset cites, and of no other", async () => {
+		const paths = ["lib/x.ts", "src/guard.ts", "docs/y.ts", "other/z.ts"];
+		const repo = baseAndHead(
+			{ "a.ts": "1\n", ...Object.fromEntries(paths.map((path) => [path, "x\n"])) },
+			{ "a.ts": "2\n" },
+		);
+		repos.push(repo);
+		const resolved = await Changeset.resolve(repo, "main...feature");
+		const own = {
+			id: changeset,
+			repoRoot: resolved.repoRoot,
+			revision: resolved.revision,
+			mergeBases: () => resolved.mergeBases(),
+		} as unknown as Changeset;
+		const world: World = { ...W1, ...Object.fromEntries(paths.map((path) => [path, ["5", "5"]])) };
+		const F = finding("a.ts", { evidence: ["lib/x.ts"] });
+		const sighted = run({ world, sightings: [F] });
+		const confirmed = verdict(F, world, "confirmed", ["a.ts", "docs/y.ts"]);
+		const records = [
+			sighted,
+			lensV3(sighted),
+			confirmed,
+			older(confirmed, (stored) => ({
+				v: 3,
+				claims: (stored.claims as { cited: unknown }[]).map(({ cited: _, ...claim }) => claim),
+			})),
+			dismissal(F, world, { mitigating: ["src/guard.ts"] }),
+			dismissal(F, world, { legacy: true }),
+			run({ world, changeset: "pr.2", sightings: [finding("other/z.ts")] }),
+		];
+		const now = await PresentChange.read(
+			own,
+			RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
+		);
+		const tree = await TreePairs.ofPaths(repo, resolved.revision.base, resolved.revision.head, paths);
+		expect(paths.map((path) => now.cited(path))).toEqual([
+			...paths.slice(0, 3).map((path) => tree.entries(path)),
+			undefined,
+		]);
 	});
 
 	it("states a file's exact modes, made executable or a symlink (mode test)", async () => {

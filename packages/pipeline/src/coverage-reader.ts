@@ -106,17 +106,10 @@ export class CoverageAnswer {
 type Shown = NonNullable<LensPayload["delivery"]>["shown"][number];
 type Lenses = Pick<FilePolicies, "lenses" | "digest">;
 
-const same = (left: FileEntries | undefined, right: FileEntries | undefined) =>
-	left !== undefined &&
+const same = (left: FileEntries, right: FileEntries | undefined) =>
 	right !== undefined &&
 	canonicalJson({ path: left.path, base: left.base, head: left.head }) ===
 		canonicalJson({ path: right.path, base: right.base, head: right.head });
-const entrySet = (entries: readonly FileEntries[]) =>
-	canonicalJson(
-		[...entries]
-			.map(({ path, base, head }) => ({ path, base, head }))
-			.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)),
-	);
 const rank = (level: string) => scrutinyLevels.indexOf(level as (typeof scrutinyLevels)[number]);
 const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
 
@@ -159,10 +152,7 @@ export class PresentChange {
 				for (const { path } of entries) paths.add(path);
 			};
 			if (record.kind === "lens" && payload.v === 4)
-				for (const { finding, cited } of (payload as LensPayload).sightings) {
-					add(cited);
-					for (const path of Finding.parse(finding).cited()) paths.add(path);
-				}
+				for (const { cited } of (payload as LensPayload).sightings) add(cited);
 			if (record.kind === "dismissal" && payload.v === 2) {
 				add((payload as DismissalPayload).cited);
 				add((payload as DismissalPayload).mitigating);
@@ -173,7 +163,7 @@ export class PresentChange {
 		const [bases, changed, cited] = await Promise.all([
 			changeset.mergeBases(),
 			TreePairs.ofChange(changeset),
-			TreePairs.ofPaths(repoRoot, revision.base, revision.head, [...paths].sort()),
+			TreePairs.ofPaths(repoRoot, revision.base, revision.head, [...paths]),
 		]);
 		return new PresentChange({
 			revision: Revision.key(revision),
@@ -244,14 +234,9 @@ class Sighting {
 		this.cited = cited;
 	}
 
-	/** Rule 4: it cites every path its finding cites, each at its entries now. */
+	/** Rule 4: each file it cites is at its entries now; the record's validation holds that it cites every file its finding does (1d). */
 	stands(present: PresentChange): boolean {
-		const paths = this.citation.cited;
-		return (
-			this.cited.length > 0 &&
-			paths.every((path) => this.cited.some((entry) => entry.path === path)) &&
-			this.cited.every((entry) => same(entry, present.cited(entry.path)))
-		);
+		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
 	}
 }
 
@@ -273,14 +258,11 @@ class CountedRecords {
 
 	static of(records: RecordSet, changeset: string): CountedRecords {
 		const own = records.records().filter((record) => record.changeset === changeset);
+		// Only a round has a manifest, and the set is asked only of lens records, whose IDs no other record shares.
 		const named = new Set(
-			own
-				.filter((record) => record.kind === "round")
-				.flatMap((round) =>
-					(round.manifest()?.read ?? [])
-						.filter(({ kind }) => kind === "lens")
-						.map(({ key, id }) => canonicalJson([round.revision ?? null, key, id])),
-				),
+			own.flatMap((round) =>
+				(round.manifest()?.read ?? []).map(({ key, id }) => canonicalJson([round.revision ?? null, key, id])),
+			),
 		);
 		const reads: CountedRead[] = [];
 		const sightings: Sighting[] = [];
@@ -345,10 +327,9 @@ class Judgements {
 		);
 		const claims = own.filter((each) => whole.has(each.id));
 		const verified = claims.filter(({ claim }) => claim.verification.verdict !== "refuted").map((each) => each.id);
-		const refuted = claims.filter(({ claim }) => claim.verification.verdict === "refuted").map((each) => each.id);
 		return {
 			verified: sorted(verified),
-			refuted: verified.length > 0 ? [] : sorted(refuted),
+			refuted: verified.length > 0 ? [] : sorted(claims.map((each) => each.id)),
 			dismissed: this.dismissed(id, standing),
 		};
 	}
@@ -359,9 +340,10 @@ class Judgements {
 		return sorted(
 			slot
 				.filter(({ record, payload }) => {
-					const citing = entrySet(payload.cited);
+					const citing = canonicalJson(payload.cited);
 					const superseded = slot.some(
-						(other) => other.record.supersedes.includes(record.id) && entrySet(other.payload.cited) === citing,
+						(other) =>
+							other.record.supersedes.includes(record.id) && canonicalJson(other.payload.cited) === citing,
 					);
 					return (
 						!superseded &&

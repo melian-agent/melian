@@ -1,6 +1,10 @@
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Changeset } from "@melian-agent/core";
+import { Changeset, DirectoryRecordStore, Lens, loadConfig, reviewPayloads, Standards } from "@melian-agent/core";
+import { ChangeLenses, FilePolicies, TreePairs } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
+import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { Io } from "../src/commands.ts";
 import { main } from "../src/main.ts";
@@ -32,6 +36,61 @@ afterEach(() => {
 	vi.restoreAllMocks();
 	removeRepository(repo);
 });
+
+// A counted correctness run that read `key` whole at careful under the digest a band of `floor` gives it, with its round.
+async function stage(store: string, floor: "quick" | "careful", key: string) {
+	const changeset = await Changeset.resolve(repo, "main...feature");
+	const { revision } = changeset;
+	const policy = { kind: "revision", commit: revision.base } as const;
+	const { config } = await loadConfig(repo, policy, ".");
+	const lenses = await Lens.load(repo, policy, revision.paths());
+	const policies = await FilePolicies.read({
+		changeset,
+		policy,
+		lenses: await ChangeLenses.read({
+			changeset,
+			lenses,
+			config,
+			tier: "full",
+			policy,
+			floor,
+		}),
+		config,
+		standards: await Standards.load(repo, policy, revision.paths()),
+		floor,
+	});
+	const lens = policies.lenses(key).find(({ name }) => name === "correctness")!;
+	const records = ReviewRecords.of(changeset.id, revision);
+	const file = reviewFiles(revision.files).find(({ path }) => path === key)!;
+	const run = records.lens(
+		{ name: lens.name, version: lens.version, level: "careful", request: key[0]!.repeat(64), probe: false },
+		{ status: "done", model: "fake/heavy" },
+		[],
+		{
+			name: "lens.correctness",
+			status: "ran",
+			version: lens.version,
+			level: "careful",
+			lineage: { model: "fake/heavy", by: "melian.yaml", outside: false },
+		},
+		{
+			coverageVersion: 1,
+			mergeBases: 1,
+			shown: [
+				{
+					...(await TreePairs.ofChange(changeset)).entries(key),
+					rows: diffRowsDigest(file),
+					whole: true,
+					policy: policies.digest(key, lens)!.value,
+				},
+			],
+		},
+	);
+	const writer = await DirectoryRecordStore.open(store, reviewPayloads);
+	await writer.add([run, records.round([run], undefined, [], [])].map((record) => record.toJSON()));
+	await writer.close();
+	return run.id;
+}
 
 const printed = () => io.stdout.mock.calls.map(([text]) => text).join("");
 const errors = () => io.stderr.mock.calls.map(([text]) => text).join("");
@@ -87,6 +146,41 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(printed()).toBe("");
 		expect(errors()).toContain(`no record store at ${join(repo, "missing")}`);
 	});
+
+	// A review of a range whose head is checked out holds bands to quick, and with the head elsewhere to careful, while
+	// both read policy from the base. The floor is hashed, so coverage must read the review's.
+	it.each([
+		{ head: "checked out", floor: "quick", other: "careful" },
+		{ head: "not checked out", floor: "careful", other: "quick" },
+	] as const)(
+		"reads a file covered under the floor a review takes with the head $head",
+		async ({ head, floor, other }) => {
+			gitIn(repo, "checkout", "--quiet", "main");
+			commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+			gitIn(repo, "checkout", "--quiet", "feature");
+			gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+			// The checked-out tree's own policy is the reviewer's, never the base's.
+			writeFileSync(join(repo, "melian.yaml"), "tiers:\n  full: [lens.conventions]\n");
+			if (head === "not checked out") gitIn(repo, "checkout", "--quiet", "--detach", "main");
+			const store = join(repo, "store");
+			const covering = await stage(store, floor, "a.ts");
+			const elsewhere = await stage(store, other, "b.ts");
+
+			expect(await main(["coverage", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
+
+			expect(JSON.parse(printed()).rows).toEqual([
+				{ key: "a.ts", lens: "correctness", owed: false, reasons: [], records: {}, coveredBy: [covering] },
+				{
+					key: "b.ts",
+					lens: "correctness",
+					owed: true,
+					reasons: ["digest"],
+					records: { digest: [elsewhere] },
+					coveredBy: [],
+				},
+			]);
+		},
+	);
 
 	it("refuses a change whose file names hold control or separator characters, naming each as git quotes it", async () => {
 		const names = ["\u001b", "‮", "\u0085", " "].map((char) => `x${char}.ts`);
