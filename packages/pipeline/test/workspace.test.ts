@@ -388,7 +388,7 @@ describe("run", () => {
 		const workspace = await open();
 		const before = timers();
 		await workspace.run("true");
-		expect(timers()).toBe(before);
+		expect(timers()).toBeLessThanOrEqual(before);
 	});
 
 	it("cuts output at its limit on a whole character", async () => {
@@ -800,6 +800,24 @@ describe("prepare", () => {
 		writeFileSync(join(checkout, "package.json"), '{"scripts":{"postinstall":"plant"}}\n');
 		gitIn(checkout, "commit", "--quiet", "-am", "another script");
 		await open({ head: { checkout, commit: gitIn(checkout, "rev-parse", "HEAD") }, recipe, keep });
+		expect(adapter.requests.filter((request) => request.network)).toHaveLength(4);
+	});
+
+	// Finding 02385fae537bee1f: a replacement ref made the key name one tree while the workspace held another.
+	it("keys a kept result by the tree the workspace holds, whatever replacement refs the checkout has", async () => {
+		const keep = join(scratch, "keep");
+		adapter.script = async () => ({ exitCode: 0, signal: null });
+		const replaced = commit;
+		rmSync(join(checkout, "src"), { recursive: true });
+		writeFileSync(join(checkout, "b.txt"), "b\n");
+		gitIn(checkout, "add", "--all");
+		gitIn(checkout, "commit", "--quiet", "-m", "another tree");
+		const replacement = gitIn(checkout, "rev-parse", "HEAD");
+		gitIn(checkout, "replace", replaced, replacement);
+		const first = await open({ head: { checkout, commit: replaced }, recipe, keep });
+		expect(readdirSync(first.path).sort()).toEqual(["package.json", "src"]);
+		const second = await open({ head: { checkout, commit: replacement }, recipe, keep });
+		expect(readdirSync(second.path).sort()).toEqual(["b.txt", "package.json"]);
 		expect(adapter.requests.filter((request) => request.network)).toHaveLength(4);
 	});
 

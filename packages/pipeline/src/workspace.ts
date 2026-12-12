@@ -321,7 +321,10 @@ export class Workspace {
 		const tree =
 			options.head === undefined
 				? null
-				: await git(options.head.checkout, ["rev-parse", "--verify", `${options.head.commit}^{tree}`], scratch);
+				: // Replacement refs off, as the pristine tree is read, so the key names the tree the workspace holds.
+					await git(options.head.checkout, ["rev-parse", "--verify", `${options.head.commit}^{tree}`], scratch, {
+						GIT_NO_REPLACE_OBJECTS: "1",
+					});
 		const key = prepareRequest({
 			image: context.recipe.image,
 			prepare: context.recipe.prepare,
