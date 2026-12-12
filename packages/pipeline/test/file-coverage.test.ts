@@ -17,9 +17,12 @@ import {
 	diffFlags,
 	Finding,
 	Lens,
+	LevelBand,
+	loadConfig,
 	type MelianConfig,
 	type ScrutinyLevel,
 	Standards,
+	StandardsReading,
 } from "@melian-agent/core";
 import { changesetWithUnsafePaths } from "@melian-agent/core/testing";
 import { RecordedDecider } from "@melian-agent/decisions";
@@ -37,6 +40,7 @@ import {
 	type Harness,
 	openHarness,
 	openSqliteStorage,
+	PolicyDigest,
 	ReviewHarness,
 	reviewChangeset,
 	type Storage,
@@ -112,6 +116,7 @@ async function policiesOf(changeset: Changeset): Promise<FilePolicies> {
 		tier: "full",
 		standards: await Standards.load(repo, source, paths),
 		floor: "quick",
+		config: (await loadConfig(repo, source, ".")).config,
 	});
 }
 
@@ -149,7 +154,7 @@ async function begin(
 				if (stage.lenses !== undefined && !stage.lenses.includes(lens.name)) continue;
 				await writer.stage(key, lens.name, file.path, {
 					level: stage.level ?? "quick",
-					digest: stage.digest ?? policies.digest(file.path, lens.name)!.value,
+					digest: stage.digest ?? policies.digest(file.path, lens)!.value,
 					model: stage.model ?? "fake/medium",
 				});
 			}
@@ -391,6 +396,57 @@ describe("a record covers a file", () => {
 });
 
 describe("what changes a file's pair", () => {
+	it("gives each variant its own digest when a rename moves a file under a nearer variant of the lens", async () => {
+		branches(
+			{
+				"old.ts": "one\ntwo\nthree\n",
+				"services/pay/.melian/lenses/correctness/LENS.md": "---\nname: correctness\nextends: correctness\n---\n",
+			},
+			{ "services/pay/old.ts": "one\ntwo\nthree\n" },
+		);
+		gitIn(repo, "rm", "--quiet", "old.ts");
+		commit({}, "move");
+		const changeset = await resolve();
+		const policies = await policiesOf(changeset);
+		const variants = policies.lenses("services/pay/old.ts").filter(({ name }) => name === "correctness");
+
+		expect(variants.map(({ scope }) => scope).sort()).toEqual(["", "services/pay"]);
+		const digests = variants.map((lens) => policies.digest("services/pay/old.ts", lens)?.value);
+		expect(digests).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/), expect.stringMatching(/^[0-9a-f]{64}$/)]);
+		expect(new Set(digests).size).toBe(2);
+		expect(policies.digest("services/pay/old.ts", { name: "correctness", version: "0".repeat(12) })).toBeUndefined();
+		await expect(owed(changeset)).resolves.toBeDefined();
+	});
+
+	it("covers no variant of a renamed file by another variant's record, though both share the lens's name", async () => {
+		branches(
+			{
+				"old.ts": "one\ntwo\nthree\n",
+				"services/pay/.melian/lenses/correctness/LENS.md": "---\nname: correctness\nextends: correctness\n---\n",
+			},
+			{ "services/pay/old.ts": "one\ntwo\nthree\n" },
+		);
+		gitIn(repo, "rm", "--quiet", "old.ts");
+		commit({}, "move");
+		const changeset = await resolve();
+		await round(changeset);
+
+		const coverage = await Coverage.owed({
+			store,
+			context,
+			changeset,
+			policies: await policiesOf(changeset),
+			findings: [],
+		});
+
+		expect(
+			coverage.rows
+				.filter(({ key, lens }) => key === "services/pay/old.ts" && lens === "correctness")
+				.map(({ reasons }) => reasons.join(","))
+				.sort(),
+		).toEqual(["", "digest"]);
+	});
+
 	it("owes a file renamed without edits, by its new pair", async () => {
 		branches({ "old.ts": "one\ntwo\nthree\n" }, { "new.ts": "one\ntwo\nthree\n", "a.ts": "a\n" });
 		await round(await resolve());
@@ -1087,6 +1143,52 @@ describe("what the digest holds", () => {
 		expect(await owed(await resolve())).toEqual({ "a.ts conventions": "digest", "a.ts correctness": "" });
 	});
 
+	it("stamps a file under a review whose tier names a check that ends in a lens's name, since only lenses count", async () => {
+		const changeset = await resolve();
+		const source = { kind: "revision", commit: changeset.revision.base } as const;
+		const paths = changeset.revision.paths();
+		const loaded = await Lens.load(repo, source, paths);
+		const { config } = await loadConfig(repo, source, ".");
+		const policies = await FilePolicies.read({
+			changeset,
+			policy: source,
+			lenses: [
+				...loaded,
+				Lens.from({
+					...loaded.find(({ name }) => name === "correctness")!.toJSON(),
+					name: "rails",
+					version: "c".repeat(12),
+				}),
+			],
+			tier: "full",
+			standards: await Standards.load(repo, source, paths),
+			floor: "quick",
+			config: { ...config, tiers: { ...config.tiers, full: ["guardrails", ...config.tiers.full!] } },
+		});
+
+		const correctness = policies.lenses("a.ts").find(({ name }) => name === "correctness")!;
+		expect(policies.stamp("a.ts", correctness)?.value).toBe(policies.digest("a.ts", correctness)?.value);
+		expect(policies.stamp("a.ts", correctness)?.value).toMatch(/^[0-9a-f]{64}$/);
+	});
+
+	it("stamps a file only by one digest for its own policy and the review's, so a field the digest gains changes both", async () => {
+		const of = PolicyDigest.of.bind(PolicyDigest);
+		const plain = await policiesOf(await resolve());
+		const lens = plain.lenses("a.ts")[0]!;
+		const spy = vi
+			.spyOn(PolicyDigest, "of")
+			.mockImplementation((input) => of({ ...input, applying: [...input.applying, "gained"] }));
+		try {
+			const gained = await policiesOf(await resolve());
+
+			expect(plain.stamp("a.ts", lens)?.value).toMatch(/^[0-9a-f]{64}$/);
+			expect(gained.stamp("a.ts", lens)?.value).toBe(gained.digest("a.ts", lens)?.value);
+			expect(gained.stamp("a.ts", lens)?.value).not.toBe(plain.stamp("a.ts", lens)?.value);
+		} finally {
+			spy.mockRestore();
+		}
+	});
+
 	it("owes a file whose committed route changed", async () => {
 		mergeMain({ "melian.yaml": policy.replace("fallbacks: [fake/backup]", "fallbacks: [fake/backup, fake/third]") });
 
@@ -1106,6 +1208,22 @@ describe("what the digest holds", () => {
 		mergeMain({ "melian.yaml": probing.replace("fake/light", "fake/other") });
 
 		expect(await owed(await resolve())).toEqual({ "a.ts conventions": "", "a.ts correctness": "digest" });
+	});
+
+	it("differs for a lens of another name or scope, and nothing else alike", async () => {
+		const [lens] = await Lens.load(repo, { kind: "revision", commit: "main" }, ["a.ts"]);
+		const digest = (fields: { name?: string; scope?: string }) =>
+			PolicyDigest.of({
+				lens: Lens.from({ ...lens!.toJSON(), ...fields }),
+				band: LevelBand.of(undefined, "careful"),
+				applying: ["correctness"],
+				standards: StandardsReading.from([]),
+				lensRoute: undefined,
+				models: {},
+			}).value;
+
+		expect(new Set([digest({}), digest({ name: "other" }), digest({ scope: "pay" })]).size).toBe(3);
+		expect(digest({})).toBe(digest({}));
 	});
 
 	it("keeps coverage when only a lens's own version moves", async () => {
