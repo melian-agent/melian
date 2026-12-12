@@ -350,6 +350,17 @@ describe("rule 1: a lens record counts when a round of its own revision names it
 		expect(summary(read([record, round(R2, [record])], { world: W1 }))).toEqual(["a.ts correctness: noRecord"]);
 	});
 
+	it("counts no record named by a round that names a record the set lacks", () => {
+		const record = run({ world: W1 });
+		const absent = run({ world: W1, lens: "trust-boundary" });
+		expect(summary(read([record, round(R1, [record, absent])], { world: W1 }))).toEqual([
+			"a.ts correctness: noRecord",
+		]);
+		expect(summary(read([record, absent, round(R1, [record, absent])], { world: W1 }))).toEqual([
+			"a.ts correctness: covered",
+		]);
+	});
+
 	it("counts a record its own round and a later revision's round both name (3b)", () => {
 		const record = run({ world: W1 });
 		expect(summary(read([record, round(R1, [record]), round(R2, [record])], { world: W1 }))).toEqual([

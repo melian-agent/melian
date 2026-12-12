@@ -263,9 +263,12 @@ class CountedRecords {
 	static of(records: RecordSet, changeset: string): CountedRecords {
 		const own = records.records().filter((record) => record.changeset === changeset);
 		// Only a round has a manifest, and the set is asked only of lens and verification records, whose IDs no other record shares.
+		// A round missing any record it names is not reviewed, so it names nothing.
 		const named = new Set(
 			own.flatMap((round) =>
-				(round.manifest()?.read ?? []).map(({ key, id }) => canonicalJson([round.revision ?? null, key, id])),
+				(records.missing(round).length > 0 ? [] : (round.manifest()?.read ?? [])).map(({ key, id }) =>
+					canonicalJson([round.revision ?? null, key, id]),
+				),
 			),
 		);
 		const reads: CountedRead[] = [];

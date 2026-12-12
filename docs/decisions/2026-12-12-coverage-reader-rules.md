@@ -41,3 +41,11 @@ Example: `correctness` and `trust-boundary` each sighted one finding on `a.ts`. 
 ## A verification judges the whole defect
 
 A verification applies to a finding only when its claims name every standing sighting's finding and source, and their `cited` entries, taken together, equal the union of the standing sightings' entries. A finding that gained a sighting since, from another lens or citing another file, is a candidate again.
+
+## A round counts only when every record it names is present
+
+A round names its lens, verification and account records in `read`. When the set lacks any of them, the round names nothing: its lens records cover nothing and its verifications judge nothing, so its files are owed again. Verifications count only when a counted round names them, as lens records do.
+
+Example: a round names a `correctness` record and a `trust-boundary` record, and the set holds only the first. `a.ts` is owed by `correctness` for `noRecord` until the second record arrives.
+
+This is the coordinator's reading of the records decision's rule that a round missing a named record is not reviewed, given on 2026-12-12 as its fail-closed reading, not a ruling. The coordinator takes it to the maintainer.
