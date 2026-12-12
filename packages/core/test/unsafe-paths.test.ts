@@ -115,6 +115,20 @@ describe("Changeset.resolve refuses a change whose paths Melian cannot name safe
 		await refused('"d\\351/x.ts"');
 	});
 
+	it("names a file that is not UTF-8 and holds a literal percent as git quotes it, decoding once", async () => {
+		const name = raw("50%", 0xe9, "%41.ts");
+		change(
+			[["seed.ts", code]],
+			[
+				["seed.ts", code],
+				[name, other],
+			],
+		);
+		const quoted = run(["-c", "core.quotePath=true", "diff", "--name-only", "main", "feature"]);
+		expect(quoted).toBe('"50%\\351%41.ts"');
+		await refused(quoted);
+	});
+
 	it("refuses a rename from a name that is not UTF-8, naming both sides (a3)", async () => {
 		change([[raw("old", 0xff, ".ts"), code]], [["café.ts", code]]);
 		await refused('"old\\377.ts"', '"caf\\303\\251.ts"');
