@@ -6429,6 +6429,80 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect((await failure(run)).code).toBe("lensFailed");
 		expect(judged[0]).toBe("probe");
 	});
+
+	it("moves the model a planner failed over to last for its reading finding, not its route's first", async () => {
+		const fake = createFakeModels({ models: [{ id: "refusing" }, { id: "plan" }, { id: "probe" }] });
+		const provider = fake.ref("plan").provider;
+		const { probe: _, ...read } = finding("p1");
+		const judged: string[] = [];
+		const judge: ScriptedReply = (messages, model) => {
+			judged.push(model);
+			return scriptVerifier(messages);
+		};
+		const { config, ...options } = plannerFirst(provider, "refusing");
+		const { run } = await review(
+			{
+				planner: [flagged, call("report_finding", read), ...plan],
+				prober: [call("skip_attack", { attack: 1, reason: "no probe can run it" }), fauxAssistantMessage("Done.")],
+				others: [{ match: "Melian adversarial verifier", replies: [judge, judge] }],
+			},
+			{
+				fake,
+				...options,
+				config: {
+					models: { ...config.models, heavy: { model: `${provider}/refusing`, fallbacks: [`${provider}/plan`] } },
+				},
+				plan: async (config, lenses, models) => {
+					const { catalog, credentials } = await planInputs(models.review);
+					return ReviewPlan.resolve({
+						config,
+						routes: { committed: config.models, overridden: {}, lensTiers: {}, retiered: {} },
+						catalog,
+						credentials,
+						lenses,
+						checks: ["lens.trust-boundary"],
+					});
+				},
+			},
+		);
+		expect((await run).verdict.counted()).toHaveLength(1);
+		expect(judged[0]).toBe("probe");
+	});
+
+	it("moves the planner's route's first model last for its reading finding when the probing run failed after it", async () => {
+		const fake = createFakeModels({ models: [{ id: "plan" }, { id: "probe" }] });
+		const provider = fake.ref("plan").provider;
+		const { probe: _, ...read } = finding("p1");
+		const judged: string[] = [];
+		const judge: ScriptedReply = (messages, model) => {
+			judged.push(model);
+			return scriptVerifier(messages);
+		};
+		const { run } = await review(
+			{
+				planner: [call("report_finding", read), ...plan],
+				prober: [call("run_probe", { attack: 1, script: failing })],
+				others: [{ match: "Melian adversarial verifier", replies: [judge, judge] }],
+			},
+			{
+				fake,
+				...plannerFirst(provider, "plan"),
+				plan: async (config, lenses, models) => {
+					const { catalog, credentials } = await planInputs(models.review);
+					return ReviewPlan.resolve({
+						config,
+						routes: { committed: config.models, overridden: {}, lensTiers: {}, retiered: {} },
+						catalog,
+						credentials,
+						lenses,
+						checks: ["lens.trust-boundary"],
+					});
+				},
+			},
+		);
+		expect((await failure(run)).code).toBe("lensFailed");
+		expect(judged[0]).toBe("probe");
+	});
 });
 
 // Every fixed line Melian sends a lens, its planner or its prober as a system prompt or an input comes from what the
