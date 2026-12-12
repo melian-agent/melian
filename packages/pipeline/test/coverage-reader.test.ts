@@ -22,7 +22,7 @@ import {
 	snippetHash,
 } from "@melian-agent/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type CoverageAnswer, CoverageReader, PresentChange } from "../src/coverage-reader.ts";
+import { type CoverageAnswer, CoverageReader, type MergeBases, PresentChange } from "../src/coverage-reader.ts";
 import { TreePairs } from "../src/file-coverage.ts";
 import { reopens, type SharedDismissal, sharedDismissalHolds } from "../src/findings.ts";
 import { diffRowsDigest, reviewFiles } from "../src/lens-tools.ts";
@@ -257,14 +257,14 @@ type Now = {
 	readonly world: World;
 	readonly keys?: readonly string[];
 	readonly sides?: Sides;
-	readonly oneMergeBase?: boolean;
+	readonly mergeBases?: MergeBases;
 };
 const present = (now: Now) => {
 	const keys = now.keys ?? ["a.ts"];
 	return PresentChange.of({
 		revision: Revision.key(now.sides ?? R1),
 		keys,
-		oneMergeBase: now.oneMergeBase ?? true,
+		mergeBases: now.mergeBases ?? "one",
 		changed: pairs(now.world, keys),
 		rows: Object.fromEntries(keys.map((key) => [key, rowsOf(now.world, key)])),
 		cited: pairs(now.world, Object.keys(now.world)),
@@ -417,7 +417,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 		const now = PresentChange.of({
 			revision: Revision.key(R1),
 			keys: ["a.ts"],
-			oneMergeBase: true,
+			mergeBases: "one",
 			changed: pairs(W1, ["a.ts"]),
 			rows: { "a.ts": "e".repeat(64) },
 			cited: pairs(W1, ["a.ts"]),
@@ -431,7 +431,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 		const now = PresentChange.of({
 			revision: Revision.key(R1),
 			keys: ["a.ts"],
-			oneMergeBase: true,
+			mergeBases: "one",
 			changed: TreePairs.from({
 				"a.ts": {
 					base: { path: "a.ts", mode: "100644", oid: "1".repeat(40) },
@@ -780,11 +780,11 @@ describe("rule 8: a run its budget ended covers, and is counted", () => {
 	});
 });
 
-describe("rule 9: with other than one merge base, the revision's base, every file is owed", () => {
-	it("owes a covered file and says so once (2c)", () => {
-		const answer = read(reviewed(run({ world: W1 })), { world: W1, oneMergeBase: false });
+describe("rule 9: with several merge bases, or one that is not the revision's base, every file is owed", () => {
+	it("owes a covered file and says so once", () => {
+		const answer = read(reviewed(run({ world: W1 })), { world: W1, mergeBases: "several" });
 		expect(summary(answer)).toEqual(["a.ts correctness: mergeBases"]);
-		expect(answer.render((text) => text)).toContain("Every file is owed: the change has no single merge base");
+		expect(answer.render((text) => text)).toContain("Every file is owed: the change has several merge bases");
 	});
 });
 
@@ -974,7 +974,12 @@ const cases: Record<string, () => Case> = {
 	}),
 	"2c: no merge base now": () => ({
 		records: () => reviewed(run({ world: W1 })),
-		now: { world: W1, oneMergeBase: false },
+		now: { world: W1, mergeBases: "none" },
+		expected: [],
+	}),
+	"several merge bases now": () => ({
+		records: () => reviewed(run({ world: W1 })),
+		now: { world: W1, mergeBases: "several" },
 		expected: ["a.ts correctness: mergeBases"],
 	}),
 	"3b: named by its own round and a later one": () => ({
@@ -1248,6 +1253,58 @@ describe("on real git", () => {
 	}
 	const answer = async (changeset: Changeset, set: RecordSet) =>
 		CoverageReader.of(set, changeset.id).read(await PresentChange.read(changeset, set), lenses());
+
+	// The answer for `range` from a review of it, once `move` has run: its merge bases now, then its rows and findings.
+	async function after(repo: string, range: string, move: () => void = () => {}) {
+		const changeset = await Changeset.resolve(repo, range);
+		const set = await reviewedNow(changeset);
+		move();
+		const read = await answer(changeset, set);
+		return [read.mergeBases, ...summary(read)];
+	}
+
+	it("reads one merge base, the revision's, or several, as the clone holds them now", async () => {
+		const repo = baseAndHead({ "a.ts": "1\n" }, { "a.ts": "2\n" });
+		repos.push(repo);
+		gitIn(repo, "branch", "side", "main");
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "m.ts": "m\n" });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		expect(await after(repo, "main...feature")).toEqual(["one", "a.ts correctness: covered"]);
+		// A two-dot range's base side is its base commit, so it has one merge base though main moved on from the fork.
+		expect(await after(repo, "main..feature")).toEqual([
+			"one",
+			"a.ts correctness: covered",
+			"m.ts correctness: covered",
+		]);
+		expect(await after(repo, "side...feature", () => gitIn(repo, "branch", "--force", "side", "feature"))).toEqual([
+			"several",
+			"a.ts correctness: mergeBases",
+		]);
+		// A criss-cross merge: main and feature each merged the other, so they have two merge bases.
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "feature~0");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main~1");
+		commit(repo, { "a.ts": "3\n" });
+		expect(gitIn(repo, "merge-base", "--all", "main", "feature").split("\n")).toHaveLength(2);
+		expect(await after(repo, "main...feature")).toEqual(["several", "a.ts correctness: mergeBases"]);
+	});
+
+	it("answers no rows, and says so, when the base side now shares no history with the head", async () => {
+		const repo = baseAndHead({ "a.ts": "1\n" }, { "a.ts": "2\n" });
+		repos.push(repo);
+		gitIn(repo, "branch", "side", "main");
+		gitIn(repo, "checkout", "--quiet", "--orphan", "lone");
+		commit(repo, { "z.ts": "z\n" });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		const changeset = await Changeset.resolve(repo, "side...feature");
+		const set = await reviewedNow(changeset);
+		gitIn(repo, "branch", "--force", "side", "lone");
+		const read = await answer(changeset, set);
+		expect([read.mergeBases, ...summary(read)]).toEqual(["none"]);
+		expect(read.render((text) => text)).toContain("No merge base: the head shares no history with its base");
+	});
 
 	it("states a file's exact modes, made executable or a symlink (mode test)", async () => {
 		const repo = baseAndHead({ "run.sh": "echo\n", link: "plain\n" }, {});

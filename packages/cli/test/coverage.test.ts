@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { Changeset } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { Io } from "../src/commands.ts";
@@ -97,6 +98,16 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(/[\u001b\u202e\u0085\u2028]/.test(errors())).toBe(false);
 		for (const quoted of ['"x\\033.ts"', '"x\\342\\200\\256.ts"', '"x\\302\\205.ts"', '"x\\342\\200\\250.ts"'])
 			expect(errors()).toContain(quoted);
+	});
+
+	it("exits 2 with no rows when the head now shares no history with its base", async () => {
+		vi.spyOn(Changeset.prototype, "mergeBases").mockResolvedValue([]);
+
+		expect(await main(["coverage", "main...feature"], io)).toBe(2);
+
+		expect(printed()).toBe(
+			"No merge base: the head shares no history with its base. Fetch the history or fix the base.\n0 covered reads came from runs their budget ended.\n",
+		);
 	});
 
 	it("takes one range or pull request", async () => {

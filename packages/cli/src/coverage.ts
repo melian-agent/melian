@@ -19,6 +19,7 @@ import { CliError } from "./repository.ts";
  * Prints, for each changed file of a range or pull request and each lens of the review's selection, whether the records
  * in `--records` cover it or the lens owes it a read, and why, then which findings stand and what judges them. It reads
  * the records and the committed policy alone, and runs nothing. With no store, nothing is recorded, so every file is owed.
+ * It returns 2, with no rows, when the head shares no history with its base, by the maintainer's ruling on issue #775.
  */
 export async function coverage(
 	io: Io,
@@ -77,5 +78,5 @@ export async function coverage(
 			? `${JSON.stringify(answer, null, 2).split("\n").map(visibleText).join("\n")}\n`
 			: answer.render(visibleText),
 	);
-	return 0;
+	return answer.mergeBases === "none" ? 2 : 0;
 }

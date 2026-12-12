@@ -25,6 +25,7 @@ export { configsFor, type PolicyLookup } from "./configurations.ts";
 export {
 	CoverageAnswer,
 	CoverageReader,
+	type MergeBases,
 	PresentChange,
 	type ReadFinding,
 	type ReadReason,

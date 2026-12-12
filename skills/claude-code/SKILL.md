@@ -113,7 +113,7 @@ When the user asks which files a later round still has to read, run this with th
 melian coverage origin/main...HEAD
 ```
 
-It runs no review and exits `0`. Each line names a changed file, a lens that applies to it, and either "covered" or "owed" with the reasons, such as a file whose content changed since the round that read it. It reads only the records in a store a review wrote with `--records dir:<path>`; pass the same option here, or every line reads owed. After the rows it names each finding a record sighted and what judges it. Pass `--json` for the same answer as JSON. Relay it as information; it does not change what a review reads.
+It runs no review. It exits `0`, or `2` with no lines when the head shares no history with its base; then tell the user to fetch the history or fix the base. Each line names a changed file, a lens that applies to it, and either "covered" or "owed" with the reasons, such as a file whose content changed since the round that read it. It reads only the records in a store a review wrote with `--records dir:<path>`; pass the same option here, or every line reads owed. After the rows it names each finding a record sighted and what judges it. Pass `--json` for the same answer as JSON. Relay it as information; it does not change what a review reads.
 
 ## Compare with other reviewers
 

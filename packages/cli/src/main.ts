@@ -60,7 +60,8 @@ Commands:
   coverage <range|#pr> [--records dir:<path>]
                          List each changed file and each lens of the review, as covered by the store's records or owed
                          a read, with why, then each finding and what judges it. Without --records every file is owed.
-                         It runs nothing. --json prints JSON.
+                         It runs nothing. --json prints JSON. Exits 0, or 2 when the head shares no history with
+                         its base.
   dismiss <range|#pr> <id> --kind <kind> --reason <text> [--mitigated-by <path>]... [--only]
           [--records dir:<path>]
                          Dismiss a finding of the stored review, with a reason, and decide its verdict again. The

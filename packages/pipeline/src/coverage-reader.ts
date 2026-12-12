@@ -50,10 +50,16 @@ export interface ReadFinding {
 	readonly candidate: boolean;
 }
 
+/**
+ * The merge bases of a change now: `one`, the revision's base; `several`, or one that is not the revision's base, so
+ * every file is owed; or `none`, a head that shares no history with its base, which nothing covers or owes.
+ */
+export type MergeBases = "one" | "several" | "none";
+
 /** What the records say of a changeset now: what each lens owes, which findings stand, and what judges them. */
 export class CoverageAnswer {
 	readonly revision: string;
-	readonly oneMergeBase: boolean;
+	readonly mergeBases: MergeBases;
 	readonly rows: readonly ReadRow[];
 	readonly findings: readonly ReadFinding[];
 	/** Covered reads whose run its budget ended, which count by the maintainer's ruling of 2026-12-12. */
@@ -63,7 +69,7 @@ export class CoverageAnswer {
 
 	constructor(fields: Omit<CoverageAnswer, "render">) {
 		this.revision = fields.revision;
-		this.oneMergeBase = fields.oneMergeBase;
+		this.mergeBases = fields.mergeBases;
 		this.rows = fields.rows;
 		this.findings = fields.findings;
 		this.stoppedShort = fields.stoppedShort;
@@ -87,8 +93,10 @@ export class CoverageAnswer {
 							: "a candidate for the verifier";
 			lines.push(visible(`finding ${finding.id}: ${state}`));
 		}
-		if (!this.oneMergeBase)
-			lines.push("Every file is owed: the change has no single merge base, or it is not the revision's base.");
+		if (this.mergeBases === "several")
+			lines.push("Every file is owed: the change has several merge bases, or one that is not the revision's base.");
+		if (this.mergeBases === "none")
+			lines.push("No merge base: the head shares no history with its base. Fetch the history or fix the base.");
 		lines.push(`${this.stoppedShort} covered reads came from runs their budget ended.`);
 		if (this.legacyDismissals > 0) lines.push(`${this.legacyDismissals} version 1 dismissals apply nowhere.`);
 		return `${lines.join("\n")}\n`;
@@ -113,13 +121,13 @@ const rank = (level: string) => scrutinyLevels.indexOf(level as (typeof scrutiny
 const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
 
 /**
- * A change as it stands now: its revision, whether it has one merge base and it is the revision's, each changed file's
- * entries and diff-rows hash, and the entries of every path a record cites.
+ * A change as it stands now: its revision, its merge bases, each changed file's entries and diff-rows hash, and the
+ * entries of every path a record cites.
  */
 export class PresentChange {
 	readonly revision: string;
 	readonly keys: readonly string[];
-	readonly oneMergeBase: boolean;
+	readonly mergeBases: MergeBases;
 	readonly #changed: TreePairs;
 	readonly #rows: ReadonlyMap<string, string>;
 	readonly #cited: TreePairs;
@@ -127,14 +135,14 @@ export class PresentChange {
 	private constructor(fields: {
 		revision: string;
 		keys: readonly string[];
-		oneMergeBase: boolean;
+		mergeBases: MergeBases;
 		changed: TreePairs;
 		rows: ReadonlyMap<string, string>;
 		cited: TreePairs;
 	}) {
 		this.revision = fields.revision;
 		this.keys = fields.keys;
-		this.oneMergeBase = fields.oneMergeBase;
+		this.mergeBases = fields.mergeBases;
 		this.#changed = fields.changed;
 		this.#rows = fields.rows;
 		this.#cited = fields.cited;
@@ -170,7 +178,7 @@ export class PresentChange {
 		return new PresentChange({
 			revision: Revision.key(revision),
 			keys: revision.files.map(({ path }) => path),
-			oneMergeBase: bases.length === 1 && bases[0] === revision.base,
+			mergeBases: bases.length === 0 ? "none" : bases.length === 1 && bases[0] === revision.base ? "one" : "several",
 			changed,
 			rows: new Map(reviewFiles(revision.files).map((file) => [file.path, diffRowsDigest(file)])),
 			cited,
@@ -181,7 +189,7 @@ export class PresentChange {
 	static of(fields: {
 		readonly revision: string;
 		readonly keys: readonly string[];
-		readonly oneMergeBase: boolean;
+		readonly mergeBases: MergeBases;
 		readonly changed: TreePairs;
 		readonly rows: Readonly<Record<string, string>>;
 		readonly cited: TreePairs;
@@ -454,7 +462,7 @@ export class CoverageReader {
 				.map((each) => canonicalJson([each.record.payload.name, each.finding.id])),
 		);
 		let stopped = 0;
-		const rows = present.keys.flatMap((key) =>
+		const rows = (present.mergeBases === "none" ? [] : present.keys).flatMap((key) =>
 			lenses.lenses(key).map((lens): ReadRow => {
 				const digest = lenses.digest(key, lens);
 				const given = new Map<ReadReason, Set<string>>();
@@ -480,8 +488,8 @@ export class CoverageReader {
 						!stands.has(canonicalJson([lens.name, sighting.finding.id]))
 					)
 						give("changedFinding", sighting.record.id);
-				if (!present.oneMergeBase) give("mergeBases");
-				const owed = covering.length === 0 || given.has("changedFinding") || !present.oneMergeBase;
+				if (present.mergeBases === "several") give("mergeBases");
+				const owed = covering.length === 0 || given.has("changedFinding") || present.mergeBases === "several";
 				if (!owed) stopped += covering.filter(stoppedShort).length;
 				const reasons = owed ? ([...given.keys()].sort() as ReadReason[]) : [];
 				return {
@@ -496,7 +504,7 @@ export class CoverageReader {
 		);
 		return new CoverageAnswer({
 			revision: present.revision,
-			oneMergeBase: present.oneMergeBase,
+			mergeBases: present.mergeBases,
 			rows,
 			findings,
 			stoppedShort: stopped,
