@@ -3730,6 +3730,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const changeFactsOnce = () =>
 		(changeFacts ??= Promise.all([changeset.mergeBases(), TreePairs.ofChange(changeset), filePolicies()]));
 	const changedFiles = new Map(reviewFiles(revision.files).map((file) => [file.path, file]));
+	// git names these files by bytes, so the path that spells one names another file, or none, and has no entries.
+	const unnamed = new Set(
+		revision.files.filter((file) => file.percentEncoded).flatMap((file) => [file.path, file.oldPath]),
+	);
+	const citedEntries = (pairs: TreePairs, paths: readonly string[]) =>
+		paths.some((path) => unnamed.has(path)) ? null : paths.map((path) => pairs.entries(path));
 	// What `run` was shown: each file its prompt carried whole, and each file `read_diff` delivered any row of to its
 	// conversations. `null` for a run an older Melian created, which kept no record of its prompt, and for a run shown a
 	// file git names by bytes, which has no entries.
@@ -3815,7 +3821,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						outcome,
 						sighted.get(run.key)!.map(({ finding, paths }) => ({
 							finding,
-							cited: paths.map((path) => entries.entries(path)),
+							cited: citedEntries(entries, paths),
 						})),
 						check,
 						delivered.get(run.key)!,
@@ -4568,7 +4574,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				: ReviewRecords.of(changeset.id, { base, head }).verification(verified.key, {
 						claims: claims.map((claim) => ({
 							...claim,
-							cited: [...citing.get(claim.id)!].sort().map((path) => entries.entries(path)),
+							cited: citedEntries(entries, [...citing.get(claim.id)!].sort()),
 						})),
 						dismissals: verified.dismissals,
 						outcomes: Object.entries(verified.result).map(([candidate, outcome]) => ({

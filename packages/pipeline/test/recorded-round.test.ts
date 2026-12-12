@@ -2178,7 +2178,9 @@ function findingsOf(record: SharedRecord): StoredFinding[] {
 function holding(record: SharedRecord, findings: readonly object[]): RecordJson {
 	if (record.kind !== "lens") return { ...(record.payload as object), sightings: findings } as unknown as RecordJson;
 	const payload = record.payload as LensPayload;
-	const known = new Map(payload.sightings.flatMap(({ cited }) => cited.map((each) => [each.path, each] as const)));
+	const known = new Map(
+		payload.sightings.flatMap(({ cited }) => (cited ?? []).map((each) => [each.path, each] as const)),
+	);
 	const sightings = findings.map((finding) => ({
 		finding,
 		cited: Finding.from(finding as StoredFinding)

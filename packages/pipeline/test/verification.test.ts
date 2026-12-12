@@ -863,6 +863,101 @@ describe("the verifier", () => {
 			["lens.trust-boundary", [entries("src/guard.ts"), entries("src/user.ts")]],
 		]);
 	});
+
+	it("states no cited entries for a finding that cites a path git gives as a non-UTF-8 name's encoding", async () => {
+		const base = gitIn(repo, "show", "main:src/user.ts");
+		const head = gitIn(repo, "show", "feature:src/user.ts");
+		rmSync(repo, { recursive: true, force: true });
+		// A file named src/%FF.ts on both sides spells what git gives for the non-UTF-8 name the head adds.
+		repo = baseAndHead(
+			{ "src/user.ts": `${base}\n`, "src/%FF.ts": "export const same = 1;\n" },
+			{ "src/user.ts": `${head}\n`, "src/%FF.ts": "export const same = 1;\n" },
+		);
+		gitIn(repo, "checkout", "--quiet", "feature");
+		writeFileSync(Buffer.concat([Buffer.from(`${repo}/src/`), Buffer.from([0xff, 0x2e, 0x74, 0x73])]), "x\n");
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "-m", "unreadable");
+		changeset = await Changeset.resolve(repo, "main...feature");
+		expect(changeset.revision.files.filter((file) => file.percentEncoded === true).map(({ path }) => path)).toEqual([
+			"src/%FF.ts",
+		]);
+		const first = lenses[0]!.toJSON();
+		lenses = ["trust-boundary", "second"].map((name) =>
+			Lens.from({
+				...first,
+				name,
+				instructions: `${name} finder`,
+				rules: [{ id: `${name}-rule`, description: "Same failure." }],
+			}),
+		);
+		const encoded = { file: "src/%FF.ts", line: 1, role: "context" };
+		scriptConversations(fake, [
+			...lenses.map((lens, index) => ({
+				match: lens.instructions,
+				replies: [
+					fauxAssistantMessage(
+						fauxToolCall("report_finding", {
+							...crashFinding,
+							rule: lens.rules[0]!.id,
+							severity: index === 0 ? "P0" : "P1",
+							evidence: index === 0 ? [...crashFinding.evidence, encoded] : crashFinding.evidence,
+						}),
+						{ stopReason: "toolUse" },
+					),
+					fauxAssistantMessage("Done."),
+				],
+			})),
+			{
+				match: verifierMarker,
+				replies: [0, 1].flatMap(() => [(messages) => scriptVerifier(messages), fauxAssistantMessage("Done.")]),
+			},
+		]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		const result = await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: {
+					heavy: { model: `${finder.provider}/${finder.modelId}` },
+					verifier: { model: `${judge.provider}/${judge.modelId}` },
+				},
+			},
+		});
+		expect(result.verdict.attention()).toHaveLength(1);
+		const entries = (path: string) => {
+			const side = (revision: string) => ({ mode: "100644", oid: gitIn(repo, "rev-parse", `${revision}:${path}`) });
+			return { path, base: side(changeset.revision.base), head: side(changeset.revision.head) };
+		};
+		const listed = await records.list(changeset.id);
+		const verification = listed.find(({ kind }) => kind === "verification")!.payload as {
+			claims: { source: { check: string }; cited: unknown }[];
+		};
+		expect(verification.claims.map(({ source, cited }) => [source.check, cited]).sort()).toEqual([
+			["lens.second", null],
+			["lens.trust-boundary", null],
+		]);
+		const sightings = listed
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload)
+			.filter(({ check }) => check !== null)
+			.flatMap(({ sightings }) => sightings);
+		expect(
+			sightings.map(({ finding, cited }) => [(finding as StoredFinding).properties.source.check, cited]).sort(),
+		).toEqual([
+			["lens.second", [entries("src/user.ts")]],
+			["lens.trust-boundary", null],
+		]);
+	});
 	it.each([
 		["without a policy", false, false],
 		["under a revision's policy", true, true],

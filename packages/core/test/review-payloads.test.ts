@@ -829,13 +829,14 @@ describe("review payload checks", () => {
 		};
 		const [claim] = payload.claims;
 		const [a, b] = claim!.cited;
-		const citing = (cited: RecordJson[] | undefined) =>
+		const citing = (cited: RecordJson[] | null | undefined) =>
 			check("verification", { ...(payload as object), claims: [{ ...claim, cited }] } as RecordJson);
 		expect(citing([a!, b!])).toBeUndefined();
 		expect(citing([b!, a!])).toBe("lists the files at /claims/0/cited out of path order, or one twice");
 		expect(citing([a!, a!])).toBe("lists the files at /claims/0/cited out of path order, or one twice");
 		expect(citing([])).toMatch(/^does not match its schema at \/claims\/0\/cited/);
 		expect(citing(undefined)).toMatch(/^does not match its schema/);
+		expect(citing(null)).toBeUndefined();
 	});
 
 	it("refuses a version 3 claim that states entries", () => {
