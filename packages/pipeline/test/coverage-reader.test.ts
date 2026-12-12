@@ -596,6 +596,14 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		expect(summary(read(both, { world }), { F: wider }).slice(1)).toEqual(["F: dismissed"]);
 	});
 
+	it("applies no dismissal that cites more than the standing sighting", () => {
+		const world: World = { ...W1, "x.ts": ["5", "5"] };
+		const narrow = finding("a.ts");
+		const wider = finding("a.ts", { evidence: ["x.ts"] });
+		const records = [...reviewed(run({ world, sightings: [narrow] })), dismissal(wider, world)];
+		expect(summary(read(records, { world }), { F: narrow }).slice(1)).toEqual(["F: candidate"]);
+	});
+
 	it("applies no judgement from another changeset (X5)", () => {
 		const F = finding("a.ts");
 		const other = (record: SharedRecord) =>
