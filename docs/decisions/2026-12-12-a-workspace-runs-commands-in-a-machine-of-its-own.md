@@ -55,4 +55,6 @@ Three gaps the reviews of the first head found are the maintainer's to rule on, 
 - A kept prepare result is reused whenever its key matches, though prepare fetches over the network and can read the clock, so a later prepare might have fetched or written something else.
 - Writing the head's tree and cloning it run on the host before any time, size or free-space bound starts, so a head whose tree expands to more than the disk holds fills it.
 
+A process killed while it publishes a kept prepare result leaves its `.staging-<random>` directory in the keep directory, and nothing sweeps it yet. The repository's `CacheScratch` does not fit without change, so the builder raised it with the coordinator rather than adding a mechanism.
+
 [design.md](../design.md#a-workspace-runs-commands-in-a-machine-of-its-own) sets out the whole design.
