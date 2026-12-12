@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
-import type { Io } from "../src/commands.ts";
+import { type Io, ReviewSource } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 
 const policy =
@@ -126,6 +126,26 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 				coveredBy: [],
 			},
 		]);
+	});
+
+	it("reads a pull request's policy from its base branch's tip, not from the diff's merge base", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, {
+			"melian.yaml":
+				"tiers:\n  full: [lens.correctness]\n  light: [lens.conventions]\nstages:\n  pull-request: light\nmodels:\n  medium: { model: fake/medium }\n  heavy: { model: fake/heavy }\n",
+		});
+		const tip = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		// Stands in for a stored review of a pull request, whose policy is its base branch's tip as last fetched.
+		vi.spyOn(ReviewSource, "ofStored").mockImplementation(async (stored) =>
+			ReviewSource.of(stored.changeset, { kind: "revision", commit: tip }),
+		);
+
+		expect(await main(["coverage", "main...feature"], io)).toBe(0);
+
+		expect(printed()).toBe(
+			"a.ts  conventions  owed: noRecord\nb.ts  conventions  owed: noRecord\n0 covered reads came from runs their budget ended.\n",
+		);
 	});
 
 	it("refuses a record store when the base does not trust writers, since no record in it counts", async () => {

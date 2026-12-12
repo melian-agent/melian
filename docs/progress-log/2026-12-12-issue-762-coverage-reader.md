@@ -26,17 +26,18 @@ A fix pass on [pull request #785](https://github.com/melian-agent/melian/pull/78
   - they port the floor test for a checked-out and a detached head.
 - 1484c4bc4 restores the records decision. The reader's rules move into a decision that amends it.
 
-A scratch runner ran each of Stryker's mutants of `coverage-reader.ts`, `packages/cli/src/coverage.ts` and `file-coverage.ts` lines 113 to 117 against its test file. One mutant does not compile.
+The inventory, [2026-12-12-issue-762-coverage-reader-mutants.json](2026-12-12-issue-762-coverage-reader-mutants.json), lists every mutant of the range from `melian mutants list origin/main...HEAD --json --all` at d41cc5188. It claims each of the 510 generated mutants in the four trust files that have any: `coverage-reader.ts`, `policy-digest.ts`, `file-coverage.ts` and `packages/cli/src/coverage.ts`. `review.ts` changes one property value, from which Stryker makes no mutant, so it is not named there; ba734a031 changed the tests in `verification.test.ts` and `file-coverage.test.ts` that hold it.
 
-The runner left 11 survivors, all checked by hand:
+A scratch runner applied each mutant at d41cc5188, found a failing test in its candidate files, and ran that one test alone, mutated and unmutated, counting a kill only when exactly one test was collected and it passed unmutated. The counts:
 
-- Nine are equivalent:
-  - In `same`, `right !== undefined` cannot be false, because every path compared is collected or is a key.
-  - `record.kind === "verification"` matches every non-lens record at version 4.
-  - Covering reads are always done, with a check. That covers both the `outcome.status === "done"` mutant and the `check?.budgetEnded` mutant at line 401.
-  - At line 521, `outcome.status === "done"` covers every outcome that names a model.
+- 501 killed by a named test. One of them, the `TreePairs.from` block at `file-coverage.ts` line 115, is killed in `coverage-reader.test.ts`, which the first pass of the runner did not try.
+- 1 new test: the CLI's revision branch at line 34 forced false, killed by "reads a pull request's policy from its base branch's tip, not from the diff's merge base" in `packages/cli/test/coverage.test.ts`. The test stands a spy on `ReviewSource.ofStored` in for a stored pull request. It failed with the mutant and passed without it.
+- 8 equivalent, each with its reason in the inventory:
+  - In `same`, every caller passes a present entry, since the reader asks only for owed keys and cited paths it read.
+  - Only lens and verification records carry payload version 4, and the branch above takes every lens record.
+  - Covering reads are finished, so their outcome is done and their check present: both line-401 mutants.
+  - At line 521, an outcome that is not done has no model; the `??` to `&&` swap does not parse.
   - At line 522, `accepts` already refuses an undefined model.
-  - The CLI's `"."` and `""` name the same directory.
-  - The default configuration always sets the stage `"full"` replaces.
   - `store.close()` only sets a flag.
-- Two, in the CLI's revision fallback at line 34, need a pull request whose base moved. No local range reaches them.
+
+The CLI's `"."`, `""` and `"full"` mutants the earlier pass judged equivalent are string literals, which the configuration excludes.
