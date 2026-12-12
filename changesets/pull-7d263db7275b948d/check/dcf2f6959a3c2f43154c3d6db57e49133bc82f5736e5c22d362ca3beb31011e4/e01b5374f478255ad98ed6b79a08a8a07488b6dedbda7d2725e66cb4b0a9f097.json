@@ -1,0 +1,1 @@
+{"changeset":"pull-7d263db7275b948d","key":"ca2fb5b524c9b58d6869740922c2af71a3bfda27d8e0bb0779bf1f6b0a8a6da4","kind":"check","payload":{"result":{"findings":0,"name":"static.tsc","notes":[],"snapshots":null,"status":"ran","version":"7.0.2"},"sightings":[],"v":1},"revision":"b59e52a397032ffe899dfd1368c0bbdf86b8e712..39af7fbf3284653d2299716f98d3c2c533170d85","v":1}
