@@ -1162,6 +1162,51 @@ describe("the verifier", () => {
 		);
 	});
 
+	it("states the number of merge bases a criss-cross history gives", async () => {
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{ "src/a.ts": "export const a = 1;\n", "main.txt": "m\n" },
+			{ "src/a.ts": "export const a = 2;\n", "main.txt": "m\n" },
+		);
+		const featureOne = gitIn(repo, "rev-parse", "feature");
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFileSync(`${repo}/main.txt`, "m2\n");
+		gitIn(repo, "commit", "--quiet", "-am", "main one");
+		const mainOne = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "merge", "--quiet", "--no-edit", featureOne);
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", mainOne);
+		writeFileSync(`${repo}/src/a.ts`, "export const a = 3;\n");
+		gitIn(repo, "commit", "--quiet", "-am", "feature again");
+		changeset = await Changeset.resolve(repo, "main...feature");
+		expect(await changeset.mergeBases()).toHaveLength(2);
+		lenses = [Lens.from({ ...lenses[0]!.toJSON(), name: "reading", instructions: "reading finder" })];
+		scriptConversations(fake, [{ match: "reading finder", replies: [fauxAssistantMessage("Done.")] }]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: ["lens.reading"] },
+				stages: { "pull-request": "full" },
+				models: { heavy: { model: `${finder.provider}/${finder.modelId}` } },
+			},
+		});
+		const delivered = (await records.list(changeset.id))
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload)
+			.filter(({ check }) => check !== null)
+			.map(({ delivery }) => delivery);
+		expect(delivered).toEqual([{ coverageVersion: 1, mergeBases: 2, shown: [] }]);
+	});
+
 	it("states no delivery for a run that kept no record of what its prompt carried, as an older Melian's run", async () => {
 		const render = ChangePrompt.prototype.renderInput;
 		vi.spyOn(ChangePrompt.prototype, "renderInput").mockImplementation(function (
