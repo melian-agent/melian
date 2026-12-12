@@ -6503,6 +6503,50 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect((await failure(run)).code).toBe("lensFailed");
 		expect(judged[0]).toBe("probe");
 	});
+
+	it("moves the planner's route's first model last for its reading finding when the lens task ended with no result", async () => {
+		const fake = createFakeModels({ models: [{ id: "plan" }, { id: "probe" }] });
+		const provider = fake.ref("plan").provider;
+		const { probe: _, ...read } = finding("p1");
+		const judged: string[] = [];
+		const judge: ScriptedReply = (messages, model) => {
+			judged.push(model);
+			return scriptVerifier(messages);
+		};
+		// The planner's reply after its report aborts the lens task, which then holds no outcome for the run.
+		const abort: ScriptedReply = async () => {
+			const reviewer = harness!.harness;
+			const root = await reviewer.root(backgroundContext);
+			const at = Revision.key((await Changeset.resolve(repo, "main...feature")).revision);
+			const task = (await reviewer.snapshot(ReviewIndex, root.id, backgroundContext))!.reviews[at]!.task;
+			await reviewer.abortTask(task as TaskId, backgroundContext);
+			return fauxAssistantMessage("Done.");
+		};
+		const { run } = await review(
+			{
+				planner: [call("report_finding", read), abort],
+				prober: [],
+				others: [{ match: "Melian adversarial verifier", replies: [judge, judge] }],
+			},
+			{
+				fake,
+				...plannerFirst(provider, "plan"),
+				plan: async (config, lenses, models) => {
+					const { catalog, credentials } = await planInputs(models.review);
+					return ReviewPlan.resolve({
+						config,
+						routes: { committed: config.models, overridden: {}, lensTiers: {}, retiered: {} },
+						catalog,
+						credentials,
+						lenses,
+						checks: ["lens.trust-boundary"],
+					});
+				},
+			},
+		);
+		expect((await failure(run)).code).toBe("lensFailed");
+		expect(judged[0]).toBe("probe");
+	});
 });
 
 // Every fixed line Melian sends a lens, its planner or its prober as a system prompt or an input comes from what the
