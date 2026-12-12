@@ -19,12 +19,18 @@ const image = `example.invalid/image@sha256:${"a".repeat(64)}`;
 const request = { directory: "/scratch/copy-1", command: "npm test", image, network: false };
 
 class FakeProcess extends EventEmitter implements ToolProcess {
-	readonly stdout = new PassThrough();
-	readonly stderr = new PassThrough();
+	readonly stdout: PassThrough | null;
+	readonly stderr: PassThrough | null;
+
+	constructor(pipes = true) {
+		super();
+		this.stdout = pipes ? new PassThrough() : null;
+		this.stderr = pipes ? new PassThrough() : null;
+	}
 
 	close(code: number | null): void {
-		this.stdout.end();
-		this.stderr.end();
+		this.stdout?.end();
+		this.stderr?.end();
 		setImmediate(() => this.emit("close", code, null));
 	}
 }
@@ -40,7 +46,7 @@ class FakeTool {
 	options(more: Partial<ContainerAdapterOptions> = {}): ContainerAdapterOptions {
 		return {
 			platform: "darwin",
-			tool: "/fake/container",
+			paths: [process.execPath],
 			grace: 20,
 			name: () => "melian-ws-test",
 			call: async (_, args) => {
@@ -87,17 +93,25 @@ describe("find", () => {
 		const adapter = await ContainerAdapter.find(tool.options({ platform: "linux" }));
 		expect(await adapter.unavailable({ image, prepare: [] })).toBe("the container adapter runs on macOS");
 		expect(tool.calls).toEqual([]);
-		expect(() => adapter.start(request, () => {})).toThrow(WorkspaceError);
+		expect(() => adapter.start(request, () => {})).toThrow("the container adapter runs on macOS");
 	});
 
-	it("opens nothing where the tool is not installed", async () => {
-		const adapter = await ContainerAdapter.find({ platform: "darwin", call: async () => version });
-		const reason = await adapter.unavailable({ image, prepare: [] });
-		if (reason === undefined || !reason.includes("is not at")) {
-			process.stderr.write("skipped: Apple's container tool is installed here\n");
-			return;
-		}
-		expect(reason).toBe(`Apple's container tool is not at ${containerSettings.paths.join(" or ")}`);
+	it("opens nothing where the tool is not installed, naming where it looked", async () => {
+		const adapter = await ContainerAdapter.find({ platform: "darwin", paths: ["/absent/one", "/absent/two"] });
+		expect(await adapter.unavailable({ image, prepare: [] })).toBe(
+			"Apple's container tool is not at /absent/one or /absent/two",
+		);
+	});
+
+	it("looks for the tool at Apple's installer's path", () => {
+		expect(containerSettings.paths).toEqual(["/usr/local/bin/container"]);
+	});
+
+	it("opens nothing for a tool whose version call fails, though it prints a version", async () => {
+		const tool = new FakeTool();
+		tool.answers.set("--version", { ...version, code: 1 });
+		const adapter = await ContainerAdapter.find(tool.options());
+		expect(await adapter.unavailable({ image, prepare: [] })).toContain("did not name a version");
 	});
 
 	it("opens nothing for a tool that names no version", async () => {
@@ -197,12 +211,15 @@ describe("start", () => {
 		},
 	);
 
-	it("refuses a machine name Melian would not give", async () => {
-		const tool = new FakeTool();
-		const adapter = await ContainerAdapter.find(tool.options({ name: () => "user-database" }));
-		expect(() => adapter.start(request, () => {})).toThrow(WorkspaceError);
-		expect(tool.spawns).toEqual([]);
-	});
+	it.each([["user-database"], ["user-melian-ws-1"], ["melian-ws-1 --rm"], ["melian-ws-"]])(
+		"refuses the machine name %j, which Melian would not give",
+		async (name) => {
+			const tool = new FakeTool();
+			const adapter = await ContainerAdapter.find(tool.options({ name: () => name }));
+			expect(() => adapter.start(request, () => {})).toThrow(WorkspaceError);
+			expect(tool.spawns).toEqual([]);
+		},
+	);
 
 	it("hands on the command's output after the marker's line, and its standard error once the marker came", async () => {
 		const tool = new FakeTool();
@@ -210,11 +227,11 @@ describe("start", () => {
 		const chunks: string[] = [];
 		const command = adapter.start(request, (chunk) => chunks.push(chunk.toString()));
 		const process = tool.processes[0]!;
-		process.stderr.write("early warning\n");
+		process.stderr!.write("early warning\n");
 		const line = `${marker(tool.spawns[0]!)}\n`;
-		process.stdout.write(line.slice(0, 10));
-		process.stdout.write(`${line.slice(10)}first`);
-		process.stdout.write(" second\n");
+		process.stdout!.write(line.slice(0, 10));
+		process.stdout!.write(`${line.slice(10)}first`);
+		process.stdout!.write(" second\n");
 		process.close(7);
 		expect(await command.wait()).toEqual({ exitCode: 7, signal: null });
 		expect(chunks.join("")).toBe("early warning\nfirst second\n");
@@ -225,7 +242,7 @@ describe("start", () => {
 		const adapter = await ContainerAdapter.find(tool.options());
 		const chunks: string[] = [];
 		const command = adapter.start(request, (chunk) => chunks.push(chunk.toString()));
-		tool.processes[0]!.stderr.write("Error: notFound: image\n");
+		tool.processes[0]!.stderr!.write("Error: notFound: image\n");
 		tool.processes[0]!.close(1);
 		const error = await rejection(command.wait(), WorkspaceError);
 		expect(error).toMatchObject({
@@ -235,11 +252,44 @@ describe("start", () => {
 		expect(chunks).toEqual([]);
 	});
 
+	it("keeps what the tool printed on standard output before failing, and says nothing when it printed nothing", async () => {
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options());
+		const first = adapter.start(request, () => {});
+		tool.processes[0]!.stdout!.write("Error: no such image\n");
+		tool.processes[0]!.close(1);
+		expect((await rejection(first.wait(), WorkspaceError)).message).toBe(
+			"the command never started: Error: no such image",
+		);
+		const second = adapter.start(request, () => {});
+		tool.processes[1]!.close(1);
+		expect((await rejection(second.wait(), WorkspaceError)).message).toBe("the command never started");
+	});
+
+	it("keeps at most its limit of the tool's standard error from a command that never started", async () => {
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options());
+		const command = adapter.start(request, () => {});
+		for (let index = 0; index < 70; index++) tool.processes[0]!.stderr!.write("x".repeat(1024));
+		tool.processes[0]!.close(1);
+		const { message } = await rejection(command.wait(), WorkspaceError);
+		expect(message).toBe(`the command never started: ${"x".repeat(containerSettings.launchText)}`);
+	});
+
+	it("reads a client with no output pipes as never started", async () => {
+		const process = new FakeProcess(false);
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options({ spawn: () => process }));
+		const command = adapter.start(request, () => {});
+		setImmediate(() => process.emit("close", 0, null));
+		expect((await rejection(command.wait(), WorkspaceError)).message).toBe("the command never started");
+	});
+
 	it("does not take a forged first line for the marker", async () => {
 		const tool = new FakeTool();
 		const adapter = await ContainerAdapter.find(tool.options());
 		const command = adapter.start(request, () => {});
-		tool.processes[0]!.stdout.write(`${"0".repeat(32)}\n`);
+		tool.processes[0]!.stdout!.write(`${"0".repeat(32)}\n`);
 		tool.processes[0]!.close(0);
 		expect((await rejection(command.wait(), WorkspaceError)).code).toBe("unavailable");
 	});
@@ -289,21 +339,35 @@ describe("end", () => {
 	it("says the machine did not stop after its last kill, with the tool's words", async () => {
 		const tool = new FakeTool();
 		tool.killExits = false;
-		tool.answers.set("kill melian-ws-test", { code: 1, stdout: "", stderr: "XPC connection error" });
+		tool.answers.set("kill melian-ws-test", { code: 1, stdout: "", stderr: "XPC connection error\n" });
 		const adapter = await ContainerAdapter.find(tool.options());
 		const command = adapter.start(request, () => {});
 		tool.calls.length = 0;
 		await expect(command.end()).rejects.toThrow(
-			`the machine melian-ws-test did not stop after ${containerSettings.kills} kills: XPC connection error`,
+			new Error(
+				`the machine melian-ws-test did not stop after ${containerSettings.kills} kills: XPC connection error`,
+			),
 		);
 		expect(tool.calls).toEqual(Array.from({ length: containerSettings.kills }, () => ["kill", "melian-ws-test"]));
 	});
 
 	it("says so when a stopped machine cannot be deleted", async () => {
 		const tool = new FakeTool();
-		tool.answers.set("delete --force melian-ws-test", { code: 1, stdout: "", stderr: "busy" });
+		tool.answers.set("delete --force melian-ws-test", { code: 1, stdout: "", stderr: "busy\n" });
 		const adapter = await ContainerAdapter.find(tool.options());
 		const command = adapter.start(request, () => {});
-		await expect(command.end()).rejects.toThrow("could not be deleted: busy");
+		await expect(command.end()).rejects.toThrow(new Error("the machine melian-ws-test could not be deleted: busy"));
+	});
+
+	it("names no failure when every kill found the machine already gone, though the client never exited", async () => {
+		const process = new FakeProcess(false);
+		const tool = new FakeTool();
+		tool.killExits = false;
+		tool.answers.set("kill melian-ws-test", notFound);
+		const adapter = await ContainerAdapter.find(tool.options({ spawn: () => process }));
+		const command = adapter.start(request, () => {});
+		await expect(command.end()).rejects.toThrow(
+			new Error(`the machine melian-ws-test did not stop after ${containerSettings.kills} kills`),
+		);
 	});
 });

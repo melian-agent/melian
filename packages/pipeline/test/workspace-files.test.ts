@@ -5,6 +5,7 @@ import {
 	lstatSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	readlinkSync,
 	realpathSync,
@@ -60,6 +61,20 @@ describe("write", () => {
 		expect(readFileSync(join(tree.path, "fixtures/deep/input.json"), "utf8")).toBe("{}");
 	});
 
+	it("writes into a directory the tree already holds", async () => {
+		mkdirSync(join(tree.path, "src"));
+		await tree.write([{ name: "src/new.json", bytes: Buffer.from("{}") }]);
+		expect(readFileSync(join(tree.path, "src/new.json"), "utf8")).toBe("{}");
+	});
+
+	it("closes every file it opens", async () => {
+		const open = () => readdirSync("/dev/fd").length;
+		const before = open();
+		await tree.write(Array.from({ length: 20 }, (_, index) => ({ name: `f${index}`, bytes: Buffer.from("x") })));
+		for (let index = 0; index < 20; index++) await tree.read(`f${index}`, 1);
+		expect(open()).toBe(before);
+	});
+
 	it("writes names holding a newline, a leading dash, a star and a leading space as data", async () => {
 		const names = ["line\nbreak", "-rf", "*", " lead"];
 		await tree.write(names.map((name) => ({ name, bytes: Buffer.from(name) })));
@@ -102,7 +117,7 @@ describe("write", () => {
 		expect(error.code).toBe("refused");
 	});
 
-	it.each([["../escape"], ["/etc/passwd"], [""], ["a//b"], ["./a"], ["a/./b"], ["a\0b"]])(
+	it.each([["../escape"], ["/etc/passwd"], [""], ["a//b"], ["./a"], ["a/./b"], ["a\0b"], [`${"a/".repeat(2048)}a`]])(
 		"refuses the name %j",
 		async (name) => {
 			const error = await rejection(tree.write([{ name, bytes: Buffer.from("x") }]), WorkspaceError);
@@ -113,11 +128,30 @@ describe("write", () => {
 });
 
 describe("read", () => {
+	it("takes a name of 4096 characters to the filesystem, and refuses one longer", async () => {
+		const longest = `${"a/".repeat(2047)}aa`;
+		expect(longest).toHaveLength(4096);
+		expect(await rejection(tree.read(longest, 1), Error)).not.toBeInstanceOf(WorkspaceError);
+		expect((await rejection(tree.read(`${longest}a`, 1), WorkspaceError)).code).toBe("invalid");
+	});
+
 	it("reads a regular file up to its limit, and says when it held more", async () => {
 		writeFileSync(join(tree.path, "report.txt"), "0123456789");
 		expect(await tree.read("report.txt", 10)).toEqual({ bytes: Buffer.from("0123456789"), truncated: false });
 		expect(await tree.read("report.txt", 9)).toEqual({ bytes: Buffer.from("012345678"), truncated: true });
 		expect(await tree.read("report.txt", 11)).toEqual({ bytes: Buffer.from("0123456789"), truncated: false });
+	});
+
+	it("reads through a directory, and reads nothing at a limit of 0", async () => {
+		mkdirSync(join(tree.path, "out"));
+		writeFileSync(join(tree.path, "out/report.txt"), "passed\n");
+		expect(await tree.read("out/report.txt", 100)).toEqual({ bytes: Buffer.from("passed\n"), truncated: false });
+		expect(await tree.read("out/report.txt", 0)).toEqual({ bytes: Buffer.from(""), truncated: true });
+	});
+
+	it("keeps the open's failure as the cause of a refusal", async () => {
+		symlinkSync(join(outside, "secret.txt"), join(tree.path, "link"));
+		expect((await rejection(tree.read("link", 1), WorkspaceError)).cause).toBeInstanceOf(Error);
 	});
 
 	// D3: Melian reads out/report.txt, which the command made a FIFO; a plain read hangs until a writer comes.
@@ -187,12 +221,27 @@ describe("remove", () => {
 	it("removes a tree too deep for one path", async () => {
 		execFileSync("/bin/sh", [
 			"-c",
-			'cd "$1" && i=0; while [ $i -lt 200 ]; do mkdir d0123456789 && cd d0123456789 || exit 1; i=$((i+1)); done; echo x > f',
+			'cd "$1" || exit 1; i=0; while [ $i -lt 200 ]; do mkdir d0123456789 && cd d0123456789 || exit 1; i=$((i+1)); done; echo x > f',
 			"sh",
 			tree.path,
 		]);
 		await tree.remove();
 		expect(existsSync(tree.path)).toBe(false);
+	});
+
+	it("fails, and removes nothing, when it cannot move the tree aside", async () => {
+		if (process.getuid?.() === 0) {
+			process.stderr.write("skipped: root renames in a read-only directory\n");
+			return;
+		}
+		writeFileSync(join(tree.path, "a"), "a");
+		chmodSync(scratch, 0o555);
+		try {
+			await expect(tree.remove()).rejects.toThrow();
+		} finally {
+			chmodSync(scratch, 0o755);
+		}
+		expect(readFileSync(join(tree.path, "a"), "utf8")).toBe("a");
 	});
 
 	it("is done when the tree is already gone", async () => {
@@ -224,6 +273,32 @@ describe("clone", () => {
 		expect(readFileSync(join(outside, "secret.txt"), "utf8")).toBe("host file\n");
 	});
 
+	// Where no file clone can be made, Node's copy stands in, and keeps links as written.
+	it.each<[string, string | null]>([
+		["Node's copy alone", null],
+		["Node's copy after a cloner that fails", "/absent/cp"],
+	])("makes the same copy with %s", async (_, cloner) => {
+		mkdirSync(join(tree.path, "src"));
+		writeFileSync(join(tree.path, "src/a.js"), "a + b\n");
+		symlinkSync("../outside/secret.txt", join(tree.path, "rel"));
+		const copy = await tree.clone(join(scratch, "clone"), cloner);
+		expect(readFileSync(join(copy.path, "src/a.js"), "utf8")).toBe("a + b\n");
+		expect(readlinkSync(join(copy.path, "rel"))).toBe("../outside/secret.txt");
+		writeFileSync(join(copy.path, "src/a.js"), "changed\n");
+		expect(readFileSync(join(tree.path, "src/a.js"), "utf8")).toBe("a + b\n");
+	});
+
+	it.each<[string, string | null]>([
+		["a file clone", "/bin/cp"],
+		["Node's copy", null],
+	])("refuses a target that exists, with %s, and leaves it as it was", async (_, cloner) => {
+		writeFileSync(join(tree.path, "a"), "a");
+		mkdirSync(join(scratch, "taken"));
+		writeFileSync(join(scratch, "taken/keep"), "keep");
+		expect((await rejection(tree.clone(join(scratch, "taken"), cloner), WorkspaceError)).code).toBe("invalid");
+		expect(readdirSync(join(scratch, "taken"))).toEqual(["keep"]);
+	});
+
 	it("refuses a tree holding a FIFO, which only a command could have made", async () => {
 		mkfifo(join(tree.path, "fifo"));
 		const error = await rejection(tree.clone(join(scratch, "clone")), WorkspaceError);
@@ -250,9 +325,64 @@ describe("fromHead", () => {
 		expect(existsSync(join(head.path, ".git"))).toBe(false);
 	});
 
-	it("refuses a commit that is not a full hash", async () => {
-		const error = await rejection(WorkspaceTree.fromHead(scratch, "HEAD", join(scratch, "p")), WorkspaceError);
+	// git would resolve each of these to a tree, so only the hash's own shape keeps a name from choosing what is written.
+	it("refuses a name git resolves that is not a full commit hash, and writes nothing", async () => {
+		const checkout = join(scratch, "checkout");
+		mkdirSync(checkout);
+		gitIn(checkout, "init", "--quiet");
+		writeFileSync(join(checkout, "a.txt"), "a\n");
+		gitIn(checkout, "add", "--all");
+		gitIn(checkout, "commit", "--quiet", "-m", "head");
+		const commit = gitIn(checkout, "rev-parse", "HEAD");
+		gitIn(checkout, "branch", `release-${commit}`);
+		for (const [index, name] of ["HEAD", `release-${commit}`, `${commit}^0`, commit.slice(0, 12)].entries()) {
+			const error = await rejection(
+				WorkspaceTree.fromHead(checkout, name, join(scratch, `p${index}`)),
+				WorkspaceError,
+			);
+			expect([name, error.code, existsSync(join(scratch, `p${index}`))]).toEqual([name, "invalid", false]);
+		}
+		await WorkspaceTree.fromHead(checkout, commit, join(scratch, "whole"));
+		expect(readFileSync(join(scratch, "whole/a.txt"), "utf8")).toBe("a\n");
+	});
+
+	it("leaves no temporary repository behind, whether the head is written or refused", async () => {
+		const temporary = join(scratch, "tmp");
+		mkdirSync(temporary);
+		const checkout = join(scratch, "checkout");
+		mkdirSync(checkout);
+		gitIn(checkout, "init", "--quiet");
+		gitIn(checkout, "commit", "--quiet", "--allow-empty", "-m", "empty");
+		const commit = gitIn(checkout, "rev-parse", "HEAD");
+		const original = process.env.TMPDIR;
+		process.env.TMPDIR = temporary;
+		try {
+			await WorkspaceTree.fromHead(checkout, commit, join(scratch, "written"));
+			await rejection(WorkspaceTree.fromHead(checkout, "b".repeat(40), join(scratch, "refused")), WorkspaceError);
+		} finally {
+			if (original === undefined) delete process.env.TMPDIR;
+			else process.env.TMPDIR = original;
+		}
+		expect(readdirSync(temporary)).toEqual([]);
+	});
+
+	it("keeps git's failure as the cause when a head cannot be written", async () => {
+		const error = await rejection(
+			WorkspaceTree.fromHead(scratch, "a".repeat(40), join(scratch, "p")),
+			WorkspaceError,
+		);
 		expect(error.code).toBe("invalid");
+		expect(error.cause).toBeInstanceOf(Error);
+	});
+
+	it("writes the tree into a directory only its owner can enter", async () => {
+		const checkout = join(scratch, "checkout");
+		mkdirSync(checkout);
+		gitIn(checkout, "init", "--quiet");
+		gitIn(checkout, "commit", "--quiet", "--allow-empty", "-m", "empty");
+		const head = await WorkspaceTree.fromHead(checkout, gitIn(checkout, "rev-parse", "HEAD"), join(scratch, "p"));
+		expect(statSync(head.path).mode & 0o777).toBe(0o700);
+		expect(statSync(tree.path).mode & 0o777).toBe(0o700);
 	});
 });
 
@@ -264,6 +394,10 @@ describe("usage", () => {
 		writeFileSync(join(tree.path, "real"), Buffer.alloc(4 * 1024 * 1024, 1));
 		expect(await tree.usage(1024 ** 3)).toBeGreaterThanOrEqual(4 * 1024 * 1024);
 		expect(await tree.usage(1024)).toBeGreaterThan(1024);
+	});
+
+	it("counts an empty tree as its directory's own blocks", async () => {
+		expect(await tree.usage(1024 ** 3)).toBe(lstatSync(tree.path).blocks * 512);
 	});
 
 	it("does not follow a link into the host", async () => {

@@ -157,11 +157,6 @@ export function prepareRequest(input: {
 	return KeyedRequest.of("workspace.prepare", input);
 }
 
-async function freeBytes(path: string): Promise<number> {
-	const found = await statfs(path);
-	return found.bavail * found.bsize;
-}
-
 function bounded(name: string, value: number | undefined, limit: { default: number; max: number }): number {
 	if (value === undefined) return limit.default;
 	if (!Number.isSafeInteger(value) || value < 1 || value > limit.max)
@@ -256,7 +251,7 @@ export class Workspace {
 		const reason = await options.adapter.unavailable(recipe);
 		if (reason !== undefined) throw new WorkspaceError("unavailable", reason);
 		const scratch = realpathSync(await mkdtemp(join(tmpdir(), "melian-workspace-")));
-		const freeSpace = options.freeSpace ?? freeBytes;
+		const freeSpace = options.freeSpace ?? Workspace.freeSpace;
 		const interval = options.interval ?? workspaceLimits.interval;
 		try {
 			const pristine =
@@ -319,6 +314,12 @@ export class Workspace {
 			await staging.remove();
 		}
 		return WorkspaceTree.at(join(keep, key));
+	}
+
+	/** The bytes of the disk under `path` that an unprivileged user may still write. */
+	static async freeSpace(path: string): Promise<number> {
+		const found = await statfs(path);
+		return found.bavail * found.bsize;
 	}
 
 	/** Whether a workspace can open here for `recipe`, by opening an empty one and running `true` in it. */

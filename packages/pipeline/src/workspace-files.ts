@@ -121,13 +121,17 @@ export class WorkspaceTree {
 
 	/**
 	 * Copies this tree to the fresh path `target`, storing only differences where the host allows: a file clone on
-	 * APFS, a reflink on btrfs and XFS, a plain copy otherwise. Links are copied as links, never followed. Refuses a tree
-	 * holding anything but files, directories and links, which only a command could have made.
+	 * APFS through `cloner`, a reflink on btrfs and XFS through Node's copy, a plain copy otherwise. Links are copied as
+	 * links, never followed. Refuses a target that exists, and a tree holding anything but files, directories and links,
+	 * which only a command could have made.
 	 */
-	async clone(target: string): Promise<WorkspaceTree> {
+	async clone(
+		target: string,
+		cloner: string | null = clonePaths.find((path) => existsSync(path)) ?? null,
+	): Promise<WorkspaceTree> {
+		if (existsSync(target)) throw new WorkspaceError("invalid", `${target} already exists`);
 		await this.#refuseSpecialFiles();
-		const cloner = clonePaths.find((path) => existsSync(path));
-		if (cloner !== undefined) {
+		if (cloner !== null) {
 			const cloned = await execFileAsync(cloner, ["-c", "-R", "-P", this.path, target], { env: {} }).then(
 				() => true,
 				() => false,

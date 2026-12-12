@@ -63,8 +63,8 @@ export interface ToolProcess {
 }
 
 export interface ContainerAdapterOptions {
-	/** The tool's path, in place of the fixed list. */
-	readonly tool?: string;
+	/** Where to look for the tool, in place of {@link containerSettings}' fixed list. */
+	readonly paths?: readonly string[];
 	readonly platform?: string;
 	/** Runs the tool with `args` to completion. */
 	readonly call?: (tool: string, args: readonly string[], timeout: number) => Promise<ToolResult>;
@@ -129,12 +129,13 @@ export class ContainerAdapter implements WorkspaceAdapter {
 	static async find(options: ContainerAdapterOptions = {}): Promise<ContainerAdapter> {
 		if ((options.platform ?? hostPlatform()) !== "darwin")
 			return new ContainerAdapter("container", undefined, "the container adapter runs on macOS", options);
-		const tool = options.tool ?? containerSettings.paths.find((path) => existsSync(path));
+		const paths = options.paths ?? containerSettings.paths;
+		const tool = paths.find((path) => existsSync(path));
 		if (tool === undefined)
 			return new ContainerAdapter(
 				"container",
 				undefined,
-				`Apple's container tool is not at ${containerSettings.paths.join(" or ")}`,
+				`Apple's container tool is not at ${paths.join(" or ")}`,
 				options,
 			);
 		const version = await (options.call ?? called)(tool, ["--version"], containerSettings.callTimeout);
