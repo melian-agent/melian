@@ -204,7 +204,9 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 
 		it("names no image and no prepare commands by default, and takes the root policy's recipe", async () => {
 			expect((await load("src/index.ts")).config.workspace).toEqual({ prepare: [] });
-			writeFiles(repo, { "melian.yaml": `workspace: { image: '${image}', prepare: ['npm ci --ignore-scripts'] }\n` });
+			writeFiles(repo, {
+				"melian.yaml": `workspace: { image: '${image}', prepare: ['npm ci --ignore-scripts'] }\n`,
+			});
 			expect((await load("src/index.ts")).config.workspace).toEqual({ image, prepare: ["npm ci --ignore-scripts"] });
 		});
 
@@ -227,7 +229,10 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 			writeFiles(repo, { "melian.yaml": `workspace: { prepare: [${many(8)}] }\n` });
 			expect((await load("src/index.ts")).config.workspace.prepare).toHaveLength(8);
 			writeFiles(repo, { "melian.yaml": `workspace: { prepare: [${many(9)}] }\n` });
-			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "workspace.prepare" });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({
+				code: "invalidValue",
+				key: "workspace.prepare",
+			});
 			writeFiles(repo, { "melian.yaml": `workspace: { prepare: [ok, '${command}x'] }\n` });
 			expect(await rejection(load("src/index.ts"))).toMatchObject({
 				code: "invalidValue",
