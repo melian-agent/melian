@@ -47,4 +47,12 @@ Builder agent, on issue #778. Where the brief left a choice, the builder took th
 
 ## What it gives up
 
-The machine is the boundary, so an escape through its kernel or the shared filesystem is an escape. A machine holds no deadline of its own: if Melian dies mid-command it runs on until someone kills it. Extended attributes a command sets reach the host's copy of a file, and go with the copy. [design.md](../design.md#a-workspace-runs-commands-in-a-machine-of-its-own) sets out the whole design.
+The machine is the boundary, so an escape through its kernel or the shared filesystem is an escape. A machine holds no deadline of its own: if Melian dies mid-command it runs on until someone kills it. Extended attributes a command sets reach the host's copy of a file, and go with the copy.
+
+Three gaps the reviews of the first head found are the maintainer's to rule on, so the coordinator took them to him and this pull request leaves them open:
+
+- The size limit counts only files a directory names. A command that deletes a file it still holds open and keeps writing it passes the limit unseen; the 2 GiB free-space floor still ends it.
+- A kept prepare result is reused whenever its key matches, though prepare fetches over the network and can read the clock, so a later prepare might have fetched or written something else.
+- Writing the head's tree and cloning it run on the host before any time, size or free-space bound starts, so a head whose tree expands to more than the disk holds fills it.
+
+[design.md](../design.md#a-workspace-runs-commands-in-a-machine-of-its-own) sets out the whole design.
