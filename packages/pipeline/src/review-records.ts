@@ -90,7 +90,7 @@ export type VerificationFacts = {
 		id: string;
 		source: FindingSource;
 		verification: Verification;
-		cited: readonly FileEntries[] | null;
+		cited: readonly FileEntries[];
 	}[];
 	readonly dismissals: readonly { finding: string; record: string }[];
 	readonly outcomes: readonly { candidate: string; outcome: VerificationOutcome }[];
@@ -138,7 +138,7 @@ const coverageId = (id: string | undefined): string | null => (id !== undefined 
 const caveat = (text: string): typeof blindCallers | typeof lightTriage | typeof withheld =>
 	text.startsWith(blindCallers) ? blindCallers : text === lightTriage ? lightTriage : withheld;
 /** A finding a lens run reported, with the tree entries of every file it cites. */
-export type CitedSighting = { readonly finding: StoredFinding; readonly cited: readonly FileEntries[] | null };
+export type CitedSighting = { readonly finding: StoredFinding; readonly cited: readonly FileEntries[] };
 
 /**
  * What a lens run was shown: the coverage version, the number of merge bases the round saw, and each changed file it was
@@ -214,10 +214,7 @@ export class ReviewRecords {
 			outcome: lensOutcome(outcome),
 			sightings: [...sightings]
 				.sort((a, b) => byId(a.finding, b.finding))
-				.map(({ finding, cited }) => ({
-					finding: shareable(sighting(finding)),
-					cited: cited === null ? null : cited.map(entriesOf),
-				})),
+				.map(({ finding, cited }) => ({ finding: shareable(sighting(finding)), cited: cited.map(entriesOf) })),
 			delivery:
 				delivery === null
 					? null
@@ -254,7 +251,7 @@ export class ReviewRecords {
 					id,
 					source: { check: source.check, version: sharedVersion(source) },
 					verification,
-					cited: cited === null ? null : cited.map(entriesOf),
+					cited: cited.map(entriesOf),
 				})),
 			dismissals: [...facts.dismissals].sort((a, b) => compare(a.finding, b.finding)),
 			outcomes: [...facts.outcomes]

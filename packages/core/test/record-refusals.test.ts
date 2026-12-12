@@ -735,12 +735,6 @@ describe("a version 4 lens record's refusal", () => {
 		).toBe(`${lensRefused}lists the files it was shown at /delivery/shown out of path order, or one twice`);
 	});
 
-	it("takes a sighting that could not name the files it cites", () => {
-		expect(
-			refusal(envelope("lens", { ...lensSample, sightings: [{ finding: seen, cited: null }] } as RecordJson)),
-		).toBeUndefined();
-	});
-
 	it("takes a record that could not name what its run was shown", () => {
 		expect(refusal(envelope("lens", { ...lensSample, delivery: null } as RecordJson))).toBeUndefined();
 	});

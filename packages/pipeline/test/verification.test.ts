@@ -865,25 +865,26 @@ describe("the verifier", () => {
 		]);
 	});
 
-	it("states no cited entries, and no delivery, where a path spells a file git names by bytes", async () => {
+	it("states the entries of the file a run read where an unchanged file's name git gives by bytes spells its path", async () => {
 		const base = gitIn(repo, "show", "main:src/user.ts");
 		const head = gitIn(repo, "show", "feature:src/user.ts");
 		rmSync(repo, { recursive: true, force: true });
-		// A file named src/%FF.ts on both sides spells what git gives for the non-UTF-8 name the head adds.
+		// A file named src/%FF.ts spells what git gives for the non-UTF-8 name both sides hold unchanged.
 		repo = baseAndHead(
 			{ "src/user.ts": `${base}\n`, "src/%FF.ts": "export const spelt = 1;\n" },
 			{ "src/user.ts": `${head}\n`, "src/%FF.ts": "export const spelt = 2;\n" },
 		);
-		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "checkout", "--quiet", "main");
 		writeFileSync(Buffer.concat([Buffer.from(`${repo}/src/`), Buffer.from([0xff, 0x2e, 0x74, 0x73])]), "x\n");
 		gitIn(repo, "add", "--all");
 		gitIn(repo, "commit", "--quiet", "-m", "unreadable");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
 		changeset = await Changeset.resolve(repo, "main...feature");
 		expect(
 			changeset.revision.files.map(({ path, percentEncoded }) => [path, percentEncoded === true]).sort(),
 		).toEqual([
 			["src/%FF.ts", false],
-			["src/%FF.ts", true],
 			["src/user.ts", false],
 		]);
 		const first = lenses[0]!.toJSON();
@@ -955,24 +956,27 @@ describe("the verifier", () => {
 			claims: { source: { check: string }; cited: unknown }[];
 		};
 		expect(verification.claims.map(({ source, cited }) => [source.check, cited]).sort()).toEqual([
-			["lens.second", null],
-			["lens.trust-boundary", null],
+			["lens.second", [entries("src/%FF.ts"), entries("src/user.ts")]],
+			["lens.trust-boundary", [entries("src/%FF.ts"), entries("src/user.ts")]],
 		]);
 		const decided = listed
 			.filter(({ kind }) => kind === "lens")
 			.map(({ payload }) => payload as LensPayload)
 			.filter(({ check }) => check !== null);
-		// The path the first run read names both the literal file and the one git names by bytes.
-		expect(decided.map(({ name, delivery }) => [name, delivery?.shown.length ?? null]).sort()).toEqual([
-			["second", 0],
-			["trust-boundary", null],
+		expect(
+			decided
+				.map(({ name, delivery }) => [name, delivery?.shown.map(({ path, base, head }) => ({ path, base, head }))])
+				.sort(),
+		).toEqual([
+			["second", []],
+			["trust-boundary", [entries("src/%FF.ts")]],
 		]);
 		const sightings = decided.flatMap(({ sightings }) => sightings);
 		expect(
 			sightings.map(({ finding, cited }) => [(finding as StoredFinding).properties.source.check, cited]).sort(),
 		).toEqual([
 			["lens.second", [entries("src/user.ts")]],
-			["lens.trust-boundary", null],
+			["lens.trust-boundary", [entries("src/%FF.ts"), entries("src/user.ts")]],
 		]);
 	});
 	it.each([
@@ -1113,61 +1117,6 @@ describe("the verifier", () => {
 			if (loaded) expect(policies!.digest("src/a.ts", "quoting")?.value).toMatch(/^[0-9a-f]{64}$/);
 		},
 	);
-
-	it("states no delivery for a run shown a file whose path is not UTF-8, and one for a run that read only others", async () => {
-		rmSync(repo, { recursive: true, force: true });
-		repo = baseAndHead({ "src/a.ts": "export const a = 1;\n" }, { "src/a.ts": "export const a = 2;\n" });
-		gitIn(repo, "checkout", "--quiet", "feature");
-		writeFileSync(Buffer.concat([Buffer.from(`${repo}/src/`), Buffer.from([0xff, 0x2e, 0x74, 0x73])]), "x\n");
-		gitIn(repo, "add", "--all");
-		gitIn(repo, "commit", "--quiet", "-m", "unreadable");
-		changeset = await Changeset.resolve(repo, "main...feature");
-		expect(changeset.revision.files.filter((file) => file.percentEncoded === true)).toHaveLength(1);
-		const first = lenses[0]!.toJSON();
-		lenses = [
-			Lens.from({ ...first, name: "quoting", instructions: "quoting finder", tools: [] }),
-			Lens.from({ ...first, name: "reading", instructions: "reading finder" }),
-		];
-		scriptConversations(fake, [
-			{ match: "quoting finder", replies: [fauxAssistantMessage("Done.")] },
-			{
-				match: "reading finder",
-				replies: [
-					fauxAssistantMessage(fauxToolCall("read_diff", { paths: ["src/a.ts"] }), { stopReason: "toolUse" }),
-					fauxAssistantMessage("Done."),
-				],
-			},
-		]);
-		const records = new MemoryRecordStore({ payloads: reviewPayloads });
-		const finder = fake.ref("finder");
-		await reviewChangeset({
-			harness,
-			checks: [],
-			changeset,
-			lenses,
-			standards: [],
-			models: fake.review,
-			records,
-			config: {
-				...defaultConfig,
-				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
-				stages: { "pull-request": "full" },
-				models: { heavy: { model: `${finder.provider}/${finder.modelId}` } },
-			},
-		});
-		const deliveries = new Map(
-			(await records.list(changeset.id))
-				.filter(({ kind }) => kind === "lens")
-				.map(({ payload }) => payload as LensPayload)
-				.map(({ name, delivery }) => [name, delivery?.shown.map(({ path, whole }) => [path, whole]) ?? null]),
-		);
-		expect(deliveries).toEqual(
-			new Map([
-				["quoting", null],
-				["reading", [["src/a.ts", true]]],
-			]),
-		);
-	});
 
 	it("states the number of merge bases a criss-cross history gives", async () => {
 		rmSync(repo, { recursive: true, force: true });

@@ -324,8 +324,8 @@ export const deliverySchema = Type.Object(
 );
 /**
  * A lens record's payload: the lens, its version and level, whether the run probed, its outcome, each finding it
- * reported with the tree entries of every file that finding cites, `null` when it cites a file git names by bytes,
- * what the run was shown, `null` where Melian could not name it, and the check record the review decided for the run that stands for the lens, `null` in a
+ * reported with the tree entries of every file that finding cites, what the run was shown, `null` where Melian could
+ * not name it, and the check record the review decided for the run that stands for the lens, `null` in a
  * record exported as the lens ended, before the review decided. Since version 2 its check names the attacks its prober's
  * own budget stopped it reaching, `null` when there were none, since version 3 its lineage names `answeredAt`, and
  * since version 4 each sighting states its cited entries and its delivery states what the run was shown.
@@ -338,9 +338,7 @@ export const lensPayloadSchema = Type.Object(
 		level,
 		probe: Type.Boolean(),
 		outcome: lensOutcomeSchema,
-		sightings: Type.Array(
-			Type.Object({ finding: Type.Unknown(), cited: nullable(Type.Array(fileEntriesSchema)) }, strict),
-		),
+		sightings: Type.Array(Type.Object({ finding: Type.Unknown(), cited: Type.Array(fileEntriesSchema) }, strict)),
 		delivery: nullable(deliverySchema),
 		check: nullable(lensCheckSchema),
 	},
@@ -371,15 +369,13 @@ const claim = { id: findingId, source, verification: verificationSchema };
 
 /**
  * A verification record's payload: each claim's verdict with the tree entries of every file its merged finding's
- * members cite, `null` when one cites a file git names by bytes, each dismissed finding the verifier was shown with the ID of its dismissal record, each candidate's
+ * members cite, each dismissed finding the verifier was shown with the ID of its dismissal record, each candidate's
  * outcome, and the verifier's check record, `null` when the review decided none.
  */
 export const verificationPayloadSchema = Type.Object(
 	{
 		v: Type.Literal(4),
-		claims: Type.Array(
-			Type.Object({ ...claim, cited: nullable(Type.Array(fileEntriesSchema, { minItems: 1 })) }, strict),
-		),
+		claims: Type.Array(Type.Object({ ...claim, cited: Type.Array(fileEntriesSchema, { minItems: 1 }) }, strict)),
 		dismissals: Type.Array(Type.Object({ finding: findingId, record: recordId }, strict)),
 		outcomes: Type.Array(
 			Type.Object(
@@ -734,9 +730,7 @@ export const reviewPayloads: PayloadChecks = {
 			"/finding",
 		);
 		if (foreign !== undefined) return foreign;
-		const uncited = cited.findIndex(
-			({ finding, cited }) => cited !== null && !names(cited, Finding.parse(finding).cited()),
-		);
+		const uncited = cited.findIndex(({ finding, cited }) => !names(cited, Finding.parse(finding).cited()));
 		if (uncited !== -1)
 			return `states the entries of other files at /sightings/${uncited}/cited than those its sighting cites`;
 		const { delivery } = payload as LensPayload;
@@ -771,8 +765,8 @@ export const reviewPayloads: PayloadChecks = {
 		for (const [index, claim] of claims.entries())
 			for (const id of Object.keys(claim.verification.matches ?? {}))
 				if (!shown.has(id)) return `matches claim ${index} against ${id}, which names no dismissal record`;
-		const unsorted = (claims as readonly { cited?: readonly FileEntries[] | null }[]).findIndex(
-			({ cited }) => cited != null && !ordered(cited, (a, b) => byText(a.path, b.path)),
+		const unsorted = (claims as readonly { cited?: readonly FileEntries[] }[]).findIndex(
+			({ cited }) => cited !== undefined && !ordered(cited, (a, b) => byText(a.path, b.path)),
 		);
 		if (unsorted !== -1) return `lists the files at /claims/${unsorted}/cited out of path order, or one twice`;
 		return undefined;
