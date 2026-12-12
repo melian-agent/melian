@@ -123,7 +123,13 @@ export class WorkspaceTree {
 		try {
 			await mkdir(path, { mode: 0o700 });
 			const common = await git(checkout, ["rev-parse", "--path-format=absolute", "--git-common-dir"], repository);
-			await git(repository, ["init", "--quiet", "--bare", "--template=", repository], repository);
+			// A repository borrows objects only in its own format, so it takes the checkout's: SHA-1 or SHA-256.
+			const format = await git(checkout, ["rev-parse", "--show-object-format"], repository);
+			await git(
+				repository,
+				["init", "--quiet", "--bare", "--template=", `--object-format=${format}`, repository],
+				repository,
+			);
 			await mkdir(join(repository, "objects", "info"), { recursive: true });
 			await mkdir(join(repository, "info"), { recursive: true });
 			await writeFile(join(repository, "objects", "info", "alternates"), `${join(common, "objects")}\n`);

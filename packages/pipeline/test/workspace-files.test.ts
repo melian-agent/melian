@@ -372,6 +372,20 @@ describe("fromHead", () => {
 
 	// git would resolve each of these to a tree, so only the hash's own shape keeps a name from choosing what is written.
 	// Finding 556d69c2d9631667: only an active conversion shows the attributes override at work.
+	// Findings 6761de0ef57b0532 and 7c81a2dd44f15448: a SHA-256 repository's head could not be written.
+	it("writes the head of a repository whose objects are named by SHA-256", async () => {
+		const checkout = join(scratch, "checkout");
+		mkdirSync(checkout);
+		gitIn(checkout, "init", "--quiet", "--object-format=sha256");
+		writeFileSync(join(checkout, "a.txt"), "a\n");
+		gitIn(checkout, "add", "--all");
+		gitIn(checkout, "commit", "--quiet", "-m", "head");
+		const commit = gitIn(checkout, "rev-parse", "HEAD");
+		expect(commit).toMatch(/^[0-9a-f]{64}$/);
+		const head = await WorkspaceTree.fromHead(checkout, commit, join(scratch, "p"));
+		expect(readFileSync(join(head.path, "a.txt"), "utf8")).toBe("a\n");
+	});
+
 	it("writes each file as git stores it, though the tree's attributes ask for a conversion", async () => {
 		const checkout = join(scratch, "checkout");
 		mkdirSync(checkout);
