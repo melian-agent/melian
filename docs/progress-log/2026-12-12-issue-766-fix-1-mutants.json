@@ -1,0 +1,147 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "5823366f170de9ae7422bba4b4bdf5d9615ddc2d",
+		"head": "b89030ef2bd406ddc193af3187a2fa72804d1b78"
+	},
+	"claimsIn": [
+		"packages/core/src/plan.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 1006,
+			"column": 12,
+			"endLine": 1006,
+			"endColumn": 102,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "a95f7953072ed5cb127b8f88b18965272807b643c192f38f73a06f17bd036f56",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"verifier routing",
+						"names every finder model ahead of a finder third in its route"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 1006,
+			"column": 35,
+			"endLine": 1006,
+			"endColumn": 101,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "5e440441a1f885be0668e6f2d04b9d063330e3763f9f41bf582bd273879e8e79",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"verifier routing",
+						"names every finder model ahead of a finder third in its route"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 1006,
+			"column": 55,
+			"endLine": 1006,
+			"endColumn": 100,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "61322840a9500010ccd32b0de7ddfdcd1e86c24f32087a8a3b0a34936119e6d3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"verifier routing",
+						"names every finder model ahead of a finder third in its route"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 1006,
+			"column": 76,
+			"endLine": 1006,
+			"endColumn": 98,
+			"mutatorName": "MethodExpression",
+			"replacement": "models",
+			"status": "generated",
+			"id": "20b358965729f5fb3c05bdbd84e2b9d02f0c2cdb0d95665546407e3063e47178",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"verifier routing",
+						"names every finder model ahead of a finder third in its route"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 1014,
+			"column": 26,
+			"endLine": 1014,
+			"endColumn": 46,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6115f07e346397892f800132e40b09263db40ab6c743484164ef826e309a15f5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"verifier routing",
+						"names every finder model ahead of a finder third in its route"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 81,
+			"column": 30,
+			"endLine": 81,
+			"endColumn": 96,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "adda995953bd82267c024c55a0d5d17ca4c586cd4db9310bee49b24f6067ce66"
+		}
+	],
+	"total": 6,
+	"omitted": 0,
+	"unmutated": []
+}
