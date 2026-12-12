@@ -88,5 +88,5 @@ it("is refused by a version 13 Melian once it may hold a planner's sighting", as
 	await first.harness.close(context);
 	opened = [];
 	const { harness } = await open();
-	await expect(harness.snapshot(previous, rootId, context)).rejects.toThrow(/newer version 14 than 13/);
+	await expect(harness.snapshot(previous, rootId, context)).rejects.toThrow(/newer version 15 than 13/);
 });

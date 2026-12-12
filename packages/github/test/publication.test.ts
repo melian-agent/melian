@@ -290,7 +290,7 @@ describe("unresolved acknowledge status", () => {
 		);
 		expect(body).toContain("melian/review: failure (2 findings, 0 blocking, 1 unresolved acknowledgement).");
 		expect(body).toContain("Dismiss unresolved acknowledgements with a reason, then publish.");
-		expect(body).toContain('`melian dismiss "#7" <id> --reason <text>`');
+		expect(body).toContain('`melian dismiss "#7" <id> --kind <kind> --reason <text>`');
 	});
 
 	it("explains the failed status and dismissal in the review body without calling it blocking", () => {
@@ -319,7 +319,7 @@ describe("unresolved acknowledge status", () => {
 		expect(body).toContain("**findings**.");
 		expect(body).toContain("melian/review: failure (1 finding, 0 blocking, 1 unresolved acknowledgement).");
 		expect(body).toContain("Dismiss unresolved acknowledgements with a reason, then publish.");
-		expect(body).toContain('`melian dismiss "#7" <id> --reason <text>`');
+		expect(body).toContain('`melian dismiss "#7" <id> --kind <kind> --reason <text>`');
 	});
 });
 

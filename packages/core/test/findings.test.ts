@@ -51,6 +51,34 @@ describe("Finding.claimAs", () => {
 	});
 });
 
+describe("Finding.cited", () => {
+	const at = (file: string) => ({
+		file,
+		startLine: 1,
+		role: "context" as const,
+		revision: "head" as const,
+		snippet: "x",
+	});
+
+	it("names the finding's own file alone when it has no evidence", () => {
+		expect(Finding.create(evalInput).cited()).toEqual([evalInput.file]);
+	});
+
+	it("names each file its evidence and each merged claim's evidence cites, in order, once", () => {
+		const finding = Finding.create(evalInput);
+		const claim = { ...finding.claimAs(), source: { check: "lens.tests" }, evidence: [at("z.ts"), at("a.ts")] };
+		const merged = Finding.from({
+			...finding.toJSON(),
+			properties: {
+				...finding.properties,
+				evidence: [at("lib/b.ts"), at(evalInput.file), at("a.ts")],
+				otherClaims: [claim, { ...claim, evidence: undefined }],
+			},
+		});
+		expect(merged.cited()).toEqual(["a.ts", "lib/b.ts", evalInput.file, "z.ts"].sort());
+	});
+});
+
 describe("Finding.decision", () => {
 	it("counts the source check without reportedBy beside a protected display-only claim", () => {
 		const trust = Finding.create({
@@ -322,6 +350,33 @@ describe("dismissalReason", () => {
 			"invalidFinding",
 		);
 	});
+
+	it.each(["dismissal", "pastDismissals"])(
+		"accepts a %s naming the files that mitigate its finding, and refuses one naming an empty list of them",
+		(field) => {
+			const finding = Finding.create(minimalInput);
+			const mitigated = (mitigatedBy: string[]) => {
+				const dismissal = {
+					by: "Tal",
+					reason: "Checked upstream.",
+					at: "2026-10-04T00:00:00Z",
+					kind: "mitigated-elsewhere",
+				};
+				const stated = { ...dismissal, mitigatedBy };
+				return {
+					...finding,
+					properties: {
+						...finding.properties,
+						status: "dismissed" as const,
+						dismissal: field === "dismissal" ? stated : dismissal,
+						...(field === "pastDismissals" ? { pastDismissals: [stated] } : {}),
+					},
+				};
+			};
+			expect(Finding.parse(mitigated(["src/guard.ts"])).properties.status).toBe("dismissed");
+			expect(rejection(mitigated([])).code).toBe("invalidFinding");
+		},
+	);
 
 	it("accepts an inherited dismissal naming its root by ID, and a proposal naming a likely root, and nothing looser", () => {
 		const finding = Finding.create(minimalInput);

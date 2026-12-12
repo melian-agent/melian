@@ -17,6 +17,7 @@ import type { DiffLines, Placement } from "./publication.ts";
 import {
 	describeDecision,
 	describeInheritance,
+	describeKind,
 	evidenceLines,
 	messageContinuation,
 	plural,
@@ -94,9 +95,27 @@ export const findingExplanationSchema = Type.Object({ what: text, whyHere: text,
 /** The JSON Schema of a {@link FindingSource}. */
 export const findingSourceSchema = Type.Object({ check: text, version: Type.Optional(text) }, strict);
 
+/** Why a finding was dismissed: the finding is wrong, it is right and stays, or other code handles it. */
+export const dismissalKinds = ["false-positive", "wont-fix", "mitigated-elsewhere"] as const;
+export type DismissalKind = (typeof dismissalKinds)[number];
+
+/** The JSON Schema of a {@link DismissalKind}. */
+export const dismissalKindSchema = Type.Union([
+	Type.Literal("false-positive"),
+	Type.Literal("wont-fix"),
+	Type.Literal("mitigated-elsewhere"),
+]);
+
 /** The JSON Schema of a {@link FindingDismissal}. */
 export const findingDismissalSchema = Type.Object(
-	{ by: text, reason: text, at: text, inheritedFrom: Type.Optional(idSchema) },
+	{
+		by: text,
+		reason: text,
+		at: text,
+		inheritedFrom: Type.Optional(idSchema),
+		kind: Type.Optional(dismissalKindSchema),
+		mitigatedBy: Type.Optional(Type.Array(text, { minItems: 1 })),
+	},
 	strict,
 );
 
@@ -133,6 +152,8 @@ export const pastDismissalSchema = Type.Object(
 		by: Type.String(),
 		reason: Type.String(),
 		at: Type.String(),
+		kind: Type.Optional(dismissalKindSchema),
+		mitigatedBy: Type.Optional(Type.Array(text, { minItems: 1 })),
 		reopenedRevision: Type.Optional(text),
 		replacedAt: Type.Optional(text),
 	},
@@ -492,8 +513,8 @@ export type FindingEvidence = Static<typeof findingEvidenceSchema>;
 export type FindingDismissal = Static<typeof findingDismissalSchema>;
 
 /**
- * A dismissal that no longer stands, kept so its reason is not lost: `reopenedRevision` names the revision whose
- * trigger changed materially and reopened the finding, and `replacedAt` the time a later dismissal replaced it.
+ * A dismissal that no longer stands, kept so its reason and kind are not lost: `reopenedRevision` names the revision
+ * whose trigger changed materially and reopened the finding, and `replacedAt` the time a later dismissal replaced it.
  */
 export type PastDismissal = Static<typeof pastDismissalSchema>;
 
@@ -1260,25 +1281,33 @@ export class Finding {
 	// Who dismissed the finding and why, and each dismissal before that no longer stands.
 	#dismissals(rendering: Rendering): string[] {
 		const { dismissal, pastDismissals = [] } = this.properties;
-		const said = ({ by, at, reason }: { by: string; at: string; reason: string }) =>
-			`by ${visibleText(by)} at ${visibleText(at)}: ${prose(reason, "      ")}`;
+		const said = ({ by, at, reason }: { by: string; at: string; reason: string }, kind = "") =>
+			`by ${visibleText(by)} at ${visibleText(at)}${kind}: ${prose(reason, "      ")}`;
 		const mark = rendering.show(outcomeMarks.dismissed);
+		const kind = dismissal === undefined ? "" : describeKind(dismissal);
 		return [
 			...(dismissal === undefined
 				? []
 				: dismissal.inheritedFrom === undefined
-					? [`    ${mark} ${said(dismissal)}`]
+					? [`    ${mark} ${said(dismissal, kind)}`]
 					: [
-							`    ${mark}${describeInheritance(dismissal)}, at ${visibleText(dismissal.at)}: ${prose(dismissal.reason, "      ")}`,
+							`    ${mark}${describeInheritance(dismissal)}, at ${visibleText(dismissal.at)}${kind}: ${prose(dismissal.reason, "      ")}`,
 						]),
 			...pastDismissals.map((past) => {
 				const ended =
 					past.replacedAt === undefined
 						? `reopened at ${visibleText(past.reopenedRevision ?? "a later revision")}`
 						: `replaced at ${visibleText(past.replacedAt)}`;
-				return `    Earlier dismissal, ${ended}, ${said(past)}`;
+				return `    Earlier dismissal, ${ended}, ${said(past, describeKind(past))}`;
 			}),
 		];
+	}
+
+	/** Every file the finding names, in order: its own, and each file its evidence or a merged claim's evidence cites. */
+	cited(): string[] {
+		const { path, evidence = [], otherClaims = [] } = this.properties;
+		const files = [...evidence, ...otherClaims.flatMap((claim) => claim.evidence ?? [])].map(({ file }) => file);
+		return [...new Set([path, ...files])].sort();
 	}
 
 	// Every verification the finding carries: the one it shows, then each claim's own.
@@ -1748,7 +1777,7 @@ export class Finding {
 	likelyDismissalNotes(target = "<range or #N>", quote = (command: string) => command): string[] {
 		const { likelyDismissedAs, id } = this.properties;
 		if (likelyDismissedAs === undefined) return [];
-		const command = `melian dismiss '${target.replaceAll("'", "'\\''")}' ${id} --reason '<reason>'`;
+		const command = `melian dismiss '${target.replaceAll("'", "'\\''")}' ${id} --kind '<kind>' --reason '<reason>'`;
 		return [
 			`Likely the same as dismissed finding ${likelyDismissedAs.id}. To accept the match, dismiss only on the user's instruction: ${quote(command)}`,
 		];
@@ -2045,3 +2074,5 @@ export class FindingsLog {
 		return { $schema, version, runs };
 	}
 }
+
+// What a dismissal's kind adds after its time: ", a false positive", ", won't fix", or the files that mitigate it.

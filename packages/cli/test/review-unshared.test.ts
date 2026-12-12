@@ -138,7 +138,12 @@ it("names each dismissal melian dismiss --records left unshared", async () => {
 	const store = `dir:${join(repo, "records")}`;
 	const id = "0123456789abcdef";
 
-	expect(await main(["dismiss", "main...HEAD", id, "--reason", "meant to stay", "--records", store], io)).toBe(0);
+	expect(
+		await main(
+			["dismiss", "main...HEAD", id, "--kind", "wont-fix", "--reason", "meant to stay", "--records", store],
+			io,
+		),
+	).toBe(0);
 
 	expect(dismissed.records).toBe(true);
 	expect(io.stderr.mock.calls).toEqual([[`melian: ${warning}\n`]]);
@@ -152,7 +157,20 @@ it("names the record store melian dismiss --records refused on, and records noth
 	const store = `dir:${join(repo, "records")}`;
 
 	expect(
-		await main(["dismiss", "main...HEAD", "0123456789abcdef", "--reason", "meant to stay", "--records", store], io),
+		await main(
+			[
+				"dismiss",
+				"main...HEAD",
+				"0123456789abcdef",
+				"--kind",
+				"wont-fix",
+				"--reason",
+				"meant to stay",
+				"--records",
+				store,
+			],
+			io,
+		),
 	).toBe(1);
 
 	expect(io.stderr.mock.calls).toEqual([

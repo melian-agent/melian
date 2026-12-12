@@ -1223,8 +1223,16 @@ function diffRows(file: ReviewState["files"][number]): string[] {
 		`@@ -${range(hunk.oldStart, hunk.oldLines)} +${range(hunk.newStart, hunk.newLines)} @@`,
 		...((hunk.rows ?? hunk.changes)?.split("\n") ?? []),
 	]);
-	return rows.length === 0 ? ["(no changed lines)"] : rows;
+	return rows.length > 0 ? rows : [noChangedLines[file.status]];
 }
+
+// git writes a hunk for any change of content, so a file without one changed in nothing but what its status says.
+export const noChangedLines = {
+	added: "(no changed lines: the file was added empty)",
+	deleted: "(no changed lines: the file was deleted empty)",
+	renamed: "(no changed lines: the file moved, its content unchanged)",
+	modified: "(no changed lines: only the file's mode or type changed; the file list shows its modes)",
+} as const;
 
 // What one read_diff call may name, and the argument bound that list needs: a hundred paths of up to about 600 bytes.
 export const maxDiffPaths = 100;

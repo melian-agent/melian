@@ -334,6 +334,80 @@ describe("ReviewRecords", () => {
 		// Built inside each test, so a mutant that throws while building it fails that test, never the file.
 		const firstRecord = () => records().made(facts("Accepted once"), []);
 
+		const resting = (reason: string, oid: string, at = "2026-11-15T00:00:01.000Z"): DismissalFacts => ({
+			...facts(reason),
+			at,
+			kind: "false-positive",
+			cited: [{ path: sighting.properties.path, base: null, head: { mode: "100644", oid: oid.repeat(40) } }],
+			mitigating: [],
+		});
+
+		it("writes a version 2 record, with its kind and entries, for a dismissal with a kind", () => {
+			const made = records().made(resting("Not reachable", "b"), []);
+			expect(made.toJSON().payload).toMatchObject({
+				v: 2,
+				kind: "false-positive",
+				mitigatedBy: null,
+				cited: [{ path: sighting.properties.path, base: null, head: { mode: "100644", oid: "b".repeat(40) } }],
+				mitigating: [],
+			});
+			expect((records().made(facts("Accepted"), []).toJSON().payload as { v: number }).v).toBe(1);
+		});
+
+		it("refuses a dismissal with a kind and no entries", () => {
+			const { cited: _, ...bare } = resting("Not reachable", "b");
+			expect(() => records().made(bare, [])).toThrow("has a kind and no entries of the files it rests on");
+		});
+
+		it("supersedes only a version 2 dismissal resting on the same entries", () => {
+			const legacy = firstRecord();
+			const same = records().made(resting("Not reachable", "b"), []);
+			const elsewhere = records().made(resting("Not reachable there", "c"), []);
+			const made = records().made(resting("Not reachable again", "b", "2026-11-15T00:00:02.000Z"), [
+				legacy.toJSON(),
+				same.toJSON(),
+				elsewhere.toJSON(),
+			]);
+			expect(made.toJSON().supersedes).toEqual([same.id]);
+			const merged = RecordSet.of([legacy, same, elsewhere, made], {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			expect(merged.unsuperseded().map(({ id }) => id)).toEqual([legacy.id, elsewhere.id, made.id].sort());
+		});
+
+		it("supersedes a dismissal resting on the same entries, whatever its kind and mitigating files", () => {
+			const falsePositive = records().made(resting("Not reachable", "b"), []);
+			const mitigated: DismissalFacts = {
+				...resting("The guard checks it", "b", "2026-11-15T00:00:02.000Z"),
+				kind: "mitigated-elsewhere",
+				mitigatedBy: ["lib/guard.ts"],
+				mitigating: [{ path: "lib/guard.ts", base: null, head: { mode: "100644", oid: "e".repeat(40) } }],
+			};
+			const guarded = records().made(mitigated, [falsePositive.toJSON()]);
+			expect(guarded.toJSON().supersedes).toEqual([falsePositive.id]);
+			const wontFix = records().made(
+				{ ...resting("Not worth it", "b", "2026-11-15T00:00:03.000Z"), kind: "wont-fix" },
+				[falsePositive.toJSON(), guarded.toJSON()],
+			);
+			expect(wontFix.toJSON().supersedes).toEqual([guarded.id]);
+			const merged = RecordSet.of([falsePositive, guarded, wontFix], {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			expect(merged.unsuperseded().map(({ id }) => id)).toEqual([wontFix.id]);
+		});
+
+		it("supersedes only a version 1 dismissal, for a dismissal with no kind", () => {
+			const legacy = firstRecord();
+			const kinded = records().made(resting("Not reachable", "b"), []);
+			const made = records().made({ ...facts("Accepted"), at: "2026-11-15T00:00:02.000Z" }, [
+				legacy.toJSON(),
+				kinded.toJSON(),
+			]);
+			expect(made.toJSON().supersedes).toEqual([legacy.id]);
+		});
+
 		it("writes no record keyed by one finding whose sighting is of another", () => {
 			expect(() => records().made({ ...facts("Accepted once"), finding: other.properties.id }, [])).toThrow(
 				`a dismissal of ${other.properties.id} holds a sighting of ${sighting.properties.id}`,
@@ -473,6 +547,11 @@ describe("ReviewRecords", () => {
 			rounds: "id",
 			frontier: "id",
 			trigger: "id",
+			kind: "code",
+			// A path `melian dismiss` refuses unless the head holds a file there, so the repository's content.
+			mitigatedBy: "content",
+			cited: "content",
+			mitigating: "content",
 		};
 		const sighting = finding("lens.security", "0123456789ab@careful", "one");
 		const record = records().made(
@@ -485,6 +564,10 @@ describe("ReviewRecords", () => {
 				sighting: { revision: `${base}..${head}`, finding: sighting },
 				rounds: [],
 				trigger: { hash: "a".repeat(64), proof: [{ file: "src/a.ts", hash: "f".repeat(64) }] },
+				kind: "mitigated-elsewhere",
+				mitigatedBy: ["src/guard.ts"],
+				cited: [{ path: sighting.properties.path, base: null, head: { mode: "100644", oid: "b".repeat(40) } }],
+				mitigating: [{ path: "src/guard.ts", base: null, head: { mode: "100644", oid: "c".repeat(40) } }],
 			},
 			[],
 		);
@@ -498,6 +581,7 @@ describe("ReviewRecords", () => {
 				...Object.keys(classes).filter((key) => key !== "finding" && key !== "by" && key !== "reason"),
 			].sort(),
 		);
+		expect(rest.v).toBe(2);
 	});
 
 	it("names each record a round read once, in order, and keys the round by what it read", () => {

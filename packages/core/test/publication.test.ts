@@ -46,6 +46,24 @@ describe("dismissalVersion", () => {
 		const fromB = dismissalVersion({ ...person, inheritedFrom: "root-b" });
 		expect(new Set([dismissalVersion(person), fromA, fromB]).size).toBe(3);
 	});
+
+	it("keeps an inherited dismissal with no kind at the version main gave it", () => {
+		expect(dismissalVersion({ ...person, inheritedFrom: "root-a" })).toBe("81f36f82925ab7eb");
+	});
+
+	it("gives a dismissal a version of its own for each kind and each set of mitigating files", () => {
+		const versions = [
+			person,
+			{ ...person, kind: "false-positive" as const },
+			{ ...person, kind: "wont-fix" as const },
+			{ ...person, kind: "mitigated-elsewhere" as const, mitigatedBy: ["src/a.ts"] },
+			{ ...person, kind: "mitigated-elsewhere" as const, mitigatedBy: ["src/b.ts"] },
+			{ ...person, kind: "false-positive" as const, inheritedFrom: "root-a" },
+			{ ...person, inheritedFrom: "root-a" },
+		].map((each) => dismissalVersion(each));
+		expect(new Set(versions).size).toBe(versions.length);
+		expect(dismissalVersion({ ...person, kind: "wont-fix" })).toBe(dismissalVersion({ ...person, kind: "wont-fix" }));
+	});
 });
 
 describe("Revision.diffLines", () => {

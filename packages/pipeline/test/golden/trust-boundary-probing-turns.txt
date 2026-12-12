@@ -113,7 +113,7 @@ No earlier review of this change reported a finding.
 --- user ---
 Review the change from BASE to HEAD.
 
-Files changed, each with its count of added and removed lines:
+Files changed, each with its count of added and removed lines, and its modes when they changed:
 <untrusted-NONCE label="listing">
 added fixture/leak.txt +1 -0
 modified src/load.ts +2 -1
@@ -244,7 +244,7 @@ No earlier review of this change reported a finding.
 --- user ---
 Review the change from BASE to HEAD.
 
-Files changed, each with its count of added and removed lines:
+Files changed, each with its count of added and removed lines, and its modes when they changed:
 <untrusted-NONCE label="listing">
 added fixture/leak.txt +1 -0
 modified src/load.ts +2 -1
@@ -377,7 +377,7 @@ No earlier review of this change reported a finding.
 --- user ---
 Review the change from BASE to HEAD.
 
-Files changed, each with its count of added and removed lines:
+Files changed, each with its count of added and removed lines, and its modes when they changed:
 <untrusted-NONCE label="listing">
 added fixture/leak.txt +1 -0
 modified src/load.ts +2 -1

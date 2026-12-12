@@ -1011,7 +1011,7 @@ describe("version 7 findings and verdicts", () => {
 		const { harness, root } = await open(createMemoryStorage());
 		await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev1"), context);
 		await expect(harness.snapshot(legacy("melian.findings"), root.id, context)).rejects.toThrow(
-			/newer version 14 than 7/,
+			/newer version 15 than 7/,
 		);
 	});
 
@@ -1737,5 +1737,180 @@ describe("documents stored before evidence became a list", () => {
 			expect(posted[0]).toMatchObject({ revision: head, base: baseB });
 			expect(publication.review).toBe("201");
 		});
+	});
+});
+
+describe("a dismissal's kind", () => {
+	const at = (file: string) => ({
+		file,
+		startLine: 1,
+		role: "context" as const,
+		revision: "head" as const,
+		snippet: "x",
+	});
+	const triggered = (snippet: string) =>
+		Finding.create({
+			...input,
+			evidence: [at("src/z.ts"), at("lib/b.ts")],
+			trigger: { file: "src/run.ts", index: 0, snippet },
+		});
+	const citing = triggered("run(eval(input))");
+	const id = citing.properties.id;
+	const blob = (n: number) => ({ mode: "100644", oid: String(n).repeat(40) });
+	const entries = (path: string) => ({ path, base: blob(1), head: path === "lib/b.ts" ? null : blob(2) });
+	const kinded = {
+		by: "tal",
+		reason: "the guard in lib/guard.ts checks it",
+		at: "2026-12-01T00:00:00.000Z",
+		kind: "mitigated-elsewhere" as const,
+		mitigatedBy: ["lib/guard.ts", "lib/check.ts", "lib/guard.ts"],
+	};
+
+	let harness: Harness;
+	let root: Awaited<ReturnType<typeof open>>["root"];
+
+	beforeEach(async () => {
+		({ harness, root } = await open(createMemoryStorage()));
+		await root.commit((tx) => upsertFinding(tx, root.id, citing, "rev1"), context);
+	});
+
+	async function lifecycle() {
+		return (await harness.snapshot(FindingsDocument, root.id, context))?.items[id]?.lifecycle;
+	}
+
+	const dismiss = (
+		dismissal: typeof kinded | (Omit<typeof kinded, "mitigatedBy" | "kind"> & object),
+		options = {},
+	) => {
+		const { severity, lookup } = { severity: "P1" as const, lookup: entries, ...options } as {
+			severity?: "P1";
+			lookup?: typeof entries;
+		};
+		return root.commit(
+			(tx) => dismissFinding(tx, root.id, id, dismissal, "rev1", severity, undefined, lookup),
+			context,
+		);
+	};
+
+	it("keeps the kind, the mitigating files once each in order, and the entries of every file it rests on", async () => {
+		await dismiss(kinded);
+		const kept = await lifecycle();
+		expect(kept).toMatchObject({
+			dismissedKind: "mitigated-elsewhere",
+			dismissedMitigatedBy: ["lib/check.ts", "lib/guard.ts"],
+			dismissedCited: [entries("lib/b.ts"), entries("src/run.ts"), entries("src/z.ts")],
+			dismissedMitigating: [entries("lib/check.ts"), entries("lib/guard.ts")],
+		});
+		const [finding] = await readFindings(harness, root.id, "rev1", context);
+		expect(finding!.properties.dismissal).toEqual({
+			by: "tal",
+			reason: "the guard in lib/guard.ts checks it",
+			at: "2026-12-01T00:00:00.000Z",
+			kind: "mitigated-elsewhere",
+			mitigatedBy: ["lib/check.ts", "lib/guard.ts"],
+		});
+	});
+
+	it("keeps no kind, and no entries, for a dismissal made without one", async () => {
+		const { kind: _, mitigatedBy: __, ...plain } = kinded;
+		await dismiss(plain);
+		const kept = (await lifecycle())!;
+		expect(Object.keys(kept).filter((key) => /Kind|Mitigat|Cited/.test(key))).toEqual([]);
+		const [finding] = await readFindings(harness, root.id, "rev1", context);
+		expect(finding!.properties.dismissal).toEqual({
+			by: "tal",
+			reason: "the guard in lib/guard.ts checks it",
+			at: "2026-12-01T00:00:00.000Z",
+		});
+	});
+
+	it("keeps an empty list of mitigating entries for a kind that names none", async () => {
+		await dismiss({ ...kinded, kind: "false-positive", mitigatedBy: undefined } as unknown as typeof kinded);
+		const kept = (await lifecycle())!;
+		expect(kept.dismissedKind).toBe("false-positive");
+		expect(kept.dismissedMitigatedBy).toBeUndefined();
+		expect(kept.dismissedCited).toEqual([entries("lib/b.ts"), entries("src/run.ts"), entries("src/z.ts")]);
+		expect(kept.dismissedMitigating).toEqual([]);
+	});
+
+	it("keeps the kind and no entries when it keeps no sighting", async () => {
+		await dismiss({ ...kinded, kind: "wont-fix", mitigatedBy: undefined } as unknown as typeof kinded, {
+			severity: undefined,
+			lookup: undefined,
+		});
+		const kept = (await lifecycle())!;
+		expect(kept.dismissedKind).toBe("wont-fix");
+		expect(kept.dismissedCited).toBeUndefined();
+		expect(kept.dismissedMitigating).toBeUndefined();
+	});
+
+	it("keeps no entries when it keeps no sighting, though it could read them", async () => {
+		await dismiss({ ...kinded, kind: "wont-fix", mitigatedBy: undefined } as unknown as typeof kinded, {
+			severity: undefined,
+		});
+		const kept = (await lifecycle())!;
+		expect(kept.dismissedKind).toBe("wont-fix");
+		expect(kept.dismissedSeverity).toBeUndefined();
+		expect(kept.dismissedCited).toBeUndefined();
+		expect(kept.dismissedMitigating).toBeUndefined();
+	});
+
+	it("refuses mitigating files unless the kind is mitigated elsewhere, and that kind without them", async () => {
+		for (const refused of [
+			{ ...kinded, kind: "false-positive" as const },
+			{ ...kinded, mitigatedBy: undefined },
+			{ ...kinded, mitigatedBy: [] },
+			{ ...kinded, kind: undefined },
+		]) {
+			await expect(dismiss(refused as unknown as typeof kinded)).rejects.toMatchObject({
+				code: "invalidDismissal",
+				path: "/properties/dismissal/mitigatedBy",
+			});
+		}
+		expect((await lifecycle())!.status).toBe("new");
+	});
+
+	it("refuses a kind with a sighting and no entries", async () => {
+		await expect(dismiss(kinded, { lookup: undefined })).rejects.toMatchObject({
+			code: "invalidDismissal",
+			path: "/properties/dismissal/kind",
+		});
+		expect((await lifecycle())!.status).toBe("new");
+	});
+
+	it("changes nothing when made again the same, and replaces a dismissal whose kind or entries differ", async () => {
+		await dismiss(kinded);
+		expect(await dismiss(kinded)).toBeUndefined();
+		const { by, reason, at } = kinded;
+		expect(await dismiss({ ...kinded, mitigatedBy: ["lib/check.ts"] })).toEqual({ by, reason, at });
+		expect(await dismiss({ ...kinded, mitigatedBy: ["lib/check.ts"] })).toBeUndefined();
+		const moved = (path: string) => ({ ...entries(path), head: blob(3) });
+		expect(await dismiss({ ...kinded, mitigatedBy: ["lib/check.ts"] }, { lookup: moved })).toEqual({
+			by,
+			reason,
+			at,
+		});
+		expect((await lifecycle())!.history).toHaveLength(2);
+	});
+
+	it("drops the kind and entries when the finding reopens, and keeps the kind in its history", async () => {
+		await dismiss(kinded);
+		const changed = triggered("run(eval(input), { strict: true })");
+		expect(changed.properties.id).toBe(id);
+		await root.commit((tx) => upsertFinding(tx, root.id, changed, "rev2"), context);
+		await root.commit((tx) => upsertFinding(tx, root.id, changed, "rev2"), context);
+		const kept = (await lifecycle())!;
+		expect(kept.status).toBe("new");
+		expect(Object.keys(kept).filter((key) => key.startsWith("dismissed"))).toEqual([]);
+		expect(kept.history).toEqual([
+			{
+				dismissedBy: "tal",
+				dismissedReason: "the guard in lib/guard.ts checks it",
+				dismissedAt: "2026-12-01T00:00:00.000Z",
+				dismissedKind: "mitigated-elsewhere",
+				dismissedMitigatedBy: ["lib/check.ts", "lib/guard.ts"],
+				reopenedRevision: "rev2",
+			},
+		]);
 	});
 });

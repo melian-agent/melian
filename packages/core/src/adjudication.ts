@@ -873,7 +873,7 @@ export class Verdict {
 				...(quoted === undefined
 					? []
 					: [
-							`  Dismiss only on the user's instruction: melian dismiss ${quoted} ${finding.properties.id} --reason '<reason>'`,
+							`  Dismiss only on the user's instruction: melian dismiss ${quoted} ${finding.properties.id} --kind '<kind>' --reason '<reason>'`,
 						]),
 			].join("\n");
 		});
@@ -906,7 +906,7 @@ export class Verdict {
 		parts.push(`melian/review: ${status.state} (${visibleText(status.description)}).`);
 		if (!rendering.historical && this.counted().some((finding) => finding.properties.resolution === "acknowledge")) {
 			parts.push(
-				'Dismiss unresolved acknowledgements with a reason, then publish. Use melian dismiss "#N" <id> --reason <text> for the pull request.',
+				'Dismiss unresolved acknowledgements with a reason, then publish. Use melian dismiss "#N" <id> --kind <kind> --reason <text> for the pull request.',
 			);
 		}
 		const provisional = this.notRun.filter((check) => check.status === "provisional");

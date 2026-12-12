@@ -2,7 +2,7 @@ Verdict: findings, blocking
 
 melian/review: failure (5 findings, 2 blocking, 1 unresolved acknowledgement).
 
-Dismiss unresolved acknowledgements with a reason, then publish. Use melian dismiss "#N" <id> --reason <text> for the pull request.
+Dismiss unresolved acknowledgements with a reason, then publish. Use melian dismiss "#N" <id> --kind <kind> --reason <text> for the pull request.
 
 Block: 2 findings
 
