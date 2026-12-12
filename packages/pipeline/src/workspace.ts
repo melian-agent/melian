@@ -453,7 +453,7 @@ export class Workspace {
 		this.#usable();
 		if (!Number.isSafeInteger(limit) || limit < 0 || limit > workspaceLimits.read)
 			throw new WorkspaceError("invalid", `a read takes from 0 to ${workspaceLimits.read} bytes`);
-		return this.#copy.read(name, limit);
+		return this.#exclusive(() => this.#copy.read(name, limit));
 	}
 
 	/** Runs `command` in the copy, within its limits, and ends everything it started once it ends. */

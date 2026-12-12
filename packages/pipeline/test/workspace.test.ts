@@ -517,6 +517,22 @@ describe("the clean-workspace fact", () => {
 });
 
 describe("read", () => {
+	// Finding 31c2c5955094e064: a read checked the lock but never held it, so a command could start under it.
+	it("holds the workspace while it reads, so no command, write or reset starts under it", async () => {
+		const workspace = await open();
+		await workspace.write([{ name: "big", bytes: Buffer.alloc(4 * 1024 * 1024, 1) }]);
+		const reading = workspace.read("big", workspaceLimits.read);
+		for (const attempt of [
+			() => workspace.run("true"),
+			() => workspace.write([{ name: "a", bytes: Buffer.from("a") }]),
+			() => workspace.reset(),
+			() => workspace.read("big", 1),
+		])
+			expect((await rejection(attempt(), WorkspaceError)).message).toBe("a workspace runs one command at a time");
+		expect((await reading).bytes).toHaveLength(4 * 1024 * 1024);
+		expect(adapter.requests).toEqual([]);
+	});
+
 	it("reads a file a command left, within the read limit", async () => {
 		adapter.script = async (request) => {
 			writeFileSync(join(request.directory, "report.txt"), "passed\n");
