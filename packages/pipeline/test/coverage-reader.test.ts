@@ -599,7 +599,7 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 	});
 });
 
-describe("rule 6: a finding no sighting of which stands owes its file to the lens that sighted it", () => {
+describe("rule 6: a lens none of whose sightings of a finding stands owes the finding's file", () => {
 	it("owes the file even where a read covers it", () => {
 		const F = finding("a.ts", { evidence: ["lib/x.ts"] });
 		const records = [
@@ -609,6 +609,27 @@ describe("rule 6: a finding no sighting of which stands owes its file to the len
 		const answer = read(records, { world: { ...W1, "lib/x.ts": ["5", "6"] } });
 		expect(answer.rows[0]).toMatchObject({ owed: true, reasons: ["changedFinding"] });
 		expect(answer.rows[0]!.coveredBy).toContain(records[2]!.id);
+	});
+
+	// The coordinator's tightening of rule 4: a lens whose own sightings all fell owes its file, whoever else still stands.
+	it("owes the file to the one lens whose sighting fell, though another lens's sighting of the finding stands", () => {
+		const then: World = { ...W1, "b.ts": ["3", "4"], "x.ts": ["5", "5"], "y.ts": ["6", "6"] };
+		const records = reviewed(
+			run({ world: then, shown: ["a.ts", "b.ts"], sightings: [finding("a.ts", { evidence: ["x.ts"] })] }),
+			run({
+				world: then,
+				lens: "trust-boundary",
+				shown: ["a.ts", "b.ts"],
+				sightings: [finding("a.ts", { lens: "trust-boundary", evidence: ["y.ts"] })],
+			}),
+		);
+		const now = { world: { ...then, "y.ts": ["6", "7"] as const }, keys: ["a.ts", "b.ts"] };
+		expect(summary(read(records, now, ["correctness", "trust-boundary"])).slice(0, 4)).toEqual([
+			"a.ts correctness: covered",
+			"a.ts trust-boundary: changedFinding",
+			"b.ts correctness: covered",
+			"b.ts trust-boundary: covered",
+		]);
 	});
 });
 
@@ -799,7 +820,7 @@ const twoLenses = (now: World): Case => {
 		ids: () => ({ F: byCorrectness }),
 		expected: [
 			"a.ts correctness: covered",
-			"a.ts trust-boundary: covered",
+			`a.ts trust-boundary: ${now["y.ts"]?.[1] === "6" ? "covered" : "changedFinding"}`,
 			`F: ${now["y.ts"]?.[1] === "6" ? "refuted" : "candidate"}`,
 		],
 	};

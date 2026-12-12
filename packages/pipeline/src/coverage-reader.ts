@@ -428,7 +428,12 @@ export class CoverageReader {
 					standing.length > 0 && judged.verified.length + judged.refuted.length + judged.dismissed.length === 0,
 			};
 		});
-		const fallen = new Set(findings.filter(({ standing }) => !standing).map(({ id }) => id));
+		// A lens owes a finding's file while none of its own sightings of the finding stands, by the coordinator's tightening.
+		const stands = new Set(
+			counted.sightings
+				.filter((each) => each.stands(present))
+				.map((each) => canonicalJson([each.record.payload.name, each.finding.id])),
+		);
 		let stopped = 0;
 		const rows = present.keys.flatMap((key) =>
 			lenses.lenses(key).map((lens): ReadRow => {
@@ -453,7 +458,7 @@ export class CoverageReader {
 					if (
 						sighting.record.payload.name === lens.name &&
 						sighting.citation.path === key &&
-						fallen.has(sighting.finding.id)
+						!stands.has(canonicalJson([lens.name, sighting.finding.id]))
 					)
 						give("changedFinding", sighting.record.id);
 				if (!present.oneMergeBase) give("mergeBases");
