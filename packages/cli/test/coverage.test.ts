@@ -21,7 +21,10 @@ import * as repository from "../src/repository.ts";
 
 let repo: string;
 let path: string;
-let io: Io & { stdout: ReturnType<typeof vi.fn<(text: string) => void>> };
+let io: Io & {
+	stdout: ReturnType<typeof vi.fn<(text: string) => void>>;
+	stderr: ReturnType<typeof vi.fn<(text: string) => void>>;
+};
 
 beforeEach(() => {
 	repo = createRepository();
