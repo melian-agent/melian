@@ -371,6 +371,19 @@ describe("fromHead", () => {
 	});
 
 	// git would resolve each of these to a tree, so only the hash's own shape keeps a name from choosing what is written.
+	// Finding 556d69c2d9631667: only an active conversion shows the attributes override at work.
+	it("writes each file as git stores it, though the tree's attributes ask for a conversion", async () => {
+		const checkout = join(scratch, "checkout");
+		mkdirSync(checkout);
+		gitIn(checkout, "init", "--quiet");
+		writeFileSync(join(checkout, ".gitattributes"), "*.txt text eol=crlf\n");
+		writeFileSync(join(checkout, "a.txt"), "one\ntwo\n");
+		gitIn(checkout, "add", "--all");
+		gitIn(checkout, "commit", "--quiet", "-m", "head");
+		const head = await WorkspaceTree.fromHead(checkout, gitIn(checkout, "rev-parse", "HEAD"), join(scratch, "p"));
+		expect(readFileSync(join(head.path, "a.txt"))).toEqual(Buffer.from("one\ntwo\n"));
+	});
+
 	it("refuses a name git resolves that is not a full commit hash, and writes nothing", async () => {
 		const checkout = join(scratch, "checkout");
 		mkdirSync(checkout);

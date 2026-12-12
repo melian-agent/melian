@@ -9,6 +9,7 @@ import {
 	rmSync,
 	statfsSync,
 	statSync,
+	symlinkSync,
 	utimesSync,
 	writeFileSync,
 } from "node:fs";
@@ -498,6 +499,35 @@ describe("the clean-workspace fact", () => {
 		expect(error.code).toBe("refused");
 		await workspace.reset();
 		expect((await workspace.run("npm test")).written).toEqual([]);
+	});
+
+	// Finding e62868ce6a9eb157: a write that fails part-way may have written some files, so it names them all.
+	it("names every file of a write that failed part-way", async () => {
+		const workspace = await open();
+		symlinkSync(tmpdir(), join(workspace.path, "out"));
+		const files = [
+			{ name: "first.json", bytes: Buffer.from("{}") },
+			{ name: "out/second.json", bytes: Buffer.from("{}") },
+		];
+		expect((await rejection(workspace.write(files), WorkspaceError)).code).toBe("refused");
+		expect(readFileSync(join(workspace.path, "first.json"), "utf8")).toBe("{}");
+		expect((await workspace.run("true")).written).toEqual(["first.json", "out/second.json"]);
+	});
+
+	// Finding 4d2a54135ec83a9a: the byte bound is on all of a write's files together.
+	it("takes files whose bytes together reach the bound, and refuses one byte more across them", async () => {
+		const workspace = await open();
+		const half = workspaceLimits.fileBytes / 2;
+		const past = [
+			{ name: "a", bytes: Buffer.alloc(half) },
+			{ name: "b", bytes: Buffer.alloc(half + 1) },
+		];
+		expect((await rejection(workspace.write(past), WorkspaceError)).code).toBe("invalid");
+		await workspace.write([
+			{ name: "a", bytes: Buffer.alloc(half) },
+			{ name: "b", bytes: Buffer.alloc(half) },
+		]);
+		expect((await workspace.run("true")).written).toEqual(["a", "b"]);
 	});
 
 	it("refuses a write past its file count or bytes", async () => {
