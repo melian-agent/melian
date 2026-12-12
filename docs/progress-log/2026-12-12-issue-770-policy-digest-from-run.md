@@ -17,3 +17,5 @@ The mutation inventory is [2026-12-12-issue-770-policy-digest-from-run-mutants.j
 
 
 Codex's adversarial review found that the review passed `FilePolicies.read` its planned configuration. `ReviewPlan.routes()` drops each tier's `accept`, which the digest hashes, so a planned run under a route with `accept`, as every CLI review on Melian's own routes is, would have stamped every file `null`. The test "states the policy for an unchanged file a planned run read under a committed route that accepts models" in `verification.test.ts` failed on 37a4651cb with `src/a.ts` stamped `null`, then passed once the review passed its own configuration.
+
+`melian mutants list 37a4651cb...191fbe55f --claims-in packages/pipeline/src/review.ts --json --all` lists no mutant in `review.ts`: the changed line is a property read. Its one mutant is a recorded hash in the generated `code-hashes.ts`, which guards neither trust nor durability. Reverting the line is the mutant that matters, and the test above, failing on 37a4651cb, is its kill.
