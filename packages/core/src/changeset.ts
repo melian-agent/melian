@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { stat } from "node:fs/promises";
 import type { ChangeOverlap, CodeLocation, EvidenceSite } from "./cause.ts";
-import { type ChangedFile, joinDiff, parseNumstatBinary, parsePatchHunks, parseRaw } from "./diff.ts";
+import { type ChangedFile, gitQuoted, joinDiff, parseNumstatBinary, parsePatchHunks, parseRaw } from "./diff.ts";
 import { ChangesetError, FindingError } from "./errors.ts";
 import {
 	type Cause,
@@ -13,6 +13,7 @@ import {
 } from "./findings.ts";
 import { git, gitFailure, gitOutput, gitOutputBytes, isNotARepository, requireGitVersion } from "./git.ts";
 import { isPolicyFile } from "./paths.ts";
+import { visibleText } from "./render.ts";
 
 /**
  * How a range picks its base.
@@ -155,7 +156,7 @@ export const diffFlags = [
 	"-O/dev/null",
 ];
 
-async function diff(repoRoot: string, base: string, head: string): Promise<ChangedFile[]> {
+export async function diff(repoRoot: string, base: string, head: string): Promise<ChangedFile[]> {
 	// diff.renames=copies would report copies, whose hunks are against the copy's source.
 	// The working tree's .gitattributes belong to whatever is checked out, often the head; `*.ts -diff` there would
 	// turn the head's own changes into a binary file with no hunks.
@@ -313,6 +314,26 @@ export class Revision {
 	/** Every path the revision changes, a renamed file by its old path and its new one, in diff order. */
 	paths(): string[] {
 		return Revision.#touched(this.files);
+	}
+
+	/**
+	 * Throws `ChangesetError` `unsafePath` when a changed file's path, on either side, is not UTF-8 or holds a character
+	 * {@link visibleText} escapes. Melian then cannot name each file to a lens apart from every other, so it reviews
+	 * none of the change. The error's `paths` name each such file as git quotes it.
+	 */
+	refuseUnsafePaths(): void {
+		const unsafe = this.files.flatMap((file) => {
+			const sides = file.oldPath === undefined ? [file.path] : [file.oldPath, file.path];
+			if (!file.percentEncoded && sides.every((path) => visibleText(path) === path)) return [];
+			return sides.map((path) => visibleText(gitQuoted(path, file.percentEncoded === true)));
+		});
+		if (unsafe.length > 0) {
+			throw new ChangesetError(
+				"unsafePath",
+				`Melian does not review a change whose file paths are not UTF-8 or hold a control, separator or bidi character; rename ${unsafe.join(", ")}`,
+				{ paths: unsafe },
+			);
+		}
 	}
 
 	/**
@@ -512,7 +533,8 @@ export class Changeset {
 	 * Resolves a range in the repository containing `repoRoot` to a changeset with one revision.
 	 *
 	 * Shells out to `git`. Throws {@link ChangesetError}: `notARepository`, `invalidRange`, `unknownRef`, `noMergeBase`
-	 * when a three-dot range has unrelated sides, `dirtyWorktree` under `requireClean`, `gitTooOld` before git 2.40, and
+	 * when a three-dot range has unrelated sides, `dirtyWorktree` under `requireClean`, `unsafePath` for a changed
+	 * path {@link Revision.refuseUnsafePaths} refuses, `gitTooOld` before git 2.40, and
 	 * `gitUnavailable` or `gitFailed` when git itself fails. Diff attributes come from the base commit, never from the
 	 * working tree.
 	 */
@@ -540,13 +562,14 @@ export class Changeset {
 		}
 		const names = await Promise.all([canonicalName(root, spec.base, baseRef), canonicalName(root, spec.head, head)]);
 		const identity = ["range", spec.mode, ...names].join("\0");
-		const files = await diff(root, base, head);
+		const revision = Revision.from({ head, base, files: await diff(root, base, head) });
+		revision.refuseUnsafePaths();
 		return new Changeset({
 			kind: "range",
 			id: `range-${createHash("sha256").update(identity).digest("hex").slice(0, idDigits)}`,
 			repoRoot: root,
 			spec,
-			revision: Revision.from({ head, base, files }),
+			revision,
 		});
 	}
 

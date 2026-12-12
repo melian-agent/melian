@@ -489,26 +489,28 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 	});
 
 	it.each([
-		["\u0007", "\\u0007"],
-		["\u001b[2J", "\\u001b[2J"],
-	])("renders standards error paths containing %j as visible text", (control, escaped) => {
-		const { repo, env } = staticCheckout("export const b = 2;\n");
-		const directory = `unsafe${control}`;
-		mkdirSync(join(repo, directory, ".melian/standards"), { recursive: true });
-		for (let i = 0; i < 5; i++) {
-			writeFileSync(join(repo, directory, `.melian/standards/${i}.md`), "x".repeat(220 * 1024));
-		}
-		git(repo, "add", "--all");
-		git(repo, "commit", "--quiet", "-m", "nested standards exceed the chain bound");
+		["\u0007", "unsafe\\a"],
+		["\u001b[2J", "unsafe\\033[2J"],
+	])(
+		"refuses a change with a path containing %j, naming it as git quotes it, and stores no review",
+		(control, quoted) => {
+			const { repo, env: script } = staticCheckout("export const b = 2;\n");
+			const state = join(scratch, "refused-state");
+			const env = { ...script, MELIAN_STATE_DIR: state };
+			mkdirSync(join(repo, `unsafe${control}`));
+			writeFileSync(join(repo, `unsafe${control}`, "a.ts"), "export const a = 1;\n");
+			git(repo, "add", "--all");
+			git(repo, "commit", "--quiet", "-m", "a path with a control character");
 
-		const result = melian(repo, ["review", "main"], env);
+			const result = melian(repo, ["review", "main"], env);
 
-		expect(result.status).toBe(2);
-		expect(result.stdout).toBe("");
-		expect(result.stderr).toContain("exceed 1048576 bytes");
-		expect(result.stderr).toContain(`unsafe${escaped}`);
-		expect(result.stderr).not.toContain(control);
-	});
+			expect(result.status).toBe(2);
+			expect(result.stdout).toBe("");
+			expect(result.stderr).toContain(`rename "${quoted}/a.ts"`);
+			expect(result.stderr).not.toContain(control);
+			expect(existsSync(state) ? readdirSync(state, { recursive: true }) : []).toEqual([]);
+		},
+	);
 
 	it("keeps lens notes opt-in in review, findings and frozen rounds, and preserves them in JSON", () => {
 		const { repo, env: script } = goldenCheckout(
