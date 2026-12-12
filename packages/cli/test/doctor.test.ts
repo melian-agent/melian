@@ -750,6 +750,22 @@ describe("doctor workspace", () => {
 		expect(status).toBe(0);
 	});
 
+	// Finding 033f2b2db53394d5: a recipe read from local main or the branch's own HEAD is not settled base policy.
+	it("warns when the recipe comes from local main or committed HEAD, saying so", async () => {
+		const short = commitPolicy(`workspace: { image: '${image}' }\n`);
+		gitIn(repo, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD");
+		gitIn(repo, "update-ref", "-d", "refs/remotes/origin/main");
+		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({ kind: "container 1.7.1" } as pipeline.ContainerAdapter);
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { status, stdout } = await run(github());
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			`opens under container 1.7.1 with ${image}, by policy main (${short}); base policy may be stale; using local main`,
+		]);
+		expect(status).toBe(0);
+	});
+
 	it("warns, without failing, why none can open, the base's prepare commands included", async () => {
 		commitPolicy(`workspace: { image: '${image}', prepare: [npm ci] }\n`);
 		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({

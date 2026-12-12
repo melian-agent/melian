@@ -11,6 +11,7 @@ import {
 	type WorkspaceAdapter,
 	WorkspaceError,
 	type WorkspaceRecipe,
+	workspaceLimits,
 } from "./workspace.ts";
 
 /**
@@ -272,7 +273,8 @@ class ContainerCommand implements AdapterCommand {
 		// The command's standard error can arrive before its standard output's marker, so it waits for the marker.
 		process.stderr?.on("data", (chunk: Buffer) => {
 			if (started) return options.output(chunk);
-			if (early.reduce((sum, each) => sum + each.length, 0) < containerSettings.launchText) early.push(chunk);
+			// Past the largest output limit a workspace takes, the workspace cuts the output anyway.
+			if (early.reduce((sum, each) => sum + each.length, 0) <= workspaceLimits.output.max) early.push(chunk);
 		});
 		this.#exit = new Promise<AdapterExit>((resolve, reject) => {
 			process.once("error", (error) =>
@@ -281,6 +283,7 @@ class ContainerCommand implements AdapterCommand {
 			process.once("close", (code, signal) => {
 				if (started) return resolve({ exitCode: code, signal });
 				const text = Buffer.concat([launch, head, ...early])
+					.subarray(0, containerSettings.launchText)
 					.toString("utf8")
 					.trim();
 				reject(new WorkspaceError("unavailable", `the command never started${text === "" ? "" : `: ${text}`}`));

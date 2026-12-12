@@ -688,13 +688,21 @@ async function workspaceCheck(cwd: string): Promise<Check> {
 	const policy = await committedPolicy(root);
 	if ("unknown" in policy) return { name, state: "warn", detail: policy.unknown };
 	const { image, prepare } = policy.config.workspace;
+	// A recipe from local main or the branch's own HEAD is not settled base policy, so the line warns and says so.
+	const caveat = policy.caveat === undefined ? "" : `; ${policy.caveat}`;
+	const settled = policy.caveat === undefined ? "ok" : "warn";
 	const source = `policy ${policy.base.ref} (${policy.base.commit.slice(0, 7)})`;
-	if (image === undefined) return { name, state: "ok", detail: `none opens: ${source} names no workspace.image` };
+	if (image === undefined)
+		return { name, state: settled, detail: `none opens: ${source} names no workspace.image${caveat}` };
 	const adapter = await ContainerAdapter.find();
 	const availability = await Workspace.availability({ image, prepare }, adapter);
 	return availability.available
-		? { name, state: "ok", detail: `opens under ${adapter.kind} with ${visibleText(image)}, by ${source}` }
-		: { name, state: "warn", detail: `none can open here: ${visibleText(availability.reason)}` };
+		? {
+				name,
+				state: settled,
+				detail: `opens under ${adapter.kind} with ${visibleText(image)}, by ${source}${caveat}`,
+			}
+		: { name, state: "warn", detail: `none can open here: ${visibleText(availability.reason)}${caveat}` };
 }
 
 // Names credentials by provider and source, never by value.

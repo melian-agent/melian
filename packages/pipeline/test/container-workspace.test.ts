@@ -237,6 +237,21 @@ describe("start", () => {
 		expect(chunks.join("")).toBe("early warning\nfirst second\n");
 	});
 
+	// Finding 288750896f031ca2: standard error that arrived before the marker was cut at the launch text's cap.
+	it("hands on all of a started command's standard error that arrived before the marker", async () => {
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options());
+		const chunks: Buffer[] = [];
+		const command = adapter.start(request, (chunk) => chunks.push(chunk));
+		const process = tool.processes[0]!;
+		process.stderr!.write(Buffer.alloc(65_536, 97));
+		process.stderr!.write(Buffer.alloc(65_536, 98));
+		process.stdout!.write(`${marker(tool.spawns[0]!)}\n`);
+		process.close(0);
+		await command.wait();
+		expect(Buffer.concat(chunks).length).toBe(131_072);
+	});
+
 	it("reads a machine that never printed the marker as never started, with the tool's own words", async () => {
 		const tool = new FakeTool();
 		const adapter = await ContainerAdapter.find(tool.options());
