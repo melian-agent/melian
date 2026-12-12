@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -1103,6 +1104,12 @@ describe("the verifier", () => {
 			expect(
 				new Set(["src/a.ts", "src/b.ts", "src/c.ts", "src/d.ts"].map((path) => shown(path, true, "").rows)).size,
 			).toBe(4);
+			// The rows read_diff serves for src/a.ts, written out, so a digest of anything else fails.
+			expect(shown("src/a.ts", true, "").rows).toBe(
+				createHash("sha256")
+					.update(JSON.stringify(["@@ -1 +1 @@", "-export const a = 1;", "+export const a = 2;"]))
+					.digest("hex"),
+			);
 			if (loaded) expect(policies!.digest("src/a.ts", "quoting")?.value).toMatch(/^[0-9a-f]{64}$/);
 		},
 	);
