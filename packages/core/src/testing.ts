@@ -3,9 +3,11 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Changeset, diff, parseRangeSpec, Revision } from "./changeset.ts";
 import { DirectoryRecordStore } from "./directory-record-store.ts";
 import { RecordError, type RecordErrorCode } from "./errors.ts";
 import { findingIdDigits } from "./findings.ts";
+import { gitOutput } from "./git.ts";
 import { type PayloadChecks, type RecordEnvelope, type RecordJson, recordLimit, SharedRecord } from "./record.ts";
 import { disposalMark, MemoryRecordSpace, MemoryRecordStore, type RecordStore } from "./record-store.ts";
 import type { KeyedRequest, UnkeyedInput } from "./request-key.ts";
@@ -594,4 +596,27 @@ export function keyCoverage<Input>(
 		if (!out && key === base) failures.push(`${name} reaches the builder, but changing it left the key alone`);
 	}
 	return failures;
+}
+
+/**
+ * The changeset `Changeset.resolve` gives for `base...head`, without its refusal of paths Melian cannot name safely:
+ * the revision a store written before the refusal, or a library caller's own, can still hand a reader.
+ */
+export async function changesetWithUnsafePaths(repoRoot: string, base: string, head: string): Promise<Changeset> {
+	const [from, to] = await Promise.all([
+		gitOutput(repoRoot, ["merge-base", base, head]),
+		gitOutput(repoRoot, ["rev-parse", "--verify", `${head}^{commit}`]),
+	]);
+	const revision = Revision.from({
+		base: from.trim(),
+		head: to.trim(),
+		files: await diff(repoRoot, from.trim(), to.trim()),
+	});
+	return Changeset.from({
+		kind: "range",
+		id: "range-unsafe-paths",
+		repoRoot,
+		spec: parseRangeSpec(`${base}...${head}`),
+		revision: revision.toJSON(),
+	});
 }

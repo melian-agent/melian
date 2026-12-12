@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, renameSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { Changeset, ChangesetError, parseRangeSpec } from "@melian-agent/core";
+import { changesetWithUnsafePaths } from "@melian-agent/core/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	gitIn,
@@ -349,7 +350,7 @@ describe("Changeset.resolve", () => {
 			input: Buffer.concat([Buffer.from(`100644 ${blob}\t`), name, Buffer.from("\n")]),
 		});
 		gitIn(repo, "commit", "--quiet", "-m", "latin-1 name");
-		const changeset = await Changeset.resolve(repo, "main~1..main");
+		const changeset = await changesetWithUnsafePaths(repo, "main~1", "main");
 		expect(changeset.revision.files).toEqual([
 			expect.objectContaining({ status: "added", path: "caf%E9.txt", percentEncoded: true }),
 		]);
