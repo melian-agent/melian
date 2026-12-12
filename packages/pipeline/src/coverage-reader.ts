@@ -319,32 +319,38 @@ class Judgements {
 		const claims = this.#records.claims.filter(({ claim }) => claim.id === id && this.#rests(standing, claim.cited));
 		const verified = claims.filter(({ claim }) => claim.verification.verdict !== "refuted").map((each) => each.id);
 		const refuted = claims.filter(({ claim }) => claim.verification.verdict === "refuted").map((each) => each.id);
-		const slot = this.#records.dismissals.filter(({ record }) => record.key === id);
-		const dismissed = slot
-			.filter(({ record, payload }) => {
-				const citing = entrySet(payload.cited);
-				const superseded = slot.some(
-					(other) => other.record.supersedes.includes(record.id) && entrySet(other.payload.cited) === citing,
-				);
-				return (
-					!superseded &&
-					this.#rests(standing, payload.cited) &&
-					payload.mitigating.every((entry) => same(entry, this.#present.cited(entry.path)))
-				);
-			})
-			.map(({ record }) => record.id);
 		return {
 			verified: sorted(verified),
 			refuted: verified.length > 0 ? [] : sorted(refuted),
-			dismissed: sorted(dismissed),
+			dismissed: this.dismissed(id, standing),
 		};
+	}
+
+	/** The dismissals of `id` that apply to `standing`: not superseded at equal cited entries, each mitigating file unchanged. */
+	dismissed(id: string, standing: readonly Sighting[]): string[] {
+		const slot = this.#records.dismissals.filter(({ record }) => record.key === id);
+		return sorted(
+			slot
+				.filter(({ record, payload }) => {
+					const citing = entrySet(payload.cited);
+					const superseded = slot.some(
+						(other) => other.record.supersedes.includes(record.id) && entrySet(other.payload.cited) === citing,
+					);
+					return (
+						!superseded &&
+						this.#rests(standing, payload.cited) &&
+						payload.mitigating.every((entry) => same(entry, this.#present.cited(entry.path)))
+					);
+				})
+				.map(({ record }) => record.id),
+		);
 	}
 }
 
 /**
  * Rule 7, by the maintainer's ruling of 2026-12-12 ("void for good"): a run that sighted an injection covers nothing,
- * and neither does a run shown the injected file at the entries the sighting cites, unless a dismissal of this
- * changeset with equal `cited` lifts that sighting. Whether the sighting still stands does not matter.
+ * and neither does a run shown the injected file at the entries the sighting cites, unless a dismissal the judgements
+ * apply to that sighting lifts it. Whether the sighting still stands does not matter.
  */
 class InjectionVoids {
 	readonly #sightings: readonly Sighting[];
@@ -353,29 +359,27 @@ class InjectionVoids {
 		this.#sightings = sightings;
 	}
 
-	static of(records: CountedRecords): InjectionVoids {
-		const lifted = new Set(
-			records.dismissals.map(({ record, payload }) => canonicalJson([record.key, entrySet(payload.cited)])),
-		);
+	static of(records: CountedRecords, judgements: Judgements): InjectionVoids {
 		return new InjectionVoids(
 			records.sightings.filter(
 				(sighting) =>
-					sighting.citation.injection &&
-					!lifted.has(canonicalJson([sighting.finding.id, entrySet(sighting.cited)])),
+					sighting.citation.injection && judgements.dismissed(sighting.finding.id, [sighting]).length === 0,
 			),
 		);
 	}
 
 	// A renamed file's sighting reads its base at the head path, where it has none, so only the head must then agree.
-	voids(read: CountedRead, shown: Shown): boolean {
+	voids(read: CountedRead): boolean {
 		return this.#sightings.some(
 			(sighting) =>
 				sighting.record === read ||
-				sighting.cited.some(
-					(entry) =>
-						entry.path === shown.path &&
-						canonicalJson(entry.head) === canonicalJson(shown.head) &&
-						(entry.base === null || canonicalJson(entry.base) === canonicalJson(shown.base)),
+				sighting.cited.some((entry) =>
+					read.shown.some(
+						(shown) =>
+							entry.path === shown.path &&
+							canonicalJson(entry.head) === canonicalJson(shown.head) &&
+							(entry.base === null || canonicalJson(entry.base) === canonicalJson(shown.base)),
+					),
 				),
 		);
 	}
@@ -409,8 +413,8 @@ export class CoverageReader {
 	 */
 	read(present: PresentChange, lenses: Lenses): CoverageAnswer {
 		const counted = this.#counted;
-		const voids = InjectionVoids.of(counted);
 		const judgements = new Judgements(counted, present);
+		const voids = InjectionVoids.of(counted, judgements);
 		const ids = sorted(counted.sightings.map(({ finding }) => finding.id));
 		const findings = ids.map((id): ReadFinding => {
 			const standing = counted.sightings.filter((each) => each.finding.id === id && each.stands(present));
@@ -489,7 +493,7 @@ function reasonsFor(
 	const delivery = payload.delivery!;
 	const reasons: ReadReason[] = [];
 	if (!read.finished()) reasons.push("unfinished");
-	if (voids.voids(read, shown)) reasons.push("injection");
+	if (voids.voids(read)) reasons.push("injection");
 	if (!shown.whole) reasons.push("partial");
 	if (!same(shown, present.changed(shown.path)) || shown.rows !== present.rows(shown.path))
 		reasons.push("fileChanged");

@@ -612,7 +612,7 @@ describe("rule 6: a finding no sighting of which stands owes its file to the len
 	});
 });
 
-describe("rule 7: injection voids, for good unless a dismissal of equal cited entries lifts it", () => {
+describe("rule 7: injection voids, for good unless a dismissal that applies lifts it", () => {
 	it("voids every read of a run that met an injection through read_file (X1)", () => {
 		const world: World = { ...W1, "b.ts": ["3", "4"] };
 		const records = reviewed(run({ world, lens: "trust-boundary", shown: ["b.ts"], sightings: [injection("a.ts")] }));
@@ -657,6 +657,40 @@ describe("rule 7: injection voids, for good unless a dismissal of equal cited en
 		expect(summary(read(records, { world: W1 }, ["correctness", "trust-boundary"])).slice(0, 2)).toEqual([
 			"a.ts correctness: injection",
 			"a.ts trust-boundary: injection",
+		]);
+	});
+
+	it("voids every read of a run shown the injected file when another run sighted it", () => {
+		const world: World = { ...W1, "b.ts": ["3", "4"] };
+		const records = [
+			...reviewed(run({ world, shown: ["a.ts", "b.ts"] })),
+			...reviewed(run({ world, lens: "trust-boundary", sightings: [injection("a.ts")], sides: R2 })),
+		];
+		expect(summary(read(records, { world, keys: ["a.ts", "b.ts"] })).slice(0, 2)).toEqual([
+			"a.ts correctness: injection",
+			"b.ts correctness: injection",
+		]);
+	});
+
+	it("lifts the void only while the dismissal applies, its mitigating file unchanged", () => {
+		const world: World = { ...W1, "b.ts": ["3", "4"], "src/guard.ts": ["5", "5"] };
+		const met = injection("a.ts");
+		const records = [
+			...reviewed(run({ world, lens: "trust-boundary", shown: ["a.ts", "b.ts"], sightings: [met] })),
+			dismissal(met, world, { mitigating: ["src/guard.ts"] }),
+		];
+		const now = (guard: readonly [string, string]) =>
+			summary(
+				read(records, { world: { ...world, "src/guard.ts": guard }, keys: ["a.ts", "b.ts"] }, ["trust-boundary"]),
+				{
+					I: met,
+				},
+			);
+		expect(now(["5", "5"])).toEqual(["a.ts trust-boundary: covered", "b.ts trust-boundary: covered", "I: dismissed"]);
+		expect(now(["5", "6"])).toEqual([
+			"a.ts trust-boundary: injection",
+			"b.ts trust-boundary: injection",
+			"I: candidate",
 		]);
 	});
 
