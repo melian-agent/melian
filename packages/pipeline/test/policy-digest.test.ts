@@ -1,0 +1,101 @@
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Changeset, Lens, loadConfig, Standards } from "@melian-agent/core";
+import { FilePolicies } from "@melian-agent/pipeline";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
+
+const policy = (routes: string) =>
+	[
+		"tiers:",
+		"  full: [lens.correctness, lens.twin]",
+		"models:",
+		"  medium: { model: fake/medium }",
+		"  heavy: { model: fake/heavy }",
+		routes,
+		"",
+	].join("\n");
+
+let repo: string;
+
+beforeEach(() => {
+	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
+	repo = realpathSync(mkdtempSync(join(tmpdir(), "melian-policy-digest-")));
+	gitIn(repo, "init", "--quiet", "--initial-branch=main");
+});
+
+afterEach(() => {
+	vi.unstubAllEnvs();
+	rmSync(repo, { recursive: true, force: true });
+});
+
+function commit(files: Record<string, string>): string {
+	writeFiles(repo, files);
+	gitIn(repo, "add", "--all");
+	gitIn(repo, "commit", "--quiet", "--allow-empty", "-m", "commit");
+	return gitIn(repo, "rev-parse", "HEAD");
+}
+
+// A change to `a.ts`, and two policy revisions beside it that differ only in `routes`.
+async function twoPolicies(first: string, second: string) {
+	const one = commit({ "melian.yaml": policy(first), "a.ts": "a\n" });
+	gitIn(repo, "checkout", "--quiet", "-b", "feature");
+	commit({ "a.ts": "b\n" });
+	gitIn(repo, "checkout", "--quiet", "-b", "other", one);
+	const two = commit({ "melian.yaml": policy(second) });
+	return { changeset: await Changeset.resolve(repo, "main...feature"), revisions: [one, two] as const };
+}
+
+// The correctness lens, and a twin that shares its version under another name.
+async function lenses(changeset: Changeset) {
+	const source = { kind: "revision", commit: changeset.revision.base } as const;
+	const correctness = (await Lens.load(repo, source, ["a.ts"])).find(({ name }) => name === "correctness")!;
+	return [correctness, Lens.from({ ...correctness.toJSON(), name: "twin" })];
+}
+
+async function policiesAt(changeset: Changeset, commit: string, loaded: readonly Lens[]) {
+	const source = { kind: "revision", commit } as const;
+	return FilePolicies.read({
+		changeset,
+		policy: source,
+		lenses: loaded,
+		tier: "full",
+		standards: await Standards.load(repo, source, ["a.ts"]),
+		floor: "quick",
+		config: (await loadConfig(repo, source, ".")).config,
+	});
+}
+
+describe("a file's policy digest", () => {
+	it("moves for the lens whose own route changed, and for no other lens", async () => {
+		const { changeset, revisions } = await twoPolicies(
+			"lenses:\n  twin:\n    route: { model: fake/medium }",
+			"lenses:\n  twin:\n    route: { model: fake/heavy }",
+		);
+		const loaded = await lenses(changeset);
+		const [before, after] = await Promise.all(revisions.map((each) => policiesAt(changeset, each, loaded)));
+		const digest = (policies: FilePolicies, lens: Lens) => policies.digest("a.ts", lens)?.value;
+		const [correctness, twin] = loaded as [Lens, Lens];
+
+		expect(twin.version).toBe(correctness.version);
+		expect(digest(after, correctness)).toBe(digest(before, correctness));
+		expect(digest(after, twin)).not.toBe(digest(before, twin));
+		expect(before.stamp("a.ts", twin)?.value).toBe(digest(before, twin));
+		expect(after.stamp("a.ts", twin)?.value).toBe(digest(after, twin));
+	});
+
+	it("keeps each lens's digest apart when two lenses share a version under different names", async () => {
+		const { changeset, revisions } = await twoPolicies(
+			"lenses:\n  correctness:\n    route: { model: fake/medium }",
+			"lenses:\n  correctness:\n    route: { model: fake/heavy }",
+		);
+		const loaded = await lenses(changeset);
+		const [before, after] = await Promise.all(revisions.map((each) => policiesAt(changeset, each, loaded)));
+		const [correctness, twin] = loaded as [Lens, Lens];
+
+		expect(after.digest("a.ts", twin)?.value).toBe(before.digest("a.ts", twin)?.value);
+		expect(after.digest("a.ts", correctness)?.value).not.toBe(before.digest("a.ts", correctness)?.value);
+		expect(before.digest("a.ts", correctness)?.value).not.toBe(before.digest("a.ts", twin)?.value);
+	});
+});
