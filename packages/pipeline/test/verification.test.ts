@@ -189,7 +189,7 @@ function scripts(verdict: Verification["verdict"] = "confirmed") {
 const merged = (requests: ReturnType<typeof scriptConversations>) =>
 	requests[verifierMarker]!.filter((messages) => systemPromptOf(messages).includes("Claim c2 finding"));
 
-describe("finder family notices", () => {
+describe("finder own-model notices", () => {
 	beforeEach(async () => {
 		await harness.close(context);
 		fake = createFakeModels({
@@ -208,16 +208,16 @@ describe("finder family notices", () => {
 	});
 
 	async function routing(accepted: boolean) {
-		const terra = `${fake.ref("gpt-5.6-terra").provider}/gpt-5.6-terra`;
+		const finder = `${fake.ref("finder").provider}/finder`;
 		const claude = `${fake.ref("claude").provider}/claude`;
 		const config = {
 			...defaultConfig,
 			tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
 			stages: { "pull-request": "full" },
 			models: {
-				medium: { model: `${fake.ref("finder").provider}/finder` },
+				medium: { model: finder },
 				heavy: { model: claude },
-				verifier: { model: terra, fallbacks: [] },
+				verifier: { model: finder, fallbacks: [] },
 			},
 		};
 		const plan = ReviewPlan.resolve({
@@ -228,17 +228,17 @@ describe("finder family notices", () => {
 			routes: {
 				committed: {
 					...config.models,
-					verifier: { model: claude, accept: accepted ? [claude, terra] : [claude] },
+					verifier: { model: claude, accept: accepted ? [claude, finder] : [claude] },
 				},
 				overridden: { verifier: "melian.local.yaml" },
 				lensTiers: {},
 				retiered: {},
 			},
 		});
-		return { config, plan, terra };
+		return { config, plan, verifier: finder };
 	}
 
-	it("routes the verifier in the plan's family order, not the order the configuration lists", async () => {
+	it("routes the verifier in its route's own order, with the finder's own model last", async () => {
 		const ref = (id: string) => `${fake.ref(id).provider}/${id}`;
 		const config = {
 			...defaultConfig,
@@ -247,7 +247,7 @@ describe("finder family notices", () => {
 			models: {
 				medium: { model: ref("finder") },
 				heavy: { model: ref("finder") },
-				verifier: { model: ref("gpt-5.6-terra"), fallbacks: [ref("claude")] },
+				verifier: { model: ref("finder"), fallbacks: [ref("claude"), ref("gpt-5.6-terra")] },
 			},
 		};
 		const plan = ReviewPlan.resolve({
@@ -290,7 +290,7 @@ describe("finder family notices", () => {
 			(task!.input as unknown as VerificationInput).candidates.map((candidate) =>
 				candidate.route.map(({ modelId }) => modelId),
 			),
-		).toEqual([["claude", "gpt-5.6-terra"]]);
+		).toEqual([["claude", "gpt-5.6-terra", "finder"]]);
 	});
 
 	it("names each escalated run's own model as finder, beside the carried quick finding's", async () => {
@@ -347,61 +347,66 @@ describe("finder family notices", () => {
 		]);
 	});
 
-	it.each([true, false])("reports a carried quick finder's family after escalation, accepted %s", async (accepted) => {
-		const decider = new RecordedDecider({
-			triage: { version: "1", answers: { correctness: { distribution: { quick: 1 } } } },
-		});
-		registry.install(decisionExtension(decider));
-		const { config, plan, terra } = await routing(accepted);
-		const verifierRoute = vi.spyOn(plan, "verifierRoute");
-		const requests = scriptConversations(fake, [
-			{
-				match: lenses[0]!.instructions,
-				replies: [
-					(_messages, model) => {
-						expect(model).toBe("finder");
-						return fauxAssistantMessage(fauxToolCall("report_finding", crashFinding), { stopReason: "toolUse" });
-					},
-					fauxAssistantMessage("Done."),
-					(_messages, model) => {
-						expect(model).toBe("claude");
-						return fauxAssistantMessage("Done.");
-					},
-				],
-			},
-		]);
-		const result = await reviewChangeset({
-			harness,
-			checks: [],
-			changeset,
-			lenses,
-			standards: [],
-			models: fake.review,
-			config,
-			plan,
-			decider,
-		});
-		expect(result.verdict.ran).toContainEqual(
-			expect.objectContaining({
-				name: "lens.correctness",
-				level: "careful",
-				reason: expect.stringContaining("which careful neither restated nor refuted"),
-			}),
-		);
-		expect(result.findings).toHaveLength(1);
-		expect(result.findings[0]!.properties.source.version).toBe(`${lenses[0]!.version}@quick`);
-		expect(result.findings[0]!.properties.verification).toMatchObject({ verdict: "confirmed", model: terra });
-		expect(requests[verifierMarker]).toHaveLength(2);
-		expect(verifierRoute).toHaveBeenCalledWith(`${fake.ref("finder").provider}/finder`);
-		const text = accepted
-			? "the verifier shares the finder's family by the maintainer's choice"
-			: "some verification candidates would be judged by their finder's own family";
-		expect(plan.lines()).toContainEqual({ state: accepted ? "ok" : "warn", text });
-		expect(plan.warnings().includes(text)).toBe(!accepted);
-	});
+	it.each([true, false])(
+		"reports a carried quick finder's own model after escalation, accepted %s",
+		async (accepted) => {
+			const decider = new RecordedDecider({
+				triage: { version: "1", answers: { correctness: { distribution: { quick: 1 } } } },
+			});
+			registry.install(decisionExtension(decider));
+			const { config, plan, verifier } = await routing(accepted);
+			const verifierRoute = vi.spyOn(plan, "verifierRoute");
+			const requests = scriptConversations(fake, [
+				{
+					match: lenses[0]!.instructions,
+					replies: [
+						(_messages, model) => {
+							expect(model).toBe("finder");
+							return fauxAssistantMessage(fauxToolCall("report_finding", crashFinding), {
+								stopReason: "toolUse",
+							});
+						},
+						fauxAssistantMessage("Done."),
+						(_messages, model) => {
+							expect(model).toBe("claude");
+							return fauxAssistantMessage("Done.");
+						},
+					],
+				},
+			]);
+			const result = await reviewChangeset({
+				harness,
+				checks: [],
+				changeset,
+				lenses,
+				standards: [],
+				models: fake.review,
+				config,
+				plan,
+				decider,
+			});
+			expect(result.verdict.ran).toContainEqual(
+				expect.objectContaining({
+					name: "lens.correctness",
+					level: "careful",
+					reason: expect.stringContaining("which careful neither restated nor refuted"),
+				}),
+			);
+			expect(result.findings).toHaveLength(1);
+			expect(result.findings[0]!.properties.source.version).toBe(`${lenses[0]!.version}@quick`);
+			expect(result.findings[0]!.properties.verification).toMatchObject({ verdict: "confirmed", model: verifier });
+			expect(requests[verifierMarker]).toHaveLength(2);
+			expect(verifierRoute).toHaveBeenCalledWith(`${fake.ref("finder").provider}/finder`);
+			const text = accepted
+				? "the verifier is the finder's own model by the maintainer's choice"
+				: "some verification candidates would be judged by their finder's own model";
+			expect(plan.lines()).toContainEqual({ state: accepted ? "ok" : "warn", text });
+			expect(plan.warnings().includes(text)).toBe(!accepted);
+		},
+	);
 
 	it.each([true, false])(
-		"reports a carried quick finder's family when neither level verifies, accepted %s",
+		"reports a carried quick finder's own model when neither level verifies, accepted %s",
 		async (accepted) => {
 			const lens = lenses[0]!;
 			lenses = [
@@ -417,7 +422,7 @@ describe("finder family notices", () => {
 				triage: { version: "1", answers: { correctness: { distribution: { quick: 1 } } } },
 			});
 			registry.install(decisionExtension(decider));
-			const { config, plan, terra } = await routing(accepted);
+			const { config, plan, verifier } = await routing(accepted);
 			const verifierRoute = vi.spyOn(plan, "verifierRoute");
 			const requests = scriptConversations(fake, [
 				{
@@ -457,12 +462,12 @@ describe("finder family notices", () => {
 			);
 			expect(result.findings).toHaveLength(1);
 			expect(result.findings[0]!.properties.source.version).toBe(`${lens.version}@quick`);
-			expect(result.findings[0]!.properties.verification).toMatchObject({ verdict: "confirmed", model: terra });
+			expect(result.findings[0]!.properties.verification).toMatchObject({ verdict: "confirmed", model: verifier });
 			expect(requests[verifierMarker]).toHaveLength(2);
 			expect(verifierRoute).toHaveBeenCalledWith(`${fake.ref("finder").provider}/finder`);
 			const text = accepted
-				? "the verifier shares the finder's family by the maintainer's choice"
-				: "every verification candidate would be judged by its finder's own family";
+				? "the verifier is the finder's own model by the maintainer's choice"
+				: "every verification candidate would be judged by its finder's own model";
 			expect(plan.lines()).toContainEqual({ state: accepted ? "ok" : "warn", text });
 			expect(plan.summary()).toContain(`Plan: ${text}\n`);
 			expect(plan.warnings().includes(text)).toBe(!accepted);
@@ -470,7 +475,7 @@ describe("finder family notices", () => {
 	);
 
 	it.each([true, false])(
-		"reports a merged unverified speaker's family from another lens, accepted %s",
+		"reports a merged unverified speaker's own model from another lens, accepted %s",
 		async (accepted) => {
 			const verified = lenses[0]!;
 			lenses.push(
@@ -483,7 +488,7 @@ describe("finder family notices", () => {
 					levels: { careful: { ...verified.level("careful"), tier: "medium", verify: false } },
 				}),
 			);
-			const { config, plan, terra } = await routing(accepted);
+			const { config, plan, verifier } = await routing(accepted);
 			const verifierRoute = vi.spyOn(plan, "verifierRoute");
 			const requests = scriptConversations(
 				fake,
@@ -520,12 +525,12 @@ describe("finder family notices", () => {
 					.claims.map((claim) => claim.source.check)
 					.sort(),
 			).toEqual(["lens.correctness", "lens.unverified"]);
-			expect(speaker.properties.verification).toMatchObject({ verdict: "confirmed", model: terra });
+			expect(speaker.properties.verification).toMatchObject({ verdict: "confirmed", model: verifier });
 			expect(merged(requests)).toHaveLength(2);
 			expect(verifierRoute).toHaveBeenCalledWith(`${fake.ref("finder").provider}/finder`);
 			const text = accepted
-				? "the verifier shares the finder's family by the maintainer's choice"
-				: "some verification candidates would be judged by their finder's own family";
+				? "the verifier is the finder's own model by the maintainer's choice"
+				: "some verification candidates would be judged by their finder's own model";
 			expect(plan.lines()).toContainEqual({ state: accepted ? "ok" : "warn", text });
 			expect(plan.warnings().includes(text)).toBe(!accepted);
 		},
@@ -2642,6 +2647,31 @@ describe("the verifier", () => {
 		expect(requests[verifierMarker]).toHaveLength(2);
 		expect(result.findings[0]!.properties.verification?.verdict).toBe("confirmed");
 		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
+	});
+	it("verifies a resumed version-1 task, whose runs lose their level and so have no planner source", async () => {
+		scripts();
+		await review();
+		const root = await harness.root(context);
+		const revision = Revision.key(changeset.revision);
+		const entry = (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!;
+		const original = await root.commit((tx) => tx.task(entry.task as TaskId), context);
+		const definition = lensExtension.tasks!.find((task) => task.definition.name === "melian.lenses")!;
+		const older = await root.commit(async (tx) => {
+			const task = await tx.createTask(
+				{ definition: { ...definition.definition, version: 1 } } as never,
+				structuredClone(original!.input) as never,
+				{ ownership: { kind: "conversation" } },
+			);
+			(await tx.doc(ReviewIndex, root.id)).reviews[revision] = { task, lenses: entry.lenses };
+			return task;
+		}, context);
+		const requests = scripts();
+		const result = await review();
+		const resumed = (await root.commit((tx) => tx.task(older), context))!;
+		expect(resumed.version).toBe(11);
+		expect((resumed.input as { lenses: { level?: string }[] }).lenses[0]!.level).toBeUndefined();
+		expect(requests[verifierMarker]).toHaveLength(2);
+		expect(result.findings[0]!.properties.verification?.verdict).toBe("confirmed");
 	});
 	it("attaches a repeat review without asking another model", async () => {
 		const requests = scripts();

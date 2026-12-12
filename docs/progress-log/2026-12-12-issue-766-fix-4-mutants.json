@@ -1,0 +1,127 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "8e95fb4a513978ad191c850a4fef718fe55c92bd",
+		"head": "b93469d6448c56a21ab11673920932b0c6fd6fc3"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/review.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 251,
+			"column": 36,
+			"endLine": 251,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "38e66626bc179d74b6a3fd9623b298d0a5bdd2317f0161a1c960e053f0f0d1a5"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3553,
+			"column": 23,
+			"endLine": 3553,
+			"endColumn": 111,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d7a9eaf0ab90ff2cf05683c33aa9493bc85376466d6fa6b148fde00442f43b36",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"moves the prober's own model, which reported the finding, last in the verifier's route, not the planner's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3553,
+			"column": 23,
+			"endLine": 3553,
+			"endColumn": 111,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6e46222d5790681e28c4c8eeede0dea1e34a41ea682dd5e038f51ab792c6464d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"moves the planner's own model last in the verifier's route for a finding the planner reported by reading"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3553,
+			"column": 23,
+			"endLine": 3553,
+			"endColumn": 111,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lensSources(run.name, run.version, run.level)[1]?.version !== finderClaim.source.version",
+			"status": "generated",
+			"id": "d809d217a712e812a6aaeb64a6df0e4e422d82ce9094458fed56e99a94a930d6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"moves the planner's own model last in the verifier's route for a finding the planner reported by reading"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3553,
+			"column": 23,
+			"endLine": 3553,
+			"endColumn": 80,
+			"mutatorName": "OptionalChaining",
+			"replacement": "lensSources(run.name, run.version, run.level)[1].version",
+			"status": "generated",
+			"id": "bdc6b7591eb53885c10e7d2197cf269304ed719cf96ad3d5b649c968b4dde18c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"verifies a resumed version-1 task, whose runs lose their level and so have no planner source"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		}
+	],
+	"total": 5,
+	"omitted": 0,
+	"unmutated": []
+}

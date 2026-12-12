@@ -312,4 +312,12 @@ describe("candidateKey", () => {
 		const keyed = (c: VerificationCandidate) => KeyedRequest.of("verification.candidate", { key: candidateKey(c) });
 		expect(keyCoverage(keyed, candidate, { vary, excluded })).toEqual([]);
 	});
+
+	it("keys a verifier route by its order, so a reordered route reuses no verification", () => {
+		const judge = { provider: "anthropic", modelId: "opus" };
+		const backup = { provider: "openai", modelId: "terra" };
+		expect(candidateKey({ ...candidate, route: [judge, backup] })).not.toBe(
+			candidateKey({ ...candidate, route: [backup, judge] }),
+		);
+	});
 });

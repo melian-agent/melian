@@ -86,7 +86,7 @@ async function run(
 }
 
 describe("doctor model routes", () => {
-	it.each([true, false])("prints the conditional same-family fallback notice, accepted %s", async (accepted) => {
+	it.each([true, false])("prints the conditional own-model fallback notice, accepted %s", async (accepted) => {
 		const fake = createFakeModels({
 			models: [
 				{ id: "finder", name: "GPT Finder" },
@@ -98,14 +98,13 @@ describe("doctor model routes", () => {
 		const provider = fake.ref("finder").provider;
 		const finder = `${provider}/finder`;
 		const claude = `${provider}/claude`;
-		const terra = `${provider}/gpt-5.6-terra`;
 		writeFileSync(
 			join(repo, "melian.yaml"),
-			`models:\n  heavy: { model: ${finder} }\n  verifier: { model: ${claude}, fallbacks: [${terra}], accept: [${accepted ? `${claude}, ${terra}` : claude}] }\n`,
+			`models:\n  heavy: { model: ${finder} }\n  verifier: { model: ${claude}, fallbacks: [${finder}], accept: [${accepted ? `${claude}, ${finder}` : claude}] }\n`,
 		);
 		const result = await run(github());
 		expect(result.stdout.split("\n")).toContain(
-			`${accepted ? "ok  " : "warn"}  plan        ${finder} could be judged by ${terra} (same family) if ${claude} fails${accepted ? ", by the maintainer's choice" : ""}`,
+			`${accepted ? "ok  " : "warn"}  plan        ${finder} could be judged by ${finder} (its own model) if ${claude} fails${accepted ? ", by the maintainer's choice" : ""}`,
 		);
 		expect(fake.provider.state.callCount).toBe(0);
 	});

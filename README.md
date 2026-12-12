@@ -104,7 +104,7 @@ You see the rule, its severity, and a notice when the change altered the rules t
 It produces candidate findings with evidence and a concrete failure scenario for one review focus.
 You see which lenses ran, their level and budget, and any findings they reported.
 
-**The verifier.** A second model, from a different family where the route allows, reads each candidate claim and its own evidence.
+**The verifier.** A second model, the first of its route that is not the finder's own, reads each candidate claim and its own evidence.
 It produces a confirmed, plausible, or refuted judgement with a reason, and may lower a severity one step, never more.
 A trust floor holds a lowered or refuted trust-boundary or test claim at the requirement it would carry if confirmed, up to acknowledgement.
 You see that judgement beside the finding, so an unverified claim is never mistaken for proof.

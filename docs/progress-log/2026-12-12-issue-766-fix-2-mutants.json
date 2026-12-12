@@ -1,0 +1,465 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "4f3101ffc8d8547c237662fbec71d1078b290f85",
+    "head": "60bc3b26ed494327f99364410cc1634981935bfe"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/review.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+  "mutants": [
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 251,
+      "column": 36,
+      "endLine": 251,
+      "endColumn": 102,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "38e66626bc179d74b6a3fd9623b298d0a5bdd2317f0161a1c960e053f0f0d1a5"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3547,
+      "column": 23,
+      "endLine": 3547,
+      "endColumn": 111,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "856534fad24b88ea0b46776037315c65179dd26f1f34cf4e55220d8a13eca52d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "moves the prober's own model, which reported the finding, last in the verifier's route, not the planner's"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3547,
+      "column": 23,
+      "endLine": 3547,
+      "endColumn": 111,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "f38cf99336e87d38046f34649a0f672f38ec837a939ebf7bfca7ea31c8da70d7",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "moves the planner's own model last in the verifier's route for a finding the planner reported by reading"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3547,
+      "column": 23,
+      "endLine": 3547,
+      "endColumn": 111,
+      "mutatorName": "EqualityOperator",
+      "replacement": "lensSources(run.name, run.version, run.level)[1]!.version !== finderClaim.source.version",
+      "status": "generated",
+      "id": "1d2e8bd264288eef6b553986b0cbefc9f6be22634f9139bbd6a5614bb58d1a63",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "moves the planner's own model last in the verifier's route for a finding the planner reported by reading"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3549,
+      "column": 6,
+      "endLine": 3549,
+      "endColumn": 32,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "4040969a531974d4d7d1be79bd801d6dc111b0f465e71abe78730bc6842e9663",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "moves the model a planner answered on last for its reading finding when the probing run failed after it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3549,
+      "column": 6,
+      "endLine": 3549,
+      "endColumn": 32,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "4131c961230b7c8e681cc9d615a9e5300dadbde855ee467d29785090f11871ee",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "moves the model a planner failed over to last for its reading finding, not its route's first"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3549,
+      "column": 6,
+      "endLine": 3549,
+      "endColumn": 32,
+      "mutatorName": "EqualityOperator",
+      "replacement": "outcome?.status !== \"done\"",
+      "status": "generated",
+      "id": "cae5028f17874e2695be67cdac2138ba473a1e55adc0b4eb75542517db3bc707",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "moves the model a planner failed over to last for its reading finding, not its route's first"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3549,
+      "column": 6,
+      "endLine": 3549,
+      "endColumn": 21,
+      "mutatorName": "OptionalChaining",
+      "replacement": "outcome.status",
+      "status": "generated",
+      "id": "836f907c08cee5e74bdcc47e1b300d3fec70fbd2e55cb4fc9e93f769160ae6fc",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "moves the planner's route's first model last for its reading finding when the lens task ended with no result"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3549,
+      "column": 26,
+      "endLine": 3549,
+      "endColumn": 32,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "1b65b2e406b3e5bdaa725df670d365323c0ddb99b1345a984750dffca399357a"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3551,
+      "column": 7,
+      "endLine": 3551,
+      "endColumn": 30,
+      "mutatorName": "OptionalChaining",
+      "replacement": "outcome?.planner.model",
+      "status": "generated",
+      "id": "541e54f208343a2489eb2608584ffabfdd0890cf2108aeb8c2805e418c803bb2",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "moves the planner's route's first model last for its reading finding when the probing run failed after it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3551,
+      "column": 7,
+      "endLine": 3551,
+      "endColumn": 23,
+      "mutatorName": "OptionalChaining",
+      "replacement": "outcome.planner",
+      "status": "generated",
+      "id": "6ca4fb43fb23aeacd57b80f2b411680350c9363976680d2e9b107caf0bec7e32",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "moves the planner's route's first model last for its reading finding when the lens task ended with no result"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3552,
+      "column": 6,
+      "endLine": 3552,
+      "endColumn": 32,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "5cac0f8b48459beecfc570e9b16b8291fee555fd5305e4c5b99231e347976b5f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/verification.test.ts",
+          "path": [
+            "verification candidates",
+            "names the first model on the lens's route as finder when the lens task ended with no result"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3552,
+      "column": 6,
+      "endLine": 3552,
+      "endColumn": 32,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "347a4b894c96a056502974162366456242bccac03ff8036a7e7ee62a4d48c2cb",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "moves the model the prober finished on last in the verifier's route, not its first"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3552,
+      "column": 6,
+      "endLine": 3552,
+      "endColumn": 32,
+      "mutatorName": "EqualityOperator",
+      "replacement": "outcome?.status !== \"done\"",
+      "status": "generated",
+      "id": "f83e40c060daec7e3e89963e455a0342ea3b6dc70d962765da989e7a33ce6ca3",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "moves the model the prober finished on last in the verifier's route, not its first"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3552,
+      "column": 6,
+      "endLine": 3552,
+      "endColumn": 21,
+      "mutatorName": "OptionalChaining",
+      "replacement": "outcome.status",
+      "status": "generated",
+      "id": "42298a75c49aff6e48572438c78b173f8067178559470af39de56b2537b5ba56",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/verification.test.ts",
+          "path": [
+            "verification candidates",
+            "names the first model on the lens's route as finder when the lens task ended with no result"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3552,
+      "column": 26,
+      "endLine": 3552,
+      "endColumn": 32,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "487046b52dfd98a457a1b7989c8ca702905a6129bad299b28c3211ed16b4591a"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3553,
+      "column": 8,
+      "endLine": 3553,
+      "endColumn": 47,
+      "mutatorName": "LogicalOperator",
+      "replacement": "outcome.probing?.model && outcome.model",
+      "status": "generated",
+      "id": "1b154410112e6a63b92dfc745aa1ad70e4576c37277a6e4c2df5d731c4fd6678",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "moves the prober's own model, which reported the finding, last in the verifier's route, not the planner's"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3553,
+      "column": 8,
+      "endLine": 3553,
+      "endColumn": 30,
+      "mutatorName": "OptionalChaining",
+      "replacement": "outcome.probing.model",
+      "status": "generated",
+      "id": "7f024229f657f7245617f6fe7e85781e1c6255a318d265add419f12c78ab9123",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "judges a finding from a level without probes on its lens's route when no verifier route is named"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3555,
+      "column": 18,
+      "endLine": 3555,
+      "endColumn": 104,
+      "mutatorName": "LogicalOperator",
+      "replacement": "answered && modelName((fromPlanner ? run.route : run.probe?.route ?? run.route)[0]!)",
+      "status": "generated",
+      "id": "c32a5a7a9f558b603282c9c5de459e6e10439478c1efdb0f3325fc98e205c75e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "moves the model the prober finished on last in the verifier's route, not its first"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3555,
+      "column": 68,
+      "endLine": 3555,
+      "endColumn": 97,
+      "mutatorName": "LogicalOperator",
+      "replacement": "run.probe?.route && run.route",
+      "status": "generated",
+      "id": "67dadd90317986a7b26edf65d156f0e032589c78d7aa65662d1f241cc3b9467e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/probing-level.test.ts",
+          "path": [
+            "a level that probes",
+            "moves the prober's own model last in the verifier's route for a finding whose prober failed after reporting it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 3555,
+      "column": 68,
+      "endLine": 3555,
+      "endColumn": 84,
+      "mutatorName": "OptionalChaining",
+      "replacement": "run.probe.route",
+      "status": "generated",
+      "id": "79d2662a156b23d7268c2d3e2eb6054e4b2954b499ef213b147e08e4ac7800a9",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review.test.ts",
+          "path": [
+            "reviewChangeset",
+            "names the lens when it did not finish, and keeps what it reported"
+          ]
+        }
+      },
+      "survivorClasses": []
+    }
+  ],
+  "total": 21,
+  "omitted": 0,
+  "unmutated": []
+}
