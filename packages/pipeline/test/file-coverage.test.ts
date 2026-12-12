@@ -21,6 +21,7 @@ import {
 	type ScrutinyLevel,
 	Standards,
 } from "@melian-agent/core";
+import { changesetWithUnsafePaths } from "@melian-agent/core/testing";
 import { RecordedDecider } from "@melian-agent/decisions";
 import {
 	type ConversationId,
@@ -181,6 +182,8 @@ async function owed(changeset: Changeset, findings: readonly Finding[] = []) {
 }
 
 const resolve = () => Changeset.resolve(repo, "main...feature");
+// A store written before Melian refused names it cannot show safely, or a library caller, can still hold this changeset.
+const unrefused = () => changesetWithUnsafePaths(repo, "main", "feature");
 const state = async () => (await harness.snapshot(CoverageDocument, root, context))!;
 
 function finding(file: string, options: { rule?: string; cites?: string[]; check?: string } = {}): Finding {
@@ -874,7 +877,7 @@ describe("the rows coverage answers", () => {
 		gitIn(repo, "checkout", "--quiet", "-b", "feature");
 		writeFileSync(Buffer.concat([Buffer.from(`${repo}/`), Buffer.from([0xff, 0x2e, 0x74, 0x73])]), "x\n");
 		commit({ "a.ts": "a\n" }, "head");
-		const changeset = await resolve();
+		const changeset = await unrefused();
 		const unreadable = changeset.revision.files.find((file) => file.percentEncoded === true)!.path;
 
 		expect((await TreePairs.ofChange(changeset)).get(unreadable)).toBeUndefined();
@@ -892,7 +895,7 @@ describe("the rows coverage answers", () => {
 		gitIn(repo, "checkout", "--quiet", "-b", "feature");
 		writeFileSync(Buffer.concat([Buffer.from(`${repo}/`), Buffer.from([0xff, 0x2e, 0x74, 0x73])]), "x\n");
 		commit({ "%FF.ts": "y\n" }, "head");
-		const changeset = await resolve();
+		const changeset = await unrefused();
 		expect(changeset.revision.files.map(({ path, percentEncoded }) => [path, percentEncoded])).toEqual([
 			["%FF.ts", undefined],
 			["%FF.ts", true],

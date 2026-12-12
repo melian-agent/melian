@@ -1862,9 +1862,7 @@ import {writeFileSync} from 'node:fs'; writeFileSync(${JSON.stringify(marker)}, 
 		writeFiles(repo, { "\n": "#!/bin/sh\necho production\n" });
 		await chmod(join(repo, "\n"), 0o755);
 		const finish = commit(repo, {});
-		await expect((await MutationEnumeration.open(repo, `${head}..${finish}`)).list()).rejects.toMatchObject({
-			code: "unsupported",
-		});
+		await expect(MutationEnumeration.open(repo, `${head}..${finish}`)).rejects.toMatchObject({ code: "unsafePath" });
 	});
 
 	it("refuses an extensionless executable but permits uppercase documentation", async () => {
@@ -2170,9 +2168,7 @@ finally { chmodSync(${JSON.stringify(target)},0o755); }
 			input: Buffer.concat([Buffer.from(`100644 ${blob}\tsrc/caf`), Buffer.from([0xe9]), Buffer.from(".scala\n")]),
 		});
 		gitIn(repo, "commit", "-qm", "non UTF8 source");
-		await expect((await MutationEnumeration.open(repo, `${removed}..HEAD`)).list()).rejects.toMatchObject({
-			code: "unsupported",
-		});
+		await expect(MutationEnumeration.open(repo, `${removed}..HEAD`)).rejects.toMatchObject({ code: "unsafePath" });
 	});
 });
 

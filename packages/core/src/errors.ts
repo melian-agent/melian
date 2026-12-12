@@ -9,7 +9,8 @@ export type ChangesetErrorCode =
 	| "gitTooOld"
 	| "gitFailed"
 	| "gitOutputTooLarge"
-	| "unknownScope";
+	| "unknownScope"
+	| "unsafePath";
 
 /** A changeset could not be resolved. `code` says why; `ref` and `paths` carry the offending input where there is one. */
 export class ChangesetError extends Error {

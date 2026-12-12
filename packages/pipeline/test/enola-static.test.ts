@@ -15,6 +15,7 @@ import {
 	staticFindings,
 	ToolManifest,
 } from "@melian-agent/core";
+import { changesetWithUnsafePaths } from "@melian-agent/core/testing";
 import {
 	CallerContext,
 	CoverageCache,
@@ -684,7 +685,7 @@ describe("static.enola", { timeout: 60_000 }, () => {
 			context,
 		);
 		if (result.status !== "ran" || !result.baseLog) throw new Error("Enola did not run");
-		const changeset = await Changeset.resolve(repo, `${base}..${head}`);
+		const changeset = await changesetWithUnsafePaths(repo, base, head);
 		const report = await staticFindings({
 			repoRoot: repo,
 			revision: changeset.revision,
