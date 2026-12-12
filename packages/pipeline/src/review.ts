@@ -3720,6 +3720,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					tier,
 					standards,
 					floor: triageFloor(options),
+					config,
 				})
 			: undefined;
 	// A failed git leaves a record unwritten; any other failure is a defect and ends the review.
@@ -3758,7 +3759,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				...pairs.entries(key),
 				rows: diffRowsDigest(changedFiles.get(key)!),
 				whole: whole.has(key),
-				policy: policies?.digest(key, run.name)?.value ?? null,
+				policy: policies?.stamp(key, run)?.value ?? null,
 			})),
 		};
 	};

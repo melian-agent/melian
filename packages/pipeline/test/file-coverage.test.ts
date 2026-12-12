@@ -17,9 +17,12 @@ import {
 	diffFlags,
 	Finding,
 	Lens,
+	LevelBand,
+	loadConfig,
 	type MelianConfig,
 	type ScrutinyLevel,
 	Standards,
+	StandardsReading,
 } from "@melian-agent/core";
 import { RecordedDecider } from "@melian-agent/decisions";
 import {
@@ -36,6 +39,7 @@ import {
 	type Harness,
 	openHarness,
 	openSqliteStorage,
+	PolicyDigest,
 	ReviewHarness,
 	reviewChangeset,
 	type Storage,
@@ -111,6 +115,7 @@ async function policiesOf(changeset: Changeset): Promise<FilePolicies> {
 		tier: "full",
 		standards: await Standards.load(repo, source, paths),
 		floor: "quick",
+		config: (await loadConfig(repo, source, ".")).config,
 	});
 }
 
@@ -148,7 +153,7 @@ async function begin(
 				if (stage.lenses !== undefined && !stage.lenses.includes(lens.name)) continue;
 				await writer.stage(key, lens.name, file.path, {
 					level: stage.level ?? "quick",
-					digest: stage.digest ?? policies.digest(file.path, lens.name)!.value,
+					digest: stage.digest ?? policies.digest(file.path, lens)!.value,
 					model: stage.model ?? "fake/medium",
 				});
 			}
@@ -1103,6 +1108,22 @@ describe("what the digest holds", () => {
 		mergeMain({ "melian.yaml": probing.replace("fake/light", "fake/other") });
 
 		expect(await owed(await resolve())).toEqual({ "a.ts conventions": "", "a.ts correctness": "digest" });
+	});
+
+	it("differs for a lens of another name or scope, and nothing else alike", async () => {
+		const [lens] = await Lens.load(repo, { kind: "revision", commit: "main" }, ["a.ts"]);
+		const digest = (fields: { name?: string; scope?: string }) =>
+			PolicyDigest.of({
+				lens: Lens.from({ ...lens!.toJSON(), ...fields }),
+				band: LevelBand.of(undefined, "careful"),
+				applying: ["correctness"],
+				standards: StandardsReading.from([]),
+				lensRoute: undefined,
+				models: {},
+			}).value;
+
+		expect(new Set([digest({}), digest({ name: "other" }), digest({ scope: "pay" })]).size).toBe(3);
+		expect(digest({})).toBe(digest({}));
 	});
 
 	it("keeps coverage when only a lens's own version moves", async () => {

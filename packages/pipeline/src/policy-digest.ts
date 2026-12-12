@@ -7,6 +7,7 @@ import {
 	configLookup,
 	Lens,
 	LevelBand,
+	type MelianConfig,
 	type ModelRoute,
 	modelTiers,
 	type RepositorySource,
@@ -54,7 +55,8 @@ export class PolicyDigest {
 	}
 
 	/**
-	 * The digest of what `lens` reviews `file` under: the file's band for the lens; the lenses that apply to the file, by
+	 * The digest of what `lens` reviews `file` under: the lens's name and scope, which name its variant; the file's band
+	 * for the lens; the lenses that apply to the file, by
 	 * name; the standards the lens reads for it; the lens's committed route at each level the band holds, its fallbacks
 	 * as a set; the route of each held level's prober tier, its fallbacks as a set; and each model tier's accepted models,
 	 * `acceptOverridden` and thinking. The decision index is not hashed, by the maintainer's ruling of 2026-12-07 in the
@@ -80,6 +82,7 @@ export class PolicyDigest {
 			return tier === undefined ? [] : [{ level, tier, route: routeInput(models[tier]) }];
 		});
 		const digested = {
+			lens: { name: lens.name, scope: lens.scope },
 			band: { floor: band.floor, ceiling: band.ceiling },
 			applying: [...new Set(input.applying)].sort(),
 			standards: {
@@ -134,16 +137,17 @@ export class PolicyDigest {
  */
 export class FilePolicies {
 	readonly #applying: ReadonlyMap<string, readonly Lens[]>;
-	readonly #digests: ReadonlyMap<string, PolicyDigest>;
+	readonly #digests: ReadonlyMap<string, FileDigest>;
 
-	private constructor(applying: ReadonlyMap<string, readonly Lens[]>, digests: ReadonlyMap<string, PolicyDigest>) {
+	private constructor(applying: ReadonlyMap<string, readonly Lens[]>, digests: ReadonlyMap<string, FileDigest>) {
 		this.#applying = applying;
 		this.#digests = digests;
 	}
 
 	/**
 	 * Reads each changed file's policy from `policy`, a revision, under `tier`. A file's band is taken across its path
-	 * and its old path, each end at `floor` where no file sets it, as the review takes it.
+	 * and its old path, each end at `floor` where no file sets it, as the review takes it. `config` is the configuration
+	 * the review routes its lenses with, which a nearer file can route differently.
 	 */
 	static async read(options: {
 		readonly changeset: Changeset;
@@ -152,11 +156,12 @@ export class FilePolicies {
 		readonly tier: string;
 		readonly standards: Standards;
 		readonly floor: TriageChoice;
+		readonly config: MelianConfig;
 	}): Promise<FilePolicies> {
 		const { changeset, policy, standards, floor } = options;
 		const lookup = configLookup(changeset.repoRoot, policy);
 		const applying = new Map<string, readonly Lens[]>();
-		const digests = new Map<string, PolicyDigest>();
+		const digests = new Map<string, FileDigest>();
 		for (const file of changeset.revision.files) {
 			const paths = coveragePaths(file);
 			const configs = await Promise.all(paths.map((path) => lookup(path)));
@@ -181,17 +186,21 @@ export class FilePolicies {
 						),
 					),
 				);
-				digests.set(
-					digestKey(file.path, lens.name),
+				const routed = (by: MelianConfig) =>
 					PolicyDigest.of({
 						lens,
 						band,
 						applying: selected.map(({ name }) => name),
 						standards: lens.standards ? standards.forFiles(paths) : StandardsReading.from([]),
-						lensRoute: Object.hasOwn(config.lenses, lens.name) ? config.lenses[lens.name]!.route : undefined,
-						models: config.models,
-					}),
-				);
+						lensRoute: Object.hasOwn(by.lenses, lens.name) ? by.lenses[lens.name]!.route : undefined,
+						models: by.models,
+					});
+				const digest = routed(config);
+				digests.set(digestKey(file.path, lens.name), {
+					lens,
+					digest,
+					routedAlike: routed(options.config).value === digest.value,
+				});
 			}
 		}
 		return new FilePolicies(applying, digests);
@@ -202,11 +211,26 @@ export class FilePolicies {
 		return this.#applying.get(key) ?? [];
 	}
 
-	/** The digest of `lens` for the changed file keyed `key`, or `undefined` when the lens does not apply to it. */
-	digest(key: string, lens: string): PolicyDigest | undefined {
-		return this.#digests.get(digestKey(key, lens));
+	/**
+	 * The digest of `lens` for the changed file keyed `key`, or `undefined` when the lens the file's own policy selects
+	 * by that name has another version: another folder's variant, or one its configuration tunes another way.
+	 */
+	digest(key: string, lens: Pick<Lens, "name" | "version">): PolicyDigest | undefined {
+		const entry = this.#digests.get(digestKey(key, lens.name));
+		return entry?.lens.version === lens.version ? entry.digest : undefined;
+	}
+
+	/**
+	 * The digest a run of `lens` reviewed the changed file keyed `key` under: its {@link digest}, while the review's
+	 * configuration routes the lens as the file's own does; otherwise `undefined`, so the file stays owed.
+	 */
+	stamp(key: string, lens: Pick<Lens, "name" | "version">): PolicyDigest | undefined {
+		const digest = this.digest(key, lens);
+		return this.#digests.get(digestKey(key, lens.name))?.routedAlike === true ? digest : undefined;
 	}
 }
+
+type FileDigest = { readonly lens: Lens; readonly digest: PolicyDigest; readonly routedAlike: boolean };
 
 const digestKey = (key: string, lens: string) => JSON.stringify([key, lens]);
 

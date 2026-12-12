@@ -24,11 +24,13 @@ export async function coverage(io: Io, argument: string, options: { readonly jso
 	const policy =
 		reviewed.kind === "revision" ? reviewed : ({ kind: "revision", commit: changeset.revision.base } as const);
 	const paths = changeset.revision.paths();
+	const { config } = await loadConfig(changeset.repoRoot, policy, ".");
 	const policies = await FilePolicies.read({
 		changeset,
 		policy,
 		lenses: await Lens.load(changeset.repoRoot, policy, paths),
-		tier: (await loadConfig(changeset.repoRoot, policy, ".")).config.stages["pull-request"] ?? "full",
+		tier: config.stages["pull-request"] ?? "full",
+		config,
 		standards: await Standards.load(changeset.repoRoot, policy, paths),
 		// The floor the review of this target takes. A pull request's policy is a revision, and no decider the CLI builds
 		// is calibrated, so where its policy comes from decides it.

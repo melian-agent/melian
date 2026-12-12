@@ -1,5 +1,14 @@
 import { join } from "node:path";
-import { Adjudication, Changeset, defaultConfig, Finding, Lens, Revision, Standards } from "@melian-agent/core";
+import {
+	Adjudication,
+	Changeset,
+	defaultConfig,
+	Finding,
+	Lens,
+	loadConfig,
+	Revision,
+	Standards,
+} from "@melian-agent/core";
 import {
 	CoverageWriter,
 	backgroundContext as context,
@@ -64,6 +73,7 @@ async function stage(floor: "quick" | "careful", key = "a.ts") {
 		tier: "full",
 		standards: await Standards.load(repo, policy, changeset.revision.paths()),
 		floor,
+		config: (await loadConfig(repo, policy, ".")).config,
 	});
 	const fake = createFakeModels();
 	const review = await openReviewHarness(await openSqliteStorage(path), fake.review);
@@ -78,7 +88,7 @@ async function stage(floor: "quick" | "careful", key = "a.ts") {
 		});
 		await writer.stage(round, "correctness", key, {
 			level: "careful",
-			digest: policies.digest(key, "correctness")!.value,
+			digest: policies.digest(key, policies.lenses(key).find(({ name }) => name === "correctness")!)!.value,
 			model: "fake/heavy",
 		});
 		await writer.promote(round, [], undefined);
