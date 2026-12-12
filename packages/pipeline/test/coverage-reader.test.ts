@@ -361,6 +361,21 @@ describe("rule 1: a lens record counts when a round of its own revision names it
 		]);
 	});
 
+	it("counts a round that names an account record beside its lens record", () => {
+		const record = run({ world: W1 });
+		const account = ReviewRecords.of(changeset, R1).account({
+			checks: ["lens.correctness"],
+			records: [record],
+			filled: [],
+			allowSkip: [],
+			producers: [],
+			resolutionPolicy: null,
+		});
+		expect(summary(read([record, account, round(R1, [record, account])], { world: W1 }))).toEqual([
+			"a.ts correctness: covered",
+		]);
+	});
+
 	it("counts a record its own round and a later revision's round both name (3b)", () => {
 		const record = run({ world: W1 });
 		expect(summary(read([record, round(R1, [record]), round(R2, [record])], { world: W1 }))).toEqual([
@@ -673,7 +688,7 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		const dismissed = dismissal(F, world);
 		const confirmed = verdict(F, world, "confirmed");
 		// A version 3 verification states no cited entries, so its confirmation judges nothing.
-		const records = [...reviewed(sighted), ...reviewed(refuted), verificationV3(confirmed), dismissed];
+		const records = [...reviewed(sighted), ...reviewed(refuted), ...reviewed(verificationV3(confirmed)), dismissed];
 		const judged = (fields: Partial<ReadFinding>): ReadFinding => ({
 			id: F.properties.id,
 			standing: true,
