@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Changeset, DirectoryRecordStore, Lens, loadConfig, reviewPayloads, Standards } from "@melian-agent/core";
 import { ChangeLenses, FilePolicies, TreePairs } from "@melian-agent/pipeline";
@@ -165,6 +165,24 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 
 		expect(printed()).toBe("");
 		expect(errors()).toContain(`no record store at ${join(repo, "missing")}`);
+	});
+
+	it("fails on a record store it cannot list, rather than reading it as empty", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const store = join(repo, "store");
+		const covering = await stage(store, "quick", "a.ts");
+		const [file] = readdirSync(store, { recursive: true, encoding: "utf8" }).filter((path) =>
+			path.endsWith(`${covering}.json`),
+		);
+		writeFileSync(join(store, file!), "not a record");
+
+		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`], io)).toBe(1);
+
+		expect(printed()).toBe("");
+		expect(errors()).not.toBe("");
 	});
 
 	// A review of a range whose head is checked out holds bands to quick, and with the head elsewhere to careful, while

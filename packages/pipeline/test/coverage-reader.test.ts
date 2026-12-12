@@ -452,6 +452,12 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 		expect(summary(read(reviewed(record), { world: W1 }))).toEqual([`a.ts correctness: ${answer}`]);
 	});
 
+	it("owes mergeBases for a run that found no merge base", () => {
+		expect(summary(read(reviewed(run({ world: W1, mergeBases: 0 })), { world: W1 }))).toEqual([
+			"a.ts correctness: mergeBases",
+		]);
+	});
+
 	it("owes a file whose diff rows differ though its entries do not", () => {
 		const record = run({ world: W1 });
 		const now = PresentChange.of({
@@ -962,6 +968,11 @@ describe("rule 8: a run its budget ended covers, and is counted", () => {
 			stopped(false),
 			stopped(true, { mergeBases: "several" }),
 		]).toEqual([1, 1, 1, 0, 0]);
+	});
+
+	it("counts every covering read of a file that stopped short, not one per file", () => {
+		const runs = reviewed(run({ world: W1, budgetEnded: true }), run({ world: W1, budgetEnded: true }));
+		expect(read(runs, { world: W1 }).stoppedShort).toBe(2);
 	});
 });
 
