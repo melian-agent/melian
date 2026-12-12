@@ -509,21 +509,22 @@ async function runBounded(
 	// Output can pass its limit before start returns, while there is nothing yet to end.
 	if (reached !== null) stop(reached);
 	const timer = setTimeout(() => stop("time"), timeout);
-	let measuring = false;
+	// One reading at a time; the run awaits the last one in flight, then takes one more after the command exits, so a
+	// command that fills its copy and exits before the first interval still meets its bounds.
+	let measuring: Promise<void> | undefined;
+	const measure = async () => {
+		try {
+			if ((await tree.usage()) > sizeLimit) stop("size");
+			else if ((await context.freeSpace(tree.path)) < workspaceLimits.floor) stop("space");
+		} catch {
+			// A workspace whose size cannot be read is past its size limit, as far as Melian can tell.
+			stop("size");
+		}
+	};
 	const watch = setInterval(() => {
-		if (measuring) return;
-		measuring = true;
-		void (async () => {
-			try {
-				if ((await tree.usage(sizeLimit)) > sizeLimit) stop("size");
-				else if ((await context.freeSpace(tree.path)) < workspaceLimits.floor) stop("space");
-			} catch {
-				// A workspace whose size cannot be read is past its size limit, as far as Melian can tell.
-				stop("size");
-			} finally {
-				measuring = false;
-			}
-		})();
+		measuring ??= measure().finally(() => {
+			measuring = undefined;
+		});
 	}, context.interval);
 	let exit: AdapterExit;
 	try {
@@ -535,6 +536,8 @@ async function runBounded(
 		clearTimeout(timer);
 		clearInterval(watch);
 	}
+	await measuring;
+	await measure();
 	let error: string | undefined;
 	try {
 		await started.end();

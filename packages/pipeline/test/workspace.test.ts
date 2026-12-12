@@ -249,6 +249,22 @@ describe("run", () => {
 		expect(await workspace.run("dd", { size: 1024 * 1024 })).toMatchObject({ bound: "size" });
 	});
 
+	// Finding b6b36b78360eb1c0: a command fills its copy and exits before the first reading.
+	it("reads size and free space once a short command has exited, before deciding its result", async () => {
+		adapter.script = async (request) => {
+			writeFileSync(join(request.directory, "fill"), Buffer.alloc(2 * 1024 * 1024, 1));
+			return { exitCode: 0, signal: null };
+		};
+		const workspace = await open({ interval: 60_000 });
+		expect(await workspace.run("dd", { size: 1024 * 1024 })).toMatchObject({ bound: "size", exitCode: 0 });
+		adapter.script = async () => ({ exitCode: 0, signal: null });
+		await workspace.reset();
+		let free = workspaceLimits.floor;
+		const spare = await open({ interval: 60_000, freeSpace: async () => free });
+		free = workspaceLimits.floor - 1;
+		expect(await spare.run("true")).toMatchObject({ bound: "space" });
+	});
+
 	it("lets a workspace below its size limit run on", async () => {
 		adapter.script = async (request) => {
 			writeFileSync(join(request.directory, "small"), Buffer.alloc(1024, 1));
@@ -383,7 +399,7 @@ describe("run", () => {
 
 	it("lets a copy that holds exactly its size limit run on", async () => {
 		const workspace = await open();
-		const size = await WorkspaceTree.at(workspace.path).usage(1024 ** 3);
+		const size = await WorkspaceTree.at(workspace.path).usage();
 		adapter.script = async () => {
 			await new Promise((resolve) => setTimeout(resolve, 60));
 			return { exitCode: 0, signal: null };

@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
 	chmodSync,
 	existsSync,
@@ -44,6 +44,23 @@ afterEach(() => {
 	execFileSync("/bin/chmod", ["-R", "u+rwx", scratch]);
 	rmSync(scratch, { recursive: true, force: true });
 });
+
+// Reads with `read` again and again, for a second and a half, while a shell runs `script` beside it, and returns every
+// reading. The shell is this test's own child, stopped through its handle.
+async function whileRunning<T>(script: string, read: () => Promise<T>): Promise<T[]> {
+	const writer = spawn("/bin/sh", ["-c", script], { stdio: "ignore" });
+	const readings: T[] = [];
+	try {
+		const end = Date.now() + 1_500;
+		while (Date.now() < end) readings.push(await read());
+	} finally {
+		writer.kill();
+		await new Promise((resolve) => writer.once("exit", resolve));
+		// A program the shell started last may still be finishing.
+		await new Promise((resolve) => setTimeout(resolve, 200));
+	}
+	return readings;
+}
 
 function mkfifo(path: string): void {
 	execFileSync("/usr/bin/mkfifo", [path]);
@@ -387,23 +404,45 @@ describe("fromHead", () => {
 });
 
 describe("usage", () => {
-	it("counts allocated blocks, so a sparse terabyte counts what it uses, and stops past its limit", async () => {
+	it("counts allocated blocks, so a sparse terabyte counts what it uses", async () => {
 		writeFileSync(join(tree.path, "sparse"), "");
 		truncateSync(join(tree.path, "sparse"), 1024 ** 4);
-		expect(await tree.usage(1024 ** 3)).toBeLessThan(1024 * 1024);
+		expect(await tree.usage()).toBeLessThan(1024 * 1024);
 		writeFileSync(join(tree.path, "real"), Buffer.alloc(4 * 1024 * 1024, 1));
-		expect(await tree.usage(1024 ** 3)).toBeGreaterThanOrEqual(4 * 1024 * 1024);
-		expect(await tree.usage(1024)).toBeGreaterThan(1024);
+		expect(await tree.usage()).toBeGreaterThanOrEqual(4 * 1024 * 1024);
 	});
 
 	it("counts an empty tree as its directory's own blocks", async () => {
-		expect(await tree.usage(1024 ** 3)).toBe(lstatSync(tree.path).blocks * 512);
+		expect(await tree.usage()).toBe(lstatSync(tree.path).blocks * 512);
 	});
 
 	it("does not follow a link into the host", async () => {
 		writeFileSync(join(outside, "big"), Buffer.alloc(4 * 1024 * 1024, 1));
 		symlinkSync(outside, join(tree.path, "host"));
-		expect(await tree.usage(1024 ** 3)).toBeLessThan(1024 * 1024);
+		expect(await tree.usage()).toBeLessThan(1024 * 1024);
+	});
+
+	// Finding 6bf77a6920e5c9fc: while the size is read, a command swaps a queued directory for a link to a host directory.
+	it("never counts a host directory a running command swaps in for one of its own", async () => {
+		writeFileSync(join(outside, "big"), Buffer.alloc(8 * 1024 * 1024, 1));
+		mkdirSync(join(tree.path, "d"));
+		const swapping = `cd '${tree.path}' || exit 1; while true; do mv d d.real; ln -s '${outside}' d; rm d; mv d.real d; ln -s '${outside}' d.link; mv d d.real; mv d.link d; rm d; mv d.real d; done`;
+		const readings = await whileRunning(swapping, () => tree.usage());
+		expect(readings.length).toBeGreaterThan(10);
+		expect(Math.max(...readings)).toBeLessThan(1024 * 1024);
+	});
+
+	// R1: a command that keeps making and removing files must not read as past any limit.
+	it("reads a copy whose files a running command keeps making and removing", async () => {
+		const churning = `cd '${tree.path}' || exit 1; while true; do for i in 1 2 3 4; do mkdir -p c$i; for j in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do echo x > c$i/f$j; done; done; rm -rf c1 c2 c3 c4; done`;
+		const readings = await whileRunning(churning, () => tree.usage());
+		expect(readings.length).toBeGreaterThan(10);
+		expect(readings.every((reading) => Number.isFinite(reading) && reading < 16 * 1024 * 1024)).toBe(true);
+	});
+
+	it("fails when the tree itself is gone", async () => {
+		rmSync(tree.path, { recursive: true });
+		await expect(tree.usage()).rejects.toThrow();
 	});
 
 	it("fails when it cannot read a directory, rather than counting less", async () => {
@@ -414,6 +453,6 @@ describe("usage", () => {
 			process.stderr.write("skipped: root reads a mode-000 directory\n");
 			return;
 		}
-		await expect(tree.usage(1024 ** 3)).rejects.toThrow();
+		await expect(tree.usage()).rejects.toThrow();
 	});
 });

@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { constants, existsSync, realpathSync } from "node:fs";
-import { cp, type FileHandle, lstat, mkdir, mkdtemp, open, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { cp, type FileHandle, lstat, mkdir, mkdtemp, open, rename, rm, writeFile } from "node:fs/promises";
 import { platform, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
@@ -42,6 +42,7 @@ const noFollow = platform() === "darwin" ? 0x20000000 : constants.O_NOFOLLOW;
 const findPaths = ["/usr/bin/find"];
 const chmodPaths = ["/bin/chmod", "/usr/bin/chmod"];
 const rmPaths = ["/bin/rm", "/usr/bin/rm"];
+const duPaths = ["/usr/bin/du", "/bin/du"];
 const clonePaths = platform() === "darwin" ? ["/bin/cp"] : [];
 
 // A name a host routine takes: relative, with no empty, `.` or `..` segment and no NUL. Any other byte, a newline or a
@@ -280,22 +281,32 @@ export class WorkspaceTree {
 	}
 
 	/**
-	 * The bytes the tree holds on disk, by allocated blocks so a sparse file counts what it uses, summed without
-	 * following a link. Stops past `limit` and returns what it counted by then. Throws when a directory cannot be read,
-	 * so a caller bounding a command's disk use fails closed rather than counting less.
+	 * The bytes the tree holds on disk, by allocated blocks so a sparse file counts what it uses, as `du` reads them
+	 * without following a link or leaving the filesystem. It runs while a command writes the copy, so it asks `du`,
+	 * which walks by directory handle, never a path a command could swap for a link to the host. An entry that vanished
+	 * during the walk counts as gone. Throws when the tree itself, or any directory, cannot be read, so a caller bounding
+	 * a command's disk use fails closed rather than counting less.
 	 */
-	async usage(limit: number): Promise<number> {
-		let total = 0;
-		const pending = [this.path];
-		for (let directory = pending.pop(); directory !== undefined; directory = pending.pop()) {
-			total += (await lstat(directory)).blocks * 512;
-			for (const entry of await readdir(directory, { withFileTypes: true })) {
-				const path = join(directory, entry.name);
-				if (entry.isDirectory()) pending.push(path);
-				else total += (await lstat(path)).blocks * 512;
-				if (total > limit) return total;
-			}
-		}
-		return total;
+	async usage(): Promise<number> {
+		const read = await execFileAsync(program(duPaths, "du"), ["-s", "-k", "-P", "-x", this.path], {
+			env: {},
+			maxBuffer: 1_048_576,
+		}).then(
+			({ stdout }) => ({ stdout, stderr: "", code: 0 }),
+			(error: { stdout?: string; stderr?: string; code?: number }) => ({
+				stdout: error.stdout ?? "",
+				stderr: error.stderr ?? "",
+				code: error.code ?? 1,
+			}),
+		);
+		const total = /^(\d+)\t/.exec(read.stdout);
+		// Every line du writes to standard error ends with the error it met; only an entry gone since its listing is fine.
+		const vanished = read.stderr
+			.split("\n")
+			.filter((line) => line !== "")
+			.every((line) => line.endsWith(": No such file or directory"));
+		if (total === null || (read.code !== 0 && !vanished))
+			throw new WorkspaceError("refused", `the size of ${this.path} cannot be read: ${read.stderr.trim()}`);
+		return Number(total[1]) * 1024;
 	}
 }
