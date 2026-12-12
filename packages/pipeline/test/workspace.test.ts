@@ -310,6 +310,17 @@ describe("run", () => {
 		expect(error).toMatchObject({ code: "unavailable", message: expect.stringContaining("did not stop") });
 	});
 
+	it("returns once a command that will not end cannot be ended, rather than waiting for it", async () => {
+		adapter.endFails = true;
+		adapter.script = () => new Promise<AdapterExit>(() => {});
+		const workspace = await open();
+		expect(await workspace.run("sleep forever", { timeout: 20 })).toMatchObject({
+			bound: "time",
+			exitCode: null,
+			error: "the machine did not stop",
+		});
+	});
+
 	it.each([
 		["timeout", { timeout: 0 }],
 		["timeout", { timeout: workspaceLimits.timeout.max + 1 }],
@@ -319,6 +330,7 @@ describe("run", () => {
 		const workspace = await open();
 		expect((await rejection(workspace.run("true", limits), WorkspaceError)).code).toBe("invalid");
 		expect(adapter.requests).toEqual([]);
+		expect(workspace.clean).toBe(true);
 	});
 
 	it("takes each limit at its maximum", async () => {

@@ -84,7 +84,8 @@ export interface AdapterCommand {
 	wait(): Promise<AdapterExit>;
 	/**
 	 * Ends the command and everything it started, by the adapter's own means, never by a signal to a process on the
-	 * host. Safe to call more than once. Rejects when it cannot say that nothing of the command still runs.
+	 * host. Safe to call more than once, and settles the same way each time. Rejects when it cannot say that nothing of
+	 * the command still runs; {@link AdapterCommand.wait} may then never settle.
 	 */
 	end(): Promise<void>;
 }
@@ -301,7 +302,7 @@ export class Workspace {
 		if (keep !== undefined && existsSync(join(keep, key))) return WorkspaceTree.at(join(keep, key));
 		const prepared = await pristine.clone(join(scratch, "prepare"));
 		for (const [index, command] of context.recipe.prepare.entries()) {
-			const run = await runBounded(options.adapter, prepared, command, true, {}, context);
+			const run = await runBounded(options.adapter, prepared, command, true, resolved({}), context);
 			if (run.bound !== null || run.exitCode !== 0 || run.error !== undefined)
 				throw new WorkspaceError(
 					"refused",
@@ -403,12 +404,13 @@ export class Workspace {
 	async run(command: string, limits: WorkspaceRunLimits = {}): Promise<WorkspaceRun> {
 		this.#usable();
 		validCommand(command);
+		const bounds = resolved(limits);
 		const clean = this.#fresh;
 		const written = [...this.#written];
 		this.#fresh = false;
 		this.#running = true;
 		try {
-			const run = await runBounded(this.#adapter, this.#copy, command, false, limits, {
+			const run = await runBounded(this.#adapter, this.#copy, command, false, bounds, {
 				recipe: this.#recipe,
 				freeSpace: this.#freeSpace,
 				interval: this.#interval,
@@ -456,27 +458,39 @@ export class Workspace {
 	}
 }
 
+// Each limit, its default where none is given, checked against its bound before anything runs.
+function resolved(limits: WorkspaceRunLimits): { timeout: number; output: number; size: number } {
+	return {
+		timeout: bounded("timeout", limits.timeout, workspaceLimits.timeout),
+		output: bounded("output", limits.output, workspaceLimits.output),
+		size: bounded("size", limits.size, workspaceLimits.size),
+	};
+}
+
 // Runs one command in `tree` through the adapter, ending it at the first bound it passes, and always once it ends.
 async function runBounded(
 	adapter: WorkspaceAdapter,
 	tree: WorkspaceTree,
 	command: string,
 	network: boolean,
-	limits: WorkspaceRunLimits,
+	limits: { timeout: number; output: number; size: number },
 	context: { recipe: WorkspaceRecipe; freeSpace: (path: string) => Promise<number>; interval: number },
 ): Promise<Bounded> {
-	const timeout = bounded("timeout", limits.timeout, workspaceLimits.timeout);
-	const outputLimit = bounded("output", limits.output, workspaceLimits.output);
-	const sizeLimit = bounded("size", limits.size, workspaceLimits.size);
+	const { timeout, output: outputLimit, size: sizeLimit } = limits;
 	const chunks: Buffer[] = [];
 	let size = 0;
 	let truncated = false;
 	let reached: WorkspaceBound | null = null;
 	let started: AdapterCommand | undefined;
+	// A command whose ending failed may never report its own end, so the run stops waiting for it.
+	let abandon!: () => void;
+	const abandoned = new Promise<AdapterExit>((resolve) => {
+		abandon = () => resolve({ exitCode: null, signal: null });
+	});
 	const stop = (at: WorkspaceBound) => {
 		reached ??= at;
-		// The run's own end() below reports a failure; this one only starts the ending early.
-		void started?.end().catch(() => undefined);
+		// The run's own end() below reports the failure; this one starts the ending early.
+		void started?.end().catch(abandon);
 	};
 	started = adapter.start({ directory: tree.path, command, image: context.recipe.image, network }, (chunk) => {
 		if (truncated) return;
@@ -512,7 +526,7 @@ async function runBounded(
 	}, context.interval);
 	let exit: AdapterExit;
 	try {
-		exit = await started.wait();
+		exit = await Promise.race([started.wait(), abandoned]);
 	} catch (failure) {
 		await started.end().catch(() => undefined);
 		throw failure;
