@@ -5,11 +5,13 @@ import {
 	Changeset,
 	ChangesetError,
 	defaultConfig,
+	everyRecordCounts,
 	Finding,
 	Lens,
 	type LensPayload,
 	loadConfig,
 	MemoryRecordStore,
+	RecordSet,
 	ReviewPlan,
 	Revision,
 	reviewPayloads,
@@ -53,7 +55,8 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdjudicationTask, readDecision, readVerdict } from "../src/adjudication.ts";
 import { builtBy } from "../src/built-by.ts";
-import { ChangeLenses } from "../src/change-lenses.ts";
+import { ChangeLenses, triageFloor } from "../src/change-lenses.ts";
+import { CoverageReader, PresentChange } from "../src/coverage-reader.ts";
 import { clearSightings } from "../src/findings.ts";
 import { diffRowsDigest, LensDocument, lensReadTools, lensToolLimits, reviewFiles } from "../src/lens-tools.ts";
 import { hasCredentials } from "../src/models.ts";
@@ -112,6 +115,25 @@ afterEach(async () => {
 	build.verifier = "recorded";
 	build.identified = true;
 });
+
+// What the coverage reader answers from `records` alone, under the review's own lens selection, one line per row.
+async function readerRows(records: MemoryRecordStore): Promise<string[]> {
+	const policy = { kind: "revision", commit: changeset.revision.base } as const;
+	const config = (await loadConfig(repo, policy, ".")).config;
+	const floor = triageFloor({ policy });
+	const selection = await ChangeLenses.read({ changeset, lenses, config, tier: "full", policy, floor });
+	const policies = await FilePolicies.read({
+		changeset,
+		policy,
+		lenses: selection,
+		standards: await Standards.load(repo, policy, changeset.revision.paths()),
+		floor,
+		config,
+	});
+	const set = RecordSet.of(await records.list(changeset.id), { counts: everyRecordCounts, payloads: reviewPayloads });
+	const answer = CoverageReader.of(set, changeset.id).read(await PresentChange.read(changeset, set), policies);
+	return answer.rows.map((row) => `${row.key} ${row.lens}: ${row.owed ? row.reasons.join(",") : "covered"}`);
+}
 
 async function review(
 	rerun = false,
@@ -1563,6 +1585,9 @@ describe("the verifier", () => {
 			["src/a.ts", false],
 		]);
 		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
+		// (a) 4: the reader reads the review's selection, so the nested file has a row whose digest matches its stamp. A
+		// review given no plan records no lineage, which owes `model` alone.
+		expect(await readerRows(records)).toEqual(["services/pay/b.ts reading: model", "src/a.ts reading: model"]);
 	});
 
 	it("stamps a file whose nearer melian.yaml names other lenses in its tier, since the run selects from the root ((a) 2)", async () => {
@@ -1626,6 +1651,85 @@ describe("the verifier", () => {
 			["src/a.ts", false],
 		]);
 		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
+		// (a) 2: the nested tier names only reading, yet the review runs helper on the nested file, and so does the reader.
+		// Helper read nothing, so it holds no read; reading owes `model` alone, as in (a) 4.
+		expect(await readerRows(records)).toEqual([
+			"services/pay/b.ts reading: model",
+			"services/pay/b.ts helper: noRecord",
+			"src/a.ts reading: model",
+			"src/a.ts helper: noRecord",
+		]);
+	});
+
+	it("stamps a file under a nearer melian.yaml that turns a lens off, since the run selects from the root ((a) 1)", async () => {
+		const finder = fake.ref("finder");
+		const model = `${finder.provider}/${finder.modelId}`;
+		const policy = `tiers:\n  full: [lens.reading, lens.helper]\nmodels:\n  heavy: { model: ${model} }\n`;
+		const nested = "lenses:\n  helper:\n    enabled: false\n";
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{
+				"melian.yaml": policy,
+				"services/pay/melian.yaml": nested,
+				"src/a.ts": "export const a = 1;\n",
+				"services/pay/b.ts": "export const b = 1;\n",
+			},
+			{
+				"melian.yaml": policy,
+				"services/pay/melian.yaml": nested,
+				"src/a.ts": "export const a = 2;\n",
+				"services/pay/b.ts": "export const b = 2;\n",
+			},
+		);
+		changeset = await Changeset.resolve(repo, "main...feature");
+		const first = lenses[0]!.toJSON();
+		lenses = [
+			Lens.from({ ...first, name: "reading", instructions: "reading finder", version: "a".repeat(12) }),
+			Lens.from({ ...first, name: "helper", instructions: "helper finder", version: "b".repeat(12) }),
+		];
+		scriptConversations(fake, [
+			{
+				match: "reading finder",
+				replies: [
+					fauxAssistantMessage(fauxToolCall("read_diff", { paths: ["services/pay/b.ts", "src/a.ts"] }), {
+						stopReason: "toolUse",
+					}),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ match: "helper finder", replies: [fauxAssistantMessage("Done.")] },
+		]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const source = { kind: "revision", commit: changeset.revision.base } as const;
+		await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: await Standards.load(repo, source, changeset.revision.paths()),
+			policy: source,
+			models: fake.review,
+			records,
+			config: (await loadConfig(repo, source, ".")).config,
+		});
+		const shown = (await records.list(changeset.id))
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload)
+			.filter(({ version }) => version === lenses[0]!.version)
+			.map(({ delivery }) => delivery?.shown.map(({ path, policy }) => [path, policy === null]));
+		expect(shown[0]).toEqual([
+			["services/pay/b.ts", false],
+			["src/a.ts", false],
+		]);
+		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
+		// (a) 1: the nested file turns helper off, yet the review runs it there, and the reader keeps its row.
+		// Helper read nothing, so it holds no read; reading owes `model` alone, as in (a) 4.
+		expect(await readerRows(records)).toEqual([
+			"services/pay/b.ts reading: model",
+			"services/pay/b.ts helper: noRecord",
+			"src/a.ts reading: model",
+			"src/a.ts helper: noRecord",
+		]);
 	});
 
 	it("states no policy for a file whose nearer melian.yaml gives the lens another band than the run's", async () => {
