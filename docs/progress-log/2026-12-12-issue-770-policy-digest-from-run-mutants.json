@@ -1,0 +1,520 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "38a3473d4832f2cb6880488ae39dce27e1e07c5c",
+		"head": "cafd55ad75e93b6a9cdd2504668364bf19e579fe"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/policy-digest.ts",
+		"packages/pipeline/src/review.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 27,
+			"column": 65,
+			"endLine": 27,
+			"endColumn": 68,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c94cf23edc7e7c4f5caa3023177eff2a9ecaf85538be4700441c48e6cda07dde"
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 32,
+			"column": 8,
+			"endLine": 32,
+			"endColumn": 47,
+			"mutatorName": "LogicalOperator",
+			"replacement": "config.stages[\"pull-request\"] && \"full\"",
+			"status": "generated",
+			"id": "7f508234810d9942a74bfcfd4dc8162f5f5f90b49b44bf76d03bf224d3bf8cb1"
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 32,
+			"column": 22,
+			"endLine": 32,
+			"endColumn": 36,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a438206a2dca70e976f718c06448ad73c5e78e7a3332ed5df6ec570f299b8bb5"
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 32,
+			"column": 41,
+			"endLine": 32,
+			"endColumn": 47,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f0bef149900b244a09d96ca18be03e0eac2499372b162e24fb0c6477f8d4c6cb"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 183,
+			"column": 43,
+			"endLine": 183,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3911d2bb796f62bd5797368443aea3f5e4e6124548c2718a3d94a2d0c44aa337"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 225,
+			"column": 43,
+			"endLine": 225,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c1f0b382c1f844275457f9a9b79fc99cb1b77779eb91e1e708bbe1dfa0785939"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 251,
+			"column": 36,
+			"endLine": 251,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "38e66626bc179d74b6a3fd9623b298d0a5bdd2317f0161a1c960e053f0f0d1a5"
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 85,
+			"column": 9,
+			"endLine": 85,
+			"endColumn": 47,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1aec48b59671bcb7cc9416805b56e522d67fb23becc49537eb6e474a78b938b2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"what the digest holds",
+						"differs for a lens of another name or scope, and nothing else alike"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 199,
+			"column": 49,
+			"endLine": 203,
+			"endColumn": 5,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d6416de385f45a1f41feb8287b575920d57791cd876c5eb51b934e44c3d9c34e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"covers every file a round with a verdict staged, and only after the verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 202,
+			"column": 18,
+			"endLine": 202,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d4c7ce88af86a3bd87580f5fd68e4fc707f1a05bab2c2fd0fe8528b5ed1dc3ab",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states no policy for a file whose nearer melian.yaml routes the lens's tier to another model than the run's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 202,
+			"column": 18,
+			"endLine": 202,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6f468b88fb06d6dd1b55ed6c3821686e54ff2a3ff28ac8f394fb5b7948da5056",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states the files each lens run was shown, their entries and rows, and which it saw whole, under a revision's policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 202,
+			"column": 18,
+			"endLine": 202,
+			"endColumn": 63,
+			"mutatorName": "EqualityOperator",
+			"replacement": "routed(options.config).value !== digest.value",
+			"status": "generated",
+			"id": "bc1c3185864fdc64da0fee0b182d4c7e855fd025528043fc80acc4352397d432",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states the files each lens run was shown, their entries and rows, and which it saw whole, under a revision's policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 218,
+			"column": 85,
+			"endLine": 221,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "431d12013de839f29dffbe7060a317b827bd3237cd8d50fdd08c1488de738cdc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"covers every file a round with a verdict staged, and only after the verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 220,
+			"column": 9,
+			"endLine": 220,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8b090e51107a65b80c840a1f97ecd2d1220cc4832e13643d42823e5299a603f9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states no policy for a file a run read whose diff the lens does not review"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 220,
+			"column": 9,
+			"endLine": 220,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "40644d3520e2b734dcc6ecf0cff865b71bf918b9f3a9462cc21593b7fc342d2e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"covers every file a round with a verdict staged, and only after the verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 220,
+			"column": 9,
+			"endLine": 220,
+			"endColumn": 45,
+			"mutatorName": "EqualityOperator",
+			"replacement": "entry?.lens.version !== lens.version",
+			"status": "generated",
+			"id": "0d6bca5f6c5fe45ddcb40540c5d5e66a30b32e3425b5e723381f57510c61f959",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a record covers a file",
+						"covers every file a round with a verdict staged, and only after the verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 220,
+			"column": 9,
+			"endLine": 220,
+			"endColumn": 20,
+			"mutatorName": "OptionalChaining",
+			"replacement": "entry.lens",
+			"status": "generated",
+			"id": "560d355c70dfa193a84a5433e0f75301cda450c86144e0fb8fee3101754b95c0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states no policy for a file a run read whose diff the lens does not review"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 229,
+			"column": 9,
+			"endLine": 229,
+			"endColumn": 75,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "92c5e6f315721f00a733c8bc8acafa729e0153163712e1032a5a47adc9d19e9c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states no policy for a file whose nearer melian.yaml routes the lens's tier to another model than the run's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 229,
+			"column": 9,
+			"endLine": 229,
+			"endColumn": 75,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e9167428c4144efb327df18e36098d027348790c9eaf23e1d7027279d7537400",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states the files each lens run was shown, their entries and rows, and which it saw whole, under a revision's policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 229,
+			"column": 9,
+			"endLine": 229,
+			"endColumn": 75,
+			"mutatorName": "EqualityOperator",
+			"replacement": "this.#digests.get(digestKey(key, lens.name))?.routedAlike !== true",
+			"status": "generated",
+			"id": "5f0e5a3bbcd376d8a9e4afe391b268a97b9035c617d5cf111d499dc27f77c9b4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states the files each lens run was shown, their entries and rows, and which it saw whole, under a revision's policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 229,
+			"column": 9,
+			"endLine": 229,
+			"endColumn": 66,
+			"mutatorName": "OptionalChaining",
+			"replacement": "this.#digests.get(digestKey(key, lens.name)).routedAlike",
+			"status": "generated",
+			"id": "6954ae8fa534aa409ed4d2fc4cfa543f56e984df26a22adcf641dfa49acf6d4b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states no policy for a file a run read whose diff the lens does not review"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 229,
+			"column": 71,
+			"endLine": 229,
+			"endColumn": 75,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1af6239685538bd8350a9b57d2474e50b1c9c761af93e45f6ccb4843bd4bde54",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states the files each lens run was shown, their entries and rows, and which it saw whole, under a revision's policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3762,
+			"column": 12,
+			"endLine": 3762,
+			"endColumn": 52,
+			"mutatorName": "LogicalOperator",
+			"replacement": "policies?.stamp(key, run)?.value && null",
+			"status": "generated",
+			"id": "84a04286a5a3baa8def31dc9677fc090bde534b3db6c762f67f1181108848930",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states the files each lens run was shown, their entries and rows, and which it saw whole, without a policy"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3762,
+			"column": 12,
+			"endLine": 3762,
+			"endColumn": 44,
+			"mutatorName": "OptionalChaining",
+			"replacement": "policies?.stamp(key, run).value",
+			"status": "generated",
+			"id": "69b7a0d0fb4633714fc3d06b75bfa57dac1cd09549d682505fa0cacbbbea5e55",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states no policy for a file a run read whose diff the lens does not review"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3762,
+			"column": 12,
+			"endLine": 3762,
+			"endColumn": 27,
+			"mutatorName": "OptionalChaining",
+			"replacement": "policies.stamp",
+			"status": "generated",
+			"id": "6aa652e5a7e43a6daaf99883779503c9c78c7171363f3dfbf1065e4b88e8df34",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states the files each lens run was shown, their entries and rows, and which it saw whole, without a policy"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		}
+	],
+	"total": 25,
+	"omitted": 0,
+	"unmutated": []
+}

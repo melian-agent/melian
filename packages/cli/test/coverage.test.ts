@@ -1,5 +1,14 @@
 import { join } from "node:path";
-import { Adjudication, Changeset, defaultConfig, Finding, Lens, Revision, Standards } from "@melian-agent/core";
+import {
+	Adjudication,
+	Changeset,
+	defaultConfig,
+	Finding,
+	Lens,
+	loadConfig,
+	Revision,
+	Standards,
+} from "@melian-agent/core";
 import {
 	CoverageWriter,
 	backgroundContext as context,
@@ -67,6 +76,7 @@ async function stage(floor: "quick" | "careful", key = "a.ts") {
 		tier: "full",
 		standards: await Standards.load(repo, policy, changeset.revision.paths()),
 		floor,
+		config: (await loadConfig(repo, policy, ".")).config,
 	});
 	const fake = createFakeModels();
 	const review = await openReviewHarness(await openSqliteStorage(path), fake.review);
@@ -81,7 +91,7 @@ async function stage(floor: "quick" | "careful", key = "a.ts") {
 		});
 		await writer.stage(round, "correctness", key, {
 			level: "careful",
-			digest: policies.digest(key, "correctness")!.value,
+			digest: policies.digest(key, policies.lenses(key).find(({ name }) => name === "correctness")!)!.value,
 			model: "fake/heavy",
 		});
 		await writer.promote(round, [], undefined);
@@ -94,6 +104,21 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(await main(["coverage", "main...feature"], io)).toBe(0);
 
 		expect(printed()).toBe("a.ts  correctness  owed: noRecord\nb.ts  correctness  owed: noRecord\n");
+	});
+
+	it("owes each file to the lenses of the tier the pull-request stage names", async () => {
+		commit(repo, {
+			"melian.yaml":
+				"tiers:\n  full: [lens.correctness]\n  light: [lens.conventions]\nstages:\n  pull-request: light\nmodels:\n  medium: { model: fake/medium }\n  heavy: { model: fake/heavy }\n",
+		});
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--ff-only", "feature");
+		gitIn(repo, "checkout", "--quiet", "-b", "next");
+		commit(repo, { "a.ts": "a3\n" });
+
+		expect(await main(["coverage", "main...next"], io)).toBe(0);
+
+		expect(printed()).toBe("a.ts  conventions  owed: noRecord\n");
 	});
 
 	it("reads the rounds a store holds, and prints rows as JSON", async () => {

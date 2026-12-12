@@ -372,7 +372,7 @@ export class Coverage {
 				if (!oneBase) reasons.push("mergeBases");
 				if (pair === undefined) reasons.push("unreadablePath");
 				const record = readable ? own(own(state.records, lens.name), key) : undefined;
-				const digest = policies.digest(key, lens.name)!;
+				const digest = policies.digest(key, lens)!;
 				if (record === undefined) reasons.push("noRecord");
 				else {
 					const epoch = own(state.epochs, key);

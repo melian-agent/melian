@@ -24,7 +24,7 @@
 		"conventions": {
 			"a.ts": {
 				"level": "quick",
-				"digest": "53f60718ac02996d71c1c695c893b3bf3ac30e5acb2b4908d49ce173e2ed2399",
+				"digest": "ca7f3f29d4c8b59bf40ed963c9c4847cb96af9a6f0909c967fba0bf94a7187ff",
 				"model": "fake/medium",
 				"pair": {
 					"base": {
@@ -46,7 +46,7 @@
 		"correctness": {
 			"a.ts": {
 				"level": "quick",
-				"digest": "53f60718ac02996d71c1c695c893b3bf3ac30e5acb2b4908d49ce173e2ed2399",
+				"digest": "478b94e9081b98b0f41d3c6a074391e783dcee64d89b452e4d29d1a37a2502d8",
 				"model": "fake/medium",
 				"pair": {
 					"base": {
