@@ -1974,6 +1974,25 @@ describe("a lens route", () => {
 		expect(route(bedrock)).toEqual([sonnet, opus, gpt]);
 	});
 
+	it("orders a stored plan in which the finder's model keeps its catalogue name and another model has none", () => {
+		const verifier = plan(
+			{ heavy: { model: opus }, verifier: { model: sonnet, fallbacks: [opus, gpt] } },
+			both,
+		).toJSON();
+		const stored = {
+			...verifier,
+			tiers: verifier.tiers.map((tier) => ({
+				...tier,
+				models: tier.models.map(({ name, ...model }) => (model.model === opus ? { ...model, name } : model)),
+			})),
+		};
+		expect(
+			ReviewPlan.from(stored)
+				.verifierRoute(opus)
+				.map(({ model }) => model),
+		).toEqual([sonnet, gpt, opus]);
+	});
+
 	it("refuses a moved route whose thinking differs from a guarded committed tier's", () => {
 		const committed = { heavy: { model: opus, accept: [opus], acceptOverridden: false } };
 		const resolved = plan(committed, both, {
