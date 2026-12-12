@@ -376,6 +376,44 @@ describe("ReviewRecords", () => {
 			expect(merged.unsuperseded().map(({ id }) => id)).toEqual([legacy.id, elsewhere.id, made.id].sort());
 		});
 
+		it("supersedes no dismissal whose entries share its object IDs and differ in base or mode", () => {
+			const at = (reason: string, entry: Pick<DismissalFacts, "cited">, time: string): DismissalFacts => ({
+				...resting(reason, "b", time),
+				...entry,
+			});
+			const blob = (oid: string, mode = "100644") => ({ mode, oid: oid.repeat(40) });
+			const added = records().made(
+				at(
+					"Added",
+					{ cited: [{ path: sighting.properties.path, base: null, head: blob("b") }] },
+					"2026-11-15T00:00:01.000Z",
+				),
+				[],
+			);
+			const changed = records().made(
+				at(
+					"Changed",
+					{ cited: [{ path: sighting.properties.path, base: blob("a"), head: blob("b") }] },
+					"2026-11-15T00:00:02.000Z",
+				),
+				[added.toJSON()],
+			);
+			const executable = records().made(
+				at(
+					"Made executable",
+					{ cited: [{ path: sighting.properties.path, base: null, head: blob("b", "100755") }] },
+					"2026-11-15T00:00:03.000Z",
+				),
+				[added.toJSON(), changed.toJSON()],
+			);
+			expect([changed, executable].map((each) => each.toJSON().supersedes ?? [])).toEqual([[], []]);
+			const merged = RecordSet.of([added, changed, executable], {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			expect(merged.unsuperseded().map(({ id }) => id)).toEqual([added.id, changed.id, executable.id].sort());
+		});
+
 		it("supersedes a dismissal resting on the same entries, whatever its kind and mitigating files", () => {
 			const falsePositive = records().made(resting("Not reachable", "b"), []);
 			const mitigated: DismissalFacts = {
