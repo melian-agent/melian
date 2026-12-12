@@ -279,6 +279,24 @@ describe("run", () => {
 		expect(await spare.run("true")).toMatchObject({ bound: "space" });
 	});
 
+	// Finding 1be3a161387a3000: the final reading ran before the machine was ended, so a slow one delayed the ending.
+	it("ends the machine before its final reading", async () => {
+		const order: string[] = [];
+		adapter.script = async (_, __, ended) => {
+			void ended.then(() => order.push("end"));
+			return { exitCode: 0, signal: null };
+		};
+		const workspace = await open({
+			interval: 60_000,
+			freeSpace: async () => {
+				order.push("reading");
+				return 1024 ** 4;
+			},
+		});
+		await workspace.run("true");
+		expect(order).toEqual(["end", "reading"]);
+	});
+
 	it("lets a workspace below its size limit run on", async () => {
 		adapter.script = async (request) => {
 			writeFileSync(join(request.directory, "small"), Buffer.alloc(1024, 1));

@@ -526,6 +526,23 @@ describe("usage", () => {
 		expect((await rejection(tree.usage(du("x 5\t/copy\n", "", 0)), WorkspaceError)).code).toBe("refused");
 	});
 
+	// Finding 1be3a161387a3000: a reading had no deadline, so a slow walk could hold a run past its wall clock.
+	it("takes a reading that finishes inside its deadline, and fails one that passes it, without waiting it out", async () => {
+		const slow = (seconds: number) => {
+			const path = join(scratch, `du-slow-${seconds}`);
+			writeFileSync(path, `#!/bin/sh\nsleep ${seconds}\nprintf '3\\t/copy\\n'\n`, { mode: 0o755 });
+			return path;
+		};
+		expect(await tree.usage(slow(0.2), 3_000)).toBe(3 * 1024);
+		const begun = Date.now();
+		const late = await rejection(tree.usage(slow(30), 500), WorkspaceError);
+		expect(late).toMatchObject({
+			code: "refused",
+			message: `the size of ${tree.path} was not read within 500 milliseconds`,
+		});
+		expect(Date.now() - begun).toBeLessThan(5_000);
+	});
+
 	it("fails when the tree itself is gone", async () => {
 		rmSync(tree.path, { recursive: true });
 		await expect(tree.usage()).rejects.toThrow();

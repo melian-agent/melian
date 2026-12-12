@@ -42,6 +42,8 @@ const findPaths = ["/usr/bin/find"];
 const chmodPaths = ["/bin/chmod", "/usr/bin/chmod"];
 const rmPaths = ["/bin/rm", "/usr/bin/rm"];
 const duPaths = ["/usr/bin/du", "/bin/du"];
+// How long one size reading may take; a copy a command filled with entries enough to slow it reads as past its limit.
+const readingDeadline = 30_000;
 const clonePaths = platform() === "darwin" ? ["/bin/cp"] : [];
 
 // A name a host routine takes: relative, with no empty, `.` or `..` segment and no NUL. Any other byte, a newline or a
@@ -306,21 +308,25 @@ export class WorkspaceTree {
 	 * The bytes the tree holds on disk, by allocated blocks so a sparse file counts what it uses, as `du` reads them
 	 * without following a link or leaving the filesystem. It runs while a command writes the copy, so it asks `du`,
 	 * which walks by directory handle, never a path a command could swap for a link to the host. An entry that vanished
-	 * during the walk counts as gone. Throws when the tree itself, or any directory, cannot be read, so a caller bounding
-	 * a command's disk use fails closed rather than counting less.
+	 * during the walk counts as gone. Throws when the tree itself, or any directory, cannot be read, or the reading passes
+	 * its deadline, so a caller bounding a command's disk use fails closed rather than counting less or waiting.
 	 */
-	async usage(du: string = program(duPaths, "du")): Promise<number> {
+	async usage(du: string = program(duPaths, "du"), deadline: number = readingDeadline): Promise<number> {
 		const read = await execFileAsync(du, ["-s", "-k", "-P", "-x", this.path], {
 			env: {},
 			maxBuffer: 1_048_576,
+			timeout: deadline,
 		}).then(
-			({ stdout }) => ({ stdout, stderr: "", code: 0 }),
-			(error: { stdout?: string; stderr?: string; code?: number }) => ({
+			({ stdout }) => ({ stdout, stderr: "", code: 0, late: false }),
+			(error: { stdout?: string; stderr?: string; code?: number; killed?: boolean }) => ({
 				stdout: error.stdout ?? "",
 				stderr: error.stderr ?? "",
 				code: error.code ?? 1,
+				late: error.killed === true,
 			}),
 		);
+		if (read.late)
+			throw new WorkspaceError("refused", `the size of ${this.path} was not read within ${deadline} milliseconds`);
 		const total = /^(\d+)\t/.exec(read.stdout);
 		// Every line du writes to standard error ends with the error it met; only an entry gone since its listing is fine.
 		const vanished = read.stderr

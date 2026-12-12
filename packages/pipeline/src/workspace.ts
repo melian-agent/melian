@@ -630,8 +630,8 @@ async function runBounded(
 		clearTimeout(timer);
 		clearInterval(watch);
 	}
-	await measuring;
-	await measure();
+	// The machine ends before the last reading, so no reading, each bounded by its deadline, can delay the ending; and
+	// after an ending that failed, nothing reads the copy.
 	let error: string | undefined;
 	try {
 		await started.end();
@@ -639,6 +639,8 @@ async function runBounded(
 		error = message(failure);
 		context.unended(error);
 	}
+	await measuring;
+	if (error === undefined) await measure();
 	const bytes = Buffer.concat(chunks);
 	const output = new TextDecoder().decode(truncated ? bytes.subarray(0, completeUtf8(bytes)) : bytes);
 	return {
