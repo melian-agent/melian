@@ -1,0 +1,18 @@
+Lens and verification records now state what their runs were shown and what each finding rests on, for [issue #757](https://github.com/melian-agent/melian/issues/757), the second of [issue #732](https://github.com/melian-agent/melian/issues/732)'s pull requests under [the decision that delta review is computed from records](../decisions/2026-12-11-delta-review-computed-from-records.md). No reader reads the new fields yet; [issue #762](https://github.com/melian-agent/melian/issues/762) adds the reader.
+
+- A verification record of payload version 4 holds `cited` on each claim: the base and head entries of every path `FindingCitation.from` lists for the claim's finding (2f9c11b5a).
+- A lens record of payload version 4 holds `cited` on each sighting, and the payload check refuses a sighting without it (348483c69).
+- A lens record of payload version 4 holds `delivery`: the coverage version, the number of merge bases, and each file the run's prompt carried whole or `read_diff` delivered any row of, with its entries, a hash of its diff rows, whether the run saw every row, and its policy digest for the lens. A run an older Melian created, or one shown a file git names by bytes, states `null` (7bdcd3c74).
+- `test/fixtures/records-v3-main/`, recorded by main at `7b247773f`, reopens a version 3 lens and verification record (d56d2e782).
+- Two tests owed from [pull request #758](https://github.com/melian-agent/melian/pull/758): a dismissal's identity moves when only a mitigating entry changes (77cd8f1b5), and supersession compares whole cited entries (56c171004).
+
+The early lens export took one pass and stopped when the lens task ended. A pass that read the outcomes just before the last lens ended then exported nothing for it. Stating the delivery made each pass slower, and `probing-level.test.ts`'s "reminds a planner that recorded no plan once" test failed: one lens record where two were expected. The loop now takes one more pass after the task ends (7bdcd3c74). That test fails with the old check and passes with the new one.
+
+The mutation inventory is [2026-12-12-issue-757-records-state-reads-mutants.json](2026-12-12-issue-757-records-state-reads-mutants.json), enumerated at d0efa18dd over the files that guard trust or durability. It claims 226 mutants: 206 killed by an existing test, 8 by a new one, and 12 equivalent, each with its reason.
+
+- The first run, at 7bdcd3c74, ran each of 229 mutants against its named test alone, unmutated first: 207 killed and 22 survived.
+- Five survivors were a delivery's coverage-version bound, a record that states no delivery, and three guards on a file's stated entries. Two tests now kill them (1f507388f, with a type fix in b638bf5cb).
+- Two catches in `review.ts` skipped a record when git failed, and let any other failure through untested. They now share one catch, and a test proves a failure other than git ends the review (d0efa18dd).
+- A run that reads the diff of a file its lens does not review states no policy for it; a test now proves it (d0efa18dd).
+- The mutants these commits moved were run again at d0efa18dd: 7 killed, none survived. The rest carry their result from 7bdcd3c74 by git's zero-context line map, with the source text unchanged.
+- Twelve survivors are equivalent. Five change a path comparison only where V8's sort cannot tell, since it reads only whether a comparison is below zero. The others guard a state no review reaches: a missing findings document, which the review's first commit writes, a missing `melian.lens` document, which each conversation's creating commit writes, and a verification result without its check.
