@@ -2648,6 +2648,31 @@ describe("the verifier", () => {
 		expect(result.findings[0]!.properties.verification?.verdict).toBe("confirmed");
 		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
 	});
+	it("verifies a resumed version-1 task, whose runs lose their level and so have no planner source", async () => {
+		scripts();
+		await review();
+		const root = await harness.root(context);
+		const revision = Revision.key(changeset.revision);
+		const entry = (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!;
+		const original = await root.commit((tx) => tx.task(entry.task as TaskId), context);
+		const definition = lensExtension.tasks!.find((task) => task.definition.name === "melian.lenses")!;
+		const older = await root.commit(async (tx) => {
+			const task = await tx.createTask(
+				{ definition: { ...definition.definition, version: 1 } } as never,
+				structuredClone(original!.input) as never,
+				{ ownership: { kind: "conversation" } },
+			);
+			(await tx.doc(ReviewIndex, root.id)).reviews[revision] = { task, lenses: entry.lenses };
+			return task;
+		}, context);
+		const requests = scripts();
+		const result = await review();
+		const resumed = (await root.commit((tx) => tx.task(older), context))!;
+		expect(resumed.version).toBe(11);
+		expect((resumed.input as { lenses: { level?: string }[] }).lenses[0]!.level).toBeUndefined();
+		expect(requests[verifierMarker]).toHaveLength(2);
+		expect(result.findings[0]!.properties.verification?.verdict).toBe("confirmed");
+	});
 	it("attaches a repeat review without asking another model", async () => {
 		const requests = scripts();
 		await review();

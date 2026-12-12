@@ -3550,7 +3550,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			// The verifier is chosen against the model that wrote the speaker's claim: a probing planner's, whose source
 			// differs from the run's by its version alone, or else the prober's, and against that role's route's first model
 			// when the record names none it finished on.
-			const fromPlanner = lensSources(run.name, run.version, run.level)[1]!.version === finderClaim.source.version;
+			const fromPlanner = lensSources(run.name, run.version, run.level)[1]?.version === finderClaim.source.version;
 			const answered = fromPlanner
 				? outcome?.status === "done"
 					? outcome.model
