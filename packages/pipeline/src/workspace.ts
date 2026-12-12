@@ -1,0 +1,554 @@
+import { randomBytes } from "node:crypto";
+import { existsSync, realpathSync } from "node:fs";
+import { mkdir, mkdtemp, rename, statfs } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { KeyedRequest, workspaceRecipe } from "@melian-agent/core";
+import { builtBy } from "./built-by.ts";
+import type { WriterTrust } from "./checks.ts";
+import { melianInstall } from "./code-version.ts";
+import { completeUtf8, git } from "./probe.ts";
+import { WorkspaceError, type WorkspaceFile, type WorkspaceRead, WorkspaceTree } from "./workspace-files.ts";
+
+export { WorkspaceError, type WorkspaceErrorCode, type WorkspaceFile, type WorkspaceRead } from "./workspace-files.ts";
+
+/** The bounds a workspace's commands run within. A limit past its `max` is refused. */
+export const workspaceLimits = {
+	/** Milliseconds a command may run. */
+	timeout: { default: 300_000, max: 3_600_000 },
+	/** Bytes of standard output and standard error, together. */
+	output: { default: 1_048_576, max: 16_777_216 },
+	/** Bytes the workspace may hold on disk while a command runs. */
+	size: { default: 8 * 1024 ** 3, max: 64 * 1024 ** 3 },
+	/** Bytes the host's disk keeps free; a command that brings it below this is ended. */
+	floor: 2 * 1024 ** 3,
+	/** Milliseconds between two readings of the workspace's size and the disk's free space. */
+	interval: 1_000,
+	/** Bytes one host read returns. */
+	read: 16_777_216,
+	/** Files and bytes one write takes. */
+	files: 64,
+	fileBytes: 16_777_216,
+	/** Bytes of a command. */
+	command: 65_536,
+} as const;
+
+/** What the base policy says a workspace runs: its image, pinned by digest, and the commands that prepare it. */
+export interface WorkspaceRecipe {
+	readonly image: string;
+	readonly prepare: readonly string[];
+}
+
+/** The bounds of one command; each defaults to {@link workspaceLimits}' default. */
+export interface WorkspaceRunLimits {
+	readonly timeout?: number;
+	readonly output?: number;
+	readonly size?: number;
+}
+
+/** The bound Melian ended a command at, if any. */
+export type WorkspaceBound = "time" | "output" | "size" | "space";
+
+/**
+ * A command's record. `clean` is Melian's own fact, never read from inside the workspace: the command was the first to
+ * run in a fresh copy at a fresh path, and nothing was written there since but the named files in `written`. Each name
+ * is data, held whole, though it may hold a newline or start with a dash.
+ */
+export interface WorkspaceRun {
+	readonly command: string;
+	/**
+	 * How the command's process exited. A signal inside the workspace may read as 128 plus its number, and a command
+	 * Melian ended reads as whatever the ending left; `bound` says when Melian ended it.
+	 */
+	readonly exitCode: number | null;
+	readonly signal: string | null;
+	/** Standard output and standard error, interleaved as they arrived, at most the output limit. */
+	readonly output: string;
+	readonly truncated: boolean;
+	readonly bound: WorkspaceBound | null;
+	readonly clean: boolean;
+	readonly written: readonly string[];
+	/** Why ending the command failed, when it did; it may still run, and the workspace takes no more commands. */
+	readonly error?: string;
+}
+
+/** How a command ended, as the adapter saw it. */
+export interface AdapterExit {
+	readonly exitCode: number | null;
+	readonly signal: string | null;
+}
+
+/** One command an adapter started. */
+export interface AdapterCommand {
+	/** Settles once the command has ended. Rejects with {@link WorkspaceError} `unavailable` if it never started. */
+	wait(): Promise<AdapterExit>;
+	/**
+	 * Ends the command and everything it started, by the adapter's own means, never by a signal to a process on the
+	 * host. Safe to call more than once, and settles the same way each time. Rejects when it cannot say that nothing of
+	 * the command still runs; {@link AdapterCommand.wait} may then never settle.
+	 */
+	end(): Promise<void>;
+}
+
+/** What a workspace asks an adapter to run. */
+export interface AdapterRequest {
+	/** The workspace copy, the only path of the host the command may see, at the adapter's working directory. */
+	readonly directory: string;
+	readonly command: string;
+	readonly image: string;
+	/** Prepare's commands reach the internet; every other command has no network. */
+	readonly network: boolean;
+}
+
+/** Where a workspace's commands run. The stage that uses a workspace never learns which adapter is behind it. */
+export interface WorkspaceAdapter {
+	/** The adapter and its version, which the key of a kept prepare result holds. */
+	readonly kind: string;
+	/** Why no workspace can open here for `recipe`, or `undefined` when one can. */
+	unavailable(recipe: WorkspaceRecipe): Promise<string | undefined>;
+	/** Starts `request`'s command, handing its output to `output` as it arrives. */
+	start(request: AdapterRequest, output: (chunk: Buffer) => void): AdapterCommand;
+}
+
+/** The head a workspace holds: its tracked tree, written from git's objects. */
+export interface WorkspaceHead {
+	readonly checkout: string;
+	readonly commit: string;
+}
+
+export interface WorkspaceOptions {
+	/** Without one, the workspace starts empty. */
+	readonly head?: WorkspaceHead;
+	readonly recipe: WorkspaceRecipe;
+	readonly adapter: WorkspaceAdapter;
+	/** The host's decision on whether the head's code may run here, as a probe takes it. */
+	readonly writer: WriterTrust;
+	/** The base policy's `trust.writers`; `false` refuses a writer's head. */
+	readonly trustWriters: boolean;
+	/** A directory that keeps prepare results for reuse, by their key. Without one, nothing is kept. */
+	readonly keep?: string;
+	/** The free bytes of the disk under `path`. */
+	readonly freeSpace?: (path: string) => Promise<number>;
+	/** Milliseconds between two readings of size and free space. */
+	readonly interval?: number;
+}
+
+/** What a workspace's close did: removed its scratch, or left it with the reason. */
+export type WorkspaceCleanup =
+	| { readonly removed: true }
+	| { readonly removed: false; readonly leftover: string; readonly reason: string };
+
+export type WorkspaceAvailability =
+	| { readonly available: true }
+	| { readonly available: false; readonly reason: string };
+
+/**
+ * The request a kept prepare result answers, keyed: the image by digest, the prepare commands, the adapter and its
+ * version, Melian's build, and the head's tree, which holds every file prepare can read. The checkout's path names the
+ * host, and a commit's message, author and parents reach no prepare command, so neither is in it.
+ */
+export function prepareRequest(input: {
+	readonly image: string;
+	readonly prepare: readonly string[];
+	readonly adapter: string;
+	readonly tree: string | null;
+	readonly build: { readonly code: string; readonly packages: string };
+}): KeyedRequest<typeof input> {
+	return KeyedRequest.of("workspace.prepare", input);
+}
+
+function bounded(name: string, value: number | undefined, limit: { default: number; max: number }): number {
+	if (value === undefined) return limit.default;
+	if (!Number.isSafeInteger(value) || value < 1 || value > limit.max)
+		throw new WorkspaceError("invalid", `${name} must be a whole number from 1 to ${limit.max}`);
+	return value;
+}
+
+function validRecipe(recipe: WorkspaceRecipe): WorkspaceRecipe {
+	if (
+		!workspaceRecipe.image.test(recipe.image) ||
+		recipe.prepare.length > workspaceRecipe.count ||
+		!recipe.prepare.every(
+			(command) => command.length <= workspaceRecipe.length && workspaceRecipe.command.test(command),
+		)
+	)
+		throw new WorkspaceError(
+			"invalid",
+			`a workspace's image is pinned by digest, and it has at most ${workspaceRecipe.count} prepare commands of one line each`,
+		);
+	return recipe;
+}
+
+function validCommand(command: string): string {
+	if (command.length === 0 || command.includes("\0") || Buffer.byteLength(command) > workspaceLimits.command)
+		throw new WorkspaceError("invalid", `a command is text of 1 to ${workspaceLimits.command} bytes with no NUL`);
+	return command;
+}
+
+function trusted(options: WorkspaceOptions): void {
+	const { writer } = options;
+	if (!writer.trusted)
+		throw new WorkspaceError("headNotAllowed", `the head's code may not run here: ${writer.detail}`);
+	if (writer.by === "writer" && !options.trustWriters)
+		throw new WorkspaceError(
+			"headNotAllowed",
+			"the head's code may not run here: trust.writers is false in the repository's policy",
+		);
+}
+
+type Bounded = Omit<WorkspaceRun, "command" | "clean" | "written">;
+
+/**
+ * A writable copy of a head's tree where commands run, one at a time, through an adapter. Open it with
+ * {@link Workspace.open}, run commands with {@link Workspace.run}, return it to the pristine tree with
+ * {@link Workspace.reset}, and {@link Workspace.close} it. The host touches the copy only through its write, read and
+ * remove routines, and runs no tool inside it.
+ */
+export class Workspace {
+	readonly #scratch: string;
+	readonly #basis: WorkspaceTree;
+	readonly #recipe: WorkspaceRecipe;
+	readonly #adapter: WorkspaceAdapter;
+	readonly #freeSpace: (path: string) => Promise<number>;
+	readonly #interval: number;
+	#copy: WorkspaceTree;
+	#copies = 1;
+	#fresh = true;
+	#written: string[] = [];
+	#running = false;
+	#closed = false;
+	#broken: string | undefined;
+
+	private constructor(
+		scratch: string,
+		basis: WorkspaceTree,
+		copy: WorkspaceTree,
+		options: {
+			recipe: WorkspaceRecipe;
+			adapter: WorkspaceAdapter;
+			freeSpace: (path: string) => Promise<number>;
+			interval: number;
+		},
+	) {
+		this.#scratch = scratch;
+		this.#basis = basis;
+		this.#copy = copy;
+		this.#recipe = options.recipe;
+		this.#adapter = options.adapter;
+		this.#freeSpace = options.freeSpace;
+		this.#interval = options.interval;
+	}
+
+	/**
+	 * Writes the head's tree, prepares it when the recipe says how, and makes the first copy. Throws
+	 * {@link WorkspaceError}: `headNotAllowed` for a head the host has not allowed, `invalid` for a recipe out of bounds,
+	 * `unavailable` where the adapter cannot run it, and `refused` when a prepare command fails, so no command ever runs
+	 * anywhere but in the adapter.
+	 */
+	static async open(options: WorkspaceOptions): Promise<Workspace> {
+		trusted(options);
+		const recipe = validRecipe(options.recipe);
+		const reason = await options.adapter.unavailable(recipe);
+		if (reason !== undefined) throw new WorkspaceError("unavailable", reason);
+		const scratch = realpathSync(await mkdtemp(join(tmpdir(), "melian-workspace-")));
+		const freeSpace = options.freeSpace ?? Workspace.freeSpace;
+		const interval = options.interval ?? workspaceLimits.interval;
+		try {
+			const pristine =
+				options.head === undefined
+					? await WorkspaceTree.empty(join(scratch, "tree"))
+					: await WorkspaceTree.fromHead(options.head.checkout, options.head.commit, join(scratch, "tree"));
+			const basis =
+				recipe.prepare.length === 0
+					? pristine
+					: await Workspace.#prepared(pristine, scratch, options, { recipe, freeSpace, interval });
+			const copy = await basis.clone(join(scratch, "copy-1"));
+			return new Workspace(scratch, basis, copy, { recipe, adapter: options.adapter, freeSpace, interval });
+		} catch (error) {
+			await WorkspaceTree.at(scratch)
+				.remove()
+				.catch(() => undefined);
+			throw error;
+		}
+	}
+
+	// The tree prepare left, from the kept result when its key matches, otherwise by running prepare in a copy of the
+	// pristine tree, each command in its own run with the network, and keeping what it left.
+	static async #prepared(
+		pristine: WorkspaceTree,
+		scratch: string,
+		options: WorkspaceOptions,
+		context: { recipe: WorkspaceRecipe; freeSpace: (path: string) => Promise<number>; interval: number },
+	): Promise<WorkspaceTree> {
+		const install = melianInstall();
+		const tree =
+			options.head === undefined
+				? null
+				: await git(options.head.checkout, ["rev-parse", "--verify", `${options.head.commit}^{tree}`], scratch);
+		const key = prepareRequest({
+			image: context.recipe.image,
+			prepare: context.recipe.prepare,
+			adapter: options.adapter.kind,
+			tree,
+			build: builtBy("workspace"),
+		}).key;
+		// An install Melian cannot identify could be any build, so nothing it prepares is kept or reused.
+		const keep = options.keep !== undefined && install.identified ? options.keep : undefined;
+		if (keep !== undefined && existsSync(join(keep, key))) return WorkspaceTree.at(join(keep, key));
+		const prepared = await pristine.clone(join(scratch, "prepare"));
+		for (const [index, command] of context.recipe.prepare.entries()) {
+			const run = await runBounded(options.adapter, prepared, command, true, resolved({}), context);
+			if (run.bound !== null || run.exitCode !== 0 || run.error !== undefined)
+				throw new WorkspaceError(
+					"refused",
+					`prepare command ${index + 1} of ${context.recipe.prepare.length} ${run.bound === null ? `exited ${run.exitCode ?? run.signal}` : `passed its ${run.bound} limit`}${run.error === undefined ? "" : `, and ${run.error}`}: ${run.output.slice(-2048)}`,
+				);
+		}
+		if (keep === undefined) return prepared;
+		await mkdir(keep, { recursive: true, mode: 0o700 });
+		const staging = await prepared.clone(join(keep, `.staging-${randomBytes(8).toString("hex")}`));
+		try {
+			await rename(staging.path, join(keep, key));
+		} catch {
+			// Another review kept the same result first; its copy answers the same request.
+			await staging.remove();
+		}
+		return WorkspaceTree.at(join(keep, key));
+	}
+
+	/** The bytes of the disk under `path` that an unprivileged user may still write. */
+	static async freeSpace(path: string): Promise<number> {
+		const found = await statfs(path);
+		return found.bavail * found.bsize;
+	}
+
+	/** Whether a workspace can open here for `recipe`, by opening an empty one and running `true` in it. */
+	static async availability(recipe: WorkspaceRecipe, adapter: WorkspaceAdapter): Promise<WorkspaceAvailability> {
+		try {
+			const workspace = await Workspace.open({
+				recipe: { image: recipe.image, prepare: [] },
+				adapter,
+				writer: { trusted: true, by: "reviewer" },
+				trustWriters: true,
+			});
+			let run: WorkspaceRun;
+			let cleanup!: WorkspaceCleanup;
+			try {
+				run = await workspace.run("true", { timeout: 60_000 });
+			} finally {
+				cleanup = await workspace.close();
+			}
+			if (run.error !== undefined) return { available: false, reason: run.error };
+			if (run.exitCode !== 0 || run.bound !== null)
+				return {
+					available: false,
+					reason: `\`true\` ${run.bound === null ? `exited ${run.exitCode}` : `passed its ${run.bound} limit`}: ${run.output.trim()}`,
+				};
+			if (!cleanup.removed)
+				return { available: false, reason: `its scratch could not be removed: ${cleanup.reason}` };
+			const prepare = recipe.prepare.length === 0 ? undefined : await adapter.unavailable(recipe);
+			return prepare === undefined ? { available: true } : { available: false, reason: prepare };
+		} catch (error) {
+			return { available: false, reason: error instanceof Error ? error.message : String(error) };
+		}
+	}
+
+	/** The copy's path on the host, which commands see as their working directory. */
+	get path(): string {
+		return this.#copy.path;
+	}
+
+	/** Whether no command has run in this copy since it was made. */
+	get clean(): boolean {
+		return this.#fresh;
+	}
+
+	#usable(): void {
+		if (this.#closed) throw new WorkspaceError("closed", "the workspace is closed");
+		if (this.#broken !== undefined)
+			throw new WorkspaceError("unavailable", `the workspace takes no more commands: ${this.#broken}`);
+		if (this.#running) throw new WorkspaceError("invalid", "a workspace runs one command at a time");
+	}
+
+	/** Writes named files into the copy, only before any command has run in it. */
+	async write(files: readonly WorkspaceFile[]): Promise<void> {
+		this.#usable();
+		if (!this.#fresh)
+			throw new WorkspaceError("refused", "a workspace takes named files only before any command has run in it");
+		if (
+			files.length > workspaceLimits.files ||
+			files.reduce((sum, file) => sum + file.bytes.length, 0) > workspaceLimits.fileBytes
+		)
+			throw new WorkspaceError(
+				"invalid",
+				`a write takes at most ${workspaceLimits.files} files of ${workspaceLimits.fileBytes} bytes together`,
+			);
+		this.#running = true;
+		try {
+			await this.#copy.write(files);
+		} finally {
+			this.#running = false;
+			// A write that failed part-way may have written some of the files, so each name counts as written.
+			this.#written.push(...files.map((file) => file.name));
+		}
+	}
+
+	/** Reads at most `limit` bytes of the regular file `name` in the copy. */
+	async read(name: string, limit: number = workspaceLimits.read): Promise<WorkspaceRead> {
+		this.#usable();
+		if (!Number.isSafeInteger(limit) || limit < 0 || limit > workspaceLimits.read)
+			throw new WorkspaceError("invalid", `a read takes from 0 to ${workspaceLimits.read} bytes`);
+		return this.#copy.read(name, limit);
+	}
+
+	/** Runs `command` in the copy, within its limits, and ends everything it started once it ends. */
+	async run(command: string, limits: WorkspaceRunLimits = {}): Promise<WorkspaceRun> {
+		this.#usable();
+		validCommand(command);
+		const bounds = resolved(limits);
+		const clean = this.#fresh;
+		const written = [...this.#written];
+		this.#fresh = false;
+		this.#running = true;
+		try {
+			const run = await runBounded(this.#adapter, this.#copy, command, false, bounds, {
+				recipe: this.#recipe,
+				freeSpace: this.#freeSpace,
+				interval: this.#interval,
+			});
+			if (run.error !== undefined) this.#broken = run.error;
+			return { command, ...run, clean, written };
+		} finally {
+			this.#running = false;
+		}
+	}
+
+	/** Returns the workspace to the pristine tree: a fresh copy at a fresh path, and the old one removed. */
+	async reset(): Promise<void> {
+		this.#usable();
+		this.#running = true;
+		try {
+			const old = this.#copy;
+			this.#copies += 1;
+			this.#copy = await this.#basis.clone(join(this.#scratch, `copy-${this.#copies}`));
+			this.#fresh = true;
+			this.#written = [];
+			await old.remove();
+		} finally {
+			this.#running = false;
+		}
+	}
+
+	/**
+	 * Removes the workspace's scratch. Safe to call twice. A removal that fails never throws: it returns the leftover with
+	 * the reason, so it cannot replace a command's result.
+	 */
+	async close(): Promise<WorkspaceCleanup> {
+		if (this.#closed) return { removed: true };
+		this.#closed = true;
+		try {
+			await WorkspaceTree.at(this.#scratch).remove();
+			return { removed: true };
+		} catch (error) {
+			return {
+				removed: false,
+				leftover: this.#scratch,
+				reason: error instanceof Error ? error.message : String(error),
+			};
+		}
+	}
+}
+
+// Each limit, its default where none is given, checked against its bound before anything runs.
+function resolved(limits: WorkspaceRunLimits): { timeout: number; output: number; size: number } {
+	return {
+		timeout: bounded("timeout", limits.timeout, workspaceLimits.timeout),
+		output: bounded("output", limits.output, workspaceLimits.output),
+		size: bounded("size", limits.size, workspaceLimits.size),
+	};
+}
+
+// Runs one command in `tree` through the adapter, ending it at the first bound it passes, and always once it ends.
+async function runBounded(
+	adapter: WorkspaceAdapter,
+	tree: WorkspaceTree,
+	command: string,
+	network: boolean,
+	limits: { timeout: number; output: number; size: number },
+	context: { recipe: WorkspaceRecipe; freeSpace: (path: string) => Promise<number>; interval: number },
+): Promise<Bounded> {
+	const { timeout, output: outputLimit, size: sizeLimit } = limits;
+	const chunks: Buffer[] = [];
+	let size = 0;
+	let truncated = false;
+	let reached: WorkspaceBound | null = null;
+	let started: AdapterCommand | undefined;
+	// A command whose ending failed may never report its own end, so the run stops waiting for it.
+	let abandon!: () => void;
+	const abandoned = new Promise<AdapterExit>((resolve) => {
+		abandon = () => resolve({ exitCode: null, signal: null });
+	});
+	const stop = (at: WorkspaceBound) => {
+		reached ??= at;
+		// The run's own end() below reports the failure; this one starts the ending early.
+		void started?.end().catch(abandon);
+	};
+	started = adapter.start({ directory: tree.path, command, image: context.recipe.image, network }, (chunk) => {
+		if (truncated) return;
+		const room = outputLimit - size;
+		if (chunk.length > room) {
+			chunks.push(chunk.subarray(0, room));
+			size = outputLimit;
+			truncated = true;
+			stop("output");
+			return;
+		}
+		chunks.push(chunk);
+		size += chunk.length;
+	});
+	// Output can pass its limit before start returns, while there is nothing yet to end.
+	if (reached !== null) stop(reached);
+	const timer = setTimeout(() => stop("time"), timeout);
+	let measuring = false;
+	const watch = setInterval(() => {
+		if (measuring) return;
+		measuring = true;
+		void (async () => {
+			try {
+				if ((await tree.usage(sizeLimit)) > sizeLimit) stop("size");
+				else if ((await context.freeSpace(tree.path)) < workspaceLimits.floor) stop("space");
+			} catch {
+				// A workspace whose size cannot be read is past its size limit, as far as Melian can tell.
+				stop("size");
+			} finally {
+				measuring = false;
+			}
+		})();
+	}, context.interval);
+	let exit: AdapterExit;
+	try {
+		exit = await Promise.race([started.wait(), abandoned]);
+	} catch (failure) {
+		await started.end().catch(() => undefined);
+		throw failure;
+	} finally {
+		clearTimeout(timer);
+		clearInterval(watch);
+	}
+	let error: string | undefined;
+	try {
+		await started.end();
+	} catch (failure) {
+		error = failure instanceof Error ? failure.message : String(failure);
+	}
+	const bytes = Buffer.concat(chunks);
+	const output = new TextDecoder().decode(truncated ? bytes.subarray(0, completeUtf8(bytes)) : bytes);
+	return {
+		exitCode: exit.exitCode,
+		signal: exit.signal,
+		output,
+		truncated,
+		bound: reached,
+		...(error === undefined ? {} : { error }),
+	};
+}

@@ -1,0 +1,798 @@
+import { execFileSync } from "node:child_process";
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	statfsSync,
+	statSync,
+	utimesSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
+import { keyCoverage } from "@melian-agent/core/testing";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { gitIn, rejection } from "../../core/test/fixtures/repo.ts";
+import { builtBy } from "../src/built-by.ts";
+import {
+	type AdapterCommand,
+	type AdapterExit,
+	type AdapterRequest,
+	prepareRequest,
+	Workspace,
+	type WorkspaceAdapter,
+	WorkspaceError,
+	type WorkspaceOptions,
+	type WorkspaceRecipe,
+	workspaceLimits,
+} from "../src/workspace.ts";
+import { WorkspaceTree } from "../src/workspace-files.ts";
+
+// The port with a fake adapter: each command is a function the test writes, run against the copy's real path on the
+// host. The fake records every request and every end, so a test can see that each bound ends the command.
+
+const image = `example.invalid/image@sha256:${"a".repeat(64)}`;
+
+type Script = (request: AdapterRequest, output: (chunk: Buffer) => void, ended: Promise<void>) => Promise<AdapterExit>;
+
+class FakeAdapter implements WorkspaceAdapter {
+	readonly kind: string;
+	readonly requests: AdapterRequest[] = [];
+	ends = 0;
+	reason: string | undefined;
+	// What unavailable() says of a recipe that prepares, as an adapter with no isolated network does.
+	prepareReason: string | undefined;
+	endFails = false;
+	script: Script = async () => ({ exitCode: 0, signal: null });
+
+	constructor(kind = "fake 1") {
+		this.kind = kind;
+	}
+
+	async unavailable(recipe: WorkspaceRecipe): Promise<string | undefined> {
+		return this.reason ?? (recipe.prepare.length > 0 ? this.prepareReason : undefined);
+	}
+
+	start(request: AdapterRequest, output: (chunk: Buffer) => void): AdapterCommand {
+		this.requests.push(request);
+		let end!: () => void;
+		const ended = new Promise<void>((resolve) => {
+			end = resolve;
+		});
+		const exit = this.script(request, output, ended);
+		return {
+			wait: () => exit,
+			end: async () => {
+				this.ends += 1;
+				end();
+				if (this.endFails) throw new Error("the machine did not stop");
+			},
+		};
+	}
+}
+
+// A command that runs until it is ended, then exits as a killed one does.
+const untilEnded: Script = async (_, __, ended) => {
+	await ended;
+	return { exitCode: 137, signal: null };
+};
+
+let scratch: string;
+let checkout: string;
+let commit: string;
+let adapter: FakeAdapter;
+const opened: Workspace[] = [];
+
+beforeEach(() => {
+	scratch = realpathSync(mkdtempSync(join(tmpdir(), "melian-workspace-test-")));
+	checkout = join(scratch, "checkout");
+	mkdirSync(join(checkout, "src"), { recursive: true });
+	gitIn(checkout, "init", "--quiet");
+	writeFileSync(join(checkout, "src/add.js"), "export const add = (a, b) => a + b;\n");
+	writeFileSync(join(checkout, "package.json"), '{"scripts":{"test":"node test.js"}}\n');
+	gitIn(checkout, "add", "--all");
+	gitIn(checkout, "commit", "--quiet", "-m", "head");
+	commit = gitIn(checkout, "rev-parse", "HEAD");
+	adapter = new FakeAdapter();
+});
+
+afterEach(async () => {
+	for (const workspace of opened.splice(0)) await workspace.close();
+	rmSync(scratch, { recursive: true, force: true });
+});
+
+async function open(overrides: Partial<WorkspaceOptions> = {}): Promise<Workspace> {
+	const workspace = await Workspace.open({
+		head: { checkout, commit },
+		recipe: { image, prepare: [] },
+		adapter,
+		writer: { trusted: true, by: "reviewer" },
+		trustWriters: true,
+		freeSpace: async () => 1024 ** 4,
+		interval: 5,
+		...overrides,
+	});
+	opened.push(workspace);
+	return workspace;
+}
+
+function scratchEntries(): string[] {
+	return readdirSync(tmpdir()).filter((name) => name.startsWith("melian-workspace-") && !scratch.endsWith(name));
+}
+
+describe("open", () => {
+	it("holds the head's tracked tree in a copy, and hands the adapter only that copy, with no network", async () => {
+		writeFileSync(join(checkout, "untracked.txt"), "x");
+		const workspace = await open();
+		expect(readFileSync(join(workspace.path, "src/add.js"), "utf8")).toContain("a + b");
+		expect(existsSync(join(workspace.path, "untracked.txt"))).toBe(false);
+		await workspace.run("npm test");
+		expect(adapter.requests).toEqual([{ directory: workspace.path, command: "npm test", image, network: false }]);
+	});
+
+	it("opens empty without a head", async () => {
+		const workspace = await open({ head: undefined });
+		expect(readdirSync(workspace.path)).toEqual([]);
+	});
+
+	it("fails closed where the adapter cannot run, with its reason, and leaves no scratch", async () => {
+		adapter.reason = "the tool is not installed";
+		const before = scratchEntries();
+		const error = await rejection(open(), WorkspaceError);
+		expect(error).toMatchObject({ code: "unavailable", message: "the tool is not installed" });
+		expect(adapter.requests).toEqual([]);
+		expect(scratchEntries()).toEqual(before);
+	});
+
+	it("refuses a head the host has not allowed, and a writer's head when writers are not trusted", async () => {
+		const refused = await rejection(open({ writer: { trusted: false, detail: "a fork's head" } }), WorkspaceError);
+		expect(refused).toMatchObject({ code: "headNotAllowed", message: expect.stringContaining("a fork's head") });
+		const writer = await rejection(
+			open({ writer: { trusted: true, by: "writer" }, trustWriters: false }),
+			WorkspaceError,
+		);
+		expect(writer.code).toBe("headNotAllowed");
+		await open({ writer: { trusted: true, by: "writer" }, trustWriters: true });
+		await open({ writer: { trusted: true, by: "reviewer" }, trustWriters: false });
+	});
+
+	it.each<[string, WorkspaceRecipe]>([
+		["an image named by tag", { image: "node:26", prepare: [] }],
+		["a prepare command over two lines", { image, prepare: ["npm ci\nrm -rf /"] }],
+		["nine prepare commands", { image, prepare: Array.from({ length: 9 }, () => "true") }],
+		["a prepare command of 1001 characters", { image, prepare: ["x".repeat(1001)] }],
+	])("refuses a recipe with %s", async (_, recipe) => {
+		expect((await rejection(open({ recipe }), WorkspaceError)).code).toBe("invalid");
+	});
+
+	it("takes eight prepare commands of 1000 characters", async () => {
+		await open({ recipe: { image, prepare: Array.from({ length: 8 }, () => "x".repeat(1000)) } });
+		expect(adapter.requests).toHaveLength(8);
+	});
+});
+
+describe("run", () => {
+	it("records the command, its exit and its output, and ends it once it has ended", async () => {
+		adapter.script = async (_, output) => {
+			output(Buffer.from("ok\n"));
+			return { exitCode: 3, signal: null };
+		};
+		const workspace = await open();
+		expect(await workspace.run("npm test")).toStrictEqual({
+			command: "npm test",
+			exitCode: 3,
+			signal: null,
+			output: "ok\n",
+			truncated: false,
+			bound: null,
+			clean: true,
+			written: [],
+		});
+		expect(adapter.ends).toBe(1);
+	});
+
+	// E1: a process a command left behind keeps writing after it returns, unless the command's machine is ended.
+	it("ends every command when it ends, so nothing it left runs into the next", async () => {
+		const workspace = await open();
+		await workspace.run("setsid loop &");
+		await workspace.run("npm test");
+		expect(adapter.ends).toBe(2);
+	});
+
+	// J1: a memory limit made the machine thrash for minutes; only the wall clock ends it.
+	it("ends a command at its time limit", async () => {
+		adapter.script = untilEnded;
+		const workspace = await open();
+		const run = await workspace.run("node hog.js", { timeout: 50 });
+		expect(run).toMatchObject({ bound: "time", exitCode: 137 });
+		expect(adapter.ends).toBeGreaterThanOrEqual(1);
+	});
+
+	// J4: the host stopped reading at the output cap, and the command kept running.
+	it("ends a command at its output limit, keeping exactly the limit", async () => {
+		adapter.script = async (_, output, ended) => {
+			output(Buffer.from("12345"));
+			output(Buffer.from("6789"));
+			await ended;
+			return { exitCode: 137, signal: null };
+		};
+		const workspace = await open();
+		const run = await workspace.run("yes", { output: 8 });
+		expect(run).toMatchObject({ bound: "output", output: "12345678", truncated: true });
+	});
+
+	it("keeps output that fills the limit exactly, uncut", async () => {
+		adapter.script = async (_, output) => {
+			output(Buffer.from("12345678"));
+			return { exitCode: 0, signal: null };
+		};
+		const workspace = await open();
+		expect(await workspace.run("echo", { output: 8 })).toMatchObject({
+			bound: null,
+			output: "12345678",
+			truncated: false,
+		});
+	});
+
+	// D6 and J5: a command writes into the mount until the host's disk is full.
+	it("ends a command whose workspace passes its size limit", async () => {
+		adapter.script = async (request, _, ended) => {
+			writeFileSync(join(request.directory, "fill"), Buffer.alloc(2 * 1024 * 1024, 1));
+			await ended;
+			return { exitCode: 137, signal: null };
+		};
+		const workspace = await open();
+		expect(await workspace.run("dd", { size: 1024 * 1024 })).toMatchObject({ bound: "size" });
+	});
+
+	it("lets a workspace below its size limit run on", async () => {
+		adapter.script = async (request) => {
+			writeFileSync(join(request.directory, "small"), Buffer.alloc(1024, 1));
+			await new Promise((resolve) => setTimeout(resolve, 40));
+			return { exitCode: 0, signal: null };
+		};
+		const workspace = await open();
+		expect(await workspace.run("dd", { size: 1024 * 1024 })).toMatchObject({ bound: null, exitCode: 0 });
+	});
+
+	// I3: a command fills the machine's own disk, which the workspace's size does not see, until the host's runs out.
+	it("ends a command once the host's free space falls below the floor, and not at the floor", async () => {
+		adapter.script = untilEnded;
+		let free = workspaceLimits.floor;
+		const workspace = await open({ freeSpace: async () => free });
+		const running = workspace.run("dd", { timeout: 2_000 });
+		await new Promise((resolve) => setTimeout(resolve, 40));
+		expect(adapter.ends).toBe(0);
+		free = workspaceLimits.floor - 1;
+		expect(await running).toMatchObject({ bound: "space" });
+	});
+
+	it("ends a command whose workspace's size cannot be read", async () => {
+		adapter.script = async (request, _, ended) => {
+			mkdirSync(join(request.directory, "locked"));
+			execFileSync("/bin/chmod", ["000", join(request.directory, "locked")]);
+			await ended;
+			return { exitCode: 137, signal: null };
+		};
+		if (process.getuid?.() === 0) {
+			process.stderr.write("skipped: root reads a mode-000 directory\n");
+			return;
+		}
+		const workspace = await open();
+		expect(await workspace.run("chmod", { timeout: 5_000 })).toMatchObject({ bound: "size" });
+	});
+
+	it("names the first bound a command passed", async () => {
+		adapter.script = async (_, output, ended) => {
+			output(Buffer.alloc(16, 120));
+			await new Promise((resolve) => setTimeout(resolve, 60));
+			await ended;
+			return { exitCode: 137, signal: null };
+		};
+		const workspace = await open();
+		expect(await workspace.run("yes", { output: 8, timeout: 20 })).toMatchObject({ bound: "output" });
+	});
+
+	it("refuses a command that never started, ends it, and counts the copy as used", async () => {
+		adapter.script = async () => {
+			throw new WorkspaceError("unavailable", "the command never started: no such image");
+		};
+		const workspace = await open();
+		expect((await rejection(workspace.run("true"), WorkspaceError)).code).toBe("unavailable");
+		expect(adapter.ends).toBe(1);
+		expect(workspace.clean).toBe(false);
+	});
+
+	it("records a failed ending, and takes no more commands", async () => {
+		adapter.endFails = true;
+		const workspace = await open();
+		expect(await workspace.run("true")).toMatchObject({ error: "the machine did not stop" });
+		const error = await rejection(workspace.run("true"), WorkspaceError);
+		expect(error).toMatchObject({ code: "unavailable", message: expect.stringContaining("did not stop") });
+	});
+
+	it("returns once a command that will not end cannot be ended, rather than waiting for it", async () => {
+		adapter.endFails = true;
+		adapter.script = () => new Promise<AdapterExit>(() => {});
+		const workspace = await open();
+		expect(await workspace.run("sleep forever", { timeout: 20 })).toMatchObject({
+			bound: "time",
+			exitCode: null,
+			error: "the machine did not stop",
+		});
+	});
+
+	it.each([
+		["timeout of 0", { timeout: 0 }],
+		["timeout past its maximum", { timeout: workspaceLimits.timeout.max + 1 }],
+		["output limit past its maximum", { output: workspaceLimits.output.max + 1 }],
+		["fractional size", { size: 1.5 }],
+	])("refuses a %s", async (_, limits) => {
+		const workspace = await open();
+		expect((await rejection(workspace.run("true", limits), WorkspaceError)).code).toBe("invalid");
+		expect(adapter.requests).toEqual([]);
+		expect(workspace.clean).toBe(true);
+	});
+
+	it("runs one command at a time, and writes, reads or resets nothing while one runs", async () => {
+		let release!: () => void;
+		adapter.script = () =>
+			new Promise<AdapterExit>((resolve) => {
+				release = () => resolve({ exitCode: 0, signal: null });
+			});
+		const workspace = await open();
+		const running = workspace.run("sleep");
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		for (const attempt of [
+			() => workspace.run("true"),
+			() => workspace.write([{ name: "a", bytes: Buffer.from("a") }]),
+			() => workspace.reset(),
+		])
+			expect((await rejection(attempt(), WorkspaceError)).message).toBe("a workspace runs one command at a time");
+		release();
+		await running;
+		const resetting = workspace.reset();
+		expect((await rejection(workspace.run("true"), WorkspaceError)).code).toBe("invalid");
+		await resetting;
+		const writing = workspace.write([{ name: "a", bytes: Buffer.from("a") }]);
+		expect((await rejection(workspace.run("true"), WorkspaceError)).code).toBe("invalid");
+		await writing;
+	});
+
+	it("leaves no timer running once a command has returned", async () => {
+		const timers = () => process.getActiveResourcesInfo().filter((kind) => kind === "Timeout").length;
+		const workspace = await open();
+		const before = timers();
+		await workspace.run("true");
+		expect(timers()).toBe(before);
+	});
+
+	it("cuts output at its limit on a whole character", async () => {
+		adapter.script = async (_, output, ended) => {
+			output(Buffer.from("a\u00e9"));
+			await ended;
+			return { exitCode: 137, signal: null };
+		};
+		const workspace = await open();
+		expect(await workspace.run("printf", { output: 2 })).toMatchObject({ output: "a", truncated: true });
+	});
+
+	it("lets a copy that holds exactly its size limit run on", async () => {
+		const workspace = await open();
+		const size = await WorkspaceTree.at(workspace.path).usage(1024 ** 3);
+		adapter.script = async () => {
+			await new Promise((resolve) => setTimeout(resolve, 60));
+			return { exitCode: 0, signal: null };
+		};
+		expect(await workspace.run("true", { size })).toMatchObject({ bound: null });
+	});
+
+	it("reads the host's free space as statfs gives it to an unprivileged user", async () => {
+		const found = statfsSync(tmpdir());
+		const expected = found.bavail * found.bsize;
+		expect(Math.abs((await Workspace.freeSpace(tmpdir())) - expected)).toBeLessThan(expected / 100 + 1);
+	});
+
+	it("takes each limit at 1, and a command of its most bytes", async () => {
+		const workspace = await open();
+		await workspace.run("x".repeat(workspaceLimits.command), { timeout: 1_000, output: 1, size: 1 });
+		await workspace.run("true", { timeout: 1 });
+		expect(adapter.requests).toHaveLength(2);
+	});
+
+	it("reads size and free space as often as it is told", async () => {
+		adapter.script = async (request, _, ended) => {
+			writeFileSync(join(request.directory, "fill"), Buffer.alloc(2 * 1024 * 1024, 1));
+			await ended;
+			return { exitCode: 137, signal: null };
+		};
+		const workspace = await open({ interval: 5 });
+		const begun = Date.now();
+		expect(await workspace.run("dd", { size: 1024 * 1024 })).toMatchObject({ bound: "size" });
+		expect(Date.now() - begun).toBeLessThan(500);
+	});
+
+	it("takes each limit at its maximum", async () => {
+		const workspace = await open();
+		const { timeout, output, size } = workspaceLimits;
+		await workspace.run("true", { timeout: timeout.max, output: output.max, size: size.max });
+		expect(adapter.requests).toHaveLength(1);
+	});
+
+	it.each([[""], ["a\0b"], ["x".repeat(workspaceLimits.command + 1)]])("refuses the command %#", async (command) => {
+		const workspace = await open();
+		expect((await rejection(workspace.run(command), WorkspaceError)).code).toBe("invalid");
+	});
+});
+
+describe("the clean-workspace fact", () => {
+	it("holds for the first command in a fresh copy, and for no later one", async () => {
+		const workspace = await open();
+		expect((await workspace.run("npm test")).clean).toBe(true);
+		expect((await workspace.run("npm test")).clean).toBe(false);
+	});
+
+	// G1: a command made an edit and set its time back to the pristine file's, so a check by timestamp reads clean.
+	it("comes only from Melian's own actions, never from what the copy looks like", async () => {
+		adapter.script = async (request) => {
+			const file = join(request.directory, "src/add.js");
+			const { atime, mtime } = statSync(file);
+			writeFileSync(file, "export const add = (a, b) => a - b;\n");
+			utimesSync(file, atime, mtime);
+			return { exitCode: 0, signal: null };
+		};
+		const workspace = await open();
+		await workspace.run("sed -i s/+/-/ src/add.js");
+		adapter.script = async () => ({ exitCode: 0, signal: null });
+		expect((await workspace.run("npm test")).clean).toBe(false);
+	});
+
+	it("holds again after a reset, in a fresh copy at a fresh path with the pristine tree", async () => {
+		adapter.script = async (request) => {
+			writeFileSync(join(request.directory, "src/add.js"), "broken\n");
+			return { exitCode: 0, signal: null };
+		};
+		const workspace = await open();
+		const first = workspace.path;
+		await workspace.run("break it");
+		await workspace.reset();
+		expect(workspace.path).not.toBe(first);
+		expect(existsSync(first)).toBe(false);
+		expect(readFileSync(join(workspace.path, "src/add.js"), "utf8")).toContain("a + b");
+		expect((await workspace.run("npm test")).clean).toBe(true);
+	});
+
+	// Rule 8: a name is data, though it holds a newline or starts with a dash.
+	it("names the files Melian wrote, whole, and takes them only before any command", async () => {
+		const workspace = await open();
+		const names = ["fixtures/a\nb.json", "-rf"];
+		await workspace.write(names.map((name) => ({ name, bytes: Buffer.from("{}") })));
+		expect(readFileSync(join(workspace.path, "fixtures/a\nb.json"), "utf8")).toBe("{}");
+		const run = await workspace.run("npm test");
+		expect(run).toMatchObject({ clean: true, written: names });
+		const error = await rejection(workspace.write([{ name: "late.json", bytes: Buffer.from("{}") }]), WorkspaceError);
+		expect(error.code).toBe("refused");
+		await workspace.reset();
+		expect((await workspace.run("npm test")).written).toEqual([]);
+	});
+
+	it("refuses a write past its file count or bytes", async () => {
+		const workspace = await open();
+		const many = Array.from({ length: workspaceLimits.files + 1 }, (_, i) => ({
+			name: `f${i}`,
+			bytes: Buffer.from(""),
+		}));
+		expect((await rejection(workspace.write(many), WorkspaceError)).code).toBe("invalid");
+		const big = [{ name: "big", bytes: Buffer.alloc(workspaceLimits.fileBytes + 1) }];
+		expect((await rejection(workspace.write(big), WorkspaceError)).code).toBe("invalid");
+		await workspace.write([{ name: "exact", bytes: Buffer.alloc(workspaceLimits.fileBytes) }]);
+		await workspace.reset();
+		await workspace.write(many.slice(1));
+		expect((await workspace.run("true")).written).toHaveLength(workspaceLimits.files);
+	});
+});
+
+describe("read", () => {
+	it("reads a file a command left, within the read limit", async () => {
+		adapter.script = async (request) => {
+			writeFileSync(join(request.directory, "report.txt"), "passed\n");
+			return { exitCode: 0, signal: null };
+		};
+		const workspace = await open();
+		await workspace.run("npm test > report.txt");
+		expect(await workspace.read("report.txt", 100)).toEqual({ bytes: Buffer.from("passed\n"), truncated: false });
+		expect(await workspace.read("report.txt", 0)).toEqual({ bytes: Buffer.from(""), truncated: true });
+		expect((await workspace.read("report.txt", workspaceLimits.read)).truncated).toBe(false);
+		expect((await rejection(workspace.read("report.txt", -1), WorkspaceError)).code).toBe("invalid");
+		expect((await rejection(workspace.read("report.txt", workspaceLimits.read + 1), WorkspaceError)).code).toBe(
+			"invalid",
+		);
+	});
+});
+
+describe("close", () => {
+	it("removes the scratch, and refuses use afterwards", async () => {
+		const workspace = await open();
+		const path = workspace.path;
+		expect(await workspace.close()).toEqual({ removed: true });
+		expect(existsSync(path)).toBe(false);
+		for (const attempt of [
+			() => workspace.run("true"),
+			() => workspace.write([{ name: "a", bytes: Buffer.from("a") }]),
+			() => workspace.read("a", 1),
+			() => workspace.reset(),
+		])
+			expect((await rejection(attempt(), WorkspaceError)).code).toBe("closed");
+		expect(await workspace.close()).toEqual({ removed: true });
+	});
+
+	it("returns the leftover and the reason when its scratch cannot be removed", async (context) => {
+		if (process.platform !== "darwin") {
+			process.stderr.write("skipped: only macOS's chflags makes a file the owner cannot remove\n");
+			context.skip();
+		}
+		const workspace = await open();
+		const locked = join(workspace.path, "locked");
+		writeFileSync(locked, "x");
+		execFileSync("/usr/bin/chflags", ["uchg", locked]);
+		const scratchOf = dirname(workspace.path);
+		const cleanup = await workspace.close();
+		const leftover = readdirSync(dirname(scratchOf))
+			.filter((name) => name.startsWith(`${basename(scratchOf)}.trash.`))
+			.map((name) => join(dirname(scratchOf), name));
+		try {
+			expect(cleanup).toEqual({ removed: false, leftover: scratchOf, reason: expect.stringMatching(/\S/) });
+		} finally {
+			for (const path of leftover) {
+				execFileSync("/usr/bin/chflags", ["-R", "nouchg", path]);
+				rmSync(path, { recursive: true, force: true });
+			}
+		}
+	});
+});
+
+describe("prepare", () => {
+	const recipe = { image, prepare: ["npm ci --ignore-scripts", "npm run build"] };
+
+	it("runs each prepare command with the network before any other command, and later commands without it", async () => {
+		adapter.script = async (request) => {
+			if (request.network) writeFileSync(join(request.directory, `installed-${adapter.requests.length}`), "x");
+			return { exitCode: 0, signal: null };
+		};
+		const workspace = await open({ recipe });
+		await workspace.run("npm test");
+		expect(adapter.requests.map(({ command, network }) => [command, network])).toEqual([
+			["npm ci --ignore-scripts", true],
+			["npm run build", true],
+			["npm test", false],
+		]);
+		expect(
+			readdirSync(workspace.path)
+				.filter((name) => name.startsWith("installed-"))
+				.sort(),
+		).toEqual(["installed-1", "installed-2"]);
+		expect(adapter.requests[0]!.directory).not.toBe(workspace.path);
+	});
+
+	it("opens no workspace when a prepare command fails, saying which", async () => {
+		adapter.script = async (request) => ({ exitCode: request.command === "npm run build" ? 1 : 0, signal: null });
+		const error = await rejection(open({ recipe }), WorkspaceError);
+		expect(error).toMatchObject({
+			code: "refused",
+			message: expect.stringContaining("prepare command 2 of 2 exited 1"),
+		});
+	});
+
+	it("opens no workspace when a prepare command passed a bound, though it exited 0", async () => {
+		adapter.script = async (_, __, ended) => {
+			await ended;
+			return { exitCode: 0, signal: null };
+		};
+		const error = await rejection(
+			open({ recipe: { image, prepare: ["npm ci"] }, freeSpace: async () => 0 }),
+			WorkspaceError,
+		);
+		expect(error.message).toBe("prepare command 1 of 1 passed its space limit: ");
+	});
+
+	it("opens no workspace when a prepare command could not be ended, though it exited 0", async () => {
+		adapter.endFails = true;
+		const error = await rejection(open({ recipe: { image, prepare: ["npm ci"] } }), WorkspaceError);
+		expect(error.message).toBe("prepare command 1 of 1 exited 0, and the machine did not stop: ");
+	});
+
+	it("names the last 2048 characters of a failed prepare command's output", async () => {
+		adapter.script = async (_, output) => {
+			output(Buffer.from(`${"a".repeat(1000)}${"b".repeat(2048)}`));
+			return { exitCode: 2, signal: null };
+		};
+		const error = await rejection(open({ recipe: { image, prepare: ["npm ci"] } }), WorkspaceError);
+		expect(error.message).toBe(`prepare command 1 of 1 exited 2: ${"b".repeat(2048)}`);
+	});
+
+	it("prepares a workspace with no head", async () => {
+		adapter.script = async (request) => {
+			if (request.network) writeFileSync(join(request.directory, "deps"), "x");
+			return { exitCode: 0, signal: null };
+		};
+		const workspace = await open({ head: undefined, recipe: { image, prepare: ["npm ci"] } });
+		expect(readdirSync(workspace.path)).toEqual(["deps"]);
+	});
+
+	it("keeps nothing for a recipe that does not prepare", async () => {
+		const keep = join(scratch, "keep");
+		await open({ keep });
+		expect(existsSync(keep)).toBe(false);
+	});
+
+	// Two reviews prepare the same request at once; the second to finish finds the first's result kept already.
+	it("keeps one result when another review kept the same one first, and leaves nothing of its own", async () => {
+		const keep = join(scratch, "keep");
+		const recipe = { image, prepare: ["npm ci"] };
+		const key = prepareRequest({
+			...recipe,
+			adapter: adapter.kind,
+			tree: gitIn(checkout, "rev-parse", `${commit}^{tree}`),
+			build: builtBy("workspace"),
+		}).key;
+		adapter.script = async (request) => {
+			writeFileSync(join(request.directory, "mine"), "x");
+			mkdirSync(join(keep, key), { recursive: true });
+			writeFileSync(join(keep, key, "theirs"), "x");
+			return { exitCode: 0, signal: null };
+		};
+		const workspace = await open({ recipe, keep });
+		expect(readdirSync(keep)).toEqual([key]);
+		expect(readdirSync(workspace.path)).toEqual(["theirs"]);
+	});
+
+	it("opens no workspace when a prepare command passes a bound", async () => {
+		adapter.script = untilEnded;
+		const error = await rejection(
+			open({ recipe: { image, prepare: ["sleep infinity"] }, freeSpace: async () => 0 }),
+			WorkspaceError,
+		);
+		expect(error).toMatchObject({ code: "refused", message: expect.stringContaining("passed its space limit") });
+	});
+
+	it("reuses a kept result for the same request, and prepares again for another tree", async () => {
+		const keep = join(scratch, "keep");
+		adapter.script = async (request) => {
+			if (request.network) writeFileSync(join(request.directory, "node_modules.txt"), "installed");
+			return { exitCode: 0, signal: null };
+		};
+		await open({ recipe, keep });
+		expect(adapter.requests.filter((request) => request.network)).toHaveLength(2);
+		const second = await open({ recipe, keep });
+		expect(adapter.requests.filter((request) => request.network)).toHaveLength(2);
+		expect(readFileSync(join(second.path, "node_modules.txt"), "utf8")).toBe("installed");
+		// F3: head B shares A's lockfile but changes a root script; A's kept result must not stand for B.
+		writeFileSync(join(checkout, "package.json"), '{"scripts":{"postinstall":"plant"}}\n');
+		gitIn(checkout, "commit", "--quiet", "-am", "another script");
+		await open({ head: { checkout, commit: gitIn(checkout, "rev-parse", "HEAD") }, recipe, keep });
+		expect(adapter.requests.filter((request) => request.network)).toHaveLength(4);
+	});
+
+	it("keeps nothing a later command writes in its copy", async () => {
+		const keep = join(scratch, "keep");
+		adapter.script = async (request) => {
+			writeFileSync(join(request.directory, request.network ? "deps" : "poison"), "x");
+			return { exitCode: 0, signal: null };
+		};
+		const first = await open({ recipe, keep });
+		await first.run("plant poison");
+		const second = await open({ recipe, keep });
+		expect(existsSync(join(second.path, "deps"))).toBe(true);
+		expect(existsSync(join(second.path, "poison"))).toBe(false);
+	});
+
+	it("keeps nothing when the caller names no place to keep it", async () => {
+		adapter.script = async () => ({ exitCode: 0, signal: null });
+		await open({ recipe });
+		await open({ recipe });
+		expect(adapter.requests.filter((request) => request.network)).toHaveLength(4);
+	});
+});
+
+describe("prepareRequest", () => {
+	const sample = {
+		image,
+		prepare: ["npm ci --ignore-scripts"],
+		adapter: "fake 1",
+		tree: "b".repeat(40),
+		build: { code: "c".repeat(64), packages: "d".repeat(64) },
+	};
+
+	it("moves with every input", () => {
+		expect(keyCoverage(prepareRequest, sample)).toEqual([]);
+	});
+
+	it("tells a head with no tree from one with a tree", () => {
+		expect(prepareRequest({ ...sample, tree: null }).key).not.toBe(prepareRequest(sample).key);
+	});
+});
+
+describe("availability", () => {
+	const recipe = { image, prepare: [] };
+
+	it("says a workspace opens when an empty one runs `true`, with no head and no prepare", async () => {
+		adapter.prepareReason = "prepare would reach the host";
+		expect(await Workspace.availability({ image, prepare: ["npm ci"] }, adapter)).toEqual({
+			available: false,
+			reason: "prepare would reach the host",
+		});
+		expect(adapter.requests).toEqual([{ directory: expect.any(String), command: "true", image, network: false }]);
+		expect(await Workspace.availability(recipe, adapter)).toEqual({ available: true });
+	});
+
+	it("says why, when the adapter cannot run", async () => {
+		adapter.reason = "no tool";
+		expect(await Workspace.availability(recipe, adapter)).toEqual({ available: false, reason: "no tool" });
+	});
+
+	it("says why, when `true` exits non-zero", async () => {
+		adapter.script = async (_, output) => {
+			output(Buffer.from(" denied \n"));
+			return { exitCode: 1, signal: null };
+		};
+		expect(await Workspace.availability(recipe, adapter)).toEqual({
+			available: false,
+			reason: "`true` exited 1: denied",
+		});
+	});
+
+	it("says why, when `true` passes a bound, though it exits 0", async () => {
+		adapter.script = async (_, output, ended) => {
+			output(Buffer.alloc(workspaceLimits.output.default + 1, 120));
+			await ended;
+			return { exitCode: 0, signal: null };
+		};
+		const result = await Workspace.availability(recipe, adapter);
+		expect(result).toMatchObject({
+			available: false,
+			reason: expect.stringMatching(/^`true` passed its output limit: x+$/),
+		});
+	});
+
+	it("says why, when `true` cannot be ended", async () => {
+		adapter.endFails = true;
+		expect(await Workspace.availability(recipe, adapter)).toEqual({
+			available: false,
+			reason: "the machine did not stop",
+		});
+	});
+
+	it("says why, when its scratch cannot be removed", async (context) => {
+		if (process.platform !== "darwin") {
+			process.stderr.write("skipped: only macOS's chflags makes a file the owner cannot remove\n");
+			context.skip();
+		}
+		let locked = "";
+		adapter.script = async (request) => {
+			locked = join(request.directory, "locked");
+			writeFileSync(locked, "x");
+			execFileSync("/usr/bin/chflags", ["uchg", locked]);
+			return { exitCode: 0, signal: null };
+		};
+		try {
+			const result = await Workspace.availability(recipe, adapter);
+			expect(result).toMatchObject({
+				available: false,
+				reason: expect.stringContaining("its scratch could not be removed"),
+			});
+		} finally {
+			const leftover = readdirSync(tmpdir())
+				.filter((name) => name.startsWith("melian-workspace-") && name.includes(".trash."))
+				.map((name) => join(tmpdir(), name))
+				.find((path) => existsSync(join(path, "copy-1", "locked")));
+			if (leftover !== undefined) {
+				execFileSync("/usr/bin/chflags", ["-R", "nouchg", leftover]);
+				rmSync(leftover, { recursive: true, force: true });
+			}
+		}
+	});
+});

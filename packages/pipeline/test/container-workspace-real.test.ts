@@ -1,0 +1,266 @@
+import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	statSync,
+	writeFileSync,
+} from "node:fs";
+import { createServer, type Server } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { gitIn, rejection } from "../../core/test/fixtures/repo.ts";
+import { ContainerAdapter, containerSettings, preparesWithoutHost } from "../src/container-workspace.ts";
+import { Workspace, WorkspaceError, type WorkspaceOptions } from "../src/workspace.ts";
+
+// Every test here runs real commands in machines Apple's container tool starts, and needs the tool, its service and a
+// small image. Where the tool is absent, as on CI's runners and in cloud sessions, the suite skips with the reason on
+// standard error; run it on a Mac with the tool. Each machine is named melian-ws-<this run's prefix>-<n>, and every one
+// this suite started is killed and deleted by name after each test. The image is pulled only if absent, and then
+// removed afterwards; nothing else of the tool's is touched.
+
+const image = "docker.io/library/alpine@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f";
+const tool = containerSettings.paths[0];
+const prefix = `melian-ws-t${randomBytes(4).toString("hex")}`;
+let count = 0;
+const names: string[] = [];
+const name = () => {
+	count += 1;
+	const next = `${prefix}-${count}`;
+	names.push(next);
+	return next;
+};
+
+function call(...args: string[]): { status: number | null; stdout: string } {
+	try {
+		return {
+			status: 0,
+			stdout: execFileSync(tool, args, { env: {}, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }),
+		};
+	} catch (error) {
+		return { status: (error as { status: number | null }).status, stdout: "" };
+	}
+}
+
+const reason = await (async () => {
+	const found = await ContainerAdapter.find();
+	const missing = await found.unavailable({ image: `example.invalid/x@sha256:${"0".repeat(64)}`, prepare: [] });
+	return missing?.includes("is not on this machine") === true ? undefined : missing;
+})();
+const available = reason === undefined;
+let pulled = false;
+
+beforeAll(() => {
+	if (!available) {
+		process.stderr.write(`skipped: Apple's container tool cannot run here: ${reason}\n`);
+		return;
+	}
+	if (call("image", "inspect", image).status !== 0) {
+		execFileSync(tool, ["image", "pull", "--progress", "none", image], {
+			env: {},
+			stdio: "ignore",
+			timeout: 300_000,
+		});
+		pulled = true;
+	}
+}, 320_000);
+
+afterAll(() => {
+	if (pulled) call("image", "delete", image);
+});
+
+let scratch: string;
+let checkout: string;
+let commit: string;
+let outside: string;
+const opened: Workspace[] = [];
+const servers: Server[] = [];
+
+beforeEach(() => {
+	scratch = realpathSync(mkdtempSync(join(tmpdir(), "melian-workspace-real-")));
+	checkout = join(scratch, "checkout");
+	outside = join(scratch, "outside");
+	mkdirSync(join(checkout, "src"), { recursive: true });
+	mkdirSync(outside);
+	writeFileSync(join(outside, "secret.txt"), "host file\n");
+	gitIn(checkout, "init", "--quiet");
+	writeFileSync(join(checkout, "src/add.js"), "a + b\n");
+	gitIn(checkout, "add", "--all");
+	gitIn(checkout, "commit", "--quiet", "-m", "head");
+	commit = gitIn(checkout, "rev-parse", "HEAD");
+});
+
+afterEach(async () => {
+	for (const workspace of opened.splice(0)) await workspace.close();
+	for (const server of servers.splice(0)) server.close();
+	for (const each of names.splice(0)) {
+		call("kill", each);
+		call("delete", "--force", each);
+	}
+	execFileSync("/bin/chmod", ["-R", "u+rwx", scratch]);
+	rmSync(scratch, { recursive: true, force: true });
+});
+
+async function open(overrides: Partial<WorkspaceOptions> = {}): Promise<Workspace> {
+	const workspace = await Workspace.open({
+		head: { checkout, commit },
+		recipe: { image, prepare: [] },
+		adapter: await ContainerAdapter.find({ name }),
+		writer: { trusted: true, by: "reviewer" },
+		trustWriters: true,
+		...overrides,
+	});
+	opened.push(workspace);
+	return workspace;
+}
+
+function machines(): string[] {
+	return call("ls", "-a", "--format", "json")
+		.stdout.split(/"id"\s*:\s*"/)
+		.slice(1)
+		.map((rest) => rest.slice(0, rest.indexOf('"')))
+		.filter((id) => id.startsWith(prefix));
+}
+
+const real = describe.skipIf(!available);
+
+real("a workspace in Apple's container tool", { timeout: 120_000 }, () => {
+	it("runs a command as an unprivileged user with no capabilities, seeing only the copy and nothing of the host", async () => {
+		process.env.MELIAN_WORKSPACE_CANARY = "CANARY-7f3e";
+		try {
+			const workspace = await open();
+			const run = await workspace.run(
+				"id -u; grep CapEff /proc/self/status; env; grep -c ' /work ' /proc/mounts; ls /Users 2>&1; cat src/add.js; echo edited > src/add.js",
+			);
+			expect(run).toMatchObject({ exitCode: 0, bound: null, clean: true });
+			expect(run.output).toMatch(/^1000\nCapEff:\t0000000000000000\n/);
+			expect(run.output).not.toContain("CANARY");
+			expect(run.output).toContain("HOME=/tmp");
+			expect(run.output).toContain("No such file or directory");
+			expect(run.output).toContain("a + b");
+			expect(readFileSync(join(workspace.path, "src/add.js"), "utf8")).toBe("edited\n");
+		} finally {
+			delete process.env.MELIAN_WORKSPACE_CANARY;
+		}
+	});
+
+	// A1: with no network the machine has loopback alone, and a listener on the host hears nothing.
+	it("reaches nothing on the network, the host's own listener included", async () => {
+		const heard: string[] = [];
+		const server = createServer((socket) => socket.on("data", (chunk) => heard.push(chunk.toString())));
+		servers.push(server);
+		await new Promise<void>((resolve) => server.listen(0, "0.0.0.0", resolve));
+		const port = (server.address() as { port: number }).port;
+		const workspace = await open();
+		const run = await workspace.run(
+			`ip -o link | grep -v ' lo:' | wc -l; for h in 192.168.64.1 1.1.1.1; do echo HELLO | timeout 3 nc -w 2 $h ${port}; echo rc=$?; done; timeout 3 wget -q -O - http://example.com; echo wget=$?`,
+		);
+		expect(run.output).toMatch(/^0\n/);
+		expect(run.output).not.toContain("rc=0");
+		expect(run.output).not.toContain("wget=0");
+		expect(heard).toEqual([]);
+	});
+
+	// E1 and rule 1: a background loop that ignores TERM keeps writing after the command returns, unless its machine dies.
+	it("leaves nothing of a command running after it ends", async () => {
+		const workspace = await open();
+		const run = await workspace.run(
+			"(trap '' TERM INT HUP; while true; do echo tick >> /work/bg; sleep 0.1; done) & sleep 0.5; echo started",
+		);
+		expect(run.output).toContain("started");
+		const size = statSync(join(workspace.path, "bg")).size;
+		await new Promise((resolve) => setTimeout(resolve, 1_500));
+		expect(statSync(join(workspace.path, "bg")).size).toBe(size);
+		expect(machines()).toEqual([]);
+	});
+
+	// J1, E2 and E3: a command that never ends is ended at the wall clock, by killing its machine.
+	it("ends a command at its time limit, and nothing of it writes afterwards", async () => {
+		const workspace = await open();
+		const begun = Date.now();
+		const run = await workspace.run("while true; do echo tick >> /work/loop; sleep 0.1; done", { timeout: 3_000 });
+		expect(run.bound).toBe("time");
+		expect(Date.now() - begun).toBeLessThan(20_000);
+		const size = statSync(join(workspace.path, "loop")).size;
+		await new Promise((resolve) => setTimeout(resolve, 1_000));
+		expect(statSync(join(workspace.path, "loop")).size).toBe(size);
+		expect(machines()).toEqual([]);
+	});
+
+	// J4: an endless writer is ended at the output limit, not left running behind a closed pipe.
+	it("ends a command at its output limit", async () => {
+		const workspace = await open();
+		const run = await workspace.run("yes", { output: 65_536 });
+		expect(run).toMatchObject({ bound: "output", truncated: true });
+		expect(run.output).toHaveLength(65_536);
+		expect(machines()).toEqual([]);
+	});
+
+	// D6 and J5: a command fills the mount; the size bound ends it.
+	it("ends a command whose workspace passes its size limit", async () => {
+		const workspace = await open();
+		const run = await workspace.run("dd if=/dev/zero of=/work/fill bs=1048576 count=400; sleep 30", {
+			size: 32 * 1024 * 1024,
+			timeout: 60_000,
+		});
+		expect(run.bound).toBe("size");
+		expect(machines()).toEqual([]);
+	});
+
+	// J3 and rule 4: as an unprivileged user the process limit binds.
+	it("holds a command to its process limit", async () => {
+		const workspace = await open();
+		const run = await workspace.run(
+			`i=0; while [ $i -lt ${containerSettings.processes + 50} ]; do sleep 30 & i=$((i+1)); done; echo all forked`,
+			{ timeout: 60_000 },
+		);
+		expect(run.output).toContain("can't fork");
+		expect(run.output).not.toContain("all forked");
+		expect(machines()).toEqual([]);
+	});
+
+	// D1, D3 and D11: a command leaves links out, a FIFO and a locked directory; the host reads, resets and removes safely.
+	it("survives what a hostile command leaves for the host's read, reset and removal", async () => {
+		const workspace = await open();
+		await workspace.run(
+			"ln -s /work/../.. up; rm -rf src && ln -s / src; mkfifo out.fifo; mkdir -p locked/inner && echo x > locked/inner/f && chmod 000 locked/inner locked; printf 'line\\nbreak' > \"$(printf 'a\\nb')\"; touch ./-rf",
+		);
+		expect((await rejection(workspace.read("out.fifo", 1024), WorkspaceError)).code).toBe("refused");
+		expect((await rejection(workspace.read("src/etc/passwd", 1024), WorkspaceError)).code).toBe("refused");
+		const old = workspace.path;
+		await workspace.reset();
+		expect(existsSync(old)).toBe(false);
+		expect(readFileSync(join(workspace.path, "src/add.js"), "utf8")).toBe("a + b\n");
+		expect(readFileSync(join(outside, "secret.txt"), "utf8")).toBe("host file\n");
+		expect((await workspace.close()).removed).toBe(true);
+	});
+
+	// H1: two workspaces at once see only their own copies.
+	it("keeps two workspaces apart", async () => {
+		const [first, second] = await Promise.all([open(), open()]);
+		await Promise.all([first.run("echo first > mark"), second.run("echo second > mark")]);
+		expect(readFileSync(join(first.path, "mark"), "utf8")).toBe("first\n");
+		expect(readFileSync(join(second.path, "mark"), "utf8")).toBe("second\n");
+	});
+
+	// A2, A4 and rule 2: prepare would reach the host through any network the tool gives, so no workspace opens.
+	it("opens no workspace whose recipe prepares, and says why", async () => {
+		const error = await rejection(open({ recipe: { image, prepare: ["npm ci --ignore-scripts"] } }), WorkspaceError);
+		expect(error).toMatchObject({ code: "unavailable", message: preparesWithoutHost });
+		expect(machines()).toEqual([]);
+	});
+
+	it("says a workspace can open here, and why one that prepares cannot", async () => {
+		const adapter = await ContainerAdapter.find({ name });
+		expect(await Workspace.availability({ image, prepare: [] }, adapter)).toEqual({ available: true });
+		expect(await Workspace.availability({ image, prepare: ["npm ci"] }, adapter)).toEqual({
+			available: false,
+			reason: preparesWithoutHost,
+		});
+	});
+});

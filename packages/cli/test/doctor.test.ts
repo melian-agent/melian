@@ -710,3 +710,60 @@ describe("doctor probes", () => {
 		expect(status).toBe(0);
 	});
 });
+
+describe("doctor workspace", () => {
+	const line = (stdout: string) => stdout.split("\n").find((each) => / {2}workspace\s+/.test(each));
+	const image = `docker.io/library/node@sha256:${"a".repeat(64)}`;
+
+	// The base's policy, committed and named by origin/main, never the working tree's.
+	function commitPolicy(text: string): string {
+		writeFileSync(join(repo, "melian.yaml"), text);
+		gitIn(repo, "commit", "--quiet", "-am", "workspace policy");
+		gitIn(repo, "update-ref", "refs/remotes/origin/main", "HEAD");
+		return gitIn(repo, "rev-parse", "--short=7", "HEAD");
+	}
+
+	it("says none opens when the base names no image, and asks no adapter", async () => {
+		const find = vi.spyOn(pipeline.ContainerAdapter, "find");
+		writeFileSync(join(repo, "melian.yaml"), `workspace: { image: '${image}' }\n`);
+		const { status, stdout } = await run(github());
+		expect(line(stdout)).toMatch(
+			/^ok {4}workspace\s+none opens: policy origin\/HEAD \([0-9a-f]{7}\) names no workspace.image$/,
+		);
+		expect(find).not.toHaveBeenCalled();
+		expect(status).toBe(0);
+	});
+
+	it("says a workspace opens under the adapter it found, with the base's image", async () => {
+		const short = commitPolicy(`workspace: { image: '${image}' }\n`);
+		const adapter = { kind: "container 1.7.1" } as pipeline.ContainerAdapter;
+		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue(adapter);
+		const availability = vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { status, stdout } = await run(github());
+		expect(availability).toHaveBeenCalledWith({ image, prepare: [] }, adapter);
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"ok",
+			"workspace",
+			`opens under container 1.7.1 with ${image}, by policy origin/HEAD (${short})`,
+		]);
+		expect(status).toBe(0);
+	});
+
+	it("warns, without failing, why none can open, the base's prepare commands included", async () => {
+		commitPolicy(`workspace: { image: '${image}', prepare: [npm ci] }\n`);
+		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+			kind: "container 1.7.1",
+		} as pipeline.ContainerAdapter);
+		const availability = vi
+			.spyOn(pipeline.Workspace, "availability")
+			.mockResolvedValue({ available: false, reason: "prepare reaches the host\u001b[2J" });
+		const { status, stdout } = await run(github());
+		expect(availability.mock.calls[0]![0]).toEqual({ image, prepare: ["npm ci"] });
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			"none can open here: prepare reaches the host\\u001b[2J",
+		]);
+		expect(status).toBe(0);
+	});
+});

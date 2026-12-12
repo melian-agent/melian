@@ -283,12 +283,12 @@ const denyGlobs = ["**/.env*", "**/.npmrc", "**/.git", "**/.git/**", "**/melian.
 
 // Every stored blob is written as git holds it: no filter, such as a decrypting smudge or LFS, and no line-ending or
 // ident conversion. The temporary repository's own attributes override every `.gitattributes` the tree holds.
-const asStored = "* -text -eol -ident -filter -working-tree-encoding\n";
+export const asStored = "* -text -eol -ident -filter -working-tree-encoding\n";
 
 const execFileAsync = promisify(execFile);
 
 // git with no system or user configuration, so the reviewer's own aliases, filters and hooks never apply.
-async function git(cwd: string, args: readonly string[], home: string, more: Record<string, string> = {}) {
+export async function git(cwd: string, args: readonly string[], home: string, more: Record<string, string> = {}) {
 	const env = {
 		PATH: process.env.PATH ?? "/usr/bin:/bin",
 		HOME: home,

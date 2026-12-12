@@ -7,7 +7,9 @@
 		"packages/cli/test/probe.test.ts",
 		"packages/pipeline/test/probe-keychain.test.ts",
 		"packages/pipeline/test/probe-endings.test.ts",
-		"packages/state-git/test/sweep.test.ts"
+		"packages/state-git/test/sweep.test.ts",
+		"packages/pipeline/test/workspace-files.test.ts",
+		"packages/pipeline/test/workspace.test.ts"
 	],
 	"tag": "macos",
 	"tagged": ["packages/pipeline/test/probing-level.test.ts"],
@@ -15,7 +17,8 @@
 		"packages/core/test/secrets.test.ts",
 		"packages/core/test/worktree-spelling.test.ts",
 		"packages/pipeline/test/probe-git.test.ts",
-		"packages/pipeline/test/probe-links-independent.test.ts"
+		"packages/pipeline/test/probe-links-independent.test.ts",
+		"packages/pipeline/test/container-workspace-real.test.ts"
 	],
 	"allowed": [
 		{
@@ -23,6 +26,72 @@
 			"ancestorTitles": ["loadSecrets"],
 			"title": "refuses a command in a file another user owns, advising chown",
 			"reason": "Only root can give a file to another user, and neither runner is root."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Apple's container tool"],
+			"title": "runs a command as an unprivileged user with no capabilities, seeing only the copy and nothing of the host",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Apple's container tool"],
+			"title": "reaches nothing on the network, the host's own listener included",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Apple's container tool"],
+			"title": "leaves nothing of a command running after it ends",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Apple's container tool"],
+			"title": "ends a command at its time limit, and nothing of it writes afterwards",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Apple's container tool"],
+			"title": "ends a command at its output limit",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Apple's container tool"],
+			"title": "ends a command whose workspace passes its size limit",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Apple's container tool"],
+			"title": "holds a command to its process limit",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Apple's container tool"],
+			"title": "survives what a hostile command leaves for the host's read, reset and removal",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Apple's container tool"],
+			"title": "keeps two workspaces apart",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Apple's container tool"],
+			"title": "opens no workspace whose recipe prepares, and says why",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Apple's container tool"],
+			"title": "says a workspace can open here, and why one that prepares cannot",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
 		}
 	]
 }

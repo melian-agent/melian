@@ -8,6 +8,7 @@ import {
 	type LoadedSecrets,
 	loadConfig,
 	loadSecrets,
+	type MelianConfig,
 	melianPaths,
 	nodeSupported,
 	resolutionOverrides,
@@ -21,12 +22,14 @@ import {
 import { DecisionFiles, decisionIndexWarning } from "@melian-agent/decisions";
 import { createGitHubProvider, parseGitHubRemote, resolveGitHubToken } from "@melian-agent/github";
 import {
+	ContainerAdapter,
 	createReviewModels,
 	melianInstall,
 	Probe,
 	piAuthPath,
 	providersWithCredentials,
 	staticToolSource,
+	Workspace,
 } from "@melian-agent/pipeline";
 import { GitRecordStore, type Sweep, sweepBound } from "@melian-agent/state-git";
 import type { Io } from "./commands.ts";
@@ -520,11 +523,11 @@ async function trustCheck(
 	}
 }
 
-// The committed root policy's `trust.writers`, from the first base ref that resolves. Doctor never fetches the refs.
-// Local main may lag the remote, and HEAD is the branch's own policy, so either carries a caveat.
-async function committedTrust(
+// The committed root policy, from the first base ref that resolves. Doctor never fetches the refs. Local main may lag
+// the remote, and HEAD is the branch's own policy, so either carries a caveat.
+async function committedPolicy(
 	root: string,
-): Promise<{ base: { ref: string; commit: string }; writers: boolean; caveat?: string } | { unknown: string }> {
+): Promise<{ base: { ref: string; commit: string }; config: MelianConfig; caveat?: string } | { unknown: string }> {
 	let base: { ref: string; commit: string } | undefined;
 	for (const ref of ["origin/HEAD", "origin/main", "main", "HEAD"]) {
 		const commit = await git(root, ["rev-parse", "--verify", `${ref}^{commit}`]).catch(() => undefined);
@@ -537,13 +540,23 @@ async function committedTrust(
 	try {
 		return {
 			base,
-			writers: (await loadConfig(root, { kind: "revision", commit: base.commit }, ".")).config.trust.writers,
+			config: (await loadConfig(root, { kind: "revision", commit: base.commit }, ".")).config,
 			...(base.ref === "HEAD" && { caveat: "base policy is unknown; using committed HEAD" }),
 			...(base.ref === "main" && { caveat: "base policy may be stale; using local main" }),
 		};
 	} catch (error) {
 		return { unknown: visibleText(error instanceof Error ? error.message : String(error)) };
 	}
+}
+
+// The committed root policy's `trust.writers`.
+async function committedTrust(
+	root: string,
+): Promise<{ base: { ref: string; commit: string }; writers: boolean; caveat?: string } | { unknown: string }> {
+	const policy = await committedPolicy(root);
+	if ("unknown" in policy) return policy;
+	const { config, ...rest } = policy;
+	return { ...rest, writers: config.trust.writers };
 }
 
 // Whoever can push to the record branch can add, rewind or remove what a review and the merge gate read, so the line
@@ -666,6 +679,24 @@ async function probeCheck(): Promise<Check> {
 			};
 }
 
+// Opens an empty workspace under the committed policy's image and runs `true` in it, so the line says whether one opens
+// here, not only whether the tool is installed. A policy that names no image opens none, which is no fault.
+async function workspaceCheck(cwd: string): Promise<Check> {
+	const name = "workspace";
+	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
+	if (root === undefined) return { name, state: "warn", detail: "not inside a git repository; its policy is unknown" };
+	const policy = await committedPolicy(root);
+	if ("unknown" in policy) return { name, state: "warn", detail: policy.unknown };
+	const { image, prepare } = policy.config.workspace;
+	const source = `policy ${policy.base.ref} (${policy.base.commit.slice(0, 7)})`;
+	if (image === undefined) return { name, state: "ok", detail: `none opens: ${source} names no workspace.image` };
+	const adapter = await ContainerAdapter.find();
+	const availability = await Workspace.availability({ image, prepare }, adapter);
+	return availability.available
+		? { name, state: "ok", detail: `opens under ${adapter.kind} with ${visibleText(image)}, by ${source}` }
+		: { name, state: "warn", detail: `none can open here: ${visibleText(availability.reason)}` };
+}
+
 // Names credentials by provider and source, never by value.
 export async function doctor(io: Io, options: { readonly fetch?: typeof globalThis.fetch } = {}): Promise<number> {
 	const nodeVersion = process.versions.node;
@@ -705,6 +736,7 @@ export async function doctor(io: Io, options: { readonly fetch?: typeof globalTh
 			packagesCheck(),
 			await mutationCheck(io.cwd, io.env),
 			await probeCheck(),
+			await workspaceCheck(io.cwd),
 			await standardsCheck(io.cwd),
 			await decisionIndexCheck(io.cwd),
 		].filter((check) => check !== undefined),

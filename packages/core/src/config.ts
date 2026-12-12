@@ -159,10 +159,36 @@ export const probeTools = {
 	reserved: ["node", "npm", "npx", "corepack", "git"],
 } as const;
 
+/**
+ * A workspace's recipe: `image`, a registry reference pinned by digest alone, so the base names the exact bytes a
+ * workspace runs and the reference can never start a flag; and at most `count` `prepare` commands, each one line of at
+ * most `length` characters.
+ */
+export const workspaceRecipe = {
+	image: /^[a-z0-9][a-z0-9._/:-]{0,400}@sha256:[0-9a-f]{64}$/,
+	count: 8,
+	length: 1000,
+	command: /^[^\0\n\r]+$/,
+} as const;
+
 /** The JSON Schema of one `melian.yaml`. Every key is optional, and unknown keys are rejected. */
 export const melianYamlSchema = Type.Object(
 	{
 		trust: Type.Optional(Type.Object({ writers: Type.Optional(Type.Boolean()) }, strict)),
+		workspace: Type.Optional(
+			Type.Object(
+				{
+					image: Type.Optional(Type.String({ pattern: workspaceRecipe.image.source })),
+					prepare: Type.Optional(
+						Type.Array(
+							Type.String({ maxLength: workspaceRecipe.length, pattern: workspaceRecipe.command.source }),
+							{ maxItems: workspaceRecipe.count },
+						),
+					),
+				},
+				strict,
+			),
+		),
 		probe: Type.Optional(
 			Type.Object(
 				{
@@ -520,6 +546,11 @@ export interface MelianConfig {
 		readonly conditions: readonly string[];
 		readonly tools: readonly string[];
 	};
+	/**
+	 * `image`: the image a workspace runs, pinned by digest, absent when the base names none, and then no workspace opens.
+	 * `prepare`: the commands that install a workspace's dependencies before any other command runs there.
+	 */
+	readonly workspace: { readonly image?: string; readonly prepare: readonly string[] };
 	readonly comparison: { readonly retirement: { readonly pullRequests: number; readonly recall: number } };
 	/** `emoji`: whether the terminal shows emojis, `auto` when standard output is a UTF-8 terminal. */
 	readonly output: { readonly emoji: "auto" | "on" | "off" };
@@ -569,6 +600,7 @@ const forgedMutationKill: ForbiddenPatternRule = {
 export const defaultConfig: MelianConfig = {
 	trust: { writers: true },
 	probe: { read: ["node_modules"], conditions: [], tools: [] },
+	workspace: { prepare: [] },
 	comparison: { retirement: { pullRequests: 10, recall: 0.75 } },
 	output: { emoji: "auto" },
 	publish: { emoji: "on", walkthrough: { enabled: true, collapsed: true, diagrams: true } },
@@ -882,7 +914,7 @@ export function parseResolution(text: string, file: string): FileResolution | un
 // The review plan reads routes from the root's configuration alone until it plans per path, so a nested file's route
 // policy would never apply: a stricter nested policy would fail open. Refusing it says so where it is written.
 function checkNested(site: Site, layer: MelianYaml): void {
-	for (const key of ["trust", "probe", "comparison"] as const) {
+	for (const key of ["trust", "probe", "workspace", "comparison"] as const) {
 		if (layer[key] !== undefined)
 			throw configError("invalidValue", site, `"${key}" is policy, which only a committed root melian.yaml sets`, {
 				key,
@@ -917,7 +949,7 @@ function checkNested(site: Site, layer: MelianYaml): void {
 // A route's policy keys decide whether a check ran inside policy, so a preference file setting one could wave its own
 // override through.
 function checkPreference(site: Site, layer: MelianYaml): void {
-	for (const key of ["trust", "probe", "comparison"] as const) {
+	for (const key of ["trust", "probe", "workspace", "comparison"] as const) {
 		if (layer[key] !== undefined)
 			throw configError("invalidValue", site, `"${key}" is policy, which only a committed root melian.yaml sets`, {
 				key,
