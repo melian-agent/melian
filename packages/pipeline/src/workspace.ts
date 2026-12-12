@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, realpathSync } from "node:fs";
-import { mkdir, mkdtemp, rename, statfs } from "node:fs/promises";
+import { realpathSync } from "node:fs";
+import { lstat, mkdir, mkdtemp, rename, statfs } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { KeyedRequest, withoutReplacements, workspaceRecipe } from "@melian-agent/core";
@@ -337,7 +337,16 @@ export class Workspace {
 		}).key;
 		// An install Melian cannot identify could be any build, so nothing it prepares is kept or reused.
 		const keep = options.keep !== undefined && install.identified ? options.keep : undefined;
-		if (keep !== undefined && existsSync(join(keep, key))) return WorkspaceTree.at(join(keep, key));
+		if (keep !== undefined) {
+			// Looked at without following a link: a link at the name would be cloned as a link, and its target mounted.
+			const kept = await lstat(join(keep, key)).catch((error: NodeJS.ErrnoException) => {
+				if (error.code === "ENOENT") return undefined;
+				throw error;
+			});
+			if (kept !== undefined && !kept.isDirectory())
+				throw new WorkspaceError("refused", `the kept result ${join(keep, key)} is not a directory`);
+			if (kept !== undefined) return WorkspaceTree.at(join(keep, key));
+		}
 		const prepared = await pristine.clone(join(scratch, "prepare"));
 		for (const [index, command] of context.recipe.prepare.entries()) {
 			const run = await runBounded(options.adapter, prepared, command, true, resolved({}), context);

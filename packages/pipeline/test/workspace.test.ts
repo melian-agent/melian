@@ -910,6 +910,33 @@ describe("prepare", () => {
 		expect(lookups).toEqual([`rev-parse --verify ${commit}^{tree}|1|'core.useReplaceRefs=false'`]);
 	});
 
+	// Finding 883b930b051c2870: a link at the kept result's name was taken for the result, and its target mounted.
+	it("refuses a kept result that is a link, and leaves its target as it was", async () => {
+		const keep = join(scratch, "keep");
+		const recipe = { image, prepare: ["npm ci"] };
+		const key = prepareRequest({
+			...recipe,
+			adapter: adapter.kind,
+			tree: gitIn(checkout, "rev-parse", `${commit}^{tree}`),
+			build: builtBy("workspace"),
+		}).key;
+		const target = join(scratch, "host");
+		mkdirSync(target);
+		writeFileSync(join(target, "secret.txt"), "host\n");
+		mkdirSync(keep);
+		symlinkSync(target, join(keep, key));
+		const before = scratchEntries();
+		const error = await rejection(open({ recipe, keep }), WorkspaceError);
+		expect(error).toMatchObject({
+			code: "refused",
+			message: `the kept result ${join(keep, key)} is not a directory`,
+		});
+		expect(adapter.requests).toEqual([]);
+		expect(readdirSync(target)).toEqual(["secret.txt"]);
+		expect(readFileSync(join(target, "secret.txt"), "utf8")).toBe("host\n");
+		expect(scratchEntries()).toEqual(before);
+	});
+
 	it("keeps nothing a later command writes in its copy", async () => {
 		const keep = join(scratch, "keep");
 		adapter.script = async (request) => {
