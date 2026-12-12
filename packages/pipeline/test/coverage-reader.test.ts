@@ -213,6 +213,12 @@ const lensV3 = (record: SharedRecord) =>
 		sightings: (stored.sightings as { finding: unknown }[]).map(({ finding }) => finding),
 	}));
 
+const verificationV3 = (record: SharedRecord) =>
+	older(record, (stored) => ({
+		v: 3,
+		claims: (stored.claims as { cited: unknown }[]).map(({ cited: _, ...claim }) => claim),
+	}));
+
 const round = (sides: Sides, read: readonly SharedRecord[]) =>
 	ReviewRecords.of(changeset, sides).round(read, undefined, [], []);
 // Lens runs with the round of their revision that names them.
@@ -591,11 +597,14 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 	});
 
 	it("answers a refuted and dismissed finding as no candidate, and a fallen one as judged by nothing", () => {
-		const F = finding("a.ts");
-		const sighted = run({ world: W1, sightings: [F] });
-		const refuted = verdict(F, W1, "refuted");
-		const dismissed = dismissal(F, W1);
-		const records = [...reviewed(sighted), refuted, dismissed];
+		const [world, moved]: World[] = [W1, W2].map((each) => ({ ...each, "x.ts": ["5", "5"] }));
+		const F = finding("a.ts", { evidence: ["x.ts"] });
+		const sighted = run({ world, sightings: [F] });
+		const refuted = verdict(F, world, "refuted");
+		const dismissed = dismissal(F, world);
+		const confirmed = verdict(F, world, "confirmed");
+		// A version 3 verification states no cited entries, so its confirmation judges nothing.
+		const records = [...reviewed(sighted), refuted, verificationV3(confirmed), dismissed];
 		const judged = (fields: Partial<ReadFinding>): ReadFinding => ({
 			id: F.properties.id,
 			standing: true,
@@ -606,8 +615,11 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 			candidate: false,
 			...fields,
 		});
-		expect(read(records, { world: W1 }).findings).toEqual([judged({})]);
-		expect(read(records, { world: W2 }).findings).toEqual([
+		expect(read(records, { world }).findings).toEqual([judged({})]);
+		expect(read([...records, confirmed], { world }).findings).toEqual([
+			judged({ verified: [confirmed.id], refuted: [] }),
+		]);
+		expect(read(records, { world: moved }).findings).toEqual([
 			judged({ standing: false, sightings: [], refuted: [], dismissed: [] }),
 		]);
 	});
@@ -631,6 +643,24 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		expect(
 			summary(read([...sighted, short, ...joined(moreFiles)], { world }, names), { F: byCorrectness }).at(-1),
 		).toBe("F: candidate");
+		// Claims for both sightings and every file, but split across two verifications, each of part of the defect.
+		const halves = [
+			verdict(byCorrectness, world, "refuted"),
+			verdict(moreFiles, world, "refuted", ["a.ts", "x.ts", "y.ts"]),
+		];
+		expect(
+			summary(read([...sighted, ...halves, ...joined(moreFiles)], { world }, names), { F: byCorrectness }).at(-1),
+		).toBe("F: candidate");
+		// The same lens sighted it again at another level, and the claim names only the first level's source.
+		const quick = reviewed(
+			run({
+				world,
+				sides: R2,
+				level: "quick",
+				sightings: [finding("a.ts", { evidence: ["x.ts"], level: "quick" })],
+			}),
+		);
+		expect(summary(read([...sighted, older, ...quick], { world }), { F: byCorrectness }).at(-1)).toBe("F: candidate");
 		const whole = verdict([byCorrectness, moreFiles], world, "refuted", ["a.ts", "x.ts", "y.ts"]);
 		expect(
 			summary(read([...sighted, whole, ...joined(moreFiles)], { world }, names), { F: byCorrectness }).at(-1),
@@ -1461,7 +1491,7 @@ describe("on real git", () => {
 	});
 
 	it("reads now the entries of every path a record of the changeset cites, and of no other", async () => {
-		const paths = ["lib/x.ts", "src/guard.ts", "docs/y.ts", "other/z.ts"];
+		const paths = ["lib/x.ts", "src/w.ts", "src/guard.ts", "docs/y.ts", "other/z.ts"];
 		const repo = baseAndHead(
 			{ "a.ts": "1\n", ...Object.fromEntries(paths.map((path) => [path, "x\n"])) },
 			{ "a.ts": "2\n" },
@@ -1475,19 +1505,18 @@ describe("on real git", () => {
 			mergeBases: () => resolved.mergeBases(),
 		} as unknown as Changeset;
 		const world: World = { ...W1, ...Object.fromEntries(paths.map((path) => [path, ["5", "5"]])) };
-		const F = finding("a.ts", { evidence: ["lib/x.ts"] });
-		const sighted = run({ world, sightings: [F] });
-		const confirmed = verdict(F, world, "confirmed", ["a.ts", "docs/y.ts"]);
+		// Each path comes from one record alone: a sighting, a dismissal's cited and mitigating files, and a claim.
+		const sighted = run({ world, sightings: [finding("a.ts", { evidence: ["lib/x.ts"] })] });
+		const G = finding("a.ts", { rule: "other", evidence: ["src/w.ts"] });
+		const confirmed = verdict(G, world, "confirmed", ["a.ts", "docs/y.ts"]);
 		const records = [
 			sighted,
 			lensV3(sighted),
+			older(lensV3(sighted), () => ({ v: 2, check: null })),
 			confirmed,
-			older(confirmed, (stored) => ({
-				v: 3,
-				claims: (stored.claims as { cited: unknown }[]).map(({ cited: _, ...claim }) => claim),
-			})),
-			dismissal(F, world, { mitigating: ["src/guard.ts"] }),
-			dismissal(F, world, { legacy: true }),
+			verificationV3(confirmed),
+			dismissal(G, world, { mitigating: ["src/guard.ts"] }),
+			dismissal(G, world, { legacy: true }),
 			run({ world, changeset: "pr.2", sightings: [finding("other/z.ts")] }),
 		];
 		const now = await PresentChange.read(
@@ -1496,9 +1525,16 @@ describe("on real git", () => {
 		);
 		const tree = await TreePairs.ofPaths(repo, resolved.revision.base, resolved.revision.head, paths);
 		expect(paths.map((path) => now.cited(path))).toEqual([
-			...paths.slice(0, 3).map((path) => tree.entries(path)),
+			...paths.slice(0, 4).map((path) => tree.entries(path)),
 			undefined,
 		]);
+		// Several merge bases, though the first is the revision's base.
+		const several = {
+			...own,
+			mergeBases: async () => [resolved.revision.base, "f".repeat(40)],
+		} as unknown as Changeset;
+		const none = RecordSet.of([], { counts: everyRecordCounts, payloads: reviewPayloads });
+		expect((await PresentChange.read(several, none)).mergeBases).toBe("several");
 	});
 
 	it("states a file's exact modes, made executable or a symlink (mode test)", async () => {

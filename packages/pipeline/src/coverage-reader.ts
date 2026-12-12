@@ -274,7 +274,8 @@ class CountedRecords {
 			if (record.kind === "lens") {
 				if (!named.has(canonicalJson([record.revision ?? null, record.key, record.id]))) continue;
 				const lens = payload as LensPayload;
-				if (lens.v !== 4 || lens.delivery === null) continue;
+				// A lens record of an earlier payload version has no delivery.
+				if (lens.delivery === null) continue;
 				const read = new CountedRead(record, lens, lens.delivery.shown);
 				reads.push(read);
 				for (const { finding, cited } of lens.sightings)
