@@ -21,7 +21,10 @@ import * as repository from "../src/repository.ts";
 
 let repo: string;
 let path: string;
-let io: Io & { stdout: ReturnType<typeof vi.fn<(text: string) => void>> };
+let io: Io & {
+	stdout: ReturnType<typeof vi.fn<(text: string) => void>>;
+	stderr: ReturnType<typeof vi.fn<(text: string) => void>>;
+};
 
 beforeEach(() => {
 	repo = createRepository();
@@ -183,22 +186,17 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		]);
 	});
 
-	it("prints a file name's control and separator characters as escapes, in text and JSON", async () => {
+	it("refuses a change whose file names hold control or separator characters, naming each as git quotes it", async () => {
 		const names = ["\u001b", "\u202e", "\u0085", "\u2028"].map((char) => `x${char}.ts`);
 		commit(repo, Object.fromEntries(names.map((name) => [name, "x\n"])));
-		const raw = /[\u001b\u202e\u0085\u2028]/;
 
-		expect(await main(["coverage", "main...feature"], io)).toBe(0);
-		const text = printed();
-		io.stdout.mockClear();
-		expect(await main(["coverage", "main...feature", "--json"], io)).toBe(0);
-		const json = printed();
+		expect(await main(["coverage", "main...feature", "--json"], io)).toBe(1);
 
-		expect(raw.test(text)).toBe(false);
-		expect(text).toContain("x\\u001b.ts  correctness  owed: noRecord\n");
-		expect(text).toContain("x\\u2028.ts  correctness  owed: noRecord\n");
-		expect(raw.test(json)).toBe(false);
-		expect((JSON.parse(json) as { key: string }[]).map(({ key }) => key)).toEqual(expect.arrayContaining(names));
+		expect(printed()).toBe("");
+		const error = io.stderr.mock.calls.map(([text]) => text).join("");
+		expect(/[\u001b\u202e\u0085\u2028]/.test(error)).toBe(false);
+		for (const quoted of ['"x\\033.ts"', '"x\\342\\200\\256.ts"', '"x\\302\\205.ts"', '"x\\342\\200\\250.ts"'])
+			expect(error).toContain(quoted);
 	});
 
 	it("leaves a stored walkthrough task live, since it reads the store without opening a review", async () => {
