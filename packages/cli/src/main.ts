@@ -57,8 +57,10 @@ Commands:
                          refusing the whole batch unless the head's job may hand over every record in it. --check
                          checks the batch the same way and writes nothing.
   telemetry <range|#pr>  Read durable stage timings without running tasks. --json prints JSON.
-  coverage <range|#pr>   List each changed file and each lens that applies to it, as covered by a stored round or
-                         owed a read, with why. It runs nothing. --json prints JSON.
+  coverage <range|#pr> [--records dir:<path>]
+                         List each changed file and each lens of the review, as covered by the store's records or owed
+                         a read, with why, then each finding and what judges it. Without --records every file is owed.
+                         It runs nothing. --json prints JSON.
   dismiss <range|#pr> <id> --kind <kind> --reason <text> [--mitigated-by <path>]... [--only]
           [--records dir:<path>]
                          Dismiss a finding of the stored review, with a reason, and decide its verdict again. The
@@ -306,8 +308,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			throw new UsageError("--timeout is only available for probe");
 		if (name !== "dismiss" && (values.kind !== undefined || values["mitigated-by"] !== undefined))
 			throw new UsageError("--kind and --mitigated-by are only available for dismiss");
-		if (name !== "review" && name !== "findings" && name !== "dismiss" && values.records !== undefined)
-			throw new UsageError("--records is only available for review, findings and dismiss");
+		if (!["review", "findings", "dismiss", "coverage"].includes(name) && values.records !== undefined)
+			throw new UsageError("--records is only available for review, findings, dismiss and coverage");
 		if (values.records !== undefined && !/^dir:./.test(values.records))
 			throw new UsageError('--records takes a store such as "dir:<path>"');
 		const expectBase = values["expect-base"];
@@ -423,7 +425,10 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			case "telemetry":
 				return await telemetry(scoped, one(rest, name, "range or pull request"), { json: values.json });
 			case "coverage":
-				return await coverage(scoped, one(rest, name, "range or pull request"), { json: values.json });
+				return await coverage(scoped, one(rest, name, "range or pull request"), {
+					json: values.json,
+					...(values.records === undefined ? {} : { records: values.records }),
+				});
 			case "dismiss": {
 				if (rest.length !== 2) throw new UsageError("dismiss takes a range or pull request and a finding ID");
 				const [target, id] = rest as [string, string];

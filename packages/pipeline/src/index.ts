@@ -23,6 +23,14 @@ export {
 export { ComparisonCauses } from "./comparison-causes.ts";
 export { configsFor, type PolicyLookup } from "./configurations.ts";
 export {
+	CoverageAnswer,
+	CoverageReader,
+	PresentChange,
+	type ReadFinding,
+	type ReadReason,
+	type ReadRow,
+} from "./coverage-reader.ts";
+export {
 	createReviewModels,
 	MelianCredentialStore,
 	PiCredentialStore,

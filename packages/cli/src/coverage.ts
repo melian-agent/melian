@@ -1,72 +1,81 @@
 import { existsSync } from "node:fs";
-import { type Finding, Lens, loadConfig, Standards, visibleText } from "@melian-agent/core";
+import { resolve } from "node:path";
 import {
-	Coverage,
-	type CoverageRow,
-	backgroundContext as context,
-	FilePolicies,
-	RoundReader,
-	triageFloor,
-} from "@melian-agent/pipeline";
+	DirectoryRecordStore,
+	everyRecordCounts,
+	Lens,
+	loadConfig,
+	type RecordEnvelope,
+	RecordSet,
+	reviewPayloads,
+	Standards,
+	visibleText,
+} from "@melian-agent/core";
+import { ChangeLenses, CoverageReader, FilePolicies, PresentChange, triageFloor } from "@melian-agent/pipeline";
 import { type Io, ReviewSource, StoredReview } from "./commands.ts";
-import { isScripted } from "./models.ts";
-import { openStorage, storagePath } from "./repository.ts";
+import { CliError } from "./repository.ts";
 
 /**
- * Prints, for each changed file of a range or pull request and each lens that applies to it, whether the stored rounds
- * cover it or the lens owes it a read, and why. It reads the store and the committed policy, and runs nothing.
+ * Prints, for each changed file of a range or pull request and each lens of the review's selection, whether the records
+ * in `--records` cover it or the lens owes it a read, and why, then which findings stand and what judges them. It reads
+ * the records and the committed policy alone, and runs nothing. With no store, nothing is recorded, so every file is owed.
  */
-export async function coverage(io: Io, argument: string, options: { readonly json: boolean }): Promise<number> {
+export async function coverage(
+	io: Io,
+	argument: string,
+	options: { readonly json: boolean; readonly records?: string },
+): Promise<number> {
 	const stored = await StoredReview.open(io, argument);
 	const { changeset } = stored;
-	const reviewed = (await ReviewSource.ofStored(stored, io.env)).source;
+	const reviewed = await ReviewSource.ofStored(stored, io.env);
 	// Coverage holds only under committed policy, so a range whose head is checked out reads its base, not the tree.
 	const policy =
-		reviewed.kind === "revision" ? reviewed : ({ kind: "revision", commit: changeset.revision.base } as const);
+		reviewed.source.kind === "revision"
+			? reviewed.source
+			: ({ kind: "revision", commit: changeset.revision.base } as const);
 	const paths = changeset.revision.paths();
 	const { config } = await loadConfig(changeset.repoRoot, policy, ".");
+	// The floor the review of this target takes. A pull request's policy is a revision, and no decider the CLI builds is
+	// calibrated, so where its policy comes from decides it.
+	const floor = triageFloor({ policy: reviewed.source });
+	const lenses = await ChangeLenses.read({
+		changeset,
+		lenses: await Lens.load(changeset.repoRoot, policy, paths),
+		config,
+		tier: config.stages["pull-request"] ?? "full",
+		policy,
+		floor,
+	});
 	const policies = await FilePolicies.read({
 		changeset,
 		policy,
-		lenses: await Lens.load(changeset.repoRoot, policy, paths),
-		tier: config.stages["pull-request"] ?? "full",
+		lenses,
 		config,
 		standards: await Standards.load(changeset.repoRoot, policy, paths),
-		// The floor the review of this target takes. A pull request's policy is a revision, and no decider the CLI builds
-		// is calibrated, so where its policy comes from decides it.
-		floor: triageFloor({ policy: reviewed }),
+		floor,
 	});
-	const path = await storagePath(changeset.repoRoot, changeset.id, io.env, isScripted(io.env));
-	const owed = (fields: Omit<Parameters<typeof Coverage.owed>[0], "context" | "changeset" | "policies">) =>
-		Coverage.owed({ ...fields, context, changeset, policies });
-	// With no store, no round recorded anything, so every lens owes every file.
-	if (!existsSync(path)) return print(io, (await owed({ store: undefined, findings: [] })).rows, options);
-	// Read detached: opening a review harness would abort a walkthrough a review left live.
-	const storage = await openStorage(path);
-	try {
-		// The changeset's latest decided round, whatever head it reviewed: a merge of main moves the head, and the findings
-		// whose cited files it changed are the ones that send a file back to its lens. Coverage records only minted rounds.
-		const decided = (await new RoundReader(storage).read(changeset.id))
-			.filter((round) => round.stored.mintedAt !== undefined && round.stored.verdict !== undefined)
-			.sort((left, right) => left.compare(right, new Map()));
-		const verdict = decided.at(-1)?.verdict();
-		const findings: Finding[] =
-			verdict === undefined
-				? []
-				: [...Object.values(verdict.findings).flat(), ...verdict.dismissed, ...(verdict.refuted ?? [])];
-		return print(io, (await owed({ store: storage, findings })).rows, options);
-	} finally {
-		await storage.close(context);
-	}
-}
-
-function print(io: Io, rows: readonly CoverageRow[], options: { readonly json: boolean }): number {
-	// A path is the head's to choose, so it reaches the terminal only as escapes.
-	if (options.json) io.stdout(`${JSON.stringify(rows, null, 2).split("\n").map(visibleText).join("\n")}\n`);
-	else
-		for (const row of rows)
-			io.stdout(
-				`${visibleText(`${row.key}  ${row.lens}  ${row.owed ? `owed: ${row.reasons.join(", ")}` : "covered"}`)}\n`,
+	let listed: RecordEnvelope[] = [];
+	if (options.records !== undefined) {
+		if (!(await reviewed.trustsWriters()))
+			throw new CliError(
+				"the base's melian.yaml does not set trust.writers: true, so no record in the store counts",
 			);
+		const path = resolve(io.cwd, options.records.slice("dir:".length));
+		if (!existsSync(path)) throw new CliError(`no record store at ${path}`);
+		const store = await DirectoryRecordStore.open(path, reviewPayloads);
+		try {
+			listed = await store.list(changeset.id);
+		} finally {
+			await store.close();
+		}
+	}
+	const records = RecordSet.of(listed, { counts: everyRecordCounts, payloads: reviewPayloads });
+	const answer = CoverageReader.of(records, changeset.id).read(await PresentChange.read(changeset, records), policies);
+	// A path is the head's to choose, so it reaches the terminal only as escapes.
+	io.stdout(
+		options.json
+			? `${JSON.stringify(answer, null, 2).split("\n").map(visibleText).join("\n")}\n`
+			: answer.render(visibleText),
+	);
 	return 0;
 }

@@ -111,6 +111,11 @@ export class TreePairs {
 		return new TreePairs(new Map(paths.map((path) => [path, { base: atBase.get(path), head: atHead.get(path) }])));
 	}
 
+	/** The pairs given, keyed as given, for a reader that already holds them. */
+	static from(pairs: Readonly<Record<string, Pair>>): TreePairs {
+		return new TreePairs(new Map(Object.entries(pairs)));
+	}
+
 	get(key: string): Pair | undefined {
 		return this.#pairs.get(key);
 	}
