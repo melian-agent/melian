@@ -187,6 +187,20 @@ const samples: [string, RecordJson][] = [
 					],
 				},
 			],
+			delivery: {
+				coverageVersion: 1,
+				mergeBases: 2,
+				shown: [
+					{
+						path: "src/run.ts",
+						base: null,
+						head: { mode: "100644", oid: "e".repeat(40) },
+						rows: hash("7"),
+						whole: true,
+						policy: hash("8"),
+					},
+				],
+			},
 		},
 	],
 	[

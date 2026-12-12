@@ -11,6 +11,7 @@ import {
 	ReviewPlan,
 	Revision,
 	reviewPayloads,
+	Standards,
 	type StoredFinding,
 	type Verification,
 	VerificationState,
@@ -51,8 +52,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdjudicationTask, readDecision, readVerdict } from "../src/adjudication.ts";
 import { builtBy } from "../src/built-by.ts";
 import { clearSightings } from "../src/findings.ts";
-import { LensDocument, lensReadTools, reviewFiles } from "../src/lens-tools.ts";
+import { diffRowsDigest, LensDocument, lensReadTools, lensToolLimits, reviewFiles } from "../src/lens-tools.ts";
 import { hasCredentials } from "../src/models.ts";
+import { FilePolicies } from "../src/policy-digest.ts";
+import { ChangePrompt } from "../src/review.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { RoundsDocument } from "../src/rounds.ts";
 import {
@@ -860,6 +863,229 @@ describe("the verifier", () => {
 			["lens.trust-boundary", [entries("src/guard.ts"), entries("src/user.ts")]],
 		]);
 	});
+	it.each([
+		["without a policy", false, false],
+		["under a revision's policy", true, true],
+		["under a revision's policy with standards given as sections", true, false],
+	])(
+		"states the files each lens run was shown, their entries and rows, and which it saw whole, %s",
+		async (_, policed, loaded) => {
+			const policy = "tiers:\n  full: [lens.quoting, lens.reading]\n";
+			rmSync(repo, { recursive: true, force: true });
+			repo = baseAndHead(
+				{
+					"melian.yaml": policy,
+					"src/a.ts": "export const a = 1;\n",
+					"src/b.ts": "export const b = 1;\n",
+					"src/c.ts": "export const c = 1;\n",
+					"src/d.ts": "export const d = 1;\n",
+				},
+				{
+					"melian.yaml": policy,
+					"src/a.ts": "export const a = 2;\n",
+					"src/b.ts": "export const b = 2;\n",
+					"src/c.ts": "export const c = 2;\n",
+					"src/d.ts": `export const d = "${"d".repeat(lensToolLimits.shownBytes)}";\n`,
+				},
+			);
+			changeset = await Changeset.resolve(repo, "main...feature");
+			const first = lenses[0]!.toJSON();
+			lenses = [
+				Lens.from({ ...first, name: "quoting", instructions: "quoting finder", tools: [] }),
+				Lens.from({ ...first, name: "reading", instructions: "reading finder" }),
+			];
+			const files = new Map(reviewFiles(changeset.revision.files).map((file) => [file.path, file]));
+			scriptConversations(fake, [
+				{ match: "quoting finder", replies: [fauxAssistantMessage("Done.")] },
+				{
+					match: "reading finder",
+					replies: [
+						fauxAssistantMessage(
+							[
+								fauxToolCall("read_diff", { paths: ["src/c.ts"], startLine: 2 }),
+								fauxToolCall("read_diff", { paths: ["src/d.ts"], startLine: 3 }),
+								fauxToolCall("read_diff", { paths: ["src/b.ts"] }),
+							],
+							{ stopReason: "toolUse" },
+						),
+						fauxAssistantMessage("Done."),
+					],
+				},
+			]);
+			const records = new MemoryRecordStore({ payloads: reviewPayloads });
+			const finder = fake.ref("finder");
+			const source = { kind: "revision", commit: changeset.revision.base } as const;
+			const standards = loaded ? await Standards.load(repo, source, changeset.revision.paths()) : [];
+			await reviewChangeset({
+				harness,
+				checks: [],
+				changeset,
+				lenses,
+				standards,
+				...(policed ? { policy: source } : {}),
+				models: fake.review,
+				records,
+				config: {
+					...defaultConfig,
+					tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+					stages: { "pull-request": "full" },
+					models: { heavy: { model: `${finder.provider}/${finder.modelId}` } },
+				},
+			});
+			const policies = loaded
+				? await FilePolicies.read({
+						changeset,
+						policy: source,
+						lenses,
+						tier: "full",
+						standards: standards as Standards,
+						floor: "careful",
+					})
+				: undefined;
+			const shown = (path: string, whole: boolean, lens: string) => {
+				const side = (revision: string) => ({
+					mode: "100644",
+					oid: gitIn(repo, "rev-parse", `${revision}:${path}`),
+				});
+				return {
+					path,
+					base: side(changeset.revision.base),
+					head: side(changeset.revision.head),
+					rows: diffRowsDigest(files.get(path)!),
+					whole,
+					policy: policies?.digest(path, lens)?.value ?? null,
+				};
+			};
+			const deliveries = (await records.list(changeset.id))
+				.filter(({ kind }) => kind === "lens")
+				.map(({ payload }) => payload as LensPayload)
+				.map(({ name, delivery }) => [name, delivery] as const);
+			expect(new Map(deliveries)).toEqual(
+				new Map([
+					[
+						"quoting",
+						{
+							coverageVersion: 1,
+							mergeBases: 1,
+							shown: [
+								shown("src/a.ts", true, "quoting"),
+								shown("src/b.ts", true, "quoting"),
+								shown("src/c.ts", true, "quoting"),
+								shown("src/d.ts", true, "quoting"),
+							],
+						},
+					],
+					[
+						"reading",
+						{
+							coverageVersion: 1,
+							mergeBases: 1,
+							shown: [
+								shown("src/b.ts", true, "reading"),
+								shown("src/c.ts", false, "reading"),
+								shown("src/d.ts", false, "reading"),
+							],
+						},
+					],
+				]),
+			);
+			expect(
+				new Set(["src/a.ts", "src/b.ts", "src/c.ts", "src/d.ts"].map((path) => shown(path, true, "").rows)).size,
+			).toBe(4);
+			if (loaded) expect(policies!.digest("src/a.ts", "quoting")?.value).toMatch(/^[0-9a-f]{64}$/);
+		},
+	);
+
+	it("states no delivery for a run shown a file whose path is not UTF-8, and one for a run that read only others", async () => {
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead({ "src/a.ts": "export const a = 1;\n" }, { "src/a.ts": "export const a = 2;\n" });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		writeFileSync(Buffer.concat([Buffer.from(`${repo}/src/`), Buffer.from([0xff, 0x2e, 0x74, 0x73])]), "x\n");
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "-m", "unreadable");
+		changeset = await Changeset.resolve(repo, "main...feature");
+		expect(changeset.revision.files.filter((file) => file.percentEncoded === true)).toHaveLength(1);
+		const first = lenses[0]!.toJSON();
+		lenses = [
+			Lens.from({ ...first, name: "quoting", instructions: "quoting finder", tools: [] }),
+			Lens.from({ ...first, name: "reading", instructions: "reading finder" }),
+		];
+		scriptConversations(fake, [
+			{ match: "quoting finder", replies: [fauxAssistantMessage("Done.")] },
+			{
+				match: "reading finder",
+				replies: [
+					fauxAssistantMessage(fauxToolCall("read_diff", { paths: ["src/a.ts"] }), { stopReason: "toolUse" }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+		]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: { heavy: { model: `${finder.provider}/${finder.modelId}` } },
+			},
+		});
+		const deliveries = new Map(
+			(await records.list(changeset.id))
+				.filter(({ kind }) => kind === "lens")
+				.map(({ payload }) => payload as LensPayload)
+				.map(({ name, delivery }) => [name, delivery?.shown.map(({ path, whole }) => [path, whole]) ?? null]),
+		);
+		expect(deliveries).toEqual(
+			new Map([
+				["quoting", null],
+				["reading", [["src/a.ts", true]]],
+			]),
+		);
+	});
+
+	it("states no delivery for a run that kept no record of what its prompt carried, as an older Melian's run", async () => {
+		const render = ChangePrompt.prototype.renderInput;
+		vi.spyOn(ChangePrompt.prototype, "renderInput").mockImplementation(function (
+			this: ChangePrompt,
+			...args: Parameters<ChangePrompt["renderInput"]>
+		) {
+			const { shown: _, ...rest } = render.apply(this, args);
+			return rest as ReturnType<ChangePrompt["renderInput"]>;
+		});
+		lenses = [Lens.from({ ...lenses[0]!.toJSON(), name: "quoting", instructions: "quoting finder", tools: [] })];
+		scriptConversations(fake, [{ match: "quoting finder", replies: [fauxAssistantMessage("Done.")] }]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: ["lens.quoting"] },
+				stages: { "pull-request": "full" },
+				models: { heavy: { model: `${finder.provider}/${finder.modelId}` } },
+			},
+		});
+		const payloads = (await records.list(changeset.id))
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload);
+		expect(payloads.length).toBeGreaterThan(0);
+		expect(payloads.map(({ delivery }) => delivery)).toEqual(payloads.map(() => null));
+	});
+
 	it("writes no lens or verification record when git cannot name the entries their findings cite", async () => {
 		vi.spyOn(TreePairs, "ofPaths").mockRejectedValue(new ChangesetError("gitFailed", "git failed"));
 		scripts();

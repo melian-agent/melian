@@ -140,6 +140,20 @@ const caveat = (text: string): typeof blindCallers | typeof lightTriage | typeof
 /** A finding a lens run reported, with the tree entries of every file it cites. */
 export type CitedSighting = { readonly finding: StoredFinding; readonly cited: readonly FileEntries[] };
 
+/**
+ * What a lens run was shown: the coverage version, the number of merge bases the round saw, and each changed file it was
+ * shown any line of, with the sha256 of its diff rows, whether it was shown every row, and its policy digest.
+ */
+export type LensDelivery = {
+	readonly coverageVersion: number;
+	readonly mergeBases: number;
+	readonly shown: readonly (FileEntries & {
+		readonly rows: string;
+		readonly whole: boolean;
+		readonly policy: string | null;
+	})[];
+};
+
 const byId = (a: StoredFinding, b: StoredFinding): number =>
 	a.properties.id < b.properties.id ? -1 : a.properties.id > b.properties.id ? 1 : 0;
 
@@ -181,13 +195,15 @@ export class ReviewRecords {
 
 	/**
 	 * A lens run's record, keyed by its request's key, with the findings it reported at this revision, each with the tree
-	 * entries of every file it cites, and, once the review has decided it, the check the run stands for.
+	 * entries of every file it cites, and, once the review has decided it, the check the run stands for. `delivery` is what
+	 * the run was shown, `null` where the review could not name it.
 	 */
 	lens(
 		run: LensRunIdentity,
 		outcome: LensRunOutcome,
 		sightings: readonly CitedSighting[],
 		check?: CheckRecord,
+		delivery: LensDelivery | null = null,
 	): SharedRecord {
 		const payload: LensPayload = {
 			v: 4,
@@ -199,8 +215,21 @@ export class ReviewRecords {
 			sightings: [...sightings]
 				.sort((a, b) => byId(a.finding, b.finding))
 				.map(({ finding, cited }) => ({ finding: shareable(sighting(finding)), cited: cited.map(entriesOf) })),
-			// Delivery evidence waits on the coverage ledger, which works it out from the transcript.
-			delivery: null,
+			delivery:
+				delivery === null
+					? null
+					: {
+							coverageVersion: delivery.coverageVersion,
+							mergeBases: delivery.mergeBases,
+							shown: [...delivery.shown]
+								.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+								.map((file) => ({
+									...entriesOf(file),
+									rows: file.rows,
+									whole: file.whole,
+									policy: file.policy,
+								})),
+						},
 			check:
 				check === undefined
 					? null

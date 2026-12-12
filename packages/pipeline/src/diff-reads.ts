@@ -37,6 +37,11 @@ export class DiffReads {
 		else this.stored[index] = entry;
 	}
 
+	/** The files `read_diff` delivered any row of, whole or cut. */
+	shown(): string[] {
+		return this.stored.map(({ path }) => path);
+	}
+
 	/**
 	 * The files whose diff was read whole: every row from the first to the last delivered, in any order and over any
 	 * number of calls. A file read only in part was not read.

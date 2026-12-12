@@ -91,9 +91,10 @@ import {
 	readRecordedDecision,
 } from "./decisions.ts";
 import { DependencyReads } from "./dependency-reads.ts";
+import { DiffReads } from "./diff-reads.ts";
 import { cutDiffNote, EnclosingFunctions } from "./enclosing-functions.ts";
 import { DismissError, ReviewError, type UnsharedCode } from "./errors.ts";
-import { CoverageWriter, TreePairs } from "./file-coverage.ts";
+import { CoverageWriter, coverageVersion, TreePairs } from "./file-coverage.ts";
 import {
 	clearSightings,
 	clearVerifications,
@@ -141,6 +142,7 @@ import { type LensCopy, lensCopies } from "./lens-reuse.ts";
 import {
 	budgetEnded,
 	dependenciesUnread,
+	diffRowsDigest,
 	findingsCapped,
 	injectionPolicySection,
 	LensDocument,
@@ -164,6 +166,7 @@ import {
 } from "./lens-tools.ts";
 import { hasCredentials, modelsOf, type ReviewModels } from "./models.ts";
 import { MutationEnumerationError, TypeScriptMutationAdapter } from "./mutation-enumeration.ts";
+import { FilePolicies } from "./policy-digest.ts";
 import { Probe, type ProbeSandbox, probeLimits } from "./probe.ts";
 import { type ProbeTool, type ProbeToolSource, ProbeTools } from "./probe-tools.ts";
 import {
@@ -202,7 +205,7 @@ import {
 	stillOwns,
 	undecided,
 } from "./review-index.ts";
-import { inManifestOrder, ReviewRecords, type VerificationOutcome } from "./review-records.ts";
+import { inManifestOrder, type LensDelivery, ReviewRecords, type VerificationOutcome } from "./review-records.ts";
 import { RoundsDocument, RoundWriter } from "./rounds.ts";
 import { PrepareSpans } from "./spans.ts";
 import { StaticProof } from "./static-proof.ts";
@@ -3705,6 +3708,55 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			await watch.stop();
 		}
 	};
+	// What the change is at this revision, read once for every lens record: its merge bases, each changed file's entries,
+	// and the committed policy of each file, absent when the review's policy is not a revision.
+	let changeFacts: Promise<[string[], TreePairs, FilePolicies | undefined]> | undefined;
+	const filePolicies = async () =>
+		options.policy?.kind === "revision" && standards instanceof Standards
+			? FilePolicies.read({
+					changeset,
+					policy: options.policy,
+					lenses: options.lenses,
+					tier,
+					standards,
+					floor: triageFloor(options),
+				})
+			: undefined;
+	const changeFactsOnce = () =>
+		(changeFacts ??= Promise.all([changeset.mergeBases(), TreePairs.ofChange(changeset), filePolicies()]));
+	const changedFiles = new Map(reviewFiles(revision.files).map((file) => [file.path, file]));
+	// What `run` was shown: each file its prompt carried whole, and each file `read_diff` delivered any row of to its
+	// conversations. `null` for a run an older Melian created, which kept no record of its prompt, and for a run shown a
+	// file git names by bytes, which has no entries.
+	const deliveryOf = async (
+		run: LensRun,
+		outcome: LensResult[string] | undefined,
+		mergeBases: readonly string[],
+		pairs: TreePairs,
+		policies: FilePolicies | undefined,
+	): Promise<LensDelivery | null> => {
+		if (run.shown === undefined) return null;
+		const reads = DiffReads.of([]);
+		// A prober reads the plan alone and is offered no read_diff, so only the lens's own conversation reads diffs.
+		const conversation = outcome?.conversation;
+		if (conversation !== undefined)
+			for (const { path, rows, covered } of (await harness.snapshot(LensDocument, conversation, context))
+				?.diffRead ?? [])
+				for (const [first, last] of covered.length === 0 ? [[1, 0]] : covered) reads.add(path, rows, first, last);
+		const whole = new Set([...run.shown, ...reads.whole().map(({ path }) => path)]);
+		const shown = [...new Set([...run.shown, ...reads.shown()])];
+		if (shown.some((key) => pairs.get(key) === undefined || !changedFiles.has(key))) return null;
+		return {
+			coverageVersion,
+			mergeBases: mergeBases.length,
+			shown: shown.map((key) => ({
+				...pairs.entries(key),
+				rows: diffRowsDigest(changedFiles.get(key)!),
+				whole: whole.has(key),
+				policy: policies?.digest(key, run.name)?.value ?? null,
+			})),
+		};
+	};
 	// The record of each run with an outcome and a request key, with the findings it reported at this revision and the
 	// check `decided` holds for it once adjudication has decided. A run an older Melian created has no request key, and so
 	// no record.
@@ -3730,13 +3782,24 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			]),
 		);
 		// Without the entries no sighting can state what it rests on, so a failed git writes no lens record.
-		const entries = await TreePairs.ofPaths(changeset.repoRoot, base, head, [
-			...new Set([...sighted.values()].flatMap((each) => each.flatMap(({ paths }) => paths))),
+		const facts = await Promise.all([
+			TreePairs.ofPaths(changeset.repoRoot, base, head, [
+				...new Set([...sighted.values()].flatMap((each) => each.flatMap(({ paths }) => paths))),
+			]),
+			changeFactsOnce(),
 		]).catch((error: unknown) => {
 			if (error instanceof ChangesetError) return undefined;
 			throw error;
 		});
-		if (entries === undefined) return [];
+		if (facts === undefined) return [];
+		const [entries, [mergeBases, pairs, policies]] = facts;
+		const delivered = new Map(
+			await Promise.all(
+				runsOf(runs).map(
+					async (run) => [run.key, await deliveryOf(run, outcomes[run.key], mergeBases, pairs, policies)] as const,
+				),
+			),
+		);
 		return runsOf(runs).flatMap((run) => {
 			const outcome = outcomes[run.key];
 			if (outcome === undefined || run.request === undefined) return [];
@@ -3753,6 +3816,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							cited: paths.map((path) => entries.entries(path)),
 						})),
 						check,
+						delivered.get(run.key)!,
 					),
 					...(check === undefined ? {} : { check }),
 				},
@@ -3910,6 +3974,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const exported = new Set<string>();
 		try {
 			for (;;) {
+				// The task can end while a pass reads, so the pass that starts after it ends is the last.
+				const last = finished;
 				const changed = new Promise<void>((resolve) => {
 					wake = resolve;
 				});
@@ -3922,7 +3988,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				const made = await lensRecords(runs, fresh);
 				if (made.length > 0) await store.add(made.map(({ record }) => record.toJSON()));
 				for (const key of Object.keys(fresh)) exported.add(key);
-				if (finished) return;
+				if (last) return;
 				await changed;
 			}
 		} catch {

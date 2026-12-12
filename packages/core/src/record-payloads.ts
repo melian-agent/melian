@@ -304,12 +304,31 @@ const entry = Type.Object(
  */
 export const fileEntriesSchema = Type.Object({ path: text, base: nullable(entry), head: nullable(entry) }, strict);
 /**
+ * What a lens run was shown of the change: the coverage version its reads are judged under, the number of merge bases
+ * the round saw, and each changed file the run was shown any line of, in path order. A file states its key, its entries
+ * at the merge base and the head, the sha256 of its diff rows as `read_diff` serves them, whether the run was shown
+ * every row, and the digest of the committed policy it ran under for that file, `null` under a policy no revision holds.
+ */
+export const deliverySchema = Type.Object(
+	{
+		coverageVersion: Type.Integer({ minimum: 1 }),
+		mergeBases: count,
+		shown: Type.Array(
+			Type.Object(
+				{ ...fileEntriesSchema.properties, rows: hash, whole: Type.Boolean(), policy: nullable(hash) },
+				strict,
+			),
+		),
+	},
+	strict,
+);
+/**
  * A lens record's payload: the lens, its version and level, whether the run probed, its outcome, each finding it
- * reported with the tree entries of every file that finding cites, its delivery evidence, `null` until Melian works
- * delivery evidence out, and the check record the review decided for the run that stands for the lens, `null` in a
+ * reported with the tree entries of every file that finding cites, what the run was shown, `null` where Melian could
+ * not name it, and the check record the review decided for the run that stands for the lens, `null` in a
  * record exported as the lens ended, before the review decided. Since version 2 its check names the attacks its prober's
  * own budget stopped it reaching, `null` when there were none, since version 3 its lineage names `answeredAt`, and
- * since version 4 each sighting states its cited entries.
+ * since version 4 each sighting states its cited entries and its delivery states what the run was shown.
  */
 export const lensPayloadSchema = Type.Object(
 	{
@@ -320,14 +339,17 @@ export const lensPayloadSchema = Type.Object(
 		probe: Type.Boolean(),
 		outcome: lensOutcomeSchema,
 		sightings: Type.Array(Type.Object({ finding: Type.Unknown(), cited: Type.Array(fileEntriesSchema) }, strict)),
-		delivery: Type.Null(),
+		delivery: nullable(deliverySchema),
 		check: nullable(lensCheckSchema),
 	},
 	strict,
 );
 
 /** A lens record's payload as version 3 wrote it, whose sightings state no cited entries. */
-const lensPayloadV3Schema = Type.Object({ ...lensPayloadSchema.properties, v: Type.Literal(3), sightings }, strict);
+const lensPayloadV3Schema = Type.Object(
+	{ ...lensPayloadSchema.properties, v: Type.Literal(3), sightings, delivery: Type.Null() },
+	strict,
+);
 
 /** A lens record's payload as version 2 wrote it, whose check names the attacks it never reached but no `answeredAt`. */
 const lensPayloadV2Schema = Type.Object(
@@ -709,9 +731,12 @@ export const reviewPayloads: PayloadChecks = {
 		);
 		if (foreign !== undefined) return foreign;
 		const uncited = cited.findIndex(({ finding, cited }) => !names(cited, Finding.parse(finding).cited()));
-		return uncited === -1
-			? undefined
-			: `states the entries of other files at /sightings/${uncited}/cited than those its sighting cites`;
+		if (uncited !== -1)
+			return `states the entries of other files at /sightings/${uncited}/cited than those its sighting cites`;
+		const { delivery } = payload as LensPayload;
+		if (delivery !== null && !ordered(delivery.shown, (a, b) => byText(a.path, b.path)))
+			return "lists the files it was shown at /delivery/shown out of path order, or one twice";
+		return undefined;
 	},
 	verification: (payload) => {
 		const named = versioned(payload);
