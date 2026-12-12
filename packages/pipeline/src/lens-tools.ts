@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
 import {
 	type ChangedFile,
+	canonicalJson,
 	capSnippet,
 	dependencyReasons,
 	type EnolaFact,
@@ -1216,6 +1218,13 @@ const listMutants = defineLensTool({
 
 // A changed file's diff as rows: each hunk's header, then its removed and added lines in diff order. The header is built
 // from the hunk's ranges in git's form, without the function name git may append.
+/** The sha256, in hex, of the rows of `file`'s diff as `read_diff` serves them, so a record can state what a lens was shown. */
+export function diffRowsDigest(file: ReviewState["files"][number]): string {
+	return createHash("sha256")
+		.update(canonicalJson(diffRows(file)))
+		.digest("hex");
+}
+
 function diffRows(file: ReviewState["files"][number]): string[] {
 	if (file.binary) return ["(binary)"];
 	const range = (start: number, count: number) => (count === 1 ? `${start}` : `${start},${count}`);

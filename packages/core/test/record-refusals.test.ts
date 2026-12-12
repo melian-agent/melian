@@ -116,6 +116,21 @@ const lens = (outcome: RecordJson) => ({
 	delivery: null,
 	check: decided("lens.security", lensVersion, "careful"),
 });
+// A version 4 lens record, whose sightings each state the entries of the files they cite.
+const lensV4 = (outcome: RecordJson, seen = finding("lens.security", `${lensVersion}@careful`)) => ({
+	...lens(outcome),
+	v: 4,
+	sightings: [{ finding: seen, cited: [{ path: "src/run.ts", base: blob, head: blob }] }],
+	delivery: {
+		coverageVersion: 1,
+		mergeBases: 1,
+		shown: [
+			{ path: "src/a.ts", base: null, head: blob, rows: hash("7"), whole: false, policy: null },
+			{ path: "src/run.ts", base: blob, head: blob, rows: hash("8"), whole: true, policy: hash("9") },
+		],
+	},
+	check: null,
+});
 const accountFields = {
 	checks: ["lens.security", "static.biome"],
 	records: [hash("1"), hash("2")],
@@ -194,6 +209,7 @@ const payloads: readonly [string, RecordJson][] = [
 		}),
 	],
 	["lens", lens({ status: "unanswered", reason: withheld })],
+	["lens", lensV4({ status: "unanswered", reason: withheld })],
 	["lens", lens({ status: "exhausted", tried: ["anthropic/opus", "openai/sol"], reason: "aborted" })],
 	[
 		"verification",
@@ -213,6 +229,29 @@ const payloads: readonly [string, RecordJson][] = [
 				{ candidate: "3333333333333333", outcome: { status: "unanswered", reason: withheld } },
 			],
 			check: decided("verifier", verifierVersion, null),
+		},
+	],
+	[
+		"verification",
+		{
+			v: 4,
+			claims: [
+				{
+					id: findingId,
+					source: { check: "lens.security", version: `${lensVersion}@careful` },
+					verification: { ...verification, choice: "none" },
+					cited: [
+						{ path: "src/a.ts", base: { mode: "100644", oid: "a".repeat(40) }, head: null },
+						{ path: "src/b.ts", base: null, head: { mode: "100755", oid: "b".repeat(64) } },
+					],
+				},
+			],
+			dismissals: [
+				{ finding: otherId, record: hash("3") },
+				{ finding: findingId, record: hash("4") },
+			],
+			outcomes: [],
+			check: null,
 		},
 	],
 	[
@@ -381,6 +420,7 @@ const sighted: readonly [string, RecordJson][] = [
 		},
 	],
 	["lens", { ...(lens({ status: "unanswered", reason: withheld }) as object), sightings: [finding(sentinel, "1")] }],
+	["lens", lensV4({ status: "unanswered", reason: withheld }, finding(sentinel, "1"))],
 ];
 
 const schemas: Record<string, TSchema> = {
@@ -633,5 +673,107 @@ describe("a version 2 dismissal record's refusal", () => {
 		],
 	])("refuses a record holding %s", (_, change, message) => {
 		expect(refusal(envelope("dismissal", { ...mitigatedSample, ...change } as RecordJson))).toBe(message);
+	});
+});
+
+const [, lensSample] = payloads.find(([kind, payload]) => kind === "lens" && (payload as { v: number }).v === 4) as [
+	string,
+	{ sightings: { finding: RecordJson; cited: RecordJson[] }[] },
+];
+const lensRefused = "a lens record's payload ";
+const otherLensCited = `${lensRefused}states the entries of other files at /sightings/0/cited than those its sighting cites`;
+
+describe("a version 4 lens record's refusal", () => {
+	const { finding: seen } = lensSample.sightings[0]!;
+	it.each([
+		["no entry of the file its sighting cites", [], otherLensCited],
+		["the entries of one cited file more", [tree("src/run.ts"), tree("src/zz.ts")], otherLensCited],
+		["the entries of another cited file", [tree("src/other.ts")], otherLensCited],
+		[
+			"a tree entry whose object is no object ID",
+			[tree("src/run.ts", "100644", "d".repeat(39))],
+			`${lensRefused}does not match its schema at /sightings/0/cited/0/head/oid: must match pattern "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"`,
+		],
+	])("refuses a record whose sighting states %s", (_, cited, message) => {
+		expect(refusal(envelope("lens", { ...lensSample, sightings: [{ finding: seen, cited }] } as RecordJson))).toBe(
+			message,
+		);
+	});
+
+	it("refuses a sighting by another lens", () => {
+		const other = finding("lens.contracts", `${lensVersion}@careful`);
+		expect(
+			refusal(
+				envelope("lens", {
+					...lensSample,
+					sightings: [{ ...lensSample.sightings[0]!, finding: other }],
+				} as RecordJson),
+			),
+		).toBe(`${lensRefused}holds a sighting at /sightings/0 from another producer than the record's`);
+	});
+
+	it("refuses a sighting whose finding does not parse, naming where its finding is", () => {
+		expect(
+			refusal(
+				envelope("lens", {
+					...lensSample,
+					sightings: [{ ...lensSample.sightings[0]!, finding: {} }],
+				} as RecordJson),
+			),
+		).toMatch(/ at \/sightings\/0\/finding\b/);
+	});
+
+	it.each([
+		["out of path order", (shown: RecordJson[]) => [...shown].reverse()],
+		["one twice", (shown: RecordJson[]) => [shown[0]!, shown[0]!]],
+	])("refuses a record listing the files it was shown %s", (_, list) => {
+		const delivery = (lensSample as unknown as { delivery: { shown: RecordJson[] } }).delivery;
+		expect(
+			refusal(
+				envelope("lens", { ...lensSample, delivery: { ...delivery, shown: list(delivery.shown) } } as RecordJson),
+			),
+		).toBe(`${lensRefused}lists the files it was shown at /delivery/shown out of path order, or one twice`);
+	});
+
+	it("takes a record that could not name what its run was shown", () => {
+		expect(refusal(envelope("lens", { ...lensSample, delivery: null } as RecordJson))).toBeUndefined();
+	});
+
+	it.each(["rows", "policy"])("takes a shown file's %s only as a sha256", (field) => {
+		const delivery = (lensSample as unknown as { delivery: { shown: Record<string, unknown>[] } }).delivery;
+		const at = (value: string) =>
+			refusal(
+				envelope("lens", {
+					...lensSample,
+					delivery: { ...delivery, shown: [delivery.shown[0], { ...delivery.shown[1], [field]: value }] },
+				} as RecordJson),
+			);
+		expect(at(hash("c"))).toBeUndefined();
+		for (const value of ["not-a-hash", "c".repeat(63), "c".repeat(65), "C".repeat(64)])
+			expect(at(value)).toMatch(
+				new RegExp(`^a lens record's payload does not match its schema at /delivery/shown/1/${field}\\b`),
+			);
+	});
+
+	it("takes coverage version 1 and refuses 0", () => {
+		const delivery = (lensSample as unknown as { delivery: Record<string, unknown> }).delivery;
+		const at = (coverageVersion: number) =>
+			refusal(envelope("lens", { ...lensSample, delivery: { ...delivery, coverageVersion } } as RecordJson));
+		expect(at(1)).toBeUndefined();
+		expect(at(0)).toMatch(/^a lens record's payload does not match its schema at \/delivery\/coverageVersion\b/);
+	});
+
+	it("refuses a sighting that is a bare finding", () => {
+		expect(refusal(envelope("lens", { ...lensSample, sightings: [seen] } as RecordJson))).toMatch(
+			/^a lens record's payload does not match its schema at \/sightings\/0/,
+		);
+	});
+
+	it("refuses a version 3 record that states what its run was shown, and takes one that states nothing", () => {
+		const older = { ...lensSample, v: 3, sightings: [seen] };
+		expect(refusal(envelope("lens", older as RecordJson))).toMatch(
+			/^a lens record's payload does not match its schema at \/delivery\b/,
+		);
+		expect(refusal(envelope("lens", { ...older, delivery: null } as RecordJson))).toBeUndefined();
 	});
 });

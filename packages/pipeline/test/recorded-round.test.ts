@@ -12,6 +12,7 @@ import {
 	fingerprintKey,
 	Lens,
 	type LensPayload,
+	lensFindings,
 	type MelianConfig,
 	MemoryRecordStore,
 	type RecordEnvelope,
@@ -707,16 +708,16 @@ async function plannerAlone(reviewed: Awaited<ReturnType<typeof review>>) {
 	const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
 	const round = records.find(({ id }) => id === roundOf(reviewed.stored))!;
 	const lens = sighting(records, round);
-	const payload = lens.payload as { sightings: StoredFinding[] };
-	const [seen] = payload.sightings;
+	const [seen] = findingsOf(lens);
 	const run = seen!.properties.source;
 	const planner = { ...run, version: `${run.version}@planner` };
 	const probed = SharedRecord.parseEnvelope({
 		...lens.toJSON(),
 		payload: {
-			...payload,
+			...(holding(lens, [
+				{ ...seen!, properties: { ...seen!.properties, source: planner, reportedBy: [planner] } },
+			]) as object),
 			probe: true,
-			sightings: [{ ...seen!, properties: { ...seen!.properties, source: planner, reportedBy: [planner] } }],
 		} as unknown as RecordJson,
 	});
 	const account = namedOf(records, round, "account");
@@ -829,19 +830,17 @@ describe("a lens finding the verifier was never asked about", () => {
 		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
 		const round = records.find(({ id }) => id === roundOf(reviewed.stored))!;
 		const lens = sighting(records, round);
-		const payload = lens.payload as { sightings: StoredFinding[] };
 		// An escalated run keeps its quick run's sighting of a finding the next level neither restated nor refuted, as a
 		// producer that counts only the findings it names. Here that quick run sighted what the verifying level did.
-		const [seen] = payload.sightings;
+		const [seen] = findingsOf(lens);
 		const [hash] = seen!.properties.source.version!.split("@");
 		const source = { ...seen!.properties.source, version: `${hash}@quick` };
 		const quick = SharedRecord.parseEnvelope({
 			...lens.toJSON(),
 			payload: {
-				...payload,
+				...(holding(lens, [{ ...seen!, properties: { ...seen!.properties, source } }]) as object),
 				level: "quick",
 				check: null,
-				sightings: [{ ...seen!, properties: { ...seen!.properties, source } }],
 			} as unknown as RecordJson,
 		});
 		const account = namedOf(records, round, "account");
@@ -947,7 +946,7 @@ describe("what a round's records hold", () => {
 		);
 		expect(contents).toEqual({
 			revision: Revision.key(reviewed.changeset.revision),
-			sightings: (sighting(records, round).payload as LensPayload).sightings,
+			sightings: findingsOf(sighting(records, round)),
 			hunks: reviewFiles(reviewed.changeset.revision.files).flatMap((file) => file.hunks.map(provingHunk)),
 			dismissals: [
 				{
@@ -1134,12 +1133,11 @@ describe("the dismissal records a reader applies", () => {
 		const lens = sighting(records, round);
 		const proof = reviewFiles(reviewed.changeset.revision.files).flatMap((file) => file.hunks.map(provingHunk));
 		expect(proof).toHaveLength(1);
-		const payload = lens.payload as { sightings: { properties: { trigger: object } }[] };
-		const affected = payload.sightings.map((each) => ({
+		const affected = findingsOf(lens).map((each) => ({
 			...each,
 			properties: { ...each.properties, cause: "affected", trigger: { ...each.properties.trigger, proof } },
 		}));
-		const changed = rebuilt(reviewed, records, round, lens, { ...payload, sightings: affected } as RecordJson);
+		const changed = rebuilt(reviewed, records, round, lens, holding(lens, affected));
 		const under = async (accepted: DismissalJson["trigger"]["proof"]) => {
 			const dismissal = redismissed(reviewed, {
 				trigger: { ...(redismissed(reviewed).payload as DismissalJson).trigger, proof: accepted },
@@ -1184,9 +1182,8 @@ describe("the dismissal records a reader applies", () => {
 		const round = records.find(({ id: each }) => each === roundOf(reviewed.stored))!;
 		const lens = sighting(records, round);
 		const proof = reviewFiles(reviewed.changeset.revision.files).flatMap((file) => file.hunks.map(provingHunk));
-		const payload = lens.payload as { sightings: { properties: { trigger: object } }[] };
 		const citing = (cited: readonly { file: string; hash: string }[], source?: object) =>
-			payload.sightings.map((each) => ({
+			findingsOf(lens).map((each) => ({
 				...each,
 				properties: {
 					...each.properties,
@@ -1195,10 +1192,7 @@ describe("the dismissal records a reader applies", () => {
 					trigger: { ...each.properties.trigger, proof: cited },
 				},
 			}));
-		const changed = rebuilt(reviewed, records, round, lens, {
-			...payload,
-			sightings: citing(proof),
-		} as unknown as RecordJson);
+		const changed = rebuilt(reviewed, records, round, lens, holding(lens, citing(proof)));
 		const { sighting: seen, trigger } = redismissed(reviewed).payload as DismissalPayload;
 		const dismissal = redismissed(reviewed, {
 			trigger: accepted?.(proof) ?? { ...trigger, proof },
@@ -1209,13 +1203,13 @@ describe("the dismissal records a reader applies", () => {
 		const elsewhere = SharedRecord.parseEnvelope({
 			...copied.toJSON(),
 			revision: revisionOf("1", "2"),
-			payload: {
-				...(copied.payload as object),
-				sightings: citing(
+			payload: holding(
+				copied,
+				citing(
 					[...proof, { file: "src/b.ts", hash: "0".repeat(64) }],
 					kind === "lens" ? undefined : { check: (copied.payload as CheckPayload).result.name },
 				),
-			} as unknown as RecordJson,
+			),
 		});
 		const roundAt = (from: string, to: string, read: SharedRecord[], before: SharedRecord[], changeset?: string) =>
 			ReviewRecords.of(changeset ?? reviewed.changeset.id, { base: side(from), head: side(to) }).round(
@@ -1240,7 +1234,7 @@ describe("the dismissal records a reader applies", () => {
 			SharedRecord.parseEnvelope({
 				...lens.toJSON(),
 				revision,
-				payload: { ...(lens.payload as object), sightings: citing(cited) } as unknown as RecordJson,
+				payload: holding(lens, citing(cited)),
 			});
 		const first = roundAt("0", "1", [], []);
 		const second = roundAt("1", "2", [elsewhere], [first]);
@@ -1331,7 +1325,6 @@ describe("the dismissal records a reader applies", () => {
 			partialFingerprints: Record<string, string>;
 			locations: { physicalLocation: { region: { snippet?: { text: string } } } }[];
 		};
-		const payload = elsewhere.payload as { sightings: Sighting[] };
 		const renamed = (each: Sighting): Sighting => {
 			const rule = "another-rule";
 			const { occurrence, discriminator } = each.properties;
@@ -1346,7 +1339,7 @@ describe("the dismissal records a reader applies", () => {
 		};
 		const other = SharedRecord.parseEnvelope({
 			...elsewhere.toJSON(),
-			payload: { ...payload, sightings: payload.sightings.map(renamed) } as unknown as RecordJson,
+			payload: holding(elsewhere, (findingsOf(elsewhere) as unknown as Sighting[]).map(renamed)),
 		});
 		const since = again([other], [first]);
 		const read = await readAfter([since], [first, since, other], [first]);
@@ -1563,7 +1556,7 @@ describe("the dismissal records a reader applies", () => {
 			const pick = <T>(values: readonly T[]) => values[Math.floor(next() * values.length)]!;
 			const { base, head, other } = retargeted("src/a.ts", "export const a = 2;");
 			const chain = await citedAcross("lens", `${base}..${head}`);
-			const sightingOf = (record: SharedRecord) => (record.payload as { sightings: StoredFinding[] }).sightings[0]!;
+			const sightingOf = (record: SharedRecord) => findingsOf(record)[0]!;
 			const atStart = chain.roundOn(base, head, [], []);
 			const shared: SharedRecord[] = [atStart];
 			const host: { revision: string; sighting: StoredFinding; hunks: { file: string; hash: string }[] }[] = [];
@@ -1745,7 +1738,7 @@ describe("the dismissal records a reader applies", () => {
 		);
 		const key = Revision.key(revision);
 		const record = citingAt(key, proof);
-		const affected = (record.payload as { sightings: StoredFinding[] }).sightings[0]!;
+		const affected = findingsOf(record)[0]!;
 		const introduced = structuredClone(affected);
 		introduced.properties.cause = "introduced";
 		const { proof: _, ...trigger } = affected.properties.trigger!;
@@ -1785,7 +1778,7 @@ describe("the dismissal records a reader applies", () => {
 		const atYRecord = chain.citingAt(`${base}..${y}`, chain.proof);
 		const atX = chain.roundOn(base, x, [atXRecord], []);
 		const atY = chain.roundOn(base, y, [atYRecord], [atX]);
-		const sightingOf = (record: SharedRecord) => (record.payload as { sightings: StoredFinding[] }).sightings[0]!;
+		const sightingOf = (record: SharedRecord) => findingsOf(record)[0]!;
 		const seenAtX = { revision: `${base}..${x}`, sighting: sightingOf(atXRecord), hunks: hunksX };
 		const seenAtY = { revision: `${base}..${y}`, sighting: sightingOf(atYRecord), hunks: chain.proof };
 		expect(await hostStands(chain.id, seenAtX, [seenAtX, seenAtY, seenAtY])).toBe(true);
@@ -1889,7 +1882,7 @@ describe("the dismissal records a reader applies", () => {
 		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
 		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
 		const round = records.find(({ id: each }) => each === roundOf(reviewed.stored))!;
-		const [seen] = (sighting(records, round).payload as { sightings: StoredFinding[] }).sightings;
+		const [seen] = findingsOf(sighting(records, round));
 		const source = { check: "lens.correctness", version: "other@careful" };
 		const other = (hash: string) => ({
 			...seen!,
@@ -2087,11 +2080,8 @@ describe("a round its records cannot stand for", () => {
 			"a lens sights one finding twice",
 			(reviewed, records, round) => {
 				const lens = sighting(records, round);
-				const payload = lens.payload as { sightings: { properties: object }[] };
-				return rebuilt(reviewed, records, round, lens, {
-					...payload,
-					sightings: [...payload.sightings, lowered(payload.sightings[0]!)],
-				} as unknown as RecordJson);
+				const [seen] = findingsOf(lens);
+				return rebuilt(reviewed, records, round, lens, holding(lens, [seen!, lowered(seen!)]));
 			},
 			"names one finding twice from one producer",
 		],
@@ -2099,11 +2089,10 @@ describe("a round its records cannot stand for", () => {
 			"two lens records of one producer sight one finding",
 			(reviewed, records, round) => {
 				const lens = sighting(records, round);
-				const payload = lens.payload as { sightings: { properties: object }[] };
 				const other = SharedRecord.parseEnvelope({
 					...lens.toJSON(),
 					key: recordKey("another request"),
-					payload: { ...payload, sightings: [lowered(payload.sightings[0]!)] } as unknown as RecordJson,
+					payload: holding(lens, [lowered(findingsOf(lens)[0]!)]),
 				});
 				return added(reviewed, records, round, other);
 			},
@@ -2177,6 +2166,28 @@ function namedOf(records: readonly SharedRecord[], round: SharedRecord, kind: st
 type Rebuilt = { readonly records: RecordEnvelope[]; readonly round: string };
 
 // The named lens record that holds a sighting.
+// The findings a lens or check record holds.
+function findingsOf(record: SharedRecord): StoredFinding[] {
+	return (
+		record.kind === "lens" ? lensFindings(record.payload as LensPayload) : (record.payload as CheckPayload).sightings
+	) as StoredFinding[];
+}
+
+// `record`'s payload holding `findings`, each of a lens record citing the entries the record states for each file it
+// cites, or none on either side for a file it states none for.
+function holding(record: SharedRecord, findings: readonly object[]): RecordJson {
+	if (record.kind !== "lens") return { ...(record.payload as object), sightings: findings } as unknown as RecordJson;
+	const payload = record.payload as LensPayload;
+	const known = new Map(payload.sightings.flatMap(({ cited }) => cited.map((each) => [each.path, each] as const)));
+	const sightings = findings.map((finding) => ({
+		finding,
+		cited: Finding.from(finding as StoredFinding)
+			.cited()
+			.map((path) => known.get(path) ?? { path, base: null, head: null }),
+	}));
+	return { ...payload, sightings } as unknown as RecordJson;
+}
+
 function sighting(records: readonly SharedRecord[], round: SharedRecord): SharedRecord {
 	const named = new Set(round.manifest()!.read.map(({ id }) => id));
 	return records.find(

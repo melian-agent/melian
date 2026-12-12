@@ -1,14 +1,19 @@
+import { createHash } from "node:crypto";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	Changeset,
+	ChangesetError,
 	defaultConfig,
 	Finding,
 	Lens,
+	type LensPayload,
 	MemoryRecordStore,
 	ReviewPlan,
 	Revision,
 	reviewPayloads,
+	Standards,
+	type StoredFinding,
 	type Verification,
 	VerificationState,
 } from "@melian-agent/core";
@@ -30,6 +35,7 @@ import {
 	reviewChangeset,
 	type TaskId,
 	TelemetryReader,
+	TreePairs,
 	unlockCredentials,
 	upsertFinding,
 } from "@melian-agent/pipeline";
@@ -47,8 +53,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdjudicationTask, readDecision, readVerdict } from "../src/adjudication.ts";
 import { builtBy } from "../src/built-by.ts";
 import { clearSightings } from "../src/findings.ts";
-import { LensDocument, lensReadTools, reviewFiles } from "../src/lens-tools.ts";
+import { diffRowsDigest, LensDocument, lensReadTools, lensToolLimits, reviewFiles } from "../src/lens-tools.ts";
 import { hasCredentials } from "../src/models.ts";
+import { FilePolicies } from "../src/policy-digest.ts";
+import { ChangePrompt } from "../src/review.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { RoundsDocument } from "../src/rounds.ts";
 import {
@@ -771,6 +779,614 @@ describe("the verifier", () => {
 		expect(instructions).toMatch(/label="listing"/);
 		expect(decisions).toHaveBeenCalledWith(repo, changeset.revision.base);
 	});
+	it("states on every claim of a merged finding, and on every sighting, the entries of each file they cite", async () => {
+		const base = gitIn(repo, "show", "main:src/user.ts");
+		const head = gitIn(repo, "show", "feature:src/user.ts");
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{ "src/user.ts": `${base}\n`, "src/guard.ts": "export const guard = 1;\n" },
+			{ "src/user.ts": `${head}\n`, "src/guard.ts": "export const guard = 2;\n" },
+		);
+		changeset = await Changeset.resolve(repo, "main...feature");
+		const first = lenses[0]!.toJSON();
+		lenses = ["trust-boundary", "second"].map((name) =>
+			Lens.from({
+				...first,
+				name,
+				instructions: `${name} finder`,
+				rules: [{ id: `${name}-rule`, description: "Same failure." }],
+			}),
+		);
+		const guarded = { file: "src/guard.ts", line: 1, role: "context" };
+		scriptConversations(fake, [
+			...lenses.map((lens, index) => ({
+				match: lens.instructions,
+				replies: [
+					fauxAssistantMessage(
+						fauxToolCall("report_finding", {
+							...crashFinding,
+							rule: lens.rules[0]!.id,
+							severity: index === 0 ? "P0" : "P1",
+							evidence: index === 0 ? [...crashFinding.evidence, guarded] : crashFinding.evidence,
+						}),
+						{ stopReason: "toolUse" },
+					),
+					fauxAssistantMessage("Done."),
+				],
+			})),
+			{
+				match: verifierMarker,
+				replies: [0, 1].flatMap(() => [(messages) => scriptVerifier(messages), fauxAssistantMessage("Done.")]),
+			},
+		]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		const result = await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: {
+					heavy: { model: `${finder.provider}/${finder.modelId}` },
+					verifier: { model: `${judge.provider}/${judge.modelId}` },
+				},
+			},
+		});
+		expect(result.verdict.attention()).toHaveLength(1);
+		const entries = (path: string) => {
+			const side = (revision: string) => ({ mode: "100644", oid: gitIn(repo, "rev-parse", `${revision}:${path}`) });
+			return { path, base: side(changeset.revision.base), head: side(changeset.revision.head) };
+		};
+		const verification = (await records.list(changeset.id)).find(({ kind }) => kind === "verification")!.payload as {
+			claims: { source: { check: string }; cited: unknown }[];
+		};
+		expect(verification.claims.map(({ source, cited }) => [source.check, cited]).sort()).toEqual([
+			["lens.second", [entries("src/guard.ts"), entries("src/user.ts")]],
+			["lens.trust-boundary", [entries("src/guard.ts"), entries("src/user.ts")]],
+		]);
+		const sightings = (await records.list(changeset.id))
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload)
+			.filter(({ check }) => check !== null)
+			.flatMap(({ sightings }) => sightings);
+		expect(
+			sightings.map(({ finding, cited }) => [(finding as StoredFinding).properties.source.check, cited]).sort(),
+		).toEqual([
+			["lens.second", [entries("src/user.ts")]],
+			["lens.trust-boundary", [entries("src/guard.ts"), entries("src/user.ts")]],
+		]);
+	});
+
+	it("states the entries each refuted claim cites", async () => {
+		scripts("refuted");
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		const result = await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: {
+					heavy: { model: `${finder.provider}/${finder.modelId}` },
+					verifier: { model: `${judge.provider}/${judge.modelId}` },
+				},
+			},
+		});
+		expect(result.verdict.refuted).toHaveLength(1);
+		expect(result.verdict.attention()).toHaveLength(0);
+		const side = (revision: string) => ({ mode: "100644", oid: gitIn(repo, "rev-parse", `${revision}:src/user.ts`) });
+		const cited = [{ path: "src/user.ts", base: side(changeset.revision.base), head: side(changeset.revision.head) }];
+		const verification = (await records.list(changeset.id)).find(({ kind }) => kind === "verification")!.payload as {
+			claims: { source: { check: string }; cited: unknown }[];
+		};
+		expect(verification.claims.map(({ source, cited }) => [source.check, cited]).sort()).toEqual(
+			lenses.map((lens) => [`lens.${lens.name}`, cited]).sort(),
+		);
+	});
+	it("states the entries of the file a run read where an unchanged file's name git gives by bytes spells its path", async () => {
+		const base = gitIn(repo, "show", "main:src/user.ts");
+		const head = gitIn(repo, "show", "feature:src/user.ts");
+		rmSync(repo, { recursive: true, force: true });
+		// A file named src/%FF.ts spells what git gives for the non-UTF-8 name both sides hold unchanged.
+		repo = baseAndHead(
+			{ "src/user.ts": `${base}\n`, "src/%FF.ts": "export const spelt = 1;\n" },
+			{ "src/user.ts": `${head}\n`, "src/%FF.ts": "export const spelt = 2;\n" },
+		);
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFileSync(Buffer.concat([Buffer.from(`${repo}/src/`), Buffer.from([0xff, 0x2e, 0x74, 0x73])]), "x\n");
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "-m", "unreadable");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		changeset = await Changeset.resolve(repo, "main...feature");
+		expect(
+			changeset.revision.files.map(({ path, percentEncoded }) => [path, percentEncoded === true]).sort(),
+		).toEqual([
+			["src/%FF.ts", false],
+			["src/user.ts", false],
+		]);
+		const first = lenses[0]!.toJSON();
+		lenses = ["trust-boundary", "second"].map((name) =>
+			Lens.from({
+				...first,
+				name,
+				instructions: `${name} finder`,
+				rules: [{ id: `${name}-rule`, description: "Same failure." }],
+			}),
+		);
+		const encoded = { file: "src/%FF.ts", line: 1, role: "context" };
+		scriptConversations(fake, [
+			...lenses.map((lens, index) => ({
+				match: lens.instructions,
+				replies: [
+					...(index === 0
+						? [
+								fauxAssistantMessage(fauxToolCall("read_diff", { paths: ["src/%FF.ts"] }), {
+									stopReason: "toolUse",
+								}),
+							]
+						: []),
+					fauxAssistantMessage(
+						fauxToolCall("report_finding", {
+							...crashFinding,
+							rule: lens.rules[0]!.id,
+							severity: index === 0 ? "P0" : "P1",
+							evidence: index === 0 ? [...crashFinding.evidence, encoded] : crashFinding.evidence,
+						}),
+						{ stopReason: "toolUse" },
+					),
+					fauxAssistantMessage("Done."),
+				],
+			})),
+			{
+				match: verifierMarker,
+				replies: [0, 1].flatMap(() => [(messages) => scriptVerifier(messages), fauxAssistantMessage("Done.")]),
+			},
+		]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		const result = await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: {
+					heavy: { model: `${finder.provider}/${finder.modelId}` },
+					verifier: { model: `${judge.provider}/${judge.modelId}` },
+				},
+			},
+		});
+		expect(result.verdict.attention()).toHaveLength(1);
+		const entries = (path: string) => {
+			const side = (revision: string) => ({ mode: "100644", oid: gitIn(repo, "rev-parse", `${revision}:${path}`) });
+			return { path, base: side(changeset.revision.base), head: side(changeset.revision.head) };
+		};
+		const listed = await records.list(changeset.id);
+		const verification = listed.find(({ kind }) => kind === "verification")!.payload as {
+			claims: { source: { check: string }; cited: unknown }[];
+		};
+		expect(verification.claims.map(({ source, cited }) => [source.check, cited]).sort()).toEqual([
+			["lens.second", [entries("src/%FF.ts"), entries("src/user.ts")]],
+			["lens.trust-boundary", [entries("src/%FF.ts"), entries("src/user.ts")]],
+		]);
+		const decided = listed
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload)
+			.filter(({ check }) => check !== null);
+		expect(
+			decided
+				.map(({ name, delivery }) => [name, delivery?.shown.map(({ path, base, head }) => ({ path, base, head }))])
+				.sort(),
+		).toEqual([
+			["second", []],
+			["trust-boundary", [entries("src/%FF.ts")]],
+		]);
+		const sightings = decided.flatMap(({ sightings }) => sightings);
+		expect(
+			sightings.map(({ finding, cited }) => [(finding as StoredFinding).properties.source.check, cited]).sort(),
+		).toEqual([
+			["lens.second", [entries("src/user.ts")]],
+			["lens.trust-boundary", [entries("src/%FF.ts"), entries("src/user.ts")]],
+		]);
+	});
+	it.each([
+		["without a policy", false, false],
+		["under a revision's policy", true, true],
+		["under a revision's policy with standards given as sections", true, false],
+	])(
+		"states the files each lens run was shown, their entries and rows, and which it saw whole, %s",
+		async (_, policed, loaded) => {
+			const policy = "tiers:\n  full: [lens.quoting, lens.reading]\n";
+			rmSync(repo, { recursive: true, force: true });
+			repo = baseAndHead(
+				{
+					"melian.yaml": policy,
+					"src/a.ts": "export const a = 1;\n",
+					"src/b.ts": "export const b = 1;\n",
+					"src/c.ts": "export const c = 1;\n",
+					"src/d.ts": "export const d = 1;\n",
+				},
+				{
+					"melian.yaml": policy,
+					"src/a.ts": "export const a = 2;\n",
+					"src/b.ts": "export const b = 2;\n",
+					"src/c.ts": "export const c = 2;\n",
+					"src/d.ts": `export const d = "${"d".repeat(lensToolLimits.shownBytes)}";\n`,
+				},
+			);
+			changeset = await Changeset.resolve(repo, "main...feature");
+			const first = lenses[0]!.toJSON();
+			lenses = [
+				Lens.from({ ...first, name: "quoting", instructions: "quoting finder", tools: [] }),
+				Lens.from({ ...first, name: "reading", instructions: "reading finder" }),
+			];
+			const files = new Map(reviewFiles(changeset.revision.files).map((file) => [file.path, file]));
+			scriptConversations(fake, [
+				{ match: "quoting finder", replies: [fauxAssistantMessage("Done.")] },
+				{
+					match: "reading finder",
+					replies: [
+						fauxAssistantMessage(
+							[
+								fauxToolCall("read_diff", { paths: ["src/c.ts"], startLine: 2 }),
+								fauxToolCall("read_diff", { paths: ["src/d.ts"], startLine: 3 }),
+								fauxToolCall("read_diff", { paths: ["src/b.ts"] }),
+							],
+							{ stopReason: "toolUse" },
+						),
+						fauxAssistantMessage("Done."),
+					],
+				},
+			]);
+			const records = new MemoryRecordStore({ payloads: reviewPayloads });
+			const finder = fake.ref("finder");
+			const source = { kind: "revision", commit: changeset.revision.base } as const;
+			const standards = loaded ? await Standards.load(repo, source, changeset.revision.paths()) : [];
+			await reviewChangeset({
+				harness,
+				checks: [],
+				changeset,
+				lenses,
+				standards,
+				...(policed ? { policy: source } : {}),
+				models: fake.review,
+				records,
+				config: {
+					...defaultConfig,
+					tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+					stages: { "pull-request": "full" },
+					models: { heavy: { model: `${finder.provider}/${finder.modelId}` } },
+				},
+			});
+			const policies = loaded
+				? await FilePolicies.read({
+						changeset,
+						policy: source,
+						lenses,
+						tier: "full",
+						standards: standards as Standards,
+						floor: "careful",
+					})
+				: undefined;
+			const shown = (path: string, whole: boolean, lens: string) => {
+				const side = (revision: string) => ({
+					mode: "100644",
+					oid: gitIn(repo, "rev-parse", `${revision}:${path}`),
+				});
+				return {
+					path,
+					base: side(changeset.revision.base),
+					head: side(changeset.revision.head),
+					rows: diffRowsDigest(files.get(path)!),
+					whole,
+					policy: policies?.digest(path, lens)?.value ?? null,
+				};
+			};
+			const deliveries = (await records.list(changeset.id))
+				.filter(({ kind }) => kind === "lens")
+				.map(({ payload }) => payload as LensPayload)
+				.map(({ name, delivery }) => [name, delivery] as const);
+			expect(new Map(deliveries)).toEqual(
+				new Map([
+					[
+						"quoting",
+						{
+							coverageVersion: 1,
+							mergeBases: 1,
+							shown: [
+								shown("src/a.ts", true, "quoting"),
+								shown("src/b.ts", true, "quoting"),
+								shown("src/c.ts", true, "quoting"),
+								shown("src/d.ts", true, "quoting"),
+							],
+						},
+					],
+					[
+						"reading",
+						{
+							coverageVersion: 1,
+							mergeBases: 1,
+							shown: [
+								shown("src/b.ts", true, "reading"),
+								shown("src/c.ts", false, "reading"),
+								shown("src/d.ts", false, "reading"),
+							],
+						},
+					],
+				]),
+			);
+			expect(
+				new Set(["src/a.ts", "src/b.ts", "src/c.ts", "src/d.ts"].map((path) => shown(path, true, "").rows)).size,
+			).toBe(4);
+			// The rows read_diff serves for src/a.ts, written out, so a digest of anything else fails.
+			expect(shown("src/a.ts", true, "").rows).toBe(
+				createHash("sha256")
+					.update(JSON.stringify(["@@ -1 +1 @@", "-export const a = 1;", "+export const a = 2;"]))
+					.digest("hex"),
+			);
+			if (loaded) expect(policies!.digest("src/a.ts", "quoting")?.value).toMatch(/^[0-9a-f]{64}$/);
+		},
+	);
+
+	it("states the number of merge bases a criss-cross history gives", async () => {
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{ "src/a.ts": "export const a = 1;\n", "main.txt": "m\n" },
+			{ "src/a.ts": "export const a = 2;\n", "main.txt": "m\n" },
+		);
+		const featureOne = gitIn(repo, "rev-parse", "feature");
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFileSync(`${repo}/main.txt`, "m2\n");
+		gitIn(repo, "commit", "--quiet", "-am", "main one");
+		const mainOne = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "merge", "--quiet", "--no-edit", featureOne);
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", mainOne);
+		writeFileSync(`${repo}/src/a.ts`, "export const a = 3;\n");
+		gitIn(repo, "commit", "--quiet", "-am", "feature again");
+		changeset = await Changeset.resolve(repo, "main...feature");
+		expect(await changeset.mergeBases()).toHaveLength(2);
+		lenses = [Lens.from({ ...lenses[0]!.toJSON(), name: "reading", instructions: "reading finder" })];
+		scriptConversations(fake, [{ match: "reading finder", replies: [fauxAssistantMessage("Done.")] }]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: ["lens.reading"] },
+				stages: { "pull-request": "full" },
+				models: { heavy: { model: `${finder.provider}/${finder.modelId}` } },
+			},
+		});
+		const delivered = (await records.list(changeset.id))
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload)
+			.filter(({ check }) => check !== null)
+			.map(({ delivery }) => delivery);
+		expect(delivered).toEqual([{ coverageVersion: 1, mergeBases: 2, shown: [] }]);
+	});
+
+	it("states no delivery for a run that kept no record of what its prompt carried, as an older Melian's run", async () => {
+		const render = ChangePrompt.prototype.renderInput;
+		vi.spyOn(ChangePrompt.prototype, "renderInput").mockImplementation(function (
+			this: ChangePrompt,
+			...args: Parameters<ChangePrompt["renderInput"]>
+		) {
+			const { shown: _, ...rest } = render.apply(this, args);
+			return rest as ReturnType<ChangePrompt["renderInput"]>;
+		});
+		lenses = [Lens.from({ ...lenses[0]!.toJSON(), name: "quoting", instructions: "quoting finder", tools: [] })];
+		scriptConversations(fake, [{ match: "quoting finder", replies: [fauxAssistantMessage("Done.")] }]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: ["lens.quoting"] },
+				stages: { "pull-request": "full" },
+				models: { heavy: { model: `${finder.provider}/${finder.modelId}` } },
+			},
+		});
+		const payloads = (await records.list(changeset.id))
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload);
+		expect(payloads.length).toBeGreaterThan(0);
+		expect(payloads.map(({ delivery }) => delivery)).toEqual(payloads.map(() => null));
+	});
+
+	it("writes no lens or verification record when git cannot name the entries their findings cite", async () => {
+		vi.spyOn(TreePairs, "ofPaths").mockRejectedValue(new ChangesetError("gitFailed", "git failed"));
+		scripts();
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		const result = await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: {
+					heavy: { model: `${finder.provider}/${finder.modelId}` },
+					verifier: { model: `${judge.provider}/${judge.modelId}` },
+				},
+			},
+		});
+		expect(result.verdict.attention()).toHaveLength(1);
+		const kinds = (await records.list(changeset.id)).map(({ kind }) => kind);
+		expect(kinds.sort()).toEqual(["account", "round"]);
+	});
+
+	it.each([
+		["a lens record's", (stack: string) => stack.includes("lensRecords")],
+		["the verification record's", (stack: string) => !stack.includes("lensRecords")],
+	])("ends the review when finding %s entries fails for a reason other than git", async (_, failing) => {
+		// Adjudication asks for entries too, and fails on any error; only one export's own call fails here.
+		const ofPaths = TreePairs.ofPaths.bind(TreePairs);
+		vi.spyOn(TreePairs, "ofPaths").mockImplementation((...args) => {
+			const stack = new Error().stack ?? "";
+			return stack.includes("/src/review.ts") && failing(stack)
+				? Promise.reject(new TypeError("not git"))
+				: ofPaths(...args);
+		});
+		scripts();
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		await expect(
+			reviewChangeset({
+				harness,
+				checks: [],
+				changeset,
+				lenses,
+				standards: [],
+				models: fake.review,
+				records: new MemoryRecordStore({ payloads: reviewPayloads }),
+				config: {
+					...defaultConfig,
+					tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+					stages: { "pull-request": "full" },
+					models: {
+						heavy: { model: `${finder.provider}/${finder.modelId}` },
+						verifier: { model: `${judge.provider}/${judge.modelId}` },
+					},
+				},
+			}),
+		).rejects.toThrow("not git");
+	});
+
+	it("states each lens record once git reads the change again after an early export's read failed", async () => {
+		const ofChange = TreePairs.ofChange.bind(TreePairs);
+		let failed = 0;
+		vi.spyOn(TreePairs, "ofChange").mockImplementation((...args) => {
+			if (failed === 0 && (new Error().stack ?? "").includes("changeFactsOnce")) {
+				failed += 1;
+				return Promise.reject(new ChangesetError("gitFailed", "git failed once"));
+			}
+			return ofChange(...args);
+		});
+		scripts();
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		const result = await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: {
+					heavy: { model: `${finder.provider}/${finder.modelId}` },
+					verifier: { model: `${judge.provider}/${judge.modelId}` },
+				},
+			},
+		});
+		expect(failed).toBe(1);
+		expect(result.verdict.attention()).toHaveLength(1);
+		const decided = (await records.list(changeset.id))
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload)
+			.filter(({ check }) => check !== null)
+			.map(({ name }) => name);
+		expect(decided.sort()).toEqual(lenses.map(({ name }) => name).sort());
+	});
+
+	it("states no policy for a file a run read whose diff the lens does not review", async () => {
+		const policy = "tiers:\n  full: [lens.reading]\n";
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{ "melian.yaml": policy, "src/a.ts": "export const a = 1;\n", "src/b.ts": "export const b = 1;\n" },
+			{ "melian.yaml": policy, "src/a.ts": "export const a = 2;\n", "src/b.ts": "export const b = 2;\n" },
+		);
+		changeset = await Changeset.resolve(repo, "main...feature");
+		lenses = [
+			Lens.from({ ...lenses[0]!.toJSON(), name: "reading", instructions: "reading finder", paths: ["src/a.ts"] }),
+		];
+		scriptConversations(fake, [
+			{
+				match: "reading finder",
+				replies: [
+					fauxAssistantMessage(fauxToolCall("read_diff", { paths: ["src/b.ts"] }), { stopReason: "toolUse" }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+		]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const source = { kind: "revision", commit: changeset.revision.base } as const;
+		await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: await Standards.load(repo, source, changeset.revision.paths()),
+			policy: source,
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: ["lens.reading"] },
+				stages: { "pull-request": "full" },
+				models: { heavy: { model: `${finder.provider}/${finder.modelId}` } },
+			},
+		});
+		const shown = (await records.list(changeset.id))
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => payload as LensPayload)
+			.map(({ delivery }) => delivery?.shown.map(({ path, whole, policy }) => [path, whole, policy === null]));
+		expect(shown[0]).toEqual([["src/b.ts", true, true]]);
+		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
+	});
+
 	it.each([true, false])(
 		"verifies through a subscription credential on openai-codex, with plan %s",
 		async (planned) => {
