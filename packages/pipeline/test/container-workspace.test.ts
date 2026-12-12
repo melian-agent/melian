@@ -1,0 +1,309 @@
+import { EventEmitter } from "node:events";
+import { PassThrough } from "node:stream";
+import { describe, expect, it } from "vitest";
+import { rejection } from "../../core/test/fixtures/repo.ts";
+import {
+	ContainerAdapter,
+	type ContainerAdapterOptions,
+	containerSettings,
+	preparesWithoutHost,
+	type ToolProcess,
+	type ToolResult,
+} from "../src/container-workspace.ts";
+import { WorkspaceError } from "../src/workspace.ts";
+
+// The adapter against a fake tool. The fake process has no kill method, as ToolProcess has none: the adapter can end a
+// command only by asking the tool to kill its machine by name, and these tests prove each path that does.
+
+const image = `example.invalid/image@sha256:${"a".repeat(64)}`;
+const request = { directory: "/scratch/copy-1", command: "npm test", image, network: false };
+
+class FakeProcess extends EventEmitter implements ToolProcess {
+	readonly stdout = new PassThrough();
+	readonly stderr = new PassThrough();
+
+	close(code: number | null): void {
+		this.stdout.end();
+		this.stderr.end();
+		setImmediate(() => this.emit("close", code, null));
+	}
+}
+
+class FakeTool {
+	readonly calls: (readonly string[])[] = [];
+	readonly spawns: (readonly string[])[] = [];
+	readonly answers = new Map<string, ToolResult>();
+	readonly processes: FakeProcess[] = [];
+	// What a kill does to the running client: exit it, or leave it.
+	killExits = true;
+
+	options(more: Partial<ContainerAdapterOptions> = {}): ContainerAdapterOptions {
+		return {
+			platform: "darwin",
+			tool: "/fake/container",
+			grace: 20,
+			name: () => "melian-ws-test",
+			call: async (_, args) => {
+				this.calls.push(args);
+				if (args[0] === "kill" && this.killExits) for (const each of this.processes) each.close(137);
+				return this.answers.get(args.join(" ")) ?? (args[0] === "--version" ? version : ok);
+			},
+			spawn: (_, args) => {
+				this.spawns.push(args);
+				const process = new FakeProcess();
+				this.processes.push(process);
+				return process;
+			},
+			...more,
+		};
+	}
+}
+
+const ok: ToolResult = { code: 0, stdout: "", stderr: "" };
+const version: ToolResult = {
+	code: 0,
+	stdout: "container CLI version 1.7.1 (build: release, commit: a15b460)\n",
+	stderr: "",
+};
+const notFound: ToolResult = {
+	code: 1,
+	stdout: "",
+	stderr: 'Error: notFound: "container with ID melian-ws-test not found"',
+};
+
+function marker(args: readonly string[]): string {
+	return args.at(-2)!;
+}
+
+describe("find", () => {
+	it("names the tool's version as its kind", async () => {
+		const adapter = await ContainerAdapter.find(new FakeTool().options());
+		expect(adapter.kind).toBe("container 1.7.1");
+		expect(await adapter.unavailable({ image, prepare: [] })).toBeUndefined();
+	});
+
+	it("opens nothing off macOS, without asking the tool", async () => {
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options({ platform: "linux" }));
+		expect(await adapter.unavailable({ image, prepare: [] })).toBe("the container adapter runs on macOS");
+		expect(tool.calls).toEqual([]);
+		expect(() => adapter.start(request, () => {})).toThrow(WorkspaceError);
+	});
+
+	it("opens nothing where the tool is not installed", async () => {
+		const adapter = await ContainerAdapter.find({ platform: "darwin", call: async () => version });
+		const reason = await adapter.unavailable({ image, prepare: [] });
+		if (reason === undefined || !reason.includes("is not at")) {
+			process.stderr.write("skipped: Apple's container tool is installed here\n");
+			return;
+		}
+		expect(reason).toBe(`Apple's container tool is not at ${containerSettings.paths.join(" or ")}`);
+	});
+
+	it("opens nothing for a tool that names no version", async () => {
+		const tool = new FakeTool();
+		tool.answers.set("--version", { code: 0, stdout: "something else\n", stderr: "" });
+		const adapter = await ContainerAdapter.find(tool.options());
+		expect(await adapter.unavailable({ image, prepare: [] })).toContain("did not name a version");
+	});
+});
+
+describe("unavailable", () => {
+	it("says so when the service is not running", async () => {
+		const tool = new FakeTool();
+		tool.answers.set("system status", { code: 1, stdout: "", stderr: "not running" });
+		const adapter = await ContainerAdapter.find(tool.options());
+		expect(await adapter.unavailable({ image, prepare: [] })).toContain("container system start");
+	});
+
+	it("says how to pull an image the machine does not hold, and pulls nothing itself", async () => {
+		const tool = new FakeTool();
+		tool.answers.set(`image inspect ${image}`, { code: 1, stdout: "", stderr: "notFound" });
+		const adapter = await ContainerAdapter.find(tool.options());
+		expect(await adapter.unavailable({ image, prepare: [] })).toContain(`container image pull ${image}`);
+		expect(tool.calls.some((args) => args.includes("pull"))).toBe(false);
+	});
+
+	// A2, A4 and rule 2: no network the tool gives keeps prepare from the host, so a recipe that prepares opens nothing.
+	it("opens nothing for a recipe with prepare commands, and starts nothing with the network", async () => {
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options());
+		expect(await adapter.unavailable({ image, prepare: ["npm ci"] })).toBe(preparesWithoutHost);
+		const error = (() => {
+			try {
+				adapter.start({ ...request, network: true }, () => {});
+			} catch (error) {
+				return error;
+			}
+		})();
+		expect(error).toMatchObject({ code: "unavailable", message: preparesWithoutHost });
+		expect(tool.spawns).toEqual([]);
+	});
+});
+
+describe("start", () => {
+	it("runs the command in a machine of its own, unprivileged, with no network and only the copy mounted", async () => {
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options());
+		adapter.start({ ...request, command: "-rf\nline two" }, () => {});
+		const args = tool.spawns[0]!;
+		expect(args.slice(0, -2)).toEqual([
+			"run",
+			"--rm",
+			"--name",
+			"melian-ws-test",
+			"--progress",
+			"none",
+			"--network",
+			"none",
+			"--uid",
+			"1000",
+			"--gid",
+			"1000",
+			"--cap-drop",
+			"ALL",
+			"--read-only",
+			"--tmpfs",
+			"/tmp",
+			"--ulimit",
+			"nproc=512:512",
+			"--memory",
+			"4G",
+			"--cpus",
+			"4",
+			"--mount",
+			"type=bind,source=/scratch/copy-1,target=/work",
+			"--workdir",
+			"/work",
+			"--env",
+			"HOME=/tmp",
+			"--entrypoint",
+			"/bin/sh",
+			image,
+			"-c",
+			'printf "%s\\n" "$0" && exec /bin/sh -c "$1"',
+		]);
+		expect(marker(args)).toMatch(/^[0-9a-f]{32}$/);
+		expect(args.at(-1)).toBe("-rf\nline two");
+	});
+
+	it.each([["relative/copy"], ["/scratch/a,source=/Users"], ["/scratch/a=b"]])(
+		"refuses to mount the path %s",
+		async (directory) => {
+			const tool = new FakeTool();
+			const adapter = await ContainerAdapter.find(tool.options());
+			expect(() => adapter.start({ ...request, directory }, () => {})).toThrow(WorkspaceError);
+			expect(tool.spawns).toEqual([]);
+		},
+	);
+
+	it("refuses a machine name Melian would not give", async () => {
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options({ name: () => "user-database" }));
+		expect(() => adapter.start(request, () => {})).toThrow(WorkspaceError);
+		expect(tool.spawns).toEqual([]);
+	});
+
+	it("hands on the command's output after the marker's line, and its standard error once the marker came", async () => {
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options());
+		const chunks: string[] = [];
+		const command = adapter.start(request, (chunk) => chunks.push(chunk.toString()));
+		const process = tool.processes[0]!;
+		process.stderr.write("early warning\n");
+		const line = `${marker(tool.spawns[0]!)}\n`;
+		process.stdout.write(line.slice(0, 10));
+		process.stdout.write(`${line.slice(10)}first`);
+		process.stdout.write(" second\n");
+		process.close(7);
+		expect(await command.wait()).toEqual({ exitCode: 7, signal: null });
+		expect(chunks.join("")).toBe("early warning\nfirst second\n");
+	});
+
+	it("reads a machine that never printed the marker as never started, with the tool's own words", async () => {
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options());
+		const chunks: string[] = [];
+		const command = adapter.start(request, (chunk) => chunks.push(chunk.toString()));
+		tool.processes[0]!.stderr.write("Error: notFound: image\n");
+		tool.processes[0]!.close(1);
+		const error = await rejection(command.wait(), WorkspaceError);
+		expect(error).toMatchObject({
+			code: "unavailable",
+			message: "the command never started: Error: notFound: image",
+		});
+		expect(chunks).toEqual([]);
+	});
+
+	it("does not take a forged first line for the marker", async () => {
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options());
+		const command = adapter.start(request, () => {});
+		tool.processes[0]!.stdout.write(`${"0".repeat(32)}\n`);
+		tool.processes[0]!.close(0);
+		expect((await rejection(command.wait(), WorkspaceError)).code).toBe("unavailable");
+	});
+});
+
+describe("end", () => {
+	// E3 and rule 1: ending the client leaves the command running inside; only a kill of the machine by name ends it.
+	it("kills the machine by name, then deletes it, once however often it is asked", async () => {
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options());
+		const command = adapter.start(request, () => {});
+		tool.calls.length = 0;
+		await Promise.all([command.end(), command.end()]);
+		await command.end();
+		expect(tool.calls).toEqual([
+			["kill", "melian-ws-test"],
+			["delete", "--force", "melian-ws-test"],
+		]);
+	});
+
+	it("takes a machine already gone as ended", async () => {
+		const tool = new FakeTool();
+		tool.answers.set("kill melian-ws-test", notFound);
+		tool.answers.set("delete --force melian-ws-test", notFound);
+		const adapter = await ContainerAdapter.find(tool.options());
+		const command = adapter.start(request, () => {});
+		tool.processes[0]!.close(0);
+		await command.end();
+	});
+
+	// A kill sent before the tool made the machine finds nothing, and the machine then starts.
+	it("kills again while the client still runs, until it exits", async () => {
+		const tool = new FakeTool();
+		tool.killExits = false;
+		tool.answers.set("kill melian-ws-test", notFound);
+		const adapter = await ContainerAdapter.find(tool.options());
+		const command = adapter.start(request, () => {});
+		tool.calls.length = 0;
+		const ending = command.end();
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		tool.processes[0]!.close(137);
+		await ending;
+		expect(tool.calls.filter((args) => args[0] === "kill").length).toBe(2);
+		expect(tool.calls.at(-1)).toEqual(["delete", "--force", "melian-ws-test"]);
+	});
+
+	it("says the machine did not stop after its last kill, with the tool's words", async () => {
+		const tool = new FakeTool();
+		tool.killExits = false;
+		tool.answers.set("kill melian-ws-test", { code: 1, stdout: "", stderr: "XPC connection error" });
+		const adapter = await ContainerAdapter.find(tool.options());
+		const command = adapter.start(request, () => {});
+		tool.calls.length = 0;
+		await expect(command.end()).rejects.toThrow(
+			`the machine melian-ws-test did not stop after ${containerSettings.kills} kills: XPC connection error`,
+		);
+		expect(tool.calls).toEqual(Array.from({ length: containerSettings.kills }, () => ["kill", "melian-ws-test"]));
+	});
+
+	it("says so when a stopped machine cannot be deleted", async () => {
+		const tool = new FakeTool();
+		tool.answers.set("delete --force melian-ws-test", { code: 1, stdout: "", stderr: "busy" });
+		const adapter = await ContainerAdapter.find(tool.options());
+		const command = adapter.start(request, () => {});
+		await expect(command.end()).rejects.toThrow("could not be deleted: busy");
+	});
+});

@@ -167,6 +167,7 @@ export {
 export const packageName = "@melian-agent/pipeline";
 
 export { CallerContext, type CallerData, type CallerGroup } from "./callers.ts";
+export { ContainerAdapter } from "./container-workspace.ts";
 export { CoverageCache } from "./coverage-cache.ts";
 export { EnolaCoverage } from "./enola-coverage.ts";
 export { GraphCache } from "./graph-cache.ts";
@@ -224,3 +225,12 @@ export {
 export { TokenUsage, type UsageSummary } from "./token-usage.ts";
 export { type ToolBinaryReceipt, ToolCache, ToolCacheError, type ToolFetch } from "./tool-cache.ts";
 export { CacheLocation, ToolProvisioning } from "./tool-provisioning.ts";
+export {
+	Workspace,
+	type WorkspaceAdapter,
+	type WorkspaceAvailability,
+	WorkspaceError,
+	type WorkspaceRecipe,
+	type WorkspaceRun,
+	workspaceLimits,
+} from "./workspace.ts";
