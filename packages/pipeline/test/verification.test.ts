@@ -865,6 +865,40 @@ describe("the verifier", () => {
 		]);
 	});
 
+	it("states the entries each refuted claim cites", async () => {
+		scripts("refuted");
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		const result = await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: {
+					heavy: { model: `${finder.provider}/${finder.modelId}` },
+					verifier: { model: `${judge.provider}/${judge.modelId}` },
+				},
+			},
+		});
+		expect(result.verdict.refuted).toHaveLength(1);
+		expect(result.verdict.attention()).toHaveLength(0);
+		const side = (revision: string) => ({ mode: "100644", oid: gitIn(repo, "rev-parse", `${revision}:src/user.ts`) });
+		const cited = [{ path: "src/user.ts", base: side(changeset.revision.base), head: side(changeset.revision.head) }];
+		const verification = (await records.list(changeset.id)).find(({ kind }) => kind === "verification")!.payload as {
+			claims: { source: { check: string }; cited: unknown }[];
+		};
+		expect(verification.claims.map(({ source, cited }) => [source.check, cited]).sort()).toEqual(
+			lenses.map((lens) => [`lens.${lens.name}`, cited]).sort(),
+		);
+	});
 	it("states the entries of the file a run read where an unchanged file's name git gives by bytes spells its path", async () => {
 		const base = gitIn(repo, "show", "main:src/user.ts");
 		const head = gitIn(repo, "show", "feature:src/user.ts");
