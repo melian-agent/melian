@@ -112,8 +112,10 @@ function gone(result: ToolResult): boolean {
 /**
  * Apple's `container` tool as a workspace adapter, for macOS. Each command runs in a Linux machine of its own with only
  * the workspace copy mounted, no network, an unprivileged user, no capabilities, a read-only root and a process limit,
- * and the image's own environment with `HOME` set to `/tmp`; nothing of the host's environment reaches it. Ending a
- * command kills its machine by name, never by a signal to the client, which would leave the command running inside.
+ * and the image's own environment with `HOME` set to `/tmp`; nothing of the host's environment reaches it. The one
+ * exception is a prepare command, whose machine joins its prepare's own network, which reaches the internet, the host
+ * and its local network. Ending a command kills its machine by name, never by a signal to the client, which would
+ * leave the command running inside.
  */
 export class ContainerAdapter implements WorkspaceAdapter {
 	readonly kind: string;
