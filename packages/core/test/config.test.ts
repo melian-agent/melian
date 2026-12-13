@@ -250,6 +250,8 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 			const many = (count: number) => Array.from({ length: count }, (_, index) => `/opt/${index}`).join(", ");
 			writeFiles(repo, { "melian.yaml": `workspace: { read: [${many(32)}] }\n` });
 			expect((await load("src/index.ts")).config.workspace.read).toHaveLength(32);
+			writeFiles(repo, { "melian.yaml": `workspace: { read: [/${"x".repeat(4095)}] }\n` });
+			expect((await load("src/index.ts")).config.workspace.read).toEqual([`/${"x".repeat(4095)}`]);
 			writeFiles(repo, { "melian.yaml": `workspace: { read: [${many(33)}] }\n` });
 			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "workspace.read" });
 		});
@@ -259,6 +261,9 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 			["a bare tilde", "'~'"],
 			["another user's home", "'~root/.ssh'"],
 			["a newline", '"/opt\\nx"'],
+			["a NUL", '"/opt\\0x"'],
+			["a carriage return", '"/opt\\rx"'],
+			["4097 characters", `/${"x".repeat(4096)}`],
 		])("refuses a directory to read named by %s", async (_, named) => {
 			writeFiles(repo, { "melian.yaml": `workspace: { read: [/opt, ${named}] }\n` });
 			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "workspace.read.1" });
