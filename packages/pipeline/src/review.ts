@@ -3918,18 +3918,15 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			...lenses,
 			...(verification === undefined ? [] : [{ name: "verifier", record: verification }]),
 		];
-		const covered = new Set(exported.map(({ name }) => checkIdentity({ name })));
-		// A lens check is carried only by a record that holds it, so a refused variant beside one that ran is filled.
-		const carried = new Map<string, number>();
-		for (const { check } of lenses)
-			if (check !== undefined) carried.set(checkIdentity(check), (carried.get(checkIdentity(check)) ?? 0) + 1);
+		// A lens check is covered only by a record that holds it, so a refused variant beside one that ran is filled.
+		const covered = new Set([
+			...exported.map(({ name }) => checkIdentity({ name })),
+			...lenses.flatMap(({ check }) => (check === undefined ? [] : [checkIdentity(check)])),
+		]);
 		const filled = adjudicated.filter((record): record is CheckRecord & { status: "skipped" | "failed" } => {
 			if (record.status !== "skipped" && record.status !== "failed") return false;
 			if (record.name === "verifier") return verification === undefined;
-			if (!record.name.startsWith("lens.")) return !covered.has(checkIdentity(record));
-			const left = carried.get(checkIdentity(record)) ?? 0;
-			if (left > 0) carried.set(checkIdentity(record), left - 1);
-			return left === 0;
+			return !covered.has(checkIdentity(record));
 		});
 		// Triage's record, when it asked, so a reader can check a skip it allowed.
 		const triageRecord =
