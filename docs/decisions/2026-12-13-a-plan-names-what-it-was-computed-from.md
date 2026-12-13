@@ -16,7 +16,7 @@ Example: a plan computed for head H1 says `a.ts` is covered. The author pushes H
 
 - `changeset`, the changeset ID;
 - `base` and `head`, the revision's commits;
-- `mergeBases`, every merge base of the base side and the head, sorted, from `git merge-base --all` with replace refs off and no grafts file, as every merge-base count Melian takes now is;
+- `mergeBases`, every merge base of the base side and the head, sorted, from `git merge-base --all` with replace refs off and no grafts file. `Changeset.resolve` finds a three-dot range's base the same way, so the revision's diff and the count read one history;
 - `policy`, the commit the policy was read from, the tier and the triage floor;
 - `records`, what the store was: `dir:` or `git:`, the `melian/state` commit for `git:`, and the ID of every record the reader read;
 - for each lens and changed file, the level the lens owes the file at, whether it is owed and why, and the records that cover it;
@@ -37,5 +37,5 @@ The hash binds the bytes; the bytes must bind the inputs. A plan that named only
 
 ## What this gives up
 
-- A plan holds paths, record IDs and the candidates' findings. It holds no file text.
+- A plan holds paths, record IDs and the candidates' findings as their records hold them, snippets of file text included. It holds no other file text, and shares no text the store does not already hold.
 - A plan that names a `dir:` store names a path on the machine that wrote it, which means nothing elsewhere.

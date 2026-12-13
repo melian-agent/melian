@@ -264,6 +264,44 @@ describe("Changeset.mergeBases", () => {
 		expect(await changeset.mergeBases()).toEqual([root]);
 	});
 
+	it("resolves a three-dot range's base from each commit's own parents, never a grafts file's", async () => {
+		const root = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "-b", "feature");
+		writeFiles(repo, { "feature.txt": lines("feature") });
+		const feature = commit("feature");
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFiles(repo, { "main.txt": lines("main") });
+		const main = commit("main");
+		// The grafts file says main's tip descends from the feature commit, which would make the feature commit the base.
+		writeFileSync(join(repo, ".git", "info", "grafts"), `${main} ${feature}\n`);
+
+		const changeset = await Changeset.resolve(repo, "main...feature");
+
+		expect(gitIn(repo, "merge-base", "main", "feature")).toBe(feature);
+		expect(changeset.revision.base).toBe(root);
+		expect(changeset.revision.paths()).toEqual(["feature.txt"]);
+	});
+
+	it("resolves a three-dot range's base and counts its merge bases from each commit's own parents, never a replacement's", async () => {
+		const root = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "-b", "feature");
+		writeFiles(repo, { "feature.txt": lines("feature") });
+		const feature = commit("feature");
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFiles(repo, { "main.txt": lines("main") });
+		const main = commit("main");
+		// The replacement shows main's tip with the feature commit as its parent, which would make the feature commit the base.
+		const forged = gitIn(repo, "commit-tree", `${main}^{tree}`, "-p", feature, "-m", "forged");
+		gitIn(repo, "replace", main, forged);
+
+		const changeset = await Changeset.resolve(repo, "main...feature");
+
+		expect(gitIn(repo, "merge-base", "main", "feature")).toBe(feature);
+		expect(changeset.revision.base).toBe(root);
+		expect(changeset.revision.paths()).toEqual(["feature.txt"]);
+		expect(await changeset.mergeBases()).toEqual([root]);
+	});
+
 	it("answers the base commit alone for a two-dot range whose base is not an ancestor of its head", async () => {
 		const root = gitIn(repo, "rev-parse", "HEAD");
 		gitIn(repo, "checkout", "--quiet", "-b", "feature");

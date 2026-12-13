@@ -104,7 +104,8 @@ async function canonicalName(repoRoot: string, ref: string, commit: string): Pro
 
 async function mergeBase(repoRoot: string, spec: RangeSpec, base: string, head: string): Promise<string> {
 	const args = ["merge-base", base, head];
-	const result = await git(repoRoot, args);
+	// A grafts file would give a commit other parents than the ones it names; no file can sit under /dev/null.
+	const result = await git(repoRoot, args, { env: { GIT_GRAFT_FILE: "/dev/null/none" } });
 	// git exits 1 without a word when the sides share no history, and 128 with a message for anything else.
 	if (result.code === 1 && result.stderr.trim() === "") {
 		throw new ChangesetError("noMergeBase", `${spec.base} and ${spec.head} share no history`, {
@@ -583,7 +584,6 @@ export class Changeset {
 		if (this.spec.mode === "twoDot") return [this.revision.base];
 		const base = await commitOf(this.repoRoot, this.spec.base);
 		const args = ["merge-base", "--all", base, this.revision.head];
-		// A grafts file would give a commit other parents than the ones it names; no file can sit under /dev/null.
 		const result = await git(this.repoRoot, args, { env: { GIT_GRAFT_FILE: "/dev/null/none" } });
 		if (result.code === 1 && result.stdout === "" && result.stderr.trim() === "") return [];
 		if (result.code !== 0) throw gitFailure(args, result);
