@@ -39,7 +39,7 @@ import {
 	type VerificationClaim,
 } from "./findings.ts";
 import { lensSources, provingHunk, reviewFiles } from "./lens-tools.ts";
-import { accountKey, inManifestOrder } from "./review-records.ts";
+import { accountKey, checkIdentity, inManifestOrder } from "./review-records.ts";
 
 /** What a recorded round's verdict is decided under, which its records do not hold. */
 export type RecordedRoundContext = {
@@ -353,10 +353,11 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 	if (!once(claims)) return { refused: "judges one finding twice for one producer" };
 	// A review fills only the checks no record holds, so a filled entry beside another record of its check could only
 	// choose which of the two the skips read.
-	const recorded = new Set([...checks, ...(verifier === undefined ? [] : [verifier])].map(({ name }) => name));
-	for (const { name } of account.filled) {
-		if (recorded.has(name)) return { refused: "fills a check one of its records already holds, or fills one twice" };
-		recorded.add(name);
+	const recorded = new Set([...checks, ...(verifier === undefined ? [] : [verifier])].map(checkIdentity));
+	for (const each of account.filled) {
+		if (recorded.has(checkIdentity(each)))
+			return { refused: "fills a check one of its records already holds, or fills one twice" };
+		recorded.add(checkIdentity(each));
 	}
 	checks.push(...account.filled.map((each) => present(each) as unknown as CheckRecord));
 	// The verifier's record follows every other check's, as the review appends it after the lenses.

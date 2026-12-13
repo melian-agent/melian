@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "node:fs/promise
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
+	type CheckRecord,
 	DirectoryRecordStore,
 	defaultConfig,
 	LevelBand,
@@ -571,12 +572,21 @@ describe("RelayBatch", () => {
 				],
 			},
 		);
-		const lens = () =>
+		const failedCorrectness = {
+			name: "lens.correctness",
+			status: "failed",
+			version: "0123456789ab",
+			level: "careful",
+			reason: "no route",
+		} as const;
+		const lens = (
+			decided: CheckRecord = { name: "lens.correctness", status: "ran", version: "0123456789ab", level: "careful" },
+		) =>
 			records().lens(
 				{ name: "correctness", version: "0123456789ab", level: "careful", request: "e".repeat(64), probe: false },
 				{ status: "unanswered", reason: "no reply" },
 				[],
-				{ name: "lens.correctness", status: "ran", version: "0123456789ab", level: "careful" },
+				decided,
 			);
 		const triaged = () =>
 			records().triage(request, {
@@ -620,14 +630,10 @@ describe("RelayBatch", () => {
 					}),
 			],
 			[
-				"a lens record's check",
+				"a lens record's check, field for field,",
 				{ ...writer, tier: lensTier },
-				() => accounted([check(), lens(), triaged()], lensClaim([contracts])),
-				() =>
-					accounted(
-						[check(), lens(), triaged()],
-						lensClaim([contracts, { name: "lens.correctness", status: "skipped", reason: "no paths" }]),
-					),
+				() => accounted([check(), lens(failedCorrectness), triaged()], lensClaim([contracts])),
+				() => accounted([check(), lens(failedCorrectness), triaged()], lensClaim([contracts, failedCorrectness])),
 			],
 			[
 				"a verification record's check",
@@ -644,13 +650,11 @@ describe("RelayBatch", () => {
 				{ ...writer, tier: lensTier },
 				// Two filled entries of different checks, so a search that met an entry itself would refuse the valid batch.
 				() => accounted([check(), lens(), triaged()], lensClaim([contracts, noVerifier], true)),
+				// A check other than a lens is one check by its name, so two entries that differ in their status still fill it twice.
 				() =>
 					accounted(
 						[check(), lens(), triaged()],
-						lensClaim(
-							[contracts, noVerifier, { name: "lens.contracts", status: "failed", reason: "no route" }],
-							true,
-						),
+						lensClaim([contracts, noVerifier, { ...noVerifier, status: "skipped" }], true),
 					),
 			],
 		];

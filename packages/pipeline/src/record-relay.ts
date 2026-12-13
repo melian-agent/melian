@@ -17,6 +17,7 @@ import {
 	type TriagePayload,
 	type VerificationPayload,
 } from "@melian-agent/core";
+import { checkIdentity } from "./review-records.ts";
 
 /**
  * The most a relay reads from the head's job: files, bytes in one file, bytes in all, and triage and telemetry records
@@ -246,8 +247,14 @@ export class RelayBatch {
 		const facts = RelayBatch.#facts(counted as SharedRecord[], claim);
 		// A review fills only the checks no record holds, so a filled entry beside another record of its check could only
 		// choose which of the two the tier's skips read.
-		const names = facts.records.map((record) => record.name);
-		if (claim.filled.some(({ name }, index) => names.indexOf(name, index + 1) >= 0))
+		const checked = (counted as SharedRecord[]).flatMap((record): { name: string }[] => {
+			if (record.kind === "check") return [(record.payload as CheckPayload).result];
+			if (record.kind !== "lens" && record.kind !== "verification") return [];
+			const { check } = record.payload as LensPayload | VerificationPayload;
+			return check === null ? [] : [check];
+		});
+		const identities = [...claim.filled, ...checked].map(checkIdentity);
+		if (claim.filled.some((_, index) => identities.indexOf(identities[index]!, index + 1) >= 0))
 			throw new RelayRefusal("filledRecorded", account.path);
 		const refusal = tier.refusal(claim, facts);
 		if (refusal !== undefined) throw new RelayRefusal("tierAccount", round.path, refusal);

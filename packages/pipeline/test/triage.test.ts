@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+	type AccountPayload,
 	Changeset,
 	type CheckRecord,
 	type Decider,
@@ -10,9 +11,11 @@ import {
 	Finding,
 	Lens,
 	type MelianConfig,
+	MemoryRecordStore,
 	Rendering,
 	ReviewPlan,
 	Revision,
+	reviewPayloads,
 	type ScrutinyLevel,
 } from "@melian-agent/core";
 import { FallbackDecider, RecordedDecider } from "@melian-agent/decisions";
@@ -58,6 +61,7 @@ import { LensDocument } from "../src/lens-tools.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { VerificationTask } from "../src/verification.ts";
 import { VerificationWaves, VerificationWavesDocument } from "../src/verification-waves.ts";
+import { readExported } from "./fixtures/read-exported.ts";
 import { gitIn, isolatedGitEnv, lines, writeFiles } from "./fixtures/repo.ts";
 import { crashFinding, crashRepository } from "./fixtures/review-scenario.ts";
 
@@ -880,6 +884,67 @@ describe("triage", () => {
 		expect(
 			reviewed.verdict.ran?.filter((check) => check.name === "lens.correctness").map((check) => check.level),
 		).toEqual(["careful", "deep"]);
+	});
+
+	it("exports a round whose triage skipped one folder variant and ran the other, which each reader takes", async () => {
+		writeFiles(repo, {
+			"services/.melian/lenses/correctness/LENS.md": lines(
+				"---",
+				"name: correctness",
+				"extends: correctness",
+				"---",
+				"Check the payments too.",
+			),
+			"services/pay.ts": lines("export const pay = 1;"),
+		});
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "-m", "a payments service");
+		writeFiles(repo, {
+			"src/melian.yaml": lines("lenses:", "  correctness:", "    level: { floor: skip }"),
+			"services/melian.yaml": lines("lenses:", "  correctness:", "    level: { floor: quick }"),
+		});
+		const variants = await Lens.load(repo, { kind: "worktree" }, ["src/user.ts", "services/pay.ts"]);
+		const decider = choosing("skip");
+		await open(decider);
+		scriptConversations(fake, [{ match: correctness, replies: [done] }]);
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const changeset = await Changeset.resolve(repo, "main...feature");
+
+		const reviewed = await reviewChangeset({
+			harness,
+			changeset,
+			config,
+			lenses: variants,
+			standards: [],
+			models: fake.review,
+			checks: ran,
+			policy: { kind: "worktree" },
+			decider,
+			records: store,
+		});
+
+		expect(
+			[...(reviewed.verdict.ran ?? []), ...reviewed.verdict.notRun]
+				.filter((check) => check.name === "lens.correctness")
+				.map((check) => check.status)
+				.sort(),
+		).toEqual(["ran", "skipped"]);
+		const stored = await store.list(changeset.id);
+		const account = stored.find(({ kind }) => kind === "account")!.payload as AccountPayload;
+		const lensFilled = account.filled.filter(({ name }) => name === "lens.correctness");
+		expect(
+			lensFilled.map((entry) => ({
+				name: entry.name,
+				status: entry.status,
+				cause: "cause" in entry ? entry.cause : undefined,
+			})),
+		).toEqual([{ name: "lens.correctness", status: "skipped", cause: "triage" }]);
+		expect(await readExported(stored, { changeset, config, lenses: variants, policy: { kind: "worktree" } })).toEqual(
+			{
+				recorded: undefined,
+				relayed: undefined,
+			},
+		);
 	});
 
 	it("records a decision that failed, and runs every lens at its default level with a note", async () => {

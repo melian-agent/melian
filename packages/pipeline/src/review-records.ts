@@ -607,6 +607,26 @@ export class ReviewRecords {
 	}
 }
 
+// Which check an account's filled entry stands for, compared with a record's check or another entry. Two folder
+// variants of a lens share its name, so a lens's check is the whole check, its absent and null fields left out; any
+// other check is its name. The exporter fills by it, and each reader refuses a filled entry that matches a record by it.
+export function checkIdentity(check: { readonly name: string }): string {
+	return check.name.startsWith("lens.") ? JSON.stringify(stated(check)) : check.name;
+}
+
+// A value with its keys in order and its absent and null fields left out, so a stored check and the check it was
+// written from compare alike.
+function stated(value: unknown): unknown {
+	if (Array.isArray(value)) return value.map(stated);
+	if (value === null || typeof value !== "object") return value;
+	return Object.fromEntries(
+		Object.entries(value)
+			.filter(([, field]) => field !== null && field !== undefined)
+			.sort(([a], [b]) => (a < b ? -1 : 1))
+			.map(([name, field]) => [name, stated(field)]),
+	);
+}
+
 /**
  * An account's key: a request of its revision, the IDs of the records it counts, and the fingerprint of the policy it
  * decided under. The rest of its payload follows from those records and that policy.

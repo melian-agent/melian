@@ -2525,13 +2525,20 @@ describe("a round whose account fills a check it already records", () => {
 		head: "b".repeat(40),
 	});
 	const request = "d".repeat(64);
+	const failedCorrectness = {
+		name: "lens.correctness",
+		status: "failed",
+		version: "0123456789ab",
+		level: "careful",
+		reason: "no route",
+	} as const;
 	const counted = (verified = true) => [
 		shared.check(request, { name: "static.biome", status: "ran", version: "2.0.0", findings: 0, notes: [] }, []),
 		shared.lens(
 			{ name: "correctness", version: "0123456789ab", level: "careful", request: "e".repeat(64), probe: false },
 			{ status: "unanswered", reason: "no reply" },
 			[],
-			{ name: "lens.correctness", status: "ran", version: "0123456789ab", level: "careful" },
+			failedCorrectness,
 		),
 		...(verified
 			? [
@@ -2546,7 +2553,11 @@ describe("a round whose account fills a check it already records", () => {
 	];
 	const contracts = { name: "lens.contracts", status: "skipped", reason: "triage chose skip" } as const;
 	const refusalOf = (
-		filled: (typeof contracts | { name: string; status: "skipped" | "failed"; reason: string })[],
+		filled: (
+			| typeof contracts
+			| typeof failedCorrectness
+			| { name: string; status: "skipped" | "failed"; reason: string }
+		)[],
 		verified = true,
 	) => {
 		const records = counted(verified);
@@ -2563,16 +2574,31 @@ describe("a round whose account fills a check it already records", () => {
 		return RecordedRound.of(written, round.id, everyRecordCounts).refusal();
 	};
 
+	const decisions = {
+		name: "decisions.fast",
+		status: "skipped",
+		reason: "no decision provider is configured",
+	} as const;
 	it.each([
-		["a check record", { name: "static.biome", status: "skipped", reason: "no paths" }],
-		["a lens record's check", { name: "lens.correctness", status: "skipped", reason: "no paths" }],
-		["a verification record's check", { name: "verifier", status: "failed", reason: "no route" }],
-		["another filled entry", { name: "lens.contracts", status: "failed", reason: "no route" }],
+		["a check record", [{ name: "static.biome", status: "skipped", reason: "no paths" }]],
+		["a lens record's check, field for field,", [failedCorrectness]],
+		["a verification record's check", [{ name: "verifier", status: "failed", reason: "no route" }]],
+		// A check other than a lens is one check by its name, so two entries that differ in their status fill it twice.
+		["another filled entry", [decisions, { ...decisions, status: "failed" }]],
 	] as const)("refuses a filled entry for a check %s holds, and reads the round without it", (_, planted) => {
-		expect(refusalOf([contracts])).toBeUndefined();
-		expect(refusalOf([contracts, planted])).toBe(
+		expect(refusalOf([contracts, ...planted.slice(1)])).toBeUndefined();
+		expect(refusalOf([contracts, ...planted])).toBe(
 			"fills a check one of its records already holds, or fills one twice",
 		);
+	});
+
+	it("reads a round whose account fills a lens variant beside a record of another variant", () => {
+		expect(
+			refusalOf([
+				contracts,
+				{ name: "lens.correctness", status: "skipped", reason: "triage skipped it, as its floor allows" },
+			]),
+		).toBeUndefined();
 	});
 
 	it("reads a round with no verification record whose account fills the verifier", () => {

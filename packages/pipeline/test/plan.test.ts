@@ -1,14 +1,17 @@
 import { rmSync } from "node:fs";
 import {
+	type AccountPayload,
 	Changeset,
 	type CheckRecord,
 	defaultConfig,
 	Lens,
 	type LensSettings,
 	type MelianConfig,
+	MemoryRecordStore,
 	type ModelRoute,
 	ReviewPlan,
 	Revision,
+	reviewPayloads,
 } from "@melian-agent/core";
 import {
 	backgroundContext as context,
@@ -37,6 +40,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VerdictDocument } from "../src/adjudication.ts";
 import { LensDocument } from "../src/lens-tools.ts";
 import { ReviewIndex } from "../src/review-index.ts";
+import { readExported } from "./fixtures/read-exported.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 import { twoLensTiers } from "./fixtures/review-scenario.ts";
 
@@ -714,6 +718,8 @@ describe("reviewChangeset with a plan, for a lens two folders define", () => {
 		effective: Record<string, ModelRoute>;
 		moved?: boolean;
 		rerun?: boolean;
+		records?: MemoryRecordStore;
+		handed?: CheckRecord[];
 	}) {
 		// A rerun reviews the commits the review before it made: a commit's hash holds the second it was made, so a rebuilt
 		// repository is another revision.
@@ -786,11 +792,12 @@ describe("reviewChangeset with a plan, for a lens two folders define", () => {
 			models: fake.review,
 			plan,
 			rerun: options.rerun === true,
-			checks: [{ name: "guardrails", status: "ran" }],
+			checks: options.handed ?? [{ name: "guardrails", status: "ran" }],
+			...(options.records === undefined ? {} : { records: options.records }),
 		});
 		const { revision } = await Changeset.resolve(repo, "main...feature");
 		const run = (await TelemetryReader.open(storage).read(Revision.key(revision))).runDetails();
-		return { review, answered, requests, run };
+		return { review, answered, requests, run, config };
 	}
 
 	it("drops the variant a plan refuses before any model is asked, and runs the root's lens", async () => {
@@ -818,6 +825,35 @@ describe("reviewChangeset with a plan, for a lens two folders define", () => {
 		expect(review.verdict.notRun.find((check) => check.name === "lens.correctness")).toMatchObject({
 			status: "failed",
 			reason: "none of nowhere/m, which models.light accepts, has credentials, and models.light.unavailable is fail",
+		});
+	});
+
+	it("exports a round whose plan refused one variant and ran the other, which each reader takes", async () => {
+		const routes = {
+			heavy: { model: heavy },
+			light: { model: "nowhere/m", accept: ["nowhere/m"], unavailable: "fail" as const },
+		};
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		// The review is handed no check, so its tier names the lens alone, as the relay reads it.
+		const { config } = await reviewVariants({
+			tier: "light",
+			committed: routes,
+			effective: routes,
+			records: store,
+			handed: [],
+		});
+
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const stored = await store.list(changeset.id);
+		const account = stored.find(({ kind }) => kind === "account")!.payload as AccountPayload;
+		expect(
+			account.filled
+				.filter(({ name }) => name === "lens.correctness")
+				.map(({ status, level }) => ({ status, level })),
+		).toEqual([{ status: "failed", level: "careful" }]);
+		expect(await readExported(stored, { changeset, config, lenses })).toEqual({
+			recorded: undefined,
+			relayed: undefined,
 		});
 	});
 

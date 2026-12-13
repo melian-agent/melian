@@ -79,6 +79,32 @@ describe("an account main's build wrote before a filled skip named its cause", (
 	});
 });
 
+describe("the accounts main's build wrote for a lens with a folder variant", () => {
+	const recorded = JSON.parse(
+		readFileSync(new URL("./fixtures/account-v2-variants/recorded.json", import.meta.url), "utf8"),
+	) as { commit: string; refused: { records: RecordEnvelope[] }; triaged: { records: RecordEnvelope[] } };
+
+	it.each([
+		["the plan refused", "refused", { name: "lens.correctness", status: "failed", level: "careful" }],
+		["triage skipped", "triaged", { name: "lens.correctness", status: "skipped" }],
+	] as const)(
+		"stands a round that fills the variant %s beside the record of the one that ran",
+		(_, scenario, filled) => {
+			expect(recorded.commit).toBe("f53409718");
+			const { records } = recorded[scenario];
+			const account = records.find(({ kind }) => kind === "account")!;
+			expect(account.payload).toMatchObject({ v: 2, filled: [filled] });
+			const ran = records.filter(
+				({ kind, payload }) =>
+					kind === "lens" && (payload as { check: { status: string } | null }).check?.status === "ran",
+			);
+			expect(ran).toHaveLength(1);
+			const round = SharedRecord.parseEnvelope(records.find(({ kind }) => kind === "round")!).id;
+			expect(RecordedRound.of(records, round, () => true).refusal()).toBeUndefined();
+		},
+	);
+});
+
 describe("a lens record main's build wrote before lens records named what a prober never reached", () => {
 	const recorded = JSON.parse(
 		readFileSync(new URL("./fixtures/lens-payload-v1/recorded.json", import.meta.url), "utf8"),

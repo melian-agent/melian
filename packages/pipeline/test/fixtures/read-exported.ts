@@ -1,0 +1,57 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+	type Changeset,
+	DirectoryRecordStore,
+	everyRecordCounts,
+	type Lens,
+	type MelianConfig,
+	type RecordEnvelope,
+	type RepositorySource,
+	Revision,
+	reviewPayloads,
+	SharedRecord,
+	TierAccount,
+} from "@melian-agent/core";
+import { ChangeLenses, RecordedRound } from "@melian-agent/pipeline";
+import { headCodeChecks } from "../../src/checks.ts";
+import { RelayBatch } from "../../src/record-relay.ts";
+
+// What each reader of an exported round says of it: the stored-round reader's refusal, and the relay's, under the tier
+// the review read. `undefined` is a round the reader takes.
+export async function readExported(
+	stored: readonly RecordEnvelope[],
+	review: { changeset: Changeset; config: MelianConfig; lenses: readonly Lens[]; policy?: RepositorySource },
+): Promise<{ recorded: string | undefined; relayed: string | undefined }> {
+	const round = stored.filter(({ kind }) => kind === "round").at(-1)!;
+	const recorded = RecordedRound.of(stored, SharedRecord.parseEnvelope(round).id, everyRecordCounts).refusal();
+	const directory = await mkdtemp(join(tmpdir(), "melian-read-exported-"));
+	try {
+		const artefact = await DirectoryRecordStore.open(directory, reviewPayloads);
+		await artefact.add([...stored]);
+		await artefact.close();
+		const { changeset, config, lenses, policy } = review;
+		const selection = await ChangeLenses.read({
+			changeset,
+			lenses,
+			config,
+			tier: "full",
+			floor: "quick",
+			...(policy === undefined ? {} : { policy }),
+		});
+		const relayed = await RelayBatch.read(directory, {
+			changeset: changeset.id,
+			revision: Revision.key(changeset.revision),
+			fork: false,
+			tier: TierAccount.of(config, "full", selection.tierLenses()),
+			handedOver: headCodeChecks,
+		}).then(
+			() => undefined,
+			(error: Error) => error.message,
+		);
+		return { recorded, relayed };
+	} finally {
+		await rm(directory, { recursive: true, force: true });
+	}
+}
