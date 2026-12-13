@@ -5,6 +5,7 @@ import { lstat, opendir, rm } from "node:fs/promises";
 import { homedir, platform as hostPlatform, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { Readable } from "node:stream";
+import { finished } from "node:stream/promises";
 import { installedVersion } from "./installed-version.ts";
 import { type ProbePolicy, type ProbeSandbox, RuntimeSandbox } from "./probe.ts";
 import {
@@ -423,7 +424,8 @@ class SandboxCommand implements AdapterCommand {
 						reject(new WorkspaceError("unavailable", `the sandbox did not start: ${error.message}`)),
 					);
 					child.once("exit", (code, signal) => {
-						// The marker's byte can arrive after the exit; its pipe closes once the sandbox is gone.
+						// The marker's byte, and output written before the exit, can arrive after it; every pipe closes once the
+						// sandbox is gone.
 						const settle = () => {
 							for (const stream of [stdout, stderr, marker]) stream.destroy();
 							if (started) return resolve({ exitCode: code, signal });
@@ -435,13 +437,14 @@ class SandboxCommand implements AdapterCommand {
 								new WorkspaceError("unavailable", `the command never started${text === "" ? "" : `: ${text}`}`),
 							);
 						};
-						if (started) return settle();
 						const timer = setTimeout(settle, this.#grace);
 						timer.unref();
-						marker.once("close", () => {
-							clearTimeout(timer);
-							settle();
-						});
+						void Promise.all([stdout, stderr, marker].map((stream) => finished(stream).catch(() => {}))).then(
+							() => {
+								clearTimeout(timer);
+								settle();
+							},
+						);
 					});
 				}),
 			(error: unknown) => {

@@ -79,7 +79,7 @@ class FakeProcess extends EventEmitter implements SandboxProcess {
 		this.exitCode = code;
 		this.signalCode = signal;
 		this.emit("exit", code, signal);
-		this.stdio[3].end();
+		for (const stream of this.stdio.slice(1)) stream?.end();
 	}
 	get out() {
 		return this.stdio[1];
@@ -492,6 +492,37 @@ describe("SandboxAdapter.start", () => {
 		expect([child.out.destroyed, child.err.destroyed, child.marker.destroyed]).toEqual([true, true, true]);
 	});
 
+	it("reads output a started command wrote before it exited, though its pipes deliver it after the exit", async () => {
+		const made = adapter(["~/tools"], { grace: 60_000 });
+		await made.found.unavailable(recipe);
+		const output: string[] = [];
+		const command = made.found.start(request(), (chunk) => output.push(chunk.toString()));
+		await tick();
+		made.child.marker.end("s");
+		await tick();
+		made.child.exitCode = 0;
+		made.child.emit("exit", 0, null);
+		await tick();
+		made.child.out.end("tail");
+		made.child.err.end(" trailer");
+		expect(await command.wait()).toEqual({ exitCode: 0, signal: null });
+		expect(output.join("")).toBe("tail trailer");
+	});
+
+	it("stops waiting for a started command's output a grace period after it exited, when a pipe never closes", async () => {
+		const { child, command, output } = await started();
+		child.marker.end("s");
+		await tick();
+		child.exitCode = 0;
+		child.emit("exit", 0, null);
+		const begun = Date.now();
+		expect(await command.wait()).toEqual({ exitCode: 0, signal: null });
+		expect(Date.now() - begun).toBeGreaterThanOrEqual(40);
+		child.out.write("late");
+		await tick();
+		expect(output).toEqual([]);
+	});
+
 	it("reads a marker that arrives after the exit, and keeps none of the output past the largest limit", async () => {
 		const { child, command, output } = await started();
 		const big = Buffer.alloc(16_777_216, "a");
@@ -569,12 +600,14 @@ describe("SandboxAdapter.start", () => {
 		expect(output.join("")).toBe("/p|L|");
 	});
 
-	it("reads the exit of a started command at once, though its marker's pipe closed before it", async () => {
+	it("reads the exit of a started command at once, though its pipes closed before it", async () => {
 		const made = adapter(["~/tools"], { grace: 60_000 });
 		await made.found.unavailable(recipe);
 		const command = made.found.start(request(), () => {});
 		await tick();
 		made.child.marker.end("s");
+		made.child.out.end();
+		made.child.err.end();
 		await new Promise((resolve) => made.child.marker.once("close", resolve));
 		made.child.exitCode = 0;
 		made.child.emit("exit", 0, null);
