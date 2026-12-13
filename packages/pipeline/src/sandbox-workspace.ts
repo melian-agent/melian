@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import type { Dirent } from "node:fs";
 import { mkdirSync, mkdtempSync, realpathSync } from "node:fs";
 import { lstat, opendir, rm } from "node:fs/promises";
 import { homedir, platform as hostPlatform, tmpdir } from "node:os";
@@ -146,8 +147,8 @@ function within(path: string, other: string): boolean {
 /**
  * The opened directories, resolved, or why they are refused. A directory is refused when it does not exist, when it is
  * at or under a listed path or holds one, and when a walk of it, following no link, finds an entry with a listed name or
- * a file with more than one link, since a hard link to a listed file reads its bytes under another name. The walk reads
- * at most `limit` entries across them all, and refuses them past it.
+ * a hard link to a file under a listed path, since that reads the listed file's bytes under another name. Each walk reads
+ * at most `limit` entries, and refuses past it.
  */
 export async function openedDirectories(
 	read: readonly string[],
@@ -172,26 +173,75 @@ export async function openedDirectories(
 			};
 		opened.push(resolved);
 	}
+	// Files with a second link, by device and inode; only those can share their bytes with a listed file.
+	const linked = new Map<string, string>();
+	const found = await walk(opened, limit, async (path, entry) => {
+		if (listedName(entry.name)) return `the workspace reads ${path}, a name no workspace may read`;
+		if (!entry.isFile()) return undefined;
+		const stat = await lstat(path);
+		if (stat.nlink > 1) linked.set(`${stat.dev}:${stat.ino}`, path);
+		return undefined;
+	});
+	if (found !== undefined)
+		return { refused: found.refused ?? `the workspace's directories hold more than ${limit} entries` };
+	if (linked.size === 0) return { opened };
+	const all = [...new Set(listed.map(real))];
+	// A root under another is walked with it, so its entries count once.
+	const roots = all.filter((root) => !all.some((other) => other !== root && within(root, other)));
+	const files: string[] = [];
+	const directories: string[] = [];
+	for (const root of roots) {
+		const stat = await lstat(root).catch(() => undefined);
+		if (stat?.isDirectory()) directories.push(root);
+		else if (stat?.isFile()) files.push(root);
+	}
+	const match = async (path: string, stat: { dev: number; ino: number; nlink: number }) => {
+		const link = stat.nlink > 1 ? linked.get(`${stat.dev}:${stat.ino}`) : undefined;
+		return link === undefined
+			? undefined
+			: `the workspace reads ${link}, a hard link to ${path}, which no workspace may read`;
+	};
+	for (const file of files) {
+		const refused = await match(file, await lstat(file));
+		if (refused !== undefined) return { refused };
+	}
+	const secret = await walk(directories, limit, async (path, entry) =>
+		entry.isFile() ? match(path, await lstat(path)) : undefined,
+	);
+	if (secret === undefined) return { opened };
+	return {
+		refused:
+			secret.refused ??
+			`the paths no workspace may read hold more than ${limit} entries, so Melian cannot tell whether a file the workspace reads is a hard link to one of them`,
+	};
+}
+
+// Walks `roots`, following no link, and stops at the first refusal `visit` returns, at a directory it cannot list, or
+// past `limit` entries, which it reports without a refusal.
+async function walk(
+	roots: readonly string[],
+	limit: number,
+	visit: (path: string, entry: Dirent) => Promise<string | undefined>,
+): Promise<{ readonly refused: string | undefined } | undefined> {
 	let entries = 0;
-	const stack = [...opened];
+	const stack = [...roots];
 	for (let directory = stack.pop(); directory !== undefined; directory = stack.pop()) {
 		let listing: Awaited<ReturnType<typeof opendir>>;
 		try {
 			listing = await opendir(directory);
 		} catch (error) {
-			return { refused: `the workspace reads ${directory}, which Melian cannot list: ${(error as Error).message}` };
+			return { refused: `Melian cannot list ${directory}: ${(error as Error).message}` };
 		}
 		for await (const entry of listing) {
 			entries += 1;
-			if (entries > limit) return { refused: `the workspace's directories hold more than ${limit} entries` };
+			if (entries > limit) return { refused: undefined };
 			const path = join(directory, entry.name);
-			if (listedName(entry.name)) return { refused: `the workspace reads ${path}, a name no workspace may read` };
+			const refused = await visit(path, entry);
+			if (refused !== undefined) return { refused };
 			if (entry.isDirectory()) stack.push(path);
-			else if (entry.isFile() && (await lstat(path)).nlink > 1)
-				return { refused: `the workspace reads ${path}, a file with more than one link` };
 		}
 	}
-	return { opened };
+	return undefined;
 }
 
 /** A started sandbox, as much of a child process as the adapter reads. */

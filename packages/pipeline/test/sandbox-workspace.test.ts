@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import {
+	chmodSync,
 	existsSync,
 	linkSync,
 	mkdirSync,
@@ -286,16 +287,76 @@ describe("openedDirectories", () => {
 		expect(await openedDirectories(["~/tools"], host, listed())).toEqual({ opened: [tools()] });
 	});
 
-	it("refuses a file with a second link, and opens one with a single link or a symbolic link", async () => {
-		writeFileSync(join(root, "secret"), "x");
-		symlinkSync(join(root, "secret"), join(tools(), "soft"));
-		writeFileSync(join(tools(), "single"), "x");
-		expect(await openedDirectories(["~/tools"], host, listed())).toEqual({ opened: [tools()] });
+	it("refuses a hard link to a listed file, and opens a hard link to any other file or a symbolic link", async () => {
+		writeFileSync(join(root, "store"), "x");
+		mkdirSync(join(host.home, ".ssh"));
+		writeFileSync(join(host.home, ".ssh", "id"), "x");
+		symlinkSync(join(host.home, ".ssh", "id"), join(tools(), "soft"));
 		mkdirSync(join(tools(), "deep"));
-		linkSync(join(root, "secret"), join(tools(), "deep", "hard"));
+		linkSync(join(root, "store"), join(tools(), "deep", "pnpm"));
+		expect(await openedDirectories(["~/tools"], host, listed())).toEqual({ opened: [tools()] });
+		linkSync(join(host.home, ".ssh", "id"), join(tools(), "deep", "hard"));
 		expect(await openedDirectories(["~/tools"], host, listed())).toEqual({
-			refused: `the workspace reads ${join(tools(), "deep", "hard")}, a file with more than one link`,
+			refused: `the workspace reads ${join(tools(), "deep", "hard")}, a hard link to ${join(host.home, ".ssh", "id")}, which no workspace may read`,
 		});
+	});
+
+	it("refuses a hard link to a listed file named directly, or under a listed directory at any depth", async () => {
+		writeFileSync(join(host.home, ".npmrc"), "x");
+		linkSync(join(host.home, ".npmrc"), join(tools(), "rc"));
+		expect(await openedDirectories(["~/tools"], host, listed())).toEqual({
+			refused: `the workspace reads ${join(tools(), "rc")}, a hard link to ${join(host.home, ".npmrc")}, which no workspace may read`,
+		});
+		rmSync(join(tools(), "rc"));
+		mkdirSync(join(root, "checkout", "a", "b"), { recursive: true });
+		writeFileSync(join(root, "checkout", "a", "b", ".env"), "x");
+		linkSync(join(root, "checkout", "a", "b", ".env"), join(tools(), "env-copy"));
+		expect(await openedDirectories(["~/tools"], host, [...listed(), join(root, "checkout")])).toEqual({
+			refused: `the workspace reads ${join(tools(), "env-copy")}, a hard link to ${join(root, "checkout", "a", "b", ".env")}, which no workspace may read`,
+		});
+	});
+
+	it("walks the listed paths only when an opened file has a second link, to the limit, and refuses past it", async () => {
+		const checkout = join(root, "checkout");
+		mkdirSync(join(checkout, ".git"), { recursive: true });
+		for (const index of [1, 2]) writeFileSync(join(checkout, `${index}`), "x");
+		writeFileSync(join(checkout, ".git", "x"), "x");
+		// The checkout's three entries and its git directory's one, counted once though both are listed.
+		const both = [checkout, join(checkout, ".git")];
+		expect(await openedDirectories(["~/tools"], host, both, 4)).toEqual({ opened: [tools()] });
+		writeFileSync(join(root, "store"), "x");
+		linkSync(join(root, "store"), join(tools(), "pnpm"));
+		expect(await openedDirectories(["~/tools"], host, both, 4)).toEqual({ opened: [tools()] });
+		expect(await openedDirectories(["~/tools"], host, both, 3)).toEqual({
+			refused: `the paths no workspace may read hold more than 3 entries, so Melian cannot tell whether a file the workspace reads is a hard link to one of them`,
+		});
+	});
+
+	it("compares a listed file directly, and passes over a listed path that does not exist", async () => {
+		writeFileSync(join(root, "store"), "x");
+		linkSync(join(root, "store"), join(tools(), "pnpm"));
+		writeFileSync(join(root, "listed"), "x");
+		expect(await openedDirectories(["~/tools"], host, [join(root, "listed"), join(root, "gone")])).toEqual({
+			opened: [tools()],
+		});
+	});
+
+	it("refuses when a listed directory cannot be listed and an opened file has a second link", async (context) => {
+		if (process.getuid?.() === 0) {
+			process.stderr.write("skipped: root lists a directory whatever its mode\n");
+			context.skip();
+		}
+		writeFileSync(join(root, "store"), "x");
+		linkSync(join(root, "store"), join(tools(), "pnpm"));
+		mkdirSync(join(root, "locked"));
+		chmodSync(join(root, "locked"), 0);
+		try {
+			expect(await openedDirectories(["~/tools"], host, [join(root, "locked")])).toMatchObject({
+				refused: expect.stringMatching(/^Melian cannot list .*locked: /),
+			});
+		} finally {
+			chmodSync(join(root, "locked"), 0o700);
+		}
 	});
 
 	it("reads the limit's entries across every opened directory, and refuses one past it", async () => {
@@ -317,7 +378,7 @@ describe("openedDirectories", () => {
 		writeFileSync(join(host.home, "file"), "x");
 		const found = await openedDirectories(["~/file"], host, listed());
 		expect(found).toMatchObject({
-			refused: expect.stringMatching(/^the workspace reads .*file, which Melian cannot list: /),
+			refused: expect.stringMatching(/^Melian cannot list .*file: /),
 		});
 	});
 });

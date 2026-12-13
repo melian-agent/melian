@@ -38,20 +38,19 @@ The issue lists `.ssh`, `.aws`, `.gnupg`, gh's and Melian's configuration and st
 A more specific allow wins in sandbox-runtime, and a hard link in an opened directory serves a listed file, so Melian enforces the list itself, every time a workspace opens, before any command runs:
 
 1. Each opened directory is resolved, links followed. It is refused when it does not exist, when it is at or under a listed path, or when a listed path is under it, compared in any letter case.
-2. Each opened directory is walked, following no link. It is refused when it holds an entry, at any depth, named `.ssh`, `.aws`, `.gnupg`, `.codex`, `.claude`, `.pi`, `.git`, `.npmrc`, `.netrc`, `keyrings` or `melian.secrets.yaml`, or a name starting `.env`, or `.history`, or a name ending `_history`, in any letter case. It is refused when it holds a regular file with more than one link.
-3. The walk reads at most 100,000 entries across every opened directory, and refuses them all past it.
-4. A refusal names the path and the rule, opens no workspace, and shows in `melian doctor`.
+2. Each opened directory is walked, following no link. It is refused when it holds an entry, at any depth, named `.ssh`, `.aws`, `.gnupg`, `.codex`, `.claude`, `.pi`, `.git`, `.npmrc`, `.netrc`, `keyrings` or `melian.secrets.yaml`, or a name starting `.env`, or `.history`, or a name ending `_history`, in any letter case.
+3. When the walk found a regular file with a second link, Melian walks the listed paths that exist, following no link, and refuses the opened directory when such a file shares its device and inode with a file there. A file with one link cannot be a hard link to anything, so an opened directory without one costs no second walk.
+4. Each walk reads at most 100,000 entries, and refuses past it. A listed directory Melian cannot list refuses too, when the second walk is needed, so both fail closed.
+5. A refusal names the path and the rule, opens no workspace, and shows in `melian doctor`.
 
-Builder agent's choices that differ from what the coordinator approved, reported to it:
-
-- The walk does not refuse a symbolic link. `~/.nvm` holds `bin/npm -> ../lib/node_modules/npm/bin/npm-cli.js` and its like, so a refusal would close the directory the ruling meant to open. bubblewrap enforces a read by mount, not by name, so a link to a listed path reads as denied; the attacking review showed it.
-- The walk refuses every regular file with more than one link, rather than one whose device and inode match a listed file's. It is stricter, needs no list of listed files, and refuses a link to a secret Melian cannot name.
+The walk does not refuse a symbolic link, a builder agent's choice the coordinator confirmed on 2026-12-13. `~/.nvm` holds `bin/npm -> ../lib/node_modules/npm/bin/npm-cli.js` and its like, so a refusal would close the directory the ruling meant to open. bubblewrap enforces a read by mount, not by name, so a link to a listed path reads as denied. Nor does it refuse every file with a second link: a pnpm store, and any `node_modules` pnpm built, are hard links throughout.
 
 ## Known limits
 
-These two of the issue's done-criteria cannot be met as written. The coordinator takes them to the maintainer.
+The first and last of these are done-criteria of the issue that cannot be met as written. The coordinator takes them to the maintainer.
 
 - A `.git` or `.env` outside the workspace, the home directory and the listed paths, such as `/opt/project/.git`, stays readable. sandbox-runtime cannot deny by pattern on Linux, and the maintainer declined to deny `/tmp`, `/home` and their like as regions, so Melian denies only the paths it can name.
+- A hard link to a secret outside the listed paths is read, since Melian can match only files it can name.
 - A listed name, or a hard link, that another process of the host makes in an opened directory after the walk is read. An opened directory is a live bind of the host's; the attacking review saw a `.env` made there at 0.5 seconds read at 2 seconds. A command cannot make one, since an opened directory is read-only to it.
 
 ## What a command can write

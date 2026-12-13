@@ -7,6 +7,7 @@ import {
 	readFileSync,
 	realpathSync,
 	rmSync,
+	symlinkSync,
 	writeFileSync,
 } from "node:fs";
 import { createServer, type Server } from "node:net";
@@ -196,7 +197,7 @@ describe.runIf(process.platform === "linux" && (reason === undefined || required
 			[
 				"a hard link to a listed file",
 				() => linkSync(join(home, ".ssh", "id_ed25519"), join(home, "linked", "key")),
-				`${join(home, "linked", "key")}, a file with more than one link`,
+				`${join(home, "linked", "key")}, a hard link to ${join(home, ".ssh", "id_ed25519")}, which no workspace may read`,
 			],
 			[
 				"a listed name",
@@ -212,6 +213,34 @@ describe.runIf(process.platform === "linux" && (reason === undefined || required
 				expect(error.message).toBe(`the workspace reads ${why}`);
 			} finally {
 				rmSync(join(home, "linked"), { recursive: true, force: true });
+			}
+		});
+
+		it("reads a hard link to a file the list does not name, and nothing through a symbolic link to a listed one", async () => {
+			mkdirSync(join(home, "store"), { recursive: true });
+			write(join(home, "store", "pkg.js"), "stored\n");
+			mkdirSync(join(home, "tools", "modules"), { recursive: true });
+			linkSync(join(home, "store", "pkg.js"), join(home, "tools", "modules", "pkg.js"));
+			symlinkSync(join(home, ".ssh", "id_ed25519"), join(home, "tools", "key"));
+			try {
+				const { run } = await ran(
+					[cat(join(home, "tools", "modules", "pkg.js")), cat(join(home, "tools", "key"))].join("; "),
+				);
+				expect(run.output).toBe("stored\nDENIED\n");
+			} finally {
+				rmSync(join(home, "tools", "modules"), { recursive: true, force: true });
+				rmSync(join(home, "tools", "key"), { force: true });
+			}
+		});
+
+		it("resolves an opened directory through a symbolic link, and refuses one that lands in a listed path", async () => {
+			symlinkSync(join(home, ".ssh"), join(home, "innocent"));
+			try {
+				expect(await rejection(opened(["~/innocent"]), WorkspaceError)).toMatchObject({
+					message: `the workspace reads ~/innocent, and ${join(home, ".ssh")}, which no workspace may read, is at or under it`,
+				});
+			} finally {
+				rmSync(join(home, "innocent"), { force: true });
 			}
 		});
 
