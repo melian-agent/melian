@@ -453,6 +453,8 @@ class SandboxCommand implements AdapterCommand {
 	#ending: Promise<void> | undefined;
 	#spawned: SandboxProcess | undefined;
 	#ended = false;
+	#session = false;
+	#wrapped = false;
 	#abort: (error: Error) => void = () => {};
 
 	constructor(
@@ -470,17 +472,17 @@ class SandboxCommand implements AdapterCommand {
 		this.#sandbox = sandbox;
 		this.#scratch = options.scratch;
 		this.#grace = options.grace;
-		let opened = false;
 		const setup = (async () => {
 			await sandbox.open();
-			opened = true;
+			this.#session = true;
 			const argv = await sandbox.wrap(options.command, options.policy);
+			this.#wrapped = true;
 			if (this.#ended) throw new Error("the command ended before its sandbox started");
 			this.#spawned = start(argv, options.env);
 			return this.#spawned;
 		})();
-		// A sandbox that never opened has no session to close; one that opens after its command ended closes here.
-		setup.catch(() => (opened ? sandbox.close() : undefined)).catch(() => {});
+		// A sandbox that never started is released here, once its setup settles, which can be after its command ended.
+		setup.catch(() => this.#release()).catch(() => {});
 		this.#child = Promise.race([
 			setup,
 			new Promise<never>((_, reject) => {
@@ -568,19 +570,39 @@ class SandboxCommand implements AdapterCommand {
 			const exit = new Promise<true>((resolve) => child.once("exit", () => resolve(true)));
 			let exited = child.exitCode !== null || child.signalCode !== null;
 			for (let attempt = 0; !exited && attempt < sandboxWorkspaceSettings.kills; attempt++) {
-				child.kill("SIGKILL");
+				try {
+					child.kill("SIGKILL");
+				} catch {
+					// Node throws a failed kill's error when nothing listens for it; the sandbox goes on running.
+				}
 				exited = await Promise.race([
 					exit,
 					new Promise<false>((resolve) => setTimeout(() => resolve(false), this.#grace).unref()),
 				]);
 			}
+			// A sandbox that may still run keeps its mount points, its session and its scratch.
 			if (!exited) throw new Error(`the sandbox did not exit after ${sandboxWorkspaceSettings.kills} kills`);
-			await this.#exited;
-			this.#sandbox.cleanup();
-			await this.#sandbox.close();
 		}
-		// The command can leave its scratch unsearchable or deeper than a path can name, as it can a workspace copy.
-		const cleanup = await WorkspaceTree.at(this.#scratch).remove();
+		let cleanup: Awaited<ReturnType<WorkspaceTree["remove"]>>;
+		try {
+			if (child !== undefined) {
+				await this.#exited;
+				await this.#release();
+			}
+		} finally {
+			// The command can leave its scratch unsearchable or deeper than a path can name, as it can a workspace copy.
+			cleanup = await WorkspaceTree.at(this.#scratch).remove();
+		}
 		if (!cleanup.removed) throw new Error(`Melian could not remove ${cleanup.leftover}: ${cleanup.reason}`);
+	}
+
+	// Releases what the setup took, each whatever the one before did: the wrap's mount points, then the session.
+	// sandbox-runtime says a wrap that threw owes no cleanup.
+	async #release(): Promise<void> {
+		try {
+			if (this.#wrapped) this.#sandbox.cleanup();
+		} finally {
+			if (this.#session) await this.#sandbox.close();
+		}
 	}
 }

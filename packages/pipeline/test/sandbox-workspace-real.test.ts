@@ -143,26 +143,26 @@ describe.runIf(process.platform === "linux" && (reason === undefined || required
 			}
 		});
 
-		it.each([
-			["~/.npm"],
-			["~/.npm/_logs"],
-		])("writes nothing under %s, which sandbox-runtime makes writable for its own convenience", async (read) => {
-			// sandbox-runtime finds the home directory itself, so it must be the fake one while the command is wrapped.
-			const ownHome = process.env.HOME;
-			process.env.HOME = home;
-			mkdirSync(join(home, ".npm", "_logs"), { recursive: true });
-			try {
-				const { run } = await ran(
-					`{ echo x > '${join(home, ".npm", "_logs", "planted")}'; } 2>/dev/null && echo written || echo refused`,
-					[read],
-				);
-				expect(run.output).toBe("refused\n");
-				expect(existsSync(join(home, ".npm", "_logs", "planted"))).toBe(false);
-			} finally {
-				process.env.HOME = ownHome;
-				rmSync(join(home, ".npm"), { recursive: true, force: true });
-			}
-		});
+		it.each([["~/.npm"], ["~/.npm/_logs"]])(
+			"writes nothing under %s, which sandbox-runtime makes writable for its own convenience",
+			async (read) => {
+				// sandbox-runtime finds the home directory itself, so it must be the fake one while the command is wrapped.
+				const ownHome = process.env.HOME;
+				process.env.HOME = home;
+				mkdirSync(join(home, ".npm", "_logs"), { recursive: true });
+				try {
+					const { run } = await ran(
+						`{ echo x > '${join(home, ".npm", "_logs", "planted")}'; } 2>/dev/null && echo written || echo refused`,
+						[read],
+					);
+					expect(run.output).toBe("refused\n");
+					expect(existsSync(join(home, ".npm", "_logs", "planted"))).toBe(false);
+				} finally {
+					process.env.HOME = ownHome;
+					rmSync(join(home, ".npm"), { recursive: true, force: true });
+				}
+			},
+		);
 
 		it("starts with no variable of Melian's but PATH and LANG", async () => {
 			process.env.JAVA_TOOL_OPTIONS = `-Dsecret=${canary}`;

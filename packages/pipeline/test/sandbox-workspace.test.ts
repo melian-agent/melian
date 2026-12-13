@@ -31,6 +31,7 @@ import {
 	sandboxWorkspaceSettings,
 } from "../src/sandbox-workspace.ts";
 import { type AdapterRequest, WorkspaceError, type WorkspaceRecipe } from "../src/workspace.ts";
+import { WorkspaceTree } from "../src/workspace-files.ts";
 
 const version = installedVersion("@anthropic-ai/sandbox-runtime", import.meta.url);
 const seccompHelpers = join(
@@ -49,6 +50,8 @@ class FakeSandbox implements ProbeSandbox {
 	reason: string | undefined;
 	failOpen = false;
 	failWrap = false;
+	failCleanup = false;
+	failClose = false;
 	/** Holds `open` or `wrap` until it settles. */
 	openGate: Promise<void> | undefined;
 	wrapGate: Promise<void> | undefined;
@@ -70,9 +73,11 @@ class FakeSandbox implements ProbeSandbox {
 	}
 	cleanup(): void {
 		this.calls.push("cleanup");
+		if (this.failCleanup) throw new Error("cleanup failed");
 	}
 	async close(): Promise<void> {
 		this.calls.push("close");
+		if (this.failClose) throw new Error("close failed");
 	}
 }
 
@@ -916,21 +921,73 @@ describe("ending a command", () => {
 	it.each([
 		["opens", "openGate"],
 		["wraps", "wrapGate"],
-	] as const)("closes a sandbox that %s after its command ended, and starts nothing", async (_, gate) => {
+	] as const)(
+		"cleans up and closes a sandbox that %s after its command ended, and starts nothing",
+		async (_, gate) => {
+			const sandbox = new FakeSandbox();
+			let release = () => {};
+			sandbox[gate] = new Promise((resolve) => {
+				release = resolve;
+			});
+			const { found, spawns } = adapter(["~/tools"], { sandbox });
+			await found.unavailable(recipe);
+			const command = found.start(request(), () => {});
+			await tick();
+			await command.end();
+			release();
+			for (let turn = 0; turn < 5; turn++) await tick();
+			expect(sandbox.calls).toEqual(["open", "wrap", "cleanup", "close"]);
+			expect(spawns).toEqual([]);
+		},
+	);
+
+	it("cleans up and closes a sandbox whose start threw, and removes the scratch", async () => {
 		const sandbox = new FakeSandbox();
-		let release = () => {};
-		sandbox[gate] = new Promise((resolve) => {
-			release = resolve;
+		const found = SandboxAdapter.find(["~/tools"], {
+			platform: "linux",
+			sandbox,
+			host,
+			listed: [],
+			scratch: join(root, "scratch"),
+			spawn: () => {
+				throw new Error("spawn EAGAIN");
+			},
 		});
-		const { found, spawns } = adapter(["~/tools"], { sandbox });
 		await found.unavailable(recipe);
 		const command = found.start(request(), () => {});
-		await tick();
+		expect(await rejection(command.wait(), WorkspaceError)).toMatchObject({
+			message: "the sandbox did not start: spawn EAGAIN",
+		});
 		await command.end();
-		release();
-		for (let turn = 0; turn < 5; turn++) await tick();
-		expect(sandbox.calls).toEqual(["open", "wrap", "close"]);
-		expect(spawns).toEqual([]);
+		await tick();
+		expect(sandbox.calls).toEqual(["open", "wrap", "cleanup", "close"]);
+		expect(readdirSync(join(root, "scratch"))).toEqual([]);
+	});
+
+	it.each([
+		["its cleanup throws", "failCleanup", "cleanup failed"],
+		["its session will not close", "failClose", "close failed"],
+	] as const)("closes the session and removes the scratch when %s, and says so", async (_, flag, message) => {
+		const { command, sandbox, scratch } = await running();
+		sandbox[flag] = true;
+		expect(await rejection(command.end(), Error)).toMatchObject({ message });
+		expect(sandbox.calls).toEqual(["open", "wrap", "cleanup", "close"]);
+		expect(existsSync(scratch)).toBe(false);
+	});
+
+	it("says so when the scratch cannot be removed", async () => {
+		const { command, sandbox, scratch } = await running();
+		const at = vi
+			.spyOn(WorkspaceTree, "at")
+			.mockReturnValue({ remove: async () => ({ removed: false, leftover: scratch, reason: "EBUSY" }) } as never);
+		try {
+			expect(await rejection(command.end(), Error)).toMatchObject({
+				message: `Melian could not remove ${scratch}: EBUSY`,
+			});
+		} finally {
+			at.mockRestore();
+		}
+		expect(sandbox.calls).toEqual(["open", "wrap", "cleanup", "close"]);
 	});
 
 	it("removes a scratch the command made deeper than a path can name", async () => {
@@ -974,6 +1031,21 @@ describe("ending a command", () => {
 		const error = await rejection(command.end(), Error);
 		expect(error.message).toBe("the sandbox did not exit after 3 kills");
 		expect(sandbox.calls).toEqual(["open", "wrap"]);
+	});
+
+	it("kills again after every kill that failed", async () => {
+		const { child, command, sandbox, scratch } = await running(false);
+		child.kill = (signal) => {
+			child.kills.push(signal);
+			child.emit("error", new Error("kill EPERM"));
+			return false;
+		};
+		expect(await rejection(command.end(), Error)).toMatchObject({
+			message: "the sandbox did not exit after 3 kills",
+		});
+		expect(child.kills).toEqual(["SIGKILL", "SIGKILL", "SIGKILL"]);
+		expect(sandbox.calls).toEqual(["open", "wrap"]);
+		expect(existsSync(scratch)).toBe(true);
 	});
 
 	it("reads an exit that comes after the second kill", async () => {
