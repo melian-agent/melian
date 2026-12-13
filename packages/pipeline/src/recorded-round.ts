@@ -223,8 +223,9 @@ export class RecordedRound {
 			// A finding the host asked its verifier about owes a judgement whatever its level, and the round is not reviewed
 			// without one. Any other report is capped at advisory only when its lens ran only at levels that do not verify,
 			// so a live finding the host's dismissal kept from the verifier blocks here as it would on the host.
-			verificationRan: (_, defect) => pieces.asked.has(defect.id),
-			unverifiedLevel: (report, defect) => !pieces.asked.has(defect.id) && unverifiedAt(verifies, report),
+			verificationRan: (_, defect) => defect.reportIds().some((id) => pieces.asked.has(id)),
+			unverifiedLevel: (report, defect) =>
+				!defect.reportIds().some((id) => pieces.asked.has(id)) && unverifiedAt(verifies, report),
 			...(context.seenBefore === undefined ? {} : { seenBefore: context.seenBefore }),
 			revision: context.revision,
 		}).adjudicate();

@@ -349,8 +349,9 @@ export const AdjudicationTask = defineTask<
 					...(task.input.asked === undefined
 						? { verificationRan: task.input.verificationRan, unverifiedLevel: task.input.verificationRan }
 						: {
-								verificationRan: (_, defect) => asked.has(defect.id),
-								unverifiedLevel: (_, defect) => !asked.has(defect.id),
+								// A dismissal can hand a defect to another of its reports, so the verifier's question names any of them.
+								verificationRan: (_, defect) => defect.reportIds().some((id) => asked.has(id)),
+								unverifiedLevel: (_, defect) => !defect.reportIds().some((id) => asked.has(id)),
 							}),
 					seenBefore: carried,
 					// A version 1 input holds no files, so no hunk merges it and the snippet rule decides alone.

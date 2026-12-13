@@ -788,6 +788,53 @@ describe("a lens finding the verifier was asked about and left unjudged", () => 
 	});
 });
 
+describe("a merged finding the verifier left partly unjudged, once a dismissal takes its speaker alone", () => {
+	it("keeps the member it left unjudged owed, uncapped, on the host and the reader", async () => {
+		const confirms = (messages: readonly Message[]) =>
+			messages.some((message) => message.role === "toolResult")
+				? fauxAssistantMessage("Done.")
+				: fauxAssistantMessage(
+						fauxToolCall("report_verdict", {
+							claim: "c1",
+							answers: { code: "yes", guard: "no", base: "no" },
+							verdict: "confirmed",
+							reason: "Traced.",
+						}),
+						{ stopReason: "toolUse" },
+					);
+		const store = exported();
+		const first = await review(store, {
+			contracts: [reports(blocks), quiet, quiet],
+			correctness: [reports({ ...blocks, rule: "wrong-result" }), quiet, quiet],
+			verifier: Array.from({ length: 8 }, () => confirms),
+		});
+		expect(first.verdict.status).toBe("not-reviewed");
+		const [shown] = first.verdict.findings.block as [Finding];
+		const [member] = shown.properties.alsoReportedAs!;
+		expect(first.verdict.notRun).toContainEqual(
+			expect.objectContaining({ name: "verifier", reason: "the verifier left a claim unjudged" }),
+		);
+		const recorded = await recordDismissal({
+			harness: harness!,
+			revision: first.changeset.revision,
+			id: shown.properties.id,
+			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" },
+			only: true,
+			repoRoot: repo,
+			records: { store, changeset: first.changeset.id },
+		});
+		expect(recorded.verdict.status).toBe("not-reviewed");
+		expect(resolutions(recorded.verdict)).toEqual([[member!.id, "new", "block"]]);
+		const reader = await read(
+			{ ...first, stored: await store.list(first.changeset.id) },
+			undefined,
+			roundOf(first.stored),
+		);
+		expect(reader.status).toBe("not-reviewed");
+		expect(resolutions(reader)).toEqual([[member!.id, "new", "block"]]);
+	});
+});
+
 describe("a lens finding the verifier was never asked about", () => {
 	it("is capped at advisory on the reader, as on the host, when its lens ran only at a level that does not verify", async () => {
 		const reviewed = await reportedAtQuick();
