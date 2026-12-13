@@ -2338,12 +2338,17 @@ describe("a round its records cannot stand for", () => {
 			const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
 			const round = records.find(({ id }) => id === roundOf(reviewed.stored))!;
 			const verification = namedOf(records, round, "verification");
-			const payload = verification.payload as { claims: { source: { check: string } }[] };
-			// The member's verdict alone goes missing; the speaker the host asked about keeps its own.
+			const payload = verification.payload as {
+				claims: { source: { check: string } }[];
+				outcomes: { candidate: string; members: string[] }[];
+			};
+			expect(payload.outcomes.map(({ members }) => members.length)).toEqual([2]);
+			// The verifier was sent the speaker alone, and the member's verdict goes missing; the speaker keeps its own.
 			const changed = rebuilt(reviewed, records, round, verification, {
 				...payload,
 				claims: payload.claims.filter((claim) => claim.source.check !== "lens.correctness"),
-			} as RecordJson);
+				outcomes: payload.outcomes.map((outcome) => ({ ...outcome, members: [outcome.candidate] })),
+			} as unknown as RecordJson);
 			const verdict = await read(reviewed, changed.records, changed.round);
 			expect(verdict.status).toBe("not-reviewed");
 			expect(verdict.notRun).toContainEqual(
