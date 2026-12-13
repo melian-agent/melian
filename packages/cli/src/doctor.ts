@@ -23,6 +23,7 @@ import { DecisionFiles, decisionIndexWarning } from "@melian-agent/decisions";
 import { createGitHubProvider, parseGitHubRemote, resolveGitHubToken } from "@melian-agent/github";
 import {
 	ContainerAdapter,
+	containerSettings,
 	createReviewModels,
 	melianInstall,
 	Probe,
@@ -729,21 +730,31 @@ async function leftoverCheck(adapter: ContainerAdapter): Promise<Check[]> {
 	}
 	if (found === undefined) return [];
 	if (found.length === 0) return [{ name, state: "ok", detail: "no prepare network or machine left" }];
-	const machines = found.flatMap((each) => each.machines);
-	const networks = found.map((each) => each.network);
+	// The names come from the tool's listing and go into commands meant for pasting, so only a name of the exact form
+	// Melian makes gets one; any other is shown quoted.
+	const { made } = containerSettings;
+	const foreign = (each: string) => `${JSON.stringify(each)}, a name Melian did not make`;
+	const machines = found.flatMap((each) => each.machines).filter((each) => made.machine.test(each));
+	const networks = found.map((each) => each.network).filter((each) => made.network.test(each));
+	const unmade = machines.length + networks.length < found.reduce((sum, each) => sum + 1 + each.machines.length, 0);
 	const listing = found
-		.map((each) => `${each.network} with ${each.machines.length === 0 ? "no machine" : each.machines.join(", ")}`)
+		.map((each) => {
+			const network = made.network.test(each.network) ? each.network : `${foreign(each.network)},`;
+			const on = each.machines.map((machine) => (made.machine.test(machine) ? machine : foreign(machine)));
+			return `${network} with ${on.length === 0 ? "no machine" : on.join(", ")}`;
+		})
 		.join("; ");
 	const remove = [
 		...(machines.length === 0 ? [] : [`\`container delete --force ${machines.join(" ")}\``]),
-		`\`container network delete ${networks.join(" ")}\``,
+		...(networks.length === 0 ? [] : [`\`container network delete ${networks.join(" ")}\``]),
 	].join(" then ");
+	const commands = remove === "" ? "" : `; remove ${unmade ? "the ones Melian named" : "them"} with ${remove}`;
 	return [
 		{
 			name,
 			state: "warn",
 			detail: visibleText(
-				`${listing}; a prepare that did not finish, or one still running, left them; remove them with ${remove}`,
+				`${listing}; a prepare that did not finish, or one still running, left them${commands}${unmade ? "; doctor prints no command for a name Melian did not make" : ""}`,
 			),
 		},
 	];

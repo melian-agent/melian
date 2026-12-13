@@ -920,6 +920,35 @@ describe("doctor workspace", () => {
 			);
 		});
 
+		// The names come from the tool's listing, so a command is printed only for a name of the exact form Melian makes.
+		it.each([
+			["a space", "melian-prepare-0123456789abcde f"],
+			["a semicolon", "melian-prepare-0123456789abcde;"],
+			["a command substitution", "melian-prepare-$(touch x)"],
+			["a leading dash", "-melian-prepare-0123456789abcdef"],
+			["one character too many", "melian-prepare-0123456789abcdef0"],
+		])("prints no command for a network whose name has %s", async (_, network) => {
+			found(async () => [{ network, machines: [] }]);
+			const { stdout } = await run(github());
+			expect(leftoverLine(stdout)?.[2]).toBe(
+				`${JSON.stringify(network)}, a name Melian did not make, with no machine; a prepare that did not finish, or one still running, left them; doctor prints no command for a name Melian did not make`,
+			);
+		});
+
+		it.each([
+			["a space", "melian-ws-00112233445566a a"],
+			["a semicolon", "melian-ws-00112233445566a;"],
+			["a command substitution", "melian-ws-$(touch x)"],
+			["a leading dash", "-melian-ws-00112233445566aa"],
+			["one character too many", "melian-ws-00112233445566aa0"],
+		])("prints no command for a machine whose name has %s", async (_, machine) => {
+			found(async () => [{ network: "melian-prepare-0123456789abcdef", machines: [machine] }]);
+			const { stdout } = await run(github());
+			expect(leftoverLine(stdout)?.[2]).toBe(
+				`melian-prepare-0123456789abcdef with ${JSON.stringify(machine)}, a name Melian did not make; a prepare that did not finish, or one still running, left them; remove the ones Melian named with \`container network delete melian-prepare-0123456789abcdef\`; doctor prints no command for a name Melian did not make`,
+			);
+		});
+
 		it("says it could not look when the tool cannot list them, never none", async () => {
 			found(async () => {
 				throw new Error("the tool could not list its networks: XPC error\u001b[2J");

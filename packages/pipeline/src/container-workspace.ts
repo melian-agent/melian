@@ -40,6 +40,8 @@ export const containerSettings = {
 	kills: 5,
 	/** The most bytes of the tool's own text Melian keeps from a command that never started. */
 	launchText: 65_536,
+	/** The exact form of the names the adapter gives a machine and a prepare network when its caller names none. */
+	made: { machine: /^melian-ws-[0-9a-f]{16}$/, network: /^melian-prepare-[0-9a-f]{16}$/ },
 } as const;
 
 /** A prepare network the tool still lists, and the machines on it. */
