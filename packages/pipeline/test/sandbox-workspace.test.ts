@@ -16,7 +16,7 @@ import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rejection } from "../../core/test/fixtures/repo.ts";
 import { installedVersion } from "../src/installed-version.ts";
 import type { ProbePolicy, ProbeSandbox } from "../src/probe.ts";
@@ -115,9 +115,14 @@ beforeEach(() => {
 	host = { home: join(root, "home"), env: { PATH: "/p", LANG: "L" }, execPath: process.execPath };
 	mkdirSync(join(root, "home", "tools"), { recursive: true });
 	mkdirSync(join(root, "scratch"));
+	// sandbox-runtime finds the home directory itself, and so does the adapter for what it makes writable there.
+	vi.stubEnv("HOME", host.home);
 });
 
-afterEach(() => rmSync(root, { recursive: true, force: true }));
+afterEach(() => {
+	vi.unstubAllEnvs();
+	rmSync(root, { recursive: true, force: true });
+});
 
 function adapter(
 	read: readonly string[] = ["~/tools"],
@@ -656,6 +661,19 @@ describe("SandboxAdapter.start", () => {
 		]);
 		expect(spawns).toEqual([{ argv: ["/sandbox", sandbox.commands[0]], env: { PATH: "/p", LANG: "L" } }]);
 		expect(sandbox.calls).toEqual(["open", "wrap"]);
+	});
+
+	it("denies writes to what sandbox-runtime would make writable under the home directory, where it exists", async () => {
+		mkdirSync(join(host.home, ".npm", "_logs"), { recursive: true });
+		const { sandbox } = await started();
+		expect(sandbox.policies[0]!.denyWrite).toEqual(["/tmp/claude", join(host.home, ".npm", "_logs")]);
+		mkdirSync(join(host.home, ".claude", "debug"), { recursive: true });
+		const again = await started();
+		expect(again.sandbox.policies[0]!.denyWrite).toEqual([
+			"/tmp/claude",
+			join(host.home, ".npm", "_logs"),
+			join(host.home, ".claude", "debug"),
+		]);
 	});
 
 	it("starts with a fixed PATH and LANG when Melian has none", async () => {

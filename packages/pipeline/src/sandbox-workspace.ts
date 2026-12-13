@@ -31,6 +31,8 @@ export const sandboxWorkspaceSettings = {
 	launchText: 65_536,
 	/** sandbox-runtime makes this writable for every command it wraps, and every sandbox of the machine shares it. */
 	shared: "/tmp/claude",
+	/** What sandbox-runtime makes writable under the home directory it finds, once a policy reads it. */
+	convenience: [join(".npm", "_logs"), join(".claude", "debug")],
 } as const;
 
 /**
@@ -418,7 +420,13 @@ export class SandboxAdapter implements WorkspaceAdapter {
 			denyGlobs: [],
 			read: [...opened, request.directory, scratch, seccompHelpers],
 			write: [request.directory, scratch],
-			denyWrite: [sandboxWorkspaceSettings.shared],
+			// A write denial of a path that does not exist makes a mount point on the host, and nothing missing is writable.
+			denyWrite: [
+				sandboxWorkspaceSettings.shared,
+				...sandboxWorkspaceSettings.convenience
+					.map((path) => join(homedir(), path))
+					.filter((path) => lstatSync(path, { throwIfNoEntry: false }) !== undefined),
+			],
 		};
 		// The prefix writes fd 3 once the sandbox has started, then closes it, so the command never holds it.
 		const command = `export HOME=${quote(join(scratch, "home"))} TMPDIR=${quote(join(scratch, "tmp"))} && cd ${quote(request.directory)} && printf s >&3 && exec 3>&- && exec /bin/sh -c ${quote(request.command)}`;

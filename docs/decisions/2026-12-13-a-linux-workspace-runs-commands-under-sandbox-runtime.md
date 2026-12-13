@@ -78,7 +78,7 @@ The first and last of these are done-criteria of the issue that cannot be met as
 
 ## What a command can write
 
-The copy and the workspace's scratch, nothing else. sandbox-runtime binds `/tmp/claude` writable for every command it wraps, and every sandbox of the machine shares it, so one run could leave a file for the next. Melian passes it as a deny-write path, and sets `HOME` and `TMPDIR` to directories in the scratch.
+The copy and the workspace's scratch, nothing else. sandbox-runtime binds `/tmp/claude` writable for every command it wraps, and every sandbox of the machine shares it, so one run could leave a file for the next. Melian passes it as a deny-write path, and sets `HOME` and `TMPDIR` to directories in the scratch. sandbox-runtime also binds `~/.npm/_logs` and `~/.claude/debug` writable once a policy reads them, so `workspace.read: ["~/.npm/_logs"]` would let a command write there. Melian denies writes to each that exists. One that does not exist stays unwritable, since its parent is read-only, and a denial would make a mount point for it in the home directory.
 
 ## What a command can reach
 
