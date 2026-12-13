@@ -1002,13 +1002,17 @@ describe("prepare", () => {
 		expect(readdirSync(workspace.path)).toEqual(["theirs"]);
 	});
 
-	it("opens no workspace when a prepare command passes a bound", async () => {
+	// Finding 3cb4056b3f3ab61a: a prepare ended at a bound closes its network once and keeps nothing.
+	it("opens no workspace when a prepare command passes a bound, closes its network once, and keeps nothing", async () => {
 		adapter.script = untilEnded;
+		const keep = join(scratch, "keep");
 		const error = await rejection(
-			open({ recipe: { image, prepare: ["sleep infinity"] }, freeSpace: async () => 0 }),
+			open({ recipe: { image, prepare: ["sleep infinity"] }, freeSpace: async () => 0, keep }),
 			WorkspaceError,
 		);
 		expect(error).toMatchObject({ code: "refused", message: expect.stringContaining("passed its space limit") });
+		expect(adapter.events.filter((event) => event === "close")).toHaveLength(1);
+		expect(existsSync(keep)).toBe(false);
 	});
 
 	it("reuses a kept result for the same request, and prepares again for another tree", async () => {
