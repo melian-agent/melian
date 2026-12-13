@@ -377,6 +377,9 @@ class SandboxCommand implements AdapterCommand {
 	readonly #exit: Promise<AdapterExit>;
 	readonly #exited: Promise<void>;
 	#ending: Promise<void> | undefined;
+	#spawned: SandboxProcess | undefined;
+	#ended = false;
+	#abort: (error: Error) => void = () => {};
 
 	constructor(
 		sandbox: ProbeSandbox,
@@ -394,13 +397,22 @@ class SandboxCommand implements AdapterCommand {
 		this.#scratch = options.scratch;
 		this.#grace = options.grace;
 		let opened = false;
-		this.#child = (async () => {
+		const setup = (async () => {
 			await sandbox.open();
 			opened = true;
-			return start(await sandbox.wrap(options.command, options.policy), options.env);
+			const argv = await sandbox.wrap(options.command, options.policy);
+			if (this.#ended) throw new Error("the command ended before its sandbox started");
+			this.#spawned = start(argv, options.env);
+			return this.#spawned;
 		})();
-		// A sandbox that never opened has no session to close.
-		this.#child.catch(() => (opened ? sandbox.close() : undefined)).catch(() => {});
+		// A sandbox that never opened has no session to close; one that opens after its command ended closes here.
+		setup.catch(() => (opened ? sandbox.close() : undefined)).catch(() => {});
+		this.#child = Promise.race([
+			setup,
+			new Promise<never>((_, reject) => {
+				this.#abort = reject;
+			}),
+		]);
 		this.#exit = this.#child.then(
 			(child) =>
 				new Promise<AdapterExit>((resolve, reject) => {
@@ -470,9 +482,13 @@ class SandboxCommand implements AdapterCommand {
 
 	// Kills the sandbox Melian started, by its own pid. bubblewrap kills the command's process namespace with it, so
 	// nothing the command started survives; Melian kills again until the sandbox exits.
+	// A command whose sandbox has not started yet ends without waiting for it, since its setup may never settle.
 	async #end(): Promise<void> {
-		const child = await this.#child.catch(() => undefined);
-		if (child !== undefined) {
+		const child = this.#spawned;
+		if (child === undefined) {
+			this.#ended = true;
+			this.#abort(new Error("the command ended before its sandbox started"));
+		} else {
 			let exited = child.exitCode !== null || child.signalCode !== null;
 			for (let attempt = 0; !exited && attempt < sandboxWorkspaceSettings.kills; attempt++) {
 				child.kill("SIGKILL");

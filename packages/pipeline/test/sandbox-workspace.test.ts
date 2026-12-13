@@ -5,6 +5,7 @@ import {
 	linkSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	realpathSync,
 	rmSync,
 	symlinkSync,
@@ -41,15 +42,20 @@ class FakeSandbox implements ProbeSandbox {
 	reason: string | undefined;
 	failOpen = false;
 	failWrap = false;
+	/** Holds `open` or `wrap` until it settles. */
+	openGate: Promise<void> | undefined;
+	wrapGate: Promise<void> | undefined;
 	unavailable(): string | undefined {
 		return this.reason;
 	}
 	async open(): Promise<void> {
 		this.calls.push("open");
+		await this.openGate;
 		if (this.failOpen) throw new Error("open failed");
 	}
 	async wrap(command: string, policy: ProbePolicy): Promise<readonly string[]> {
 		this.calls.push("wrap");
+		await this.wrapGate;
 		if (this.failWrap) throw new Error("wrap failed");
 		this.commands.push(command);
 		this.policies.push(policy);
@@ -686,6 +692,43 @@ describe("ending a command", () => {
 		rmSync(scratch, { recursive: true });
 		await command.end();
 		expect(existsSync(scratch)).toBe(false);
+	});
+
+	it("ends a command whose sandbox never opens, without waiting for it", async () => {
+		const sandbox = new FakeSandbox();
+		sandbox.openGate = new Promise(() => {});
+		const { found, spawns } = adapter(["~/tools"], { sandbox });
+		await found.unavailable(recipe);
+		const command = found.start(request(), () => {});
+		await tick();
+		await command.end();
+		expect(await rejection(command.wait(), WorkspaceError)).toMatchObject({
+			code: "unavailable",
+			message: "the sandbox did not start: the command ended before its sandbox started",
+		});
+		expect(sandbox.calls).toEqual(["open"]);
+		expect(spawns).toEqual([]);
+		expect(readdirSync(join(root, "scratch"))).toEqual([]);
+	});
+
+	it.each([
+		["opens", "openGate"],
+		["wraps", "wrapGate"],
+	] as const)("closes a sandbox that %s after its command ended, and starts nothing", async (_, gate) => {
+		const sandbox = new FakeSandbox();
+		let release = () => {};
+		sandbox[gate] = new Promise((resolve) => {
+			release = resolve;
+		});
+		const { found, spawns } = adapter(["~/tools"], { sandbox });
+		await found.unavailable(recipe);
+		const command = found.start(request(), () => {});
+		await tick();
+		await command.end();
+		release();
+		for (let turn = 0; turn < 5; turn++) await tick();
+		expect(sandbox.calls).toEqual(["open", "wrap", "close"]);
+		expect(spawns).toEqual([]);
 	});
 
 	it("kills again until the sandbox exits, and says so when it never does", async () => {
