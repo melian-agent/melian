@@ -6,10 +6,10 @@ import { ChangeLenses, FilePolicies } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
 
-const policy = (routes: string) =>
+const policy = (routes: string, full = "[lens.correctness, lens.twin]") =>
 	[
 		"tiers:",
-		"  full: [lens.correctness, lens.twin]",
+		`  full: ${full}`,
 		"models:",
 		"  medium: { model: fake/medium }",
 		"  heavy: { model: fake/heavy }",
@@ -37,19 +37,24 @@ function commit(files: Record<string, string>): string {
 	return gitIn(repo, "rev-parse", "HEAD");
 }
 
-// A change to `a.ts`, and two policy revisions beside it that differ only in `routes`, with `files` in both.
+// Two policy revisions that differ only in `routes`, with `files` in both.
 async function twoPolicies(first: string, second: string, files: Record<string, string> = {}) {
-	const one = commit({ ...files, "melian.yaml": policy(first), "a.ts": "a\n" });
+	return twoRevisions({ ...files, "melian.yaml": policy(first) }, { "melian.yaml": policy(second) });
+}
+
+// A change to `a.ts`, and two policy revisions beside it: `first`, then `first` with `second` written over it.
+async function twoRevisions(first: Record<string, string>, second: Record<string, string>) {
+	const one = commit({ ...first, "a.ts": "a\n" });
 	gitIn(repo, "checkout", "--quiet", "-b", "feature");
 	commit({ "a.ts": "b\n" });
 	gitIn(repo, "checkout", "--quiet", "-b", "other", one);
-	const two = commit({ "melian.yaml": policy(second) });
+	const two = commit(second);
 	return { changeset: await Changeset.resolve(repo, "main...feature"), revisions: [one, two] as const };
 }
 
 // The correctness lens, and a twin that shares its version under another name.
-async function lenses(changeset: Changeset) {
-	const source = { kind: "revision", commit: changeset.revision.base } as const;
+async function lenses(changeset: Changeset, commit = changeset.revision.base) {
+	const source = { kind: "revision", commit } as const;
 	const correctness = (await Lens.load(repo, source, ["a.ts"])).find(({ name }) => name === "correctness")!;
 	return [correctness, Lens.from({ ...correctness.toJSON(), name: "twin" })];
 }
@@ -134,5 +139,47 @@ describe("a file's policy digest", () => {
 
 		expect(after.digest("a.ts", twin)?.value).toBe(before.digest("a.ts", twin)?.value);
 		expect(after.digest("a.ts", correctness)?.value).not.toBe(before.digest("a.ts", correctness)?.value);
+	});
+
+	it("moves every applying lens's digest when another lens starts to apply", async () => {
+		const { changeset, revisions } = await twoRevisions(
+			{ "melian.yaml": policy("", "[lens.correctness]") },
+			{ "melian.yaml": policy("") },
+		);
+		const loaded = await lenses(changeset);
+		const [before, after] = await Promise.all(revisions.map((each) => policiesAt(changeset, each, loaded)));
+		const [correctness, twin] = loaded as [Lens, Lens];
+
+		expect(before.digest("a.ts", twin)).toBeUndefined();
+		expect(after.digest("a.ts", correctness)?.value).not.toBe(before.digest("a.ts", correctness)?.value);
+	});
+
+	it("moves a lens that reads standards when they change, and not one that opted out", async () => {
+		const optedOut = "---\nname: correctness\nextends: correctness\nstandards: false\n---\n";
+		const { changeset, revisions } = await twoRevisions(
+			{ "melian.yaml": policy(""), ".melian/lenses/correctness/LENS.md": optedOut },
+			{ "AGENTS.md": "# Rules\n\nName things well.\n" },
+		);
+		const [correctness] = await lenses(changeset);
+		const reader = Lens.from({ ...correctness!.toJSON(), name: "twin", standards: true });
+		const loaded = [correctness!, reader];
+		const [before, after] = await Promise.all(revisions.map((each) => policiesAt(changeset, each, loaded)));
+
+		expect(correctness!.standards).toBe(false);
+		expect(after.digest("a.ts", correctness!)?.value).toBe(before.digest("a.ts", correctness!)?.value);
+		expect(after.digest("a.ts", reader)?.value).not.toBe(before.digest("a.ts", reader)?.value);
+	});
+
+	it("keeps a lens's digest when only its own version moves", async () => {
+		const { changeset, revisions } = await twoRevisions(
+			{ "melian.yaml": policy("") },
+			{ ".melian/lenses/correctness/LENS.md": "---\nname: correctness\nextends: correctness\n---\nAlso this.\n" },
+		);
+		const [one, two] = revisions;
+		const [first, second] = await Promise.all([lenses(changeset, one), lenses(changeset, two)]);
+		const [before, after] = await Promise.all([policiesAt(changeset, one, first), policiesAt(changeset, two, second)]);
+
+		expect(second[0]!.version).not.toBe(first[0]!.version);
+		expect(after.digest("a.ts", second[0]!)?.value).toBe(before.digest("a.ts", first[0]!)?.value);
 	});
 });
