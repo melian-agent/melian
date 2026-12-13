@@ -137,7 +137,7 @@ async function planPath(cwd: string, path: string, changeset: Changeset): Promis
 	const root = await realpath(changeset.repoRoot);
 	const resolved = resolve(await realpath(cwd), path);
 	const within = relative(root, resolved);
-	if (within === "" || !(within === ".." || within.startsWith(`..${sep}`) || isAbsolute(within)))
+	if (!(within === ".." || within.startsWith(`..${sep}`) || isAbsolute(within)))
 		throw new CliError(`--plan names ${resolved}, inside the checkout ${root}; write the plan outside it`);
 	return resolved;
 }
