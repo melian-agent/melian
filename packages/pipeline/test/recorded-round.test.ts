@@ -2525,7 +2525,7 @@ describe("a round whose account fills a check it already records", () => {
 		head: "b".repeat(40),
 	});
 	const request = "d".repeat(64);
-	const counted = () => [
+	const counted = (verified = true) => [
 		shared.check(request, { name: "static.biome", status: "ran", version: "2.0.0", findings: 0, notes: [] }, []),
 		shared.lens(
 			{ name: "correctness", version: "0123456789ab", level: "careful", request: "e".repeat(64), probe: false },
@@ -2533,18 +2533,23 @@ describe("a round whose account fills a check it already records", () => {
 			[],
 			{ name: "lens.correctness", status: "ran", version: "0123456789ab", level: "careful" },
 		),
-		shared.verification("f".repeat(64), {
-			claims: [],
-			dismissals: [],
-			outcomes: [],
-			check: { name: "verifier", status: "ran", version: verifierVersion },
-		}),
+		...(verified
+			? [
+					shared.verification("f".repeat(64), {
+						claims: [],
+						dismissals: [],
+						outcomes: [],
+						check: { name: "verifier", status: "ran", version: verifierVersion },
+					}),
+				]
+			: []),
 	];
 	const contracts = { name: "lens.contracts", status: "skipped", reason: "triage chose skip" } as const;
 	const refusalOf = (
 		filled: (typeof contracts | { name: string; status: "skipped" | "failed"; reason: string })[],
+		verified = true,
 	) => {
-		const records = counted();
+		const records = counted(verified);
 		const account = shared.account({
 			checks: ["static.biome", "lens.correctness", "lens.contracts", "verifier"],
 			records,
@@ -2568,5 +2573,9 @@ describe("a round whose account fills a check it already records", () => {
 		expect(refusalOf([contracts, planted])).toBe(
 			"fills a check one of its records already holds, or fills one twice",
 		);
+	});
+
+	it("reads a round with no verification record whose account fills the verifier", () => {
+		expect(refusalOf([contracts, { name: "verifier", status: "failed", reason: "no route" }], false)).toBeUndefined();
 	});
 });
