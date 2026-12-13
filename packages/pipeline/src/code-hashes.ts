@@ -279,7 +279,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/verification-waves.ts": "740c08b81e6f8702862577142c05ab655f0e151c42f996eec530296bbbabb881",
 
-	"packages/pipeline/src/verification.ts": "3d521d82baca70e3a743c06be5c74fea09d69624b38b6fa4367a9d2db6c8686c",
+	"packages/pipeline/src/verification.ts": "7abf28e43d17862067709ce6289c423708df8275120b39df24f90e57788d27be",
 
 	"packages/pipeline/src/workspace-files.ts": "f4632c16316c30653329ed03d2a70ad68578a3aac9d38fca7b96f54d2eed89cd",
 

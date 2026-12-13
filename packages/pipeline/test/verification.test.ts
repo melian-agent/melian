@@ -2116,6 +2116,44 @@ describe("the verifier", () => {
 			"Continue judging the labelled claims. Already recorded verdicts remain; answer every claim still missing.",
 		);
 	});
+	it("fails over to the next verifier model when the second ask for an unjudged claim fails", async () => {
+		const models: string[] = [];
+		const requests = scriptConversations(fake, [
+			{
+				match: lenses[0]!.instructions,
+				replies: [
+					fauxAssistantMessage(fauxToolCall("report_finding", crashFinding), { stopReason: "toolUse" }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{
+				match: verifierMarker,
+				replies: [
+					(_messages, modelId) => {
+						models.push(modelId);
+						return fauxAssistantMessage("Done.");
+					},
+					(_messages, modelId) => {
+						models.push(modelId);
+						return fauxAssistantMessage("", {
+							stopReason: "error",
+							errorMessage: "HTTP 503 service unavailable",
+						});
+					},
+					...Array.from({ length: 2 }, () => (messages: Parameters<typeof systemPromptOf>[0], modelId: string) => {
+						models.push(modelId);
+						return scriptVerifier(messages);
+					}),
+				],
+			},
+		]);
+		const result = await review();
+		expect(models).toEqual(["judge", "judge", "backup", "backup"]);
+		expect(requests[verifierMarker]).toHaveLength(4);
+		expect(result.verdict.status).toBe("findings");
+		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
+		expect(result.findings[0]!.properties.verification?.model).toBe(`${fake.ref("backup").provider}/backup`);
+	});
 	it("leaves a two-claim candidate not reviewed when only one claim is judged", async () => {
 		const first = lenses[0]!;
 		lenses.push(
@@ -2140,19 +2178,23 @@ describe("the verifier", () => {
 			{
 				match: verifierMarker,
 				// The same answer for the wave that verifies the first lens's claim alone, and for the merged candidate.
-				replies: [0, 1].flatMap(() => [
-					fauxAssistantMessage(
-						fauxToolCall("report_verdict", {
-							claim: "c1",
-							answers: { code: "yes", guard: "yes", base: "no" },
-							verdict: "refuted",
-							reason: "A guard prevents this claim's failure.",
-							evidence: [{ file: "src/user.ts", line: 7, role: "context" }],
-						}),
-						{ stopReason: "toolUse" },
-					),
+				replies: [
+					...[0, 1].flatMap(() => [
+						fauxAssistantMessage(
+							fauxToolCall("report_verdict", {
+								claim: "c1",
+								answers: { code: "yes", guard: "yes", base: "no" },
+								verdict: "refuted",
+								reason: "A guard prevents this claim's failure.",
+								evidence: [{ file: "src/user.ts", line: 7, role: "context" }],
+							}),
+							{ stopReason: "toolUse" },
+						),
+						fauxAssistantMessage("Done."),
+					]),
+					// The second ask for the merged candidate's unjudged claim.
 					fauxAssistantMessage("Done."),
-				]),
+				],
 			},
 		]);
 		await expect(review()).rejects.toMatchObject({
@@ -5287,6 +5329,33 @@ describe("verification ownership and budgets", () => {
 			},
 		});
 		expect(requests[verifierMarker]).toHaveLength(3);
+	});
+	it("records the error a second ask failed with, not an unjudged claim, when no other model may take it", async () => {
+		// A verifier version the review recorded no verdict under leaves the claim unjudged after the first answer.
+		const stored = { ...(await input()), version: "unrecorded" };
+		const requests = scriptConversations(fake, [
+			{
+				match: verifierMarker,
+				replies: [
+					fauxAssistantMessage("Done."),
+					fauxAssistantMessage("", { stopReason: "error", errorMessage: "Invalid request: unknown parameter" }),
+				],
+			},
+		]);
+		const root = await harness.root(context);
+		const id = await root.commit(async (tx) => {
+			const created = await tx.createTask(VerificationTask, stored, { ownership: { kind: "conversation" } });
+			const entry = (await tx.doc(ReviewIndex, root.id)).reviews[Revision.key(changeset.revision)]!;
+			entry.verification = { task: created, input: "again-error" };
+			return created;
+		}, context);
+		expect((await harness.waitForTask(id, context)).state.outcome).toEqual({
+			status: "completed",
+			result: {
+				[stored.candidates[0]!.key]: { status: "unanswered", reason: "Invalid request: unknown parameter" },
+			},
+		});
+		expect(requests[verifierMarker]).toHaveLength(2);
 	});
 	it("records a candidate the verifier left unjudged when asked once more as unanswered", async () => {
 		// A verifier version the review recorded no verdict under leaves the claim unjudged after each answer.

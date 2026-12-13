@@ -253,7 +253,7 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 							: (await holdsWork(runtime, id, context))
 								? judgingHandover.continue
 								: judgingHandover.fresh;
-					const settled = await (
+					let settled = await (
 						await child.submit(
 							{ type: "input", content, requestId: `verify:${candidate.key}:${attempt}` },
 							context,
@@ -261,39 +261,40 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 					).wait(context);
 					const ended = await budgetEnded(runtime, id, context);
 					if (ended !== undefined) return { status: "ended", budgetEnded: ended };
-					if (settled.status === "done") {
-						const unjudged = async () =>
-							(
-								await Promise.all(
-									candidate.state.claims.map((claim) =>
-										sightingVerification(
-											runtime,
-											task.input.root,
-											Revision.key(task.input.revision),
-											claim.id,
-											claim.source,
-											task.input.version,
-											context,
-										),
+					const unjudged = async () =>
+						(
+							await Promise.all(
+								candidate.state.claims.map((claim) =>
+									sightingVerification(
+										runtime,
+										task.input.root,
+										Revision.key(task.input.revision),
+										claim.id,
+										claim.source,
+										task.input.version,
+										context,
 									),
-								)
-							).some((verdict) => verdict === undefined);
-						if (await unjudged()) {
-							// One more ask in the same conversation, which still holds the claims and the verdicts it recorded.
-							await (
-								await child.submit(
-									{
-										type: "input",
-										content: judgingHandover.continue,
-										requestId: `verify:${candidate.key}:${attempt}:again`,
-									},
-									context,
-								)
-							).wait(context);
-							const ended = await budgetEnded(runtime, id, context);
-							if (ended !== undefined) return { status: "ended", budgetEnded: ended };
-							if (await unjudged()) return { status: "unanswered", reason: leftUnjudged };
-						}
+								),
+							)
+						).some((verdict) => verdict === undefined);
+					if (settled.status === "done" && (await unjudged())) {
+						// One more ask in the same conversation, which still holds the claims and the verdicts it recorded.
+						settled = await (
+							await child.submit(
+								{
+									type: "input",
+									content: judgingHandover.continue,
+									requestId: `verify:${candidate.key}:${attempt}:again`,
+								},
+								context,
+							)
+						).wait(context);
+						const ended = await budgetEnded(runtime, id, context);
+						if (ended !== undefined) return { status: "ended", budgetEnded: ended };
+						if (settled.status === "done" && (await unjudged()))
+							return { status: "unanswered", reason: leftUnjudged };
+					}
+					if (settled.status === "done") {
 						const model = candidate.route[attempt]!;
 						const unread = await dependenciesUnread(runtime, id, context);
 						return {
