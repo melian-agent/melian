@@ -26,6 +26,10 @@ import { Workspace, WorkspaceError, type WorkspaceRecipe } from "../src/workspac
 const canary = `canary-${randomBytes(8).toString("hex")}`;
 const recipe: WorkspaceRecipe = { image: `example.invalid/none@sha256:${"0".repeat(64)}`, prepare: [] };
 const root = realpathSync(mkdtempSync(join(tmpdir(), "melian-sandbox-real-")));
+// Workspaces this file opens make their scratch here, not beside other files' tests, which count what tmpdir holds.
+const ownTmp = process.env.TMPDIR;
+process.env.TMPDIR = join(root, "tmp");
+mkdirSync(process.env.TMPDIR);
 const home = join(root, "home");
 const checkout = join(root, "checkout");
 const host = { home, env: { PATH: process.env.PATH, LANG: "C.UTF-8" }, execPath: process.execPath };
@@ -48,7 +52,11 @@ beforeAll(() => {
 	write(join(checkout, ".git", "config"));
 });
 
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => {
+	if (ownTmp === undefined) delete process.env.TMPDIR;
+	else process.env.TMPDIR = ownTmp;
+	rmSync(root, { recursive: true, force: true });
+});
 
 async function opened(read: readonly string[] = ["~/tools"], more: Partial<WorkspaceRecipe> = {}) {
 	return Workspace.open({
