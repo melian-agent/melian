@@ -474,10 +474,19 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		["coverage", "git:-x", 'coverage --records git: takes a remote of the clone, such as "git:origin"'],
 		["coverage", "git:", 'coverage --records git: takes a remote of the clone, such as "git:origin"'],
 		["findings", "git:origin", '--records takes a store such as "dir:<path>"'],
+		["coverage", "git:-git:origin", 'coverage --records git: takes a remote of the clone, such as "git:origin"'],
+		["coverage", "git:origin/x", 'coverage --records git: takes a remote of the clone, such as "git:origin"'],
+		["findings", "xdir:a", '--records takes a store such as "dir:<path>"'],
 		["coverage", "store", '--records takes a store such as "dir:<path>" or "git:origin"'],
 	])("refuses %s --records %s", async (command, store, message) => {
 		expect(await main([command, "main...feature", "--records", store], io)).toBe(64);
 
-		expect(errors()).toContain(message);
+		expect(errors()).toContain(`${message}\n`);
+	});
+
+	it("reads a store named dir:git:… as a directory, not a remote", async () => {
+		expect(await main(["coverage", "main...feature", "--records", "dir:git:origin"], io)).toBe(1);
+
+		expect(errors()).toContain(`no record store at ${join(repo, "git:origin")}`);
 	});
 });
