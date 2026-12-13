@@ -351,6 +351,13 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 	if (!once(sightings.map(({ properties }) => properties)))
 		return { refused: "names one finding twice from one producer" };
 	if (!once(claims)) return { refused: "judges one finding twice for one producer" };
+	// A review fills only the checks no record holds, so a filled entry beside another record of its check could only
+	// choose which of the two the skips read.
+	const recorded = new Set([...checks, ...(verifier === undefined ? [] : [verifier])].map(({ name }) => name));
+	for (const { name } of account.filled) {
+		if (recorded.has(name)) return { refused: "fills a check one of its records already holds, or fills one twice" };
+		recorded.add(name);
+	}
 	checks.push(...account.filled.map((each) => present(each) as unknown as CheckRecord));
 	// The verifier's record follows every other check's, as the review appends it after the lenses.
 	const ordered = [...inManifestOrder(account.checks, checks), ...(verifier === undefined ? [] : [verifier])];

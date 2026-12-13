@@ -56,7 +56,7 @@ const check = (name = "static.biome") =>
 type Claim = {
 	checks?: string[];
 	allowSkip?: string[];
-	filled?: { name: string; status: "skipped" | "failed"; reason: string }[];
+	filled?: { name: string; status: "skipped" | "failed"; reason: string; cause?: "noProductionLines" }[];
 	producers?: { check: string; version?: string }[];
 };
 const account = (counted: SharedRecord[], claim: Claim = {}) =>
@@ -549,6 +549,117 @@ describe("RelayBatch", () => {
 			tier: mutationTier,
 		});
 		expect(batch.records).toHaveLength(3);
+	});
+
+	// A review fills only the checks no record of the round holds, so a filled entry beside a record of its check could
+	// only choose which of the two the tier's skips read.
+	describe("an account that fills a check the round already records", () => {
+		const mutationTier = TierAccount.of({ ...defaultConfig, tiers: { relay: ["static.mutation"] } }, "relay", {
+			loaded: [],
+			selected: [],
+		});
+		const skipped = (cause: "timeout" | "noProductionLines") =>
+			records().check(request, { name: "static.mutation", status: "skipped", reason: "skipped", cause }, []);
+		const lensTier = TierAccount.of(
+			{ ...defaultConfig, tiers: { relay: ["static.biome", "lens.correctness", "lens.contracts"] } },
+			"relay",
+			{
+				loaded: ["correctness", "contracts"],
+				selected: [
+					{ name: "correctness", covers: ["a.ts"], band: LevelBand.of(undefined) },
+					{ name: "contracts", covers: ["a.ts"], band: LevelBand.of({ floor: "skip" }) },
+				],
+			},
+		);
+		const lens = () =>
+			records().lens(
+				{ name: "correctness", version: "0123456789ab", level: "careful", request: "e".repeat(64), probe: false },
+				{ status: "unanswered", reason: "no reply" },
+				[],
+				{ name: "lens.correctness", status: "ran", version: "0123456789ab", level: "careful" },
+			);
+		const triaged = () =>
+			records().triage(request, {
+				decision: {
+					questionSet: { name: "lenses", version: "1" },
+					decider: "recorded",
+					calibrated: false,
+					answers: [{ question: "contracts", distribution: { skip: 1 }, chosen: "skip" }],
+				},
+				inputCut: false,
+			});
+		const contracts = { name: "lens.contracts", status: "skipped", reason: "triage chose skip" } as const;
+		const lensClaim = (filled: Claim["filled"]): Claim => ({
+			checks: ["static.biome", "lens.correctness", "lens.contracts"],
+			allowSkip: ["lens.contracts"],
+			filled,
+		});
+		const verified = () =>
+			records().verification("f".repeat(64), {
+				claims: [],
+				dismissals: [],
+				outcomes: [],
+				check: { name: "verifier", status: "ran", version: verifierVersion },
+			});
+		const leave = { name: "static.mutation", status: "skipped", reason: "no production lines" } as const;
+		const cases: [string, typeof writer, () => SharedRecord[], () => SharedRecord[]][] = [
+			[
+				"a check record",
+				{ ...writer, tier: mutationTier },
+				() =>
+					accounted([skipped("noProductionLines")], {
+						checks: ["static.mutation"],
+						allowSkip: ["static.mutation"],
+					}),
+				() =>
+					accounted([skipped("timeout")], {
+						checks: ["static.mutation"],
+						allowSkip: ["static.mutation"],
+						filled: [{ ...leave, cause: "noProductionLines" }],
+					}),
+			],
+			[
+				"a lens record's check",
+				{ ...writer, tier: lensTier },
+				() => accounted([check(), lens(), triaged()], lensClaim([contracts])),
+				() =>
+					accounted(
+						[check(), lens(), triaged()],
+						lensClaim([contracts, { name: "lens.correctness", status: "skipped", reason: "no paths" }]),
+					),
+			],
+			[
+				"a verification record's check",
+				writer,
+				() => accounted([check(), verified()], { checks: ["static.biome", "verifier"] }),
+				() =>
+					accounted([check(), verified()], {
+						checks: ["static.biome", "verifier"],
+						filled: [{ name: "verifier", status: "failed", reason: "no route" }],
+					}),
+			],
+			[
+				"another filled entry",
+				{ ...writer, tier: lensTier },
+				() => accounted([check(), lens(), triaged()], lensClaim([contracts])),
+				() =>
+					accounted(
+						[check(), lens(), triaged()],
+						lensClaim([contracts, { name: "lens.contracts", status: "failed", reason: "no route" }]),
+					),
+			],
+		];
+
+		it.each(cases)(
+			"refuses a filled entry for a check %s holds, and takes the round without it",
+			async (_, run, valid, filled) => {
+				expect((await RelayBatch.read(await artefact(...valid()), run)).records.length).toBeGreaterThan(0);
+				const written = filled();
+				const found = await refusal(RelayBatch.read(await artefact(...written), run));
+				const made = written.find((record) => record.kind === "account")!;
+				expect([found.code, found.file]).toEqual(["filledRecorded", `${made.id}.json`]);
+			},
+		);
 	});
 
 	it("refuses an account that counts a record its round does not read", async () => {

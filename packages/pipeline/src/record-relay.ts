@@ -55,6 +55,7 @@ export type RelayRefusalCode =
 	| "otherTelemetry"
 	| "accountCount"
 	| "tierAccount"
+	| "filledRecorded"
 	| "otherCheck"
 	| "notHeadCode";
 
@@ -79,6 +80,7 @@ const says: Record<RelayRefusalCode, string> = {
 	triageCount: "is a second triage decision, and a review decides triage once a round",
 	otherTelemetry: "is another round's telemetry, and a round names no telemetry",
 	accountCount: "is a round that reads no account, or more than one",
+	filledRecorded: "is an account that fills a check one of its records already holds, or fills one twice",
 	tierAccount: "is a round whose account differs from what the base's tier and the round's own records give",
 	otherCheck: "names a check the base's tier does not give",
 	notHeadCode: "is a check the job that holds the keys runs itself, so a fork's job may not hand it over",
@@ -241,7 +243,13 @@ export class RelayBatch {
 		const claim = account.payload as AnyAccountPayload;
 		const counted = claim.records.map((id) => (read.has(id) ? held.get(id) : undefined));
 		if (counted.some((record) => record === undefined)) throw new RelayRefusal("unresolvedRead", account.path);
-		const refusal = tier.refusal(claim, RelayBatch.#facts(counted as SharedRecord[], claim));
+		const facts = RelayBatch.#facts(counted as SharedRecord[], claim);
+		// A review fills only the checks no record holds, so a filled entry beside another record of its check could only
+		// choose which of the two the tier's skips read.
+		const names = facts.records.map((record) => record.name);
+		if (claim.filled.some(({ name }, index) => names.indexOf(name, index + 1) >= 0))
+			throw new RelayRefusal("filledRecorded", account.path);
+		const refusal = tier.refusal(claim, facts);
 		if (refusal !== undefined) throw new RelayRefusal("tierAccount", round.path, refusal);
 	}
 
