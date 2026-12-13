@@ -2,7 +2,7 @@
 // A blank line parts every entry, so two pull requests that change different modules merge without a conflict.
 
 export const moduleHashes: Readonly<Record<string, string>> = {
-	"packages/core/src/adjudication.ts": "b7836c0e3fcd7abeac93c041e0a7d0bd11c1e23b8cedc79827f85784380ec522",
+	"packages/core/src/adjudication.ts": "20a0c4de0c88da044e5525350e5b7794a1683fb2d67f79f64e69af574c849864",
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
@@ -94,7 +94,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/record.ts": "f1129113d040c60fba8eee29abaa50f86a9c520f99cc0b95e00e2ec8d712a2b2",
 
-	"packages/core/src/render.ts": "0fc6ba8978a3f66e1e5a01d9b7c05954d8a6f82938ecaea3b383d913981c92a3",
+	"packages/core/src/render.ts": "616ea8117870063ebcc9f74ba96f9a942d99d0f0c843eaaa00359c5bdc3c9fc9",
 
 	"packages/core/src/request-key.ts": "f6f5073c852eed5b34a06395ac898cadb231f0af31ce116315d272ade8eb827e",
 
@@ -138,7 +138,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/decisions/src/recorded.ts": "825e8ee8644d8a7a2f5850ad335db0d181cb0dea136e417870753380f4b2446a",
 
-	"packages/pipeline/src/adjudication.ts": "1e1dee7d713f5e2a83f62c9334b350ce577f6e324447f88c37ba2c216f3f81d4",
+	"packages/pipeline/src/adjudication.ts": "fd9ae9103a72598d49f74086092c180a8123cf5e46addd802892d39aec7a05f9",
 
 	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
@@ -279,7 +279,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/verification-waves.ts": "740c08b81e6f8702862577142c05ab655f0e151c42f996eec530296bbbabb881",
 
-	"packages/pipeline/src/verification.ts": "3d521d82baca70e3a743c06be5c74fea09d69624b38b6fa4367a9d2db6c8686c",
+	"packages/pipeline/src/verification.ts": "4b88f3bfe7fcdff7ce6924b08e21bbaaabfe2a589980f017e0247aea608509ee",
 
 	"packages/pipeline/src/workspace-files.ts": "f4632c16316c30653329ed03d2a70ad68578a3aac9d38fca7b96f54d2eed89cd",
 

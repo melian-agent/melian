@@ -101,9 +101,15 @@ type Checkpoint =
 type Outcome =
 	// `unread` names a dependency the verifier asked for and could not read for a reason of the host's, so the next review
 	// asks again rather than reuse a verdict made without it.
-	| { status: "done"; model: string; unread?: string[] }
-	| { status: "ended"; budgetEnded: StoredBudgetEnd }
-	| { status: "unanswered" | "exhausted"; reason: string };
+	(
+		| { status: "done"; model: string; unread?: string[] }
+		| { status: "ended"; budgetEnded: StoredBudgetEnd }
+		| { status: "unanswered" | "exhausted"; reason: string }
+	) & {
+		// The report IDs of every claim the verify phase sent the verifier, whether or not a model answered, and none when it
+		// sent nothing. An outcome an older Melian stored has none, and a reader takes it as asking about its candidate alone.
+		members?: string[];
+	};
 export type VerificationResult = Record<string, Outcome>;
 
 async function replaced(
@@ -237,6 +243,13 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 			const started = task.state.checkpoint as Extract<Checkpoint, { phase: "verify" }>;
 			const result: VerificationResult = { ...task.input.reused };
 			const run = async (candidate: VerificationCandidate): Promise<Outcome> => {
+				let sent = false;
+				const outcome = await ask(candidate, () => {
+					sent = true;
+				});
+				return { ...outcome, members: sent ? [...new Set(candidate.state.claims.map(({ id }) => id))].sort() : [] };
+			};
+			const ask = async (candidate: VerificationCandidate, reached: () => void): Promise<Outcome> => {
 				const id = started.children[candidate.key];
 				if (id === undefined) return { status: "unanswered", reason: unshown(candidate) };
 				const child = (await runtime.conversation(id, context))!;
@@ -253,47 +266,49 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 							: (await holdsWork(runtime, id, context))
 								? judgingHandover.continue
 								: judgingHandover.fresh;
-					const settled = await (
+					let settled = await (
 						await child.submit(
 							{ type: "input", content, requestId: `verify:${candidate.key}:${attempt}` },
 							context,
 						)
 					).wait(context);
+					reached();
 					const ended = await budgetEnded(runtime, id, context);
 					if (ended !== undefined) return { status: "ended", budgetEnded: ended };
-					if (settled.status === "done") {
-						const unjudged = async () =>
-							(
-								await Promise.all(
-									candidate.state.claims.map((claim) =>
-										sightingVerification(
-											runtime,
-											task.input.root,
-											Revision.key(task.input.revision),
-											claim.id,
-											claim.source,
-											task.input.version,
-											context,
-										),
+					const unjudged = async () =>
+						(
+							await Promise.all(
+								candidate.state.claims.map((claim) =>
+									sightingVerification(
+										runtime,
+										task.input.root,
+										Revision.key(task.input.revision),
+										claim.id,
+										claim.source,
+										task.input.version,
+										context,
 									),
-								)
-							).some((verdict) => verdict === undefined);
-						if (await unjudged()) {
-							// One more ask in the same conversation, which still holds the claims and the verdicts it recorded.
-							await (
-								await child.submit(
-									{
-										type: "input",
-										content: judgingHandover.continue,
-										requestId: `verify:${candidate.key}:${attempt}:again`,
-									},
-									context,
-								)
-							).wait(context);
-							const ended = await budgetEnded(runtime, id, context);
-							if (ended !== undefined) return { status: "ended", budgetEnded: ended };
-							if (await unjudged()) return { status: "unanswered", reason: leftUnjudged };
-						}
+								),
+							)
+						).some((verdict) => verdict === undefined);
+					const again = `verify:${candidate.key}:${attempt}:again`;
+					// A resumed task waits for a second ask it made before the crash, whatever that ask has judged so far.
+					let asked = false;
+					await runtime.commit(async (tx) => {
+						asked = (await tx.submissionByRequest(id, again)) !== undefined;
+						return undefined;
+					}, context);
+					if (settled.status === "done" && (asked || (await unjudged()))) {
+						// One more ask in the same conversation, which still holds the claims and the verdicts it recorded.
+						settled = await (
+							await child.submit({ type: "input", content: judgingHandover.continue, requestId: again }, context)
+						).wait(context);
+						const ended = await budgetEnded(runtime, id, context);
+						if (ended !== undefined) return { status: "ended", budgetEnded: ended };
+						if (settled.status === "done" && (await unjudged()))
+							return { status: "unanswered", reason: leftUnjudged };
+					}
+					if (settled.status === "done") {
 						const model = candidate.route[attempt]!;
 						const unread = await dependenciesUnread(runtime, id, context);
 						return {
@@ -507,11 +522,11 @@ export function candidateKey(candidate: VerificationCandidate): string {
 	return KeyedRequest.of("verification.candidate", requestJson(candidateIdentity(candidate))).key;
 }
 
-// What the next verifier model is told when the one before it failed: `continue` once an earlier model did work in the
-// conversation, `fresh` when none did, so it is never told that verdicts it must give were already given.
 /** The reason a verification gives for a candidate whose verifier, asked twice, left a claim unjudged. */
 export const leftUnjudged = "the verifier left a claim unjudged";
 
+// What the next verifier model is told when the one before it failed: `continue` once an earlier model did work in the
+// conversation, `fresh` when none did, so it is never told that verdicts it must give were already given.
 const judgingHandover = Object.freeze({
 	continue:
 		"Continue judging the labelled claims. Already recorded verdicts remain; answer every claim still missing.",

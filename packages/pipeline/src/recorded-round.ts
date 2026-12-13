@@ -221,10 +221,12 @@ export class RecordedRound {
 			checks: pieces.checks,
 			config: policies,
 			allowSkip: pieces.account.allowSkip,
-			// A finding the host asked its verifier about owes a judgement, and the round is not reviewed without one. A
-			// report whose lens ran only at levels that do not verify is capped at advisory instead.
-			verificationRan: (_, defect) => pieces.asked.has(defect.id),
-			unverifiedLevel: (report) => unverifiedAt(verifies, report),
+			// A finding the host asked its verifier about owes a judgement whatever its level, and the round is not reviewed
+			// without one. Any other report is capped at advisory only when its lens ran only at levels that do not verify,
+			// so a live finding the host's dismissal kept from the verifier blocks here as it would on the host.
+			verificationRan: (_, defect) => defect.reportIds().some((id) => pieces.asked.has(id)),
+			unverifiedLevel: (report, defect) =>
+				!defect.reportIds().some((id) => pieces.asked.has(id)) && unverifiedAt(verifies, report),
 			...(context.seenBefore === undefined ? {} : { seenBefore: context.seenBefore }),
 			revision: context.revision,
 		}).adjudicate();
@@ -332,7 +334,11 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 		} else if (record.kind === "verification") {
 			const { check, claims: judged, outcomes } = record.payload as VerificationPayload;
 			if (check === null) return { refused: "names a verification without the verifier's check" };
-			verifier = present(check) as unknown as CheckRecord;
+			// A verifier that left a claim unjudged is shared as that code alone, which stands for its cause too.
+			verifier = present({
+				...check,
+				...(check.reason === "unjudged" ? { cause: "unjudged" } : {}),
+			}) as unknown as CheckRecord;
 			claims.push(...(judged as unknown as VerificationClaim[]));
 			for (const { candidate } of outcomes) asked.add(candidate);
 		}
