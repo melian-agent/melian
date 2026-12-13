@@ -1,4 +1,4 @@
-# Issue #799: coverage writes the plan a round acts on
+# Coverage writes the plan a round acts on
 
 Part 1 of the owed-only round for [issue #775](https://github.com/melian-agent/melian/issues/775), built for [issue #799](https://github.com/melian-agent/melian/issues/799) and stacked on [pull request #804](https://github.com/melian-agent/melian/pull/804). [The decision](../decisions/2026-12-13-a-plan-names-what-it-was-computed-from.md) says what the plan names and why. The dismissal rule (R3) moved to [issue #807](https://github.com/melian-agent/melian/issues/807), by the coordinator's answer of 2026-12-13; that answer is not a ruling.
 

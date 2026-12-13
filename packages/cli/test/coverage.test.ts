@@ -160,6 +160,25 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		);
 	});
 
+	it("names in the plan the policy's commit, tier and floor, where the policy is the base branch's tip", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, {
+			"melian.yaml":
+				"tiers:\n  full: [lens.correctness]\n  light: [lens.conventions]\nstages:\n  pull-request: light\nmodels:\n  medium: { model: fake/medium }\n  heavy: { model: fake/heavy }\n",
+		});
+		const tip = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		vi.spyOn(ReviewSource, "ofStored").mockImplementation(async (stored) =>
+			ReviewSource.of(stored.changeset, { kind: "revision", commit: tip }),
+		);
+
+		expect(await main(["coverage", "main...feature", "--plan", "plan.json"], io)).toBe(0);
+
+		const plan = JSON.parse(readFileSync(join(repo, "plan.json"), "utf8"));
+		expect(plan.policy).toEqual({ commit: tip, tier: "light", floor: "careful" });
+		expect(plan.mergeBases).not.toContain(tip);
+	});
+
 	it("refuses a record store when the base does not trust writers, since no record in it counts", async () => {
 		expect(await main(["coverage", "main...feature", "--records", `dir:${join(repo, "store")}`], io)).toBe(1);
 
@@ -380,6 +399,8 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
 		remote = join(repo, "remote.git");
 		gitIn(repo, "init", "--quiet", "--bare", remote);
+		// Newer git detaches automatic maintenance after a push, which can still be writing into the remote as it is removed.
+		gitIn(repo, "--git-dir", remote, "config", "maintenance.auto", "false");
 		gitIn(repo, "remote", "add", "shared", remote);
 	});
 
