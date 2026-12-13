@@ -695,14 +695,20 @@ async function workspaceCheck(cwd: string): Promise<Check> {
 	const source = `policy ${policy.base.ref} (${policy.base.commit.slice(0, 7)})`;
 	if (image === undefined)
 		return { name, state: settled, detail: `none opens: ${source} names no workspace.image${caveat}` };
-	// On Linux no workspace may read the checkout or its git directory, wherever the policy's opened directories lie.
-	const adapter =
-		process.platform === "linux"
-			? SandboxAdapter.find(read, {
-					listed: [root, await git(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"])],
-					checkout: root,
-				})
-			: await ContainerAdapter.find();
+	let adapter: SandboxAdapter | ContainerAdapter;
+	if (process.platform === "linux") {
+		const common = await git(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).catch(
+			(error: Error) => ({ refused: error.message }),
+		);
+		if (typeof common !== "string")
+			return {
+				name,
+				state: "warn",
+				detail: `none can open here: Melian could not read the checkout's git directory: ${visibleText(common.refused)}${caveat}`,
+			};
+		// On Linux no workspace may read the checkout or its git directory, wherever the policy's opened directories lie.
+		adapter = SandboxAdapter.find(read, { listed: [root, common], checkout: root });
+	} else adapter = await ContainerAdapter.find();
 	const availability = await Workspace.availability({ image, prepare }, adapter);
 	return availability.available
 		? {

@@ -815,6 +815,44 @@ describe("doctor workspace", () => {
 		expect(line(stdout)).toContain("opens under sandbox-runtime 0.0.81 reading /opt/tools, ~/.nvm with");
 	});
 
+	it("denies a Linux workspace a linked worktree's checkout and the git directory it shares", async () => {
+		onPlatform("linux");
+		commitPolicy(`workspace: { image: '${image}' }\n`);
+		const linked = join(home, "linked");
+		gitIn(repo, "worktree", "add", "--quiet", "--detach", linked);
+		const sandbox = vi
+			.spyOn(pipeline.SandboxAdapter, "find")
+			.mockReturnValue({ kind: "sandbox-runtime" } as pipeline.SandboxAdapter);
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		await run(github(), undefined, { cwd: linked });
+		const root = realpathSync(linked);
+		expect(sandbox.mock.calls).toEqual([[[], { listed: [root, join(realpathSync(repo), ".git")], checkout: root }]]);
+	});
+
+	// Finding cfb953cd: a git that answers where the checkout is, and where Melian's store is, but refuses doctor's lookup.
+	it("warns, without failing, that it could not read the checkout's git directory", async () => {
+		onPlatform("linux");
+		commitPolicy(`workspace: { image: '${image}' }\n`);
+		const bin = join(home, "bin");
+		mkdirSync(bin);
+		const real = gitIn(repo, "--exec-path");
+		writeFileSync(
+			join(bin, "git"),
+			`#!/bin/sh\ncase "$*" in *"--path-format=absolute --git-common-dir"*) echo 'fatal: refused' >&2; exit 128;; esac\nexec '${real}/git' "$@"\n`,
+		);
+		chmodSync(join(bin, "git"), 0o755);
+		vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+		const sandbox = vi.spyOn(pipeline.SandboxAdapter, "find");
+		const { status, stdout } = await run(github());
+		expect(sandbox).not.toHaveBeenCalled();
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			"none can open here: Melian could not read the checkout's git directory: git rev-parse failed: fatal: refused",
+		]);
+		expect(status).toBe(0);
+	});
+
 	it("prints an opened directory's control characters as escapes", async () => {
 		onPlatform("linux");
 		commitPolicy(`workspace: { image: '${image}', read: ["/opt/\\e[2Jtools"] }\n`);
