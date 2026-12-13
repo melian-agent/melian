@@ -516,6 +516,8 @@ Solution: a `Workspace` in the pipeline. It opens a writable copy of a head's tr
 
 What it gives up: the machine is the boundary, so an escape through its kernel or its shared filesystem is an escape; the attacking review tried configuration, not exploits. A machine holds no deadline of its own, so if Melian dies mid-command the machine runs on until someone kills it. Extended attributes a command sets, such as `com.apple.quarantine`, reach the host's copy of the file; nothing copies files out of a copy, so they go when it goes. A command that locks a directory against reading ends itself at the size bound. [The decision](decisions/2026-12-12-a-workspace-runs-commands-in-a-machine-of-its-own.md) records the rulings and each choice.
 
+On Linux the adapter is to run each command under sandbox-runtime. [Its decision](decisions/2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md) is proposed, not built: it sets out what a command can read, write and reach there, how Melian enforces the list no policy can open, and the attacking review that ran before any code.
+
 ### Dependency reads run no package code
 
 Built for npm in milestone 2.
