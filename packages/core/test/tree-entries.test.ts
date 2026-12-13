@@ -248,6 +248,22 @@ describe("Changeset.mergeBases", () => {
 		expect(await changeset.mergeBases()).toEqual([featureOne, mainOne].sort());
 	});
 
+	it("reads each commit's own parents, never a grafts file's", async () => {
+		const root = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "-b", "feature");
+		writeFiles(repo, { "feature.txt": lines("feature") });
+		const feature = commit("feature");
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFiles(repo, { "main.txt": lines("main") });
+		const main = commit("main");
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		// The grafts file says the feature commit's parent is main's tip, which would make it the merge base.
+		writeFileSync(join(repo, ".git", "info", "grafts"), `${feature} ${main}\n`);
+
+		expect(gitIn(repo, "merge-base", "--all", "main", "feature")).toBe(main);
+		expect(await changeset.mergeBases()).toEqual([root]);
+	});
+
 	it("answers the base commit alone for a two-dot range whose base is not an ancestor of its head", async () => {
 		const root = gitIn(repo, "rev-parse", "HEAD");
 		gitIn(repo, "checkout", "--quiet", "-b", "feature");

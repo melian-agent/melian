@@ -575,7 +575,7 @@ export class Changeset {
 
 	/**
 	 * Every merge base of the base side, as it names a commit now, and the revision's head, sorted, from `git merge-base
-	 * --all`; empty when they share no history. A two-dot range's base side is its base commit, so it answers that alone.
+	 * --all` with replace refs and grafts off; empty when they share no history. A two-dot range's base side is its base commit, so it answers that alone.
 	 * One answer that is not {@link Revision.base} means the base side moved since the changeset was resolved. Throws
 	 * `ChangesetError` as {@link Changeset.resolve} does for a ref that names no commit or a git that fails.
 	 */
@@ -583,7 +583,8 @@ export class Changeset {
 		if (this.spec.mode === "twoDot") return [this.revision.base];
 		const base = await commitOf(this.repoRoot, this.spec.base);
 		const args = ["merge-base", "--all", base, this.revision.head];
-		const result = await git(this.repoRoot, args);
+		// A grafts file would give a commit other parents than the ones it names; no file can sit under /dev/null.
+		const result = await git(this.repoRoot, args, { env: { GIT_GRAFT_FILE: "/dev/null/none" } });
 		if (result.code === 1 && result.stdout === "" && result.stderr.trim() === "") return [];
 		if (result.code !== 0) throw gitFailure(args, result);
 		return result.stdout.split("\n").filter(Boolean).sort();
