@@ -1,6 +1,7 @@
 import {
 	Adjudication,
 	type ChangedFile,
+	type CheckCause,
 	type CheckRecord,
 	type CheckStatus,
 	ConfigError,
@@ -8,7 +9,6 @@ import {
 	LensError,
 	type MelianConfig,
 	type ModelRoute,
-	type MutationSkipCause,
 	openSource,
 	type PreExistingCap,
 	type PublicationDetails,
@@ -39,7 +39,7 @@ type StoredCheck = {
 	name: string;
 	status: CheckStatus;
 	reason?: string;
-	cause?: MutationSkipCause;
+	cause?: CheckCause;
 	error?: string;
 	version?: string;
 	level?: ScrutinyLevel;

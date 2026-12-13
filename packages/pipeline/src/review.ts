@@ -215,6 +215,7 @@ import { triageRequest } from "./triage-request.ts";
 import { injectionAttemptRule, otherDefectRule, quoteUntrusted, reviewNonce } from "./untrusted.ts";
 import {
 	candidateKey,
+	leftUnjudged,
 	startVerification,
 	startWave,
 	type VerificationCandidate,
@@ -4390,6 +4391,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 										failed !== undefined && "reason" in failed
 											? failed.reason
 											: "the verification task did not complete",
+									...(failed !== undefined && "reason" in failed && failed.reason === leftUnjudged
+										? { cause: "unjudged" as const }
+										: {}),
 								}
 							: { name: "verifier", status: "ran", version: verifierVersion };
 				const completed = Object.values(results).filter((result) => result.status === "done");

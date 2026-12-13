@@ -2,6 +2,7 @@ export {
 	Adjudication,
 	type AdjudicationInput,
 	type BudgetEnd,
+	type CheckCause,
 	type CheckLineage,
 	type CheckRecord,
 	type CheckStatus,

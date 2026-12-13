@@ -291,6 +291,9 @@ export interface BudgetEnd {
 	readonly tools: number;
 }
 
+/** Why a check skipped or failed, as a code a record can carry where `reason` is text. */
+export type CheckCause = MutationSkipCause | "unjudged";
+
 /**
  * What one check of a review did, such as a lens, a static tool, or a guardrail. `reason` says why a check was skipped
  * or failed, or, for a lens that ran, which hand-offs its instructions left out for size, for the author; `error`
@@ -301,8 +304,11 @@ export interface CheckRecord {
 	readonly name: string;
 	readonly status: CheckStatus;
 	readonly reason?: string;
-	/** Why `static.mutation` skipped, which a review decides leave on instead of reading `reason`. */
-	readonly cause?: MutationSkipCause;
+	/**
+	 * Why `static.mutation` skipped, which a review decides leave on instead of reading `reason`, or `unjudged` on a
+	 * verifier that failed because it left a claim it owed unjudged.
+	 */
+	readonly cause?: CheckCause;
 	readonly error?: string;
 	/**
 	 * The version of the tool that ran, as its findings name it in `properties.source.version`, such as Biome's. A review
@@ -382,18 +388,20 @@ export class Manifest {
 	}
 
 	/**
-	 * This manifest with the named check failed for `reason`: each of its records that did not already fail or end
-	 * becomes `failed`, keeping its other fields, and a check with no record gets one.
+	 * This manifest with the named check failed for `reason` and `cause`: each of its records that did not already fail
+	 * or end becomes `failed`, keeping its other fields, and a check with no record gets one.
 	 */
-	failing(name: string, reason: string): Manifest {
+	failing(name: string, reason: string, cause: CheckCause): Manifest {
 		const records = this.#records.map((check) =>
 			check.name !== name || check.status === "failed" || check.status === "ended"
 				? check
-				: { ...check, status: "failed" as const, reason },
+				: { ...check, status: "failed" as const, reason, cause },
 		);
 		return new Manifest(
 			this.checks,
-			records.some((check) => check.name === name) ? records : [...records, { name, status: "failed", reason }],
+			records.some((check) => check.name === name)
+				? records
+				: [...records, { name, status: "failed", reason, cause }],
 			this.#allowSkip,
 		);
 	}
@@ -460,7 +468,7 @@ export type StoredCheckRecord = {
 	name: string;
 	status: CheckStatus;
 	reason?: string;
-	cause?: MutationSkipCause;
+	cause?: CheckCause;
 	error?: string;
 	version?: string;
 	snapshots?: EnolaSnapshot[];
@@ -1187,6 +1195,7 @@ export class Adjudication {
 				: this.manifest.failing(
 						"verifier",
 						`the verifier left ${unjudged.length === 1 ? "finding" : "findings"} ${unjudged.join(", ")} unjudged`,
+						"unjudged",
 					);
 		return new Verdict({
 			status: manifest.complete() ? (attention ? "findings" : "passed") : "not-reviewed",

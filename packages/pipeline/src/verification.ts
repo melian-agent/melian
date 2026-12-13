@@ -262,21 +262,38 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 					const ended = await budgetEnded(runtime, id, context);
 					if (ended !== undefined) return { status: "ended", budgetEnded: ended };
 					if (settled.status === "done") {
-						const verdicts = await Promise.all(
-							candidate.state.claims.map((claim) =>
-								sightingVerification(
-									runtime,
-									task.input.root,
-									Revision.key(task.input.revision),
-									claim.id,
-									claim.source,
-									task.input.version,
+						const unjudged = async () =>
+							(
+								await Promise.all(
+									candidate.state.claims.map((claim) =>
+										sightingVerification(
+											runtime,
+											task.input.root,
+											Revision.key(task.input.revision),
+											claim.id,
+											claim.source,
+											task.input.version,
+											context,
+										),
+									),
+								)
+							).some((verdict) => verdict === undefined);
+						if (await unjudged()) {
+							// One more ask in the same conversation, which still holds the claims and the verdicts it recorded.
+							await (
+								await child.submit(
+									{
+										type: "input",
+										content: judgingHandover.continue,
+										requestId: `verify:${candidate.key}:${attempt}:again`,
+									},
 									context,
-								),
-							),
-						);
-						if (verdicts.some((verdict) => verdict === undefined))
-							return { status: "unanswered", reason: "the verifier left a claim unjudged" };
+								)
+							).wait(context);
+							const ended = await budgetEnded(runtime, id, context);
+							if (ended !== undefined) return { status: "ended", budgetEnded: ended };
+							if (await unjudged()) return { status: "unanswered", reason: leftUnjudged };
+						}
 						const model = candidate.route[attempt]!;
 						const unread = await dependenciesUnread(runtime, id, context);
 						return {
@@ -492,6 +509,9 @@ export function candidateKey(candidate: VerificationCandidate): string {
 
 // What the next verifier model is told when the one before it failed: `continue` once an earlier model did work in the
 // conversation, `fresh` when none did, so it is never told that verdicts it must give were already given.
+/** The reason a verification gives for a candidate whose verifier, asked twice, left a claim unjudged. */
+export const leftUnjudged = "the verifier left a claim unjudged";
+
 const judgingHandover = Object.freeze({
 	continue:
 		"Continue judging the labelled claims. Already recorded verdicts remain; answer every claim still missing.",

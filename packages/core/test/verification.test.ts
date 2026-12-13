@@ -149,7 +149,12 @@ describe("adjudicating verification", () => {
 		expect(result.status).toBe("not-reviewed");
 		expect(result.findings.block.map((each) => each.id)).toEqual([plain.id]);
 		expect(result.notRun).toEqual([
-			{ name: "verifier", status: "failed", reason: `the verifier left finding ${plain.id} unjudged` },
+			{
+				name: "verifier",
+				status: "failed",
+				reason: `the verifier left finding ${plain.id} unjudged`,
+				cause: "unjudged",
+			},
 		]);
 		expect(result.ran).toEqual([]);
 		expect(Verdict.from(result.toJSON())).toEqual(result);
@@ -170,6 +175,7 @@ describe("adjudicating verification", () => {
 				status: "failed",
 				version: "v9",
 				reason: `the verifier left finding ${plain.id} unjudged`,
+				cause: "unjudged",
 			},
 		]);
 		expect(decide({ name: "verifier", status: "failed", reason: "no model with credentials" })).toEqual([
@@ -210,7 +216,12 @@ describe("adjudicating verification", () => {
 			verificationRan: (report) => report.properties.source.check === "lens.b",
 		}).adjudicate();
 		expect(result.notRun).toEqual([
-			{ name: "verifier", status: "failed", reason: `the verifier left finding ${other.id} unjudged` },
+			{
+				name: "verifier",
+				status: "failed",
+				reason: `the verifier left finding ${other.id} unjudged`,
+				cause: "unjudged",
+			},
 		]);
 		const dismissed = Finding.from({
 			...other.toJSON(),

@@ -2078,6 +2078,44 @@ describe("the verifier", () => {
 		expect(result.findings.every((finding) => finding.properties.verification?.verdict === "confirmed")).toBe(true);
 		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
 	});
+	it("asks the verifier once more for a claim it left unjudged, and takes the answer", async () => {
+		const requests = scriptConversations(fake, [
+			{
+				match: lenses[0]!.instructions,
+				replies: [
+					fauxAssistantMessage(
+						fauxToolCall("report_finding", { ...crashFinding, rule: lenses[0]!.rules[0]!.id }),
+						{
+							stopReason: "toolUse",
+						},
+					),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{
+				match: verifierMarker,
+				replies: [
+					fauxAssistantMessage("Done."),
+					...Array.from({ length: 4 }, () => (messages: Parameters<typeof systemPromptOf>[0]) => {
+						const ids = [...systemPromptOf(messages).matchAll(/finding ([0-9a-f]+)/g)].map((match) => match[1]!);
+						return scriptVerifier(
+							messages,
+							Object.fromEntries(ids.map((id) => [id, { verdict: "confirmed", reason: "Traced the code." }])),
+						);
+					}),
+				],
+			},
+		]);
+		const result = await review();
+		expect(result.verdict.status).toBe("findings");
+		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
+		expect(result.findings[0]!.properties.verification?.verdict).toBe("confirmed");
+		const asked = requests[verifierMarker]!;
+		expect(asked).toHaveLength(3);
+		expect(textOf(asked[1]!.at(-1)!)).toBe(
+			"Continue judging the labelled claims. Already recorded verdicts remain; answer every claim still missing.",
+		);
+	});
 	it("leaves a two-claim candidate not reviewed when only one claim is judged", async () => {
 		const first = lenses[0]!;
 		lenses.push(
@@ -2127,11 +2165,13 @@ describe("the verifier", () => {
 						name: "verifier",
 						status: "failed",
 						reason: "the verifier left a claim unjudged",
+						cause: "unjudged",
 					}),
 				],
 			},
 		});
-		expect(merged(requests)).toHaveLength(2);
+		// The merged candidate is asked once more for the claim it left unjudged.
+		expect(merged(requests)).toHaveLength(3);
 		const root = await harness.root(context);
 		const revision = Revision.key(changeset.revision);
 		const findings = await readFindings(harness, root.id, revision, context);
