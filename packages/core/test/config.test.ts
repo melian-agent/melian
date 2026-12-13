@@ -203,11 +203,15 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 		const image = `docker.io/library/node@sha256:${digest}`;
 
 		it("names no image and no prepare commands by default, and takes the root policy's recipe", async () => {
-			expect((await load("src/index.ts")).config.workspace).toEqual({ prepare: [] });
+			expect((await load("src/index.ts")).config.workspace).toEqual({ prepare: [], read: [] });
 			writeFiles(repo, {
 				"melian.yaml": `workspace: { image: '${image}', prepare: ['npm ci --ignore-scripts'] }\n`,
 			});
-			expect((await load("src/index.ts")).config.workspace).toEqual({ image, prepare: ["npm ci --ignore-scripts"] });
+			expect((await load("src/index.ts")).config.workspace).toEqual({
+				image,
+				prepare: ["npm ci --ignore-scripts"],
+				read: [],
+			});
 		});
 
 		it.each([
@@ -238,6 +242,26 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 				code: "invalidValue",
 				key: "workspace.prepare.1",
 			});
+		});
+
+		it("takes the directories a Linux workspace reads, absolute or under the home directory, and at most 32", async () => {
+			writeFiles(repo, { "melian.yaml": "workspace: { read: ['~/.nvm/versions/node', /opt/tools] }\n" });
+			expect((await load("src/index.ts")).config.workspace.read).toEqual(["~/.nvm/versions/node", "/opt/tools"]);
+			const many = (count: number) => Array.from({ length: count }, (_, index) => `/opt/${index}`).join(", ");
+			writeFiles(repo, { "melian.yaml": `workspace: { read: [${many(32)}] }\n` });
+			expect((await load("src/index.ts")).config.workspace.read).toHaveLength(32);
+			writeFiles(repo, { "melian.yaml": `workspace: { read: [${many(33)}] }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "workspace.read" });
+		});
+
+		it.each([
+			["a relative path", "node_modules"],
+			["a bare tilde", "'~'"],
+			["another user's home", "'~root/.ssh'"],
+			["a newline", '"/opt\\nx"'],
+		])("refuses a directory to read named by %s", async (_, named) => {
+			writeFiles(repo, { "melian.yaml": `workspace: { read: [/opt, ${named}] }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "workspace.read.1" });
 		});
 
 		it.each([
