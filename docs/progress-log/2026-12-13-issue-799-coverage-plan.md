@@ -48,7 +48,7 @@ The second round of reviews, at `f97ed0f64`, raised a P2 in the review of record
 - `--plan` refuses a path inside the checkout, compared after both sides resolve their links, so a committed link that leads outside still counts as inside.
 - The plan decision now says the reader also refuses another policy commit, tier or floor, and that a pair whose floor is `skip` stays with triage in an owed-only round.
 
-These read an account's `filled` entries, and each is tested against every kind of record a filled entry could contradict: a check record, a lens record's check, a verification record's check, and another filled entry.
+These read an account's `filled` entries, and each is tested against every kind of record a filled entry could contradict: a check record, a lens record's check, a verification record's check, and another filled entry. The third pass below changed how a filled lens entry is compared, after this rule refused honest rounds.
 
 - The relay's facts and a recorded round's reader read each entry's cause; both now refuse a contradiction.
 - The relay's list of check names reads names only, for the other-check rule.
@@ -61,3 +61,30 @@ These read an account's `filled` entries, and each is tested against every kind 
 - 2 equivalent, each with its reason.
 
 A scratch runner applied 39 at `072e13a1d` and 11 at `d9e4fe224`, where a cut operand had moved line 140's columns, checked the text each replaced, and ran its named test alone, which passed unmutated first and collected exactly one test. One kill was run by hand, since the runner named its test wrongly.
+
+## The third fix pass
+
+The third round of reviews, at `fe118f164`, found that the second pass's rule refused honest rounds. Two folder variants of a lens share its name. So a round that ran one variant and filled another, refused by the plan or skipped by triage, read as filling a check its lens record held. `main`'s exporter already wrote such rounds. The coordinator chose each approach; none of these is a ruling.
+
+- **7007aecdd.** A filled entry contradicts a record only when it names the same check by `checkIdentity`: the whole check for a lens, its absent and null fields left out, and the name for any other check. The exporter and both readers call that one function. New tests export a round in which the plan refused one variant and one in which triage skipped it, and both readers take each. A reopen test reads both shapes from a fixture `main`'s own build wrote at `f53409718`. Of the readers' cases, "a lens record's check" became "a lens record's check, field for field", and "another filled entry" now repeats a check other than a lens. The writer drops filled entries that are identical, so two lens entries can match only if a writer other than Melian's wrote them.
+- **e4fa83257.** The exporter fills a check only when no record's identity matches, the readers' own rule. Before, it counted how many records carried each lens check, so a second variant identical to one with a record was filled, and both readers then refused the round. `checkIdentity` reuses `sortedJson`, which this file already had, in place of a second copy.
+- **abf76f8b7.** `--records git:<remote>` hands the name to `git remote get-url` after `--`, so git decides which names a remote may have and never reads one as an option. A name such as `team/shared` now works. The usage check refuses only an empty name.
+- **2d989caa9** and **958a0ca10.** `--plan` refuses a path when its spelling, or its existing folder's real path, lies inside the checkout's real root. New tests name the checkout through the caller's own link, and a folder that does not exist yet.
+- **a641458bb.** A coverage-reader test now gives each candidate different sightings, so it fails when a candidate takes another's.
+
+These write or read an account's `filled` entries:
+
+- The exporter in `review.ts` writes them; the plan and triage export tests cover it, and `recorded-round.test.ts`'s escalation test covers a lens record with no check.
+- `ReviewRecords.account` writes them in the decided shape and drops identical ones; `review-records-export.test.ts` covers the shape, and no test plants two identical entries for it to drop.
+- The payload's version check in core validates their order, status, cause and version; `review-payloads.test.ts` covers it.
+- `RelayBatch` refuses a filled entry that matches a record or another entry, and reads each entry's cause for the tier's facts; `record-relay.test.ts`'s cases and the export tests cover it.
+- `RecordedRound` refuses the same, then reads the entries as checks; `recorded-round.test.ts`'s cases, the export tests and the reopen test cover it.
+
+[The pass's inventory](2026-12-13-issue-799-fix3-mutants.json) claims all 85 mutants of `coverage.ts`, `main.ts`, `record-relay.ts`, `recorded-round.ts`, `review-records.ts` and `review.ts` over `fe118f164...958a0ca10`:
+
+- 79 killed by an existing test;
+- 2 killed by a new test, run by hand at the commit that added it;
+- 4 equivalent, each with its reason.
+
+A scratch runner applied the mutants of the four unchanged files at `7007aecdd`, and those of `review.ts` and `review-records.ts` at `958a0ca10`. It checked the text each replaced and ran its named test alone, which passed unmutated first and collected exactly one test. Three kills came from tests outside the runner's list, found by running the whole relay and round files, and were then run alone the same way.
+
