@@ -371,33 +371,37 @@ const source = Type.Object({ check: text, version: nullable(text) }, strict);
 
 const claim = { id: findingId, source, verification: verificationSchema };
 
+const verificationOutcome = Type.Union([
+	Type.Object({ status: Type.Literal("done"), model: text }, strict),
+	Type.Object({ status: Type.Literal("ended"), budgetEnded: budgetEnd }, strict),
+	Type.Object({ status: Type.Union([Type.Literal("unanswered"), Type.Literal("exhausted")]), reason: code }, strict),
+]);
+
 /**
  * A verification record's payload: each claim's verdict with the tree entries of every file its merged finding's
  * members cite, each dismissed finding the verifier was shown with the ID of its dismissal record, each candidate's
- * outcome, and the verifier's check record, `null` when the review decided none.
+ * outcome with the report IDs of every claim the review sent a verifier for it, none when it sent nothing, and the
+ * verifier's check record, `null` when the review decided none.
  */
 export const verificationPayloadSchema = Type.Object(
 	{
-		v: Type.Literal(4),
+		v: Type.Literal(5),
 		claims: Type.Array(Type.Object({ ...claim, cited: Type.Array(fileEntriesSchema, { minItems: 1 }) }, strict)),
 		dismissals: Type.Array(Type.Object({ finding: findingId, record: recordId }, strict)),
 		outcomes: Type.Array(
-			Type.Object(
-				{
-					candidate: findingId,
-					outcome: Type.Union([
-						Type.Object({ status: Type.Literal("done"), model: text }, strict),
-						Type.Object({ status: Type.Literal("ended"), budgetEnded: budgetEnd }, strict),
-						Type.Object(
-							{ status: Type.Union([Type.Literal("unanswered"), Type.Literal("exhausted")]), reason: code },
-							strict,
-						),
-					]),
-				},
-				strict,
-			),
+			Type.Object({ candidate: findingId, members: Type.Array(findingId), outcome: verificationOutcome }, strict),
 		),
 		check: nullable(decidedCheckSchema),
+	},
+	strict,
+);
+
+/** A verification record's payload as version 4 wrote it, whose outcomes name no members. */
+const verificationPayloadV4Schema = Type.Object(
+	{
+		...verificationPayloadSchema.properties,
+		v: Type.Literal(4),
+		outcomes: Type.Array(Type.Object({ candidate: findingId, outcome: verificationOutcome }, strict)),
 	},
 	strict,
 );
@@ -415,13 +419,13 @@ const unchosenClaims = Type.Array(
 
 /** A verification record's payload as version 3 wrote it, whose claims state no entries. */
 const verificationPayloadV3Schema = Type.Object(
-	{ ...verificationPayloadSchema.properties, v: Type.Literal(3), claims: Type.Array(Type.Object(claim, strict)) },
+	{ ...verificationPayloadV4Schema.properties, v: Type.Literal(3), claims: Type.Array(Type.Object(claim, strict)) },
 	strict,
 );
 
 /** A verification record's payload as version 2 wrote it, whose claims state no choice of severity. */
 const verificationPayloadV2Schema = Type.Object(
-	{ ...verificationPayloadSchema.properties, v: Type.Literal(2), claims: unchosenClaims },
+	{ ...verificationPayloadV4Schema.properties, v: Type.Literal(2), claims: unchosenClaims },
 	strict,
 );
 
@@ -430,7 +434,7 @@ const verificationPayloadV2Schema = Type.Object(
  * lineage names no `answeredAt`.
  */
 export const legacyVerificationPayloadSchema = Type.Object(
-	{ ...verificationPayloadSchema.properties, v, claims: unchosenClaims, check: nullable(legacyDecidedCheckSchema) },
+	{ ...verificationPayloadV4Schema.properties, v, claims: unchosenClaims, check: nullable(legacyDecidedCheckSchema) },
 	strict,
 );
 
@@ -601,6 +605,8 @@ export function lensFindings(payload: LensPayload | LensPayloadV3 | LegacyLensPa
 	return payload.v === 4 ? payload.sightings.map(({ finding }) => finding) : payload.sightings;
 }
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;
+/** A verification record's payload as version 4 wrote it, whose outcomes name no members. */
+export type VerificationPayloadV4 = Static<typeof verificationPayloadV4Schema>;
 export type LegacyVerificationPayload = Static<typeof legacyVerificationPayloadSchema>;
 export type WalkthroughPayload = Static<typeof walkthroughPayloadSchema>;
 export type TriagePayload = Static<typeof triagePayloadSchema>;
@@ -704,8 +710,8 @@ const namedSource = (source: { check: string; version: string | null }, where: s
  * and {@link RecordSet.of}. Each refuses a payload missing any field, holding one more, or of a version it does not
  * know: a lens payload takes version 4, and versions 3, 2 and 1, whose sightings state no cited entries, whose versions
  * 2 and 1 name no `answeredAt` in a lineage, and whose version 1 names no unreached attacks; a version 4 sighting must state
- * the entries of exactly the files it cites; a verification payload takes version 4, and versions 3, 2 and 1, whose claims state no
- * entries, whose versions 2 and 1 state no choice of severity, and whose version 1 lineage names no `answeredAt`; an account takes version 2 and version 1, which names no resolution policy; a dismissal takes version
+ * the entries of exactly the files it cites; a verification payload takes version 5, and version 4, whose outcomes name
+ * no members, and versions 3, 2 and 1, whose claims state no entries, whose versions 2 and 1 state no choice of severity, and whose version 1 lineage names no `answeredAt`; an account takes version 2 and version 1, which names no resolution policy; a dismissal takes version
  * 2, and version 1, which states no kind and no entries; every other is version 1. A version 2 dismissal must state the
  * entries of exactly the files its sighting cites.
  */
@@ -768,10 +774,12 @@ export const reviewPayloads: PayloadChecks = {
 					? verificationPayloadV2Schema
 					: named === 3
 						? verificationPayloadV3Schema
-						: verificationPayloadSchema;
+						: named === 4
+							? verificationPayloadV4Schema
+							: verificationPayloadSchema;
 		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
-		const { claims, dismissals, check } = payload as VerificationPayload | LegacyVerificationPayload;
+		const { claims, dismissals, check, outcomes } = payload as VerificationPayload | LegacyVerificationPayload;
 		if (check !== null && check.name !== "verifier") return "holds the check of another check than the verifier";
 		// A claim's verification ran under the verifier, so its version is the verifier's.
 		const stamped = claims.findIndex((claim) => !verifierVersion.test(claim.verification.version));
@@ -790,6 +798,10 @@ export const reviewPayloads: PayloadChecks = {
 			({ cited }) => cited !== undefined && !ordered(cited, (a, b) => byText(a.path, b.path)),
 		);
 		if (unsorted !== -1) return `lists the files at /claims/${unsorted}/cited out of path order, or one twice`;
+		const unordered = (outcomes as readonly { members?: readonly string[] }[]).findIndex(
+			({ members }) => members !== undefined && !ordered(members, byText),
+		);
+		if (unordered !== -1) return `lists the members at /outcomes/${unordered}/members out of order, or one twice`;
 		return undefined;
 	},
 	walkthrough: (payload) => shape(walkthroughPayloadSchema, payload),

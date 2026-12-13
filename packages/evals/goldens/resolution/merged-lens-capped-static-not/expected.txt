@@ -21,7 +21,7 @@ Advisory: 1 finding
 src/receipt.ts
 
   P1 | Advisory | cleanup | Not verified | New in this change
-    Decided by: the built-in table; capped at advisory, since the verifier was not asked about it
+    Decided by: the built-in table; capped at advisory, since no verifier judgement counted toward it
   reuse, as lens.cleanup reports it.
     What: Scripted.
     Why here: Scripted.

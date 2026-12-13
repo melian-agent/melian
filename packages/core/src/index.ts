@@ -630,6 +630,7 @@ export {
 	telemetryPayloadSchema,
 	triagePayloadSchema,
 	type VerificationPayload,
+	type VerificationPayloadV4,
 	verificationPayloadSchema,
 	verifierVersionDigits,
 	type WalkthroughPayload,

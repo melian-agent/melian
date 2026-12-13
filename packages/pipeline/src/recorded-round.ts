@@ -28,6 +28,7 @@ import {
 	scrutinyLevels,
 	type Verdict,
 	type VerificationPayload,
+	type VerificationPayloadV4,
 } from "@melian-agent/core";
 import { configsFor } from "./configurations.ts";
 import {
@@ -107,7 +108,7 @@ type Pieces =
 			readonly checks: CheckRecord[];
 			readonly sightings: StoredFinding[];
 			readonly claims: VerificationClaim[];
-			// The findings the round asked its verifier about, by the ID of the finding that speaks for each.
+			// The report IDs the round sent its verifier, or, from a version 4 record, each candidate's speaker alone.
 			readonly asked: ReadonlySet<string>;
 			readonly dismissals: readonly PendingDismissal[];
 	  }
@@ -332,7 +333,7 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 				checks.push(present({ ...check, ...(capped === null ? {} : { capped }) }) as unknown as CheckRecord);
 			sightings.push(...(lensFindings(payload) as StoredFinding[]));
 		} else if (record.kind === "verification") {
-			const { check, claims: judged, outcomes } = record.payload as VerificationPayload;
+			const { check, claims: judged, outcomes } = record.payload as VerificationPayload | VerificationPayloadV4;
 			if (check === null) return { refused: "names a verification without the verifier's check" };
 			// A verifier that left a claim unjudged is shared as that code alone, which stands for its cause too.
 			verifier = present({
@@ -340,7 +341,9 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 				...(check.reason === "unjudged" ? { cause: "unjudged" } : {}),
 			}) as unknown as CheckRecord;
 			claims.push(...(judged as unknown as VerificationClaim[]));
-			for (const { candidate } of outcomes) asked.add(candidate);
+			// A version 4 record names each candidate alone, which the host then counted as all it asked.
+			for (const outcome of outcomes)
+				for (const id of "members" in outcome ? outcome.members : [outcome.candidate]) asked.add(id);
 		}
 	}
 	// The host keeps one sighting, and one latest verdict, of a finding for each producer, so a round with two of either

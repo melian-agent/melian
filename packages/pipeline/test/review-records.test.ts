@@ -105,7 +105,7 @@ describe("ReviewRecords", () => {
 		});
 		expect(SharedRecord.parse(verification.toJSON(), reviewPayloads).id).toBe(verification.id);
 		expect(verification.toJSON().payload).toMatchObject({
-			v: 4,
+			v: 5,
 			check: { lineage: { ...expected, answeredAt: "high" } },
 		});
 	});

@@ -457,3 +457,37 @@ describe("a verification record's choice of severity", () => {
 		expect(check("verification", payload(3))).toBeUndefined();
 	});
 });
+
+describe("a verification record's members", () => {
+	const members = ["0123456789abcdef", "1111111111111111"];
+	const payload = (v: number, outcome: object) => ({
+		...samples.verification.payload,
+		v,
+		claims: [],
+		check: null,
+		outcomes: [{ candidate: "1111111111111111", ...outcome, outcome: { status: "done", model: "anthropic/opus" } }],
+	});
+
+	it("reads a version-5 outcome's members, in ID order and each once, and refuses any other order", () => {
+		expect(check("verification", payload(5, { members }))).toBeUndefined();
+		expect(check("verification", payload(5, { members: [] }))).toBeUndefined();
+		const misordered = "lists the members at /outcomes/0/members out of order, or one twice";
+		expect(check("verification", payload(5, { members: [...members].reverse() }))).toBe(misordered);
+		expect(check("verification", payload(5, { members: [members[0], members[0]] }))).toBe(misordered);
+	});
+
+	// A member is a finding's ID, as a candidate is, so a reader takes it as the finding it names.
+	it.each([token, "0123456789ABCDEF", "0123456789abcde"])("refuses a member that is no finding's ID: %s", (member) => {
+		expect(check("verification", payload(5, { members: [member] }))).toMatch(
+			/^does not match its schema at \/outcomes\/0\/members\/0: /,
+		);
+	});
+
+	it("refuses a version-5 outcome that names no members, and a version-4 outcome that names them", () => {
+		expect(check("verification", payload(5, {}))).toMatch(/^does not match its schema at \/outcomes\/0/);
+		expect(check("verification", payload(4, {}))).toBeUndefined();
+		// The schema a build before version 5 reads every version past 3 with: it refuses members as one more field, so
+		// that build refuses a version-5 record rather than read it as asking about each candidate alone.
+		expect(check("verification", payload(4, { members }))).toMatch(/^does not match its schema at \/outcomes\/0/);
+	});
+});

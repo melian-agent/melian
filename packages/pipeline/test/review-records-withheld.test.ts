@@ -94,7 +94,13 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 		const record = records.verification("f".repeat(64), {
 			claims: [],
 			dismissals: [],
-			outcomes: [{ candidate: "1111111111111111", outcome: { status: "unanswered", reason: token } }],
+			outcomes: [
+				{
+					candidate: "1111111111111111",
+					members: ["1111111111111111"],
+					outcome: { status: "unanswered", reason: token },
+				},
+			],
 			check: { name: "verifier", status: "failed", reason: token, error: token },
 		});
 		expect(bytes(record)).not.toContain(token);
@@ -388,15 +394,32 @@ describe("an exported record keeps what Melian defines", () => {
 			claims: [],
 			dismissals: [],
 			outcomes: [
-				{ candidate: "3333333333333333", outcome: { status: "done", model: "openai-codex/sol" } },
-				{ candidate: "1111111111111111", outcome: { status: "unanswered", reason: token } },
-				{ candidate: "2222222222222222", outcome: { status: "exhausted", reason: "timeout" } },
+				{
+					candidate: "3333333333333333",
+					members: ["4444444444444444", "3333333333333333", "4444444444444444"],
+					outcome: { status: "done", model: "openai-codex/sol" },
+				},
+				{ candidate: "1111111111111111", members: [], outcome: { status: "unanswered", reason: token } },
+				{
+					candidate: "2222222222222222",
+					members: ["2222222222222222"],
+					outcome: { status: "exhausted", reason: "timeout" },
+				},
 			],
 		});
+		// Each candidate's members in ID order, once each, so one set of members is one record.
 		expect(payload(record).outcomes).toEqual([
-			{ candidate: "1111111111111111", outcome: { status: "unanswered", reason: withheld } },
-			{ candidate: "2222222222222222", outcome: { status: "exhausted", reason: "timeout" } },
-			{ candidate: "3333333333333333", outcome: { status: "done", model: "openai-codex/sol" } },
+			{ candidate: "1111111111111111", members: [], outcome: { status: "unanswered", reason: withheld } },
+			{
+				candidate: "2222222222222222",
+				members: ["2222222222222222"],
+				outcome: { status: "exhausted", reason: "timeout" },
+			},
+			{
+				candidate: "3333333333333333",
+				members: ["3333333333333333", "4444444444444444"],
+				outcome: { status: "done", model: "openai-codex/sol" },
+			},
 		]);
 		expect(payload(records.triage("f".repeat(64), { failure: token })).failure).toBe(withheld);
 		expect(payload(records.triage("f".repeat(64), {})).failure).toBeNull();

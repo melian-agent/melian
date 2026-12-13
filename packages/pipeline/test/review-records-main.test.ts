@@ -1,14 +1,17 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import {
+	defaultConfig,
 	type LensPayloadV3,
 	lensFindings,
 	type RecordEnvelope,
+	type Revision,
 	reviewPayloads,
 	SharedRecord,
 	type StoredFinding,
 } from "@melian-agent/core";
 import { RecordedRound } from "@melian-agent/pipeline";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { baseAndHead, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 
 // Records main's build wrote at e6ed960bd, one of each shape, captured from its own tests that build records. Captures
 // from tests that handed `ReviewRecords` a lens version of their own, `1`, `abc`, `a` or `b`, were left out, since no
@@ -268,3 +271,52 @@ describe("records main's build wrote for a level that probes, before its planner
 });
 
 type LegacyCheck = { v: number; check: { unreached: unknown; lineage: unknown } | null };
+
+describe("a verification record main's build wrote before an outcome named the claims its verifier was sent", () => {
+	const recorded = JSON.parse(
+		readFileSync(new URL("./fixtures/records-v4-main/recorded.json", import.meta.url), "utf8"),
+	) as { commit: string; revision: Revision; status: string; records: RecordEnvelope[] };
+	const [verification] = recorded.records.filter(({ kind }) => kind === "verification");
+	const round = SharedRecord.parseEnvelope(recorded.records.find(({ kind }) => kind === "round")!).id;
+
+	it("reads it under version 4, one outcome naming the speaker of a candidate that held two lenses' claims", () => {
+		expect(recorded.commit).toBe("dcf0c3573");
+		const { v, claims, outcomes } = SharedRecord.parse(verification!, reviewPayloads).payload as {
+			v: number;
+			claims: { id: string; source: { check: string } }[];
+			outcomes: object[];
+		};
+		expect(v).toBe(4);
+		expect(claims.map(({ source }) => source.check).sort()).toEqual(["lens.contracts", "lens.correctness"]);
+		expect(outcomes).toEqual([
+			{ candidate: claims.find(({ source }) => source.check === "lens.contracts")!.id, outcome: expect.anything() },
+		]);
+	});
+
+	// The reader counts the speaker alone as asked. Its defect holds the other lens's report, so that report is owed too.
+	it("stands its round, and the reader caps neither lens's report", async () => {
+		expect(RecordedRound.of(recorded.records, round, () => true).refusal()).toBeUndefined();
+		const dates = { GIT_AUTHOR_DATE: "2026-12-13T00:00:00Z", GIT_COMMITTER_DATE: "2026-12-13T00:00:00Z" };
+		for (const [key, value] of Object.entries({ ...isolatedGitEnv, ...dates })) vi.stubEnv(key, value);
+		const repo = baseAndHead(
+			{ "src/a.ts": lines("export const a = 1;") },
+			{ "src/a.ts": lines("export const a = 2;") },
+		);
+		try {
+			const verdict = await RecordedRound.of(recorded.records, round, () => true).verdict({
+				revision: recorded.revision,
+				config: defaultConfig,
+				repoRoot: repo,
+				policy: { kind: "worktree" },
+			});
+			// The host's static checks wrote no proven run here, so only the verifier and the findings read as the host's.
+			expect(verdict.notRun.map(({ name }) => name)).not.toContain("verifier");
+			// Neither lens's report is capped as one the verifier was never asked about.
+			expect(verdict.findings.advisory).toEqual([]);
+			expect(verdict.findings.acknowledge.map(({ properties }) => properties.id)).toEqual(["8f3f919a7c886b44"]);
+		} finally {
+			vi.unstubAllEnvs();
+			rmSync(repo, { recursive: true, force: true });
+		}
+	});
+});

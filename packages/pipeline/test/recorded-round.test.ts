@@ -836,6 +836,45 @@ describe("a merged finding the verifier left partly unjudged, once a dismissal t
 	});
 });
 
+// The host counts as asked, and the verification record names as members, the report IDs its verify phase sent.
+describe("a merged finding both lenses reported, whose verifier was sent both claims", () => {
+	async function merged() {
+		const reviewed = await review(exported(), {
+			contracts: [reports(changedReturn), quiet, quiet],
+			correctness: [reports({ ...changedReturn, rule: "wrong-result" }), quiet, quiet],
+			verifier: Array.from({ length: 4 }, () => (messages: readonly Message[]) => scriptVerifier(messages)),
+		});
+		const [shown] = reviewed.verdict.findings.acknowledge as [Finding];
+		const sent = [shown.properties.id, ...shown.properties.alsoReportedAs!.map(({ id }) => id)].sort();
+		return { reviewed, sent, speaker: shown.properties.id };
+	}
+
+	it("names both report IDs as the one candidate's members, as the host counted them asked", async () => {
+		const { reviewed, sent, speaker } = await merged();
+		expect(sent).toHaveLength(2);
+		const verification = reviewed.stored.find(({ kind }) => kind === "verification")!;
+		expect((verification.payload as { outcomes: object[] }).outcomes).toEqual([
+			{
+				candidate: speaker,
+				members: sent,
+				outcome: expect.anything(),
+			},
+		]);
+		expect(reviewed.verdict.notRun.map(({ name }) => name)).not.toContain("verifier");
+	});
+
+	it("reads the same in either arrival order, and again from the records alone once the host's store is gone", async () => {
+		const { reviewed } = await merged();
+		const first = (await read(reviewed)).toJSON();
+		expect(first.status).toBe(reviewed.verdict.status);
+		expect((await read(reviewed, reviewed.stored.toReversed())).toJSON()).toEqual(first);
+		await harness!.close(context);
+		harness = undefined;
+		const rebuilt = JSON.parse(JSON.stringify(reviewed.stored)) as RecordEnvelope[];
+		expect((await read(reviewed, rebuilt)).toJSON()).toEqual(first);
+	});
+});
+
 describe("a lens finding the verifier was never asked about", () => {
 	it("is capped at advisory on the reader, as on the host, when its lens ran only at a level that does not verify", async () => {
 		const reviewed = await reportedAtQuick();

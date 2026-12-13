@@ -56,7 +56,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "4afc17b809ddf2ee962e2f7ee805f6491bccdc25ac4c7c52fb683a1bd179e427",
+	"packages/core/src/index.ts": "4619e0f8a7273b303d1baef139d8d1b0f29115a72da3bbd4d7fcf5a7355cbb8f",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -88,13 +88,13 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "a20c1acbfa26473d51bed4cb3e5d6702e76aca5d802f0e13798e80543e6844d5",
+	"packages/core/src/record-payloads.ts": "92e3702317707672690893dcd72e6ca17b8afbaa51ace3ba80771cc4bcf2f3aa",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
 	"packages/core/src/record.ts": "f1129113d040c60fba8eee29abaa50f86a9c520f99cc0b95e00e2ec8d712a2b2",
 
-	"packages/core/src/render.ts": "616ea8117870063ebcc9f74ba96f9a942d99d0f0c843eaaa00359c5bdc3c9fc9",
+	"packages/core/src/render.ts": "edcd7bb135575dcb21f38490059f40a25626d9af5e34a0b10235ff20ac6e1fe0",
 
 	"packages/core/src/request-key.ts": "f6f5073c852eed5b34a06395ac898cadb231f0af31ce116315d272ade8eb827e",
 
@@ -138,7 +138,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/decisions/src/recorded.ts": "825e8ee8644d8a7a2f5850ad335db0d181cb0dea136e417870753380f4b2446a",
 
-	"packages/pipeline/src/adjudication.ts": "fd9ae9103a72598d49f74086092c180a8123cf5e46addd802892d39aec7a05f9",
+	"packages/pipeline/src/adjudication.ts": "d5d242edab91e0de568dff77ef90b68ffdb800cf8069dd43838f427eee239405",
 
 	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
@@ -246,9 +246,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-index.ts": "61b5a5a0fa2dc128a2e6199bec9cde0bc924793590ef98a5cc6f592263ecad9d",
 
-	"packages/pipeline/src/review-records.ts": "f88e867b9e3ca29a533c03deb16797c41686691eb8d1debe99a35f25c788faef",
+	"packages/pipeline/src/review-records.ts": "a201d8aeba81a516d979f51a44d92653868a821d594f79549f8b0624f7e5ef5d",
 
-	"packages/pipeline/src/review.ts": "1c7a5c3f89c3bda520ffb5c737f715824f30355c0a0a455cf76ab665f79d57b1",
+	"packages/pipeline/src/review.ts": "74e658ba901e214bb80ea4d94b923d3442ae3a2b47165d3b5a5ea9195105b749",
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
