@@ -116,6 +116,31 @@ describe("RelayBatch", () => {
 		expect((await store.list(changeset)).map((each) => each.kind).sort()).toEqual(["account", "check", "round"]);
 	});
 
+	// The round job holds no store to resolve them against, so a round's relied records need only be record IDs.
+	describe("a round that relied on earlier records", () => {
+		const relying = (relied: unknown[]) => {
+			const [biome, made, round] = accounted([check()]) as [SharedRecord, SharedRecord, SharedRecord];
+			const json = round.toJSON();
+			return [biome, made, { ...json, payload: { ...(json.payload as object), relied } }] as const;
+		};
+		const written = async (relied: unknown[]) => {
+			const [biome, made, round] = relying(relied);
+			const directory = await artefact(biome, made);
+			const record = SharedRecord.parseEnvelope(round as never);
+			await plant(directory, record.path, record.bytes);
+			return directory;
+		};
+
+		it("takes the round whatever records its relied names, the batch holding none of them", async () => {
+			const batch = await RelayBatch.read(await written(["1".repeat(64), "2".repeat(64)]), writer);
+			expect(batch.records.map((record) => record.kind).sort()).toEqual(["account", "check", "round"]);
+		});
+
+		it("refuses a round whose relied holds something other than a record ID", async () => {
+			expect((await refusal(RelayBatch.read(await written(["r1"]), writer))).code).toBe("invalidRecord");
+		});
+	});
+
 	it("takes a fork's record of a check that runs the head's code", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
 		await (await RelayBatch.read(await artefact(check("static.mutation")), fork)).into(store);

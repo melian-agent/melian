@@ -630,7 +630,7 @@ describe("ReviewRecords", () => {
 		expect(rest.v).toBe(2);
 	});
 
-	it("names each record a round read once, in order, and keys the round by what it read", () => {
+	it("names each record a round read once, in order, relying on nothing more, and keys the round by what it read", () => {
 		const lens = records().lens(lensRun, { status: "unanswered", reason: "no reply" }, []);
 		const check = records().check(
 			request,
@@ -645,10 +645,12 @@ describe("ReviewRecords", () => {
 			{ kind: "lens", key: lens.key, id: lens.id },
 		].sort((a, b) => (a.id < b.id ? -1 : 1));
 		expect(round.toJSON().payload).toEqual({
+			v: 2,
 			read,
 			walkthrough: null,
 			replaces: [earlier, later],
 			before: [later],
+			relied: [],
 		});
 		expect(records().round([check, lens], undefined, [], []).key).toBe(round.key);
 		expect(records().round([check], undefined, [], []).key).not.toBe(round.key);

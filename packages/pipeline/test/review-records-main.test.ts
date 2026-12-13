@@ -167,6 +167,23 @@ describe("records main's build wrote before lens and verification records stated
 	});
 });
 
+// Main's round writer at that commit is the one this branch started from, so its round is the shape rounds had before
+// version 2.
+describe("a round record main's build wrote before a round named the records it relied on", () => {
+	const recorded = JSON.parse(
+		readFileSync(new URL("./fixtures/records-v3-main/recorded.json", import.meta.url), "utf8"),
+	) as { commit: string; records: RecordEnvelope[] };
+	const round = SharedRecord.parse(recorded.records.find(({ kind }) => kind === "round")!, reviewPayloads);
+
+	it("reads it as version 1, relying on nothing beyond what it read", () => {
+		expect(recorded.commit).toBe("7b247773f");
+		expect(round.payload).not.toHaveProperty("v");
+		const manifest = round.manifest()!;
+		expect(manifest).toEqual({ ...(round.payload as object), v: 2, relied: [] });
+		expect(manifest.read.length).toBeGreaterThan(0);
+	});
+});
+
 describe("records main's build wrote for a level that probes, before its planner reported under a key of its own", () => {
 	const recorded = JSON.parse(
 		readFileSync(new URL("./fixtures/probing-records-main/recorded.json", import.meta.url), "utf8"),

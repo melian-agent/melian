@@ -19,6 +19,7 @@ import {
 	type RecordEnvelope,
 	type RecordJson,
 	Revision,
+	type RoundManifest,
 	type RunStage,
 	recordCodes,
 	reviewPayloads,
@@ -373,9 +374,9 @@ export class ReviewRecords {
 	}
 
 	/**
-	 * A round's record: every record it read, its walkthrough, the rounds of this revision it replaces, and the rounds
-	 * it follows, each read once in ID order, as core requires. Its key is a request of the revision and
-	 * the IDs it read, so a round that read the same records is the same record.
+	 * A round's record, at version 2: every record it read, its walkthrough, the rounds of this revision it replaces,
+	 * the rounds it follows, and no earlier record it relied on, each read once in ID order, as core requires. Its key is
+	 * a request of the revision and the IDs it read, so a round that read the same records is the same record.
 	 */
 	round(
 		read: readonly SharedRecord[],
@@ -385,11 +386,13 @@ export class ReviewRecords {
 	): SharedRecord {
 		const byId = new Map(read.map(({ kind, key, id }) => [id, { kind, key, id }]));
 		const named: NamedRecord[] = [...byId.values()].sort((a, b) => compare(a.id, b.id));
-		const manifest = {
+		const manifest: RoundManifest = {
+			v: 2,
 			read: named,
 			walkthrough: walkthrough === undefined ? null : { key: walkthrough.key, id: walkthrough.id },
 			replaces: [...new Set(replaces)].sort(),
 			before: [...new Set(before)].sort(),
+			relied: [],
 		};
 		const key = KeyedRequest.of("round", { revision: this.revision, read: named.map((each) => each.id) }).key;
 		return this.#record("round", key, manifest);
