@@ -12,7 +12,7 @@ Example: a plan computed for head H1 says `a.ts` is covered. The author pushes H
 
 ## Decision
 
-`melian coverage <range|#pr> --plan <file>` writes the plan, a JSON object in canonical form, so the same inputs give the same bytes. It writes nothing when the head shares no history with its base, and refuses a path that already exists. The plan names:
+`melian coverage <range|#pr> --plan <file>` writes the plan, a JSON object in canonical form, so the same inputs give the same bytes. It writes nothing when the head shares no history with its base, and refuses a path that already exists. It takes a three-dot range or a pull request, and refuses a two-dot range: a two-dot range's merge base is its base, so a head with no history in common would still get a plan, and the maintainer ruled on 2026-12-13, in the coordinator's session, that a range with no merge base is refused. It refuses a path inside the checkout, judged by its spelling once resolved against the working directory, since the checkout holds the head's files and so the head's links. A path outside the checkout is the caller's own. The plan names:
 
 - `changeset`, the changeset ID;
 - `base` and `head`, the revision's commits;
@@ -23,11 +23,13 @@ Example: a plan computed for head H1 says `a.ts` is covered. The author pushes H
 - the standing findings, with the IDs of the judgements that apply;
 - the verifier candidates, each with every standing sighting of its finding as its record holds it.
 
-The plan states these; it does not check them. Checking them is the second part's, [issue #805](https://github.com/melian-agent/melian/issues/805): `melian review --plan <file> --expect-plan <sha256>` reads the bytes once, hashes what it read, refuses a hash other than the one its caller computed, and refuses a plan whose changeset, base or head differ from its own. The plan's hash is the key that decides the round acts on the plan its caller computed. Its row joins [the identity guideline](../guidelines/identity.md) with that part.
+The plan states these; it does not check them. Checking them is the second part's, [issue #805](https://github.com/melian-agent/melian/issues/805): `melian review --plan <file> --expect-plan <sha256>` reads the bytes once, hashes what it read, refuses a hash other than the one its caller computed, and refuses a plan whose changeset, base, head, merge bases, or policy commit, tier or floor differ from what the review resolves itself. The plan's hash is the key that decides the round acts on the plan its caller computed. Its row joins [the identity guideline](../guidelines/identity.md) with that part.
 
 **A candidate's prose is data.** A candidate's finding was written by a lens that read an earlier head, which a writer chose. The verifier receives it quoted as data, as it receives any finding. Only a writer's head can plant such text, which is inside the boundary the maintainer accepted on 2026-12-11 ("accept") and 2026-12-12 ("leave it").
 
-**A `skip` floor owes nothing.** A lens whose band for a file has the floor `skip` is not owed that file: the reader gives it no row. Triage can raise a lens above its floor and never lower it, so the owed level depends only on the base policy and the diff, and triage's choice never changes what is owed. The coordinator settled this as A5 of the attacking review on [issue #775](https://github.com/melian-agent/melian/issues/775#issuecomment-7648811604).
+**A `skip` floor owes nothing.** A lens whose band for a file has the floor `skip` is not owed that file: the reader gives it no row. Triage can raise a lens above its floor and never lower it, so the owed level depends only on the base policy and the diff, and triage's choice never changes what is owed. In a round that reviews only what is owed, such a pair stays with triage, outside the plan's filter: triage may still raise that lens and run it, as today. The coordinator settled this as A5 of the attacking review on [issue #775](https://github.com/melian-agent/melian/issues/775#issuecomment-7648811604).
+
+**An account fills only what no record holds.** A review's account fills a check only when no record of the round holds it. So the relay and the shared-round reader refuse an account that fills a check one of its counted check, lens or verification records holds, or that fills one check twice: either would let the account choose which of two records the tier's skips read.
 
 **A store read through git.** `--records git:<remote>` reads `melian/state` from that remote into the store's own repository, and never pushes. A missing branch is an empty store, so everything is owed. Any other failure to read it fails the command.
 
