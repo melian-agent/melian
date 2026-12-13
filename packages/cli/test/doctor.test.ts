@@ -16,6 +16,13 @@ let repo: string;
 let home: string;
 
 beforeEach(() => {
+	// Every test here reads as a host with no container tool, unless it names one, so the Mac it runs on decides nothing.
+	vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+		kind: "container",
+		reach: "internet-and-host",
+		leftovers: async () => undefined,
+		unavailable: async () => "the container adapter runs on macOS",
+	} as unknown as pipeline.ContainerAdapter);
 	// A real empty probe takes seconds on a loaded runner; the probes line has tests of its own below.
 	vi.spyOn(pipeline.Probe, "availability").mockResolvedValue({ available: true });
 	vi.spyOn(pipeline.Probe, "gitAvailability").mockResolvedValue({ available: true });
@@ -723,14 +730,18 @@ describe("doctor workspace", () => {
 		return gitIn(repo, "rev-parse", "--short=7", "HEAD");
 	}
 
-	it("says none opens when the base names no image, and asks no adapter", async () => {
-		const find = vi.spyOn(pipeline.ContainerAdapter, "find");
+	it("says none opens when the base names no image, and opens nothing to say so", async () => {
+		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+			kind: "container 1.7.1",
+			leftovers: async () => undefined,
+		} as pipeline.ContainerAdapter);
+		const availability = vi.spyOn(pipeline.Workspace, "availability");
 		writeFileSync(join(repo, "melian.yaml"), `workspace: { image: '${image}' }\n`);
 		const { status, stdout } = await run(github());
 		expect(line(stdout)).toMatch(
 			/^ok {4}workspace\s+none opens: policy origin\/HEAD \([0-9a-f]{7}\) names no workspace.image$/,
 		);
-		expect(find).not.toHaveBeenCalled();
+		expect(availability).not.toHaveBeenCalled();
 		expect(status).toBe(0);
 	});
 
@@ -810,7 +821,7 @@ describe("doctor workspace", () => {
 		const leftoverLine = (stdout: string) =>
 			stdout
 				.split("\n")
-				.find((each) => / {2}prepare leftovers\s+/.test(each))
+				.find((each) => / {2}leftovers\s+/.test(each))
 				?.split(/ {2,}/);
 		const found = (leftovers: pipeline.ContainerAdapter["leftovers"]) => {
 			commitPolicy(`workspace: { image: '${image}' }\n`);
@@ -822,42 +833,90 @@ describe("doctor workspace", () => {
 			vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
 		};
 
+		// Leftovers belong to the Mac, not to the repository doctor runs in, so no policy state may hide them.
+		describe.each([
+			[
+				"outside a git repository",
+				() => ({ cwd: realpathSync(mkdtempSync(join(tmpdir(), "melian-doctor-nogit-"))) }),
+			],
+			[
+				"under a policy doctor cannot read",
+				() => {
+					commitPolicy("workspace: { bogus: 1 }\n");
+					return {};
+				},
+			],
+			[
+				"under a policy that names no image",
+				() => {
+					commitPolicy("trust: { writers: true }\n");
+					return {};
+				},
+			],
+			[
+				"where no workspace can open",
+				() => {
+					commitPolicy(`workspace: { image: '${image}' }\n`);
+					vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: false, reason: "no image" });
+					return {};
+				},
+			],
+		])("%s", (_, setup) => {
+			it("still lists a leftover", async () => {
+				const overrides = setup();
+				const leftovers: pipeline.ContainerAdapter["leftovers"] = async () => [
+					{ network: "melian-prepare-0123456789abcdef", machines: [] },
+				];
+				vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+					kind: "container 1.7.1",
+					reach: "internet-and-host",
+					leftovers,
+				} as pipeline.ContainerAdapter);
+				const { stdout } = await run(github(), undefined, overrides);
+				expect(leftoverLine(stdout)?.slice(0, 2)).toEqual(["warn", "leftovers"]);
+				expect(leftoverLine(stdout)?.[2]).toMatch(/^melian-prepare-0123456789abcdef with no machine; /);
+			});
+		});
+
 		it("says none when no prepare left anything", async () => {
 			found(async () => []);
 			const { status, stdout } = await run(github());
-			expect(leftoverLine(stdout)).toEqual(["ok", "prepare leftovers", "none"]);
+			expect(leftoverLine(stdout)).toEqual(["ok", "leftovers", "no prepare network or machine left"]);
 			expect(status).toBe(0);
 		});
 
 		it("names a leftover network, its machine, and the commands that remove them", async () => {
-			found(async () => [{ network: "melian-prepare-a1", machines: ["melian-ws-b2"] }]);
+			found(async () => [{ network: "melian-prepare-0123456789abcdef", machines: ["melian-ws-00112233445566aa"] }]);
 			const { status, stdout } = await run(github());
 			expect(leftoverLine(stdout)).toEqual([
 				"warn",
-				"prepare leftovers",
-				"melian-prepare-a1 with melian-ws-b2; a prepare that did not finish, or one still running, left them; remove them with `container delete --force melian-ws-b2` then `container network delete melian-prepare-a1`",
+				"leftovers",
+				"melian-prepare-0123456789abcdef with melian-ws-00112233445566aa; a prepare that did not finish, or one still running, left them; remove them with `container delete --force melian-ws-00112233445566aa` then `container network delete melian-prepare-0123456789abcdef`",
 			]);
 			expect(status).toBe(0);
 		});
 
 		it("names several leftovers, a network with no machine among them", async () => {
 			found(async () => [
-				{ network: "melian-prepare-a1", machines: ["melian-ws-b2", "melian-ws-c3"] },
-				{ network: "melian-prepare-d4", machines: [] },
+				{
+					network: "melian-prepare-0123456789abcdef",
+					machines: ["melian-ws-00112233445566aa", "melian-ws-bbccddeeff001122"],
+				},
+				{ network: "melian-prepare-fedcba9876543210", machines: [] },
 			]);
 			const { stdout } = await run(github());
 			expect(leftoverLine(stdout)).toEqual([
 				"warn",
-				"prepare leftovers",
-				"melian-prepare-a1 with melian-ws-b2, melian-ws-c3; melian-prepare-d4 with no machine; a prepare that did not finish, or one still running, left them; remove them with `container delete --force melian-ws-b2 melian-ws-c3` then `container network delete melian-prepare-a1 melian-prepare-d4`",
+				"leftovers",
+				"melian-prepare-0123456789abcdef with melian-ws-00112233445566aa, melian-ws-bbccddeeff001122; melian-prepare-fedcba9876543210 with no machine; a prepare that did not finish, or one still running, left them; remove them with `container delete --force melian-ws-00112233445566aa melian-ws-bbccddeeff001122` then `container network delete melian-prepare-0123456789abcdef melian-prepare-fedcba9876543210`",
 			]);
 		});
 
 		it("names only the networks when no machine is left", async () => {
-			found(async () => [{ network: "melian-prepare-d4", machines: [] }]);
+			found(async () => [{ network: "melian-prepare-fedcba9876543210", machines: [] }]);
 			const { stdout } = await run(github());
 			expect(leftoverLine(stdout)?.[2]).toBe(
-				"melian-prepare-d4 with no machine; a prepare that did not finish, or one still running, left them; remove them with `container network delete melian-prepare-d4`",
+				"melian-prepare-fedcba9876543210 with no machine; a prepare that did not finish, or one still running, left them; remove them with `container network delete melian-prepare-fedcba9876543210`",
 			);
 		});
 
@@ -868,7 +927,7 @@ describe("doctor workspace", () => {
 			const { status, stdout } = await run(github());
 			expect(leftoverLine(stdout)).toEqual([
 				"warn",
-				"prepare leftovers",
+				"leftovers",
 				"could not look: the tool could not list its networks: XPC error\\u001b[2J",
 			]);
 			expect(status).toBe(0);

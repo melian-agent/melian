@@ -681,47 +681,40 @@ async function probeCheck(): Promise<Check> {
 
 // Opens an empty workspace under the committed policy's image and runs `true` in it, so the line says whether one opens
 // here, not only whether the tool is installed. A policy that names no image opens none, which is no fault.
-async function workspaceCheck(cwd: string): Promise<Check[]> {
+async function workspaceCheck(cwd: string, adapter: ContainerAdapter): Promise<Check> {
 	const name = "workspace";
 	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
-	if (root === undefined)
-		return [{ name, state: "warn", detail: "not inside a git repository; its policy is unknown" }];
+	if (root === undefined) return { name, state: "warn", detail: "not inside a git repository; its policy is unknown" };
 	const policy = await committedPolicy(root);
-	if ("unknown" in policy) return [{ name, state: "warn", detail: policy.unknown }];
+	if ("unknown" in policy) return { name, state: "warn", detail: policy.unknown };
 	const { image, prepare } = policy.config.workspace;
 	// A recipe from local main or the branch's own HEAD is not settled base policy, so the line warns and says so.
 	const caveat = policy.caveat === undefined ? "" : `; ${policy.caveat}`;
 	const settled = policy.caveat === undefined ? "ok" : "warn";
 	const source = `policy ${policy.base.ref} (${policy.base.commit.slice(0, 7)})`;
 	if (image === undefined)
-		return [{ name, state: settled, detail: `none opens: ${source} names no workspace.image${caveat}` }];
-	const adapter = await ContainerAdapter.find();
-	const leftovers = await leftoverCheck(adapter);
+		return { name, state: settled, detail: `none opens: ${source} names no workspace.image${caveat}` };
 	const availability = await Workspace.availability({ image, prepare }, adapter);
 	if (!availability.available)
-		return [
-			{ name, state: "warn", detail: `none can open here: ${visibleText(availability.reason)}${caveat}` },
-			...leftovers,
-		];
+		return { name, state: "warn", detail: `none can open here: ${visibleText(availability.reason)}${caveat}` };
 	// By the maintainer's ruling of 2026-12-13, prepare may reach the host on macOS; the reviewer is told.
 	const reach =
 		prepare.length > 0 && adapter.reach === "internet-and-host"
 			? "; its prepare commands run with a network that can reach this Mac and its local network"
 			: "";
-	return [
-		{
-			name,
-			state: reach === "" ? settled : "warn",
-			detail: `opens under ${adapter.kind} with ${visibleText(image)}, by ${source}${reach}${caveat}`,
-		},
-		...leftovers,
-	];
+	return {
+		name,
+		state: reach === "" ? settled : "warn",
+		detail: `opens under ${adapter.kind} with ${visibleText(image)}, by ${source}${reach}${caveat}`,
+	};
 }
 
-// What a prepare left: by the maintainer's ruling of 2026-12-13, a crash mid-prepare may leave a machine running with
+// What a prepare left, whatever repository doctor runs in, since the tool's machines belong to the Mac. By the
+// maintainer's ruling of 2026-12-13, a crash mid-prepare may leave a machine running with
 // the host in reach until someone removes it, so doctor shows them and says how. It creates and deletes nothing.
 async function leftoverCheck(adapter: ContainerAdapter): Promise<Check[]> {
-	const name = "prepare leftovers";
+	// Short enough that the name column keeps its width on a Mac with the tool, where the line always prints.
+	const name = "leftovers";
 	let found: Awaited<ReturnType<ContainerAdapter["leftovers"]>>;
 	try {
 		found = await adapter.leftovers();
@@ -735,7 +728,7 @@ async function leftoverCheck(adapter: ContainerAdapter): Promise<Check[]> {
 		];
 	}
 	if (found === undefined) return [];
-	if (found.length === 0) return [{ name, state: "ok", detail: "none" }];
+	if (found.length === 0) return [{ name, state: "ok", detail: "no prepare network or machine left" }];
 	const machines = found.flatMap((each) => each.machines);
 	const networks = found.map((each) => each.network);
 	const listing = found
@@ -763,6 +756,7 @@ export async function doctor(io: Io, options: { readonly fetch?: typeof globalTh
 	const authPath = piAuthPath(io.env);
 	const token = await resolveGitHubToken(io.env);
 	const gh = await run("gh", ["--version"], io.cwd);
+	const container = await ContainerAdapter.find();
 	const checks: Check[] = [
 		{
 			name: "node",
@@ -795,7 +789,8 @@ export async function doctor(io: Io, options: { readonly fetch?: typeof globalTh
 			packagesCheck(),
 			await mutationCheck(io.cwd, io.env),
 			await probeCheck(),
-			...(await workspaceCheck(io.cwd)),
+			await workspaceCheck(io.cwd, container),
+			...(await leftoverCheck(container)),
 			await standardsCheck(io.cwd),
 			await decisionIndexCheck(io.cwd),
 		].filter((check) => check !== undefined),

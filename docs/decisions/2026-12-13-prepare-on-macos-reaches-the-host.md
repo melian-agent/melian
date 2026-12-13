@@ -51,7 +51,7 @@ The attacking reviewer then measured that a deadline inside the machine holds on
 
 The maintainer ruled on 2026-12-13, in the coordinator's session, as [the coordinator recorded](https://github.com/melian-agent/melian/issues/796#issuecomment-7668818201): if Melian dies mid-prepare, a prepare machine may keep running with the host in reach until someone removes it. He accepts that until [issue #788](https://github.com/melian-agent/melian/issues/788) ships. No watchdog is built.
 
-Builder's choice: `melian doctor` shows what a prepare left, so it can be seen and removed. Its `prepare leftovers` line lists each `melian-prepare-` network the tool still holds, with the machines on it, as a warning that names the commands that remove them. It creates and deletes nothing. When the tool cannot list its networks or machines, the line says it could not look, never that there are none. A network still in use by a prepare that is running shows there too, so the line says so. The owner label above serves a sweep, should issue #788 want one.
+Builder's choice: `melian doctor` shows what a prepare left, so it can be seen and removed. Its `leftovers` line lists each `melian-prepare-` network the tool still holds, with the machines on it, as a warning that names the commands that remove them. It creates and deletes nothing. When the tool cannot list its networks or machines, the line says it could not look, never that there are none. A network still in use by a prepare that is running shows there too, so the line says so. The owner label above serves a sweep, should issue #788 want one.
 
 ### Every command after prepare has no network
 
