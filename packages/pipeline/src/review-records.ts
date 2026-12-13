@@ -94,7 +94,8 @@ export type VerificationFacts = {
 		cited: readonly FileEntries[];
 	}[];
 	readonly dismissals: readonly { finding: string; record: string }[];
-	readonly outcomes: readonly { candidate: string; outcome: VerificationOutcome }[];
+	// Each candidate's outcome, with the report IDs of every claim the review sent a verifier for it.
+	readonly outcomes: readonly { candidate: string; members: readonly string[]; outcome: VerificationOutcome }[];
 	// The verifier's check as the review decided it, or none while its run has not ended.
 	readonly check?: CheckRecord;
 };
@@ -245,7 +246,7 @@ export class ReviewRecords {
 	/** A verification's record, keyed by its request's key. */
 	verification(key: string, facts: VerificationFacts): SharedRecord {
 		const payload: VerificationPayload = {
-			v: 4,
+			v: 5,
 			claims: [...facts.claims]
 				.sort((a, b) => compare(claimOrder(a), claimOrder(b)))
 				.map(({ id, source, verification, cited }) => ({
@@ -257,8 +258,9 @@ export class ReviewRecords {
 			dismissals: [...facts.dismissals].sort((a, b) => compare(a.finding, b.finding)),
 			outcomes: [...facts.outcomes]
 				.sort((a, b) => compare(a.candidate, b.candidate))
-				.map(({ candidate, outcome }) => ({
+				.map(({ candidate, members, outcome }) => ({
 					candidate,
+					members: [...new Set(members)].sort(),
 					outcome: ("reason" in outcome ? { ...outcome, reason: shared(outcome.reason) } : outcome) as Outcome,
 				})),
 			check: facts.check === undefined ? null : (decided(facts.check) as DecidedCheck),

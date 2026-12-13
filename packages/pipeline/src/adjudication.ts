@@ -237,8 +237,9 @@ export type AdjudicationTaskInput = {
 	provenance: StoredProvenance;
 	// Absent from a task created before `asked`, whose `true` capped every lens report no verifier judged at advisory.
 	verificationRan?: boolean;
-	// The findings the review asked its verifier about, by the ID of the finding that speaks for each. One of them no
-	// verifier judged leaves the review not reviewed; any other lens report no verifier judged is capped at advisory.
+	// The report IDs of every claim the review sent its verifier, or, in a task created before the verify phase recorded
+	// them, each candidate's speaker alone. A defect any of them reports owes a judgement, and one no verifier gave leaves
+	// the review not reviewed; any other lens report no verifier judged is capped at advisory.
 	asked?: string[];
 	// What the review ran, recorded in the commit that records the verdict.
 	details?: PublicationDetails;

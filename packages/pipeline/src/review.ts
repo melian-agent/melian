@@ -2687,6 +2687,12 @@ function predecessors(held: readonly RecordEnvelope[], reviewed: string, previou
 }
 
 // A verification outcome as its record holds it, with the budget's end's fields alone.
+// The report IDs a candidate's verifier was sent: what the verify phase recorded, or the candidate alone for an outcome
+// an older Melian stored. The review's `asked` and its verification record both take them from here.
+function sentAbout(candidate: string, outcome: VerificationResult[string]): string[] {
+	return outcome.members ?? [candidate];
+}
+
 function verificationOutcome(outcome: VerificationResult[string]): VerificationOutcome {
 	if (outcome.status === "done") return { status: "done", model: outcome.model };
 	if (outcome.status === "ended") {
@@ -4468,8 +4474,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		manifest: verificationCheck === undefined ? manifest : [...manifest, "verifier"],
 		checks: verificationCheck === undefined ? checks : [...checks, verificationCheck],
 		verifierVersion,
-		// What the verify phase sent: none when the verifier never started, and an older outcome's candidate alone.
-		asked: [...new Set(Object.entries(verified?.result ?? {}).flatMap(([key, outcome]) => outcome.members ?? [key]))],
+		// None when the verifier never started.
+		asked: [...new Set(Object.entries(verified?.result ?? {}).flatMap(([key, outcome]) => sentAbout(key, outcome)))],
 		findingsVersion: await findingsVersion(harness, root, reviewed, context),
 		allowSkip: accounted.skippable(),
 		producers,
@@ -4580,6 +4586,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						dismissals: verified.dismissals,
 						outcomes: Object.entries(verified.result).map(([candidate, outcome]) => ({
 							candidate,
+							members: sentAbout(candidate, outcome),
 							outcome: verificationOutcome(outcome),
 						})),
 						check: verificationCheck,

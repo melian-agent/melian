@@ -1,0 +1,818 @@
+{
+	"commit": "dcf0c3573",
+	"changeset": "range-8fb67dfe2bac6ead",
+	"revision": {
+		"head": "7cc013c60e7e82f88f1fd85a6e6f713d194ce51a",
+		"base": "49ea2e65c33d5c3b2ca2d2cb7bcb0026d355140a",
+		"files": [
+			{
+				"status": "modified",
+				"path": "src/a.ts",
+				"oldMode": "100644",
+				"oldKind": "file",
+				"newMode": "100644",
+				"newKind": "file",
+				"binary": false,
+				"hunks": [
+					{
+						"file": "src/a.ts",
+						"index": 0,
+						"oldStart": 1,
+						"oldLines": 1,
+						"newStart": 1,
+						"newLines": 1,
+						"header": "@@ -1 +1 @@",
+						"text": "-export const a = 1;\n+export const a = 2;"
+					}
+				]
+			}
+		],
+		"policyFiles": []
+	},
+	"status": "findings",
+	"records": [
+		{
+			"changeset": "range-8fb67dfe2bac6ead",
+			"key": "d0187d723f99de09dad6d55df6f3e5d2245dddcdc58f520935080e50e618c2cb",
+			"kind": "lens",
+			"payload": {
+				"check": null,
+				"delivery": {
+					"coverageVersion": 1,
+					"mergeBases": 1,
+					"shown": []
+				},
+				"level": "careful",
+				"name": "contracts",
+				"outcome": {
+					"budgetEnded": null,
+					"capped": null,
+					"escalation": null,
+					"model": "faux/backup",
+					"status": "done",
+					"usage": {
+						"costMicros": 0,
+						"models": [
+							"faux/backup"
+						],
+						"tokens": 14935
+					}
+				},
+				"probe": false,
+				"sightings": [
+					{
+						"cited": [
+							{
+								"base": {
+									"mode": "100644",
+									"oid": "cc798ff50da9473effe8bdb31c8c120fe42b61e3"
+								},
+								"head": {
+									"mode": "100644",
+									"oid": "66d48fc1e6c22993b92f606edc7e45d9ce689810"
+								},
+								"path": "src/a.ts"
+							}
+						],
+						"finding": {
+							"level": "warning",
+							"locations": [
+								{
+									"physicalLocation": {
+										"artifactLocation": {
+											"uri": "src/a.ts"
+										},
+										"region": {
+											"snippet": {
+												"text": "export const a = 2;"
+											},
+											"startLine": 1
+										}
+									}
+								}
+							],
+							"message": {
+								"text": "a is 2 now."
+							},
+							"partialFingerprints": {
+								"melian/v1": "8f3f919a7c886b44"
+							},
+							"properties": {
+								"cause": "introduced",
+								"evidence": [
+									{
+										"file": "src/a.ts",
+										"proves": true,
+										"revision": "head",
+										"role": "cause",
+										"snippet": "export const a = 2;",
+										"startLine": 1
+									}
+								],
+								"explanation": {
+									"what": "a is 2 now.",
+									"whatToDo": "Restore 1.",
+									"whyHere": "This change rewrote it."
+								},
+								"failureScenario": "A caller that reads a expects 1 and gets 2.",
+								"id": "8f3f919a7c886b44",
+								"occurrence": 0,
+								"path": "src/a.ts",
+								"severity": "P2",
+								"source": {
+									"check": "lens.contracts",
+									"version": "d8ddcb18f4e4@careful"
+								},
+								"status": "new",
+								"trigger": {
+									"file": "src/a.ts",
+									"hash": "e67f15d229a5a450feb90cda26e50873b3b0a72661d228677edf5eafd5654059",
+									"index": 0,
+									"snippet": "export const a = 2;"
+								}
+							},
+							"ruleId": "changed-return"
+						}
+					}
+				],
+				"v": 4,
+				"version": "d8ddcb18f4e4"
+			},
+			"revision": "49ea2e65c33d5c3b2ca2d2cb7bcb0026d355140a..7cc013c60e7e82f88f1fd85a6e6f713d194ce51a",
+			"v": 1
+		},
+		{
+			"changeset": "range-8fb67dfe2bac6ead",
+			"key": "b37df5292b72f5bb333ab46d2860c83a666b5a5bcea3190a4e9d918b31ff35fd",
+			"kind": "lens",
+			"payload": {
+				"check": null,
+				"delivery": {
+					"coverageVersion": 1,
+					"mergeBases": 1,
+					"shown": []
+				},
+				"level": "careful",
+				"name": "correctness",
+				"outcome": {
+					"budgetEnded": null,
+					"capped": null,
+					"escalation": null,
+					"model": "faux/backup",
+					"status": "done",
+					"usage": {
+						"costMicros": 0,
+						"models": [
+							"faux/backup"
+						],
+						"tokens": 15894
+					}
+				},
+				"probe": false,
+				"sightings": [
+					{
+						"cited": [
+							{
+								"base": {
+									"mode": "100644",
+									"oid": "cc798ff50da9473effe8bdb31c8c120fe42b61e3"
+								},
+								"head": {
+									"mode": "100644",
+									"oid": "66d48fc1e6c22993b92f606edc7e45d9ce689810"
+								},
+								"path": "src/a.ts"
+							}
+						],
+						"finding": {
+							"level": "warning",
+							"locations": [
+								{
+									"physicalLocation": {
+										"artifactLocation": {
+											"uri": "src/a.ts"
+										},
+										"region": {
+											"snippet": {
+												"text": "export const a = 2;"
+											},
+											"startLine": 1
+										}
+									}
+								}
+							],
+							"message": {
+								"text": "a is 2 now."
+							},
+							"partialFingerprints": {
+								"melian/v1": "bfd5e9da5b907f31"
+							},
+							"properties": {
+								"cause": "introduced",
+								"evidence": [
+									{
+										"file": "src/a.ts",
+										"proves": true,
+										"revision": "head",
+										"role": "cause",
+										"snippet": "export const a = 2;",
+										"startLine": 1
+									}
+								],
+								"explanation": {
+									"what": "a is 2 now.",
+									"whatToDo": "Restore 1.",
+									"whyHere": "This change rewrote it."
+								},
+								"failureScenario": "A caller that reads a expects 1 and gets 2.",
+								"id": "bfd5e9da5b907f31",
+								"occurrence": 0,
+								"path": "src/a.ts",
+								"severity": "P2",
+								"source": {
+									"check": "lens.correctness",
+									"version": "4968ef5d27e7@careful"
+								},
+								"status": "new",
+								"trigger": {
+									"file": "src/a.ts",
+									"hash": "e67f15d229a5a450feb90cda26e50873b3b0a72661d228677edf5eafd5654059",
+									"index": 0,
+									"snippet": "export const a = 2;"
+								}
+							},
+							"ruleId": "wrong-result"
+						}
+					}
+				],
+				"v": 4,
+				"version": "4968ef5d27e7"
+			},
+			"revision": "49ea2e65c33d5c3b2ca2d2cb7bcb0026d355140a..7cc013c60e7e82f88f1fd85a6e6f713d194ce51a",
+			"v": 1
+		},
+		{
+			"changeset": "range-8fb67dfe2bac6ead",
+			"key": "ef04169e492b559579ae18b7f6350153cd53516583de1e8c1aefe20834db75e8",
+			"kind": "check",
+			"payload": {
+				"result": {
+					"findings": 0,
+					"name": "guardrails",
+					"notes": [],
+					"snapshots": null,
+					"status": "ran",
+					"version": null
+				},
+				"sightings": [],
+				"v": 1
+			},
+			"revision": "49ea2e65c33d5c3b2ca2d2cb7bcb0026d355140a..7cc013c60e7e82f88f1fd85a6e6f713d194ce51a",
+			"v": 1
+		},
+		{
+			"changeset": "range-8fb67dfe2bac6ead",
+			"key": "63206f0b2b7cd1e46abf1a19df29b45b93eacf8c14987a45c55bf2a167b399e3",
+			"kind": "check",
+			"payload": {
+				"result": {
+					"error": "Melian shares none of this text, which the reviewing host's store and terminal hold",
+					"name": "static.biome",
+					"reason": "withheld",
+					"status": "failed"
+				},
+				"sightings": [],
+				"v": 1
+			},
+			"revision": "49ea2e65c33d5c3b2ca2d2cb7bcb0026d355140a..7cc013c60e7e82f88f1fd85a6e6f713d194ce51a",
+			"v": 1
+		},
+		{
+			"changeset": "range-8fb67dfe2bac6ead",
+			"key": "ebafb570e0f7fdad2dc65ec615a6fce1db6175f1019dc4ea5a5ff0eca531fc1d",
+			"kind": "check",
+			"payload": {
+				"result": {
+					"error": "Melian shares none of this text, which the reviewing host's store and terminal hold",
+					"name": "static.tsc",
+					"reason": "withheld",
+					"status": "failed"
+				},
+				"sightings": [],
+				"v": 1
+			},
+			"revision": "49ea2e65c33d5c3b2ca2d2cb7bcb0026d355140a..7cc013c60e7e82f88f1fd85a6e6f713d194ce51a",
+			"v": 1
+		},
+		{
+			"changeset": "range-8fb67dfe2bac6ead",
+			"key": "d0187d723f99de09dad6d55df6f3e5d2245dddcdc58f520935080e50e618c2cb",
+			"kind": "lens",
+			"payload": {
+				"check": {
+					"budgetEnded": null,
+					"caveats": null,
+					"coverage": null,
+					"error": null,
+					"level": "careful",
+					"lineage": {
+						"answeredAt": null,
+						"by": "melian.local.yaml",
+						"model": "faux/backup",
+						"moved": null,
+						"outside": true,
+						"thinking": {
+							"by": "melian.yaml",
+							"level": "low",
+							"wanted": "high"
+						},
+						"wanted": "faux/heavy"
+					},
+					"name": "lens.contracts",
+					"reason": null,
+					"status": "ran",
+					"unreached": null,
+					"version": "d8ddcb18f4e4"
+				},
+				"delivery": {
+					"coverageVersion": 1,
+					"mergeBases": 1,
+					"shown": []
+				},
+				"level": "careful",
+				"name": "contracts",
+				"outcome": {
+					"budgetEnded": null,
+					"capped": null,
+					"escalation": null,
+					"model": "faux/backup",
+					"status": "done",
+					"usage": {
+						"costMicros": 0,
+						"models": [
+							"faux/backup"
+						],
+						"tokens": 14935
+					}
+				},
+				"probe": false,
+				"sightings": [
+					{
+						"cited": [
+							{
+								"base": {
+									"mode": "100644",
+									"oid": "cc798ff50da9473effe8bdb31c8c120fe42b61e3"
+								},
+								"head": {
+									"mode": "100644",
+									"oid": "66d48fc1e6c22993b92f606edc7e45d9ce689810"
+								},
+								"path": "src/a.ts"
+							}
+						],
+						"finding": {
+							"level": "warning",
+							"locations": [
+								{
+									"physicalLocation": {
+										"artifactLocation": {
+											"uri": "src/a.ts"
+										},
+										"region": {
+											"snippet": {
+												"text": "export const a = 2;"
+											},
+											"startLine": 1
+										}
+									}
+								}
+							],
+							"message": {
+								"text": "a is 2 now."
+							},
+							"partialFingerprints": {
+								"melian/v1": "8f3f919a7c886b44"
+							},
+							"properties": {
+								"cause": "introduced",
+								"evidence": [
+									{
+										"file": "src/a.ts",
+										"proves": true,
+										"revision": "head",
+										"role": "cause",
+										"snippet": "export const a = 2;",
+										"startLine": 1
+									}
+								],
+								"explanation": {
+									"what": "a is 2 now.",
+									"whatToDo": "Restore 1.",
+									"whyHere": "This change rewrote it."
+								},
+								"failureScenario": "A caller that reads a expects 1 and gets 2.",
+								"id": "8f3f919a7c886b44",
+								"occurrence": 0,
+								"path": "src/a.ts",
+								"severity": "P2",
+								"source": {
+									"check": "lens.contracts",
+									"version": "d8ddcb18f4e4@careful"
+								},
+								"status": "new",
+								"trigger": {
+									"file": "src/a.ts",
+									"hash": "e67f15d229a5a450feb90cda26e50873b3b0a72661d228677edf5eafd5654059",
+									"index": 0,
+									"snippet": "export const a = 2;"
+								}
+							},
+							"ruleId": "changed-return"
+						}
+					}
+				],
+				"v": 4,
+				"version": "d8ddcb18f4e4"
+			},
+			"revision": "49ea2e65c33d5c3b2ca2d2cb7bcb0026d355140a..7cc013c60e7e82f88f1fd85a6e6f713d194ce51a",
+			"v": 1
+		},
+		{
+			"changeset": "range-8fb67dfe2bac6ead",
+			"key": "b37df5292b72f5bb333ab46d2860c83a666b5a5bcea3190a4e9d918b31ff35fd",
+			"kind": "lens",
+			"payload": {
+				"check": {
+					"budgetEnded": null,
+					"caveats": null,
+					"coverage": null,
+					"error": null,
+					"level": "careful",
+					"lineage": {
+						"answeredAt": null,
+						"by": "melian.local.yaml",
+						"model": "faux/backup",
+						"moved": null,
+						"outside": true,
+						"thinking": {
+							"by": "melian.yaml",
+							"level": "low",
+							"wanted": "high"
+						},
+						"wanted": "faux/heavy"
+					},
+					"name": "lens.correctness",
+					"reason": null,
+					"status": "ran",
+					"unreached": null,
+					"version": "4968ef5d27e7"
+				},
+				"delivery": {
+					"coverageVersion": 1,
+					"mergeBases": 1,
+					"shown": []
+				},
+				"level": "careful",
+				"name": "correctness",
+				"outcome": {
+					"budgetEnded": null,
+					"capped": null,
+					"escalation": null,
+					"model": "faux/backup",
+					"status": "done",
+					"usage": {
+						"costMicros": 0,
+						"models": [
+							"faux/backup"
+						],
+						"tokens": 15894
+					}
+				},
+				"probe": false,
+				"sightings": [
+					{
+						"cited": [
+							{
+								"base": {
+									"mode": "100644",
+									"oid": "cc798ff50da9473effe8bdb31c8c120fe42b61e3"
+								},
+								"head": {
+									"mode": "100644",
+									"oid": "66d48fc1e6c22993b92f606edc7e45d9ce689810"
+								},
+								"path": "src/a.ts"
+							}
+						],
+						"finding": {
+							"level": "warning",
+							"locations": [
+								{
+									"physicalLocation": {
+										"artifactLocation": {
+											"uri": "src/a.ts"
+										},
+										"region": {
+											"snippet": {
+												"text": "export const a = 2;"
+											},
+											"startLine": 1
+										}
+									}
+								}
+							],
+							"message": {
+								"text": "a is 2 now."
+							},
+							"partialFingerprints": {
+								"melian/v1": "bfd5e9da5b907f31"
+							},
+							"properties": {
+								"cause": "introduced",
+								"evidence": [
+									{
+										"file": "src/a.ts",
+										"proves": true,
+										"revision": "head",
+										"role": "cause",
+										"snippet": "export const a = 2;",
+										"startLine": 1
+									}
+								],
+								"explanation": {
+									"what": "a is 2 now.",
+									"whatToDo": "Restore 1.",
+									"whyHere": "This change rewrote it."
+								},
+								"failureScenario": "A caller that reads a expects 1 and gets 2.",
+								"id": "bfd5e9da5b907f31",
+								"occurrence": 0,
+								"path": "src/a.ts",
+								"severity": "P2",
+								"source": {
+									"check": "lens.correctness",
+									"version": "4968ef5d27e7@careful"
+								},
+								"status": "new",
+								"trigger": {
+									"file": "src/a.ts",
+									"hash": "e67f15d229a5a450feb90cda26e50873b3b0a72661d228677edf5eafd5654059",
+									"index": 0,
+									"snippet": "export const a = 2;"
+								}
+							},
+							"ruleId": "wrong-result"
+						}
+					}
+				],
+				"v": 4,
+				"version": "4968ef5d27e7"
+			},
+			"revision": "49ea2e65c33d5c3b2ca2d2cb7bcb0026d355140a..7cc013c60e7e82f88f1fd85a6e6f713d194ce51a",
+			"v": 1
+		},
+		{
+			"changeset": "range-8fb67dfe2bac6ead",
+			"key": "db4f9772f5a35514399fab4077319cf4fb9b9d8d45b253761623fa770af678d8",
+			"kind": "verification",
+			"payload": {
+				"check": {
+					"budgetEnded": null,
+					"caveats": null,
+					"coverage": null,
+					"error": null,
+					"level": null,
+					"lineage": {
+						"answeredAt": null,
+						"by": "melian.local.yaml",
+						"model": "faux/backup",
+						"moved": null,
+						"outside": true,
+						"thinking": null,
+						"wanted": "faux/heavy"
+					},
+					"name": "verifier",
+					"reason": null,
+					"status": "ran",
+					"version": "b6e9bef5c5d8c3b4"
+				},
+				"claims": [
+					{
+						"cited": [
+							{
+								"base": {
+									"mode": "100644",
+									"oid": "cc798ff50da9473effe8bdb31c8c120fe42b61e3"
+								},
+								"head": {
+									"mode": "100644",
+									"oid": "66d48fc1e6c22993b92f606edc7e45d9ce689810"
+								},
+								"path": "src/a.ts"
+							}
+						],
+						"id": "8f3f919a7c886b44",
+						"source": {
+							"check": "lens.contracts",
+							"version": "d8ddcb18f4e4@careful"
+						},
+						"verification": {
+							"answers": {
+								"base": "no",
+								"code": "yes",
+								"guard": "no"
+							},
+							"executor": "llm",
+							"model": "faux/backup",
+							"reason": "The scripted verifier traced the claim.",
+							"verdict": "confirmed",
+							"version": "b6e9bef5c5d8c3b4"
+						}
+					},
+					{
+						"cited": [
+							{
+								"base": {
+									"mode": "100644",
+									"oid": "cc798ff50da9473effe8bdb31c8c120fe42b61e3"
+								},
+								"head": {
+									"mode": "100644",
+									"oid": "66d48fc1e6c22993b92f606edc7e45d9ce689810"
+								},
+								"path": "src/a.ts"
+							}
+						],
+						"id": "bfd5e9da5b907f31",
+						"source": {
+							"check": "lens.correctness",
+							"version": "4968ef5d27e7@careful"
+						},
+						"verification": {
+							"answers": {
+								"base": "no",
+								"code": "yes",
+								"guard": "no"
+							},
+							"executor": "llm",
+							"model": "faux/backup",
+							"reason": "The scripted verifier traced the claim.",
+							"verdict": "confirmed",
+							"version": "b6e9bef5c5d8c3b4"
+						}
+					}
+				],
+				"dismissals": [],
+				"outcomes": [
+					{
+						"candidate": "8f3f919a7c886b44",
+						"outcome": {
+							"model": "faux/backup",
+							"status": "done"
+						}
+					}
+				],
+				"v": 4
+			},
+			"revision": "49ea2e65c33d5c3b2ca2d2cb7bcb0026d355140a..7cc013c60e7e82f88f1fd85a6e6f713d194ce51a",
+			"v": 1
+		},
+		{
+			"changeset": "range-8fb67dfe2bac6ead",
+			"key": "3700b5143cbcad0afc037a12399c260f6653b4a5983ec488f6fe2ceda2af7934",
+			"kind": "account",
+			"payload": {
+				"allowSkip": [
+					"decisions.fast"
+				],
+				"checks": [
+					"guardrails",
+					"static.biome",
+					"static.tsc",
+					"decisions.fast",
+					"lens.correctness",
+					"lens.contracts",
+					"verifier"
+				],
+				"filled": [
+					{
+						"budgetEnded": null,
+						"caveats": null,
+						"coverage": null,
+						"error": null,
+						"level": null,
+						"lineage": null,
+						"name": "decisions.fast",
+						"reason": "Melian shares none of this text, which the reviewing host's store and terminal hold",
+						"status": "skipped",
+						"version": null
+					}
+				],
+				"producers": [
+					{
+						"check": "decisions.fast",
+						"ids": null,
+						"version": null
+					},
+					{
+						"check": "guardrails",
+						"ids": null,
+						"version": null
+					},
+					{
+						"check": "lens.contracts",
+						"ids": null,
+						"version": "d8ddcb18f4e4@careful"
+					},
+					{
+						"check": "lens.contracts",
+						"ids": null,
+						"version": "d8ddcb18f4e4@careful@planner"
+					},
+					{
+						"check": "lens.correctness",
+						"ids": null,
+						"version": "4968ef5d27e7@careful"
+					},
+					{
+						"check": "lens.correctness",
+						"ids": null,
+						"version": "4968ef5d27e7@careful@planner"
+					},
+					{
+						"check": "static.biome",
+						"ids": null,
+						"version": "2.5.0"
+					},
+					{
+						"check": "static.tsc",
+						"ids": null,
+						"version": "5.9.3"
+					}
+				],
+				"records": [
+					"07f241cd883fafbe5d8ac572e6b28fd44ff79280a6a1459d7dc8a24c15cbb5f2",
+					"9f9372878db6dea0e7411b25802303ae836986071242935cb385634f4f7cc66a",
+					"c59769b7e800d05f59db8973f3fac97ae6a42a8c312162d85f4d3a1a7f3ca701",
+					"dc59c685d5e5478739a0d41ff08d310f2bdbaf832695070cd42c1c8dd3934a25",
+					"e524e1e5f2c2a819cec3d140f05ac9d5625959d18544e1a383a53407ef4d7356",
+					"fb02a2c43e52b69a180aa6141d688e8afe871d4c1fb28be5bab80c8e00970b72"
+				],
+				"resolutionPolicy": "3:fc39789ce9b6350b",
+				"v": 2
+			},
+			"revision": "49ea2e65c33d5c3b2ca2d2cb7bcb0026d355140a..7cc013c60e7e82f88f1fd85a6e6f713d194ce51a",
+			"v": 1
+		},
+		{
+			"changeset": "range-8fb67dfe2bac6ead",
+			"key": "f7d2e25ec150ce4f43d8c64c8334fb5b77b33704dde50dc220cb4ed5703aa503",
+			"kind": "round",
+			"payload": {
+				"before": [],
+				"read": [
+					{
+						"id": "07f241cd883fafbe5d8ac572e6b28fd44ff79280a6a1459d7dc8a24c15cbb5f2",
+						"key": "b37df5292b72f5bb333ab46d2860c83a666b5a5bcea3190a4e9d918b31ff35fd",
+						"kind": "lens"
+					},
+					{
+						"id": "24d4149e191126c730cc83a2986966ae7ef91d2c531064a170c1f1311d835e3b",
+						"key": "3700b5143cbcad0afc037a12399c260f6653b4a5983ec488f6fe2ceda2af7934",
+						"kind": "account"
+					},
+					{
+						"id": "9f9372878db6dea0e7411b25802303ae836986071242935cb385634f4f7cc66a",
+						"key": "ebafb570e0f7fdad2dc65ec615a6fce1db6175f1019dc4ea5a5ff0eca531fc1d",
+						"kind": "check"
+					},
+					{
+						"id": "c59769b7e800d05f59db8973f3fac97ae6a42a8c312162d85f4d3a1a7f3ca701",
+						"key": "63206f0b2b7cd1e46abf1a19df29b45b93eacf8c14987a45c55bf2a167b399e3",
+						"kind": "check"
+					},
+					{
+						"id": "dc59c685d5e5478739a0d41ff08d310f2bdbaf832695070cd42c1c8dd3934a25",
+						"key": "db4f9772f5a35514399fab4077319cf4fb9b9d8d45b253761623fa770af678d8",
+						"kind": "verification"
+					},
+					{
+						"id": "e524e1e5f2c2a819cec3d140f05ac9d5625959d18544e1a383a53407ef4d7356",
+						"key": "d0187d723f99de09dad6d55df6f3e5d2245dddcdc58f520935080e50e618c2cb",
+						"kind": "lens"
+					},
+					{
+						"id": "fb02a2c43e52b69a180aa6141d688e8afe871d4c1fb28be5bab80c8e00970b72",
+						"key": "ef04169e492b559579ae18b7f6350153cd53516583de1e8c1aefe20834db75e8",
+						"kind": "check"
+					}
+				],
+				"replaces": [],
+				"walkthrough": null
+			},
+			"revision": "49ea2e65c33d5c3b2ca2d2cb7bcb0026d355140a..7cc013c60e7e82f88f1fd85a6e6f713d194ce51a",
+			"v": 1
+		}
+	]
+}
