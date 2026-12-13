@@ -226,6 +226,79 @@ describe("TierAccount", () => {
 			]);
 		});
 
+		describe("a lens the plan says owes nothing", () => {
+			const coveredSkip: CheckRecord = {
+				name: "lens.correctness",
+				status: "skipped",
+				reason: "the plan says it owes nothing",
+				cause: "covered",
+			};
+			const held = [...hostRecords, coveredSkip];
+
+			it("allows its skip, after triage's and before mutation's", () => {
+				expect(account.allowSkip({ records: [...held, skippedMutation] }, ["correctness"])).toEqual([
+					"lens.correctness",
+					"static.mutation",
+					"decisions.fast",
+					"lens.contracts",
+				]);
+			});
+
+			it.each([
+				["no plan names it", held, []],
+				["the plan names another lens", held, ["contracts"]],
+				[
+					"its record has another cause",
+					[...hostRecords, { ...coveredSkip, cause: "triage" as const }],
+					["correctness"],
+				],
+				["its record has no cause", [...hostRecords, { ...coveredSkip, cause: undefined }], ["correctness"]],
+				["its record ran", records, ["correctness"]],
+				[
+					"its record failed with that cause",
+					[...hostRecords, { ...coveredSkip, status: "failed" as const }],
+					["correctness"],
+				],
+				[
+					"another check's record is covered",
+					[...hostRecords, { ...coveredSkip, name: "lens.contracts" }],
+					["correctness"],
+				],
+			])("allows no covered skip when %s", (_, recorded, covered) => {
+				expect(account.allowSkip({ records: recorded }, covered)).toEqual(["decisions.fast", "lens.contracts"]);
+			});
+
+			it("allows no covered skip of a lens configuration disables", () => {
+				const disabled = TierAccount.of({ ...config, lenses: { correctness: { enabled: false } } }, "full", lenses);
+				expect(disabled.allowSkip({ records: held }, ["correctness"])).toEqual([
+					"decisions.fast",
+					"lens.contracts",
+				]);
+			});
+
+			it("allows no covered skip of a lens the change did not select", () => {
+				const unselected = TierAccount.of(config, "full", { loaded: lenses.loaded, selected: [] });
+				expect(unselected.allowSkip({ records: held }, ["correctness"])).toEqual([
+					"decisions.fast",
+					"lens.correctness",
+					"lens.contracts",
+				]);
+			});
+
+			it("refuses an account's covered skip unless the plan names the lens", () => {
+				const facts = {
+					records: [
+						...held,
+						{ name: "decisions.fast", status: "skipped" as const, reason: "no decision provider is configured" },
+						{ name: "lens.contracts", status: "skipped" as const, reason: "no paths" },
+					],
+				};
+				const claim = { checks, allowSkip: ["lens.contracts", "decisions.fast", "lens.correctness"] };
+				expect(account.refusal(claim, facts, ["correctness"])).toBeUndefined();
+				expect(account.refusal(claim, facts)).toBe("otherSkips");
+			});
+		});
+
 		it("allows no question's skip when a provider is configured", () => {
 			const provided = { ...config, decisions: { provider: "acme", thresholds: {} } };
 			expect(TierAccount.of(provided, "full", lenses).allowSkip({ records })).toEqual(["lens.contracts"]);

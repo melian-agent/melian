@@ -383,9 +383,13 @@ it.each([
 	},
 	{
 		outcome: "unjudged",
-		replies: [fauxAssistantMessage("Done without reporting a verdict.")],
+		// Asked once more for the claim it left unjudged, it finishes without a verdict again.
+		replies: [
+			fauxAssistantMessage("Done without reporting a verdict."),
+			fauxAssistantMessage("Done without reporting a verdict."),
+		],
 		verdict: undefined,
-		requests: 1,
+		requests: 2,
 		status: 1,
 		label: "unjudged (the verifier left a claim unjudged), failed (needs-execution)",
 		corpus: "verifier corpus: 0/1 passed",

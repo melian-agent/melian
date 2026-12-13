@@ -305,6 +305,7 @@ describe("step 29: lowered and refuted trust objections", () => {
 			manifest: [],
 			checks: [],
 			verificationRan: true,
+			unverifiedLevel: true,
 		}).adjudicate();
 		expect(verdict.findings.advisory[0]?.properties.decidedBy?.trustFloor).toBeUndefined();
 		expect(verdict.findings.advisory.map((each) => each.id)).toEqual([finding.id]);

@@ -1,0 +1,75 @@
+{
+	"status": "findings",
+	"blocking": false,
+	"findings": {
+		"block": [],
+		"acknowledge": [],
+		"advisory": [
+			{
+				"ruleId": "no-eval",
+				"level": "error",
+				"message": {
+					"text": "eval runs request input"
+				},
+				"partialFingerprints": {
+					"melian/v1": "c0dc5445aa6ee891"
+				},
+				"locations": [
+					{
+						"physicalLocation": {
+							"artifactLocation": {
+								"uri": "src/run.ts"
+							},
+							"region": {
+								"startLine": 12,
+								"endLine": 12,
+								"startColumn": 3,
+								"endColumn": 14,
+								"snippet": {
+									"text": "eval(input)"
+								}
+							}
+						}
+					}
+				],
+				"properties": {
+					"id": "c0dc5445aa6ee891",
+					"path": "src/run.ts",
+					"occurrence": 0,
+					"cause": "introduced",
+					"failureScenario": "An empty input fails.",
+					"trigger": {
+						"file": "src/run.ts",
+						"index": 0
+					},
+					"severity": "P1",
+					"confidence": 0.9,
+					"status": "new",
+					"explanation": {
+						"what": "The handler passes the request body to eval.",
+						"whyHere": "This change routes the body into run() without parsing it.",
+						"whatToDo": "Parse the body with JSON.parse and validate it."
+					},
+					"source": {
+						"check": "lens.a",
+						"version": "v1@careful"
+					},
+					"resolution": "advisory",
+					"decidedBy": {
+						"check": "lens.a",
+						"rule": "no-eval",
+						"requirement": {
+							"entry": "table",
+							"key": "resolution.P1"
+						},
+						"cap": "unverified"
+					}
+				}
+			}
+		],
+		"silent": []
+	},
+	"dismissed": [],
+	"notRun": [],
+	"ran": []
+}

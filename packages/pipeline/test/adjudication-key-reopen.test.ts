@@ -73,11 +73,16 @@ async function stored() {
 	return (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[recorded.key]!.adjudication!;
 }
 
-// The provenance names the verifier this build carries, which a build that changes its wording moves.
+// The provenance names the verifier this build carries, which a build that changes its wording moves. This build
+// names the claims it asked the verifier about where main said only that the verifier ran.
 function decidedHere() {
-	const input = JSON.parse(recorded.adjudication.input) as { provenance: object };
+	const { verificationRan: _, ...input } = JSON.parse(recorded.adjudication.input) as {
+		provenance: object;
+		verificationRan?: boolean;
+	};
 	return {
 		...input,
+		asked: [],
 		provenance: { ...input.provenance, verifierVersion },
 		code: codeVersion("adjudication"),
 		packages: melianInstall().digest,

@@ -5,12 +5,14 @@ import { join } from "node:path";
 import {
 	Changeset,
 	DirectoryRecordStore,
+	dismissalPayloadSchema,
 	everyRecordCounts,
 	type FileEntries,
 	Finding,
 	Lens,
 	type LensPayload,
 	LevelBand,
+	lensPayloadSchema,
 	type ModelRoute,
 	type RecordEnvelope,
 	RecordSet,
@@ -706,6 +708,33 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		expect(read(records, { world: moved }).findings).toEqual([
 			judged({ standing: false, sightings: [], refuted: [], dismissed: [] }),
 		]);
+	});
+
+	// Version 5 added each outcome's members; its claims are version 4's, so both judge alike.
+	it.each([
+		["4", (record: SharedRecord) => older(record, () => ({ v: 4 }))],
+		["5", (record: SharedRecord) => record],
+	])("applies a version %s verification's refutation, and a confirmation over it", (_, as) => {
+		const world: World = { ...W1, "x.ts": ["5", "5"] };
+		const F = finding("a.ts", { evidence: ["x.ts"] });
+		const sighted = reviewed(run({ world, sightings: [F] }));
+		const refuted = as(verdict(F, world, "refuted"));
+		expect(summary(read([...sighted, ...reviewed(refuted)], { world }), { F }).slice(1)).toEqual(["F: refuted"]);
+		const confirmed = as(verdict(F, world, "confirmed"));
+		expect(summary(read([...sighted, ...reviewed(refuted, confirmed)], { world }), { F }).slice(1)).toEqual([
+			"F: verified",
+		]);
+	});
+
+	it("refuses a verification of a version past the newest, and never reads it as judging nothing", () => {
+		expect(() => older(verdict(finding("a.ts"), W1, "refuted"), () => ({ v: 6 }))).toThrow(
+			/at \/v: must be equal to constant/,
+		);
+	});
+
+	// The reader reads lens records of version 4 and dismissals of version 2 alone, so a bump of either revisits it.
+	it("reads the newest lens and dismissal payload versions", () => {
+		expect([lensPayloadSchema.properties.v.const, dismissalPayloadSchema.properties.v.const]).toEqual([4, 2]);
 	});
 
 	it("applies no verification that leaves out a sighting the finding gained since", () => {
@@ -1620,7 +1649,7 @@ describe("on real git", () => {
 	});
 
 	it("reads now the entries of every path a record of the changeset cites, and of no other", async () => {
-		const paths = ["lib/x.ts", "src/w.ts", "src/guard.ts", "docs/y.ts", "other/z.ts"];
+		const paths = ["lib/x.ts", "src/w.ts", "src/guard.ts", "docs/y.ts", "docs/v4.ts", "other/z.ts"];
 		const repo = baseAndHead(
 			{ "a.ts": "1\n", ...Object.fromEntries(paths.map((path) => [path, "x\n"])) },
 			{ "a.ts": "2\n" },
@@ -1634,16 +1663,19 @@ describe("on real git", () => {
 			mergeBases: () => resolved.mergeBases(),
 		} as unknown as Changeset;
 		const world: World = { ...W1, ...Object.fromEntries(paths.map((path) => [path, ["5", "5"]])) };
-		// Each path comes from one record alone: a sighting, a dismissal's cited and mitigating files, and a claim.
+		// Each path comes from one record alone: a sighting, a dismissal's cited and mitigating files, and claims of v5 and v4.
 		const sighted = run({ world, sightings: [finding("a.ts", { evidence: ["lib/x.ts"] })] });
 		const G = finding("a.ts", { rule: "other", evidence: ["src/w.ts"] });
 		const confirmed = verdict(G, world, "confirmed", ["a.ts", "docs/y.ts"]);
+		const H = finding("a.ts", { rule: "third" });
+		const refutedV4 = older(verdict(H, world, "refuted", ["a.ts", "docs/v4.ts"]), () => ({ v: 4 }));
 		const records = [
 			sighted,
 			lensV3(sighted),
 			older(lensV3(sighted), () => ({ v: 2, check: null })),
 			confirmed,
 			verificationV3(confirmed),
+			refutedV4,
 			dismissal(G, world, { mitigating: ["src/guard.ts"] }),
 			dismissal(G, world, { legacy: true }),
 			run({ world, changeset: "pr.2", sightings: [finding("other/z.ts")] }),
@@ -1654,7 +1686,7 @@ describe("on real git", () => {
 		);
 		const tree = await TreePairs.ofPaths(repo, resolved.revision.base, resolved.revision.head, paths);
 		expect(paths.map((path) => now.cited(path))).toEqual([
-			...paths.slice(0, 4).map((path) => tree.entries(path)),
+			...paths.slice(0, 5).map((path) => tree.entries(path)),
 			undefined,
 		]);
 		// Several merge bases, though the first is the revision's base.

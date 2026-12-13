@@ -60,7 +60,7 @@ Melian states certainty with the verifier's word and nothing else.
 |---|---|---|
 | confirmed | ✅ Verifier confirmed | The scenario is stated as fact. |
 | plausible | ⚠️ Verifier plausible | Say what is missing: "It did not establish that a caller reaches this line." |
-| no verdict | ❔ Not verified | Advisory at most, as policy caps it, except where a floor applies. The unverified cap applies first, then the policy and trust floors, so an unverified `melian/injection-attempt` finding stays ✋ Needs acknowledgement. |
+| no verdict | ❔ Not verified | Advisory at most, as policy caps it, except where a floor applies, when the verifier was not asked about it. One the verifier was asked about leaves the review not reviewed, at its own severity. The unverified cap applies first, then the policy and trust floors, so an unverified `melian/injection-attempt` finding stays ✋ Needs acknowledgement. |
 | refuted, protected, minimum `acknowledge` | ✖️ Refuted | Posted, with the verifier's reason and "Trust floor: acknowledge required; maintainer dismissal needed." |
 | refuted, protected, minimum `advisory` | ✖️ Refuted | Posted as an advisory in the review body. Its entry keeps the verifier's reason and "Trust floor: reported-severity policy requires no acknowledgement." under the footer. |
 | refuted, protected, minimum `silent`, or unprotected | ✖️ Refuted | Not posted. The ledger lists it with this marker. |

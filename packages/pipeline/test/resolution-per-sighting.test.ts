@@ -73,7 +73,14 @@ async function sighted() {
 }
 
 function decide(findings: readonly Finding[], config: PolicyAt, verificationRan = false) {
-	const verdict = new Adjudication({ findings, config, manifest: [], checks: [], verificationRan }).adjudicate();
+	const verdict = new Adjudication({
+		findings,
+		config,
+		manifest: [],
+		checks: [],
+		verificationRan,
+		unverifiedLevel: verificationRan,
+	}).adjudicate();
 	const [only] = verdict.all();
 	return only!.properties;
 }

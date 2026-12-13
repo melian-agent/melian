@@ -220,6 +220,7 @@ describe("a refuted protected finding as a pull request shows it", () => {
 			checks: [{ name: "verifier", status: "ran" }],
 			config,
 			verificationRan: true,
+			unverifiedLevel: true,
 		}).adjudicate();
 		const findings = verdict.counted().map((finding) => ({ finding, placement: { kind: "body" as const } }));
 		const draft = { pullRequest: 7, revision, base, round: 1, verdict, findings, stillOpen: 0, resolved: [], secret };
@@ -263,6 +264,7 @@ describe("a refuted protected finding as a pull request shows it", () => {
 			checks: [{ name: "verifier", status: "ran" }],
 			config: defaultConfig,
 			verificationRan: true,
+			unverifiedLevel: true,
 		}).adjudicate();
 		const draft = {
 			pullRequest: 7,

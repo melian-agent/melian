@@ -54,6 +54,7 @@ import {
 	fauxToolCall,
 	type ScriptedReply,
 	scriptConversations,
+	scriptVerifier,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mergeSightings } from "../src/findings.ts";
@@ -753,6 +754,153 @@ async function plannerAlone(reviewed: Awaited<ReturnType<typeof review>>) {
 	return { verdict: await withPlanner(counted.resolutionPolicy), seen: seen!, planner };
 }
 
+describe("a lens finding the verifier was asked about and left unjudged", () => {
+	it("leaves the round not reviewed on the reader, as on the host, when escalation kept it from a level that does not verify", async () => {
+		const triage = new RecordedDecider({
+			triage: {
+				version: "1",
+				answers: { contracts: { distribution: { quick: 1 } }, correctness: { distribution: { careful: 1 } } },
+			},
+		});
+		const done = fauxAssistantMessage("Done.");
+		const reviewed = await review(exported(), {
+			triage,
+			contracts: [reports(blocks), quiet, quiet, quiet],
+			verifier: [done, done],
+		});
+		const reader = await read(reviewed);
+		expect(resolutions(reader)).toEqual(resolutions(reviewed.verdict));
+		expect([reader.status, reader.blocking]).toEqual([reviewed.verdict.status, reviewed.verdict.blocking]);
+		expect(reader.notRun).toContainEqual(expect.objectContaining({ name: "verifier", cause: "unjudged" }));
+		const { verdict } = reviewed;
+		expect(verdict.ran).toContainEqual(
+			expect.objectContaining({
+				name: "lens.contracts",
+				level: "careful",
+				reason: expect.stringContaining("which careful neither restated nor refuted"),
+			}),
+		);
+		expect(verdict.status).toBe("not-reviewed");
+		expect(verdict.notRun).toContainEqual(expect.objectContaining({ name: "verifier", cause: "unjudged" }));
+		expect(verdict.findings.block.map(({ properties }) => properties.source.version?.split("@")[1])).toEqual([
+			"quick",
+		]);
+		expect(verdict.findings.advisory).toEqual([]);
+	});
+
+	// Version 4 named each outcome's candidate alone, which the reader counts as asked, so its report is still owed.
+	it("owes the report on the reader when a version 4 record names its candidate", async () => {
+		const triage = new RecordedDecider({
+			triage: {
+				version: "1",
+				answers: { contracts: { distribution: { quick: 1 } }, correctness: { distribution: { careful: 1 } } },
+			},
+		});
+		const done = fauxAssistantMessage("Done.");
+		const reviewed = await review(exported(), {
+			triage,
+			contracts: [reports(blocks), quiet, quiet, quiet],
+			verifier: [done, done],
+		});
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ id }) => id === roundOf(reviewed.stored))!;
+		const verification = namedOf(records, round, "verification");
+		const { outcomes, ...payload } = verification.payload as { outcomes: { members: string[] }[] };
+		expect(outcomes.map(({ members }) => members.length)).toEqual([1]);
+		const v4 = { ...payload, v: 4, outcomes: outcomes.map(({ members: _, ...each }) => each) };
+		const changed = rebuilt(reviewed, records, round, verification, v4 as unknown as RecordJson);
+		const reader = await read(reviewed, changed.records, changed.round);
+		expect(reader.findings.advisory).toEqual([]);
+		expect(resolutions(reader)).toEqual(resolutions(reviewed.verdict));
+	});
+});
+
+describe("a merged finding the verifier left partly unjudged, once a dismissal takes its speaker alone", () => {
+	it("keeps the member it left unjudged owed, uncapped, on the host and the reader", async () => {
+		const confirms = (messages: readonly Message[]) =>
+			messages.some((message) => message.role === "toolResult")
+				? fauxAssistantMessage("Done.")
+				: fauxAssistantMessage(
+						fauxToolCall("report_verdict", {
+							claim: "c1",
+							answers: { code: "yes", guard: "no", base: "no" },
+							verdict: "confirmed",
+							reason: "Traced.",
+						}),
+						{ stopReason: "toolUse" },
+					);
+		const store = exported();
+		const first = await review(store, {
+			contracts: [reports(blocks), quiet, quiet],
+			correctness: [reports({ ...blocks, rule: "wrong-result" }), quiet, quiet],
+			verifier: Array.from({ length: 8 }, () => confirms),
+		});
+		expect(first.verdict.status).toBe("not-reviewed");
+		const [shown] = first.verdict.findings.block as [Finding];
+		const [member] = shown.properties.alsoReportedAs!;
+		expect(first.verdict.notRun).toContainEqual(
+			expect.objectContaining({ name: "verifier", reason: "the verifier left a claim unjudged" }),
+		);
+		const recorded = await recordDismissal({
+			harness: harness!,
+			revision: first.changeset.revision,
+			id: shown.properties.id,
+			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" },
+			only: true,
+			repoRoot: repo,
+			records: { store, changeset: first.changeset.id },
+		});
+		expect(recorded.verdict.status).toBe("not-reviewed");
+		expect(resolutions(recorded.verdict)).toEqual([[member!.id, "new", "block"]]);
+		const reader = await read(
+			{ ...first, stored: await store.list(first.changeset.id) },
+			undefined,
+			roundOf(first.stored),
+		);
+		expect(reader.status).toBe("not-reviewed");
+		expect(resolutions(reader)).toEqual([[member!.id, "new", "block"]]);
+	});
+});
+
+// The host counts as asked, and the verification record names as members, the report IDs its verify phase sent.
+describe("a merged finding both lenses reported, whose verifier was sent both claims", () => {
+	async function merged() {
+		const reviewed = await review(exported(), {
+			contracts: [reports(changedReturn), quiet, quiet],
+			correctness: [reports({ ...changedReturn, rule: "wrong-result" }), quiet, quiet],
+			verifier: Array.from({ length: 4 }, () => (messages: readonly Message[]) => scriptVerifier(messages)),
+		});
+		const [shown] = reviewed.verdict.findings.acknowledge as [Finding];
+		const sent = [shown.properties.id, ...shown.properties.alsoReportedAs!.map(({ id }) => id)].sort();
+		return { reviewed, sent, speaker: shown.properties.id };
+	}
+
+	it("names both report IDs as the one candidate's members, as the host counted them asked", async () => {
+		const { reviewed, sent, speaker } = await merged();
+		expect(sent).toHaveLength(2);
+		const verification = reviewed.stored.find(({ kind }) => kind === "verification")!;
+		expect((verification.payload as { outcomes: object[] }).outcomes).toEqual([
+			{
+				candidate: speaker,
+				members: sent,
+				outcome: expect.anything(),
+			},
+		]);
+		expect(reviewed.verdict.notRun.map(({ name }) => name)).not.toContain("verifier");
+	});
+
+	it("reads the same in either arrival order, and again from the records alone once the host's store is gone", async () => {
+		const { reviewed } = await merged();
+		const first = (await read(reviewed)).toJSON();
+		expect(first.status).toBe(reviewed.verdict.status);
+		expect((await read(reviewed, reviewed.stored.toReversed())).toJSON()).toEqual(first);
+		await harness!.close(context);
+		harness = undefined;
+		const rebuilt = JSON.parse(JSON.stringify(reviewed.stored)) as RecordEnvelope[];
+		expect((await read(reviewed, rebuilt)).toJSON()).toEqual(first);
+	});
+});
+
 describe("a lens finding the verifier was never asked about", () => {
 	it("is capped at advisory on the reader, as on the host, when its lens ran only at a level that does not verify", async () => {
 		const reviewed = await reportedAtQuick();
@@ -799,7 +947,7 @@ describe("a lens finding the verifier was never asked about", () => {
 		const scenario: Scenario = { contracts: [reports(blocks), quiet, quiet], verifier: [] };
 		const store = exported();
 		const first = await review(store, scenario);
-		const [{ properties }] = first.verdict.findings.advisory as [Finding];
+		const [{ properties }] = first.verdict.findings.block as [Finding];
 		await recordDismissal({
 			harness: harness!,
 			revision: first.changeset.revision,
@@ -818,7 +966,7 @@ describe("a lens finding the verifier was never asked about", () => {
 		const scenario: Scenario = { contracts: [reports(blocks), quiet, quiet], verifier: [] };
 		const store = exported();
 		const first = await review(store, scenario);
-		const [{ properties }] = first.verdict.findings.advisory as [Finding];
+		const [{ properties }] = first.verdict.findings.block as [Finding];
 		await recordDismissal({
 			harness: harness!,
 			revision: first.changeset.revision,
@@ -2138,6 +2286,79 @@ describe("a round its records cannot stand for", () => {
 			{ name: "records", status: "failed", reason: `round ${changed.round} ${recorded.refusal()}` },
 		]);
 	});
+
+	it("reads not reviewed when a finding its verifier was asked about holds no verdict in the records", async () => {
+		const reviewed = await review(exported());
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ id }) => id === roundOf(reviewed.stored))!;
+		const verification = namedOf(records, round, "verification");
+		const changed = rebuilt(reviewed, records, round, verification, {
+			...(verification.payload as object),
+			claims: [],
+		} as RecordJson);
+		const verdict = await read(reviewed, changed.records, changed.round);
+		expect(verdict.status).toBe("not-reviewed");
+		expect(verdict.notRun).toContainEqual(
+			expect.objectContaining({
+				name: "verifier",
+				status: "failed",
+				reason: expect.stringMatching(/^the verifier left finding [0-9a-f]{16} unjudged$/),
+				cause: "unjudged",
+			}),
+		);
+	});
+
+	// A member reported only at a level that does not verify stays owed too, since the host asked about its defect.
+	it.each([
+		["a level that verifies", {}],
+		[
+			"a level that does not verify",
+			{
+				triage: new RecordedDecider({
+					triage: {
+						version: "1",
+						answers: { contracts: { distribution: { careful: 1 } }, correctness: { distribution: { quick: 1 } } },
+					},
+				}),
+				escalateAt: "P0" as const,
+			},
+		],
+	] as const)(
+		"reads not reviewed when a merged finding's member, reported at %s, holds no verdict, though the host asked about its speaker alone",
+		async (_, levels) => {
+			const reviewed = await review(exported(), {
+				...levels,
+				contracts: [reports(blocks), quiet, quiet],
+				correctness: [reports({ ...blocks, rule: "wrong-result" }), quiet, quiet],
+				verifier: Array.from({ length: 8 }, () => (messages: readonly Message[]) => scriptVerifier(messages)),
+			});
+			const [shown] = reviewed.verdict.findings.block as [Finding];
+			expect(shown.properties.alsoReportedAs).toHaveLength(1);
+			expect(reviewed.verdict.status).toBe("findings");
+			const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+			const round = records.find(({ id }) => id === roundOf(reviewed.stored))!;
+			const verification = namedOf(records, round, "verification");
+			const payload = verification.payload as {
+				claims: { source: { check: string } }[];
+				outcomes: { candidate: string; members: string[] }[];
+			};
+			expect(payload.outcomes.map(({ members }) => members.length)).toEqual([2]);
+			// The verifier was sent the speaker alone, and the member's verdict goes missing; the speaker keeps its own.
+			const changed = rebuilt(reviewed, records, round, verification, {
+				...payload,
+				claims: payload.claims.filter((claim) => claim.source.check !== "lens.correctness"),
+				outcomes: payload.outcomes.map((outcome) => ({ ...outcome, members: [outcome.candidate] })),
+			} as unknown as RecordJson);
+			const verdict = await read(reviewed, changed.records, changed.round);
+			expect(verdict.status).toBe("not-reviewed");
+			expect(verdict.notRun).toContainEqual(
+				expect.objectContaining({
+					name: "verifier",
+					reason: `the verifier left finding ${shown.properties.id} unjudged`,
+				}),
+			);
+		},
+	);
 
 	it("reads a round whose records do not count as not reviewed", async () => {
 		const reviewed = await review(exported(), { contracts: [quiet, quiet] });

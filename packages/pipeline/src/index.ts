@@ -74,17 +74,7 @@ export {
 	evidenceLimits,
 	MissEvidence,
 } from "./evidence.ts";
-export {
-	Coverage,
-	CoverageDocument,
-	type CoverageRow,
-	CoverageWriter,
-	coverageVersion,
-	FindingCitation,
-	type OwedReason,
-	type Pair,
-	TreePairs,
-} from "./file-coverage.ts";
+export { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts";
 export { FileImporter, maxReviewerFileBytes } from "./file-import.ts";
 export {
 	type Dismissal,

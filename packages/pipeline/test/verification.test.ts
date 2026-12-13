@@ -53,7 +53,7 @@ import {
 	textOf,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AdjudicationTask, readDecision, readVerdict } from "../src/adjudication.ts";
+import { AdjudicationTask, adjudicationInput, readDecision, readVerdict } from "../src/adjudication.ts";
 import { builtBy } from "../src/built-by.ts";
 import { ChangeLenses, triageFloor } from "../src/change-lenses.ts";
 import { CoverageReader, PresentChange } from "../src/coverage-reader.ts";
@@ -169,14 +169,21 @@ async function review(
 	});
 }
 
-function scripts(verdict: Verification["verdict"] = "confirmed") {
+function scripts(verdict: Verification["verdict"] = "confirmed", severities: Record<string, string> = {}) {
 	return scriptConversations(fake, [
 		...lenses.map((lens) => ({
 			match: lens.instructions,
 			replies: [
-				fauxAssistantMessage(fauxToolCall("report_finding", { ...crashFinding, rule: lens.rules[0]!.id }), {
-					stopReason: "toolUse",
-				}),
+				fauxAssistantMessage(
+					fauxToolCall("report_finding", {
+						...crashFinding,
+						rule: lens.rules[0]!.id,
+						severity: severities[lens.name] ?? crashFinding.severity,
+					}),
+					{
+						stopReason: "toolUse",
+					},
+				),
 				fauxAssistantMessage("Done."),
 			],
 		})),
@@ -1298,7 +1305,7 @@ describe("the verifier", () => {
 		["a lens record's", (stack: string) => stack.includes("lensRecords")],
 		["the verification record's", (stack: string) => !stack.includes("lensRecords")],
 	])("ends the review when finding %s entries fails for a reason other than git", async (_, failing) => {
-		// Adjudication asks for entries too, and fails on any error; only one export's own call fails here.
+		// Only one export's own call fails here.
 		const ofPaths = TreePairs.ofPaths.bind(TreePairs);
 		vi.spyOn(TreePairs, "ofPaths").mockImplementation((...args) => {
 			const stack = new Error().stack ?? "";
@@ -2078,6 +2085,122 @@ describe("the verifier", () => {
 		expect(result.findings.every((finding) => finding.properties.verification?.verdict === "confirmed")).toBe(true);
 		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
 	});
+	it("asks the verifier once more for a claim it left unjudged, and takes the answer", async () => {
+		const requests = scriptConversations(fake, [
+			{
+				match: lenses[0]!.instructions,
+				replies: [
+					fauxAssistantMessage(
+						fauxToolCall("report_finding", { ...crashFinding, rule: lenses[0]!.rules[0]!.id }),
+						{
+							stopReason: "toolUse",
+						},
+					),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{
+				match: verifierMarker,
+				replies: [
+					fauxAssistantMessage("Done."),
+					...Array.from({ length: 4 }, () => (messages: Parameters<typeof systemPromptOf>[0]) => {
+						const ids = [...systemPromptOf(messages).matchAll(/finding ([0-9a-f]+)/g)].map((match) => match[1]!);
+						return scriptVerifier(
+							messages,
+							Object.fromEntries(ids.map((id) => [id, { verdict: "confirmed", reason: "Traced the code." }])),
+						);
+					}),
+				],
+			},
+		]);
+		const result = await review();
+		expect(result.verdict.status).toBe("findings");
+		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
+		expect(result.findings[0]!.properties.verification?.verdict).toBe("confirmed");
+		const asked = requests[verifierMarker]!;
+		expect(asked).toHaveLength(3);
+		expect(textOf(asked[1]!.at(-1)!)).toBe(
+			"Continue judging the labelled claims. Already recorded verdicts remain; answer every claim still missing.",
+		);
+	});
+	it("fails over to the next verifier model when the second ask for an unjudged claim fails", async () => {
+		const models: string[] = [];
+		const requests = scriptConversations(fake, [
+			{
+				match: lenses[0]!.instructions,
+				replies: [
+					fauxAssistantMessage(fauxToolCall("report_finding", crashFinding), { stopReason: "toolUse" }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{
+				match: verifierMarker,
+				replies: [
+					(_messages, modelId) => {
+						models.push(modelId);
+						return fauxAssistantMessage("Done.");
+					},
+					(_messages, modelId) => {
+						models.push(modelId);
+						return fauxAssistantMessage("", {
+							stopReason: "error",
+							errorMessage: "HTTP 503 service unavailable",
+						});
+					},
+					...Array.from({ length: 2 }, () => (messages: Parameters<typeof systemPromptOf>[0], modelId: string) => {
+						models.push(modelId);
+						return scriptVerifier(messages);
+					}),
+				],
+			},
+		]);
+		const result = await review();
+		expect(models).toEqual(["judge", "judge", "backup", "backup"]);
+		expect(requests[verifierMarker]).toHaveLength(4);
+		expect(result.verdict.status).toBe("findings");
+		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
+		expect(result.findings[0]!.properties.verification?.model).toBe(`${fake.ref("backup").provider}/backup`);
+	});
+	it("gives the backup model its own second ask after the first model fails on its second ask", async () => {
+		const models: string[] = [];
+		const answer =
+			(reply: (messages: Parameters<typeof systemPromptOf>[0]) => ReturnType<typeof scriptVerifier>) =>
+			(messages: Parameters<typeof systemPromptOf>[0], modelId: string) => {
+				models.push(modelId);
+				return reply(messages);
+			};
+		const done = () => fauxAssistantMessage("Done.");
+		const requests = scriptConversations(fake, [
+			{
+				match: lenses[0]!.instructions,
+				replies: [
+					fauxAssistantMessage(fauxToolCall("report_finding", crashFinding), { stopReason: "toolUse" }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{
+				match: verifierMarker,
+				replies: [
+					answer(done),
+					answer(() =>
+						fauxAssistantMessage("", { stopReason: "error", errorMessage: "HTTP 503 service unavailable" }),
+					),
+					answer(done),
+					answer((messages) => scriptVerifier(messages)),
+					answer(done),
+				],
+			},
+		]);
+		const result = await review();
+		expect(models).toEqual(["judge", "judge", "backup", "backup", "backup"]);
+		const asked = requests[verifierMarker]!;
+		// The backup's second ask continues its own answer: its "Done." and then the handover.
+		expect(asked[3]!.slice(0, asked[2]!.length)).toEqual(asked[2]);
+		expect(asked[3]!.slice(asked[2]!.length).map(({ role }) => role)).toEqual(["assistant", "user"]);
+		expect(result.verdict.status).toBe("findings");
+		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
+		expect(result.findings[0]!.properties.verification?.model).toBe(`${fake.ref("backup").provider}/backup`);
+	});
 	it("leaves a two-claim candidate not reviewed when only one claim is judged", async () => {
 		const first = lenses[0]!;
 		lenses.push(
@@ -2102,36 +2225,42 @@ describe("the verifier", () => {
 			{
 				match: verifierMarker,
 				// The same answer for the wave that verifies the first lens's claim alone, and for the merged candidate.
-				replies: [0, 1].flatMap(() => [
-					fauxAssistantMessage(
-						fauxToolCall("report_verdict", {
-							claim: "c1",
-							answers: { code: "yes", guard: "yes", base: "no" },
-							verdict: "refuted",
-							reason: "A guard prevents this claim's failure.",
-							evidence: [{ file: "src/user.ts", line: 7, role: "context" }],
-						}),
-						{ stopReason: "toolUse" },
-					),
+				replies: [
+					...[0, 1].flatMap(() => [
+						fauxAssistantMessage(
+							fauxToolCall("report_verdict", {
+								claim: "c1",
+								answers: { code: "yes", guard: "yes", base: "no" },
+								verdict: "refuted",
+								reason: "A guard prevents this claim's failure.",
+								evidence: [{ file: "src/user.ts", line: 7, role: "context" }],
+							}),
+							{ stopReason: "toolUse" },
+						),
+						fauxAssistantMessage("Done."),
+					]),
+					// The second ask for the merged candidate's unjudged claim.
 					fauxAssistantMessage("Done."),
-				]),
+				],
 			},
 		]);
 		await expect(review()).rejects.toMatchObject({
 			code: "verifierFailed",
 			verdict: {
 				status: "not-reviewed",
-				findings: { advisory: [expect.anything()] },
+				findings: { advisory: [], block: [expect.anything()] },
 				notRun: [
 					expect.objectContaining({
 						name: "verifier",
 						status: "failed",
 						reason: "the verifier left a claim unjudged",
+						cause: "unjudged",
 					}),
 				],
 			},
 		});
-		expect(merged(requests)).toHaveLength(2);
+		// The merged candidate is asked once more for the claim it left unjudged.
+		expect(merged(requests)).toHaveLength(3);
 		const root = await harness.root(context);
 		const revision = Revision.key(changeset.revision);
 		const findings = await readFindings(harness, root.id, revision, context);
@@ -2248,7 +2377,7 @@ describe("the verifier", () => {
 		]);
 		await expect(review()).rejects.toMatchObject({
 			code: "verifierFailed",
-			verdict: { status: "not-reviewed", findings: { advisory: [expect.anything()] } },
+			verdict: { status: "not-reviewed", findings: { advisory: [], block: [expect.anything()] } },
 		});
 		const messages = requests[verifierMarker]![1]!;
 		const results = messages.filter((message) => message.role === "toolResult");
@@ -2705,6 +2834,7 @@ describe("the verifier", () => {
 				status: "not-reviewed",
 				blocking: false,
 				notRun: [expect.objectContaining({ name: "verifier", status: "failed", reason })],
+				// No verifier was sent the claim, so it owes no judgement and is capped.
 				findings: { advisory: [expect.anything()], block: [], acknowledge: [] },
 			},
 		});
@@ -2720,6 +2850,7 @@ describe("the verifier", () => {
 		const stored = (await readVerdict(harness, root.id, revision, context))!;
 		expect(stored.refuted).toBeUndefined();
 		expect(stored.findings.advisory).toHaveLength(findings.length);
+		expect(stored.findings.block).toEqual([]);
 	});
 	it("verifies an older version-2 quick input using the lens level's explicit setting", async () => {
 		const lens = lenses[0]!;
@@ -3307,10 +3438,14 @@ describe("the verifier", () => {
 		const finished = await harness.getTask(entry.verification!.task as TaskId, context);
 		if (finished?.state.status !== "terminal" || finished.state.outcome.status !== "completed")
 			throw new Error("The mixed-candidate verification did not complete.");
-		expect(Object.values(finished.state.outcome.result as Record<string, unknown>)).toEqual([
-			{ status: "done", model: judge },
-			{ status: "done", model: backup },
-		]);
+		const mixed = finished.state.outcome.result as VerificationResult;
+		// Each candidate holds one claim, its speaker's, which a model reached.
+		expect(Object.entries(mixed).map(([key, { members, ...outcome }]) => [outcome, members?.join() === key])).toEqual(
+			[
+				[{ status: "done", model: judge }, true],
+				[{ status: "done", model: backup }, true],
+			],
+		);
 		expect(models[accepted!]).toEqual(["judge", "judge"]);
 		expect(Object.values(models).find((route) => route.includes("backup"))).toEqual(["judge", "backup", "backup"]);
 		expect(requests[verifierMarker]).toHaveLength(5);
@@ -3440,6 +3575,36 @@ describe("the verifier", () => {
 		expect(rerun.calledAfter).toEqual([before]);
 		expect(fake.provider.state.callCount).toBeGreaterThan(before);
 	});
+	it("fails the verifier's check, with no cause, when its task did not complete", async () => {
+		scripts();
+		const root = await harness.root(context);
+		const revision = Revision.key(changeset.revision);
+		const waitForTask = harness.waitForTask.bind(harness);
+		// The review reads the verification task as aborted, as it would after a crash or a replacement ended it.
+		vi.spyOn(harness, "waitForTask").mockImplementation(async (id, waiting) => {
+			const settled = await waitForTask(id, waiting);
+			const index = await harness.snapshot(ReviewIndex, root.id, context);
+			return index?.reviews[revision]?.verification?.task === id
+				? ({ ...settled, state: { status: "terminal", outcome: { status: "aborted" } } } as typeof settled)
+				: settled;
+		});
+		const failure = await review().catch((error: unknown) => error);
+		expect(failure).toMatchObject({
+			code: "verifierFailed",
+			verdict: {
+				status: "not-reviewed",
+				notRun: [
+					{
+						name: "verifier",
+						status: "failed",
+						version: verifierVersion,
+						reason: "the verification task did not complete",
+					},
+				],
+			},
+		});
+		expect(failure).not.toHaveProperty("verdict.notRun.0.cause");
+	});
 	it("fails closed when every verifier model fails and does not retry without rerun", async () => {
 		const requests = scriptConversations(fake, [
 			{
@@ -3456,15 +3621,18 @@ describe("the verifier", () => {
 				),
 			},
 		]);
-		await expect(review()).rejects.toMatchObject({
+		const failure = await review().catch((error: unknown) => error);
+		expect(failure).toMatchObject({
 			code: "verifierFailed",
 			verdict: {
 				status: "not-reviewed",
-				blocking: false,
-				findings: { advisory: [expect.anything()] },
+				blocking: true,
+				findings: { advisory: [], block: [expect.anything()] },
 				notRun: [expect.objectContaining({ name: "verifier", status: "failed" })],
 			},
 		});
+		// Only a claim left unjudged gives the verifier's check a cause.
+		expect(failure).not.toHaveProperty("verdict.notRun.0.cause");
 		await expect(review()).rejects.toMatchObject({ code: "verifierFailed" });
 		expect(requests[verifierMarker]).toHaveLength(2);
 		const root = await harness.root(context);
@@ -4955,7 +5123,8 @@ describe("verification ownership and budgets", () => {
 		task = (await startVerification(harness, stored, selection, false, context))!;
 		expect((await harness.waitForTask(task, context)).state.outcome).toEqual({
 			status: "completed",
-			result: { [key]: { status: "unanswered", reason: "superseded" } },
+			// The first ask reached a model before the second verification replaced it.
+			result: { [key]: { status: "unanswered", reason: "superseded", members: [key] } },
 		});
 		expect(requests[verifierMarker]).toHaveLength(1);
 		const judge = fake.ref("judge");
@@ -5186,6 +5355,114 @@ describe("verification ownership and budgets", () => {
 			result: { [stored.candidates[0]!.key]: { status: "ended", budgetEnded: { budget: "tools", limit: 1 } } },
 		});
 	});
+	it("ends a candidate whose read budget ends while it is asked once more", async () => {
+		// A verifier version the review recorded no verdict under leaves the claim unjudged after the first answer.
+		const stored = { ...(await input()), version: "unrecorded" };
+		const requests = scriptConversations(fake, [
+			{
+				match: verifierMarker,
+				replies: [
+					fauxAssistantMessage("Done."),
+					...Array.from({ length: 2 }, () =>
+						fauxAssistantMessage(fauxToolCall("read_file", { path: "src/user.ts" }), { stopReason: "toolUse" }),
+					),
+				],
+			},
+		]);
+		const root = await harness.root(context);
+		const id = await root.commit(async (tx) => {
+			const created = await tx.createTask(VerificationTask, stored, { ownership: { kind: "conversation" } });
+			const entry = (await tx.doc(ReviewIndex, root.id)).reviews[Revision.key(changeset.revision)]!;
+			entry.verification = { task: created, input: "budget" };
+			return created;
+		}, context);
+		expect((await harness.waitForTask(id, context)).state.outcome).toMatchObject({
+			status: "completed",
+			result: {
+				[stored.candidates[0]!.key]: { status: "ended", budgetEnded: { budget: "tools", limit: 1, tools: 1 } },
+			},
+		});
+		expect(requests[verifierMarker]).toHaveLength(3);
+	});
+	it("records the error a second ask failed with, not an unjudged claim, when no other model may take it", async () => {
+		// A verifier version the review recorded no verdict under leaves the claim unjudged after the first answer.
+		const stored = { ...(await input()), version: "unrecorded" };
+		const requests = scriptConversations(fake, [
+			{
+				match: verifierMarker,
+				replies: [
+					fauxAssistantMessage("Done."),
+					fauxAssistantMessage("", { stopReason: "error", errorMessage: "Invalid request: unknown parameter" }),
+				],
+			},
+		]);
+		const root = await harness.root(context);
+		const id = await root.commit(async (tx) => {
+			const created = await tx.createTask(VerificationTask, stored, { ownership: { kind: "conversation" } });
+			const entry = (await tx.doc(ReviewIndex, root.id)).reviews[Revision.key(changeset.revision)]!;
+			entry.verification = { task: created, input: "again-error" };
+			return created;
+		}, context);
+		expect((await harness.waitForTask(id, context)).state.outcome).toEqual({
+			status: "completed",
+			result: {
+				[stored.candidates[0]!.key]: {
+					status: "unanswered",
+					reason: "Invalid request: unknown parameter",
+					members: stored.candidates[0]!.state.claims.map(({ id }) => id),
+				},
+			},
+		});
+		expect(requests[verifierMarker]).toHaveLength(2);
+	});
+	it("counts the claims as sent once the verifier conversation was asked, though no model on its route could answer", async () => {
+		const stored = await input();
+		const locked = fake.withoutCredentials("judge");
+		stored.candidates[0]!.route = [{ ...stored.candidates[0]!.route[0]!, ...locked }];
+		const requests = scriptConversations(fake, [{ match: verifierMarker, replies: [] }]);
+		const root = await harness.root(context);
+		const id = await root.commit(async (tx) => {
+			const created = await tx.createTask(VerificationTask, stored, { ownership: { kind: "conversation" } });
+			const entry = (await tx.doc(ReviewIndex, root.id)).reviews[Revision.key(changeset.revision)]!;
+			entry.verification = { task: created, input: "no-model" };
+			return created;
+		}, context);
+		expect((await harness.waitForTask(id, context)).state.outcome).toEqual({
+			status: "completed",
+			result: {
+				[stored.candidates[0]!.key]: {
+					status: "unanswered",
+					reason: "Provider is not configured: locked",
+					members: stored.candidates[0]!.state.claims.map(({ id }) => id),
+				},
+			},
+		});
+		expect(requests[verifierMarker]).toEqual([]);
+	});
+	it("records a candidate the verifier left unjudged when asked once more as unanswered", async () => {
+		// A verifier version the review recorded no verdict under leaves the claim unjudged after each answer.
+		const stored = { ...(await input()), version: "unrecorded" };
+		scriptConversations(fake, [
+			{ match: verifierMarker, replies: [fauxAssistantMessage("Done."), fauxAssistantMessage("Done.")] },
+		]);
+		const root = await harness.root(context);
+		const id = await root.commit(async (tx) => {
+			const created = await tx.createTask(VerificationTask, stored, { ownership: { kind: "conversation" } });
+			const entry = (await tx.doc(ReviewIndex, root.id)).reviews[Revision.key(changeset.revision)]!;
+			entry.verification = { task: created, input: "unjudged" };
+			return created;
+		}, context);
+		expect((await harness.waitForTask(id, context)).state.outcome).toEqual({
+			status: "completed",
+			result: {
+				[stored.candidates[0]!.key]: {
+					status: "unanswered",
+					reason: "the verifier left a claim unjudged",
+					members: stored.candidates[0]!.state.claims.map(({ id }) => id),
+				},
+			},
+		});
+	});
 });
 
 describe("verification candidates", () => {
@@ -5205,6 +5482,122 @@ describe("verification candidates", () => {
 		expect(requests[verifierMarker] ?? []).toEqual([]);
 		expect(result.findings).toHaveLength(1);
 		expect(result.findings[0]!.properties.verification).toBeUndefined();
+	});
+
+	it("caps at advisory a finding no level that verifies reported, and leaves one the review asked about, unjudged, not reviewed", async () => {
+		const lens = lenses[0]!;
+		lenses = [Lens.from({ ...lens.toJSON(), levels: { careful: { ...lens.level("careful"), verify: false } } })];
+		scripts();
+		const result = await review();
+		const only = result.findings[0]!;
+		expect(result.verdict.status).toBe("findings");
+		expect(result.verdict.findings.block).toEqual([]);
+		expect(result.verdict.findings.advisory.map((finding) => finding.id)).toEqual([only.id]);
+		// The same decision, had the review asked its verifier about that finding and no verifier judged it.
+		const root = await harness.root(context);
+		const revision = Revision.key(changeset.revision);
+		const input = JSON.parse(
+			(await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.adjudication!.input,
+		);
+		input.asked = [only.id];
+		const asked = await root.commit(async (tx) => {
+			const created = await tx.createTask(AdjudicationTask, input, { ownership: { kind: "conversation" } });
+			(await tx.doc(ReviewIndex, root.id)).reviews[revision]!.adjudication = {
+				task: created,
+				input: JSON.stringify(input),
+			};
+			return created;
+		}, context);
+		expect((await harness.waitForTask(asked, context)).state.outcome).toEqual({
+			status: "completed",
+			result: "recorded",
+		});
+		const verdict = (await readVerdict(harness, root.id, revision, context))!;
+		expect(verdict.status).toBe("not-reviewed");
+		expect(verdict.notRun).toEqual([
+			{
+				name: "verifier",
+				status: "failed",
+				reason: `the verifier left finding ${only.id} unjudged`,
+				cause: "unjudged",
+			},
+		]);
+	});
+
+	it.each([
+		[true, "advisory"],
+		[false, "block"],
+		[undefined, "block"],
+	])(
+		"decides a task created before it named what it asked, with verificationRan %s, at %s and no failed verifier",
+		async (ran, resolution) => {
+			const lens = lenses[0]!;
+			lenses = [Lens.from({ ...lens.toJSON(), levels: { careful: { ...lens.level("careful"), verify: false } } })];
+			scripts();
+			const result = await review();
+			const only = result.findings[0]!;
+			const root = await harness.root(context);
+			const revision = Revision.key(changeset.revision);
+			const { asked: _, ...input } = JSON.parse(
+				(await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.adjudication!.input,
+			);
+			const legacy = ran === undefined ? input : { ...input, verificationRan: ran };
+			const task = await root.commit(async (tx) => {
+				const created = await tx.createTask(AdjudicationTask, legacy, { ownership: { kind: "conversation" } });
+				(await tx.doc(ReviewIndex, root.id)).reviews[revision]!.adjudication = {
+					task: created,
+					input: JSON.stringify(legacy),
+				};
+				return created;
+			}, context);
+			expect((await harness.waitForTask(task, context)).state.outcome).toEqual({
+				status: "completed",
+				result: "recorded",
+			});
+			const verdict = (await readVerdict(harness, root.id, revision, context))!;
+			expect(verdict.status).toBe("findings");
+			expect(verdict.notRun).toEqual([]);
+			expect(verdict.findings[resolution as "advisory" | "block"].map((finding) => finding.id)).toEqual([only.id]);
+		},
+	);
+
+	// Either lens can speak for the merged candidate, so its claims come in either order; asked names them in ID order.
+	it.each([
+		["P1", "P0"],
+		["P0", "P1"],
+	])("names as asked every report ID of each candidate a verifier model was sent, at %s and %s", async (one, two) => {
+		const first = lenses[0]!.toJSON();
+		lenses = [
+			Lens.from({
+				...first,
+				name: "trust-boundary",
+				instructions: "Finder one",
+				rules: [{ id: "one-rule", description: "A." }],
+			}),
+			Lens.from({
+				...first,
+				name: "contracts",
+				instructions: "Finder two",
+				rules: [{ id: "two-rule", description: "B." }],
+			}),
+		];
+		scripts("confirmed", { "trust-boundary": one, contracts: two });
+		const result = await review();
+		const [shown, ...rest] = result.verdict.attention();
+		expect(rest).toEqual([]);
+		const ids = shown!.reportIds().sort();
+		expect(ids).toHaveLength(2);
+		const root = await harness.root(context);
+		const revision = Revision.key(changeset.revision);
+		const { asked } = JSON.parse(
+			(await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.adjudication!.input,
+		);
+		expect(asked).toEqual(ids);
+		// The merged candidate's members, which its verification record keeps and a reader refuses out of order.
+		const entry = (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!;
+		const task = await root.commit((tx) => tx.task(entry.verification!.task as TaskId), context);
+		const outcomes = (task!.state as unknown as { outcome: { result: VerificationResult } }).outcome.result;
+		expect(outcomes[shown!.properties.id]!.members).toEqual(ids);
 	});
 
 	it("names as finder the model that answered the lens, not the first on its route", async () => {
@@ -5439,5 +5832,29 @@ describe("verification candidates", () => {
 		const asked = requests[verifierMarker]!.length;
 		await review();
 		expect(requests[verifierMarker]).toHaveLength(asked);
+	});
+});
+
+describe("the claims an adjudication was asked about", () => {
+	it("are stored in one order, whichever order the review asked them in", async () => {
+		const root = (await harness.root(context)).id;
+		const input = (asked: string[]) =>
+			adjudicationInput({
+				root,
+				repoRoot: repo,
+				base: changeset.revision.base,
+				head: changeset.revision.head,
+				policy: undefined,
+				config: defaultConfig,
+				manifest: [],
+				checks: [],
+				findingsVersion: 0,
+				allowSkip: [],
+				producers: [],
+				origin: { kind: "range" },
+				lenses: [],
+				asked,
+			});
+		expect(input(["b", "a"]).asked).toEqual(["a", "b"]);
 	});
 });

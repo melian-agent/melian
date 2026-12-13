@@ -66,6 +66,8 @@ describe("the round 3 findings on pull request #399", () => {
 
 const hex = (character: string) => character.repeat(64);
 const manifest = { read: [], walkthrough: null, replaces: [], before: [] };
+// A manifest written before version 2 reads as version 2, relying on nothing.
+const asRead = (written: object) => ({ v: 2, ...written, relied: [] });
 
 function envelope(fields: Partial<RecordEnvelope>): RecordEnvelope {
 	const key = fields.kind === "dismissal" ? findingKey("static.biome") : recordKey("static.biome");
@@ -132,7 +134,7 @@ describe("payload checks", () => {
 
 	it("checks a round itself, whatever check is registered for the kind", () => {
 		const round = envelope({ kind: "round", key: recordKey("r"), revision, payload: manifest });
-		expect(SharedRecord.parse(round, {}).manifest()).toEqual(manifest);
+		expect(SharedRecord.parse(round, {}).manifest()).toEqual(asRead(manifest));
 		expect(SharedRecord.parse(round, { round: () => "refused" }).kind).toBe("round");
 		expect(refusal(() => SharedRecord.parse({ ...round, payload: {} }, { round: () => undefined })).code).toBe(
 			"invalidRecord",
@@ -173,7 +175,7 @@ describe("a round's manifest", () => {
 			replaces: [hex("4")],
 			before: [hex("5")],
 		};
-		expect(SharedRecord.parse(round(full)).manifest()).toEqual(full);
+		expect(SharedRecord.parse(round(full)).manifest()).toEqual(asRead(full));
 	});
 
 	it.each(["dismissal", "post", "status", "ledger-comment", "comparison"])(
@@ -181,7 +183,7 @@ describe("a round's manifest", () => {
 		(kind) => {
 			const key = kind === "dismissal" ? findingKey("static.biome") : named.key;
 			const read = { ...manifest, read: [{ ...named, kind, key }] };
-			expect(SharedRecord.parse(round(read)).manifest()).toEqual(read);
+			expect(SharedRecord.parse(round(read)).manifest()).toEqual(asRead(read));
 		},
 	);
 

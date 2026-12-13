@@ -27,6 +27,7 @@ import {
 	scrutinyLevels,
 	type Verdict,
 	type VerificationPayload,
+	type VerificationPayloadV4,
 } from "@melian-agent/core";
 import { configsFor } from "./configurations.ts";
 import {
@@ -106,7 +107,7 @@ type Pieces =
 			readonly checks: CheckRecord[];
 			readonly sightings: StoredFinding[];
 			readonly claims: VerificationClaim[];
-			// The findings the round asked its verifier about, by the ID of the finding that speaks for each.
+			// The report IDs the round sent its verifier, or, from a version 4 record, each candidate's speaker alone.
 			readonly asked: ReadonlySet<string>;
 			readonly dismissals: readonly PendingDismissal[];
 	  }
@@ -220,9 +221,12 @@ export class RecordedRound {
 			checks: pieces.checks,
 			config: policies,
 			allowSkip: pieces.account.allowSkip,
-			// The host caps a finding no verifier judged when it asked about it, or when its lens ran only at levels that do
-			// not verify. A finding it dismissed is neither, so a dismissal that does not count here leaves it uncapped.
-			verificationRan: (report, defect) => pieces.asked.has(defect.id) || unverifiedAt(verifies, report),
+			// A finding the host asked its verifier about owes a judgement whatever its level, and the round is not reviewed
+			// without one. Any other report is capped at advisory only when its lens ran only at levels that do not verify,
+			// so a live finding the host's dismissal kept from the verifier blocks here as it would on the host.
+			verificationRan: (_, defect) => defect.reportIds().some((id) => pieces.asked.has(id)),
+			unverifiedLevel: (report, defect) =>
+				!defect.reportIds().some((id) => pieces.asked.has(id)) && unverifiedAt(verifies, report),
 			...(context.seenBefore === undefined ? {} : { seenBefore: context.seenBefore }),
 			revision: context.revision,
 		}).adjudicate();
@@ -328,11 +332,17 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 				checks.push(present({ ...check, ...(capped === null ? {} : { capped }) }) as unknown as CheckRecord);
 			sightings.push(...(lensFindings(payload) as StoredFinding[]));
 		} else if (record.kind === "verification") {
-			const { check, claims: judged, outcomes } = record.payload as VerificationPayload;
+			const { check, claims: judged, outcomes } = record.payload as VerificationPayload | VerificationPayloadV4;
 			if (check === null) return { refused: "names a verification without the verifier's check" };
-			verifier = present(check) as unknown as CheckRecord;
+			// A verifier that left a claim unjudged is shared as that code alone, which stands for its cause too.
+			verifier = present({
+				...check,
+				...(check.reason === "unjudged" ? { cause: "unjudged" } : {}),
+			}) as unknown as CheckRecord;
 			claims.push(...(judged as unknown as VerificationClaim[]));
-			for (const { candidate } of outcomes) asked.add(candidate);
+			// A version 4 record names each candidate alone, which the host then counted as all it asked.
+			for (const outcome of outcomes)
+				for (const id of "members" in outcome ? outcome.members : [outcome.candidate]) asked.add(id);
 		}
 	}
 	// The host keeps one sighting, and one latest verdict, of a finding for each producer, so a round with two of either

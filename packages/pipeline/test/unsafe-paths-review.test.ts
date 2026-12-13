@@ -16,7 +16,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { VerdictDocument } from "../src/adjudication.ts";
 import * as checks from "../src/checks.ts";
 import { ChecksDocument } from "../src/checks.ts";
-import { CoverageDocument } from "../src/file-coverage.ts";
 import { FindingsDocument } from "../src/findings.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { baseAndHead, isolatedGitEnv, lines } from "./fixtures/repo.ts";
@@ -45,7 +44,7 @@ afterEach(async () => {
 	rmSync(repo, { recursive: true, force: true });
 });
 
-it("refuses a library caller's changeset with an unsafe path before it stores a task, check, finding, coverage entry or record", async () => {
+it("refuses a library caller's changeset with an unsafe path before it stores a task, check, finding or record", async () => {
 	const heavy = fake.ref("heavy");
 	const records = new MemoryRecordStore({ payloads: reviewPayloads });
 	const add = vi.spyOn(records, "add");
@@ -68,7 +67,6 @@ it("refuses a library caller's changeset with an unsafe path before it stores a 
 	expect(await harness.snapshot(ReviewIndex, root, context)).toBeUndefined();
 	expect(await harness.snapshot(VerdictDocument, root, context)).toBeUndefined();
 	expect(await harness.snapshot(ChecksDocument, root, context)).toBeUndefined();
-	expect(await harness.snapshot(CoverageDocument, root, context)).toBeUndefined();
 	expect(await harness.snapshot(FindingsDocument, root, context)).toBeUndefined();
 	expect((await harness.inspect(context)).tasks).toEqual([]);
 	expect(add).not.toHaveBeenCalled();
