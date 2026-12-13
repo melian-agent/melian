@@ -2686,13 +2686,13 @@ function predecessors(held: readonly RecordEnvelope[], reviewed: string, previou
 		.sort();
 }
 
-// A verification outcome as its record holds it, with the budget's end's fields alone.
 // The report IDs a candidate's verifier was sent: what the verify phase recorded, or the candidate alone for an outcome
 // an older Melian stored. The review's `asked` and its verification record both take them from here.
 function sentAbout(candidate: string, outcome: VerificationResult[string]): string[] {
 	return outcome.members ?? [candidate];
 }
 
+// A verification outcome as its record holds it, with the budget's end's fields alone.
 function verificationOutcome(outcome: VerificationResult[string]): VerificationOutcome {
 	if (outcome.status === "done") return { status: "done", model: outcome.model };
 	if (outcome.status === "ended") {
