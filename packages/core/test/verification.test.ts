@@ -229,6 +229,32 @@ describe("adjudicating verification", () => {
 		});
 		expect(decide([dismissed]).status).toBe("passed");
 	});
+	it("names every finding the verifier left unjudged, and fails only the verifier's check", () => {
+		const first = finding("lens.a");
+		const second = Finding.create({
+			...evalInput,
+			rule: "other",
+			file: "src/other.ts",
+			source: { check: "lens.a", version: "v1@careful" },
+			failureScenario: "Another input fails.",
+		});
+		const result = new Adjudication({
+			findings: [first, second],
+			manifest: ["lens.a"],
+			checks: [{ name: "lens.a", status: "ran" }],
+			config: defaultConfig,
+			verificationRan: true,
+		}).adjudicate();
+		expect(result.notRun).toEqual([
+			{
+				name: "verifier",
+				status: "failed",
+				reason: `the verifier left findings ${[first.id, second.id].join(", ")} unjudged`,
+				cause: "unjudged",
+			},
+		]);
+		expect(result.ran).toEqual([{ name: "lens.a", status: "ran" }]);
+	});
 });
 
 describe("the stored lowering and answers", () => {

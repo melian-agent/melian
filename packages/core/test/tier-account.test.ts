@@ -255,6 +255,11 @@ describe("TierAccount", () => {
 				["its record has no cause", [...hostRecords, { ...coveredSkip, cause: undefined }], ["correctness"]],
 				["its record ran", records, ["correctness"]],
 				[
+					"its record failed with that cause",
+					[...hostRecords, { ...coveredSkip, status: "failed" as const }],
+					["correctness"],
+				],
+				[
 					"another check's record is covered",
 					[...hostRecords, { ...coveredSkip, name: "lens.contracts" }],
 					["correctness"],

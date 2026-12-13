@@ -2139,6 +2139,27 @@ describe("a round its records cannot stand for", () => {
 		]);
 	});
 
+	it("reads not reviewed when a finding its verifier was asked about holds no verdict in the records", async () => {
+		const reviewed = await review(exported());
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ id }) => id === roundOf(reviewed.stored))!;
+		const verification = namedOf(records, round, "verification");
+		const changed = rebuilt(reviewed, records, round, verification, {
+			...(verification.payload as object),
+			claims: [],
+		} as RecordJson);
+		const verdict = await read(reviewed, changed.records, changed.round);
+		expect(verdict.status).toBe("not-reviewed");
+		expect(verdict.notRun).toContainEqual(
+			expect.objectContaining({
+				name: "verifier",
+				status: "failed",
+				reason: expect.stringMatching(/^the verifier left finding [0-9a-f]{16} unjudged$/),
+				cause: "unjudged",
+			}),
+		);
+	});
+
 	it("reads a round whose records do not count as not reviewed", async () => {
 		const reviewed = await review(exported(), { contracts: [quiet, quiet] });
 		const round = RecordedRound.of(reviewed.stored, roundOf(reviewed.stored), () => false);

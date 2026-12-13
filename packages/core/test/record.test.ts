@@ -354,16 +354,36 @@ describe("SharedRecord", () => {
 			});
 
 			it.each([
-				["another version", { ...v2, v: 3 }],
-				["no version", { ...v1, relied: [] }],
-				["no relied", { v: 2, ...v1 }],
-				["relied that is no list", { ...v2, relied: hex("1") }],
-				["relied holding no record ID", { ...v2, relied: ["r1"] }],
-				["relied out of order", { ...v2, relied: [hex("2"), hex("1")] }],
-				["relied naming one ID twice", { ...v2, relied: [hex("1"), hex("1")] }],
-				["another field", { ...v2, extra: [] }],
-			])("refuses version 2 with %s", (_name, payload) => {
-				expect(refusal(round(payload)).code).toBe("invalidRecord");
+				["another version", { ...v2, v: 3 }, "a round's payload is version 2 when it names a version"],
+				[
+					"no version",
+					{ ...v1, relied: [] },
+					"a round's payload holds read, walkthrough, replaces, before and nothing else",
+				],
+				[
+					"no relied",
+					{ v: 2, ...v1 },
+					"a round's payload holds v, read, walkthrough, replaces, before, relied and nothing else",
+				],
+				["relied that is no list", { ...v2, relied: hex("1") }, "a round's relied is a list of record IDs"],
+				["relied holding no record ID", { ...v2, relied: ["r1"] }, "a round's relied holds 64-hex record IDs"],
+				[
+					"relied out of order",
+					{ ...v2, relied: [hex("2"), hex("1")] },
+					"a round's relied is sorted, with no ID twice",
+				],
+				[
+					"relied naming one ID twice",
+					{ ...v2, relied: [hex("1"), hex("1")] },
+					"a round's relied is sorted, with no ID twice",
+				],
+				[
+					"another field",
+					{ ...v2, extra: [] },
+					"a round's payload holds v, read, walkthrough, replaces, before, relied and nothing else",
+				],
+			])("refuses version 2 with %s", (_name, payload, message) => {
+				expect(refusal(round(payload))).toMatchObject({ code: "invalidRecord", message });
 			});
 		});
 
