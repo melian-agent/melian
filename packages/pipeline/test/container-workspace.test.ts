@@ -233,6 +233,7 @@ describe("prepare", () => {
 	it.each([
 		["the tool still lists it", listing(["default", "melian-prepare-test"])],
 		["the tool cannot list its networks", { code: 1, stdout: "", stderr: "XPC error\n" }],
+		["the tool lists a network with no ID", { code: 0, stdout: "[{}]", stderr: "" }],
 	])("says which network it could not delete, and how, when %s", async (_, answer) => {
 		const tool = new FakeTool();
 		tool.answers.set("network delete melian-prepare-test", refused);
@@ -277,6 +278,17 @@ describe("prepare", () => {
 			expect(tool.calls).toEqual([]);
 		},
 	);
+
+	it("takes a network name of 64 characters after its prefix, and refuses one of 65", async () => {
+		const tool = new FakeTool();
+		const longest = `melian-prepare-${"a".repeat(64)}`;
+		await (await ContainerAdapter.find(tool.options({ network: () => longest }))).prepare();
+		expect(tool.calls.at(-1)?.at(-1)).toBe(longest);
+		const adapter = await ContainerAdapter.find(tool.options({ network: () => `${longest}a` }));
+		tool.calls.length = 0;
+		expect((await rejection(adapter.prepare(), WorkspaceError)).code).toBe("invalid");
+		expect(tool.calls).toEqual([]);
+	});
 
 	it("creates no network off macOS", async () => {
 		const tool = new FakeTool();
