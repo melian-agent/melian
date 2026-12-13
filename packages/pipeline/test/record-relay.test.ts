@@ -589,11 +589,12 @@ describe("RelayBatch", () => {
 				inputCut: false,
 			});
 		const contracts = { name: "lens.contracts", status: "skipped", reason: "triage chose skip" } as const;
-		const lensClaim = (filled: Claim["filled"]): Claim => ({
-			checks: ["static.biome", "lens.correctness", "lens.contracts"],
+		const lensClaim = (filled: Claim["filled"], verifier = false): Claim => ({
+			checks: ["static.biome", "lens.correctness", "lens.contracts", ...(verifier ? ["verifier"] : [])],
 			allowSkip: ["lens.contracts"],
 			filled,
 		});
+		const noVerifier = { name: "verifier", status: "failed", reason: "no route" } as const;
 		const verified = () =>
 			records().verification("f".repeat(64), {
 				claims: [],
@@ -641,11 +642,15 @@ describe("RelayBatch", () => {
 			[
 				"another filled entry",
 				{ ...writer, tier: lensTier },
-				() => accounted([check(), lens(), triaged()], lensClaim([contracts])),
+				// Two filled entries of different checks, so a search that met an entry itself would refuse the valid batch.
+				() => accounted([check(), lens(), triaged()], lensClaim([contracts, noVerifier], true)),
 				() =>
 					accounted(
 						[check(), lens(), triaged()],
-						lensClaim([contracts, { name: "lens.contracts", status: "failed", reason: "no route" }]),
+						lensClaim(
+							[contracts, noVerifier, { name: "lens.contracts", status: "failed", reason: "no route" }],
+							true,
+						),
 					),
 			],
 		];
