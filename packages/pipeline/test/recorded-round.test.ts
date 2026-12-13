@@ -787,6 +787,32 @@ describe("a lens finding the verifier was asked about and left unjudged", () => 
 		]);
 		expect(verdict.findings.advisory).toEqual([]);
 	});
+
+	// Version 4 named each outcome's candidate alone, which the reader counts as asked, so its report is still owed.
+	it("owes the report on the reader when a version 4 record names its candidate", async () => {
+		const triage = new RecordedDecider({
+			triage: {
+				version: "1",
+				answers: { contracts: { distribution: { quick: 1 } }, correctness: { distribution: { careful: 1 } } },
+			},
+		});
+		const done = fauxAssistantMessage("Done.");
+		const reviewed = await review(exported(), {
+			triage,
+			contracts: [reports(blocks), quiet, quiet, quiet],
+			verifier: [done, done],
+		});
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ id }) => id === roundOf(reviewed.stored))!;
+		const verification = namedOf(records, round, "verification");
+		const { outcomes, ...payload } = verification.payload as { outcomes: { members: string[] }[] };
+		expect(outcomes.map(({ members }) => members.length)).toEqual([1]);
+		const v4 = { ...payload, v: 4, outcomes: outcomes.map(({ members: _, ...each }) => each) };
+		const changed = rebuilt(reviewed, records, round, verification, v4 as unknown as RecordJson);
+		const reader = await read(reviewed, changed.records, changed.round);
+		expect(reader.findings.advisory).toEqual([]);
+		expect(resolutions(reader)).toEqual(resolutions(reviewed.verdict));
+	});
 });
 
 describe("a merged finding the verifier left partly unjudged, once a dismissal takes its speaker alone", () => {

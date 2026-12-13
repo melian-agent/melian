@@ -169,14 +169,21 @@ async function review(
 	});
 }
 
-function scripts(verdict: Verification["verdict"] = "confirmed") {
+function scripts(verdict: Verification["verdict"] = "confirmed", severities: Record<string, string> = {}) {
 	return scriptConversations(fake, [
 		...lenses.map((lens) => ({
 			match: lens.instructions,
 			replies: [
-				fauxAssistantMessage(fauxToolCall("report_finding", { ...crashFinding, rule: lens.rules[0]!.id }), {
-					stopReason: "toolUse",
-				}),
+				fauxAssistantMessage(
+					fauxToolCall("report_finding", {
+						...crashFinding,
+						rule: lens.rules[0]!.id,
+						severity: severities[lens.name] ?? crashFinding.severity,
+					}),
+					{
+						stopReason: "toolUse",
+					},
+				),
 				fauxAssistantMessage("Done."),
 			],
 		})),
@@ -5554,7 +5561,11 @@ describe("verification candidates", () => {
 		},
 	);
 
-	it("names as asked every report ID of each candidate a verifier model was sent", async () => {
+	// Either lens can speak for the merged candidate, so its claims come in either order; asked names them in ID order.
+	it.each([
+		["P1", "P0"],
+		["P0", "P1"],
+	])("names as asked every report ID of each candidate a verifier model was sent, at %s and %s", async (one, two) => {
 		const first = lenses[0]!.toJSON();
 		lenses = [
 			Lens.from({
@@ -5570,7 +5581,7 @@ describe("verification candidates", () => {
 				rules: [{ id: "two-rule", description: "B." }],
 			}),
 		];
-		scripts();
+		scripts("confirmed", { "trust-boundary": one, contracts: two });
 		const result = await review();
 		const [shown, ...rest] = result.verdict.attention();
 		expect(rest).toEqual([]);
@@ -5582,6 +5593,11 @@ describe("verification candidates", () => {
 			(await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.adjudication!.input,
 		);
 		expect(asked).toEqual(ids);
+		// The merged candidate's members, which its verification record keeps and a reader refuses out of order.
+		const entry = (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!;
+		const task = await root.commit((tx) => tx.task(entry.verification!.task as TaskId), context);
+		const outcomes = (task!.state as unknown as { outcome: { result: VerificationResult } }).outcome.result;
+		expect(outcomes[shown!.properties.id]!.members).toEqual(ids);
 	});
 
 	it("names as finder the model that answered the lens, not the first on its route", async () => {

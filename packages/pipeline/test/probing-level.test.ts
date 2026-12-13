@@ -435,7 +435,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		onTestFinished(() => {
 			evidenceBudget.bytes = undefined;
 		});
-		const { run, requests } = await review({ planner: plan, prober: probing(failing) });
+		const { run, requests, changeset } = await review({ planner: plan, prober: probing(failing) });
 		const error = await run.then(
 			() => undefined,
 			(thrown: unknown) => thrown,
@@ -455,6 +455,14 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		// No verifier was sent its claim, so it owes no judgement and is capped.
 		expect(verdict.findings.block).toEqual([]);
 		expect(verdict.findings.advisory).toHaveLength(1);
+		const reviewer = harness!.harness;
+		const root = await reviewer.root(backgroundContext);
+		const at = Revision.key(changeset.revision);
+		const verifying = (await reviewer.snapshot(ReviewIndex, root.id, backgroundContext))!.reviews[at]!.verification!;
+		const { outcome } = (await reviewer.getTask(verifying.task as TaskId, backgroundContext))!.state as {
+			outcome: { result: Record<string, { members: string[] }> };
+		};
+		expect(Object.values(outcome.result).map(({ members }) => members)).toEqual([[]]);
 	});
 
 	// A credential command runs only for a route a request will use, so a candidate asked nothing unlocks nothing.

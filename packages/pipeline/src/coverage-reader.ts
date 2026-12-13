@@ -182,6 +182,10 @@ const same = (left: FileEntries, right: FileEntries | undefined) =>
 		canonicalJson({ path: right.path, base: right.base, head: right.head });
 const rank = (level: string) => scrutinyLevels.indexOf(level as (typeof scrutinyLevels)[number]);
 const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
+// Claims state the entries they cite from version 4 on. The CLI reads its record set under reviewPayloads, which
+// refuses a version past the newest, so each later version, version 5 with its members included, reads here as 4 did.
+const citingClaims = (payload: { v?: unknown }): VerificationPayload["claims"] =>
+	(payload.v as number) >= 4 ? (payload as VerificationPayload).claims : [];
 
 /**
  * A change as it stands now: its revision, its merge bases, each changed file's entries and diff-rows hash, and the
@@ -231,8 +235,7 @@ export class PresentChange {
 				add((payload as DismissalPayload).cited);
 				add((payload as DismissalPayload).mitigating);
 			}
-			if (record.kind === "verification" && payload.v === 4)
-				for (const claim of (payload as VerificationPayload).claims) add(claim.cited);
+			if (record.kind === "verification") for (const claim of citingClaims(payload)) add(claim.cited);
 		}
 		const [bases, changed, cited] = await Promise.all([
 			changeset.mergeBases(),
@@ -369,10 +372,9 @@ class CountedRecords {
 				for (const { finding, cited } of lens.sightings) sightings.push(new Sighting(read, finding, cited));
 			} else if (
 				record.kind === "verification" &&
-				payload.v === 4 &&
 				named.has(canonicalJson([record.revision ?? null, record.key, record.id]))
 			)
-				for (const claim of (payload as VerificationPayload).claims) claims.push({ id: record.id, claim });
+				for (const claim of citingClaims(payload)) claims.push({ id: record.id, claim });
 			else if (record.kind === "dismissal") {
 				if (payload.v === 2) dismissals.push({ record, payload: payload as DismissalPayload });
 				else legacyDismissals++;

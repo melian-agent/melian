@@ -434,6 +434,56 @@ describe("verification as each lens ends", () => {
 		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
 	});
 
+	// A wave an older Melian completed names no members, and the review then counts its candidate alone as asked.
+	it("counts as asked the candidate of a reused wave outcome that names no members", async () => {
+		const asked: string[][] = [];
+		fastThenSlow(asked);
+		await review();
+		const [wave] = await waveTasks();
+		const completed = (await harness.waitForTask(wave as TaskId, context)).state.outcome as {
+			result: Record<string, { members?: string[] }>;
+		};
+		const older = Object.fromEntries(
+			Object.entries(completed.result).map(([key, { members: _, ...outcome }]) => [key, outcome]),
+		);
+		const [key] = Object.keys(older);
+		const { input: waveInput } = (await harness.getTask(wave as TaskId, context))!;
+		const stored = defineTask<typeof waveInput, { phase: "end" }, unknown>({
+			abort: async (_task, runtime, context) => {
+				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
+			},
+			name: "test.wave-before-members",
+			version: 1,
+			initial: () => ({ phase: "end" }),
+			phases: {
+				end: async (_task, runtime, context) => {
+					await runtime.commit(
+						() => ({ status: "terminal", outcome: { status: "completed", result: older } }),
+						context,
+					);
+				},
+			},
+		});
+		registry.install({ name: "wave-before-members", tasks: [stored] });
+		const root = await harness.root(context);
+		const revision = Revision.key(changeset.revision);
+		const parked = await root.commit(async (tx) => {
+			// The wave's own input, so the review reads the dismissals its candidates were shown.
+			const id = await tx.createTask(stored, waveInput, { ownership: { kind: "conversation" } });
+			const entry = (await tx.doc(VerificationWavesDocument, root.id)).reviews[revision]!;
+			entry.waves = entry.waves.map((each) => ({ ...each, task: id }));
+			delete (await tx.doc(ReviewIndex, root.id)).reviews[revision]!.verification;
+			return id;
+		}, context);
+		expect((await harness.waitForTask(parked as TaskId, context)).state.outcome.status).toBe("completed");
+		await reviewChangeset({ ...reviewOptions(), rerun: true });
+		expect(asked).toHaveLength(1);
+		const input = JSON.parse(
+			(await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.adjudication!.input,
+		);
+		expect(input.asked).toEqual([key]);
+	});
+
 	it("passes over a standing wave whose task ended without completing", async () => {
 		const asked: string[][] = [];
 		fastThenSlow(asked);
