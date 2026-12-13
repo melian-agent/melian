@@ -195,16 +195,20 @@ export class ContainerAdapter implements WorkspaceAdapter {
 			await this.#call(tool, ["ls", "-a", "--format", "json"], containerSettings.callTimeout),
 			"its machines",
 		);
-		const on = (machine: Record<string, unknown>, network: string) => {
-			const attached = (machine.configuration as { networks?: unknown } | undefined)?.networks;
-			return Array.isArray(attached) && attached.some((each) => each?.network === network);
-		};
+		// The tool lists a machine with no network as `networks: []`, so a machine whose networks cannot be read could be on
+		// any of them, and reading it as on none would call a network in use empty.
+		const attached = machines.map((machine) => {
+			const names = (machine.configuration as { networks?: unknown } | null | undefined)?.networks;
+			if (!Array.isArray(names) || !names.every((each) => typeof each?.network === "string"))
+				throw new Error("the tool's list of its machines names a machine whose networks Melian cannot read");
+			return { id: machine.id as string, networks: names.map((each) => each.network as string) };
+		});
 		return networks
 			.map((entry) => entry.id as string)
 			.filter((id) => id.startsWith("melian-prepare-"))
 			.map((network) => ({
 				network,
-				machines: machines.filter((machine) => on(machine, network)).map((machine) => machine.id as string),
+				machines: attached.filter((machine) => machine.networks.includes(network)).map((machine) => machine.id),
 			}));
 	}
 

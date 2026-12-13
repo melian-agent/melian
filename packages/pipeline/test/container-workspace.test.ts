@@ -491,8 +491,8 @@ describe("leftovers", () => {
 				machine("melian-ws-b2", "melian-prepare-a1"),
 				machine("database", "default"),
 				machine("melian-ws-c3", "melian-prepare-a1"),
-				{ id: "bare" },
-				{ id: "odd", configuration: { networks: [null] } },
+				// What container 1.7.1 lists for a machine started with no network, measured on 2026-12-13.
+				{ id: "melian-ws-f6", configuration: { networks: [] } },
 				{
 					id: "melian-ws-e5",
 					configuration: { networks: [{ network: "default" }, { network: "melian-prepare-d4" }] },
@@ -557,6 +557,27 @@ describe("leftovers", () => {
 		tool.answers.set(call, answer);
 		const adapter = await ContainerAdapter.find(tool.options());
 		await expect(adapter.leftovers()).rejects.toThrow(new Error(reason));
+	});
+
+	// Findings 0b12b47239641840 and 6c24bdd9d1d980f2: a machine whose networks cannot be read was taken for one on none,
+	// so a network still in use read as empty.
+	it.each([
+		["no configuration", { id: "melian-ws-b2" }],
+		["a null configuration", { id: "melian-ws-b2", configuration: null }],
+		["no networks", { id: "melian-ws-b2", configuration: {} }],
+		["a null network", { id: "melian-ws-b2", configuration: { networks: [null] } }],
+		["a network with no ID", { id: "melian-ws-b2", configuration: { networks: [{ network: 1 }] } }],
+	])("says it could not look when a machine has %s", async (_, entry) => {
+		const tool = new FakeTool();
+		tool.answers.set("network list --format json", {
+			code: 0,
+			stdout: networks(["melian-prepare-a1"]),
+			stderr: "",
+		});
+		tool.answers.set("ls -a --format json", { code: 0, stdout: JSON.stringify([entry]), stderr: "" });
+		await expect((await ContainerAdapter.find(tool.options())).leftovers()).rejects.toThrow(
+			new Error("the tool's list of its machines names a machine whose networks Melian cannot read"),
+		);
 	});
 
 	it("says it could not look when a listing is not JSON", async () => {
