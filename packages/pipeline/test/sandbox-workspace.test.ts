@@ -212,8 +212,8 @@ describe("SandboxAdapter.find", () => {
 
 describe("SandboxAdapter.unavailable", () => {
 	it("opens a workspace for a recipe with no prepare commands, and none for one with any", async () => {
+		expect(await adapter().found.unavailable(recipe)).toBeUndefined();
 		const { found } = adapter();
-		expect(await found.unavailable(recipe)).toBeUndefined();
 		expect(await found.unavailable({ ...recipe, prepare: ["npm ci"] })).toBe(preparesUnruled);
 		expect(() => found.start(request(), () => {})).toThrow("the opened directories were not checked");
 	});
@@ -631,6 +631,34 @@ describe("SandboxAdapter.start", () => {
 		await tick();
 		return { ...made, command, output };
 	}
+
+	const busy = "this Linux workspace adapter already serves a workspace, and serves one alone";
+
+	it("serves one workspace, and refuses a second open", async () => {
+		const { found } = adapter();
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		expect(await found.unavailable(recipe)).toBe(busy);
+		expect(() => found.start(request(), () => {})).not.toThrow();
+	});
+
+	it("refuses the second of two opens that ask at once", async () => {
+		const { found } = adapter();
+		expect(await Promise.all([found.unavailable(recipe), found.unavailable(recipe)])).toEqual([undefined, busy]);
+	});
+
+	it("keeps a workspace's check when a later open is refused", async () => {
+		const { found } = adapter();
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		expect(await found.unavailable({ ...recipe, prepare: ["npm ci"] })).toBe(preparesUnruled);
+		expect(() => found.start(request(), () => {})).not.toThrow();
+	});
+
+	it("opens a workspace on an adapter whose earlier check was refused", async () => {
+		const { found } = adapter(["~/missing"]);
+		expect(await found.unavailable(recipe)).toBe("the workspace reads ~/missing, which does not exist");
+		mkdirSync(join(host.home, "missing"));
+		expect(await found.unavailable(recipe)).toBeUndefined();
+	});
 
 	it("refuses the network and a relative path", async () => {
 		const { found } = adapter();

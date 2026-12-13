@@ -355,6 +355,8 @@ export class SandboxAdapter implements WorkspaceAdapter {
 	readonly #grace: number;
 	readonly #scratch: string;
 	#opened: readonly string[] | undefined;
+	// Whether a check has started that no refusal ended; the opened directories it found belong to one workspace.
+	#claimed = false;
 
 	private constructor(
 		kind: string,
@@ -396,11 +398,16 @@ export class SandboxAdapter implements WorkspaceAdapter {
 	}
 
 	async unavailable(recipe: WorkspaceRecipe): Promise<string | undefined> {
-		this.#opened = undefined;
 		if (this.#reason !== undefined) return this.#reason;
 		if (recipe.prepare.length > 0) return preparesUnruled;
+		// No close reaches an adapter, so it cannot tell when its workspace is done with the directories it checked.
+		if (this.#claimed) return "this Linux workspace adapter already serves a workspace, and serves one alone";
+		this.#claimed = true;
 		const found = await openedDirectories(this.#read, this.#host, this.#listed, this.#walk);
-		if ("refused" in found) return found.refused;
+		if ("refused" in found) {
+			this.#claimed = false;
+			return found.refused;
+		}
 		this.#opened = found.opened;
 		return undefined;
 	}
