@@ -256,6 +256,34 @@ describe.runIf(process.platform === "linux" && (reason === undefined || required
 			});
 		});
 
+		it("opens a directory holding a listed path that does not exist yet, which a command reads if it is made while the command runs and not if it is there when one starts", async () => {
+			const shared = join(root, "shared");
+			const later = join(shared, "later");
+			mkdirSync(shared, { recursive: true });
+			const workspace = await Workspace.open({
+				recipe,
+				adapter: SandboxAdapter.find([shared], { host, listed: [checkout, later] }),
+				writer: { trusted: true, by: "reviewer" },
+				trustWriters: true,
+			});
+			try {
+				const made = join(shared, "made");
+				const running = workspace.run(
+					`while ! test -e '${made}'; do sleep 0.1; done; ${cat(later)}; ${cat(join(shared, "other"))}`,
+					{ timeout: 30_000 },
+				);
+				await new Promise((settle) => setTimeout(settle, 1000));
+				write(later);
+				write(join(shared, "other"), "other\n");
+				write(made, "");
+				expect((await running).output).toBe(`${canary}other\n`);
+				expect((await workspace.run(cat(later), { timeout: 30_000 })).output).toBe("DENIED\n");
+			} finally {
+				await workspace.close();
+				rmSync(shared, { recursive: true, force: true });
+			}
+		});
+
 		it("opens no workspace that reads a directory that does not exist", async () => {
 			expect(await rejection(opened(["~/missing"]), WorkspaceError)).toMatchObject({
 				code: "unavailable",

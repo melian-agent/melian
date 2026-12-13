@@ -278,13 +278,17 @@ describe("openedDirectories", () => {
 		});
 	});
 
-	it.each([
-		[".SSH", "a listed directory spelt in another case"],
-		[".ssh/keys", "a directory under one"],
-	])("refuses %s, %s", async (path) => {
-		mkdirSync(join(host.home, path), { recursive: true });
-		expect(await openedDirectories([`~/${path}`], host, listed())).toEqual({
-			refused: `the workspace reads ~/${path}, and ${join(host.home, ".ssh")}, which no workspace may read, is at or under it`,
+	it("refuses a directory under a listed directory", async () => {
+		mkdirSync(join(host.home, ".ssh/keys"), { recursive: true });
+		expect(await openedDirectories(["~/.ssh/keys"], host, listed())).toEqual({
+			refused: `the workspace reads ~/.ssh/keys, and ${join(host.home, ".ssh")}, which no workspace may read, is at or under it`,
+		});
+	});
+
+	it("refuses .SSH, a listed name spelt in another case, where the listed .ssh does not exist", async () => {
+		mkdirSync(join(host.home, ".SSH"), { recursive: true });
+		expect(await openedDirectories(["~/.SSH"], host, listed())).toEqual({
+			refused: `the workspace reads ~/.SSH, under ${join(host.home, ".SSH")}, a name no workspace may read`,
 		});
 	});
 
@@ -310,6 +314,7 @@ describe("openedDirectories", () => {
 		".pi",
 		".git",
 		".npmrc",
+		"npmrc",
 		".netrc",
 		"keyrings",
 		"melian.secrets.yaml",
@@ -337,6 +342,19 @@ describe("openedDirectories", () => {
 		});
 	});
 
+	it("opens a directory holding a listed path that does not exist, and refuses it once that path exists", async () => {
+		const node = join(host.home, "nvm", "versions", "node", "v1");
+		mkdirSync(join(node, "bin"), { recursive: true });
+		writeFileSync(join(node, "bin", "node"), "");
+		host = { ...host, execPath: join(node, "bin", "node") };
+		expect(await openedDirectories(["~/nvm"], host, listed())).toEqual({ opened: [join(host.home, "nvm")] });
+		mkdirSync(join(node, "etc"));
+		writeFileSync(join(node, "etc", "npmrc"), "token");
+		expect(await openedDirectories(["~/nvm"], host, listed())).toEqual({
+			refused: `the workspace reads ~/nvm, and ${join(node, "etc", "npmrc")}, which no workspace may read, is at or under it`,
+		});
+	});
+
 	it("refuses a path the caller lists, such as the checkout", async () => {
 		mkdirSync(join(root, "checkout", "src"), { recursive: true });
 		expect(await openedDirectories([join(root, "checkout", "src")], host, [join(root, "checkout")])).toEqual({
@@ -350,6 +368,7 @@ describe("openedDirectories", () => {
 		".env.local",
 		".envrc",
 		".npmrc",
+		"npmrc",
 		"Keyrings",
 		".bash_history",
 		".history",
@@ -362,7 +381,7 @@ describe("openedDirectories", () => {
 		});
 	});
 
-	it.each(["env", "history.txt", "git", "npmrc", ".gitignore"])("opens a directory holding %s", async (name) => {
+	it.each(["env", "history.txt", "git", "npmrc.txt", ".gitignore"])("opens a directory holding %s", async (name) => {
 		writeFileSync(join(tools(), name), "x");
 		expect(await openedDirectories(["~/tools"], host, listed())).toEqual({ opened: [tools()] });
 	});

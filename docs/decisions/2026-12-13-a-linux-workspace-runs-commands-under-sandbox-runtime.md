@@ -37,8 +37,8 @@ The issue lists `.ssh`, `.aws`, `.gnupg`, gh's and Melian's configuration and st
 
 A more specific allow wins in sandbox-runtime, and a hard link in an opened directory serves a listed file, so Melian enforces the list itself, every time a workspace opens, before any command runs:
 
-1. Each opened directory is resolved, links followed. It is refused when it does not exist, when it is at or under a listed path, or when a listed path is under it, compared in any letter case.
-2. Each opened directory is walked, following no link. It is refused when it holds an entry, at any depth, named `.ssh`, `.aws`, `.gnupg`, `.codex`, `.claude`, `.pi`, `.git`, `.npmrc`, `.netrc`, `keyrings` or `melian.secrets.yaml`, or a name starting `.env`, or `.history`, or a name ending `_history`, in any letter case.
+1. Each opened directory is resolved, links followed. It is refused when it does not exist, when it is at or under a listed path, when a listed path that exists is under it, compared in any letter case, or when a component of its resolved path is a name rule 2 lists. A listed path that does not exist does not refuse the directory that would hold it, so a user can open the Node install a version manager keeps, whose `etc/npmrc` is usually absent; sandbox-runtime denies that path to each command that starts after it is made.
+2. Each opened directory is walked, following no link. It is refused when it holds an entry, at any depth, named `.ssh`, `.aws`, `.gnupg`, `.codex`, `.claude`, `.pi`, `.git`, `.npmrc`, `npmrc`, `.netrc`, `keyrings` or `melian.secrets.yaml`, or a name starting `.env`, or `.history`, or a name ending `_history`, in any letter case.
 3. When the walk found a regular file with a second link, Melian walks the listed paths that exist, following no link, and refuses the opened directory when such a file shares its device and inode with a file there. A file with one link cannot be a hard link to anything, so an opened directory without one costs no second walk.
 4. Each walk reads at most 100,000 entries, and refuses past it. A listed directory Melian cannot list refuses too, when the second walk is needed, so both fail closed.
 5. A refusal names the path and the rule, opens no workspace, and shows in `melian doctor`.
@@ -51,6 +51,7 @@ The first and last of these are done-criteria of the issue that cannot be met as
 
 - A `.git` or `.env` outside the workspace, the home directory and the listed paths, such as `/opt/project/.git`, stays readable. sandbox-runtime cannot deny by pattern on Linux, and the maintainer declined to deny `/tmp`, `/home` and their like as regions, so Melian denies only the paths it can name.
 - A hard link to a secret outside the listed paths is read, since Melian can match only files it can name.
+- A listed path that another process of the host makes while a command runs is read by that command, and denied to the next. sandbox-runtime fixes its denials when a command starts, and the real-sandbox test makes a listed file under an opened directory mid-command and reads it. The same holds for a listed path outside the home directory, such as `/etc/npmrc`, made while a command runs. A command cannot make either, since it writes only its copy and scratch.
 - A listed name, or a hard link, that another process of the host makes in an opened directory after the walk is read. An opened directory is a live bind of the host's; the attacking review saw a `.env` made there at 0.5 seconds read at 2 seconds. A command cannot make one, since an opened directory is read-only to it.
 
 ## What a command can write

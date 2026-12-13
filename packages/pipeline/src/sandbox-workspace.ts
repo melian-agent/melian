@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import type { Dirent } from "node:fs";
-import { mkdirSync, mkdtempSync, realpathSync } from "node:fs";
+import { lstatSync, mkdirSync, mkdtempSync, realpathSync } from "node:fs";
 import { lstat, opendir } from "node:fs/promises";
 import { homedir, platform as hostPlatform, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
@@ -57,6 +57,8 @@ const listedNames = new Set([
 	".pi",
 	".git",
 	".npmrc",
+	// npm's global and builtin configuration, in a Node install other than the one running Melian.
+	"npmrc",
 	".netrc",
 	"keyrings",
 	"melian.secrets.yaml",
@@ -158,7 +160,17 @@ export async function openedDirectories(
 	listed: readonly string[],
 	limit: number = sandboxWorkspaceSettings.walk,
 ): Promise<{ readonly opened: readonly string[] } | { readonly refused: string }> {
-	const paths = listed.flatMap((path) => [resolve(path), real(path)]);
+	// A listed path that does not exist yet cannot be opened by name; one made later is denied where the sandbox can
+	// deny it, as the decision says.
+	const paths = listed
+		.filter((path) => {
+			try {
+				return lstatSync(path, { throwIfNoEntry: false }) !== undefined;
+			} catch {
+				return true;
+			}
+		})
+		.flatMap((path) => [resolve(path), real(path)]);
 	const opened: string[] = [];
 	for (const written of read) {
 		const path = written.startsWith("~/") ? join(host.home, written.slice(2)) : written;
