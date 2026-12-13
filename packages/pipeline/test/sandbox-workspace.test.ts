@@ -388,6 +388,47 @@ describe("openedDirectories", () => {
 		});
 	});
 
+	it("refuses when a listed path cannot be looked up and an opened file has a second link", async () => {
+		writeFileSync(join(root, "store"), "x");
+		linkSync(join(root, "store"), join(tools(), "pnpm"));
+		const long = join(root, "x".repeat(5000));
+		expect(await openedDirectories(["~/tools"], host, [long])).toEqual({
+			refused: `Melian cannot look up ${long}: ENAMETOOLONG: name too long, lstat '${long}'`,
+		});
+		writeFileSync(join(root, "file"), "x");
+		expect(await openedDirectories(["~/tools"], host, [join(root, "file", "under")])).toEqual({
+			opened: [tools()],
+		});
+	});
+
+	it("refuses when a listed path's parent cannot be searched and an opened file has a second link", async (context) => {
+		if (process.getuid?.() === 0) {
+			process.stderr.write("skipped: root searches a directory whatever its mode\n");
+			return context.skip();
+		}
+		writeFileSync(join(root, "store"), "x");
+		linkSync(join(root, "store"), join(tools(), "pnpm"));
+		mkdirSync(join(root, "locked", "config"), { recursive: true });
+		chmodSync(join(root, "locked"), 0);
+		try {
+			expect(await openedDirectories(["~/tools"], host, [join(root, "locked", "config")])).toMatchObject({
+				refused: expect.stringMatching(/^Melian cannot look up .*config: EACCES/),
+			});
+		} finally {
+			chmodSync(join(root, "locked"), 0o700);
+		}
+	});
+
+	it("walks two listed directories whose names differ only in case, on a filesystem that keeps case", async () => {
+		mkdirSync(join(root, "data"));
+		mkdirSync(join(root, "DATA"));
+		writeFileSync(join(root, "DATA", "token"), "x");
+		linkSync(join(root, "DATA", "token"), join(tools(), "alias"));
+		expect(await openedDirectories(["~/tools"], host, [join(root, "data"), join(root, "DATA")])).toEqual({
+			refused: `the workspace reads ${join(tools(), "alias")}, a hard link to ${join(root, "DATA", "token")}, which no workspace may read`,
+		});
+	});
+
 	it("refuses when a listed directory cannot be listed and an opened file has a second link", async (context) => {
 		if (process.getuid?.() === 0) {
 			process.stderr.write("skipped: root lists a directory whatever its mode\n");

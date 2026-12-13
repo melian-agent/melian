@@ -188,14 +188,22 @@ export async function openedDirectories(
 		return { refused: found.refused ?? `the workspace's directories hold more than ${limit} entries` };
 	if (linked.size === 0) return { opened };
 	const all = [...new Set(listed.map(real))];
-	// A root under another is walked with it, so its entries count once.
-	const roots = all.filter((root) => !all.some((other) => other !== root && within(root, other)));
+	// A root under another, by exact path, is walked with it, so its entries count once.
+	const roots = all.filter((root) => !all.some((other) => root.startsWith(`${other}${sep}`)));
 	const files: string[] = [];
 	const directories: string[] = [];
 	for (const root of roots) {
-		const stat = await lstat(root).catch(() => undefined);
-		if (stat?.isDirectory()) directories.push(root);
-		else if (stat?.isFile()) files.push(root);
+		let stat: Awaited<ReturnType<typeof lstat>>;
+		try {
+			stat = await lstat(root);
+		} catch (error) {
+			// Only a path that cannot exist is absent; any other failure leaves its files unchecked.
+			const code = (error as NodeJS.ErrnoException).code;
+			if (code === "ENOENT" || code === "ENOTDIR") continue;
+			return { refused: `Melian cannot look up ${root}: ${(error as Error).message}` };
+		}
+		if (stat.isDirectory()) directories.push(root);
+		else if (stat.isFile()) files.push(root);
 	}
 	const match = async (path: string, stat: { dev: number; ino: number }) => {
 		const link = linked.get(`${stat.dev}:${stat.ino}`);
