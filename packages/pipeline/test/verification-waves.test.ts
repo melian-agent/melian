@@ -8,6 +8,7 @@ import {
 	ReviewPlan,
 	Revision,
 	requestJson,
+	type Verdict,
 	type Verification,
 } from "@melian-agent/core";
 import {
@@ -18,6 +19,7 @@ import {
 	openHarness,
 	planInputs,
 	type Review,
+	ReviewError,
 	readFindings,
 	reviewChangeset,
 	TelemetryReader,
@@ -91,6 +93,17 @@ afterEach(async () => {
 	await harness.close(context);
 	rmSync(repo, { recursive: true, force: true });
 });
+
+// The verdict a review reached, whether it returned or failed with one.
+function verdictOf(reviewing: Promise<Review>): Promise<Verdict> {
+	return reviewing.then(
+		(review) => review.verdict,
+		(error: unknown) => {
+			if (error instanceof ReviewError && error.verdict !== undefined) return error.verdict;
+			throw error;
+		},
+	);
+}
 
 function review(): Promise<Review> {
 	return reviewChangeset(reviewOptions());
@@ -482,6 +495,78 @@ describe("verification as each lens ends", () => {
 			(await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.adjudication!.input,
 		);
 		expect(input.asked).toEqual([key]);
+	});
+
+	// A verification an older Melian completed names its candidate alone, and the merged member it left unjudged stays owed.
+	it("owes a judgement for the merged member an older verification outcome naming no members left unjudged", async () => {
+		// Refutes the speaker's claim, c1, and leaves the member's unjudged.
+		const speakerAlone: ScriptedReply = (messages) =>
+			messages.some((message) => message.role === "toolResult")
+				? fauxAssistantMessage("Done.")
+				: fauxAssistantMessage(
+						fauxToolCall("report_verdict", {
+							claim: "c1",
+							answers: { code: "yes", guard: "yes", base: "no" },
+							verdict: "refuted",
+							reason: "Traced the code.",
+							evidence: [{ file: "src/user.ts", line: 7, role: "context" }],
+						}),
+						{ stopReason: "toolUse" },
+					);
+		scriptConversations(fake, [
+			{
+				match: lens("correctness").instructions,
+				replies: [report("null-dereference"), fauxAssistantMessage("Done.")],
+			},
+			{ match: lens("contracts").instructions, replies: [report("broken-caller"), fauxAssistantMessage("Done.")] },
+			{ match: verifierMarker, replies: Array.from({ length: 20 }, () => speakerAlone) },
+		]);
+		const first = await verdictOf(review());
+		expect(first.notRun).toContainEqual(expect.objectContaining({ name: "verifier", cause: "unjudged" }));
+		const root = await harness.root(context);
+		const revision = Revision.key(changeset.revision);
+		const final = (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.verification!.task;
+		const completed = (await harness.waitForTask(final as TaskId, context)).state.outcome as {
+			result: Record<string, { members?: string[] }>;
+		};
+		const [[key, { members, ...outcome }]] = Object.entries(completed.result) as [[string, { members: string[] }]];
+		expect(members).toHaveLength(2);
+		const older = { [key]: outcome };
+		const { input: finalInput } = (await harness.getTask(final as TaskId, context))!;
+		const stored = defineTask<typeof finalInput, { phase: "end" }, unknown>({
+			abort: async (_task, runtime, context) => {
+				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
+			},
+			name: "test.verification-before-members",
+			version: 1,
+			initial: () => ({ phase: "end" }),
+			phases: {
+				end: async (_task, runtime, context) => {
+					await runtime.commit(
+						() => ({ status: "terminal", outcome: { status: "completed", result: older } }),
+						context,
+					);
+				},
+			},
+		});
+		registry.install({ name: "verification-before-members", tasks: [stored] });
+		const parked = await root.commit(async (tx) => {
+			const id = await tx.createTask(stored, finalInput, { ownership: { kind: "conversation" } });
+			(await tx.doc(ReviewIndex, root.id)).reviews[revision]!.verification!.task = id;
+			return id;
+		}, context);
+		expect((await harness.waitForTask(parked as TaskId, context)).state.outcome.status).toBe("completed");
+		const verdict = await verdictOf(review());
+		const input = JSON.parse(
+			(await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.adjudication!.input,
+		);
+		expect(input.asked).toEqual([key]);
+		// The speaker is refuted, so the member decides: owed and unjudged, it blocks at its own severity, never capped.
+		expect(verdict.status).toBe("not-reviewed");
+		expect(verdict.findings.advisory).toEqual([]);
+		expect(verdict.findings.block.map(({ properties }) => [properties.id, properties.decidedBy?.check])).toEqual([
+			[key, "lens.contracts"],
+		]);
 	});
 
 	it("passes over a standing wave whose task ended without completing", async () => {
