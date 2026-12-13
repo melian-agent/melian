@@ -63,6 +63,18 @@ describe("reading the branch", { timeout: 60_000 }, () => {
 		expect(remote.git(["--git-dir", records, "rev-list", "--count", remote.tip()!], records)).toBe("3");
 	});
 
+	it("names the commit it read a changeset's records from, null for an absent branch, and pushes nothing", async () => {
+		const reader = await remote.open();
+		expect(await reader.read(changeset)).toEqual({ commit: null, records: [] });
+		const writer = await remote.open();
+		await writer.add([check("a")]);
+		await writer.add([check("b")]);
+		const tip = remote.tip();
+		const { commit, records } = await reader.read(changeset);
+		expect({ commit, keys: keys(records) }).toEqual({ commit: tip, keys: ["a", "b"] });
+		expect(remote.tip()).toBe(tip);
+	});
+
 	it("answers each call from the tip as it is then, on any handle", async () => {
 		const reader = await remote.open();
 		expect(await reader.list(other)).toEqual([]);

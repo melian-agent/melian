@@ -2,6 +2,7 @@ import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Changeset, DirectoryRecordStore, Lens, loadConfig, reviewPayloads, Standards } from "@melian-agent/core";
 import { ChangeLenses, FilePolicies, TreePairs } from "@melian-agent/pipeline";
+import { GitRecordStore } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
@@ -267,5 +268,87 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 	it("takes one range or pull request", async () => {
 		expect(await main(["coverage"], io)).toBe(64);
 		expect(await main(["coverage", "main", "feature"], io)).toBe(64);
+	});
+});
+
+describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
+	let remote: string;
+
+	beforeEach(() => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		remote = join(repo, "remote.git");
+		gitIn(repo, "init", "--quiet", "--bare", remote);
+		gitIn(repo, "remote", "add", "shared", remote);
+	});
+
+	// Puts what `stage` wrote to a directory store on the remote's melian/state, as a relay would.
+	async function share(directory: string) {
+		const listed = await DirectoryRecordStore.open(directory, reviewPayloads);
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const records = await listed.list(changeset.id);
+		await listed.close();
+		const store = await GitRecordStore.open({
+			directory: join(repo, "writer"),
+			remote,
+			payloads: reviewPayloads,
+		});
+		await store.add(records);
+		await store.close();
+	}
+
+	it("reads the records melian/state holds on that remote, and pushes nothing", async () => {
+		const covering = await stage(join(repo, "store"), "quick", "a.ts");
+		await share(join(repo, "store"));
+		const tip = gitIn(repo, "--git-dir", remote, "rev-parse", "refs/heads/melian/state");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--json"], io)).toBe(0);
+
+		expect(
+			JSON.parse(printed()).rows.map(({ key, coveredBy }: { key: string; coveredBy: string[] }) => [key, coveredBy]),
+		).toEqual([
+			["a.ts", [covering]],
+			["b.ts", []],
+		]);
+		expect(gitIn(repo, "--git-dir", remote, "for-each-ref", "--format=%(refname) %(objectname)")).toBe(
+			`refs/heads/melian/state ${tip}`,
+		);
+	});
+
+	it("owes every file when the remote has no melian/state", async () => {
+		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(0);
+
+		expect(printed()).toBe(
+			"a.ts  correctness  owed: noRecord\nb.ts  correctness  owed: noRecord\n0 covered reads came from runs their budget ended.\n",
+		);
+	});
+
+	it("fails when the remote cannot be read, rather than owing everything", async () => {
+		gitIn(repo, "remote", "set-url", "shared", join(repo, "absent.git"));
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(1);
+
+		expect(printed()).toBe("");
+		expect(errors()).toContain("melian/state could not be read from shared (unreachable)");
+	});
+
+	it("fails for a remote the clone does not have", async () => {
+		expect(await main(["coverage", "main...feature", "--records", "git:elsewhere"], io)).toBe(1);
+
+		expect(printed()).toBe("");
+		expect(errors()).toContain("git remote failed");
+	});
+
+	it.each([
+		["coverage", "git:-x", 'coverage --records git: takes a remote of the clone, such as "git:origin"'],
+		["coverage", "git:", 'coverage --records git: takes a remote of the clone, such as "git:origin"'],
+		["findings", "git:origin", '--records takes a store such as "dir:<path>"'],
+		["coverage", "store", '--records takes a store such as "dir:<path>" or "git:origin"'],
+	])("refuses %s --records %s", async (command, store, message) => {
+		expect(await main([command, "main...feature", "--records", store], io)).toBe(64);
+
+		expect(errors()).toContain(message);
 	});
 });
