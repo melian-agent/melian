@@ -43,7 +43,16 @@ beforeEach(() => {
 	gitIn(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
 });
 
+// Directories outside any git repository, which a test makes and afterEach removes.
+const outside: string[] = [];
+const outsideGit = () => {
+	const made = realpathSync(mkdtempSync(join(tmpdir(), "melian-doctor-nogit-")));
+	outside.push(made);
+	return made;
+};
+
 afterEach(() => {
+	for (const each of outside.splice(0)) rmSync(each, { recursive: true, force: true });
 	vi.useRealTimers();
 	vi.unstubAllEnvs();
 	vi.unstubAllGlobals();
@@ -731,7 +740,7 @@ describe("doctor workspace", () => {
 	}
 
 	it("says, outside a git repository, that the policy is unknown", async () => {
-		const cwd = realpathSync(mkdtempSync(join(tmpdir(), "melian-doctor-nogit-")));
+		const cwd = outsideGit();
 		const { status, stdout } = await run(github(), undefined, { cwd });
 		expect(line(stdout)?.split(/ {2,}/)).toEqual([
 			"warn",
@@ -846,10 +855,7 @@ describe("doctor workspace", () => {
 
 		// Leftovers belong to the Mac, not to the repository doctor runs in, so no policy state may hide them.
 		describe.each([
-			[
-				"outside a git repository",
-				() => ({ cwd: realpathSync(mkdtempSync(join(tmpdir(), "melian-doctor-nogit-"))) }),
-			],
+			["outside a git repository", () => ({ cwd: outsideGit() })],
 			[
 				"under a policy doctor cannot read",
 				() => {
