@@ -462,6 +462,11 @@ describe("leftovers", () => {
 				machine("database", "default"),
 				machine("melian-ws-c3", "melian-prepare-a1"),
 				{ id: "bare" },
+				{ id: "odd", configuration: { networks: [null] } },
+				{
+					id: "melian-ws-e5",
+					configuration: { networks: [{ network: "default" }, { network: "melian-prepare-d4" }] },
+				},
 			]),
 			stderr: "",
 		});
@@ -469,7 +474,7 @@ describe("leftovers", () => {
 		tool.calls.length = 0;
 		expect(await adapter.leftovers()).toEqual([
 			{ network: "melian-prepare-a1", machines: ["melian-ws-b2", "melian-ws-c3"] },
-			{ network: "melian-prepare-d4", machines: [] },
+			{ network: "melian-prepare-d4", machines: ["melian-ws-e5"] },
 		]);
 		expect(tool.calls).toEqual([
 			["network", "list", "--format", "json"],
@@ -503,6 +508,16 @@ describe("leftovers", () => {
 		[
 			"ls -a --format json",
 			{ code: 0, stdout: '[{"id":1}]', stderr: "" },
+			"the tool's list of its machines is not a list of entries with IDs",
+		],
+		[
+			"ls -a --format json",
+			{ code: 0, stdout: '[{"id":"a"},{"id":1}]', stderr: "" },
+			"the tool's list of its machines is not a list of entries with IDs",
+		],
+		[
+			"ls -a --format json",
+			{ code: 0, stdout: "[null]", stderr: "" },
 			"the tool's list of its machines is not a list of entries with IDs",
 		],
 	])("says it could not look when %s answers %j", async (call, answer, reason) => {
