@@ -117,6 +117,7 @@ export {
 	stricter,
 	type TscSettings,
 	thinkingLevelSchema,
+	workspaceRecipe,
 	writesWriterTrust,
 } from "./config.ts";
 export {
