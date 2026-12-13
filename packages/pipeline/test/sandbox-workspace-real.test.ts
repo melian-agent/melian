@@ -125,6 +125,18 @@ describe.runIf(process.platform === "linux" && (reason === undefined || required
 				expect(run.output).not.toContain(canary);
 				expect(run.output).toMatch(/^HOME=\/.*\/melian-sandbox-[^/]+\/home$/m);
 				expect(run.output).toMatch(/^TMPDIR=\/.*\/melian-sandbox-[^/]+\/tmp$/m);
+				// Melian's own process holds the canary; the command sees only its own process namespace. The pattern is
+				// written in two halves so no command line holds it whole.
+				const half = canary.length / 2;
+				const proc = await ran(
+					[
+						`printf '%s%s\\n' '${canary.slice(0, half)}' '${canary.slice(half)}' > "$TMPDIR/p"`,
+						'grep -l -f "$TMPDIR/p" /proc/[0-9]*/environ /proc/[0-9]*/cmdline 2>/dev/null',
+						"echo searched",
+						"ls -d /proc/[0-9]* | wc -l",
+					].join("; "),
+				);
+				expect(proc.run.output).toMatch(/^searched\n\s*[1-9]\d*\n$/);
 			} finally {
 				delete process.env.JAVA_TOOL_OPTIONS;
 				delete process.env.MELIAN_SANDBOX_CANARY;
