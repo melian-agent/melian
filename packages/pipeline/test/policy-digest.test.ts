@@ -37,9 +37,9 @@ function commit(files: Record<string, string>): string {
 	return gitIn(repo, "rev-parse", "HEAD");
 }
 
-// A change to `a.ts`, and two policy revisions beside it that differ only in `routes`.
-async function twoPolicies(first: string, second: string) {
-	const one = commit({ "melian.yaml": policy(first), "a.ts": "a\n" });
+// A change to `a.ts`, and two policy revisions beside it that differ only in `routes`, with `files` in both.
+async function twoPolicies(first: string, second: string, files: Record<string, string> = {}) {
+	const one = commit({ ...files, "melian.yaml": policy(first), "a.ts": "a\n" });
 	gitIn(repo, "checkout", "--quiet", "-b", "feature");
 	commit({ "a.ts": "b\n" });
 	gitIn(repo, "checkout", "--quiet", "-b", "other", one);
@@ -104,5 +104,35 @@ describe("a file's policy digest", () => {
 		expect(after.digest("a.ts", twin)?.value).toBe(before.digest("a.ts", twin)?.value);
 		expect(after.digest("a.ts", correctness)?.value).not.toBe(before.digest("a.ts", correctness)?.value);
 		expect(before.digest("a.ts", correctness)?.value).not.toBe(before.digest("a.ts", twin)?.value);
+	});
+
+	it("moves when only a probing level's prober tier changes its model", async () => {
+		const { changeset, revisions } = await twoPolicies(
+			"  light: { model: fake/light }",
+			"  light: { model: fake/other }",
+			{
+				".melian/lenses/correctness/LENS.md":
+					"---\nname: correctness\nextends: correctness\nlevels: { careful: { probe: { prober: light } } }\n---\n",
+			},
+		);
+		const loaded = await lenses(changeset);
+		const [before, after] = await Promise.all(revisions.map((each) => policiesAt(changeset, each, loaded)));
+		const [correctness] = loaded as [Lens, Lens];
+
+		expect(correctness.level("careful").probe?.prober).toBe("light");
+		expect(after.digest("a.ts", correctness)?.value).not.toBe(before.digest("a.ts", correctness)?.value);
+	});
+
+	it("moves when only a fallback is added to a lens's route", async () => {
+		const { changeset, revisions } = await twoPolicies(
+			"lenses:\n  correctness:\n    route: { model: fake/heavy, fallbacks: [fake/backup] }",
+			"lenses:\n  correctness:\n    route: { model: fake/heavy, fallbacks: [fake/backup, fake/third] }",
+		);
+		const loaded = await lenses(changeset);
+		const [before, after] = await Promise.all(revisions.map((each) => policiesAt(changeset, each, loaded)));
+		const [correctness, twin] = loaded as [Lens, Lens];
+
+		expect(after.digest("a.ts", twin)?.value).toBe(before.digest("a.ts", twin)?.value);
+		expect(after.digest("a.ts", correctness)?.value).not.toBe(before.digest("a.ts", correctness)?.value);
 	});
 });
