@@ -20,7 +20,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/comparison.ts": "1dce550182fa4e796ceab922817e24ef9c4f4c20823896ca10dd1e72e6116a7b",
 
-	"packages/core/src/config.ts": "d07658af9c93fac002b34bbd99191cf0134e61be9299d4b036d563ab9739be2b",
+	"packages/core/src/config.ts": "8b6289867f26856286c888c0924e1ee8bd8869481a32d276856cf6c967202b94",
 
 	"packages/core/src/coverage-artifacts.ts": "e917782d458832146c703ef0e8c35ce8b9eb3fb17d033721fdc28a5ab512aa4a",
 
