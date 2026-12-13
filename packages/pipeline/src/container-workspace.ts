@@ -51,7 +51,7 @@ export interface PrepareLeftover {
 }
 
 // Each entry's ID from one of the tool's JSON listings; anything else is no listing.
-function listed(result: ToolResult, what: string): Record<string, unknown>[] {
+function listedEntries(result: ToolResult, what: string): Record<string, unknown>[] {
 	if (result.code !== 0) throw new Error(`the tool could not list ${what}: ${result.stderr.trim()}`);
 	const entries: unknown = JSON.parse(result.stdout);
 	if (!Array.isArray(entries) || !entries.every((entry) => typeof entry?.id === "string"))
@@ -187,11 +187,11 @@ export class ContainerAdapter implements WorkspaceAdapter {
 	async leftovers(): Promise<readonly PrepareLeftover[] | undefined> {
 		const tool = this.#tool;
 		if (tool === undefined) return undefined;
-		const networks = listed(
+		const networks = listedEntries(
 			await this.#call(tool, ["network", "list", "--format", "json"], containerSettings.callTimeout),
 			"its networks",
 		);
-		const machines = listed(
+		const machines = listedEntries(
 			await this.#call(tool, ["ls", "-a", "--format", "json"], containerSettings.callTimeout),
 			"its machines",
 		);
@@ -240,7 +240,21 @@ export class ContainerAdapter implements WorkspaceAdapter {
 			},
 			async () => {
 				const deleted = await this.#call(tool, ["network", "delete", network], containerSettings.callTimeout);
-				if (!gone(deleted))
+				if (deleted.code === 0) return;
+				// The tool prints the same failure for a network already gone as for one in use, so the listing decides.
+				const listing = await this.#call(
+					tool,
+					["network", "list", "--format", "json"],
+					containerSettings.callTimeout,
+				);
+				const listed = (() => {
+					try {
+						return listedEntries(listing, "its networks").some((entry) => entry.id === network);
+					} catch {
+						return true;
+					}
+				})();
+				if (listed)
 					throw new Error(
 						`the prepare network ${network} could not be deleted: ${deleted.stderr.trim()}; delete it with \`container network delete ${network}\``,
 					);

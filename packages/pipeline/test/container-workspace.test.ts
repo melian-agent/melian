@@ -222,23 +222,41 @@ describe("prepare", () => {
 		expect(tool.spawns).toEqual([]);
 	});
 
-	it("says which network it could not delete, and how to delete it", async () => {
+	// What container 1.7.1 prints for a network it cannot delete, whether it is gone or still in use.
+	const refused = {
+		code: 1,
+		stdout: "",
+		stderr: 'Error: failed to delete one or more networks: ["melian-prepare-test"]\n',
+	};
+	const listing = (ids: string[]) => ({ code: 0, stdout: JSON.stringify(ids.map((id) => ({ id }))), stderr: "" });
+
+	it.each([
+		["the tool still lists it", listing(["default", "melian-prepare-test"])],
+		["the tool cannot list its networks", { code: 1, stdout: "", stderr: "XPC error\n" }],
+	])("says which network it could not delete, and how, when %s", async (_, answer) => {
 		const tool = new FakeTool();
-		tool.answers.set("network delete melian-prepare-test", { code: 1, stdout: "", stderr: "busy\n" });
-		const adapter = await ContainerAdapter.find(tool.options());
-		const scope = await adapter.prepare();
+		tool.answers.set("network delete melian-prepare-test", refused);
+		tool.answers.set("network list --format json", answer);
+		const scope = await (await ContainerAdapter.find(tool.options())).prepare();
 		await expect(scope.close()).rejects.toThrow(
 			new Error(
-				"the prepare network melian-prepare-test could not be deleted: busy; delete it with `container network delete melian-prepare-test`",
+				'the prepare network melian-prepare-test could not be deleted: Error: failed to delete one or more networks: ["melian-prepare-test"]; delete it with `container network delete melian-prepare-test`',
 			),
 		);
 	});
 
-	it("takes a network already gone as deleted", async () => {
+	// Review of record R2: someone deleted the network by hand, and the tool refuses to delete it again.
+	it("takes a network the tool no longer lists as deleted, though its delete failed", async () => {
 		const tool = new FakeTool();
-		tool.answers.set("network delete melian-prepare-test", { ...notFound, stderr: "Error: notFound: network" });
+		tool.answers.set("network delete melian-prepare-test", refused);
+		tool.answers.set("network list --format json", listing(["default", "melian-prepare-other"]));
 		const scope = await (await ContainerAdapter.find(tool.options())).prepare();
+		tool.calls.length = 0;
 		await scope.close();
+		expect(tool.calls).toEqual([
+			["network", "delete", "melian-prepare-test"],
+			["network", "list", "--format", "json"],
+		]);
 	});
 
 	it("names its network melian-prepare- and sixteen random hex digits when the caller names none", async () => {

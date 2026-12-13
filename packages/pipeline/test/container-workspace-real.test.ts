@@ -312,6 +312,16 @@ real("a workspace in Apple's container tool", { timeout: 120_000 }, () => {
 		expect(networks()).toEqual([]);
 	});
 
+	// Review of record R2: someone deletes the network by hand between two prepare commands, as doctor's line says how.
+	it("takes a prepare network someone already deleted as deleted", async () => {
+		const adapter = await ContainerAdapter.find({ name, network });
+		const scope = await adapter.prepare();
+		expect(networks()).toEqual(networkNames);
+		expect(call("network", "delete", networkNames[0]!).status).toBe(0);
+		await scope.close();
+		expect(networks()).toEqual([]);
+	});
+
 	// The maintainer's ruling of 2026-12-13: a crash mid-prepare may leave a machine on its network until someone
 	// removes it, so doctor lists what the tool still holds.
 	it("lists a prepare network a crash left, with the machine still on it", async () => {
