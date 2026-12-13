@@ -235,7 +235,11 @@ export type AdjudicationTaskInput = {
 	producers: { check: string; version?: string; ids?: string[] }[];
 	// Recorded with the verdict, so publishing can refuse one that came from a range or from the working tree.
 	provenance: StoredProvenance;
+	// Absent from a task created before `asked`, whose `true` capped every lens report no verifier judged at advisory.
 	verificationRan?: boolean;
+	// The findings the review asked its verifier about, by the ID of the finding that speaks for each. One of them no
+	// verifier judged leaves the review not reviewed; any other lens report no verifier judged is capped at advisory.
+	asked?: string[];
 	// What the review ran, recorded in the commit that records the verdict.
 	details?: PublicationDetails;
 	// The changed files the findings name, with each hunk's ranges, so lens reports one hunk caused merge. Absent from a
@@ -310,6 +314,7 @@ export const AdjudicationTask = defineTask<
 			const seen = await findingsVersion(runtime, root, revision, context);
 			const findings = await readFindings(runtime, root, revision, context, { producers });
 			const carried = await seenBefore(runtime, root, revision, context);
+			const asked = new Set(task.input.asked);
 			let verdict: Verdict;
 			try {
 				const policies = policy === undefined ? undefined : await configsFor(repoRoot, policy, findings);
@@ -341,7 +346,12 @@ export const AdjudicationTask = defineTask<
 					checks,
 					config: policies ?? (() => config),
 					allowSkip,
-					verificationRan: task.input.verificationRan,
+					...(task.input.asked === undefined
+						? { verificationRan: task.input.verificationRan, unverifiedLevel: task.input.verificationRan }
+						: {
+								verificationRan: (_, defect) => asked.has(defect.id),
+								unverifiedLevel: (_, defect) => !asked.has(defect.id),
+							}),
 					seenBefore: carried,
 					// A version 1 input holds no files, so no hunk merges it and the snippet rule decides alone.
 					revision: Revision.from({ base, head, files: task.input.files ?? [] }),
@@ -398,7 +408,7 @@ export function adjudicationInput(options: {
 	lenses: readonly string[];
 	plan?: ReviewPlan | undefined;
 	verifierVersion?: string;
-	verificationRan?: boolean;
+	asked?: readonly string[];
 	files?: readonly ChangedFile[];
 	/** The key of the walkthrough request the review asked, which publication posts beside the verdict. */
 	walkthrough?: string | undefined;
@@ -443,7 +453,7 @@ export function adjudicationInput(options: {
 			...(ids === undefined ? {} : { ids: [...ids] }),
 		})),
 		provenance,
-		...(options.verificationRan === undefined ? {} : { verificationRan: options.verificationRan }),
+		...(options.asked === undefined ? {} : { asked: [...options.asked].sort() }),
 		...(options.files === undefined ? {} : { files: structuredClone([...options.files]) }),
 		code: codeVersion("adjudication"),
 		packages: melianInstall().digest,

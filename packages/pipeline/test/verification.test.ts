@@ -2121,7 +2121,7 @@ describe("the verifier", () => {
 			code: "verifierFailed",
 			verdict: {
 				status: "not-reviewed",
-				findings: { advisory: [expect.anything()] },
+				findings: { advisory: [], block: [expect.anything()] },
 				notRun: [
 					expect.objectContaining({
 						name: "verifier",
@@ -2248,7 +2248,7 @@ describe("the verifier", () => {
 		]);
 		await expect(review()).rejects.toMatchObject({
 			code: "verifierFailed",
-			verdict: { status: "not-reviewed", findings: { advisory: [expect.anything()] } },
+			verdict: { status: "not-reviewed", findings: { advisory: [], block: [expect.anything()] } },
 		});
 		const messages = requests[verifierMarker]![1]!;
 		const results = messages.filter((message) => message.role === "toolResult");
@@ -2703,9 +2703,9 @@ describe("the verifier", () => {
 			code: "verifierFailed",
 			verdict: {
 				status: "not-reviewed",
-				blocking: false,
+				blocking: true,
 				notRun: [expect.objectContaining({ name: "verifier", status: "failed", reason })],
-				findings: { advisory: [expect.anything()], block: [], acknowledge: [] },
+				findings: { advisory: [], block: [expect.anything()], acknowledge: [] },
 			},
 		});
 		expect(requests[verifierMarker]).toEqual([]);
@@ -2719,7 +2719,7 @@ describe("the verifier", () => {
 		);
 		const stored = (await readVerdict(harness, root.id, revision, context))!;
 		expect(stored.refuted).toBeUndefined();
-		expect(stored.findings.advisory).toHaveLength(findings.length);
+		expect(stored.findings.block).toHaveLength(findings.length);
 	});
 	it("verifies an older version-2 quick input using the lens level's explicit setting", async () => {
 		const lens = lenses[0]!;
@@ -3460,8 +3460,8 @@ describe("the verifier", () => {
 			code: "verifierFailed",
 			verdict: {
 				status: "not-reviewed",
-				blocking: false,
-				findings: { advisory: [expect.anything()] },
+				blocking: true,
+				findings: { advisory: [], block: [expect.anything()] },
 				notRun: [expect.objectContaining({ name: "verifier", status: "failed" })],
 			},
 		});

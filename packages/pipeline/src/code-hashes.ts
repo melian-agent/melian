@@ -2,7 +2,7 @@
 // A blank line parts every entry, so two pull requests that change different modules merge without a conflict.
 
 export const moduleHashes: Readonly<Record<string, string>> = {
-	"packages/core/src/adjudication.ts": "d4aecc26fead336c777b1686155cfc19c3c8823c5a0f9581c5a31b77e7f2d1f4",
+	"packages/core/src/adjudication.ts": "f786047f2d6346cea4db0184cbf50f2ba495f009c22cde2010eac3e105e029f0",
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
@@ -94,7 +94,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/record.ts": "4415fe0d0a45037e2ef5bed01d2f784d186f7c52426e31c3011b9c25a01bf459",
 
-	"packages/core/src/render.ts": "953d4a2fedbef1b70695e7ea1a4404a24d0078a385d6c39133cc6c38ce730fae",
+	"packages/core/src/render.ts": "0fc6ba8978a3f66e1e5a01d9b7c05954d8a6f82938ecaea3b383d913981c92a3",
 
 	"packages/core/src/request-key.ts": "f6f5073c852eed5b34a06395ac898cadb231f0af31ce116315d272ade8eb827e",
 
@@ -138,7 +138,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/decisions/src/recorded.ts": "825e8ee8644d8a7a2f5850ad335db0d181cb0dea136e417870753380f4b2446a",
 
-	"packages/pipeline/src/adjudication.ts": "6edcf106288a41487cd63300be3a3992f19b0797c3afea795cce4999bf423ed8",
+	"packages/pipeline/src/adjudication.ts": "4535c9e8d3106c91ecacf12c1b570496c26c0aa6feb8fd46b2f912f3ac591b54",
 
 	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
@@ -248,7 +248,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "0bd58d0249c3cb5f0dcaf565f3ddfe20dab04ecf3302895216296a338ab3390a",
 
-	"packages/pipeline/src/review.ts": "1843780dc62335b0cffc8a099177fa80a8da9378349e5904c3f085993886765f",
+	"packages/pipeline/src/review.ts": "d05fbf27265bda14a5dda92ed4efcc995c37db0f1c15c13e1c90e129de94b974",
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 

@@ -220,9 +220,10 @@ export class RecordedRound {
 			checks: pieces.checks,
 			config: policies,
 			allowSkip: pieces.account.allowSkip,
-			// The host caps a finding no verifier judged when it asked about it, or when its lens ran only at levels that do
-			// not verify. A finding it dismissed is neither, so a dismissal that does not count here leaves it uncapped.
-			verificationRan: (report, defect) => pieces.asked.has(defect.id) || unverifiedAt(verifies, report),
+			// A finding the host asked its verifier about owes a judgement, and the round is not reviewed without one. A
+			// report whose lens ran only at levels that do not verify is capped at advisory instead.
+			verificationRan: (_, defect) => pieces.asked.has(defect.id),
+			unverifiedLevel: (report) => unverifiedAt(verifies, report),
 			...(context.seenBefore === undefined ? {} : { seenBefore: context.seenBefore }),
 			revision: context.revision,
 		}).adjudicate();

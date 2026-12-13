@@ -799,7 +799,7 @@ describe("a lens finding the verifier was never asked about", () => {
 		const scenario: Scenario = { contracts: [reports(blocks), quiet, quiet], verifier: [] };
 		const store = exported();
 		const first = await review(store, scenario);
-		const [{ properties }] = first.verdict.findings.advisory as [Finding];
+		const [{ properties }] = first.verdict.findings.block as [Finding];
 		await recordDismissal({
 			harness: harness!,
 			revision: first.changeset.revision,
@@ -818,7 +818,7 @@ describe("a lens finding the verifier was never asked about", () => {
 		const scenario: Scenario = { contracts: [reports(blocks), quiet, quiet], verifier: [] };
 		const store = exported();
 		const first = await review(store, scenario);
-		const [{ properties }] = first.verdict.findings.advisory as [Finding];
+		const [{ properties }] = first.verdict.findings.block as [Finding];
 		await recordDismissal({
 			harness: harness!,
 			revision: first.changeset.revision,

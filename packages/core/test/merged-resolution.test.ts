@@ -40,7 +40,14 @@ const policy = (resolution: FileResolution, rest: Partial<PolicyAt> = {}): Polic
 	...rest,
 });
 const decide = (findings: Finding[], config: PolicyAt | ConfigFor, verificationRan = true) =>
-	new Adjudication({ findings, manifest: [], checks: [], config, verificationRan }).adjudicate();
+	new Adjudication({
+		findings,
+		manifest: [],
+		checks: [],
+		config,
+		verificationRan,
+		unverifiedLevel: verificationRan,
+	}).adjudicate();
 const only = (findings: Finding[], config: PolicyAt | ConfigFor, verificationRan = true) => {
 	const all = decide(findings, config, verificationRan).all();
 	expect(all).toHaveLength(1);

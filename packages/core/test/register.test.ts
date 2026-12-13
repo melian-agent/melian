@@ -179,6 +179,7 @@ describe("a finding in the terminal, in the register", () => {
 			checks: [{ name: "verifier", status: "ran" }],
 			config: defaultConfig,
 			verificationRan: true,
+			unverifiedLevel: true,
 		})
 			.adjudicate()
 			.all()[0]!;
@@ -215,6 +216,7 @@ describe("a refuted protected finding in the terminal", () => {
 			checks: [{ name: "verifier", status: "ran" }],
 			config,
 			verificationRan: true,
+			unverifiedLevel: true,
 		}).adjudicate();
 
 	it("shows a P2 test gap at its acknowledge floor, with that floor's note", () => {

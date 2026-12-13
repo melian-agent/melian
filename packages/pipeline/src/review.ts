@@ -4463,7 +4463,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		manifest: verificationCheck === undefined ? manifest : [...manifest, "verifier"],
 		checks: verificationCheck === undefined ? checks : [...checks, verificationCheck],
 		verifierVersion,
-		verificationRan: true,
+		asked: candidates.map((candidate) => candidate.key),
 		findingsVersion: await findingsVersion(harness, root, reviewed, context),
 		allowSkip: accounted.skippable(),
 		producers,

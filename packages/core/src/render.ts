@@ -89,7 +89,7 @@ const entryNames: Readonly<Record<NonNullable<DecidedBy["ceiling"]>["entry"], st
 const capNames: Readonly<Record<NonNullable<DecidedBy["cap"]>, string>> = {
 	"pre-existing": "capped as pre-existing",
 	"unproven-cause": "capped at advisory, since no cause location proves the change broke it",
-	unverified: "capped at advisory, since no verifier judged it",
+	unverified: "capped at advisory, since its lens ran only at levels that do not verify",
 };
 
 const floorNames: Readonly<Record<NonNullable<DecidedBy["floor"]>, string>> = {
