@@ -938,6 +938,8 @@ describe("doctor workspace", () => {
 			["a command substitution", "melian-prepare-$(touch x)"],
 			["a leading dash", "-melian-prepare-0123456789abcdef"],
 			["one character too many", "melian-prepare-0123456789abcdef0"],
+			["one hex digit too few", "melian-prepare-0123456789abcde"],
+			["letters past f", "melian-prepare-gggggggggggggggg"],
 		])("prints no command for a network whose name has %s", async (_, network) => {
 			found(async () => [{ network, machines: [] }]);
 			const { stdout } = await run(github());
@@ -952,6 +954,8 @@ describe("doctor workspace", () => {
 			["a command substitution", "melian-ws-$(touch x)"],
 			["a leading dash", "-melian-ws-00112233445566aa"],
 			["one character too many", "melian-ws-00112233445566aa0"],
+			["one hex digit too few", "melian-ws-00112233445566a"],
+			["letters past f", "melian-ws-gggggggggggggggg"],
 		])("prints no command for a machine whose name has %s", async (_, machine) => {
 			found(async () => [{ network: "melian-prepare-0123456789abcdef", machines: [machine] }]);
 			const { stdout } = await run(github());
