@@ -10,8 +10,8 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { dirname, isAbsolute, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { rejection } from "../../core/test/fixtures/repo.ts";
@@ -106,7 +106,10 @@ beforeEach(() => {
 
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-function adapter(read: readonly string[] = ["~/tools"], more: { sandbox?: FakeSandbox; process?: FakeProcess } = {}) {
+function adapter(
+	read: readonly string[] = ["~/tools"],
+	more: { sandbox?: FakeSandbox; process?: FakeProcess; grace?: number } = {},
+) {
 	const sandbox = more.sandbox ?? new FakeSandbox();
 	const child = more.process ?? new FakeProcess();
 	const spawns: { argv: readonly string[]; env: Record<string, string> }[] = [];
@@ -119,7 +122,7 @@ function adapter(read: readonly string[] = ["~/tools"], more: { sandbox?: FakeSa
 			spawns.push({ argv, env });
 			return child;
 		},
-		grace: 50,
+		grace: more.grace ?? 50,
 		scratch: join(root, "scratch"),
 	});
 	return { found, sandbox, child, spawns };
@@ -146,6 +149,34 @@ describe("SandboxAdapter.find", () => {
 		sandbox.reason = "no bubblewrap";
 		expect(await adapter([], { sandbox }).found.unavailable(recipe)).toBe("no bubblewrap");
 		expect(() => adapter([], { sandbox }).found.start(request(), () => {})).toThrow("no bubblewrap");
+	});
+
+	it("denies Melian's own home directory and the list beside its Node when no host is given", async () => {
+		const sandbox = new FakeSandbox();
+		const found = SandboxAdapter.find([], {
+			platform: "linux",
+			sandbox,
+			spawn: () => new FakeProcess(),
+			scratch: root,
+		});
+		await found.unavailable(recipe);
+		found.start(request(), () => {});
+		await tick();
+		const own = realpathSync(homedir());
+		expect(sandbox.policies[0]!.deny).toEqual([
+			own,
+			...listedPaths({ home: own, env: process.env, execPath: process.execPath }),
+		]);
+	});
+
+	it("walks the opened directories to the limit it is given", async () => {
+		writeFileSync(join(host.home, "tools", "a"), "a");
+		writeFileSync(join(host.home, "tools", "b"), "b");
+		const options = { platform: "linux", sandbox: new FakeSandbox(), host };
+		expect(await SandboxAdapter.find(["~/tools"], { ...options, walk: 2 }).unavailable(recipe)).toBeUndefined();
+		expect(await SandboxAdapter.find(["~/tools"], { ...options, walk: 1 }).unavailable(recipe)).toBe(
+			"the workspace's directories hold more than 1 entries",
+		);
 	});
 });
 
@@ -214,6 +245,7 @@ describe("listedPaths", () => {
 		expect(
 			listedPaths({ home: "/h", env: { CODEX_HOME: "codex", XDG_CONFIG_HOME: "" }, execPath: "/n/bin/node" }),
 		).toEqual(bare);
+		expect(bare.filter((path) => !isAbsolute(path))).toEqual([]);
 		expect(bare.slice(-4)).toEqual([
 			"/n/etc/npmrc",
 			"/n/lib/node_modules/npm/npmrc",
@@ -247,6 +279,11 @@ describe("openedDirectories", () => {
 		expect(await openedDirectories([`~/${path}`], host, listed())).toEqual({
 			refused: `the workspace reads ~/${path}, and ${join(host.home, ".ssh")}, which no workspace may read, is at or under it`,
 		});
+	});
+
+	it("opens a directory whose name only begins with a listed one's", async () => {
+		mkdirSync(join(host.home, ".sshx"));
+		expect(await openedDirectories(["~/.sshx"], host, listed())).toEqual({ opened: [join(host.home, ".sshx")] });
 	});
 
 	it("refuses an opened directory that a link resolves into a listed one", async () => {
@@ -323,7 +360,10 @@ describe("openedDirectories", () => {
 		writeFileSync(join(checkout, ".git", "x"), "x");
 		// The checkout's three entries and its git directory's one, counted once though both are listed.
 		const both = [checkout, join(checkout, ".git")];
-		expect(await openedDirectories(["~/tools"], host, both, 4)).toEqual({ opened: [tools()] });
+		// A directory and a file with one link each, so no listed walk, which would pass the limit.
+		mkdirSync(join(tools(), "sub"));
+		writeFileSync(join(tools(), "plain"), "x");
+		expect(await openedDirectories(["~/tools"], host, both, 3)).toEqual({ opened: [tools()] });
 		writeFileSync(join(root, "store"), "x");
 		linkSync(join(root, "store"), join(tools(), "pnpm"));
 		expect(await openedDirectories(["~/tools"], host, both, 4)).toEqual({ opened: [tools()] });
@@ -449,6 +489,7 @@ describe("SandboxAdapter.start", () => {
 		child.exit(3);
 		expect(await command.wait()).toEqual({ exitCode: 3, signal: null });
 		expect(output).toEqual(["early", " out", " late"]);
+		expect([child.out.destroyed, child.err.destroyed, child.marker.destroyed]).toEqual([true, true, true]);
 	});
 
 	it("reads a marker that arrives after the exit, and keeps none of the output past the largest limit", async () => {
@@ -482,6 +523,8 @@ describe("SandboxAdapter.start", () => {
 		expect(error.code).toBe("unavailable");
 		expect(error.message).toBe(`the command never started: bwrap: no${"x".repeat(65_536 - 9)}`);
 		const quiet = await started();
+		quiet.child.err.write(" \n");
+		await tick();
 		quiet.child.exit(1);
 		expect(await rejection(quiet.command.wait(), WorkspaceError)).toMatchObject({
 			message: "the command never started",
@@ -495,6 +538,35 @@ describe("SandboxAdapter.start", () => {
 		const begun = Date.now();
 		expect(await rejection(command.wait(), WorkspaceError)).toMatchObject({ message: "the command never started" });
 		expect(Date.now() - begun).toBeGreaterThanOrEqual(40);
+	});
+
+	it("reads the command as never started as soon as the marker's pipe closes, not after the grace period", async () => {
+		const made = adapter(["~/tools"], { grace: 60_000 });
+		await made.found.unavailable(recipe);
+		const command = made.found.start(request(), () => {});
+		await tick();
+		made.child.exit(1);
+		expect(await rejection(command.wait(), WorkspaceError)).toMatchObject({ message: "the command never started" });
+	});
+
+	it("starts the wrapped argv itself, with the marker on fd 3 and only the environment it was given", async () => {
+		// A shell stands in for the sandbox; the command exits on its own, and nothing ends it.
+		const sandbox = new FakeSandbox();
+		sandbox.wrap = async (command) => ["/bin/sh", "-c", command];
+		const found = SandboxAdapter.find(["~/tools"], {
+			platform: "linux",
+			sandbox,
+			host,
+			scratch: join(root, "scratch"),
+		});
+		await found.unavailable(recipe);
+		mkdirSync(join(root, "copy"));
+		const output: string[] = [];
+		const command = found.start(request({ command: 'printf "%s|%s|%s" "$PATH" "$LANG" "$CANARY"' }), (chunk) =>
+			output.push(chunk.toString()),
+		);
+		expect(await command.wait()).toEqual({ exitCode: 0, signal: null });
+		expect(output.join("")).toBe("/p|L|");
 	});
 
 	it("rejects a sandbox that failed to start", async () => {
@@ -518,6 +590,7 @@ describe("SandboxAdapter.start", () => {
 		expect(await rejection(command.wait(), WorkspaceError)).toMatchObject({
 			code: "unavailable",
 			message: `the sandbox did not start: ${flag === "failWrap" ? "wrap" : "open"} failed`,
+			cause: new Error(`${flag === "failWrap" ? "wrap" : "open"} failed`),
 		});
 		await command.end();
 		await tick();
@@ -553,6 +626,20 @@ describe("ending a command", () => {
 		await command.end();
 		expect(child.kills).toEqual([]);
 		expect(sandbox.calls).toEqual(["open", "wrap", "cleanup", "close"]);
+		expect(existsSync(scratch)).toBe(false);
+	});
+
+	it("sends no kill to a sandbox a signal ended", async () => {
+		const { child, command } = await running();
+		child.exit(null, "SIGTERM");
+		await command.end();
+		expect(child.kills).toEqual([]);
+	});
+
+	it("ends a command whose scratch is already gone", async () => {
+		const { command, scratch } = await running();
+		rmSync(scratch, { recursive: true });
+		await command.end();
 		expect(existsSync(scratch)).toBe(false);
 	});
 

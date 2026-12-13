@@ -195,8 +195,8 @@ export async function openedDirectories(
 		if (stat?.isDirectory()) directories.push(root);
 		else if (stat?.isFile()) files.push(root);
 	}
-	const match = async (path: string, stat: { dev: number; ino: number; nlink: number }) => {
-		const link = stat.nlink > 1 ? linked.get(`${stat.dev}:${stat.ino}`) : undefined;
+	const match = async (path: string, stat: { dev: number; ino: number }) => {
+		const link = linked.get(`${stat.dev}:${stat.ino}`);
 		return link === undefined
 			? undefined
 			: `the workspace reads ${link}, a hard link to ${path}, which no workspace may read`;
@@ -407,15 +407,14 @@ class SandboxCommand implements AdapterCommand {
 					// Output can be read before the marker though written after it, so it waits for the marker; past the
 					// largest output limit a workspace takes, the workspace cuts the output anyway.
 					let early: Buffer[] = [];
-					const [, stdout, stderr, marker] = child.stdio as (Readable | null | undefined)[];
-					marker?.on("data", () => {
-						if (started) return;
+					const [, stdout, stderr, marker] = child.stdio as Readable[];
+					marker.once("data", () => {
 						started = true;
 						for (const chunk of early) options.output(chunk);
 						early = [];
 					});
 					for (const stream of [stdout, stderr])
-						stream?.on("data", (chunk: Buffer) => {
+						stream.on("data", (chunk: Buffer) => {
 							if (started) return options.output(chunk);
 							if (early.reduce((sum, each) => sum + each.length, 0) <= workspaceLimits.output.max)
 								early.push(chunk);
@@ -426,7 +425,7 @@ class SandboxCommand implements AdapterCommand {
 					child.once("exit", (code, signal) => {
 						// The marker's byte can arrive after the exit; its pipe closes once the sandbox is gone.
 						const settle = () => {
-							for (const stream of [stdout, stderr, marker]) stream?.destroy();
+							for (const stream of [stdout, stderr, marker]) stream.destroy();
 							if (started) return resolve({ exitCode: code, signal });
 							const text = Buffer.concat(early)
 								.subarray(0, sandboxWorkspaceSettings.launchText)
@@ -436,7 +435,7 @@ class SandboxCommand implements AdapterCommand {
 								new WorkspaceError("unavailable", `the command never started${text === "" ? "" : `: ${text}`}`),
 							);
 						};
-						if (started || marker === null || marker === undefined) return settle();
+						if (started) return settle();
 						const timer = setTimeout(settle, this.#grace);
 						timer.unref();
 						marker.once("close", () => {
