@@ -676,7 +676,9 @@ describe("what decided a finding", () => {
 			"resolution.P1, the table; capped as pre-existing by melian.yaml's resolution.preExisting.P0",
 		);
 		expect(describeDecision({ ...table, cap: "unproven-cause" }, own)).toContain("no cause location proves");
-		expect(describeDecision({ ...table, cap: "unverified" }, own)).toContain("the verifier was not asked about it");
+		expect(describeDecision({ ...table, cap: "unverified" }, own)).toContain(
+			"no verifier judgement counted toward it",
+		);
 		expect(describeDecision({ ...table, floor: "policy-change" }, own)).toContain(
 			"held at acknowledge as a change to policy",
 		);
@@ -698,5 +700,38 @@ describe("what decided a finding", () => {
 		);
 		expect(resolved.render()).not.toContain("Decided by");
 		expect(produced.render(new Rendering({ decided: true }))).not.toContain("Decided by");
+	});
+});
+
+// A verdict main stored before the verify phase recorded what it sent capped every unjudged lens report, asked or not.
+describe("the unverified cap's reason", () => {
+	const line = (verdict: Verdict) =>
+		verdict
+			.render(new Rendering({ decided: true }))
+			.split("\n")
+			.find((text) => text.includes("Decided by"));
+	const reason =
+		"    Decided by: resolution.P1, the table; capped at advisory, since no verifier judgement counted toward it";
+
+	it("reads true of a verdict main stored before this rule and of one decided now", () => {
+		const stored = Verdict.from(
+			JSON.parse(readFileSync(new URL("./fixtures/unverified-cap-main/verdict.json", import.meta.url), "utf8")),
+		);
+		const report = Finding.create({
+			...evalInput,
+			resolution: undefined,
+			source: { check: "lens.a", version: "v1@careful" },
+			failureScenario: "An empty input fails.",
+		});
+		const now = new Adjudication({
+			findings: [report],
+			manifest: [],
+			checks: [],
+			config: defaultConfig,
+			verificationRan: true,
+			unverifiedLevel: true,
+		}).adjudicate();
+		expect(line(stored)).toBe(reason);
+		expect(line(now)).toBe(reason);
 	});
 });
