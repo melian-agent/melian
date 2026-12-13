@@ -693,6 +693,32 @@ describe("the plan a round acts on", () => {
 			canonicalJson(read(records, { world: W1 }).plan(inputs)),
 		);
 	});
+
+	it("names in the plan the verification that confirmed one finding and the one that refuted another", () => {
+		const F = finding("a.ts");
+		const G = finding("a.ts", { rule: "other" });
+		const confirmed = verdict(F, W1, "confirmed");
+		const refuted = verdict(G, W1, "refuted");
+		const answer = read([...reviewed(run({ world: W1, sightings: [F, G] })), ...reviewed(confirmed, refuted)], {
+			world: W1,
+		});
+		const plan = answer.plan({
+			changeset,
+			base,
+			head: R1.head,
+			mergeBases: [base],
+			policy: { commit: base, tier: "full", floor: "careful" },
+			records: { store: null, commit: null, read: [] },
+		});
+
+		expect(plan.findings).toEqual(
+			[
+				{ id: F.properties.id, verified: [confirmed.id], refuted: [], dismissed: [], candidate: false },
+				{ id: G.properties.id, verified: [], refuted: [refuted.id], dismissed: [], candidate: false },
+			].sort((left, right) => (left.id < right.id ? -1 : 1)),
+		);
+		expect(plan.candidates).toEqual([]);
+	});
 });
 
 describe("rule 5: judgements of this changeset apply to the standing sightings they cite", () => {
