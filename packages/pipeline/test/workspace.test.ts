@@ -843,6 +843,8 @@ describe("close", () => {
 			await pending;
 			expect(await closing).toEqual({ removed: true });
 		} finally {
+			// An assertion that throws above would otherwise leave the operation, and close, waiting for ever.
+			release();
 			spy.mockRestore();
 		}
 	});
@@ -1194,6 +1196,28 @@ describe("prepare", () => {
 				"prepare command 1 of 2 exited 1: , and the prepare network melian-prepare-x could not be deleted: busy",
 		});
 		expect(error.cause).toBeInstanceOf(WorkspaceError);
+	});
+
+	// Finding 3cb4056b3f3ab61a: a failure that is not a WorkspaceError still closes the network.
+	it("closes its network when a prepare command cannot be started", async () => {
+		adapter.prepare = async () => ({
+			start: () => {
+				throw new Error("the client would not start");
+			},
+			close: async () => {
+				adapter.events.push("close");
+			},
+		});
+		expect((await rejection(open({ recipe }), Error)).message).toBe("the client would not start");
+		expect(adapter.events).toEqual(["unavailable", "close"]);
+	});
+
+	it("closes its network when a prepare command's wait fails", async () => {
+		adapter.script = async () => {
+			throw new Error("the client lost its pipes");
+		};
+		expect((await rejection(open({ recipe }), Error)).message).toBe("the client lost its pipes");
+		expect(adapter.events).toEqual(["unavailable", "prepare", "start npm ci --ignore-scripts", "close"]);
 	});
 
 	it("opens no workspace when its network cannot be made, and starts nothing", async () => {
