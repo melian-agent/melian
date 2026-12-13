@@ -508,11 +508,11 @@ export function candidateKey(candidate: VerificationCandidate): string {
 	return KeyedRequest.of("verification.candidate", requestJson(candidateIdentity(candidate))).key;
 }
 
-// What the next verifier model is told when the one before it failed: `continue` once an earlier model did work in the
-// conversation, `fresh` when none did, so it is never told that verdicts it must give were already given.
 /** The reason a verification gives for a candidate whose verifier, asked twice, left a claim unjudged. */
 export const leftUnjudged = "the verifier left a claim unjudged";
 
+// What the next verifier model is told when the one before it failed: `continue` once an earlier model did work in the
+// conversation, `fresh` when none did, so it is never told that verdicts it must give were already given.
 const judgingHandover = Object.freeze({
 	continue:
 		"Continue judging the labelled claims. Already recorded verdicts remain; answer every claim still missing.",

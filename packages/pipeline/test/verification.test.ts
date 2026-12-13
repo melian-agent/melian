@@ -5438,6 +5438,43 @@ describe("verification candidates", () => {
 		]);
 	});
 
+	it.each([
+		[true, "advisory"],
+		[false, "block"],
+		[undefined, "block"],
+	])(
+		"decides a task created before it named what it asked, with verificationRan %s, at %s and no failed verifier",
+		async (ran, resolution) => {
+			const lens = lenses[0]!;
+			lenses = [Lens.from({ ...lens.toJSON(), levels: { careful: { ...lens.level("careful"), verify: false } } })];
+			scripts();
+			const result = await review();
+			const only = result.findings[0]!;
+			const root = await harness.root(context);
+			const revision = Revision.key(changeset.revision);
+			const { asked: _, ...input } = JSON.parse(
+				(await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.adjudication!.input,
+			);
+			const legacy = ran === undefined ? input : { ...input, verificationRan: ran };
+			const task = await root.commit(async (tx) => {
+				const created = await tx.createTask(AdjudicationTask, legacy, { ownership: { kind: "conversation" } });
+				(await tx.doc(ReviewIndex, root.id)).reviews[revision]!.adjudication = {
+					task: created,
+					input: JSON.stringify(legacy),
+				};
+				return created;
+			}, context);
+			expect((await harness.waitForTask(task, context)).state.outcome).toEqual({
+				status: "completed",
+				result: "recorded",
+			});
+			const verdict = (await readVerdict(harness, root.id, revision, context))!;
+			expect(verdict.status).toBe("findings");
+			expect(verdict.notRun).toEqual([]);
+			expect(verdict.findings[resolution as "advisory" | "block"].map((finding) => finding.id)).toEqual([only.id]);
+		},
+	);
+
 	it("names as finder the model that answered the lens, not the first on its route", async () => {
 		scriptConversations(fake, [
 			{
