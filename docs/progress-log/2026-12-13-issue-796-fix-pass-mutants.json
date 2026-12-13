@@ -1,0 +1,1901 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "b222c7b48030351c6a2da3a3ae65b1bdcc04c508",
+		"head": "dbb2fabb6f91d5ac77d38d732d215b895d52c1e7"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/container-workspace.ts",
+		"packages/cli/src/doctor.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "20613532eb395aed8ae19761a65257d8daff4026b33733508b059b03c3248493",
+	"mutants": [
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 688,
+			"column": 5,
+			"endLine": 688,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e2f3ccbcf58fd4503ed237137a02e472f42fb4e2b7b51f8aaeefa902d43bad4c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"says none opens when the base names no image, and opens nothing to say so"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 688,
+			"column": 5,
+			"endLine": 688,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "02a3237e0fc868c22950e3889e5f8352ce6e8aa3d5e9b71c96eb8f116cec4a26",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"says, outside a git repository, that the policy is unknown"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 688,
+			"column": 5,
+			"endLine": 688,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "root !== undefined",
+			"status": "generated",
+			"id": "677c34fe3fa3e4bed606adc2a4ceb21dc166c9ca52ef26a228a6c22841c471ed",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"says none opens when the base names no image, and opens nothing to say so"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 688,
+			"column": 32,
+			"endLine": 688,
+			"endColumn": 117,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "718ec04d6105f810b878b6236a82897bb5fbe403896d988b6ce66e6219417847",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor trust boundaries",
+						"warns outside a repository without reading GitHub"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 688,
+			"column": 47,
+			"endLine": 688,
+			"endColumn": 53,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "05bc93b95bc02a82017cc4a2339a017dc89b6c1da060f37315a31ae77db5b42e"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 688,
+			"column": 63,
+			"endLine": 688,
+			"endColumn": 115,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "69e89808671956f76cfb6305011e93f21eb3e08eb7f928e2cb85ce0637d97aa3"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 690,
+			"column": 5,
+			"endLine": 690,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8085fc7677a8a74c876b48e4023d5ac9923cd34a13e3300b106cee19e61880e9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"says none opens when the base names no image, and opens nothing to say so"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 690,
+			"column": 5,
+			"endLine": 690,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c64537ea8ec1477d19b5d2d3645ad935427e69252f5bf076ba7f6b67cef2b956",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor trust boundaries",
+						"warns when no committed policy is available"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 690,
+			"column": 5,
+			"endLine": 690,
+			"endColumn": 14,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fd266482d20705fa77a9b1017501d6f4f568ad2b489a52dce158882280eca65d"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 690,
+			"column": 33,
+			"endLine": 690,
+			"endColumn": 80,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b2ed1265b574d625778a3e17f9ca85028b0c2b25b49e4ae8addfba9c382746ea",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor trust boundaries",
+						"warns when no committed policy is available"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 690,
+			"column": 48,
+			"endLine": 690,
+			"endColumn": 54,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5b8bb4a84b039edbd2686a2754d53995b2e238f0d82e84db413760c923722b66"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 697,
+			"column": 9,
+			"endLine": 697,
+			"endColumn": 100,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "400cf389ab5e4163e5839bfa8bdedf4a4f0d9dc53929ed75f7a93b8a7550e7ee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor model routes",
+						"prints the conditional own-model fallback notice, accepted true"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 697,
+			"column": 41,
+			"endLine": 697,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d6daf7bb4348e0aeaf9c896824454e4d478a6eb24424ed5ed89c16c61fa15c74"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 700,
+			"column": 9,
+			"endLine": 700,
+			"endColumn": 108,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0787639c85cce2a12eb84e4aad7fafd71f678f450b3e4ffa9e746ed2364b26d9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"where no workspace can open",
+						"still lists a leftover"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 700,
+			"column": 24,
+			"endLine": 700,
+			"endColumn": 30,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f583343c721a02c60c00c379972cab6ffc993186fae69bdf72a581833660fff2"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 700,
+			"column": 40,
+			"endLine": 700,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f6a1e51296aa95e9af5d5cb35adb076b6749d48137b6941fdb41b7ea0cd5f06f"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 706,
+			"column": 8,
+			"endLine": 710,
+			"endColumn": 2,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d8cbb6f41cc48a93707bf3916d0d244384e4f558d4224dfc021179671d1b0147",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"says a workspace opens under the adapter it found, with the base's image"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 708,
+			"column": 9,
+			"endLine": 708,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "dd688929200f579f8f034cdd3f43e35f149c906f0c5f9bfca47eaaf76fbae741",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"warns that the base's prepare commands can reach this Mac, though a workspace opens"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 708,
+			"column": 9,
+			"endLine": 708,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b5a12bfbcfdf216557e9cc47694d9ff90dfc62ca5eae853788fd68ed1b3c2dca",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"says a workspace opens under the adapter it found, with the base's image"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 708,
+			"column": 9,
+			"endLine": 708,
+			"endColumn": 21,
+			"mutatorName": "EqualityOperator",
+			"replacement": "reach !== \"\"",
+			"status": "generated",
+			"id": "6ea7349dae0a486116fc30d622578c56613e103ac4945a1e47384052413b21fc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"says a workspace opens under the adapter it found, with the base's image"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 708,
+			"column": 19,
+			"endLine": 708,
+			"endColumn": 21,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2ee6fbaf4a63e742535d0ccd65d04f269f95ef4c2331349e275626c8767c7d7a"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 708,
+			"column": 34,
+			"endLine": 708,
+			"endColumn": 40,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "658eae8a845808382dfb63c58157b5ae827d0870d86d99f0f7767e4c81be18ab"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 709,
+			"column": 10,
+			"endLine": 709,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3f87f8fa0e14d17461f70810d209aeb61674e79cc1d731381ba256a8f41a3eab"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 718,
+			"column": 14,
+			"endLine": 718,
+			"endColumn": 25,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a52bf90b7732e3f280f67c4f35d56e3014747010370b54647437f4ff63a3fb30"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 732,
+			"column": 5,
+			"endLine": 732,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8a078a42daf35f38fe82f9d7f66a7a6f8c954cfeac11d5a60736223671b4e0be",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"outside a git repository",
+						"still lists a leftover"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 732,
+			"column": 5,
+			"endLine": 732,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9e53ee7ccb605cc5eb1f8d3ccfa5e77757b68da25a690a454d7e55ad869b69f6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"says none when no prepare left anything"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 732,
+			"column": 5,
+			"endLine": 732,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "found.length !== 0",
+			"status": "generated",
+			"id": "80c025664593cb94049116e210a52488230118df6bdcdece0da183e3c7534ada",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"outside a git repository",
+						"still lists a leftover"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 732,
+			"column": 32,
+			"endLine": 732,
+			"endColumn": 101,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "0b5ed34544d714755fbaff199eb21d1b86f6658a6834ba7d532fde91c174d4f8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"says none when no prepare left anything"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 732,
+			"column": 33,
+			"endLine": 732,
+			"endColumn": 100,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a795ce10aff5e4fa4039b6e8a32ca4abd24e58a65fcacf7c06f8da5106f6d06e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"says none when no prepare left anything"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 732,
+			"column": 48,
+			"endLine": 732,
+			"endColumn": 52,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "22e966319e5f87e36824f165cba20e2b282779e524f92e163667805da4509111"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 732,
+			"column": 62,
+			"endLine": 732,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5468e75b533f70439685ec9ef90bf376bd488606627a4b0d52e5b253904f47b5"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 736,
+			"column": 17,
+			"endLine": 736,
+			"endColumn": 88,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "1bbdf07ba29fa87431861c594f3899cbbe350169de852bfc5e9e149e07b675e6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"prints no command for a network whose name has a space"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 736,
+			"column": 35,
+			"endLine": 736,
+			"endColumn": 88,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "055e9cfe33f68473890a8ff50e20d8205d9d7eb09ee1b9c88edae1f8f17dc8d1"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 737,
+			"column": 18,
+			"endLine": 737,
+			"endColumn": 98,
+			"mutatorName": "MethodExpression",
+			"replacement": "found.flatMap(each => each.machines)",
+			"status": "generated",
+			"id": "a3a2cba234734b246d51ad56f61bcb09129a579c78e7d8e019c03b964750d155",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"prints no command for a machine whose name has a space"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 737,
+			"column": 32,
+			"endLine": 737,
+			"endColumn": 55,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ea15b9d13ee839c8e7c6fe279496d940b1233e2a370817ec7b4a8cb829361cb4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"names a leftover network, its machine, and the commands that remove them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 737,
+			"column": 64,
+			"endLine": 737,
+			"endColumn": 97,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6b212940cdea123d937f1b7836732141e02341de05a7ff478392ddbd7cd69e42",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"names a leftover network, its machine, and the commands that remove them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 738,
+			"column": 18,
+			"endLine": 738,
+			"endColumn": 93,
+			"mutatorName": "MethodExpression",
+			"replacement": "found.map(each => each.network)",
+			"status": "generated",
+			"id": "db680c6415d8acd8c1fd1105139d6f6ad2ea6ab2114ce996b5a960717d23c878",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"prints no command for a network whose name has a space"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 738,
+			"column": 28,
+			"endLine": 738,
+			"endColumn": 50,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "5f4324b837e3734f83b209d56185899fd61598274a5430ef0bda81948382ee3b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"names a leftover network, its machine, and the commands that remove them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 738,
+			"column": 59,
+			"endLine": 738,
+			"endColumn": 92,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "95b0df9cf710c9cdfb52ed5234b21aaec1d798c6cf99b9423946b2ae774024ff",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"names a leftover network, its machine, and the commands that remove them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 739,
+			"column": 16,
+			"endLine": 739,
+			"endColumn": 114,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "01cda7e4db307571848cac6cd0d25656be259c1dd91a11af9eb51d0b8d7ad61b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"names a leftover network, its machine, and the commands that remove them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 739,
+			"column": 16,
+			"endLine": 739,
+			"endColumn": 114,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fad1397b751ad3c0ed599bdac356ce960930b336927278f50699d4cf4bce7e77",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"prints no command for a network whose name has a space"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 739,
+			"column": 16,
+			"endLine": 739,
+			"endColumn": 114,
+			"mutatorName": "EqualityOperator",
+			"replacement": "machines.length + networks.length <= found.reduce((sum, each) => sum + 1 + each.machines.length, 0)",
+			"status": "generated",
+			"id": "f5a6566215fbbe1936cb1bcca6e1588096ea90c68f5fc4fbc375763eed41a0cb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"names a leftover network, its machine, and the commands that remove them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 739,
+			"column": 16,
+			"endLine": 739,
+			"endColumn": 114,
+			"mutatorName": "EqualityOperator",
+			"replacement": "machines.length + networks.length >= found.reduce((sum, each) => sum + 1 + each.machines.length, 0)",
+			"status": "generated",
+			"id": "cee2a462aac64342cfe32b38517535d91f8b4cab463db356953252025e8013aa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"names a leftover network, its machine, and the commands that remove them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 739,
+			"column": 16,
+			"endLine": 739,
+			"endColumn": 49,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "machines.length - networks.length",
+			"status": "generated",
+			"id": "63151e46265aea044b9cb79926e0e256942d56cc898a394471e09c97bd461869",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"names a leftover network, its machine, and the commands that remove them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 739,
+			"column": 65,
+			"endLine": 739,
+			"endColumn": 110,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "b65c4e31bf23164d6d0e80649e3c05c18b86963c5cc87ba45abdca0dbff48c34",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"prints no command for a network whose name has a space"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 739,
+			"column": 80,
+			"endLine": 739,
+			"endColumn": 110,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "sum + 1 - each.machines.length",
+			"status": "generated",
+			"id": "60f01c43ff0d6b42d6f0be837ab4175129e29291c41ecf5590ecc7a3b3df156c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"prints no command for a machine whose name has a space"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 739,
+			"column": 80,
+			"endLine": 739,
+			"endColumn": 87,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "sum - 1",
+			"status": "generated",
+			"id": "7c1a2e9e3e114e49b8bddb6af6f87fa31446793c9ac739b2e95c7dad4c67ad15",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"prints no command for a network whose name has a space"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 741,
+			"column": 17,
+			"endLine": 745,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5c3a70b8cc6c26d125e70036585b987ec43942941c3a635d241c35ba6b8fd872",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"outside a git repository",
+						"still lists a leftover"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 742,
+			"column": 68,
+			"endLine": 742,
+			"endColumn": 95,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "69814d3e4c519a8ad95c23179f3607664b8978373da4054660806aebca2afef5"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 743,
+			"column": 32,
+			"endLine": 743,
+			"endColumn": 102,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "fd5243996f7353e81de41ba5b806ed2263d9010f5f821f4ead2ac591258406c4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"names a leftover network, its machine, and the commands that remove them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 744,
+			"column": 10,
+			"endLine": 744,
+			"endColumn": 77,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fa1b517081359481e85d65cab152629f9735b890721e99ae6c3633d00c390958"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 744,
+			"column": 29,
+			"endLine": 744,
+			"endColumn": 44,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f72f7068aaa3dcd63327ae57fe7086646ee2711c11de154c19ed6d330a7623a9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"names a leftover network, its machine, and the commands that remove them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 744,
+			"column": 29,
+			"endLine": 744,
+			"endColumn": 44,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "83c18604a56894a5d0826eba1827ab5937daa6c0c5ee251cb153824e938bc2dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"outside a git repository",
+						"still lists a leftover"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 744,
+			"column": 29,
+			"endLine": 744,
+			"endColumn": 44,
+			"mutatorName": "EqualityOperator",
+			"replacement": "on.length !== 0",
+			"status": "generated",
+			"id": "c02246f33124c53ba97db6b4da65b60df97bf5793bf7046e4ac36307e3bb6262",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"outside a git repository",
+						"still lists a leftover"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 744,
+			"column": 47,
+			"endLine": 744,
+			"endColumn": 59,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "49c242cc3892844c779fdfc06848bd1975fd608eb072f9ee1b9e81825f7fc5f7"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 744,
+			"column": 70,
+			"endLine": 744,
+			"endColumn": 74,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e072e98cb08cfa61d8fe0d3d24777809eb73c3e2397fddc1a85ecfa85f3b492b"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 749,
+			"column": 6,
+			"endLine": 749,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a688b8a300cde5aeb6c4b42c4ca7b90c813544918ee5a799c9aedcfe47575793",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"names a leftover network, its machine, and the commands that remove them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 749,
+			"column": 6,
+			"endLine": 749,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0aecfbb87c5ed640082681c09fda2093c8f06c17b837d018e124d6b7a9113181",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"prints no command for a network whose name has a space"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 749,
+			"column": 6,
+			"endLine": 749,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "networks.length !== 0",
+			"status": "generated",
+			"id": "d941360fb88b23aae17b95e3ca6cc19595bf716934254b649925af7a75e52116",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"names a leftover network, its machine, and the commands that remove them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 749,
+			"column": 30,
+			"endLine": 749,
+			"endColumn": 32,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "77a61c9f780e496cd95fff54b2bcfffa152bd977c0b9938528da336474423a21",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"prints no command for a network whose name has a space"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 749,
+			"column": 35,
+			"endLine": 749,
+			"endColumn": 89,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "02c49aa5cbfba1ddd36e908e39b9128b65df1861f47866190cf7d32213abc990",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"names a leftover network, its machine, and the commands that remove them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 749,
+			"column": 36,
+			"endLine": 749,
+			"endColumn": 88,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2ddc5ac9e6491fef6722d5b2bf9080ba3f9ef14f8814ed87ef242b2cebdddc35"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 749,
+			"column": 80,
+			"endLine": 749,
+			"endColumn": 83,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4a3ac1d3ea304746a3f5d3aa72089194df1a28395d3b0b1ac5d56f23fd9604a0"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 751,
+			"column": 18,
+			"endLine": 751,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1d03f555820f8f5da012d1adc44c6293d392c9049f7fd181843fa4f666c41586",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"names a leftover network, its machine, and the commands that remove them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 751,
+			"column": 18,
+			"endLine": 751,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3c29f5506fb9096284b89d130366eaed3da02db088c0f08b636d5fbb319d940a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"prints no command for a network whose name has a space"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 751,
+			"column": 18,
+			"endLine": 751,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "remove !== \"\"",
+			"status": "generated",
+			"id": "162d809dab1f5b4931c3891b539b0b7e348384891363b4519cebded464995de6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"names a leftover network, its machine, and the commands that remove them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 751,
+			"column": 29,
+			"endLine": 751,
+			"endColumn": 31,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2d9d36311d2ebdba0b129077ac0c5b378cff2527e82c98a413af23901e63ea87"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 751,
+			"column": 34,
+			"endLine": 751,
+			"endColumn": 36,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "25e9f1af38ef987185bc0286188993c2caffeaf6eb6d3ef1708d6e522e2fc745"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 751,
+			"column": 39,
+			"endLine": 751,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9c2f0360acd0a614716788247ab4258c1cadd0ee92ed72298be275c8e0a2a6e9"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 751,
+			"column": 60,
+			"endLine": 751,
+			"endColumn": 83,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bd1ec821c50babbae83183b9cc0ab94f1588ad555f0a116ad89bbf813de5da48"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 751,
+			"column": 86,
+			"endLine": 751,
+			"endColumn": 92,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e5ae491bc97e6209b5d91c2dd429b395b776cf5fd834304bda590940a9393bee"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 757,
+			"column": 4,
+			"endLine": 757,
+			"endColumn": 167,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2d7109d23f368c433acda777f79e32c3bd1c18bc5d2a5cd3cd7ab3649dff05c8"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 757,
+			"column": 101,
+			"endLine": 757,
+			"endColumn": 160,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f066975a116737407b070f7cdd9e2be64e8222d2771a2dad3b6d97676183c567"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 757,
+			"column": 163,
+			"endLine": 757,
+			"endColumn": 165,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "57a4e2a03e72e4c960f986798887a618f3184a0247c786388f01b80b7df050e6"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 141,
+			"column": 42,
+			"endLine": 141,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "31f6cee7e152bbc41fd4f28284cb0370f5c39ed9cd6425c9c06627e12ec2d003"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 151,
+			"column": 43,
+			"endLine": 151,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9b5fe2c37bfbe97d158c511ef106ce1dfd52b7f33da27abdd6b301d19f61f61d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 165,
+			"column": 49,
+			"endLine": 165,
+			"endColumn": 115,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fd85a1f32d10a50a602f403f066f1574cb8eba138a5a891ece9ba15016cc868f"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 185,
+			"column": 43,
+			"endLine": 185,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7e3b3e5f71aec51d86286e9f930dc5b34e7ca9bc842ae9907197923018a88944"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 253,
+			"column": 36,
+			"endLine": 253,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a00bf604c55b53745690a80b79430600dd0e7e564f8cfaec1c0bc9df9120518a"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 243,
+			"column": 8,
+			"endLine": 243,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3e194b3dd8011e18080e69e85d4f05e73be54b9f2129669cf55921592534d632",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool still lists it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 243,
+			"column": 8,
+			"endLine": 243,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1c21d95f5a71c8d2ce822727ead96ed2f6ed091aa0fc3fa46f2248770e757b92",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"creates a network of its own with its owner's label, runs prepare's machines on it, and deletes it at close"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 243,
+			"column": 8,
+			"endLine": 243,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "deleted.code !== 0",
+			"status": "generated",
+			"id": "d79665ffade591cd351f6f081a08c731422ced8df6739871c1137e891889aa7c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"creates a network of its own with its owner's label, runs prepare's machines on it, and deletes it at close"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 247,
+			"column": 5,
+			"endLine": 247,
+			"endColumn": 44,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "56ceb6e42eeabd64af1b0516b0c5b821b4c282ed3a838893daac2deec44fa1d7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"takes a network the tool no longer lists as deleted, though its delete failed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 247,
+			"column": 6,
+			"endLine": 247,
+			"endColumn": 15,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "249afdfd7eed21cd3dd86af0c502abdfdbeb3ff16ad1bccf7e4363d894087db1"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 247,
+			"column": 17,
+			"endLine": 247,
+			"endColumn": 23,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "98e013dcfdb83d25273d9915dd3c7fffed0667c90958dafdfea39b54045bc0fb"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 247,
+			"column": 25,
+			"endLine": 247,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9041fde26e033cb54b05267b17053edbf35b2076d8d830bc2e00872b510e639d"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 247,
+			"column": 37,
+			"endLine": 247,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "34407c4d2a7aaaaff55c2d38ed571c2dd9b7ba1be3fbebe6f176b864ed7190b3"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 250,
+			"column": 26,
+			"endLine": 256,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5dccc84268d5d51536af5f55b3f3e49e3201de4526f78fe9b6d9df8d18d922f8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool still lists it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 251,
+			"column": 9,
+			"endLine": 253,
+			"endColumn": 6,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "331f80a131e53eaeab6281a7b22d85959daae4e818a722363a04e61bd262b5e2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool still lists it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 252,
+			"column": 13,
+			"endLine": 252,
+			"endColumn": 89,
+			"mutatorName": "MethodExpression",
+			"replacement": "listedEntries(listing, \"its networks\").every(entry => entry.id === network)",
+			"status": "generated",
+			"id": "0166e2c193f5052e601bffb4b72dcbf2ee64a30976c498367267b5883e419543",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool still lists it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 252,
+			"column": 36,
+			"endLine": 252,
+			"endColumn": 50,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d3baa3ea916372fdd5a36839a760fb6991b9b43d4b8465917d6c088190ef71ad"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 252,
+			"column": 57,
+			"endLine": 252,
+			"endColumn": 88,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "fa5a13ba8cb3f76a148d8fb0b8b4faef5fda5c7dfb0b3ba3935406743b61417f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool still lists it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 252,
+			"column": 68,
+			"endLine": 252,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a0ecec00cfa68ef8b4068221fa252b36fee778da1ece3f78fe8cb36d54985e25",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"takes a network the tool no longer lists as deleted, though its delete failed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 252,
+			"column": 68,
+			"endLine": 252,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e8a2f5a101cf77d7215faa33bba163d8fe0cc87d3345ef77977ea6e0191b8d85",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool still lists it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 252,
+			"column": 68,
+			"endLine": 252,
+			"endColumn": 88,
+			"mutatorName": "EqualityOperator",
+			"replacement": "entry.id !== network",
+			"status": "generated",
+			"id": "fafc95b869de43d1aec53ba5d9d8889c2d38d3ac816ce2dd65516917ae99c565",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"takes a network the tool no longer lists as deleted, though its delete failed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 253,
+			"column": 13,
+			"endLine": 255,
+			"endColumn": 6,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1a84edfc2daf6ac08ac2bd64181c3996d1130cb9ef2c83ae4a8260b327bc08a3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool cannot list its networks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 254,
+			"column": 13,
+			"endLine": 254,
+			"endColumn": 17,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "43a4b36f3d71407575c73838ed1e74fc33cce2e0e25d1141fd9c5d807b80567f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool cannot list its networks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 257,
+			"column": 8,
+			"endLine": 257,
+			"endColumn": 14,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "df4227eb38c052ca1f9d005a8128b9cff179791f35a60615a96ca0df59284a73",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"takes a network the tool no longer lists as deleted, though its delete failed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 257,
+			"column": 8,
+			"endLine": 257,
+			"endColumn": 14,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0a640cf2ae895fe4fbfa4a24923d2f49303e1d7d5dfbb8d613ad01647447bb42",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool still lists it"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 99,
+	"omitted": 0,
+	"unmutated": []
+}
