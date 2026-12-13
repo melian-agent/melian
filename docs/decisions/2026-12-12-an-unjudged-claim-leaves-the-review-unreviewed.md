@@ -12,3 +12,13 @@ Rule: in a review that ran its verifier, a live lens report the verifier owed a 
 A report whose lens ran only at levels that do not verify, such as `quick` by default, was never owed a judgement. It keeps the advisory cap and leaves the review reviewed, as before; the cap now names that reason. The host records which findings it asked its verifier about, and the reader takes the same set from the round's records.
 
 Why: a verdict states what was reviewed. A claim the review set out to judge and did not is a part it did not review, and the cap hid that as a lower severity. Reading `quick` findings as unreviewed instead would make every review with one not reviewed, which the plan did not ask for.
+
+## The stored shapes that go with it
+
+These follow [the plan on issue #775](https://github.com/melian-agent/melian/issues/775#issuecomment-7649857165), points 4, 8 and 9.
+
+- A verifier that settles with a claim unjudged is asked once more in the same conversation. A claim still unjudged fails the verifier's check with cause `unjudged`, and the shared record keeps that cause as the code `unjudged`, added to `recordCodes`. A reader of a record written before the code still reads it, since the set only grew.
+- A check record's skip cause adds `triage`, which a lens triage skipped now carries, and `covered`, for a lens a verified plan says owes nothing. `TierAccount` allows a `covered` skip only for a lens the caller's verified plan names; nothing passes a plan until the plan job lands.
+- A round record's payload moves to version 2: `v: 2` and `relied`, the sorted IDs of earlier records the round relied on, kept apart from `read`. A payload with no version is version 1 and relied on nothing. The relay checks only that `relied` holds record IDs.
+
+The round's account carries a filled skip without its cause, so the relay cannot yet tell a `covered` skip from another. Carrying it needs a new account version, left to the pull request that adds the plan job.
