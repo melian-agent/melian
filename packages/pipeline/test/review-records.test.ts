@@ -738,6 +738,29 @@ describe("ReviewRecords", () => {
 		expect(round.manifest()?.read).toContainEqual({ kind: "account", key: account.key, id: account.id });
 	});
 
+	it("keeps a filled skip's cause, and writes none for an unjudged one, which no skip states", () => {
+		const account = records().account({
+			checks: ["decisions.triage", "static.enola"],
+			records: [],
+			filled: [
+				{ name: "decisions.triage", status: "skipped", reason: "triaged", cause: "triage" },
+				{ name: "static.enola", status: "skipped", reason: "no verdict", cause: "unjudged" },
+			],
+			allowSkip: [],
+			producers: [],
+			resolutionPolicy: null,
+		});
+
+		expect(
+			(account.toJSON().payload as { filled: { name: string; cause: string | null }[] }).filled.map(
+				({ name, cause }) => [name, cause],
+			),
+		).toEqual([
+			["decisions.triage", "triage"],
+			["static.enola", null],
+		]);
+	});
+
 	it("keys telemetry by its round's ID and writes cost in millionths", () => {
 		const round = records().round([], undefined, [], []);
 		const record = records().telemetry(round, {
