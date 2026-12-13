@@ -6,6 +6,7 @@ import {
 	DirectoryRecordStore,
 	Lens,
 	loadConfig,
+	RecordError,
 	Revision,
 	reviewPayloads,
 	SharedRecord,
@@ -344,6 +345,46 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(printed()).toContain("a.ts  correctness  owed: noRecord\n");
 	});
 
+	it("names a directory store and every record it read in the plan, with no commit", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const store = join(repo, "store");
+		await stage(store, "quick", "a.ts");
+		const listed = await DirectoryRecordStore.open(store, reviewPayloads);
+		const ids = (await listed.list((await Changeset.resolve(repo, "main...feature")).id))
+			.map((record) => SharedRecord.parseEnvelope(record).id)
+			.sort();
+		await listed.close();
+
+		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`, "--plan", "plan.json"], io)).toBe(
+			0,
+		);
+
+		expect(JSON.parse(readFileSync(join(repo, "plan.json"), "utf8")).records).toEqual({
+			store: `dir:${store}`,
+			commit: null,
+			read: ids,
+		});
+		expect(ids).toHaveLength(2);
+	});
+
+	it("names in the plan every merge base of a criss-cross history", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "m.ts": "m\n" });
+		gitIn(repo, "merge", "--quiet", "--no-edit", "feature~0");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main~1");
+		commit(repo, { "a.ts": "a3\n" });
+		const bases = gitIn(repo, "merge-base", "--all", "main", "feature").split("\n").sort();
+		expect(bases).toHaveLength(2);
+
+		expect(await main(["coverage", "main...feature", "--plan", "plan.json"], io)).toBe(0);
+
+		expect(JSON.parse(readFileSync(join(repo, "plan.json"), "utf8")).mergeBases).toEqual(bases);
+	});
+
 	it("refuses to write a plan over a file that exists", async () => {
 		writeFileSync(join(repo, "plan.json"), "kept");
 
@@ -472,6 +513,30 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 
 		expect(printed()).toBe("");
 		expect(errors()).toContain("melian/state could not be read from shared (unreachable)");
+	});
+
+	it("reads the records of a remote the clone names by a path relative to the checkout", async () => {
+		const covering = await stage(join(repo, "store"), "quick", "a.ts");
+		await share(join(repo, "store"));
+		gitIn(repo, "remote", "set-url", "shared", "./remote.git");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--json"], io)).toBe(0);
+
+		expect(
+			JSON.parse(printed()).rows.map(({ key, coveredBy }: { key: string; coveredBy: string[] }) => [key, coveredBy]),
+		).toEqual([
+			["a.ts", [covering]],
+			["b.ts", []],
+		]);
+	});
+
+	it("names only the store's error code when it cannot read the store, never the store's own words", async () => {
+		vi.spyOn(GitRecordStore, "open").mockRejectedValue(new RecordError("unreachable", "credential-marker-123"));
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(1);
+
+		expect(printed()).toBe("");
+		expect(errors()).toBe("melian: melian/state could not be read from shared (unreachable)\n");
 	});
 
 	it("passes on an error that is not the store's own, rather than naming it unread", async () => {
