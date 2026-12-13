@@ -379,6 +379,25 @@ describe("RelayBatch", () => {
 			expect(batch.records).toHaveLength(5);
 		});
 
+		// A round that owed no lens a reading still relays its checks, its account and itself.
+		it("takes a round that names no lens record, only check records, triage and its account", async () => {
+			const skipOnly = TierAccount.of(
+				{ ...defaultConfig, tiers: { relay: ["static.biome", "lens.contracts"] } },
+				"relay",
+				{
+					loaded: ["contracts"],
+					selected: [{ name: "contracts", covers: ["a.ts"], band: LevelBand.of({ floor: "skip" }) }],
+				},
+			);
+			const written = accounted([check(), triaged(false)], {
+				checks: ["static.biome", "lens.contracts"],
+				allowSkip: ["lens.contracts"],
+				filled: [{ name: "lens.contracts", status: "skipped", reason: "triage chose skip" }],
+			});
+			const batch = await RelayBatch.read(await artefact(...written), { ...writer, tier: skipOnly });
+			expect(batch.records.map((record) => record.kind).sort()).toEqual(["account", "check", "round", "triage"]);
+		});
+
 		it.each([
 			["disagree, one cut and one not", [triaged(true), triaged(false)]],
 			["agree", [triaged(false), triaged(false, "f".repeat(64))]],

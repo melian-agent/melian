@@ -2,7 +2,7 @@
 // A blank line parts every entry, so two pull requests that change different modules merge without a conflict.
 
 export const moduleHashes: Readonly<Record<string, string>> = {
-	"packages/core/src/adjudication.ts": "bdd3ce555d06a7be20e8ff42657024bd29a28395e2149d68491aba28841dbf38",
+	"packages/core/src/adjudication.ts": "b7836c0e3fcd7abeac93c041e0a7d0bd11c1e23b8cedc79827f85784380ec522",
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
@@ -88,7 +88,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "1d63625af2deb8ecfc5dd52b2c466a6e2b6dcb981eadaff55633f6838af63b98",
+	"packages/core/src/record-payloads.ts": "557172e2284c5dfe83296c9ad6ca8fac0cb8d42295bb416edc4684a69951f2ae",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
@@ -114,7 +114,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/static.ts": "f9cc54e743fe170b7d344c5cd519bcb4b8da0850de320d00f352231fae57d587",
 
-	"packages/core/src/tier-account.ts": "1627c3370d7b9c55805586a7483e94aee37ce9f84e42e0418cae40a0ba2b44dd",
+	"packages/core/src/tier-account.ts": "f10fee6bbac8f67dfbf9d2f24ca812659597e4908c4b305f2dfda398482acb4c",
 
 	"packages/core/src/tool-manifest.ts": "21407f46f81459224319b5427d8528167e7824e9b36e7a6f2f477c4c337609b9",
 
@@ -248,7 +248,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "dc40c888ec76de13934057e3ebf1700ab470e247b21d6416611b2f6beb6335de",
 
-	"packages/pipeline/src/review.ts": "8ced0da4181331bada03b1d8125264330483a47509270e42cfe0b75cf23d1784",
+	"packages/pipeline/src/review.ts": "28bf99f2b432c550bd83e353ade57302a5d10eecbc23b495ae39f96100b4bfac",
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 

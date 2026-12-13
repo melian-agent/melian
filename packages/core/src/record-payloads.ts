@@ -201,7 +201,9 @@ export const checkResultSchema = Type.Union([
 			name,
 			status: Type.Literal("skipped"),
 			reason: code,
-			cause: nullable(literals(["noProductionLines", "headNotAllowed", "timeout", "unmutated"])),
+			cause: nullable(
+				literals(["noProductionLines", "headNotAllowed", "timeout", "unmutated", "covered", "triage"]),
+			),
 		},
 		strict,
 	),

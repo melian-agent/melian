@@ -291,8 +291,12 @@ export interface BudgetEnd {
 	readonly tools: number;
 }
 
-/** Why a check skipped or failed, as a code a record can carry where `reason` is text. */
-export type CheckCause = MutationSkipCause | "unjudged";
+/**
+ * Why a check skipped or failed, as a code a record can carry where `reason` is text: a mutation skip's cause; `covered`
+ * for a lens a verified plan says owes nothing; `triage` for a lens triage skipped under a floor of `skip`; or
+ * `unjudged` for a verifier that left a claim it owed unjudged.
+ */
+export type CheckCause = MutationSkipCause | "covered" | "triage" | "unjudged";
 
 /**
  * What one check of a review did, such as a lens, a static tool, or a guardrail. `reason` says why a check was skipped
@@ -305,8 +309,8 @@ export interface CheckRecord {
 	readonly status: CheckStatus;
 	readonly reason?: string;
 	/**
-	 * Why `static.mutation` skipped, which a review decides leave on instead of reading `reason`, or `unjudged` on a
-	 * verifier that failed because it left a claim it owed unjudged.
+	 * Why the check skipped or failed, which a review decides leave on instead of reading `reason`, as
+	 * {@link CheckCause} lists.
 	 */
 	readonly cause?: CheckCause;
 	readonly error?: string;

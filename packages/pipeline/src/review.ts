@@ -4141,6 +4141,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				name: `lens.${name}`,
 				status: "skipped",
 				reason: "triage skipped it, as its floor allows",
+				cause: "triage",
 			}),
 		),
 		...refusals.values(),
