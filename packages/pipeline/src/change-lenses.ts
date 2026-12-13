@@ -15,8 +15,8 @@ import {
  * The floor a review holds each lens's band to where no file sets one. A head the host does not trust writes the change
  * triage reads, so until a calibrated decision model answers, its floor is careful: an uncalibrated model the head can
  * steer never sends every lens to a quick look. The host says it does not trust the head the way the CLI does for
- * policy: a pull request, or a range whose policy it reads from a revision rather than the working tree. Coverage reads
- * its digests under the same floor, so a record a review staged matches.
+ * policy: a pull request, or a range whose policy it reads from a revision rather than the working tree. `melian
+ * coverage` reads its digests under the same floor, so a lens record's policy stamp matches.
  */
 export function triageFloor(options: {
 	readonly origin?: { readonly kind: string };

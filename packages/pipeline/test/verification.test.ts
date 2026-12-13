@@ -1298,7 +1298,7 @@ describe("the verifier", () => {
 		["a lens record's", (stack: string) => stack.includes("lensRecords")],
 		["the verification record's", (stack: string) => !stack.includes("lensRecords")],
 	])("ends the review when finding %s entries fails for a reason other than git", async (_, failing) => {
-		// Adjudication asks for entries too, and fails on any error; only one export's own call fails here.
+		// Only one export's own call fails here.
 		const ofPaths = TreePairs.ofPaths.bind(TreePairs);
 		vi.spyOn(TreePairs, "ofPaths").mockImplementation((...args) => {
 			const stack = new Error().stack ?? "";
