@@ -177,7 +177,10 @@ describe("a file's policy digest", () => {
 		);
 		const [one, two] = revisions;
 		const [first, second] = await Promise.all([lenses(changeset, one), lenses(changeset, two)]);
-		const [before, after] = await Promise.all([policiesAt(changeset, one, first), policiesAt(changeset, two, second)]);
+		const [before, after] = await Promise.all([
+			policiesAt(changeset, one, first),
+			policiesAt(changeset, two, second),
+		]);
 
 		expect(second[0]!.version).not.toBe(first[0]!.version);
 		expect(after.digest("a.ts", second[0]!)?.value).toBe(before.digest("a.ts", first[0]!)?.value);
