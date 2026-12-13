@@ -1,5 +1,5 @@
 # Recorded version-1 coverage
 
-`state.json` holds the `melian.coverage` document, version 1, that this build's `CoverageWriter` wrote for one round with a verdict, recorded by `test/file-coverage.test.ts` run with `MELIAN_RECORD_COVERAGE_FIXTURE=1`. The round reviewed a change to `a.ts` under the test's `melian.yaml`, both lenses staged it at `quick` on `fake/medium`, and one `lens.correctness` finding on `a.ts` was promoted with its cited pairs. This is recorded output, not a hand-built shape.
+`state.json` holds the `melian.coverage` document, version 1, that the build of [pull request #742](https://github.com/melian-agent/melian/pull/742) wrote for one round with a verdict. The round reviewed a change to `a.ts`, both lenses read it at `quick` on `fake/medium`, and one `lens.correctness` finding on `a.ts` was recorded with its cited pairs. This is recorded output, not a hand-built shape.
 
-The test rebinds `changeset`, since a changeset ID names the temporary repository, and reads the rest as written after an SQLite reopen. A later version of the document keeps this file and adds a reopen test from it.
+No build writes or reads the document any more: the coverage reader answers from the shared records. `test/coverage-v1-reopen.test.ts` writes this document into an SQLite store, rebinding `changeset`, since a changeset ID names the temporary repository. It then reviews the change on that store and checks that the review completes and leaves the document as written.

@@ -94,7 +94,7 @@ import { DependencyReads } from "./dependency-reads.ts";
 import { DiffReads } from "./diff-reads.ts";
 import { cutDiffNote, EnclosingFunctions } from "./enclosing-functions.ts";
 import { DismissError, ReviewError, type UnsharedCode } from "./errors.ts";
-import { CoverageWriter, coverageVersion, TreePairs } from "./file-coverage.ts";
+import { coverageVersion, TreePairs } from "./file-coverage.ts";
 import {
 	clearSightings,
 	clearVerifications,
@@ -2445,7 +2445,6 @@ async function startAdjudication(
 	verification: number | undefined,
 	verificationRefused: boolean,
 	checkRun: string | undefined,
-	coverage: Parameters<CoverageWriter["begin"]>[1] | undefined,
 	context: Context,
 ): Promise<TaskId<AdjudicationResult> | undefined> {
 	const root = await harness.root(context);
@@ -2483,10 +2482,6 @@ async function startAdjudication(
 		}
 		const created = await tx.createTask(AdjudicationTask, deciding, { ownership: { kind: "conversation" } });
 		await rounds.mint(revision, created, new Date().toISOString(), checkRun);
-		if (coverage !== undefined) {
-			const round = (await tx.doc(RoundsDocument, root.id)).current[revision]!;
-			await new CoverageWriter(tx, input.root).begin(round, coverage);
-		}
 		const same = known !== undefined && known.lenses.join("\n") === selection.join("\n");
 		const entry = same ? known : { lenses: [...selection] };
 		index.reviews[revision] = { ...entry, adjudication: { task: created, input: key } };
@@ -4505,14 +4500,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			})),
 		standards: [...new Set(settled.flatMap(({ run }) => run.standards ?? []))],
 	};
-	// A git that cannot name the pairs leaves the round without coverage, which owes every file, never a failed review.
-	const coverage = await Promise.all([changeset.mergeBases(), TreePairs.ofChange(changeset)]).then(
-		([mergeBases, pairs]) => ({ changeset: changeset.id, mergeBases, pairs }),
-		(error: unknown) => {
-			if (error instanceof ChangesetError) return undefined;
-			throw error;
-		},
-	);
 	spans.end();
 	const adjudication = await startAdjudication(
 		harness,
@@ -4522,7 +4509,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		verifying,
 		verificationRefused,
 		JSON.stringify(run?.identity),
-		coverage,
 		context,
 	);
 	if (adjudication === undefined) throw replaced();
