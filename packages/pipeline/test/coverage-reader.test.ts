@@ -677,6 +677,39 @@ describe("the plan a round acts on", () => {
 		expect(answer.findings.map(({ id, standing }) => [id, standing])).toContainEqual([H.properties.id, false]);
 	});
 
+	it("names each candidate with only its standing sightings, each as its own record stored it", () => {
+		const G = finding("a.ts", { rule: "other" });
+		const cited = finding("a.ts", { rule: "other", evidence: ["lib/x.ts"] });
+		const K = finding("b.ts", { rule: "second" });
+		const world: World = { ...W1, "b.ts": ["3", "4"], "lib/x.ts": ["5", "6"] };
+		const first = run({ world, sightings: [G, K] });
+		const second = run({ world, sightings: [cited] });
+		const fallen = run({ world: { ...world, "lib/x.ts": ["5", "5"] }, sightings: [cited] });
+		const answer = read([...reviewed(first), ...reviewed(second), ...reviewed(fallen)], { world });
+		const plan = answer.plan({
+			changeset,
+			base,
+			head: R1.head,
+			mergeBases: [base],
+			policy: { commit: base, tier: "full", floor: "careful" },
+			records: { store: null, commit: null, read: [] },
+		});
+
+		expect(cited.properties.id).toBe(G.properties.id);
+		expect(plan.candidates).toEqual(
+			[
+				{
+					id: G.properties.id,
+					sightings: [
+						{ record: first.id, finding: G, cited: [entries(world, "a.ts")] },
+						{ record: second.id, finding: cited, cited: [entries(world, "a.ts"), entries(world, "lib/x.ts")] },
+					].sort((left, right) => (left.record < right.record ? -1 : 1)),
+				},
+				{ id: K.properties.id, sightings: [{ record: first.id, finding: K, cited: [entries(world, "b.ts")] }] },
+			].sort((left, right) => (left.id < right.id ? -1 : 1)),
+		);
+	});
+
 	it("gives the same plan whatever order the records arrive in", () => {
 		const G = finding("a.ts");
 		const records = [
