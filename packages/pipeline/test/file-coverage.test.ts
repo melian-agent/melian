@@ -193,6 +193,29 @@ describe("what a finding cites", () => {
 	});
 });
 
+describe("a file renamed under a nearer variant", () => {
+	it("gives each variant its own digest when a rename moves a file under a nearer variant of the lens", async () => {
+		branches(
+			{
+				"old.ts": "one\ntwo\nthree\n",
+				"services/pay/.melian/lenses/correctness/LENS.md": "---\nname: correctness\nextends: correctness\n---\n",
+			},
+			{ "services/pay/old.ts": "one\ntwo\nthree\n" },
+		);
+		gitIn(repo, "rm", "--quiet", "old.ts");
+		commit({}, "move");
+		const changeset = await resolve();
+		const policies = await policiesOf(changeset);
+		const variants = policies.lenses("services/pay/old.ts").filter(({ name }) => name === "correctness");
+
+		expect(variants.map(({ scope }) => scope).sort()).toEqual(["", "services/pay"]);
+		const digests = variants.map((lens) => policies.digest("services/pay/old.ts", lens)?.value);
+		expect(digests).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/), expect.stringMatching(/^[0-9a-f]{64}$/)]);
+		expect(new Set(digests).size).toBe(2);
+		expect(policies.digest("services/pay/old.ts", { name: "correctness", version: "0".repeat(12) })).toBeUndefined();
+	});
+});
+
 describe("what the digest holds", () => {
 	beforeEach(() => {
 		branches({ "a.ts": "a\n1\n2\n3\n" }, { "a.ts": "A\n1\n2\n3\n" });
