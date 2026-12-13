@@ -14,6 +14,7 @@ import {
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { finished } from "node:stream/promises";
 import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { WorkspaceTree } from "../src/workspace-files.ts";
@@ -81,8 +82,14 @@ async function run(command: string, policy: Policy, cwd: string, during?: () => 
 			resolve(exitCode);
 		});
 	});
+	const ms = Date.now() - started;
+	// Output written before the exit can still be in the pipes; wait for it, but not for a process left holding them.
+	await Promise.race([
+		Promise.all([finished(child.stdout), finished(child.stderr)]).catch(() => {}),
+		new Promise((resolve) => setTimeout(resolve, 1000)),
+	]);
 	SandboxManager.cleanupAfterCommand();
-	return { code, out, ms: Date.now() - started };
+	return { code, out, ms };
 }
 
 const cat = (path: string) => `printf '%s=' '${path}'; cat '${path}' 2>/dev/null || printf 'DENIED'; echo`;

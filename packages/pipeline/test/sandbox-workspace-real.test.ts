@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
 	existsSync,
@@ -121,7 +122,11 @@ describe.runIf(process.platform === "linux" && (reason === undefined || required
 		it("starts with no variable of Melian's but PATH and LANG", async () => {
 			process.env.JAVA_TOOL_OPTIONS = `-Dsecret=${canary}`;
 			process.env.MELIAN_SANDBOX_CANARY = canary;
+			// A process of the host whose environment holds the canary from its start, as /proc shows it; Melian's own
+			// environment changed at run time, which /proc/<pid>/environ never shows.
+			const holder = spawn("sleep", ["60"], { env: { ...process.env }, stdio: "ignore" });
 			try {
+				expect(readFileSync(`/proc/${holder.pid}/environ`, "utf8")).toContain(canary);
 				const { run } = await ran("env");
 				expect(run.output).not.toContain(canary);
 				expect(run.output).toMatch(/^HOME=\/.*\/melian-sandbox-[^/]+\/home$/m);
@@ -139,6 +144,7 @@ describe.runIf(process.platform === "linux" && (reason === undefined || required
 				);
 				expect(proc.run.output).toMatch(/^searched\n\s*[1-9]\d*\n$/);
 			} finally {
+				holder.kill("SIGKILL");
 				delete process.env.JAVA_TOOL_OPTIONS;
 				delete process.env.MELIAN_SANDBOX_CANARY;
 			}
@@ -156,7 +162,7 @@ describe.runIf(process.platform === "linux" && (reason === undefined || required
 
 			it("reaches neither the host's listener nor the internet", async () => {
 				const connect = (to: string, at: number) =>
-					`'${process.execPath}' -e 'const s=require("net").connect(${at},"${to}");s.on("data",d=>{console.log(String(d));process.exit(0)});s.on("error",()=>{console.log("refused");process.exit(0)});setTimeout(()=>{console.log("refused");process.exit(0)},3000)'`;
+					`'${process.execPath}' -e 'const s=require("net").connect(${at},"${to}");s.on("connect",()=>{console.log("connected");process.exit(0)});s.on("error",()=>{console.log("refused");process.exit(0)});setTimeout(()=>{console.log("timed out");process.exit(0)},3000)'`;
 				const { run } = await ran(`${connect("127.0.0.1", port)}; ${connect("1.1.1.1", 80)}`);
 				expect(run.output).toBe("refused\nrefused\n");
 			});
