@@ -16,6 +16,8 @@ On 2026-12-13, in the coordinator's session, the maintainer ruled that on macOS 
 
 The coordinator recorded the reason on [issue #796](https://github.com/melian-agent/melian/issues/796): the prepare commands come from the base branch's configuration, never from the pull request under review, so a writer chose them. Commands run after prepare still get no network.
 
+He ruled again on 2026-12-13, in the coordinator's session, as [recorded on the issue](https://github.com/melian-agent/melian/issues/796#issuecomment-7666793673). He was told that a prepare command such as `npm ci` runs the install scripts of the code under review, and answered "accept as is". So during prepare on macOS, a trusted head's install scripts can reach the host and the local network. A workspace still opens only for a head the host already lets run code, and `melian doctor` warns of the reach.
+
 ## Decision
 
 ### Which machine gets a network, and when
@@ -41,6 +43,8 @@ The coordinator recorded the reason on [issue #796](https://github.com/melian-ag
 
 When the committed recipe has prepare commands and a workspace opens, the workspace line warns. It says that prepare's commands run with a network that can reach this Mac and its local network, and still says that a workspace opens. A recipe without prepare commands draws no new warning.
 
+Builder's choice: `melian review` prints no warning of its own here. The reviewer stage that opens a workspace in a review is [issue #780](https://github.com/melian-agent/melian/issues/780), which decides whether a review says so.
+
 ### What a kept result's key holds
 
 - The key of a kept prepare result gains the reach of the network prepare ran on, as the adapter names it: `none`, `internet`, or `internet-and-host`. The adapter for macOS names `internet-and-host`.
@@ -58,7 +62,7 @@ When the committed recipe has prepare commands and a workspace opens, the worksp
 
 ## What it gives up
 
-The prepare commands are the base's, but they run over the head's tree. `npm ci` runs a package's install scripts, and reads the head's `.npmrc` and the addresses its lockfile names. So during prepare a head's code and configuration can reach the host and its local network, such as a service listening on the Mac or a router's admin page. The workspace opens only for a head the host already lets run code, by the `WriterTrust` a probe takes, so that reach goes to a writer's code or to code the reviewer vouched for. Reading the ruling as covering this is the builder's choice, which the coordinator takes to the maintainer. A base can narrow it with commands such as `npm ci --ignore-scripts`.
+The prepare commands are the base's, but they run over the head's tree. `npm ci` runs a package's install scripts, and reads the head's `.npmrc` and the addresses its lockfile names. So during prepare a head's code and configuration can reach the host and its local network, such as a service listening on the Mac or a router's admin page. The maintainer accepted this on 2026-12-13, as his second ruling above records. The workspace opens only for a head the host already lets run code, by the `WriterTrust` a probe takes, so that reach goes to a writer's code or to code the reviewer vouched for. Builder's note: a base can narrow it with commands such as `npm ci --ignore-scripts`.
 
 A kept result prepared with the host in reach can hold whatever the host served, and is reused under its key as any kept result is. A network a crash leaves behind holds no machine, and nothing sweeps it yet, as nothing sweeps a `.staging-` directory.
 
