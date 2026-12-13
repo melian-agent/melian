@@ -28,7 +28,7 @@ const root = realpathSync(mkdtempSync(join(tmpdir(), "melian-sandbox-real-")));
 const home = join(root, "home");
 const checkout = join(root, "checkout");
 const host = { home, env: { PATH: process.env.PATH, LANG: "C.UTF-8" }, execPath: process.execPath };
-const probe = SandboxAdapter.find([], { host });
+const probe = SandboxAdapter.find([], { host, listed: [] });
 const reason = await probe.unavailable(recipe);
 const required = process.env.MELIAN_PROBE_SANDBOX === "1";
 

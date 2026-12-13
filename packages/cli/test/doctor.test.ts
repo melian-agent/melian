@@ -807,7 +807,9 @@ describe("doctor workspace", () => {
 		const availability = vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
 		const { stdout } = await run(github());
 		const root = realpathSync(repo);
-		expect(sandbox.mock.calls).toEqual([[["~/.nvm", "/opt/tools"], { listed: [root, join(root, ".git")] }]]);
+		expect(sandbox.mock.calls).toEqual([
+			[["~/.nvm", "/opt/tools"], { listed: [root, join(root, ".git")], checkout: root }],
+		]);
 		expect(container).not.toHaveBeenCalled();
 		expect(availability).toHaveBeenCalledWith({ image, prepare: [] }, adapter);
 		expect(line(stdout)).toContain("opens under sandbox-runtime 0.0.81 reading /opt/tools, ~/.nvm with");

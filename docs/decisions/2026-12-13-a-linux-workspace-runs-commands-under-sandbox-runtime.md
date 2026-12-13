@@ -29,7 +29,21 @@ The root is read-only. Every system path is readable, the home directory is deni
 
 Melian denies by literal path, never by a relative glob. sandbox-runtime 0.0.81 ignores a relative deny glob such as `**/.env*` on Linux, and expands an absolute one by walking the disk at each wrap: `/tmp/**/.env*` took 43 seconds here.
 
-Beside the home directory, Melian denies each listed path by name: the checkout and its git common directory, which `melian doctor` passes; every path the list below names under the home directory; each directory the host's variables move a listed one to, such as `CODEX_HOME`, `GH_CONFIG_DIR`, `MELIAN_STATE_DIR`, npm's two configuration variables and `XDG_CONFIG_HOME`'s `gh` and `melian`; Node's `etc/npmrc` and npm's builtin `npmrc` beside the Node that runs Melian; and `/etc/npmrc` and `/usr/local/etc/npmrc`.
+Beside the home directory, Melian denies each listed path by name: the checkout and its git common directory, which `melian doctor` passes; every path the list below names under the home directory; each place the host's variables move a listed one to; Node's `etc/npmrc` and npm's builtin `npmrc` beside the Node that runs Melian; and `/etc/npmrc` and `/usr/local/etc/npmrc`.
+
+The variables, and why each is there:
+
+- `GH_CONFIG_DIR`, `CODEX_HOME`, `PI_CODING_AGENT_DIR` and `CLAUDE_CONFIG_DIR` move gh's, Codex's, Pi's and Claude Code's logins.
+- `MELIAN_STATE_DIR` moves Melian's store, which holds reviews and the marker secret.
+- `NPM_CONFIG_USERCONFIG` and `NPM_CONFIG_GLOBALCONFIG`, in both letter cases npm reads, move npm's configuration, which can hold a registry token.
+- `NPM_CONFIG_PREFIX`, in both cases, moves npm's global configuration to its `etc/npmrc`.
+- `XDG_CONFIG_HOME` moves gh's and Melian's configuration to its `gh` and `melian`.
+- `XDG_DATA_HOME` moves the desktop keyring to its `keyrings`, and fish's history to its `fish`.
+- `GNUPGHOME` moves GnuPG's keys.
+- `AWS_SHARED_CREDENTIALS_FILE` and `AWS_CONFIG_FILE` move AWS's credentials and profiles.
+- `HISTFILE` moves a shell's history.
+
+An empty variable counts as unset. A relative `MELIAN_STATE_DIR` is under the checkout, as the CLI resolves it. Any other value starting `~/` is under the home directory, as a shell would expand it. Any other relative value refuses the workspace, since Melian cannot say what it names, and the refusal names the variable and its value.
 
 ## The list no policy can open
 

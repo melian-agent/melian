@@ -700,6 +700,7 @@ async function workspaceCheck(cwd: string): Promise<Check> {
 		process.platform === "linux"
 			? SandboxAdapter.find(read, {
 					listed: [root, await git(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"])],
+					checkout: root,
 				})
 			: await ContainerAdapter.find();
 	const availability = await Workspace.availability({ image, prepare }, adapter);

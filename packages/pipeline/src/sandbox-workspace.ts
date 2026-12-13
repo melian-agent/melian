@@ -89,18 +89,27 @@ const listedUnderHome = [
 	join(".local", "share", "keyrings"),
 ];
 
-// Variables that move a listed directory or file elsewhere. Each is listed where it points, inside the home or not.
-const listedByVariable = [
-	"GH_CONFIG_DIR",
-	"CODEX_HOME",
-	"PI_CODING_AGENT_DIR",
-	"CLAUDE_CONFIG_DIR",
-	"MELIAN_STATE_DIR",
-	"NPM_CONFIG_USERCONFIG",
-	"npm_config_userconfig",
-	"NPM_CONFIG_GLOBALCONFIG",
-	"npm_config_globalconfig",
-];
+// Variables that move a listed directory or file elsewhere, each with the listed paths under where it points; none
+// names the value itself. Each is listed inside the home or not, as the decision says.
+const listedByVariable: Readonly<Record<string, readonly string[]>> = {
+	GH_CONFIG_DIR: [],
+	CODEX_HOME: [],
+	PI_CODING_AGENT_DIR: [],
+	CLAUDE_CONFIG_DIR: [],
+	MELIAN_STATE_DIR: [],
+	NPM_CONFIG_USERCONFIG: [],
+	npm_config_userconfig: [],
+	NPM_CONFIG_GLOBALCONFIG: [],
+	npm_config_globalconfig: [],
+	XDG_CONFIG_HOME: ["gh", "melian"],
+	GNUPGHOME: [],
+	AWS_SHARED_CREDENTIALS_FILE: [],
+	AWS_CONFIG_FILE: [],
+	HISTFILE: [],
+	XDG_DATA_HOME: ["keyrings", "fish"],
+	NPM_CONFIG_PREFIX: [join("etc", "npmrc")],
+	npm_config_prefix: [join("etc", "npmrc")],
+};
 
 /** The host a Linux workspace is built for; a test passes its own. */
 export interface SandboxHost {
@@ -112,25 +121,39 @@ export interface SandboxHost {
 
 /**
  * Every path the list names on `host`: under the home directory, where the host's variables move them, beside Node,
- * and the system's npm configuration. Each is absolute, and none need exist.
+ * and the system's npm configuration. Each is absolute, and none need exist. A relative `MELIAN_STATE_DIR` is under
+ * `checkout`, as the CLI resolves it, any other value starting `~/` is under the home directory, and any other
+ * relative value is refused, since Melian cannot say what it names.
  */
-export function listedPaths(host: SandboxHost): readonly string[] {
-	const variables = listedByVariable.flatMap((name) => {
+export function listedPaths(
+	host: SandboxHost,
+	checkout?: string,
+): { readonly paths: readonly string[] } | { readonly refused: string } {
+	const variables: string[] = [];
+	for (const [name, under] of Object.entries(listedByVariable)) {
 		const value = host.env[name];
-		return value === undefined || !isAbsolute(value) ? [] : [value];
-	});
-	const config = host.env.XDG_CONFIG_HOME;
-	const xdg = config === undefined || !isAbsolute(config) ? [] : [join(config, "gh"), join(config, "melian")];
+		if (value === undefined || value === "") continue;
+		const at = isAbsolute(value)
+			? value
+			: name === "MELIAN_STATE_DIR" && checkout !== undefined
+				? resolve(checkout, value)
+				: value === "~" || value.startsWith("~/")
+					? join(host.home, value.slice(1))
+					: undefined;
+		if (at === undefined) return { refused: `${name} is ${value}, a relative path Melian cannot place` };
+		variables.push(...(under.length === 0 ? [at] : under.map((path) => join(at, path))));
+	}
 	const prefix = dirname(dirname(real(host.execPath)));
-	return [
-		...listedUnderHome.map((path) => join(host.home, path)),
-		...variables,
-		...xdg,
-		join(prefix, "etc", "npmrc"),
-		join(prefix, "lib", "node_modules", "npm", "npmrc"),
-		"/etc/npmrc",
-		"/usr/local/etc/npmrc",
-	];
+	return {
+		paths: [
+			...listedUnderHome.map((path) => join(host.home, path)),
+			...variables,
+			join(prefix, "etc", "npmrc"),
+			join(prefix, "lib", "node_modules", "npm", "npmrc"),
+			"/etc/npmrc",
+			"/usr/local/etc/npmrc",
+		],
+	};
 }
 
 function real(path: string): string {
@@ -287,7 +310,9 @@ export interface SandboxAdapterOptions {
 	readonly sandbox?: ProbeSandbox;
 	readonly host?: SandboxHost;
 	/** Paths beside the list that no workspace may read, such as the checkout and its git directory. */
-	readonly listed?: readonly string[];
+	readonly listed: readonly string[];
+	/** The checkout a relative `MELIAN_STATE_DIR` is under, as the CLI resolves it. */
+	readonly checkout?: string;
 	/** Starts the wrapped argv with the given environment; fd 3 is a pipe the wrap's prefix writes when it starts. */
 	readonly spawn?: (argv: readonly string[], env: Record<string, string>) => SandboxProcess;
 	readonly walk?: number;
@@ -326,13 +351,15 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		reason: string | undefined,
 		read: readonly string[],
 		options: SandboxAdapterOptions,
+		host: SandboxHost,
+		listed: readonly string[],
 	) {
 		this.kind = kind;
 		this.#reason = reason;
 		this.#read = read;
 		this.#sandbox = options.sandbox ?? new RuntimeSandbox();
-		this.#host = options.host ?? { home: real(homedir()), env: process.env, execPath: process.execPath };
-		this.#listed = [...listedPaths(this.#host), ...(options.listed ?? [])];
+		this.#host = host;
+		this.#listed = [...listed, ...options.listed];
 		this.#spawn = options.spawn ?? spawned;
 		this.#walk = options.walk ?? sandboxWorkspaceSettings.walk;
 		this.#grace = options.grace ?? sandboxWorkspaceSettings.grace;
@@ -344,14 +371,18 @@ export class SandboxAdapter implements WorkspaceAdapter {
 	 * directories as the policy writes them, sorted, so a kept prepare result is reused only under the same release and
 	 * reads, and never for what those directories hold.
 	 */
-	static find(read: readonly string[], options: SandboxAdapterOptions = {}): SandboxAdapter {
+	static find(read: readonly string[], options: SandboxAdapterOptions): SandboxAdapter {
 		const sorted = [...read].sort();
 		const kind = `sandbox-runtime ${installedVersion("@anthropic-ai/sandbox-runtime", import.meta.url)}${sorted.length === 0 ? "" : ` reading ${sorted.join(", ")}`}`;
+		const host = options.host ?? { home: real(homedir()), env: process.env, execPath: process.execPath };
+		const listed = listedPaths(host, options.checkout);
 		const reason =
-			(options.platform ?? hostPlatform()) === "linux"
-				? (options.sandbox ?? new RuntimeSandbox()).unavailable()
-				: "the sandbox-runtime adapter runs on Linux";
-		return new SandboxAdapter(kind, reason, sorted, options);
+			(options.platform ?? hostPlatform()) !== "linux"
+				? "the sandbox-runtime adapter runs on Linux"
+				: "refused" in listed
+					? listed.refused
+					: (options.sandbox ?? new RuntimeSandbox()).unavailable();
+		return new SandboxAdapter(kind, reason, sorted, options, host, "paths" in listed ? listed.paths : []);
 	}
 
 	async unavailable(recipe: WorkspaceRecipe): Promise<string | undefined> {

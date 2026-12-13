@@ -143,6 +143,12 @@ const request = (more: Partial<AdapterRequest> = {}): AdapterRequest => ({
 	...more,
 });
 
+function pathsOf(host: SandboxHost, checkout?: string): readonly string[] {
+	const found = listedPaths(host, checkout);
+	if ("refused" in found) throw new Error(found.refused);
+	return found.paths;
+}
+
 describe("SandboxAdapter.find", () => {
 	it("names sandbox-runtime's release and the opened directories as written, sorted", () => {
 		expect(adapter(["~/b", "/a", "~/a"]).found.kind).toBe(`sandbox-runtime ${version} reading /a, ~/a, ~/b`);
@@ -151,7 +157,7 @@ describe("SandboxAdapter.find", () => {
 
 	it("opens nothing off Linux, or where the sandbox cannot run, and says why", async () => {
 		const sandbox = new FakeSandbox();
-		const off = SandboxAdapter.find([], { platform: "darwin", sandbox, host });
+		const off = SandboxAdapter.find([], { platform: "darwin", sandbox, host, listed: [] });
 		expect(await off.unavailable(recipe)).toBe("the sandbox-runtime adapter runs on Linux");
 		sandbox.reason = "no bubblewrap";
 		expect(await adapter([], { sandbox }).found.unavailable(recipe)).toBe("no bubblewrap");
@@ -165,6 +171,7 @@ describe("SandboxAdapter.find", () => {
 			sandbox,
 			spawn: () => new FakeProcess(),
 			scratch: root,
+			listed: [],
 		});
 		await found.unavailable(recipe);
 		found.start(request(), () => {});
@@ -172,14 +179,14 @@ describe("SandboxAdapter.find", () => {
 		const own = realpathSync(homedir());
 		expect(sandbox.policies[0]!.deny).toEqual([
 			own,
-			...listedPaths({ home: own, env: process.env, execPath: process.execPath }),
+			...pathsOf({ home: own, env: process.env, execPath: process.execPath }),
 		]);
 	});
 
 	it("walks the opened directories to the limit it is given", async () => {
 		writeFileSync(join(host.home, "tools", "a"), "a");
 		writeFileSync(join(host.home, "tools", "b"), "b");
-		const options = { platform: "linux", sandbox: new FakeSandbox(), host };
+		const options = { platform: "linux", sandbox: new FakeSandbox(), host, listed: [] };
 		expect(await SandboxAdapter.find(["~/tools"], { ...options, walk: 2 }).unavailable(recipe)).toBeUndefined();
 		expect(await SandboxAdapter.find(["~/tools"], { ...options, walk: 1 }).unavailable(recipe)).toBe(
 			"the workspace's directories hold more than 1 entries",
@@ -219,9 +226,16 @@ describe("listedPaths", () => {
 			NPM_CONFIG_GLOBALCONFIG: "/g1",
 			npm_config_globalconfig: "/g2",
 			XDG_CONFIG_HOME: "/xdg",
+			GNUPGHOME: "/gnupg",
+			AWS_SHARED_CREDENTIALS_FILE: "/aws/credentials",
+			AWS_CONFIG_FILE: "/aws/config",
+			HISTFILE: "/history",
+			XDG_DATA_HOME: "/data",
+			NPM_CONFIG_PREFIX: "/p1",
+			npm_config_prefix: "/p2",
 		};
 		const h = "/h";
-		expect(listedPaths({ home: h, env, execPath: node })).toEqual([
+		expect(pathsOf({ home: h, env, execPath: node })).toEqual([
 			...[".ssh", ".aws", ".gnupg", ".codex", ".claude", ".pi", ".npmrc", ".netrc"].map((name) => `/h/${name}`),
 			...[".bash_history", ".zsh_history", ".history", ".node_repl_history", ".python_history"].map(
 				(name) => `/h/${name}`,
@@ -240,6 +254,14 @@ describe("listedPaths", () => {
 			"/g2",
 			"/xdg/gh",
 			"/xdg/melian",
+			"/gnupg",
+			"/aws/credentials",
+			"/aws/config",
+			"/history",
+			"/data/keyrings",
+			"/data/fish",
+			"/p1/etc/npmrc",
+			"/p2/etc/npmrc",
 			join(root, "node", "etc", "npmrc"),
 			join(root, "node", "lib", "node_modules", "npm", "npmrc"),
 			"/etc/npmrc",
@@ -247,11 +269,11 @@ describe("listedPaths", () => {
 		]);
 	});
 
-	it("ignores a variable that names no absolute path", () => {
-		const bare = listedPaths({ home: "/h", env: {}, execPath: "/n/bin/node" });
-		expect(
-			listedPaths({ home: "/h", env: { CODEX_HOME: "codex", XDG_CONFIG_HOME: "" }, execPath: "/n/bin/node" }),
-		).toEqual(bare);
+	it("ignores an empty variable", () => {
+		const bare = pathsOf({ home: "/h", env: {}, execPath: "/n/bin/node" });
+		expect(pathsOf({ home: "/h", env: { CODEX_HOME: "", XDG_CONFIG_HOME: "" }, execPath: "/n/bin/node" })).toEqual(
+			bare,
+		);
 		expect(bare.filter((path) => !isAbsolute(path))).toEqual([]);
 		expect(bare.slice(-4)).toEqual([
 			"/n/etc/npmrc",
@@ -261,13 +283,48 @@ describe("listedPaths", () => {
 		]);
 	});
 
+	it("places a value starting ~ under the home directory, and a relative MELIAN_STATE_DIR under the checkout", () => {
+		const at = (env: Record<string, string>, checkout?: string) =>
+			pathsOf({ home: "/h", env, execPath: "/n/bin/node" }, checkout).slice(16, -4);
+		expect(at({ CODEX_HOME: "~/codex", GNUPGHOME: "~", XDG_DATA_HOME: "~/data" })).toEqual([
+			"/h/codex",
+			"/h",
+			"/h/data/keyrings",
+			"/h/data/fish",
+		]);
+		expect(at({ MELIAN_STATE_DIR: "../state" }, "/c/checkout")).toEqual(["/c/state"]);
+		expect(at({ MELIAN_STATE_DIR: "~/state" }, "/c/checkout")).toEqual(["/c/checkout/~/state"]);
+		expect(at({ MELIAN_STATE_DIR: "~/state" })).toEqual(["/h/state"]);
+	});
+
+	it.each([
+		["CODEX_HOME", "codex", undefined],
+		["GNUPGHOME", "./gnupg", "/c"],
+		["XDG_CONFIG_HOME", "~user/config", "/c"],
+		["MELIAN_STATE_DIR", "state", undefined],
+	])("refuses %s set to the relative %s", (name, value, checkout) => {
+		expect(listedPaths({ home: "/h", env: { [name]: value }, execPath: "/n/bin/node" }, checkout)).toEqual({
+			refused: `${name} is ${value}, a relative path Melian cannot place`,
+		});
+	});
+
+	it("opens no workspace when a variable names a relative path", async () => {
+		const found = SandboxAdapter.find([], {
+			platform: "linux",
+			sandbox: new FakeSandbox(),
+			host: { ...host, env: { ...host.env, AWS_CONFIG_FILE: "aws" } },
+			listed: [],
+		});
+		expect(await found.unavailable(recipe)).toBe("AWS_CONFIG_FILE is aws, a relative path Melian cannot place");
+	});
+
 	it("denies the home directory as the one region", () => {
 		expect(deniedRegions("/h")).toEqual(["/h"]);
 	});
 });
 
 describe("openedDirectories", () => {
-	const listed = () => listedPaths(host);
+	const listed = () => pathsOf(host);
 	const tools = () => join(host.home, "tools");
 
 	it("resolves each opened directory, under the home directory by ~/ or absolute", async () => {
@@ -558,7 +615,7 @@ describe("SandboxAdapter.start", () => {
 		expect(existsSync(join(scratch, "tmp"))).toBe(true);
 		expect(sandbox.policies).toEqual([
 			{
-				deny: [host.home, ...listedPaths(host), join(root, "checkout")],
+				deny: [host.home, ...pathsOf(host), join(root, "checkout")],
 				denyGlobs: [],
 				read: [join(host.home, "tools"), join(root, "copy"), scratch],
 				write: [join(root, "copy"), scratch],
@@ -692,6 +749,7 @@ describe("SandboxAdapter.start", () => {
 			sandbox,
 			host,
 			scratch: join(root, "scratch"),
+			listed: [],
 		});
 		await found.unavailable(recipe);
 		mkdirSync(join(root, "copy"));
