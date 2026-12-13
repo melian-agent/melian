@@ -6,7 +6,6 @@ import {
 	ContainerAdapter,
 	type ContainerAdapterOptions,
 	containerSettings,
-	preparesWithoutHost,
 	type ToolProcess,
 	type ToolResult,
 } from "../src/container-workspace.ts";
@@ -16,7 +15,7 @@ import { WorkspaceError, workspaceLimits } from "../src/workspace.ts";
 // command only by asking the tool to kill its machine by name, and these tests prove each path that does.
 
 const image = `example.invalid/image@sha256:${"a".repeat(64)}`;
-const request = { directory: "/scratch/copy-1", command: "npm test", image, network: false };
+const request = { directory: "/scratch/copy-1", command: "npm test", image, reach: "none" as const };
 
 class FakeProcess extends EventEmitter implements ToolProcess {
 	readonly stdout: PassThrough | null;
@@ -49,6 +48,7 @@ class FakeTool {
 			paths: [process.execPath],
 			grace: 20,
 			name: () => "melian-ws-test",
+			network: () => "melian-prepare-test",
 			call: async (_, args) => {
 				this.calls.push(args);
 				if (args[0] === "kill" && this.killExits) for (const each of this.processes) each.close(137);
@@ -138,20 +138,128 @@ describe("unavailable", () => {
 		expect(tool.calls.some((args) => args.includes("pull"))).toBe(false);
 	});
 
-	// A2, A4 and rule 2: no network the tool gives keeps prepare from the host, so a recipe that prepares opens nothing.
-	it("opens nothing for a recipe with prepare commands, and starts nothing with the network", async () => {
+	// The maintainer's ruling of 2026-12-13: prepare may reach the host on macOS. Asking creates and runs nothing.
+	it("opens for a recipe with prepare commands, creating and running nothing to say so", async () => {
 		const tool = new FakeTool();
 		const adapter = await ContainerAdapter.find(tool.options());
-		expect(await adapter.unavailable({ image, prepare: ["npm ci"] })).toBe(preparesWithoutHost);
-		const error = (() => {
-			try {
-				adapter.start({ ...request, network: true }, () => {});
-			} catch (error) {
-				return error;
-			}
-		})();
-		expect(error).toMatchObject({ code: "unavailable", message: preparesWithoutHost });
+		tool.calls.length = 0;
+		expect(await adapter.unavailable({ image, prepare: ["npm ci"] })).toBeUndefined();
+		expect(tool.calls).toEqual([
+			["system", "status"],
+			["image", "inspect", image],
+		]);
 		expect(tool.spawns).toEqual([]);
+	});
+});
+
+describe("prepare", () => {
+	it("names what its prepare network reaches", async () => {
+		expect((await ContainerAdapter.find(new FakeTool().options())).reach).toBe("internet-and-host");
+	});
+
+	it.each([["internet"], ["internet-and-host"]] as const)(
+		"starts no command after prepare on a network that reaches %s",
+		async (reach) => {
+			const tool = new FakeTool();
+			const adapter = await ContainerAdapter.find(tool.options());
+			expect(() => adapter.start({ ...request, reach }, () => {})).toThrow(
+				new WorkspaceError("unavailable", `a command after prepare has no network, not ${reach}`),
+			);
+			expect(tool.spawns).toEqual([]);
+		},
+	);
+
+	it("creates a network of its own with its owner's label, runs prepare's machines on it, and deletes it at close", async () => {
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options());
+		tool.calls.length = 0;
+		const scope = await adapter.prepare();
+		expect(tool.calls).toEqual([
+			[
+				"network",
+				"create",
+				"--label",
+				`melian.owner=${process.pid}@${Math.trunc(performance.timeOrigin)}`,
+				"melian-prepare-test",
+			],
+		]);
+		scope.start({ ...request, reach: "internet-and-host" }, () => {});
+		const args = tool.spawns[0]!;
+		expect(args.slice(6, 8)).toEqual(["--network", "melian-prepare-test"]);
+		expect(args.filter((arg) => arg === "--network")).toHaveLength(1);
+		tool.calls.length = 0;
+		await scope.close();
+		expect(tool.calls).toEqual([["network", "delete", "melian-prepare-test"]]);
+	});
+
+	it.each([["none"], ["internet"]] as const)("starts no prepare command that asks for reach %s", async (reach) => {
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options());
+		const scope = await adapter.prepare();
+		expect(() => scope.start({ ...request, reach }, () => {})).toThrow(
+			new WorkspaceError("unavailable", `a prepare network here reaches internet-and-host, not ${reach}`),
+		);
+		expect(tool.spawns).toEqual([]);
+	});
+
+	// A name another process made is never adopted: the tool refuses to create it again, and Melian fails.
+	it("fails on any refusal to create its network, naming it, and starts nothing", async () => {
+		const tool = new FakeTool();
+		tool.answers.set(
+			`network create --label melian.owner=${process.pid}@${Math.trunc(performance.timeOrigin)} melian-prepare-test`,
+			{
+				code: 1,
+				stdout: "",
+				stderr: "Error: network melian-prepare-test already exists\n",
+			},
+		);
+		const adapter = await ContainerAdapter.find(tool.options());
+		expect(await rejection(adapter.prepare(), WorkspaceError)).toMatchObject({
+			code: "unavailable",
+			message:
+				"the prepare network melian-prepare-test could not be created: Error: network melian-prepare-test already exists",
+		});
+		expect(tool.spawns).toEqual([]);
+	});
+
+	it("says which network it could not delete, and how to delete it", async () => {
+		const tool = new FakeTool();
+		tool.answers.set("network delete melian-prepare-test", { code: 1, stdout: "", stderr: "busy\n" });
+		const adapter = await ContainerAdapter.find(tool.options());
+		const scope = await adapter.prepare();
+		await expect(scope.close()).rejects.toThrow(
+			new Error(
+				"the prepare network melian-prepare-test could not be deleted: busy; delete it with `container network delete melian-prepare-test`",
+			),
+		);
+	});
+
+	it("takes a network already gone as deleted", async () => {
+		const tool = new FakeTool();
+		tool.answers.set("network delete melian-prepare-test", { ...notFound, stderr: "Error: notFound: network" });
+		const scope = await (await ContainerAdapter.find(tool.options())).prepare();
+		await scope.close();
+	});
+
+	it.each([["default"], ["user-melian-prepare-1"], ["melian-prepare-"], ["melian-prepare-1 --internal"]])(
+		"refuses the network name %j, which Melian would not give",
+		async (network) => {
+			const tool = new FakeTool();
+			const adapter = await ContainerAdapter.find(tool.options({ network: () => network }));
+			tool.calls.length = 0;
+			expect((await rejection(adapter.prepare(), WorkspaceError)).code).toBe("invalid");
+			expect(tool.calls).toEqual([]);
+		},
+	);
+
+	it("creates no network off macOS", async () => {
+		const tool = new FakeTool();
+		const adapter = await ContainerAdapter.find(tool.options({ platform: "linux" }));
+		expect(await rejection(adapter.prepare(), WorkspaceError)).toMatchObject({
+			code: "unavailable",
+			message: "the container adapter runs on macOS",
+		});
+		expect(tool.calls).toEqual([]);
 	});
 });
 

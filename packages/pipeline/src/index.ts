@@ -235,6 +235,8 @@ export { TokenUsage, type UsageSummary } from "./token-usage.ts";
 export { type ToolBinaryReceipt, ToolCache, ToolCacheError, type ToolFetch } from "./tool-cache.ts";
 export { CacheLocation, ToolProvisioning } from "./tool-provisioning.ts";
 export {
+	type NetworkReach,
+	type PrepareScope,
 	Workspace,
 	type WorkspaceAdapter,
 	type WorkspaceAvailability,

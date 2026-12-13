@@ -696,13 +696,18 @@ async function workspaceCheck(cwd: string): Promise<Check> {
 		return { name, state: settled, detail: `none opens: ${source} names no workspace.image${caveat}` };
 	const adapter = await ContainerAdapter.find();
 	const availability = await Workspace.availability({ image, prepare }, adapter);
-	return availability.available
-		? {
-				name,
-				state: settled,
-				detail: `opens under ${adapter.kind} with ${visibleText(image)}, by ${source}${caveat}`,
-			}
-		: { name, state: "warn", detail: `none can open here: ${visibleText(availability.reason)}${caveat}` };
+	if (!availability.available)
+		return { name, state: "warn", detail: `none can open here: ${visibleText(availability.reason)}${caveat}` };
+	// By the maintainer's ruling of 2026-12-13, prepare may reach the host on macOS; the reviewer is told.
+	const reach =
+		prepare.length > 0 && adapter.reach === "internet-and-host"
+			? "; its prepare commands run with a network that can reach this Mac and its local network"
+			: "";
+	return {
+		name,
+		state: reach === "" ? settled : "warn",
+		detail: `opens under ${adapter.kind} with ${visibleText(image)}, by ${source}${reach}${caveat}`,
+	};
 }
 
 // Names credentials by provider and source, never by value.

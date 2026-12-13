@@ -102,24 +102,40 @@ export interface AdapterCommand {
 	end(): Promise<void>;
 }
 
+/** What a command's network reaches: nothing, the internet alone, or the internet with the host and its local network. */
+export type NetworkReach = "none" | "internet" | "internet-and-host";
+
 /** What a workspace asks an adapter to run. */
 export interface AdapterRequest {
 	/** The workspace copy, the only path of the host the command may see, at the adapter's working directory. */
 	readonly directory: string;
 	readonly command: string;
 	readonly image: string;
-	/** Prepare's commands reach the internet; every other command has no network. */
-	readonly network: boolean;
+	/** `none` for every command but prepare's, which runs on the reach the adapter gives prepare. */
+	readonly reach: NetworkReach;
+}
+
+/** Starts a command, handing its output to `output` as it arrives. */
+export interface CommandStarter {
+	start(request: AdapterRequest, output: (chunk: Buffer) => void): AdapterCommand;
+}
+
+/** One prepare's network, which its commands start on, open until {@link PrepareScope.close}. */
+export interface PrepareScope extends CommandStarter {
+	/** Removes the network. Rejects, naming what is left, when it cannot. */
+	close(): Promise<void>;
 }
 
 /** Where a workspace's commands run. The stage that uses a workspace never learns which adapter is behind it. */
-export interface WorkspaceAdapter {
+export interface WorkspaceAdapter extends CommandStarter {
 	/** The adapter and its version, which the key of a kept prepare result holds. */
 	readonly kind: string;
-	/** Why no workspace can open here for `recipe`, or `undefined` when one can. */
+	/** What the network the adapter gives prepare reaches, which the key of a kept prepare result holds. */
+	readonly reach: NetworkReach;
+	/** Why no workspace can open here for `recipe`, or `undefined` when one can. Creates and runs nothing. */
 	unavailable(recipe: WorkspaceRecipe): Promise<string | undefined>;
-	/** Starts `request`'s command, handing its output to `output` as it arrives. */
-	start(request: AdapterRequest, output: (chunk: Buffer) => void): AdapterCommand;
+	/** Opens a network for one prepare's commands, on {@link WorkspaceAdapter.reach}. */
+	prepare(): Promise<PrepareScope>;
 }
 
 /** The head a workspace holds: its tracked tree, written from git's objects. */
@@ -151,13 +167,16 @@ export type WorkspaceAvailability =
 
 /**
  * The request a kept prepare result answers, keyed: the image by digest, the prepare commands, the adapter and its
- * version, Melian's build, and the head's tree, which holds every file prepare can read. The checkout's path names the
- * host, and a commit's message, author and parents reach no prepare command, so neither is in it.
+ * version, what prepare's network reaches, Melian's build, and the head's tree, which holds every file prepare can read.
+ * The checkout's path names the host, and a commit's message, author and parents reach no prepare command, so neither is
+ * in it. Nor is the prepare network's name, subnet, gateway or DNS server, which differ between two prepares of one
+ * request.
  */
 export function prepareRequest(input: {
 	readonly image: string;
 	readonly prepare: readonly string[];
 	readonly adapter: string;
+	readonly reach: NetworkReach;
 	readonly tree: string | null;
 	readonly build: { readonly code: string; readonly packages: string };
 }): KeyedRequest<typeof input> {
@@ -310,7 +329,7 @@ export class Workspace {
 	}
 
 	// The tree prepare left, from the kept result when its key matches, otherwise by running prepare in a copy of the
-	// pristine tree, each command in its own run with the network, and keeping what it left.
+	// pristine tree, each command in its own run on the prepare's network, and keeping what it left.
 	static async #prepared(
 		pristine: WorkspaceTree,
 		scratch: string,
@@ -328,10 +347,13 @@ export class Workspace {
 						scratch,
 						withoutReplacements({}) as Record<string, string>,
 					);
+		// Read once, so the key names the reach every prepare request carries.
+		const reach = options.adapter.reach;
 		const key = prepareRequest({
 			image: context.recipe.image,
 			prepare: context.recipe.prepare,
 			adapter: options.adapter.kind,
+			reach,
 			tree,
 			build: builtBy("workspace"),
 		}).key;
@@ -348,15 +370,47 @@ export class Workspace {
 			if (kept !== undefined) return WorkspaceTree.at(join(keep, key));
 		}
 		const prepared = await pristine.clone(join(scratch, "prepare"));
-		for (const [index, command] of context.recipe.prepare.entries()) {
-			const run = await runBounded(options.adapter, prepared, command, true, resolved({}), context);
-			if (run.bound !== null || run.exitCode !== 0 || run.error !== undefined)
-				throw new WorkspaceError(
-					"refused",
-					`prepare command ${index + 1} of ${context.recipe.prepare.length} ${run.bound === null ? `exited ${run.exitCode ?? run.signal}` : `passed its ${run.bound} limit`}${run.error === undefined ? "" : `, and ${run.error}`}: ${run.output.slice(-2048)}`,
-				);
+		const scope = await options.adapter.prepare();
+		// A machine whose ending could not be confirmed may still be on the network, so it is left.
+		let ended = true;
+		const own: RunContext = {
+			...context,
+			unended: (reason) => {
+				ended = false;
+				context.unended(reason);
+			},
+		};
+		let failure: { readonly error: unknown } | undefined;
+		let result: WorkspaceTree | undefined;
+		try {
+			for (const [index, command] of context.recipe.prepare.entries()) {
+				const run = await runBounded(scope, prepared, command, reach, resolved({}), own);
+				if (run.bound !== null || run.exitCode !== 0 || run.error !== undefined)
+					throw new WorkspaceError(
+						"refused",
+						`prepare command ${index + 1} of ${context.recipe.prepare.length} ${run.bound === null ? `exited ${run.exitCode ?? run.signal}` : `passed its ${run.bound} limit`}${run.error === undefined ? "" : `, and ${run.error}`}: ${run.output.slice(-2048)}`,
+					);
+			}
+			result = keep === undefined ? prepared : await Workspace.#keep(prepared, keep, key);
+		} catch (error) {
+			failure = { error };
+		} finally {
+			const closing = ended ? await scope.close().then(() => undefined, message) : undefined;
+			if (closing !== undefined)
+				failure = {
+					error: new WorkspaceError(
+						failure?.error instanceof WorkspaceError ? failure.error.code : "unavailable",
+						failure === undefined ? closing : `${message(failure.error)}, and ${closing}`,
+						{ cause: failure?.error },
+					),
+				};
 		}
-		if (keep === undefined) return prepared;
+		if (failure !== undefined) throw failure.error;
+		return result!;
+	}
+
+	// Publishes what prepare left under its key, and returns the kept result.
+	static async #keep(prepared: WorkspaceTree, keep: string, key: string): Promise<WorkspaceTree> {
 		await mkdir(keep, { recursive: true, mode: 0o700 });
 		const staging = await prepared.clone(join(keep, `.staging-${randomBytes(8).toString("hex")}`));
 		try {
@@ -481,7 +535,7 @@ export class Workspace {
 			const written = [...this.#written];
 			this.#fresh = false;
 			try {
-				const run = await runBounded(this.#adapter, this.#copy, command, false, bounds, {
+				const run = await runBounded(this.#adapter, this.#copy, command, "none", bounds, {
 					recipe: this.#recipe,
 					freeSpace: this.#freeSpace,
 					interval: this.#interval,
@@ -546,12 +600,12 @@ function resolved(limits: WorkspaceRunLimits): { timeout: number; output: number
 	};
 }
 
-// Runs one command in `tree` through the adapter, ending it at the first bound it passes, and always once it ends.
+// Runs one command in `tree` through `starter`, ending it at the first bound it passes, and always once it ends.
 async function runBounded(
-	adapter: WorkspaceAdapter,
+	starter: CommandStarter,
 	tree: WorkspaceTree,
 	command: string,
-	network: boolean,
+	reach: NetworkReach,
 	limits: { timeout: number; output: number; size: number },
 	context: RunContext,
 ): Promise<Bounded> {
@@ -577,7 +631,7 @@ async function runBounded(
 		reached ??= at;
 		void halt();
 	};
-	started = adapter.start({ directory: tree.path, command, image: context.recipe.image, network }, (chunk) => {
+	started = starter.start({ directory: tree.path, command, image: context.recipe.image, reach }, (chunk) => {
 		if (truncated) return;
 		const room = outputLimit - size;
 		if (chunk.length > room) {

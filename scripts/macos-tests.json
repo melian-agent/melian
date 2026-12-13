@@ -84,13 +84,25 @@
 		{
 			"file": "packages/pipeline/test/container-workspace-real.test.ts",
 			"ancestorTitles": ["a workspace in Apple's container tool"],
-			"title": "opens no workspace whose recipe prepares, and says why",
+			"title": "prepares on a network that reaches a public host, and leaves no network or machine behind",
 			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
 		},
 		{
 			"file": "packages/pipeline/test/container-workspace-real.test.ts",
 			"ancestorTitles": ["a workspace in Apple's container tool"],
-			"title": "says a workspace can open here, and why one that prepares cannot",
+			"title": "runs a command after prepare with no route anywhere",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Apple's container tool"],
+			"title": "gives two prepares at once two networks",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Apple's container tool"],
+			"title": "says a workspace can open here, its recipe's prepare commands included, and makes no network to say so",
 			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
 		}
 	]

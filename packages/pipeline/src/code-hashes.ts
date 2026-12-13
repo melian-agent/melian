@@ -162,6 +162,8 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/configurations.ts": "009d7cca9a54d9383b34b18e584d612a7878c1a5ec58264aa2929b59f7bc6d8a",
 
+	"packages/pipeline/src/container-workspace.ts": "187e1e8bf28676aadfc245cc111370f0bd63db5b4b232c1e4582da4a94d5bfd2",
+
 	"packages/pipeline/src/coverage-cache.ts": "51e98d40c06cb5eeaaad094d67f3d696686ad90fd498efc818e8a91fdb051fa3",
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
@@ -283,7 +285,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/workspace-files.ts": "f4632c16316c30653329ed03d2a70ad68578a3aac9d38fca7b96f54d2eed89cd",
 
-	"packages/pipeline/src/workspace.ts": "50053f41901c38ce0bfa8317b90afcaa7ce7c973f9065ed2bf2e66fd72b60201",
+	"packages/pipeline/src/workspace.ts": "08d249ba4b223393cb3f6aa5bf647e7b4e319862f3d861783cd8b2f5046b64b0",
 };
 
 export const producerModules: Readonly<Record<string, readonly string[]>> = {
@@ -1993,6 +1995,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/checks.ts",
 
 		"packages/pipeline/src/code-version.ts",
+
+		"packages/pipeline/src/container-workspace.ts",
 
 		"packages/pipeline/src/coverage-cache.ts",
 

@@ -15,14 +15,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { gitIn, rejection } from "../../core/test/fixtures/repo.ts";
-import { ContainerAdapter, containerSettings, preparesWithoutHost } from "../src/container-workspace.ts";
+import { ContainerAdapter, containerSettings } from "../src/container-workspace.ts";
 import { Workspace, WorkspaceError, type WorkspaceOptions } from "../src/workspace.ts";
 
 // Every test here runs real commands in machines Apple's container tool starts, and needs the tool, its service and a
 // small image. Where the tool is absent, as on CI's runners and in cloud sessions, the suite skips with the reason on
-// standard error; run it on a Mac with the tool. Each machine is named melian-ws-<this run's prefix>-<n>, and every one
-// this suite started is killed and deleted by name after each test. The image is pulled only if absent, and then
-// removed afterwards; nothing else of the tool's is touched.
+// standard error; run it on a Mac with the tool. Each machine is named melian-ws-<this run's prefix>-<n>, and each prepare
+// network melian-prepare-<this run's prefix>-<n>; every one this suite made is deleted by name after each test. The image
+// is pulled only if absent, and then removed afterwards; nothing else of the tool's is touched.
 
 const image = "docker.io/library/alpine@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f";
 const tool = containerSettings.paths[0];
@@ -33,6 +33,14 @@ const name = () => {
 	count += 1;
 	const next = `${prefix}-${count}`;
 	names.push(next);
+	return next;
+};
+const networkPrefix = prefix.replace("melian-ws-", "melian-prepare-");
+const networkNames: string[] = [];
+const network = () => {
+	count += 1;
+	const next = `${networkPrefix}-${count}`;
+	networkNames.push(next);
 	return next;
 };
 
@@ -102,6 +110,7 @@ afterEach(async () => {
 		call("kill", each);
 		call("delete", "--force", each);
 	}
+	for (const each of networkNames.splice(0)) call("network", "delete", each);
 	execFileSync("/bin/chmod", ["-R", "u+rwx", scratch]);
 	rmSync(scratch, { recursive: true, force: true });
 });
@@ -110,7 +119,7 @@ async function open(overrides: Partial<WorkspaceOptions> = {}): Promise<Workspac
 	const workspace = await Workspace.open({
 		head: { checkout, commit },
 		recipe: { image, prepare: [] },
-		adapter: await ContainerAdapter.find({ name }),
+		adapter: await ContainerAdapter.find({ name, network }),
 		writer: { trusted: true, by: "reviewer" },
 		trustWriters: true,
 		...overrides,
@@ -135,6 +144,24 @@ function machines(): string[] {
 		})
 		.filter((id) => id.startsWith(prefix));
 }
+
+// The prepare networks this run made that the tool still lists.
+function networks(): string[] {
+	const listing = call("network", "list", "--format", "json");
+	expect(listing.status).toBe(0);
+	return (JSON.parse(listing.stdout) as { id: string }[])
+		.map((each) => each.id)
+		.filter((id) => id.startsWith(networkPrefix));
+}
+
+// A prepare that fetches from a public host, then records the gateway of the network it ran on. A network the tool has
+// just made can take a second to route, measured on 2026-12-13, so the fetch tries five times.
+const fetching = {
+	image,
+	prepare: [
+		"n=0; until wget -q -T 2 -O /dev/null http://example.com; do n=$((n+1)); [ $n -lt 5 ] || exit 1; sleep 1; done; ip route | awk '/^default/ { print $3 }' > gateway",
+	],
+};
 
 const real = describe.skipIf(!available);
 
@@ -257,19 +284,38 @@ real("a workspace in Apple's container tool", { timeout: 120_000 }, () => {
 		expect(readFileSync(join(second.path, "mark"), "utf8")).toBe("second\n");
 	});
 
-	// A2, A4 and rule 2: prepare would reach the host through any network the tool gives, so no workspace opens.
-	it("opens no workspace whose recipe prepares, and says why", async () => {
-		const error = await rejection(open({ recipe: { image, prepare: ["npm ci --ignore-scripts"] } }), WorkspaceError);
-		expect(error).toMatchObject({ code: "unavailable", message: preparesWithoutHost });
+	// The maintainer's ruling of 2026-12-13: prepare runs on a network of its own, which Melian deletes once it ends.
+	it("prepares on a network that reaches a public host, and leaves no network or machine behind", async () => {
+		const workspace = await open({ recipe: fetching });
+		expect(readFileSync(join(workspace.path, "gateway"), "utf8")).toMatch(/^\d+\.\d+\.\d+\.\d+\n$/);
+		expect(networkNames).toHaveLength(1);
+		expect(networks()).toEqual([]);
 		expect(machines()).toEqual([]);
 	});
 
-	it("says a workspace can open here, and why one that prepares cannot", async () => {
-		const adapter = await ContainerAdapter.find({ name });
+	it("runs a command after prepare with no route anywhere", async () => {
+		const workspace = await open({ recipe: fetching });
+		const run = await workspace.run(
+			"ip route | wc -l; timeout 3 wget -q -O /dev/null http://example.com; echo wget=$?; gw=$(cat gateway); echo HELLO | timeout 3 nc -w 2 $gw 53; echo nc=$?",
+		);
+		expect(run.output).toMatch(/^0\n/);
+		expect(run.output).not.toContain("wget=0");
+		expect(run.output).not.toContain("nc=0");
+	});
+
+	it("gives two prepares at once two networks", async () => {
+		const [first, second] = await Promise.all([open({ recipe: fetching }), open({ recipe: fetching })]);
+		expect(new Set(networkNames).size).toBe(2);
+		expect(readFileSync(join(first.path, "gateway"), "utf8")).not.toBe(
+			readFileSync(join(second.path, "gateway"), "utf8"),
+		);
+		expect(networks()).toEqual([]);
+	});
+
+	it("says a workspace can open here, its recipe's prepare commands included, and makes no network to say so", async () => {
+		const adapter = await ContainerAdapter.find({ name, network });
 		expect(await Workspace.availability({ image, prepare: [] }, adapter)).toEqual({ available: true });
-		expect(await Workspace.availability({ image, prepare: ["npm ci"] }, adapter)).toEqual({
-			available: false,
-			reason: preparesWithoutHost,
-		});
+		expect(await Workspace.availability({ image, prepare: ["npm ci"] }, adapter)).toEqual({ available: true });
+		expect(networkNames).toEqual([]);
 	});
 });

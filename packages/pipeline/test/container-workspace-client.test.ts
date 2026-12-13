@@ -61,7 +61,7 @@ describe("the adapter's calls to the tool", () => {
 		});
 		const chunks: Buffer[] = [];
 		const command = adapter.start(
-			{ directory: scratch, command: "echo out; echo err >&2; exit 3", image, network: false },
+			{ directory: scratch, command: "echo out; echo err >&2; exit 3", image, reach: "none" as const },
 			(chunk) => chunks.push(chunk),
 		);
 		expect(await command.wait()).toEqual({ exitCode: 3, signal: null });
@@ -77,7 +77,7 @@ describe("the adapter's calls to the tool", () => {
 			paths: [tool],
 			call: async () => ({ code: 0, stdout: "container CLI version 1.7.1\n", stderr: "" }),
 		});
-		const command = adapter.start({ directory: scratch, command: "true", image, network: false }, () => {});
+		const command = adapter.start({ directory: scratch, command: "true", image, reach: "none" as const }, () => {});
 		const error = await rejection(command.wait(), WorkspaceError);
 		expect(error).toMatchObject({
 			code: "unavailable",
@@ -93,7 +93,7 @@ describe("the adapter's calls to the tool", () => {
 			paths: [unrunnable],
 			call: async () => ({ code: 0, stdout: "container CLI version 1.7.1\n", stderr: "" }),
 		});
-		const command = adapter.start({ directory: scratch, command: "true", image, network: false }, () => {});
+		const command = adapter.start({ directory: scratch, command: "true", image, reach: "none" as const }, () => {});
 		const error = await rejection(command.wait(), WorkspaceError);
 		expect(error).toMatchObject({
 			code: "unavailable",
@@ -132,7 +132,10 @@ describe("the adapter's calls to the tool", () => {
 				name: () => "melian-ws-env",
 			});
 			await adapter.unavailable({ image, prepare: [] });
-			const command = adapter.start({ directory: scratch, command: "true", image, network: false }, () => {});
+			const command = adapter.start(
+				{ directory: scratch, command: "true", image, reach: "none" as const },
+				() => {},
+			);
 			await command.wait();
 			await command.end();
 		} finally {
@@ -153,7 +156,7 @@ describe("the adapter's calls to the tool", () => {
 		const adapter = await ContainerAdapter.find({ platform: "darwin", paths: [tool], name: () => "melian-ws-stdin" });
 		const chunks: Buffer[] = [];
 		const command = adapter.start(
-			{ directory: scratch, command: "cat; echo after", image, network: false },
+			{ directory: scratch, command: "cat; echo after", image, reach: "none" as const },
 			(chunk) => chunks.push(chunk),
 		);
 		expect(await command.wait()).toEqual({ exitCode: 0, signal: null });

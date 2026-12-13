@@ -8,6 +8,8 @@ import {
 	type AdapterCommand,
 	type AdapterExit,
 	type AdapterRequest,
+	type NetworkReach,
+	type PrepareScope,
 	type WorkspaceAdapter,
 	WorkspaceError,
 	type WorkspaceRecipe,
@@ -40,14 +42,6 @@ export const containerSettings = {
 	launchText: 65_536,
 } as const;
 
-/**
- * Why prepare cannot run under `container` 1.7.1. Measured on 2026-12-12: a network of its own, made with `container
- * network create`, reached the internet, and also a listener on the host through its gateway and through the host's
- * LAN address; an `--internal` network reached the host and not the internet. Neither keeps prepare from the host.
- */
-export const preparesWithoutHost =
-	"prepare needs a network that reaches the internet and neither the host nor another machine, and container gives none: each of its networks reaches the host through its gateway, so no workspace with prepare commands opens here";
-
 /** What one call to the tool returned. */
 export interface ToolResult {
 	readonly code: number;
@@ -73,6 +67,8 @@ export interface ContainerAdapterOptions {
 	readonly spawn?: (tool: string, args: readonly string[]) => ToolProcess;
 	/** Names each command's machine; every name starts `melian-ws-`. */
 	readonly name?: () => string;
+	/** Names each prepare's network; every name starts `melian-prepare-`. */
+	readonly network?: () => string;
 	readonly grace?: number;
 }
 
@@ -104,11 +100,17 @@ function gone(result: ToolResult): boolean {
  */
 export class ContainerAdapter implements WorkspaceAdapter {
 	readonly kind: string;
+	/**
+	 * Every network the tool 1.7.1 gives reaches the host through its gateway and the host's LAN address, as measured on
+	 * 2026-12-12. The maintainer accepted that for prepare on 2026-12-13.
+	 */
+	readonly reach: NetworkReach = "internet-and-host";
 	readonly #tool: string | undefined;
 	readonly #reason: string | undefined;
 	readonly #call: (tool: string, args: readonly string[], timeout: number) => Promise<ToolResult>;
 	readonly #spawn: (tool: string, args: readonly string[]) => ToolProcess;
 	readonly #name: () => string;
+	readonly #network: () => string;
 	readonly #grace: number;
 
 	private constructor(
@@ -123,6 +125,7 @@ export class ContainerAdapter implements WorkspaceAdapter {
 		this.#call = options.call ?? called;
 		this.#spawn = options.spawn ?? spawned;
 		this.#name = options.name ?? (() => `melian-ws-${randomBytes(8).toString("hex")}`);
+		this.#network = options.network ?? (() => `melian-prepare-${randomBytes(8).toString("hex")}`);
 		this.#grace = options.grace ?? containerSettings.grace;
 	}
 
@@ -153,14 +156,58 @@ export class ContainerAdapter implements WorkspaceAdapter {
 		const image = await this.#call(this.#tool, ["image", "inspect", recipe.image], containerSettings.callTimeout);
 		if (image.code !== 0)
 			return `the image ${recipe.image} is not on this machine; pull it with \`container image pull ${recipe.image}\``;
-		if (recipe.prepare.length > 0) return preparesWithoutHost;
 		return undefined;
 	}
 
 	start(request: AdapterRequest, output: (chunk: Buffer) => void): AdapterCommand {
+		return this.#launch(request, output, "none");
+	}
+
+	/**
+	 * Creates a network of the prepare's own, labelled with its owner, and refuses one whose name exists: a network
+	 * Melian did not make is never adopted.
+	 */
+	async prepare(): Promise<PrepareScope> {
 		const tool = this.#tool;
 		if (tool === undefined) throw new WorkspaceError("unavailable", this.#reason ?? "no container tool");
-		if (request.network) throw new WorkspaceError("unavailable", preparesWithoutHost);
+		const network = this.#network();
+		if (!/^melian-prepare-[a-z0-9-]{1,64}$/.test(network))
+			throw new WorkspaceError("invalid", `${network} is not a name Melian gives a network`);
+		const owner = `melian.owner=${process.pid}@${Math.trunc(performance.timeOrigin)}`;
+		const created = await this.#call(
+			tool,
+			["network", "create", "--label", owner, network],
+			containerSettings.callTimeout,
+		);
+		if (created.code !== 0)
+			throw new WorkspaceError(
+				"unavailable",
+				`the prepare network ${network} could not be created: ${created.stderr.trim()}`,
+			);
+		return new ContainerPrepare(
+			(request, output) => {
+				if (request.reach !== this.reach)
+					throw new WorkspaceError(
+						"unavailable",
+						`a prepare network here reaches ${this.reach}, not ${request.reach}`,
+					);
+				return this.#launch(request, output, network);
+			},
+			async () => {
+				const deleted = await this.#call(tool, ["network", "delete", network], containerSettings.callTimeout);
+				if (!gone(deleted))
+					throw new Error(
+						`the prepare network ${network} could not be deleted: ${deleted.stderr.trim()}; delete it with \`container network delete ${network}\``,
+					);
+			},
+		);
+	}
+
+	#launch(request: AdapterRequest, output: (chunk: Buffer) => void, network: string): AdapterCommand {
+		const tool = this.#tool;
+		if (tool === undefined) throw new WorkspaceError("unavailable", this.#reason ?? "no container tool");
+		if (network === "none" && request.reach !== "none")
+			throw new WorkspaceError("unavailable", `a command after prepare has no network, not ${request.reach}`);
 		// The mount's option list splits on commas and equals signs, so a path holding one would name another mount.
 		if (!isAbsolute(request.directory) || /[,=\n]/.test(request.directory))
 			throw new WorkspaceError("invalid", `the workspace's path ${request.directory} cannot be mounted`);
@@ -177,7 +224,7 @@ export class ContainerAdapter implements WorkspaceAdapter {
 			"--progress",
 			"none",
 			"--network",
-			"none",
+			network,
 			"--uid",
 			user,
 			"--gid",
@@ -220,6 +267,28 @@ export class ContainerAdapter implements WorkspaceAdapter {
 					containerSettings.callTimeout,
 				),
 		});
+	}
+}
+
+// One prepare's network. Its commands start on it, and close deletes it.
+class ContainerPrepare implements PrepareScope {
+	readonly #launch: (request: AdapterRequest, output: (chunk: Buffer) => void) => AdapterCommand;
+	readonly #remove: () => Promise<void>;
+
+	constructor(
+		launch: (request: AdapterRequest, output: (chunk: Buffer) => void) => AdapterCommand,
+		remove: () => Promise<void>,
+	) {
+		this.#launch = launch;
+		this.#remove = remove;
+	}
+
+	start(request: AdapterRequest, output: (chunk: Buffer) => void): AdapterCommand {
+		return this.#launch(request, output);
+	}
+
+	close(): Promise<void> {
+		return this.#remove();
 	}
 }
 

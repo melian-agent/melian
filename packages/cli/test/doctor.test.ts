@@ -767,6 +767,42 @@ describe("doctor workspace", () => {
 		expect(status).toBe(0);
 	});
 
+	// The maintainer's ruling of 2026-12-13: prepare may reach the host on macOS, and the reviewer is told.
+	it("warns that the base's prepare commands can reach this Mac, though a workspace opens", async () => {
+		const short = commitPolicy(`workspace: { image: '${image}', prepare: [npm ci] }\n`);
+		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+			kind: "container 1.7.1",
+			reach: "internet-and-host",
+		} as pipeline.ContainerAdapter);
+		const availability = vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { status, stdout } = await run(github());
+		expect(availability.mock.calls[0]![0]).toEqual({ image, prepare: ["npm ci"] });
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			`opens under container 1.7.1 with ${image}, by policy origin/HEAD (${short}); its prepare commands run with a network that can reach this Mac and its local network`,
+		]);
+		expect(status).toBe(0);
+	});
+
+	it.each([
+		["a recipe with no prepare commands", "", "internet-and-host"],
+		["an adapter whose prepare network reaches the internet alone", ", prepare: [npm ci]", "internet"],
+	])("warns of no reach for %s", async (_, prepare, reach) => {
+		const short = commitPolicy(`workspace: { image: '${image}'${prepare} }\n`);
+		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+			kind: "container 1.7.1",
+			reach,
+		} as pipeline.ContainerAdapter);
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { stdout } = await run(github());
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"ok",
+			"workspace",
+			`opens under container 1.7.1 with ${image}, by policy origin/HEAD (${short})`,
+		]);
+	});
+
 	it("warns, without failing, why none can open, the base's prepare commands included", async () => {
 		commitPolicy(`workspace: { image: '${image}', prepare: [npm ci] }\n`);
 		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
