@@ -5596,7 +5596,7 @@ describe("verification candidates", () => {
 		// The merged candidate's members, which its verification record keeps and a reader refuses out of order.
 		const entry = (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!;
 		const task = await root.commit((tx) => tx.task(entry.verification!.task as TaskId), context);
-		const outcomes = (task!.state as { outcome: { result: VerificationResult } }).outcome.result;
+		const outcomes = (task!.state as unknown as { outcome: { result: VerificationResult } }).outcome.result;
 		expect(outcomes[shown!.properties.id]!.members).toEqual(ids);
 	});
 
