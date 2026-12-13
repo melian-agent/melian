@@ -1,0 +1,1465 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "47b441ff2a4d1ada11a3ceb68505a2e21b578b4a",
+		"head": "df8360eecb2a71145c44694313bef6e2d97c9a5f"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/verification.ts",
+		"packages/pipeline/src/review.ts",
+		"packages/core/src/record-payloads.ts",
+		"packages/pipeline/src/recorded-round.ts",
+		"packages/pipeline/src/review-records.ts",
+		"packages/pipeline/src/code-hashes.ts",
+		"packages/pipeline/src/coverage-reader.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 373,
+			"column": 39,
+			"endLine": 377,
+			"endColumn": 1,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "01e1430aeb507ba60340d18cf5a6b40be6cb5061ae4bde9784ecd818e1c099ae",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a shared record's classed fields",
+						"accepts the verification sample, as Melian writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 374,
+			"column": 13,
+			"endLine": 374,
+			"endColumn": 58,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "333ffbda449287918054365cf3adc79ec92b3f340bd7215bf59e1483ec4083bb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a verification record's members",
+						"reads a version-5 outcome's members, in ID order and each once, and refuses any other order"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 374,
+			"column": 36,
+			"endLine": 374,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fb6826034ead26287af3e65b588201224c3f5693c2f98f90a8bd52d369589cda"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 375,
+			"column": 13,
+			"endLine": 375,
+			"endColumn": 70,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1f117963eff601d3c8bd22a2491974d80a7fdc9ba394074ec6681ca0c53bfadf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-refusals.test.ts",
+					"path": [
+						"a shared record's refusal",
+						"accepts the verification sample 8"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 375,
+			"column": 36,
+			"endLine": 375,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e402c6c5be88a77a01793618ba07ea79a218e66bdc07338d07aa67f3264cfc14"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 376,
+			"column": 13,
+			"endLine": 376,
+			"endColumn": 106,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f2c47c7944f67b63ff168e1840af05f7006d79597ea451300edce6c01a3ef639",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a shared record's classed fields",
+						"accepts the verification sample, as Melian writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 376,
+			"column": 34,
+			"endLine": 376,
+			"endColumn": 89,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "eae9bf0afe0e5171fc57ddcf2851dd0b2250d3a2f810d312fd9a2f8d6d0e571e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a shared record's classed fields",
+						"accepts the verification sample, as Melian writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 376,
+			"column": 48,
+			"endLine": 376,
+			"endColumn": 60,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3faad3368b9ad5e8b072a13cc2697f73a87a6d24bc6e0956e1f44219017e9994"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 376,
+			"column": 76,
+			"endLine": 376,
+			"endColumn": 87,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "77e799d687fadd5dcc22de0fe362d68ea9f202a39891937c760b6f39acb3d43f"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 391,
+			"column": 15,
+			"endLine": 391,
+			"endColumn": 101,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1888a24cf4ca0feade3594abc8de90009a53eccd5e42beb16586237af8fb54f9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a verification record's members",
+						"reads a version-5 outcome's members, in ID order and each once, and refuses any other order"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 400,
+			"column": 1,
+			"endLine": 404,
+			"endColumn": 2,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "471d25754cf8a4d7090be473b1a2dbe33aa931ba02b719b92e91c82579f81ad7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a shared record's classed fields",
+						"accepts the verification sample, as Melian writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 403,
+			"column": 35,
+			"endLine": 403,
+			"endColumn": 89,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "af09a203adf040f71bf27f9ba44a232abacc3a473199e89f77bac4a6072d158a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a shared record's classed fields",
+						"accepts the verification sample, as Melian writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 421,
+			"column": 1,
+			"endLine": 421,
+			"endColumn": 114,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1fd67d8a57ca746d9523655a19b08e24802862fbd2f45ffd8ce0d354a374c6ff",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a verification record's choice of severity",
+						"reads a version-3 record whose claim chose none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 427,
+			"column": 1,
+			"endLine": 427,
+			"endColumn": 90,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8957ab0c1561e93a70141f5c7af072ada10e4d735f7869be013ff66f7da4d415",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a verification record's choice of severity",
+						"refuses a choice in a version-2 record, and reads the record without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 436,
+			"column": 1,
+			"endLine": 436,
+			"endColumn": 116,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "202ca43250de256cf9bf9e4e2a323df7997dfd9ed9cb72debab5f2a64dd8e846",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a shared record's classed fields",
+						"accepts the verification sample, as Melian writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 759,
+			"column": 8,
+			"endLine": 759,
+			"endColumn": 19,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fc5bb3f246c4002811db76613d592a0e864cd1c5c9503d9587ebadca4ce2f1d3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a verification record's members",
+						"reads a version-5 outcome's members, in ID order and each once, and refuses any other order"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 759,
+			"column": 8,
+			"endLine": 759,
+			"endColumn": 19,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "86ee7dbe31fc019c9893bd37ff0c616b4fc173181413c508fef197f7b6caed29",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a verification record's members",
+						"refuses a version-5 outcome that names no members, and a version-4 outcome that names them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 759,
+			"column": 8,
+			"endLine": 759,
+			"endColumn": 19,
+			"mutatorName": "EqualityOperator",
+			"replacement": "named !== 4",
+			"status": "generated",
+			"id": "10850d146668a59d733ab840e01aafff561642513aa5d2bbdb6bde9857b1979b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a verification record's members",
+						"reads a version-5 outcome's members, in ID order and each once, and refuses any other order"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 784,
+			"column": 3,
+			"endLine": 784,
+			"endColumn": 70,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6f76668ac8f2f730dbc351d9840f11c02d70f5084a9b3fda61cf6a1efb7283f4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a verification record's members",
+						"reads a version-5 outcome's members, in ID order and each once, and refuses any other order"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 784,
+			"column": 20,
+			"endLine": 784,
+			"endColumn": 70,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c90dc85ba63dd0bfb36d0ad08b75c7c7d009adbcd1100f9623446624f22a4455",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a shared record's classed fields",
+						"accepts the verification sample, as Melian writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 784,
+			"column": 20,
+			"endLine": 784,
+			"endColumn": 70,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c87b2b6c2c49660c75f36ba75cd7333ca038ba2ef65c7dce9d8a0b60ae4eaa51",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a verification record's members",
+						"reads a version-5 outcome's members, in ID order and each once, and refuses any other order"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 784,
+			"column": 20,
+			"endLine": 784,
+			"endColumn": 70,
+			"mutatorName": "LogicalOperator",
+			"replacement": "members !== undefined || !ordered(members, byText)",
+			"status": "generated",
+			"id": "10d14fc0346af2b69b2bc140946abc05c88eeb13e5f77f4d2c260b94c9fa90c0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a shared record's classed fields",
+						"accepts the verification sample, as Melian writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 784,
+			"column": 20,
+			"endLine": 784,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7ab47cfa933cbfec28bd3d7d50f9ee6a1703d2974163a179662fc7a049af1ba8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a shared record's classed fields",
+						"accepts the verification sample, as Melian writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 784,
+			"column": 20,
+			"endLine": 784,
+			"endColumn": 41,
+			"mutatorName": "EqualityOperator",
+			"replacement": "members === undefined",
+			"status": "generated",
+			"id": "f7cdb80c1d4b695a35a65e73c37447a82ce03d81dad2d11caed218938e21a17c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a shared record's classed fields",
+						"accepts the verification sample, as Melian writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 784,
+			"column": 45,
+			"endLine": 784,
+			"endColumn": 70,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "ordered(members, byText)",
+			"status": "generated",
+			"id": "bdd4213c8b3611819a588a497c163025a3f750366deaaadfcbfaab2328536a33",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a verification record's members",
+						"reads a version-5 outcome's members, in ID order and each once, and refuses any other order"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 786,
+			"column": 6,
+			"endLine": 786,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a0604641b9260673786b43fd154d4f7d09ad20010d7e03fbc4538e18347dcd56",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a shared record's classed fields",
+						"accepts the verification sample, as Melian writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 786,
+			"column": 6,
+			"endLine": 786,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "bbe7414930d3aeed5aad315e719aecf14a9c2ebac3ef7f707c265d5c3f58a86a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a verification record's members",
+						"reads a version-5 outcome's members, in ID order and each once, and refuses any other order"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 786,
+			"column": 6,
+			"endLine": 786,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "unordered === -1",
+			"status": "generated",
+			"id": "de1f85e14e4948a0b8c75eaf04590dcc742e8b208dbfe540f92bfaab52d7a07a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a shared record's classed fields",
+						"accepts the verification sample, as Melian writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 786,
+			"column": 20,
+			"endLine": 786,
+			"endColumn": 22,
+			"mutatorName": "UnaryOperator",
+			"replacement": "+1",
+			"status": "generated",
+			"id": "6b0b6ac4e1c1c26716c0129d27bb65d116d4af81ce19e135063efa5d2e20663c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a shared record's classed fields",
+						"accepts the verification sample, as Melian writes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 786,
+			"column": 31,
+			"endLine": 786,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "265790485a4c6d270a51b6613b32000a6d0a727ebb75c5201c819d5ab5fddee6"
+		},
+		{
+			"file": "packages/core/src/render.ts",
+			"line": 92,
+			"column": 13,
+			"endLine": 92,
+			"endColumn": 80,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e72ef5c30c7ef56a7c3a917117f570ea2f734020c33a5167044144df3c76abe5"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 59,
+			"column": 31,
+			"endLine": 59,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9f07120ca738cd3655fc743471b5a3b03aa6d83fdedf5d62271ce34508398dcb"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 91,
+			"column": 41,
+			"endLine": 91,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dd296458d79cb6349eb80e94c495754e2a5862146ad7fb197cddc8a25b6b1496"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 97,
+			"column": 32,
+			"endLine": 97,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "84d72257ccede718fcd9be26377b86c2533f3dc819fee2352cde6539c4f88462"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 141,
+			"column": 42,
+			"endLine": 141,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "31f6cee7e152bbc41fd4f28284cb0370f5c39ed9cd6425c9c06627e12ec2d003"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 249,
+			"column": 44,
+			"endLine": 249,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "56a67ffaa49d474bdaaa214b3b252162914d26a6d2b95e0eba3a0f2548518f89"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 251,
+			"column": 36,
+			"endLine": 251,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "38e66626bc179d74b6a3fd9623b298d0a5bdd2317f0161a1c960e053f0f0d1a5"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 282,
+			"column": 42,
+			"endLine": 282,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bbad65e261728542aac47855e034495ed722fa5f44c3e15f9d8cbcf990df0484"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 117,
+			"column": 21,
+			"endLine": 118,
+			"endColumn": 74,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3241867f1d260f4f918451a399ea4134ca01287f3cbb18ec1b212e23eb2fa9af",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"applies a verification only when a round of its revision names it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 118,
+			"column": 1,
+			"endLine": 118,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "34b4b826f11416b541b60f684a03795a9d79955816e37f1f5a2ac725529df7ea",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"answers a refuted and dismissed finding as no candidate, and a fallen one as judged by nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 118,
+			"column": 1,
+			"endLine": 118,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "80e70b1af406074de7c52f11031aef6e436accc722baeff4e9dc27bbb10350a2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"applies a verification only when a round of its revision names it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 118,
+			"column": 1,
+			"endLine": 118,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "payload.v as number > 4",
+			"status": "generated",
+			"id": "ea56d5bafe7eeea6955e8eb3d0bce763994c03274b6b7c683700830eb9f20a6c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"applies a version 4 verification's refutation, and a confirmation over it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 118,
+			"column": 1,
+			"endLine": 118,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "payload.v as number < 4",
+			"status": "generated",
+			"id": "40686a1213ace345664a3352fc5989ebffdc7446da73dd5fa5fa4351a4fc58ed",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"applies a verification only when a round of its revision names it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 118,
+			"column": 72,
+			"endLine": 118,
+			"endColumn": 74,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "ff31a4d8a18d326ad5e0ff0f9263a05ed46344a069711737d543ff3a43de0c62",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"reads now the entries of every path a record of the changeset cites, and of no other"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 164,
+			"column": 7,
+			"endLine": 164,
+			"endColumn": 37,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e0ca59e0779e63df49d1df8bfa42ca27772f542dc937af238a9f8105bcd44af1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"reads one merge base, the revision's, or several, as the clone holds them now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 164,
+			"column": 7,
+			"endLine": 164,
+			"endColumn": 37,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8e79a9824070f6e112eda332eab79943d934d313fc3957a8ff46920512bb08d5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"reads now the entries of every path a record of the changeset cites, and of no other"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 164,
+			"column": 7,
+			"endLine": 164,
+			"endColumn": 37,
+			"mutatorName": "EqualityOperator",
+			"replacement": "record.kind !== \"verification\"",
+			"status": "generated",
+			"id": "03f001f86d24ad868bffe009f2f7a3f8756d484bed461f126bfdd2b084be1fc4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"reads one merge base, the revision's, or several, as the clone holds them now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 164,
+			"column": 23,
+			"endLine": 164,
+			"endColumn": 37,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7b4683e3854724a233d54fa094ae6751f81229d1099cc8d27573eed0f16e40f8"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 164,
+			"column": 82,
+			"endLine": 164,
+			"endColumn": 99,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "756fe624719d70b4d7c2fa9643cf7457171ccd11fc3ca4bd58ad59ea0de1685c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"reads now the entries of every path a record of the changeset cites, and of no other"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 298,
+			"column": 59,
+			"endLine": 298,
+			"endColumn": 83,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6e5b7eab5d1bafa14a7822c1fa512513f8b41d9375be13d058d4eaf4f6b0ec93",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"applies a verification only when a round of its revision names it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 345,
+			"column": 21,
+			"endLine": 345,
+			"endColumn": 30,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ffc7d7bff142157a7f35c44bcfed2817983756484148c61939e385086996f14d"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 345,
+			"column": 62,
+			"endLine": 345,
+			"endColumn": 81,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "3671a2d0c1653bc1e1a52fd5aa0c5387dd5ff78a2f0c6be1c9778ea341597ba7",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a lens finding the verifier was asked about and left unjudged",
+						"owes the report on the reader when a version 4 record names its candidate"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 345,
+			"column": 83,
+			"endLine": 345,
+			"endColumn": 97,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "069fc6f9ae1cb9db6277d08628ee9cad7817b25ce96e8c2087ce023693677ae5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a lens finding the verifier was asked about and left unjudged",
+						"leaves the round not reviewed on the reader, as on the host, when escalation kept it from a level that does not verify"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 263,
+			"column": 14,
+			"endLine": 263,
+			"endColumn": 42,
+			"mutatorName": "MethodExpression",
+			"replacement": "[...new Set(members)]",
+			"status": "generated",
+			"id": "420332d44e042f38d6d2756cefe4e1452649a52b540887c174ec74038434ef85",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-withheld.test.ts",
+					"path": [
+						"an exported record keeps what Melian defines",
+						"withholds a verifier candidate's reason and a triage failure, and keeps their codes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 263,
+			"column": 14,
+			"endLine": 263,
+			"endColumn": 35,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "ede988b8cd71b0b3a60db9705965b3789e9d160c21a1649242ca7835a688db8c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a lens finding the verifier was asked about and left unjudged",
+						"leaves the round not reviewed on the reader, as on the host, when escalation kept it from a level that does not verify"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2691,
+			"column": 85,
+			"endLine": 2693,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "fefc50fa22e232cbed1c6ffb331d1d173e0c65a3f805ae4691fd699e319fe8dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"reads as not reviewed when the caller's revision has another base than the round's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2692,
+			"column": 8,
+			"endLine": 2692,
+			"endColumn": 38,
+			"mutatorName": "LogicalOperator",
+			"replacement": "outcome.members && [candidate]",
+			"status": "generated",
+			"id": "006711ae915d8c49fe9846bbbc23308272b4c1698aa2b54e5a454098f12dbe7c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a merged finding both lenses reported, whose verifier was sent both claims",
+						"names both report IDs as the one candidate's members, as the host counted them asked"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2692,
+			"column": 27,
+			"endLine": 2692,
+			"endColumn": 38,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "4bf596ec8e7115b98086c90c0fb4a7c55477ca8f48ada22d9ca719c82ad65215",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-waves.test.ts",
+					"path": [
+						"verification as each lens ends",
+						"counts as asked the candidate of a reused wave outcome that names no members"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4478,
+			"column": 9,
+			"endLine": 4478,
+			"endColumn": 114,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "f4dd2d098c31c36a7f55dbdc5db323a783ccec5ca34767d3a8b71b395c5c7355",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"decides as the review did when the verifier failed, leaving a lens's finding unjudged"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4478,
+			"column": 36,
+			"endLine": 4478,
+			"endColumn": 58,
+			"mutatorName": "LogicalOperator",
+			"replacement": "verified?.result && {}",
+			"status": "generated",
+			"id": "d9d12372f31db42fdd7ba9ed7b47d30d5216fd231dd24a099cf6f4b356f2cdc9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"refuses a finding whose probe passed, so a probe that shows nothing reports nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4478,
+			"column": 36,
+			"endLine": 4478,
+			"endColumn": 52,
+			"mutatorName": "OptionalChaining",
+			"replacement": "verified.result",
+			"status": "generated",
+			"id": "b517c6442e6d9f6f240b9a34d6dc0d18831649daaf00d4bf7282225798b6bd97",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"refuses a finding whose probe passed, so a probe that shows nothing reports nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4478,
+			"column": 68,
+			"endLine": 4478,
+			"endColumn": 111,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f6d5a9696d4d144d64509777e091ab765b6cf746b99dc5d97222f7e215e573c6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification.ts",
+			"line": 246,
+			"column": 15,
+			"endLine": 246,
+			"endColumn": 20,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "13602293775f9740e7f7afc9fce2d0ad768a7fc398b1b295f8e69c148f62ec04",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"asks no verifier of a candidate whose probe evidence passes the budget cut to nothing, and is not reviewed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification.ts",
+			"line": 247,
+			"column": 47,
+			"endLine": 249,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3fb47f71680f898fb4e474c6155837d334922f273cb6c2a40cb4e4315e6743e8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"leaves a two-claim candidate not reviewed when only one claim is judged"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification.ts",
+			"line": 248,
+			"column": 12,
+			"endLine": 248,
+			"endColumn": 16,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5d267a38fc459830247afd533e71fc69a001e17c07cbf6f75f79e92d941bd3fb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"leaves a two-claim candidate not reviewed when only one claim is judged"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification.ts",
+			"line": 250,
+			"column": 11,
+			"endLine": 250,
+			"endColumn": 111,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "691396b345ad76b2cae129af5e97226a0461ac1ff015918376372423d8853904",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification.ts",
+			"line": 250,
+			"column": 41,
+			"endLine": 250,
+			"endColumn": 104,
+			"mutatorName": "MethodExpression",
+			"replacement": "[...new Set(candidate.state.claims.map(({\n  id\n}) => id))]",
+			"status": "generated",
+			"id": "e3473105c9bf9b3ba15c19933b5e0130787a1713348861510a427e2e9dee9f35",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"verification candidates",
+						"names as asked every report ID of each candidate a verifier model was sent, at P1 and P0"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/verification.ts",
+			"line": 250,
+			"column": 41,
+			"endLine": 250,
+			"endColumn": 97,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "e10a7558df5808472bbf60ef8df700bb010d71e16f9374c0bbdbeb271a6e9fe1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"leaves a two-claim candidate not reviewed when only one claim is judged"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification.ts",
+			"line": 250,
+			"column": 80,
+			"endLine": 250,
+			"endColumn": 94,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d3da54f32f19765439843d280518d087b10bf9080478460461e78252b0bbe32f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification.ts",
+			"line": 250,
+			"column": 107,
+			"endLine": 250,
+			"endColumn": 109,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "0cfe50ba2e4d9e8f3c733646d8b1565a096a6a7a8974987e657ef0d1b888d0cd",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"asks no verifier of a candidate whose probe evidence passes the budget cut to nothing, and is not reviewed"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/verification.ts",
+			"line": 275,
+			"column": 5,
+			"endLine": 275,
+			"endColumn": 15,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "482c09cbbfa6d696335c9016fdcd7c5d08c5d2540300234fa5b2c01bf4b57b23",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"leaves a two-claim candidate not reviewed when only one claim is judged"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 71,
+	"omitted": 0,
+	"unmutated": []
+}

@@ -406,14 +406,15 @@ it.each(["import", "adjudicate"])("records the legacy verdict before a compariso
 
 // Main's key names no code or package version, so this build's first review of main's store decides again, as
 // adjudication-key-reopen.test.ts shows. The tests below are about the round an attachment keeps, so they give the
-// stored key this build's code, packages and identification before they review.
+// stored key this build's code, packages, identification and asked claims before they review.
 async function withCurrentKey(harness: Harness) {
 	const root = await harness.root(context);
 	await root.commit(async (tx) => {
 		const adjudication = (await tx.doc(ReviewIndex, root.id)).reviews[legacy.key]!.adjudication!;
-		const input = JSON.parse(adjudication.input) as AdjudicationTaskInput;
+		const { verificationRan: _, ...input } = JSON.parse(adjudication.input) as AdjudicationTaskInput;
 		adjudication.input = adjudicationKey({
 			...input,
+			asked: [],
 			code: codeVersion("adjudication"),
 			packages: melianInstall().digest,
 			identified: melianInstall().identified,
