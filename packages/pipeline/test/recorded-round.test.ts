@@ -54,6 +54,7 @@ import {
 	fauxToolCall,
 	type ScriptedReply,
 	scriptConversations,
+	scriptVerifier,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mergeSightings } from "../src/findings.ts";
@@ -2241,6 +2242,53 @@ describe("a round its records cannot stand for", () => {
 			}),
 		);
 	});
+
+	// A member reported only at a level that does not verify stays owed too, since the host asked about its defect.
+	it.each([
+		["a level that verifies", {}],
+		[
+			"a level that does not verify",
+			{
+				triage: new RecordedDecider({
+					triage: {
+						version: "1",
+						answers: { contracts: { distribution: { careful: 1 } }, correctness: { distribution: { quick: 1 } } },
+					},
+				}),
+				escalateAt: "P0" as const,
+			},
+		],
+	] as const)(
+		"reads not reviewed when a merged finding's member, reported at %s, holds no verdict, though the host asked about its speaker alone",
+		async (_, levels) => {
+			const reviewed = await review(exported(), {
+				...levels,
+				contracts: [reports(blocks), quiet, quiet],
+				correctness: [reports({ ...blocks, rule: "wrong-result" }), quiet, quiet],
+				verifier: Array.from({ length: 8 }, () => (messages: readonly Message[]) => scriptVerifier(messages)),
+			});
+			const [shown] = reviewed.verdict.findings.block as [Finding];
+			expect(shown.properties.alsoReportedAs).toHaveLength(1);
+			expect(reviewed.verdict.status).toBe("findings");
+			const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+			const round = records.find(({ id }) => id === roundOf(reviewed.stored))!;
+			const verification = namedOf(records, round, "verification");
+			const payload = verification.payload as { claims: { source: { check: string } }[] };
+			// The member's verdict alone goes missing; the speaker the host asked about keeps its own.
+			const changed = rebuilt(reviewed, records, round, verification, {
+				...payload,
+				claims: payload.claims.filter((claim) => claim.source.check !== "lens.correctness"),
+			} as RecordJson);
+			const verdict = await read(reviewed, changed.records, changed.round);
+			expect(verdict.status).toBe("not-reviewed");
+			expect(verdict.notRun).toContainEqual(
+				expect.objectContaining({
+					name: "verifier",
+					reason: `the verifier left finding ${shown.properties.id} unjudged`,
+				}),
+			);
+		},
+	);
 
 	it("reads a round whose records do not count as not reviewed", async () => {
 		const reviewed = await review(exported(), { contracts: [quiet, quiet] });
