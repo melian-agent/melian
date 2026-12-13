@@ -13,7 +13,8 @@ import {
 } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { rejection } from "../../core/test/fixtures/repo.ts";
 import { preparesUnruled, SandboxAdapter, sandboxWorkspaceSettings } from "../src/sandbox-workspace.ts";
@@ -84,6 +85,21 @@ describe.runIf(process.platform === "linux" && (reason === undefined || required
 	() => {
 		it("opens here", () => {
 			expect(reason).toBeUndefined();
+		});
+
+		it("runs a command when the home directory holds sandbox-runtime's install", async () => {
+			const installed = dirname(dirname(fileURLToPath(import.meta.resolve("@anthropic-ai/sandbox-runtime"))));
+			const workspace = await Workspace.open({
+				recipe,
+				adapter: SandboxAdapter.find([], { host: { ...host, home: realpathSync(installed) }, listed: [] }),
+				writer: { trusted: true, by: "reviewer" },
+				trustWriters: true,
+			});
+			try {
+				expect(await workspace.run("echo hi", { timeout: 30_000 })).toMatchObject({ exitCode: 0, output: "hi\n" });
+			} finally {
+				await workspace.close();
+			}
 		});
 
 		it("runs a command in the copy and reports its exit", async () => {

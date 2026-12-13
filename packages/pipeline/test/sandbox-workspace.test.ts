@@ -15,6 +15,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { PassThrough } from "node:stream";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { rejection } from "../../core/test/fixtures/repo.ts";
 import { installedVersion } from "../src/installed-version.ts";
@@ -32,6 +33,11 @@ import {
 import { type AdapterRequest, WorkspaceError, type WorkspaceRecipe } from "../src/workspace.ts";
 
 const version = installedVersion("@anthropic-ai/sandbox-runtime", import.meta.url);
+const seccompHelpers = join(
+	realpathSync(dirname(dirname(fileURLToPath(import.meta.resolve("@anthropic-ai/sandbox-runtime"))))),
+	"vendor",
+	"seccomp",
+);
 const recipe: WorkspaceRecipe = { image: `example.invalid/none@sha256:${"0".repeat(64)}`, prepare: [] };
 
 class FakeSandbox implements ProbeSandbox {
@@ -640,7 +646,7 @@ describe("SandboxAdapter.start", () => {
 			{
 				deny: [host.home, ...pathsOf(host), join(root, "checkout")],
 				denyGlobs: [],
-				read: [join(host.home, "tools"), join(root, "copy"), scratch],
+				read: [join(host.home, "tools"), join(root, "copy"), scratch, seccompHelpers],
 				write: [join(root, "copy"), scratch],
 				denyWrite: ["/tmp/claude"],
 			},

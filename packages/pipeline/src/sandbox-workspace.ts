@@ -6,6 +6,7 @@ import { homedir, platform as hostPlatform, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { Readable } from "node:stream";
 import { finished } from "node:stream/promises";
+import { fileURLToPath } from "node:url";
 import { installedVersion } from "./installed-version.ts";
 import { type ProbePolicy, type ProbeSandbox, RuntimeSandbox } from "./probe.ts";
 import {
@@ -46,6 +47,13 @@ export const preparesUnruled =
 export function deniedRegions(home: string): readonly string[] {
 	return [home];
 }
+
+// sandbox-runtime runs its seccomp helper from here inside the sandbox, so a denied home that holds the install needs it.
+const seccompHelpers = join(
+	realpathSync(dirname(dirname(fileURLToPath(import.meta.resolve("@anthropic-ai/sandbox-runtime"))))),
+	"vendor",
+	"seccomp",
+);
 
 // Names no opened directory may hold, at any depth, matched in any letter case.
 const listedNames = new Set([
@@ -408,7 +416,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		const policy: ProbePolicy = {
 			deny: [...deniedRegions(this.#host.home), ...this.#listed],
 			denyGlobs: [],
-			read: [...opened, request.directory, scratch],
+			read: [...opened, request.directory, scratch, seccompHelpers],
 			write: [request.directory, scratch],
 			denyWrite: [sandboxWorkspaceSettings.shared],
 		};

@@ -27,6 +27,8 @@ The coordinator approved the walk, the reuse key and the fixes for the review's 
 
 The root is read-only. Every system path is readable, the home directory is denied, and the repository's base policy opens directories back with `workspace.read`: up to 32 absolute paths or paths starting `~/`, the home directory's. `deniedRegions` in `packages/pipeline/src/sandbox-workspace.ts` holds the one denied region, so widening it is a line.
 
+A command also reads sandbox-runtime's `vendor/seccomp` directory, where the sandbox runs its seccomp helper from inside the namespace. When Melian is installed under the home directory, the home denial hid the helper and every command failed to start. The directory holds the package's two prebuilt `apply-seccomp` binaries and their build script, which anyone can download from npm, so the allow exposes nothing of the host's.
+
 Melian denies by literal path, never by a relative glob. sandbox-runtime 0.0.81 ignores a relative deny glob such as `**/.env*` on Linux, and expands an absolute one by walking the disk at each wrap: `/tmp/**/.env*` took 43 seconds here.
 
 Beside the home directory, Melian denies each listed path by name: the checkout and its git common directory, which `melian doctor` passes; every path the list below names under the home directory; each place the host's variables move a listed one to; Node's `etc/npmrc` and npm's builtin `npmrc` beside the Node that runs Melian; and `/etc/npmrc` and `/usr/local/etc/npmrc`.
