@@ -62,7 +62,9 @@ Commands:
                          a read, with why, then each finding and what judges it. Without --records every file is owed.
                          git:<remote> reads melian/state from that remote of the clone, and never pushes.
                          --plan <file> also writes the answer as a plan for a round, naming what it was computed
-                         from; it refuses a file that exists, and writes none when the head shares no history.
+                         from. It takes a three-dot range or a pull request, and a path outside the checkout, which
+                         holds the head's links; it refuses a file that exists, and writes none when the head
+                         shares no history.
                          It runs nothing. --json prints JSON. Exits 0, or 2 when the head shares no history with
                          its base.
   dismiss <range|#pr> <id> --kind <kind> --reason <text> [--mitigated-by <path>]... [--only]

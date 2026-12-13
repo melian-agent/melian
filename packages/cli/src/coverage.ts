@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { realpath, writeFile } from "node:fs/promises";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import {
 	type Changeset,
 	ChangesetError,
@@ -60,6 +60,7 @@ export async function coverage(
 			}),
 		);
 	const { changeset } = stored;
+	const plan = options.plan === undefined ? undefined : await planPath(io.cwd, options.plan, changeset);
 	const reviewed = await ReviewSource.ofStored(stored, io.env);
 	// Coverage holds only under committed policy, so a range whose head is checked out reads its base, not the tree.
 	const policy =
@@ -106,8 +107,8 @@ export async function coverage(
 	const records = RecordSet.of(listed, { counts: everyRecordCounts, payloads: reviewPayloads });
 	const present = await PresentChange.read(changeset, records);
 	const answer = CoverageReader.of(records, changeset.id).read(present, policies);
-	if (options.plan !== undefined && answer.mergeBases !== "none") {
-		const plan = answer.plan({
+	if (plan !== undefined && answer.mergeBases !== "none") {
+		const written = answer.plan({
 			changeset: changeset.id,
 			base: changeset.revision.base,
 			head: changeset.revision.head,
@@ -119,9 +120,26 @@ export async function coverage(
 			},
 			records: { store: options.records ?? null, commit: stateCommit, read: records.records().map(({ id }) => id) },
 		});
-		await writePlan(resolve(io.cwd, options.plan), plan);
+		await writePlan(plan, written);
 	}
 	return print(io, options.json, answer);
+}
+
+// Where a plan for `changeset` goes, or a refusal. A two-dot range's merge base is its base, so a head that shares no
+// history with it would still get a plan. The checkout holds the head's files, and so the head's links, so a path
+// inside it is refused by its spelling, never by where a link leads; a path outside it is the caller's own.
+async function planPath(cwd: string, path: string, changeset: Changeset): Promise<string> {
+	const { mode, base, head } = changeset.spec;
+	if (mode === "twoDot")
+		throw new CliError(
+			`--plan takes a three-dot range, such as ${base}...${head}, since a two-dot range names no merge base to check`,
+		);
+	const root = await realpath(changeset.repoRoot);
+	const resolved = resolve(await realpath(cwd), path);
+	const within = relative(root, resolved);
+	if (within === "" || !(within === ".." || within.startsWith(`..${sep}`) || isAbsolute(within)))
+		throw new CliError(`--plan names ${resolved}, inside the checkout ${root}; write the plan outside it`);
+	return resolved;
 }
 
 // A plan is written once: an existing file is refused, so a round never reads a plan this run did not write.
