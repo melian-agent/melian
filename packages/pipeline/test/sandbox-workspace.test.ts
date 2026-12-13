@@ -301,6 +301,42 @@ describe("openedDirectories", () => {
 		});
 	});
 
+	describe.each([
+		".ssh",
+		".AWS",
+		".gnupg",
+		".codex",
+		".claude",
+		".pi",
+		".git",
+		".npmrc",
+		".netrc",
+		"keyrings",
+		"melian.secrets.yaml",
+		".env-store",
+		".history",
+		"fish_history",
+	])("a directory named %s outside every listed path", (name) => {
+		const named = () => join(root, "opt", name);
+		beforeEach(() => mkdirSync(join(named(), "child"), { recursive: true }));
+
+		it.each([
+			["the opened directory", () => named()],
+			["an ancestor of it", () => join(named(), "child")],
+		])("is refused as %s", async (_, path) => {
+			expect(await openedDirectories([path()], host, listed())).toEqual({
+				refused: `the workspace reads ${path()}, under ${named()}, a name no workspace may read`,
+			});
+		});
+
+		it("is refused through a link to it", async () => {
+			symlinkSync(named(), join(host.home, "via"));
+			expect(await openedDirectories(["~/via"], host, listed())).toEqual({
+				refused: `the workspace reads ~/via, under ${named()}, a name no workspace may read`,
+			});
+		});
+	});
+
 	it("refuses a path the caller lists, such as the checkout", async () => {
 		mkdirSync(join(root, "checkout", "src"), { recursive: true });
 		expect(await openedDirectories([join(root, "checkout", "src")], host, [join(root, "checkout")])).toEqual({

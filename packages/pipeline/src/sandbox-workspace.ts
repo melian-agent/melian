@@ -148,9 +148,9 @@ function within(path: string, other: string): boolean {
 
 /**
  * The opened directories, resolved, or why they are refused. A directory is refused when it does not exist, when it is
- * at or under a listed path or holds one, and when a walk of it, following no link, finds an entry with a listed name or
- * a hard link to a file under a listed path, since that reads the listed file's bytes under another name. Each walk reads
- * at most `limit` entries, and refuses past it.
+ * at or under a listed path or holds one, when its resolved path passes through a listed name, and when a walk of it,
+ * following no link, finds an entry with a listed name or a hard link to a file under a listed path, since that reads
+ * the listed file's bytes under another name. Each walk reads at most `limit` entries, and refuses past it.
  */
 export async function openedDirectories(
 	read: readonly string[],
@@ -172,6 +172,12 @@ export async function openedDirectories(
 		if (hit !== undefined)
 			return {
 				refused: `the workspace reads ${written}, and ${hit}, which no workspace may read, is at or under it`,
+			};
+		const parts = resolved.split(sep);
+		const named = parts.findIndex(listedName);
+		if (named !== -1)
+			return {
+				refused: `the workspace reads ${written}, under ${parts.slice(0, named + 1).join(sep)}, a name no workspace may read`,
 			};
 		opened.push(resolved);
 	}
