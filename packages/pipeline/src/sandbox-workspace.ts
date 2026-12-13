@@ -547,11 +547,14 @@ class SandboxCommand implements AdapterCommand {
 			this.#ended = true;
 			this.#abort(new Error("the command ended before its sandbox started"));
 		} else {
+			// Only an exit counts: Node emits "error" on a kill that failed, and the sandbox goes on running. A spawn that
+			// failed sets the exit code.
+			const exit = new Promise<true>((resolve) => child.once("exit", () => resolve(true)));
 			let exited = child.exitCode !== null || child.signalCode !== null;
 			for (let attempt = 0; !exited && attempt < sandboxWorkspaceSettings.kills; attempt++) {
 				child.kill("SIGKILL");
 				exited = await Promise.race([
-					this.#exited.then(() => true),
+					exit,
 					new Promise<false>((resolve) => setTimeout(() => resolve(false), this.#grace).unref()),
 				]);
 			}

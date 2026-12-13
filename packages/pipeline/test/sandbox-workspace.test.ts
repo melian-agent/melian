@@ -939,6 +939,19 @@ describe("ending a command", () => {
 		expect(existsSync(scratch)).toBe(true);
 	});
 
+	it("does not take a kill that failed for an exit", async () => {
+		const { child, command, sandbox } = await running(false);
+		// Node emits "error" on a child whose kill failed, and the child goes on running.
+		child.kill = (signal) => {
+			child.kills.push(signal);
+			if (child.kills.length === 1) child.emit("error", new Error("kill EPERM"));
+			return false;
+		};
+		const error = await rejection(command.end(), Error);
+		expect(error.message).toBe("the sandbox did not exit after 3 kills");
+		expect(sandbox.calls).toEqual(["open", "wrap"]);
+	});
+
 	it("reads an exit that comes after the second kill", async () => {
 		const { child, command } = await running(false);
 		const ending = command.end();
