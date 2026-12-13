@@ -622,11 +622,19 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 	});
 
 	it.each([
-		["coverage", "git:-x", 'coverage --records git: takes a remote of the clone, such as "git:origin"'],
+		["a slash, as git allows", "team/shared"],
+		["the spelling of an option, which git reads only as a name", "--upload-pack=x"],
+	])("reads a remote whose name holds %s", async (_, name) => {
+		gitIn(repo, "remote", "add", "--", name, remote);
+
+		expect(await main(["coverage", "main...feature", "--records", `git:${name}`, "--json"], io)).toBe(0);
+
+		expect(errors()).toBe("");
+	});
+
+	it.each([
 		["coverage", "git:", 'coverage --records git: takes a remote of the clone, such as "git:origin"'],
 		["findings", "git:origin", '--records takes a store such as "dir:<path>"'],
-		["coverage", "git:-git:origin", 'coverage --records git: takes a remote of the clone, such as "git:origin"'],
-		["coverage", "git:origin/x", 'coverage --records git: takes a remote of the clone, such as "git:origin"'],
 		["findings", "xdir:a", '--records takes a store such as "dir:<path>"'],
 		["coverage", "store", '--records takes a store such as "dir:<path>" or "git:origin"'],
 	])("refuses %s --records %s", async (command, store, message) => {

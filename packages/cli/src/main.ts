@@ -321,9 +321,9 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			throw new UsageError("--plan is only available for coverage");
 		if (!["review", "findings", "dismiss", "coverage"].includes(name) && values.records !== undefined)
 			throw new UsageError("--records is only available for review, findings, dismiss and coverage");
-		if (values.records !== undefined && name === "coverage" && /^git:/.test(values.records)) {
-			// A remote's name, which `git remote get-url` reads; never an option or a URL.
-			if (!/^git:[A-Za-z0-9][A-Za-z0-9._-]*$/.test(values.records))
+		// Git decides which names a remote may have, so only an empty one is refused here.
+		if (values.records !== undefined && name === "coverage" && values.records.startsWith("git:")) {
+			if (values.records === "git:")
 				throw new UsageError('coverage --records git: takes a remote of the clone, such as "git:origin"');
 		} else if (values.records !== undefined && !/^dir:./.test(values.records))
 			throw new UsageError(

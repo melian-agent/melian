@@ -170,7 +170,8 @@ async function fromGit(
 	remote: string,
 ): Promise<{ commit: string | null; records: RecordEnvelope[] }> {
 	const { repoRoot } = changeset;
-	const url = await git(repoRoot, ["remote", "get-url", remote]);
+	// The name is the caller's text, so it follows `--` and git never reads it as an option.
+	const url = await git(repoRoot, ["remote", "get-url", "--", remote]);
 	let store: GitRecordStore | undefined;
 	try {
 		store = await GitRecordStore.open({
