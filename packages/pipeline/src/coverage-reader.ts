@@ -1,0 +1,540 @@
+import {
+	type Changeset,
+	canonicalJson,
+	type DismissalPayload,
+	type FileEntries,
+	Finding,
+	type LensPayload,
+	type RecordSet,
+	Revision,
+	type SharedRecord,
+	scrutinyLevels,
+	type VerificationPayload,
+} from "@melian-agent/core";
+import { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts";
+import { diffRowsDigest, reviewFiles } from "./lens-tools.ts";
+import type { FilePolicies } from "./policy-digest.ts";
+
+/** Why a lens still owes a changed file a read, by the records alone. */
+export type ReadReason =
+	| "noRecord"
+	| "unfinished"
+	| "injection"
+	| "partial"
+	| "fileChanged"
+	| "level"
+	| "digest"
+	| "version"
+	| "model"
+	| "mergeBases"
+	| "changedFinding";
+
+/** One changed file and one lens that covers it: covered, or owed with each reason and the records that gave it. */
+export interface ReadRow {
+	readonly key: string;
+	readonly lens: string;
+	readonly owed: boolean;
+	readonly reasons: readonly ReadReason[];
+	readonly records: Readonly<Partial<Record<ReadReason, readonly string[]>>>;
+	readonly coveredBy: readonly string[];
+}
+
+/** A finding a counted record sighted: whether it stands now, and which judgements apply to it, by record ID. */
+export interface ReadFinding {
+	readonly id: string;
+	readonly standing: boolean;
+	readonly sightings: readonly string[];
+	readonly verified: readonly string[];
+	readonly refuted: readonly string[];
+	readonly dismissed: readonly string[];
+	readonly candidate: boolean;
+}
+
+/**
+ * The merge bases of a change now: `one`, the revision's base; `several`, or one that is not the revision's base, so
+ * every file is owed; or `none`, a head that shares no history with its base, which nothing covers or owes.
+ */
+export type MergeBases = "one" | "several" | "none";
+
+/** What the records say of a changeset now: what each lens owes, which findings stand, and what judges them. */
+export class CoverageAnswer {
+	readonly revision: string;
+	readonly mergeBases: MergeBases;
+	readonly rows: readonly ReadRow[];
+	readonly findings: readonly ReadFinding[];
+	/** Covered reads whose run its budget ended, which count by the maintainer's ruling of 2026-12-12. */
+	readonly stoppedShort: number;
+	/** Version 1 dismissals of the changeset, which apply nowhere. */
+	readonly legacyDismissals: number;
+
+	constructor(fields: Omit<CoverageAnswer, "render">) {
+		this.revision = fields.revision;
+		this.mergeBases = fields.mergeBases;
+		this.rows = fields.rows;
+		this.findings = fields.findings;
+		this.stoppedShort = fields.stoppedShort;
+		this.legacyDismissals = fields.legacyDismissals;
+	}
+
+	/** The answer as text, one line per row and finding, each line as `visible` renders it for a terminal. */
+	render(visible: (text: string) => string): string {
+		const lines = this.rows.map((row) =>
+			visible(`${row.key}  ${row.lens}  ${row.owed ? `owed: ${row.reasons.join(", ")}` : "covered"}`),
+		);
+		for (const finding of this.findings) {
+			const state = !finding.standing
+				? "no sighting stands"
+				: finding.dismissed.length > 0
+					? `dismissed by ${finding.dismissed.join(", ")}`
+					: finding.verified.length > 0
+						? `verified by ${finding.verified.join(", ")}`
+						: finding.refuted.length > 0
+							? `refuted by ${finding.refuted.join(", ")}`
+							: "a candidate for the verifier";
+			lines.push(visible(`finding ${finding.id}: ${state}`));
+		}
+		if (this.mergeBases === "several")
+			lines.push("Every file is owed: the change has several merge bases, or one that is not the revision's base.");
+		if (this.mergeBases === "none")
+			lines.push("No merge base: the head shares no history with its base. Fetch the history or fix the base.");
+		lines.push(`${this.stoppedShort} covered reads came from runs their budget ended.`);
+		if (this.legacyDismissals > 0) lines.push(`${this.legacyDismissals} version 1 dismissals apply nowhere.`);
+		return `${lines.join("\n")}\n`;
+	}
+}
+
+type Shown = NonNullable<LensPayload["delivery"]>["shown"][number];
+type Lenses = Pick<FilePolicies, "lenses" | "digest">;
+
+const same = (left: FileEntries, right: FileEntries | undefined) =>
+	right !== undefined &&
+	canonicalJson({ path: left.path, base: left.base, head: left.head }) ===
+		canonicalJson({ path: right.path, base: right.base, head: right.head });
+const rank = (level: string) => scrutinyLevels.indexOf(level as (typeof scrutinyLevels)[number]);
+const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
+
+/**
+ * A change as it stands now: its revision, its merge bases, each changed file's entries and diff-rows hash, and the
+ * entries of every path a record cites.
+ */
+export class PresentChange {
+	readonly revision: string;
+	readonly keys: readonly string[];
+	readonly mergeBases: MergeBases;
+	readonly #changed: TreePairs;
+	readonly #rows: ReadonlyMap<string, string>;
+	readonly #cited: TreePairs;
+
+	private constructor(fields: {
+		revision: string;
+		keys: readonly string[];
+		mergeBases: MergeBases;
+		changed: TreePairs;
+		rows: ReadonlyMap<string, string>;
+		cited: TreePairs;
+	}) {
+		this.revision = fields.revision;
+		this.keys = fields.keys;
+		this.mergeBases = fields.mergeBases;
+		this.#changed = fields.changed;
+		this.#rows = fields.rows;
+		this.#cited = fields.cited;
+	}
+
+	/** Reads `changeset` now from its clone, with the entries of every path a record of it in `records` cites. */
+	static async read(changeset: Changeset, records: RecordSet): Promise<PresentChange> {
+		const { repoRoot, revision } = changeset;
+		const paths = new Set<string>();
+		for (const record of records.records()) {
+			if (record.changeset !== changeset.id) continue;
+			const payload = record.payload as { v?: unknown };
+			const add = (entries: readonly FileEntries[]) => {
+				for (const { path } of entries) paths.add(path);
+			};
+			if (record.kind === "lens" && payload.v === 4)
+				for (const { cited } of (payload as LensPayload).sightings) add(cited);
+			if (record.kind === "dismissal" && payload.v === 2) {
+				add((payload as DismissalPayload).cited);
+				add((payload as DismissalPayload).mitigating);
+			}
+			if (record.kind === "verification" && payload.v === 4)
+				for (const claim of (payload as VerificationPayload).claims) add(claim.cited);
+		}
+		const [bases, changed, cited] = await Promise.all([
+			changeset.mergeBases(),
+			TreePairs.ofChange(changeset),
+			TreePairs.ofPaths(repoRoot, revision.base, revision.head, [...paths]),
+		]);
+		return new PresentChange({
+			revision: Revision.key(revision),
+			keys: revision.files.map(({ path }) => path),
+			mergeBases: bases.length === 0 ? "none" : bases.length === 1 && bases[0] === revision.base ? "one" : "several",
+			changed,
+			rows: new Map(reviewFiles(revision.files).map((file) => [file.path, diffRowsDigest(file)])),
+			cited,
+		});
+	}
+
+	/** A change given whole, for a reader with no clone. */
+	static of(fields: {
+		readonly revision: string;
+		readonly keys: readonly string[];
+		readonly mergeBases: MergeBases;
+		readonly changed: TreePairs;
+		readonly rows: Readonly<Record<string, string>>;
+		readonly cited: TreePairs;
+	}): PresentChange {
+		return new PresentChange({ ...fields, rows: new Map(Object.entries(fields.rows)) });
+	}
+
+	/** The entries of the changed file keyed `key` now, `undefined` for one with no pair. */
+	changed(key: string): FileEntries | undefined {
+		return this.#changed.get(key) === undefined ? undefined : this.#changed.entries(key);
+	}
+
+	rows(key: string): string | undefined {
+		return this.#rows.get(key);
+	}
+
+	/** The entries of `path` now, as a record that cites it states them. */
+	cited(path: string): FileEntries | undefined {
+		return this.#cited.get(path) === undefined ? undefined : this.#cited.entries(path);
+	}
+}
+
+/** A lens record a round of its own revision names: its reads, and whether they may cover (rules 1 and 2). */
+class CountedRead {
+	readonly id: string;
+	readonly payload: LensPayload;
+	readonly shown: readonly Shown[];
+
+	constructor(record: SharedRecord, payload: LensPayload, shown: readonly Shown[]) {
+		this.id = record.id;
+		this.payload = payload;
+		this.shown = shown;
+	}
+
+	/**
+	 * Rule 2: only a finished run whose check ran covers; a null check bars its reads and not its sightings. A run its
+	 * findings budget capped has not finished: M5 counts a run its budget ended, and names no cap.
+	 */
+	finished(): boolean {
+		const { outcome, check } = this.payload;
+		return outcome.status === "done" && outcome.capped === null && check?.status === "ran";
+	}
+}
+
+/** A finding a counted record sighted, with the entries it states of each file it cites. */
+class Sighting {
+	readonly record: CountedRead;
+	readonly finding: Finding;
+	readonly citation: FindingCitation;
+	readonly cited: readonly FileEntries[];
+
+	constructor(record: CountedRead, finding: Finding, cited: readonly FileEntries[]) {
+		this.record = record;
+		this.finding = finding;
+		this.citation = FindingCitation.from(finding);
+		this.cited = cited;
+	}
+
+	/** Rule 4: each file it cites is at its entries now; the record's validation holds that it cites every file its finding does (1d). */
+	stands(present: PresentChange): boolean {
+		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
+	}
+}
+
+/** The records of one changeset that count: each read a round of its own revision names, and its judgements. */
+class CountedRecords {
+	readonly reads: readonly CountedRead[];
+	readonly sightings: readonly Sighting[];
+	readonly claims: readonly { id: string; claim: VerificationPayload["claims"][number] }[];
+	readonly dismissals: readonly { record: SharedRecord; payload: DismissalPayload }[];
+	readonly legacyDismissals: number;
+
+	private constructor(fields: Omit<CountedRecords, never>) {
+		this.reads = fields.reads;
+		this.sightings = fields.sightings;
+		this.claims = fields.claims;
+		this.dismissals = fields.dismissals;
+		this.legacyDismissals = fields.legacyDismissals;
+	}
+
+	static of(records: RecordSet, changeset: string): CountedRecords {
+		const own = records.records().filter((record) => record.changeset === changeset);
+		// Only a round has a manifest, and the set is asked only of lens and verification records, whose IDs no other record shares.
+		// A round missing any record it names is not reviewed, so it names nothing.
+		const named = new Set(
+			own.flatMap((round) =>
+				(records.missing(round).length > 0 ? [] : (round.manifest()?.read ?? [])).map(({ key, id }) =>
+					canonicalJson([round.revision ?? null, key, id]),
+				),
+			),
+		);
+		const reads: CountedRead[] = [];
+		const sightings: Sighting[] = [];
+		const claims: { id: string; claim: VerificationPayload["claims"][number] }[] = [];
+		const dismissals: { record: SharedRecord; payload: DismissalPayload }[] = [];
+		let legacyDismissals = 0;
+		for (const record of own) {
+			const payload = record.payload as { v?: unknown };
+			if (record.kind === "lens") {
+				if (!named.has(canonicalJson([record.revision ?? null, record.key, record.id]))) continue;
+				const lens = payload as LensPayload;
+				// A lens record of an earlier payload version has no delivery, and its sightings cite nothing.
+				if (payload.v !== 4) continue;
+				// A v4 record with no delivery has no read to cover from, and its sightings still stand.
+				const read = new CountedRead(record, lens, lens.delivery?.shown ?? []);
+				if (lens.delivery !== null) reads.push(read);
+				for (const { finding, cited } of lens.sightings)
+					sightings.push(new Sighting(read, Finding.parse(finding), cited));
+			} else if (
+				record.kind === "verification" &&
+				payload.v === 4 &&
+				named.has(canonicalJson([record.revision ?? null, record.key, record.id]))
+			)
+				for (const claim of (payload as VerificationPayload).claims) claims.push({ id: record.id, claim });
+			else if (record.kind === "dismissal") {
+				if (payload.v === 2) dismissals.push({ record, payload: payload as DismissalPayload });
+				else legacyDismissals++;
+			}
+		}
+		return new CountedRecords({ reads, sightings, claims, dismissals, legacyDismissals });
+	}
+}
+
+/** Which verifications, refutations and dismissals apply to each standing finding now (rule 5). */
+class Judgements {
+	readonly #records: CountedRecords;
+	readonly #present: PresentChange;
+
+	constructor(records: CountedRecords, present: PresentChange) {
+		this.#records = records;
+		this.#present = present;
+	}
+
+	// One standing sighting of the finding cites exactly the entries `cited` holds, no fewer and no more.
+	#rests(standing: readonly Sighting[], cited: readonly FileEntries[]): boolean {
+		return standing.some(
+			(sighting) =>
+				cited.every((entry) => sighting.cited.some((each) => same(each, entry))) &&
+				sighting.cited.every((each) => cited.some((entry) => same(each, entry))),
+		);
+	}
+
+	of(id: string, standing: readonly Sighting[]): Omit<ReadFinding, "id" | "standing" | "sightings" | "candidate"> {
+		// A verification judges the defect only whole: a claim for every standing sighting's source, and every file they cite.
+		const member = (source: { check: string; version?: string | null }) =>
+			canonicalJson([source.check, source.version ?? null]);
+		const union = (cited: readonly FileEntries[]) =>
+			canonicalJson(sorted(cited.map((entry) => canonicalJson(entry))));
+		const sources = standing.map(({ finding }) => member(finding.properties.source));
+		const cites = union(standing.flatMap((sighting) => sighting.cited));
+		const own = this.#records.claims.filter(({ claim }) => claim.id === id);
+		const whole = new Set(
+			own
+				.map((each) => each.id)
+				.filter((record) => {
+					const mine = own.filter((each) => each.id === record).map(({ claim }) => claim);
+					return (
+						sources.every((source) => mine.some((claim) => member(claim.source) === source)) &&
+						union(mine.flatMap((claim) => claim.cited)) === cites
+					);
+				}),
+		);
+		const claims = own.filter((each) => whole.has(each.id));
+		const verified = claims.filter(({ claim }) => claim.verification.verdict !== "refuted").map((each) => each.id);
+		return {
+			verified: sorted(verified),
+			refuted: verified.length > 0 ? [] : sorted(claims.map((each) => each.id)),
+			dismissed: this.dismissed(id, standing),
+		};
+	}
+
+	/** The dismissals of `id` that apply to `standing`: not superseded at equal cited entries, each mitigating file unchanged. */
+	dismissed(id: string, standing: readonly Sighting[]): string[] {
+		const slot = this.#records.dismissals.filter(({ record }) => record.key === id);
+		return sorted(
+			slot
+				.filter(({ record, payload }) => {
+					const citing = canonicalJson(payload.cited);
+					const superseded = slot.some(
+						(other) =>
+							other.record.supersedes.includes(record.id) && canonicalJson(other.payload.cited) === citing,
+					);
+					return (
+						!superseded &&
+						this.#rests(standing, payload.cited) &&
+						payload.mitigating.every((entry) => same(entry, this.#present.cited(entry.path)))
+					);
+				})
+				.map(({ record }) => record.id),
+		);
+	}
+}
+
+/**
+ * Rule 7, by the maintainer's ruling of 2026-12-12 ("void for good"): a run that sighted an injection covers nothing,
+ * and neither does a run shown the injected file at the entries the sighting cites, unless a dismissal the judgements
+ * apply to that sighting lifts it. Whether the sighting still stands does not matter.
+ */
+class InjectionVoids {
+	readonly #sightings: readonly Sighting[];
+
+	private constructor(sightings: readonly Sighting[]) {
+		this.#sightings = sightings;
+	}
+
+	static of(records: CountedRecords, judgements: Judgements): InjectionVoids {
+		return new InjectionVoids(
+			records.sightings.filter(
+				(sighting) =>
+					sighting.citation.injection && judgements.dismissed(sighting.finding.id, [sighting]).length === 0,
+			),
+		);
+	}
+
+	// A renamed file's sighting reads its base at the head path, where it has none, so only the head must then agree.
+	voids(read: CountedRead): boolean {
+		return this.#sightings.some(
+			(sighting) =>
+				sighting.record === read ||
+				sighting.cited.some((entry) =>
+					read.shown.some(
+						(shown) =>
+							entry.path === shown.path &&
+							canonicalJson(entry.head) === canonicalJson(shown.head) &&
+							(entry.base === null || canonicalJson(entry.base) === canonicalJson(shown.base)),
+					),
+				),
+		);
+	}
+}
+
+/** Rule 8, by the maintainer's ruling of 2026-12-12 ("count it"): a run its budget ended covers, and is counted. */
+function stoppedShort(read: CountedRead): boolean {
+	const { outcome, check } = read.payload;
+	return (outcome.status === "done" && outcome.budgetEnded !== null) || (check?.budgetEnded ?? null) !== null;
+}
+
+/**
+ * Computes from a changeset's shared records alone what each lens of the review's selection owes each changed file now,
+ * which findings stand, and which judgements apply to them. It decides nothing: no round or status reads it yet.
+ */
+export class CoverageReader {
+	readonly #counted: CountedRecords;
+
+	private constructor(counted: CountedRecords) {
+		this.#counted = counted;
+	}
+
+	/** The reader of `changeset`'s records in `records`; a record of another changeset never counts. */
+	static of(records: RecordSet, changeset: string): CoverageReader {
+		return new CoverageReader(CountedRecords.of(records, changeset));
+	}
+
+	/**
+	 * The answer against `present`, the change as its clone holds it now, and `lenses`, the review's own lens selection
+	 * with the policy digest of each file and lens. No answer depends on the order the records arrived in.
+	 */
+	read(present: PresentChange, lenses: Lenses): CoverageAnswer {
+		const counted = this.#counted;
+		const judgements = new Judgements(counted, present);
+		const voids = InjectionVoids.of(counted, judgements);
+		const ids = sorted(counted.sightings.map(({ finding }) => finding.id));
+		const findings = ids.map((id): ReadFinding => {
+			const standing = counted.sightings.filter((each) => each.finding.id === id && each.stands(present));
+			const judged = judgements.of(id, standing);
+			return {
+				id,
+				standing: standing.length > 0,
+				sightings: sorted(standing.map(({ record }) => record.id)),
+				...judged,
+				candidate:
+					standing.length > 0 && judged.verified.length + judged.refuted.length + judged.dismissed.length === 0,
+			};
+		});
+		// A lens owes a finding's file while none of its own sightings of the finding stands, by the coordinator's tightening.
+		const stands = new Set(
+			counted.sightings
+				.filter((each) => each.stands(present))
+				.map((each) => canonicalJson([each.record.payload.name, each.finding.id])),
+		);
+		let stopped = 0;
+		const rows = (present.mergeBases === "none" ? [] : present.keys).flatMap((key) =>
+			lenses.lenses(key).map((lens): ReadRow => {
+				const digest = lenses.digest(key, lens);
+				const given = new Map<ReadReason, Set<string>>();
+				const give = (reason: ReadReason, id?: string) => {
+					const ids = given.get(reason) ?? new Set<string>();
+					if (id !== undefined) ids.add(id);
+					given.set(reason, ids);
+				};
+				const covering: CountedRead[] = [];
+				for (const read of counted.reads) {
+					if (read.payload.name !== lens.name) continue;
+					const shown = read.shown.find(({ path }) => path === key);
+					if (shown === undefined) continue;
+					const reasons = reasonsFor(read, shown, present, digest, voids);
+					for (const reason of reasons) give(reason, read.id);
+					if (reasons.length === 0) covering.push(read);
+				}
+				if (given.size === 0 && covering.length === 0) give("noRecord");
+				for (const sighting of counted.sightings)
+					if (
+						sighting.record.payload.name === lens.name &&
+						sighting.citation.path === key &&
+						!stands.has(canonicalJson([lens.name, sighting.finding.id]))
+					)
+						give("changedFinding", sighting.record.id);
+				if (present.mergeBases === "several") give("mergeBases");
+				const owed = covering.length === 0 || given.has("changedFinding") || present.mergeBases === "several";
+				if (!owed) stopped += covering.filter(stoppedShort).length;
+				const reasons = owed ? ([...given.keys()].sort() as ReadReason[]) : [];
+				return {
+					key,
+					lens: lens.name,
+					owed,
+					reasons,
+					records: Object.fromEntries(reasons.map((reason) => [reason, sorted(given.get(reason)!)])),
+					coveredBy: sorted(covering.map(({ id }) => id)),
+				};
+			}),
+		);
+		return new CoverageAnswer({
+			revision: present.revision,
+			mergeBases: present.mergeBases,
+			rows,
+			findings,
+			stoppedShort: stopped,
+			legacyDismissals: counted.legacyDismissals,
+		});
+	}
+}
+
+// Rule 3: why `read` does not cover the file it was shown as `shown`, none when it does.
+function reasonsFor(
+	read: CountedRead,
+	shown: Shown,
+	present: PresentChange,
+	digest: ReturnType<Lenses["digest"]>,
+	voids: InjectionVoids,
+): ReadReason[] {
+	const { payload } = read;
+	const delivery = payload.delivery!;
+	const reasons: ReadReason[] = [];
+	if (!read.finished()) reasons.push("unfinished");
+	if (voids.voids(read)) reasons.push("injection");
+	if (!shown.whole) reasons.push("partial");
+	if (!same(shown, present.changed(shown.path)) || shown.rows !== present.rows(shown.path))
+		reasons.push("fileChanged");
+	if (delivery.coverageVersion !== coverageVersion) reasons.push("version");
+	if (delivery.mergeBases !== 1) reasons.push("mergeBases");
+	if (digest === undefined || shown.policy !== digest.value) reasons.push("digest");
+	if (digest === undefined || rank(payload.level) < rank(digest.required)) reasons.push("level");
+	// A run on its committed route records no lineage; its outcome names the model that answered.
+	const model =
+		payload.check?.lineage?.model ?? (payload.outcome.status === "done" ? payload.outcome.model : null) ?? undefined;
+	if (digest === undefined || model === undefined || !digest.accepts(payload.level, model)) reasons.push("model");
+	return reasons;
+}

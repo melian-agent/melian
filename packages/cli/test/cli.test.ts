@@ -590,6 +590,52 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		}
 	});
 
+	// Issue #762's rebuild: the answer comes from the records and git alone, so losing the Pi store, or a fresh clone of
+	// the same target, changes nothing, and with no records every file is owed.
+	it("answers coverage from a review's records alone, byte for byte after the store is gone and in a fresh clone", () => {
+		const { repo, env: script } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
+		const state = join(scratch, "state");
+		const env = { ...script, MELIAN_STATE_DIR: state };
+		policyBase(repo, "trusting", trustingPolicy);
+		const branch = git(repo, "rev-parse", "--abbrev-ref", "HEAD");
+		// With the head elsewhere, the review reads policy from the base commit, so it stamps each file's digest.
+		git(repo, "checkout", "--quiet", "--detach", "main");
+		const target = `trusting...${branch}`;
+		const store = join(scratch, "records");
+		expect(melian(repo, ["review", target, "--records", `dir:${store}`], env).status).toBe(1);
+		const answer = melian(repo, ["coverage", target, "--records", `dir:${store}`, "--json"], env);
+		type Row = { key: string; lens: string; owed: boolean; reasons: string[] };
+		const rows = (JSON.parse(answer.stdout) as { rows: Row[] }).rows;
+		expect(answer.status).toBe(0);
+		// Scripted mode routes every tier as --model would, and the base commits no route, so none accepts its model.
+		expect(rows.find(({ lens }) => lens === "correctness")?.reasons).toEqual(["model"]);
+
+		rmSync(state, { recursive: true, force: true });
+		const clone = mkdtempSync(join(tmpdir(), "melian-cli-clone-"));
+		repos.push(clone);
+		execFileSync("git", ["clone", "--quiet", "--no-local", repo, clone], { env: { ...process.env, ...gitEnv } });
+		git(clone, "branch", "--quiet", "--force", branch, `origin/${branch}`);
+		git(clone, "branch", "--quiet", "--force", "trusting", "origin/trusting");
+		git(clone, "checkout", "--quiet", "--detach", git(repo, "rev-parse", "main"));
+		const fresh = { ...script, MELIAN_STATE_DIR: join(scratch, "fresh-state") };
+
+		const again = melian(clone, ["coverage", target, "--records", `dir:${store}`, "--json"], fresh);
+		const none = melian(clone, ["coverage", target, "--json"], fresh);
+
+		expect(again).toEqual(answer);
+		expect(none.status).toBe(0);
+		expect((JSON.parse(none.stdout) as { rows: Row[] }).rows).toEqual(
+			rows.map(({ key, lens }) => ({
+				key,
+				lens,
+				owed: true,
+				reasons: ["noRecord"],
+				records: { noRecord: [] },
+				coveredBy: [],
+			})),
+		);
+	});
+
 	it("reviews under a base that trusts writers without --records, and exports nothing", () => {
 		const { repo, env } = goldenCheckout(goldens["clean-rename"]!, undefined, null);
 		policyBase(repo, "trusting", trustingPolicy);
@@ -795,7 +841,7 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 	it("refuses --records outside review, and a store that is not a directory", () => {
 		expect(melian(root, ["telemetry", "main", "--records", "dir:x"])).toMatchObject({
 			status: 64,
-			stderr: expect.stringContaining("--records is only available for review, findings and dismiss"),
+			stderr: expect.stringContaining("--records is only available for review, findings, dismiss and coverage"),
 		});
 		for (const extra of [["--open"], ["--rounds"]])
 			expect(melian(root, ["findings", "main", "--records", "dir:x", ...extra])).toMatchObject({

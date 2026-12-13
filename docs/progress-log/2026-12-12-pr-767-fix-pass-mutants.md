@@ -1,0 +1,10 @@
+# Pull request #767: the fix passes' mutation proof
+
+[Pull request #767](https://github.com/melian-agent/melian/pull/767) merged with its inventory, [2026-12-12-issue-757-records-state-reads-mutants.json](2026-12-12-issue-757-records-state-reads-mutants.json), enumerated at d0efa18dd. Its two fix passes changed code that guards trust and durability after that, and the file was not brought up to date. Its report said 762355e24 had no new mutants. That was wrong: the commit edited lines carrying 19 mutants, none of them run at merge. [The correction on the pull request](https://github.com/melian-agent/melian/pull/767#issuecomment-7647467279) says so.
+
+The inventory is [2026-12-12-pr-767-fix-pass-mutants.json](2026-12-12-pr-767-fix-pass-mutants.json), from `melian mutants list 04cd67d78...ee48c69ab` with `--claims-in` for `record-payloads.ts`, `review-records.ts` and `review.ts`. The base is the pull request's last merge of `main`, so the range holds 762355e24, 00b84a0ed and 3009eadd1. It claims 22 mutants: 21 killed by an existing test and 1 equivalent.
+
+- **762355e24, run on 2026-12-12 at ee48c69ab.** 19 mutants, each against its named test alone, after that test passed unmutated. 18 were killed. Deleting `.sort()` at `review.ts:4578` survived. It is equivalent, as the earlier inventory claimed for the same mutant at line 4571, on identical text: each claim belongs to one merged finding, whose `cited()` returns its paths sorted and unique.
+- **3009eadd1, run at that commit.** Its 3 mutants in `review.ts` were killed by the test its fix added, as the earlier entry says.
+
+The first fix pass, f4323e598 to f9b004fb6, sits before this range's base. At f9b004fb6, 21 of its 48 mutants were run and killed. 25 sat on the null-handling code that 762355e24 deleted, so they no longer exist. The other 2 are the earlier inventory's rows at `review.ts:4571`, on identical text. Every mutant those 21 runs covered sits on a line 762355e24 edited again, so this inventory's rows replace them.

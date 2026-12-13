@@ -3726,8 +3726,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			? FilePolicies.read({
 					changeset,
 					policy: options.policy,
-					lenses: options.lenses,
-					tier,
+					lenses: changeLenses,
 					standards,
 					floor: triageFloor(options),
 					// The review's own routes: the plan's drop each tier's `accept`, which a file's digest hashes.

@@ -27,6 +27,7 @@ import {
 import { changesetWithUnsafePaths } from "@melian-agent/core/testing";
 import { RecordedDecider } from "@melian-agent/decisions";
 import {
+	ChangeLenses,
 	type ConversationId,
 	Coverage,
 	CoverageDocument,
@@ -109,14 +110,15 @@ function branches(base: Record<string, string>, head: Record<string, string>): v
 async function policiesOf(changeset: Changeset): Promise<FilePolicies> {
 	const source = { kind: "revision", commit: changeset.revision.base } as const;
 	const paths = changeset.revision.paths();
+	const { config } = await loadConfig(repo, source, ".");
+	const lenses = await Lens.load(repo, source, paths);
 	return FilePolicies.read({
 		changeset,
 		policy: source,
-		lenses: await Lens.load(repo, source, paths),
-		tier: "full",
+		lenses: await ChangeLenses.read({ changeset, lenses, config, tier: "full", policy: source, floor: "quick" }),
 		standards: await Standards.load(repo, source, paths),
 		floor: "quick",
-		config: (await loadConfig(repo, source, ".")).config,
+		config,
 	});
 }
 
@@ -1149,21 +1151,29 @@ describe("what the digest holds", () => {
 		const paths = changeset.revision.paths();
 		const loaded = await Lens.load(repo, source, paths);
 		const { config } = await loadConfig(repo, source, ".");
+		const tiered = { ...config, tiers: { ...config.tiers, full: ["guardrails", ...config.tiers.full!] } };
+		const lenses = [
+			...loaded,
+			Lens.from({
+				...loaded.find(({ name }) => name === "correctness")!.toJSON(),
+				name: "rails",
+				version: "c".repeat(12),
+			}),
+		];
 		const policies = await FilePolicies.read({
 			changeset,
 			policy: source,
-			lenses: [
-				...loaded,
-				Lens.from({
-					...loaded.find(({ name }) => name === "correctness")!.toJSON(),
-					name: "rails",
-					version: "c".repeat(12),
-				}),
-			],
-			tier: "full",
+			lenses: await ChangeLenses.read({
+				changeset,
+				lenses,
+				config: tiered,
+				tier: "full",
+				policy: source,
+				floor: "quick",
+			}),
 			standards: await Standards.load(repo, source, paths),
 			floor: "quick",
-			config: { ...config, tiers: { ...config.tiers, full: ["guardrails", ...config.tiers.full!] } },
+			config: tiered,
 		});
 
 		const correctness = policies.lenses("a.ts").find(({ name }) => name === "correctness")!;
