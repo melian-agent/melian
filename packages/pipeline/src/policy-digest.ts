@@ -40,13 +40,13 @@ function routeInput(route: ModelRoute | undefined) {
 export class PolicyDigest {
 	/** The sha256, in hex. */
 	readonly value: string;
-	/** The floor of the file's band for the lens, with `skip` read as `quick`, since a skip never discharges a file. */
-	readonly required: ScrutinyLevel;
+	/** The floor of the file's band for the lens; at `skip` the lens owes the file nothing, whatever triage chooses. */
+	readonly required: ScrutinyLevel | "skip";
 	readonly #accepted: ReadonlyMap<ScrutinyLevel, ReadonlySet<string>>;
 
 	private constructor(
 		value: string,
-		required: ScrutinyLevel,
+		required: ScrutinyLevel | "skip",
 		accepted: ReadonlyMap<ScrutinyLevel, ReadonlySet<string>>,
 	) {
 		this.value = value;
@@ -119,7 +119,7 @@ export class PolicyDigest {
 				return [level, new Set(listed)] as const;
 			}),
 		);
-		return new PolicyDigest(value, band.floor === "skip" ? "quick" : band.floor, accepted);
+		return new PolicyDigest(value, band.floor, accepted);
 	}
 
 	/**

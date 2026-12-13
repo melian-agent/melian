@@ -72,7 +72,7 @@ let repo: string;
 let correctness: Lens;
 let security: Lens;
 const route: ModelRoute = { model: "fake/heavy" };
-const digestOf = (lens: Lens, fields: { floor?: "careful" | "deep"; route?: ModelRoute } = {}) =>
+const digestOf = (lens: Lens, fields: { floor?: "skip" | "quick" | "careful" | "deep"; route?: ModelRoute } = {}) =>
 	PolicyDigest.of({
 		lens,
 		band: LevelBand.of(undefined, fields.floor ?? "careful"),
@@ -516,6 +516,19 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 		).toEqual(["a.ts correctness: digest,level"]);
 	});
 
+	it("gives a lens no row for a file whose band's floor is skip, and the floor as each row's level", () => {
+		const floors = {
+			"a.ts correctness": digestOf(correctness, { floor: "skip" }),
+			"a.ts trust-boundary": digestOf(security, { floor: "quick" }),
+		};
+		const answer = read([], { world: W1 }, ["correctness", "trust-boundary"], floors);
+		expect(answer.rows.map(({ lens, level, owed }) => ({ lens, level, owed }))).toEqual([
+			{ lens: "trust-boundary", level: "quick", owed: true },
+		]);
+		const unstamped = read([], { world: W1 }, ["correctness"], { "a.ts correctness": undefined });
+		expect(unstamped.rows.map(({ level }) => level)).toEqual([null]);
+	});
+
 	it("covers with a model the route accepts as a fallback", () => {
 		const fallback = digestOf(correctness, { route: { model: "fake/heavy", fallbacks: ["fake/backup"] } });
 		expect(
@@ -552,6 +565,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 		expect(answer.rows[0]).toEqual({
 			key: "a.ts",
 			lens: "correctness",
+			level: "careful",
 			owed: true,
 			reasons: ["fileChanged", "partial"],
 			records: { fileChanged: [moved.id], partial: [partial.id] },
@@ -996,10 +1010,19 @@ describe("the answer whole", () => {
 		const world: World = { ...W1, "b.ts": ["3", "4"] };
 		const record = run({ world });
 		expect(read(reviewed(record), { world, keys: ["a.ts", "b.ts"] }).rows).toEqual([
-			{ key: "a.ts", lens: "correctness", owed: false, reasons: [], records: {}, coveredBy: [record.id] },
+			{
+				key: "a.ts",
+				lens: "correctness",
+				level: "careful",
+				owed: false,
+				reasons: [],
+				records: {},
+				coveredBy: [record.id],
+			},
 			{
 				key: "b.ts",
 				lens: "correctness",
+				level: "careful",
 				owed: true,
 				reasons: ["noRecord"],
 				records: { noRecord: [] },
@@ -1035,6 +1058,7 @@ describe("the answer whole", () => {
 		const row = (key: string, reasons: ReadRow["reasons"]): ReadRow => ({
 			key,
 			lens: "correctness",
+			level: "careful",
 			owed: reasons.length > 0,
 			reasons,
 			records: {},

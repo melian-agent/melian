@@ -222,7 +222,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/npm-source.ts": "c74fc08185c2d5c81ee2476269752eacb4685037448c7b3c52a43d32b73ab9ba",
 
-	"packages/pipeline/src/policy-digest.ts": "40e4b9d8d7a6f787bbe25498b362d23455d4fbe5edab7378d4d8b0884b622e04",
+	"packages/pipeline/src/policy-digest.ts": "666dd4d1224c37f4d05d3f697755395dbd7752642f56c29d3c6c8471c2716f6b",
 
 	"packages/pipeline/src/probe-git.ts": "d1bdb143eaf51f53f5cdf0a4e7d56c7e8187faabd7f2800dbf94a8128227c2b5",
 

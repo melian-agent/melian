@@ -120,6 +120,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			{
 				key: "a.ts",
 				lens: "conventions",
+				level: "quick",
 				owed: true,
 				reasons: ["noRecord"],
 				records: { noRecord: [] },
@@ -208,10 +209,19 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 
 			expect(printed()).toBe(`${JSON.stringify(JSON.parse(printed()), null, 2)}\n`);
 			expect(JSON.parse(printed()).rows).toEqual([
-				{ key: "a.ts", lens: "correctness", owed: false, reasons: [], records: {}, coveredBy: [covering] },
+				{
+					key: "a.ts",
+					lens: "correctness",
+					level: floor,
+					owed: false,
+					reasons: [],
+					records: {},
+					coveredBy: [covering],
+				},
 				{
 					key: "b.ts",
 					lens: "correctness",
+					level: floor,
 					owed: true,
 					reasons: ["digest"],
 					records: { digest: [elsewhere] },

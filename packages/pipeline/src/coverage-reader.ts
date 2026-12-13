@@ -7,6 +7,7 @@ import {
 	type LensPayload,
 	type RecordSet,
 	Revision,
+	type ScrutinyLevel,
 	type SharedRecord,
 	scrutinyLevels,
 	type VerificationPayload,
@@ -33,6 +34,8 @@ export type ReadReason =
 export interface ReadRow {
 	readonly key: string;
 	readonly lens: string;
+	/** The level the lens owes the file at, the floor of its band; `null` where the review stamps no policy. */
+	readonly level: ScrutinyLevel | null;
 	readonly owed: boolean;
 	readonly reasons: readonly ReadReason[];
 	readonly records: Readonly<Partial<Record<ReadReason, readonly string[]>>>;
@@ -462,8 +465,11 @@ export class CoverageReader {
 		);
 		let stopped = 0;
 		const rows = (present.mergeBases === "none" ? [] : present.keys).flatMap((key) =>
-			lenses.lenses(key).map((lens): ReadRow => {
+			lenses.lenses(key).flatMap((lens): ReadRow[] => {
 				const digest = lenses.digest(key, lens);
+				// A lens whose band's floor is `skip` owes the file nothing, so the owed set never turns on triage.
+				const required = digest?.required;
+				if (required === "skip") return [];
 				const given = new Map<ReadReason, Set<string>>();
 				const give = (reason: ReadReason, id?: string) => {
 					const ids = given.get(reason) ?? new Set<string>();
@@ -475,7 +481,7 @@ export class CoverageReader {
 					if (read.payload.name !== lens.name) continue;
 					const shown = read.shown.find(({ path }) => path === key);
 					if (shown === undefined) continue;
-					const reasons = reasonsFor(read, shown, present, digest, voids);
+					const reasons = reasonsFor(read, shown, present, digest, required, voids);
 					for (const reason of reasons) give(reason, read.id);
 					if (reasons.length === 0) covering.push(read);
 				}
@@ -491,14 +497,17 @@ export class CoverageReader {
 				const owed = covering.length === 0 || given.has("changedFinding") || present.mergeBases === "several";
 				if (!owed) stopped += covering.filter(stoppedShort).length;
 				const reasons = owed ? ([...given.keys()].sort() as ReadReason[]) : [];
-				return {
-					key,
-					lens: lens.name,
-					owed,
-					reasons,
-					records: Object.fromEntries(reasons.map((reason) => [reason, sorted(given.get(reason)!)])),
-					coveredBy: sorted(covering.map(({ id }) => id)),
-				};
+				return [
+					{
+						key,
+						lens: lens.name,
+						level: required ?? null,
+						owed,
+						reasons,
+						records: Object.fromEntries(reasons.map((reason) => [reason, sorted(given.get(reason)!)])),
+						coveredBy: sorted(covering.map(({ id }) => id)),
+					},
+				];
 			}),
 		);
 		return new CoverageAnswer({
@@ -518,6 +527,7 @@ function reasonsFor(
 	shown: Shown,
 	present: PresentChange,
 	digest: ReturnType<Lenses["digest"]>,
+	required: ScrutinyLevel | undefined,
 	voids: InjectionVoids,
 ): ReadReason[] {
 	const { payload } = read;
@@ -531,7 +541,7 @@ function reasonsFor(
 	if (delivery.coverageVersion !== coverageVersion) reasons.push("version");
 	if (delivery.mergeBases !== 1) reasons.push("mergeBases");
 	if (digest === undefined || shown.policy !== digest.value) reasons.push("digest");
-	if (digest === undefined || rank(payload.level) < rank(digest.required)) reasons.push("level");
+	if (required === undefined || rank(payload.level) < rank(required)) reasons.push("level");
 	// A run on its committed route records no lineage; its outcome names the model that answered.
 	const model =
 		payload.check?.lineage?.model ?? (payload.outcome.status === "done" ? payload.outcome.model : null) ?? undefined;
