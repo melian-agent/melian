@@ -1,6 +1,16 @@
-import { readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Changeset, DirectoryRecordStore, Lens, loadConfig, reviewPayloads, Standards } from "@melian-agent/core";
+import {
+	Changeset,
+	canonicalJson,
+	DirectoryRecordStore,
+	Lens,
+	loadConfig,
+	Revision,
+	reviewPayloads,
+	SharedRecord,
+	Standards,
+} from "@melian-agent/core";
 import { ChangeLenses, FilePolicies, TreePairs } from "@melian-agent/pipeline";
 import { GitRecordStore } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -265,6 +275,71 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		);
 	});
 
+	it("writes a plan in canonical JSON that names what it was computed from", async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const [base, head] = [gitIn(repo, "rev-parse", "main"), gitIn(repo, "rev-parse", "feature")];
+
+		expect(await main(["coverage", "main...feature", "--plan", "plan.json"], io)).toBe(0);
+
+		const bytes = readFileSync(join(repo, "plan.json"), "utf8");
+		expect(bytes).toBe(canonicalJson(JSON.parse(bytes)));
+		const row = (key: string) => ({
+			key,
+			lens: "correctness",
+			level: "quick",
+			owed: true,
+			reasons: ["noRecord"],
+			records: { noRecord: [] },
+			coveredBy: [],
+		});
+		expect(JSON.parse(bytes)).toEqual({
+			v: 1,
+			changeset: changeset.id,
+			revision: Revision.key(changeset.revision),
+			base,
+			head,
+			mergeBases: [base],
+			policy: { commit: base, tier: "full", floor: "quick" },
+			records: { store: null, commit: null, read: [] },
+			rows: [row("a.ts"), row("b.ts")],
+			findings: [],
+			candidates: [],
+		});
+		expect(printed()).toContain("a.ts  correctness  owed: noRecord\n");
+	});
+
+	it("refuses to write a plan over a file that exists", async () => {
+		writeFileSync(join(repo, "plan.json"), "kept");
+
+		expect(await main(["coverage", "main...feature", "--plan", "plan.json"], io)).toBe(1);
+
+		expect(readFileSync(join(repo, "plan.json"), "utf8")).toBe("kept");
+		expect(errors()).toContain(`a file already exists at ${join(repo, "plan.json")}`);
+	});
+
+	it("writes no plan when the head shares no history with its base", async () => {
+		vi.spyOn(Changeset.prototype, "mergeBases").mockResolvedValue([]);
+
+		expect(await main(["coverage", "main...feature", "--plan", "plan.json"], io)).toBe(2);
+
+		expect(existsSync(join(repo, "plan.json"))).toBe(false);
+	});
+
+	it("writes no plan for a range whose head never shared history with its base", async () => {
+		gitIn(repo, "checkout", "--quiet", "--orphan", "lonely");
+		commit(repo, { "c.ts": "c\n" });
+
+		expect(await main(["coverage", "main...lonely", "--plan", "plan.json"], io)).toBe(2);
+
+		expect(existsSync(join(repo, "plan.json"))).toBe(false);
+	});
+
+	it("takes --plan for coverage alone", async () => {
+		expect(await main(["findings", "main...feature", "--plan", "plan.json"], io)).toBe(64);
+
+		expect(errors()).toContain("--plan is only available for coverage");
+	});
+
 	it("takes one range or pull request", async () => {
 		expect(await main(["coverage"], io)).toBe(64);
 		expect(await main(["coverage", "main", "feature"], io)).toBe(64);
@@ -315,6 +390,26 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		expect(gitIn(repo, "--git-dir", remote, "for-each-ref", "--format=%(refname) %(objectname)")).toBe(
 			`refs/heads/melian/state ${tip}`,
 		);
+	});
+
+	it("names the melian/state commit and every record it read in the plan", async () => {
+		const store = join(repo, "store");
+		await stage(store, "quick", "a.ts");
+		await share(store);
+		const listed = await DirectoryRecordStore.open(store, reviewPayloads);
+		const ids = (await listed.list((await Changeset.resolve(repo, "main...feature")).id))
+			.map((record) => SharedRecord.parseEnvelope(record).id)
+			.sort();
+		await listed.close();
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", "plan.json"], io)).toBe(0);
+
+		expect(JSON.parse(readFileSync(join(repo, "plan.json"), "utf8")).records).toEqual({
+			store: "git:shared",
+			commit: gitIn(repo, "--git-dir", remote, "rev-parse", "refs/heads/melian/state"),
+			read: ids,
+		});
+		expect(ids).toHaveLength(2);
 	});
 
 	it("owes every file when the remote has no melian/state", async () => {

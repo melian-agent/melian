@@ -24,9 +24,12 @@ export { ComparisonCauses } from "./comparison-causes.ts";
 export { configsFor, type PolicyLookup } from "./configurations.ts";
 export {
 	CoverageAnswer,
+	type CoveragePlan,
 	CoverageReader,
 	type MergeBases,
+	type PlanInputs,
 	PresentChange,
+	type ReadCandidate,
 	type ReadFinding,
 	type ReadReason,
 	type ReadRow,

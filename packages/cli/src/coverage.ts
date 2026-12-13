@@ -1,8 +1,10 @@
 import { existsSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
 	type Changeset,
 	ChangesetError,
+	canonicalJson,
 	DirectoryRecordStore,
 	everyRecordCounts,
 	Lens,
@@ -17,6 +19,7 @@ import {
 import {
 	ChangeLenses,
 	CoverageAnswer,
+	type CoveragePlan,
 	CoverageReader,
 	FilePolicies,
 	PresentChange,
@@ -35,7 +38,7 @@ import { CliError, fromCheckout, git, stateDirectory } from "./repository.ts";
 export async function coverage(
 	io: Io,
 	argument: string,
-	options: { readonly json: boolean; readonly records?: string },
+	options: { readonly json: boolean; readonly records?: string; readonly plan?: string },
 ): Promise<number> {
 	const stored = await StoredReview.open(io, argument).catch((error: unknown) => {
 		if (error instanceof ChangesetError && error.code === "noMergeBase") return undefined;
@@ -51,6 +54,7 @@ export async function coverage(
 				mergeBases: "none",
 				rows: [],
 				findings: [],
+				candidates: [],
 				stoppedShort: 0,
 				legacyDismissals: 0,
 			}),
@@ -67,11 +71,12 @@ export async function coverage(
 	// The floor the review of this target takes. A pull request's policy is a revision, and no decider the CLI builds is
 	// calibrated, so where its policy comes from decides it.
 	const floor = triageFloor({ policy: reviewed.source });
+	const tier = config.stages["pull-request"] ?? "full";
 	const lenses = await ChangeLenses.read({
 		changeset,
 		lenses: await Lens.load(changeset.repoRoot, policy, paths),
 		config,
-		tier: config.stages["pull-request"] ?? "full",
+		tier,
 		policy,
 		floor,
 	});
@@ -84,18 +89,49 @@ export async function coverage(
 		floor,
 	});
 	let listed: RecordEnvelope[] = [];
+	let stateCommit: string | null = null;
 	if (options.records !== undefined) {
 		if (!(await reviewed.trustsWriters()))
 			throw new CliError(
 				"the base's melian.yaml does not set trust.writers: true, so no record in the store counts",
 			);
-		listed = options.records.startsWith("git:")
-			? await fromGit(io, changeset, options.records.slice("git:".length))
-			: await fromDirectory(resolve(io.cwd, options.records.slice("dir:".length)), changeset.id);
+		if (options.records.startsWith("git:"))
+			({ commit: stateCommit, records: listed } = await fromGit(
+				io,
+				changeset,
+				options.records.slice("git:".length),
+			));
+		else listed = await fromDirectory(resolve(io.cwd, options.records.slice("dir:".length)), changeset.id);
 	}
 	const records = RecordSet.of(listed, { counts: everyRecordCounts, payloads: reviewPayloads });
-	const answer = CoverageReader.of(records, changeset.id).read(await PresentChange.read(changeset, records), policies);
+	const present = await PresentChange.read(changeset, records);
+	const answer = CoverageReader.of(records, changeset.id).read(present, policies);
+	if (options.plan !== undefined && answer.mergeBases !== "none") {
+		const plan = answer.plan({
+			changeset: changeset.id,
+			base: changeset.revision.base,
+			head: changeset.revision.head,
+			mergeBases: present.bases,
+			policy: {
+				commit: await git(changeset.repoRoot, ["rev-parse", "--verify", `${policy.commit}^{commit}`]),
+				tier,
+				floor,
+			},
+			records: { store: options.records ?? null, commit: stateCommit, read: records.records().map(({ id }) => id) },
+		});
+		await writePlan(resolve(io.cwd, options.plan), plan);
+	}
 	return print(io, options.json, answer);
+}
+
+// A plan is written once: an existing file is refused, so a round never reads a plan this run did not write.
+async function writePlan(path: string, plan: CoveragePlan): Promise<void> {
+	try {
+		await writeFile(path, canonicalJson(plan), { flag: "wx" });
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new CliError(`a file already exists at ${path}`);
+		throw error;
+	}
 }
 
 async function fromDirectory(path: string, changeset: string): Promise<RecordEnvelope[]> {
@@ -110,7 +146,11 @@ async function fromDirectory(path: string, changeset: string): Promise<RecordEnv
 
 // Reads `melian/state` from the clone's remote into the store's own repository. A missing branch is an empty store; any
 // other failure fails the command, since an unread store would owe everything without saying why.
-async function fromGit(io: Io, changeset: Changeset, remote: string): Promise<RecordEnvelope[]> {
+async function fromGit(
+	io: Io,
+	changeset: Changeset,
+	remote: string,
+): Promise<{ commit: string | null; records: RecordEnvelope[] }> {
 	const { repoRoot } = changeset;
 	const url = await git(repoRoot, ["remote", "get-url", remote]);
 	let store: GitRecordStore | undefined;
@@ -120,7 +160,7 @@ async function fromGit(io: Io, changeset: Changeset, remote: string): Promise<Re
 			remote: fromCheckout(repoRoot, url),
 			payloads: reviewPayloads,
 		});
-		return (await store.read(changeset.id)).records;
+		return await store.read(changeset.id);
 	} catch (error) {
 		// A store's message can quote git's own words, which a public log must not carry.
 		if (error instanceof RecordError)

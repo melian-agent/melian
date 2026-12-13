@@ -61,6 +61,8 @@ Commands:
                          List each changed file and each lens of the review, as covered by the store's records or owed
                          a read, with why, then each finding and what judges it. Without --records every file is owed.
                          git:<remote> reads melian/state from that remote of the clone, and never pushes.
+                         --plan <file> also writes the answer as a plan for a round, naming what it was computed
+                         from; it refuses a file that exists, and writes none when the head shares no history.
                          It runs nothing. --json prints JSON. Exits 0, or 2 when the head shares no history with
                          its base.
   dismiss <range|#pr> <id> --kind <kind> --reason <text> [--mitigated-by <path>]... [--only]
@@ -255,6 +257,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				"require-probes": { type: "boolean", default: false },
 				"probe-gaps": { type: "string" },
 				records: { type: "string" },
+				plan: { type: "string" },
 				check: { type: "boolean", default: false },
 				cold: { type: "boolean", default: false },
 				all: { type: "boolean", default: false },
@@ -310,6 +313,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			throw new UsageError("--timeout is only available for probe");
 		if (name !== "dismiss" && (values.kind !== undefined || values["mitigated-by"] !== undefined))
 			throw new UsageError("--kind and --mitigated-by are only available for dismiss");
+		if (name !== "coverage" && values.plan !== undefined)
+			throw new UsageError("--plan is only available for coverage");
 		if (!["review", "findings", "dismiss", "coverage"].includes(name) && values.records !== undefined)
 			throw new UsageError("--records is only available for review, findings, dismiss and coverage");
 		if (values.records !== undefined && name === "coverage" && /^git:/.test(values.records)) {
@@ -438,6 +443,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				return await coverage(scoped, one(rest, name, "range or pull request"), {
 					json: values.json,
 					...(values.records === undefined ? {} : { records: values.records }),
+					...(values.plan === undefined ? {} : { plan: values.plan }),
 				});
 			case "dismiss": {
 				if (rest.length !== 2) throw new UsageError("dismiss takes a range or pull request and a finding ID");

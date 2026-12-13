@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	Changeset,
+	canonicalJson,
 	DirectoryRecordStore,
 	everyRecordCounts,
 	type FileEntries,
@@ -299,6 +300,7 @@ const present = (now: Now) => {
 		revision: Revision.key(now.sides ?? R1),
 		keys,
 		mergeBases: now.mergeBases ?? "one",
+		bases: { one: [base], several: [base, "f".repeat(40)], none: [] }[now.mergeBases ?? "one"],
 		changed: pairs(now.world, keys),
 		rows: Object.fromEntries(keys.map((key) => [key, rowsOf(now.world, key)])),
 		cited: pairs(now.world, Object.keys(now.world)),
@@ -479,6 +481,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			revision: Revision.key(R1),
 			keys: ["a.ts"],
 			mergeBases: "one",
+			bases: [base],
 			changed: pairs(W1, ["a.ts"]),
 			rows: { "a.ts": "e".repeat(64) },
 			cited: pairs(W1, ["a.ts"]),
@@ -493,6 +496,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			revision: Revision.key(R1),
 			keys: ["a.ts"],
 			mergeBases: "one",
+			bases: [base],
 			changed: TreePairs.from({
 				"a.ts": {
 					base: { path: "a.ts", mode: "100644", oid: "1".repeat(40) },
@@ -617,6 +621,77 @@ describe("rule 4: a sighting stands when every file it cites is at the entries i
 		const record = run({ world: { ...W1, "lib/x.ts": ["5", "5"] }, sightings: [F] }).toJSON();
 		(record.payload as { sightings: { cited: FileEntries[] }[] }).sightings[0]!.cited.pop();
 		expect(() => SharedRecord.parse(record, reviewPayloads)).toThrow(/cites/);
+	});
+});
+
+describe("the plan a round acts on", () => {
+	it("names its inputs, each row, the standing findings with their judgements, and each candidate's sightings as stored", () => {
+		const F = finding("a.ts");
+		const G = finding("a.ts", { rule: "other" });
+		const H = finding("b.ts", { rule: "fallen" });
+		const world: World = { ...W1, "b.ts": ["3", "4"] };
+		const first = run({ world, sightings: [F, G] });
+		const second = run({ world, sightings: [G] });
+		const fallen = run({ world: { ...world, "b.ts": ["3", "9"] }, sightings: [H] });
+		const dismissed = dismissal(F, world);
+		const answer = read([...reviewed(first), ...reviewed(second), ...reviewed(fallen), dismissed], { world });
+		const inputs = {
+			changeset,
+			base,
+			head: R1.head,
+			mergeBases: ["f".repeat(40), base],
+			policy: { commit: base, tier: "full", floor: "careful" },
+			records: { store: "git:origin", commit: "e".repeat(40), read: ["z", "a"] },
+		};
+		const sighting = (record: SharedRecord, stored: StoredFinding) => ({
+			record: record.id,
+			finding: stored,
+			cited: [entries(world, "a.ts")],
+		});
+		expect(answer.plan(inputs)).toEqual({
+			v: 1,
+			changeset,
+			revision: Revision.key(R1),
+			base,
+			head: R1.head,
+			mergeBases: [base, "f".repeat(40)],
+			policy: inputs.policy,
+			records: { store: "git:origin", commit: "e".repeat(40), read: ["a", "z"] },
+			rows: answer.rows,
+			findings: [
+				{ id: F.properties.id, verified: [], refuted: [], dismissed: [dismissed.id], candidate: false },
+				{ id: G.properties.id, verified: [], refuted: [], dismissed: [], candidate: true },
+			].sort((left, right) => (left.id < right.id ? -1 : 1)),
+			candidates: [
+				{
+					id: G.properties.id,
+					// The record set holds its records in ID order.
+					sightings: [sighting(first, G), sighting(second, G)].sort((left, right) =>
+						left.record < right.record ? -1 : 1,
+					),
+				},
+			],
+		});
+		expect(answer.findings.map(({ id, standing }) => [id, standing])).toContainEqual([H.properties.id, false]);
+	});
+
+	it("gives the same plan whatever order the records arrive in", () => {
+		const G = finding("a.ts");
+		const records = [
+			...reviewed(run({ world: W1, sightings: [G] })),
+			...reviewed(run({ world: W1, sightings: [G] })),
+		];
+		const inputs = {
+			changeset,
+			base,
+			head: R1.head,
+			mergeBases: [base],
+			policy: { commit: base, tier: "full", floor: "careful" },
+			records: { store: null, commit: null, read: [] },
+		};
+		expect(canonicalJson(read([...records].reverse(), { world: W1 }).plan(inputs))).toBe(
+			canonicalJson(read(records, { world: W1 }).plan(inputs)),
+		);
 	});
 });
 
@@ -1086,6 +1161,7 @@ describe("the answer whole", () => {
 					state("F4", { refuted: ["r1", "r2"] }),
 					state("F5", { candidate: true }),
 				],
+				candidates: [],
 				stoppedShort: 2,
 				legacyDismissals,
 			});
