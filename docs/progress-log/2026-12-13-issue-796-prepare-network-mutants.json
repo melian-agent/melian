@@ -6,7 +6,8 @@
 	},
 	"claimsIn": [
 		"packages/pipeline/src/workspace.ts",
-		"packages/pipeline/src/container-workspace.ts"
+		"packages/pipeline/src/container-workspace.ts",
+		"scripts/code-hashes.mjs"
 	],
 	"adapters": [
 		{
@@ -2698,7 +2699,18 @@
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "5fd8121cd4a2ca5d6d40c76143b344f035a65279f38068f1e6ae9d5a56a974c5"
+			"id": "5fd8121cd4a2ca5d6d40c76143b344f035a65279f38068f1e6ae9d5a56a974c5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/code-hashes.test.mjs",
+					"path": [
+						"the recorded code hashes",
+						"keeps the workspace adapter the host injects in the kept prepare result's reach"
+					]
+				}
+			},
+			"survivorClasses": []
 		},
 		{
 			"file": "scripts/code-hashes.mjs",
