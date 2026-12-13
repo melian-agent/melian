@@ -2,7 +2,7 @@
 
 Amends: [A workspace runs commands in a machine of its own](2026-12-12-a-workspace-runs-commands-in-a-machine-of-its-own.md), the second of the coordinator's rules and the builder's first choice, for prepare under Apple's `container` tool on macOS
 
-Status: decided for [issue #796](https://github.com/melian-agent/melian/issues/796), not yet built. The ruling is the maintainer's, given on 2026-12-13 in the coordinator's session and relayed by the coordinator on that issue. Every other choice below is the builder's, and says so.
+Status: decided for [issue #796](https://github.com/melian-agent/melian/issues/796), not yet built. The ruling is the maintainer's, given on 2026-12-13 in the coordinator's session and relayed by the coordinator on that issue. Every other choice below is the builder's, and says so. Several answer [the attacking review of this decision](https://github.com/melian-agent/melian/issues/796#issuecomment-7666980289), as the coordinator asked; that ask is an answer on approach, not a ruling.
 
 ## Problem
 
@@ -24,20 +24,42 @@ He ruled again on 2026-12-13, in the coordinator's session, as [recorded on the 
 
 - Only a prepare command's machine gets a network, and only while that command runs. Under `container` on macOS that network reaches the internet, the host and the host's local network.
 - A prepare machine starts only after the head's trust is checked, the recipe is validated, and no kept result matches its key. A kept result that matches skips prepare, so it opens no network.
-- Builder's choice: Melian makes one network for a workspace's prepare with `container network create`, under a name of its own that starts `melian-prepare-`. Each of that prepare's machines joins it, and Melian deletes it once the last of them has ended. So a prepare machine shares a network with no other machine. It never joins the tool's `default` network, where the reviewer's own machines may run, nor another workspace's prepare network. The measurement of 2026-12-12 found that a machine reaches no machine on another network.
+- Builder's choice: Melian makes one network for a workspace's prepare with `container network create`, under a name of its own that starts `melian-prepare-`. Each of that prepare's machines joins it. So a prepare machine shares a network with no other machine. It never joins the tool's `default` network, where the reviewer's own machines may run, nor another workspace's prepare network. The measurement of 2026-12-12 found that a machine reaches no machine on another network, and the attacking review measured the same.
 - A prepare machine is otherwise the machine every command gets: only the copy mounted, uid 1000, no capabilities, the same limits, a read-only root, and nothing of the host's environment.
-- Builder's choice: when a prepare machine's ending cannot be confirmed, Melian leaves its network in place, as it leaves the scratch, since the machine may still be on it.
+
+### The port, and the network's life
+
+Builder's choice, on the attacking review's third point. The port gains two members:
+
+- `WorkspaceAdapter.reach`, the reach of the network the adapter gives prepare: `none`, `internet` or `internet-and-host`. The workspace reads it once, before it computes the key, and puts that one value in the key and in every prepare request.
+- `WorkspaceAdapter.prepare()`, which creates the prepare network and returns a `PrepareScope`. The scope starts each prepare command on its network, and its `close()` deletes the network. The scope owns the network's life; the workspace owns the scope.
+
+Its order and its bounds:
+
+- The workspace opens a scope only after the kept-result lookup misses, inside the prepare path, and closes it in a `finally`. A failed prepare command, a bound and a thrown error all reach that `finally`.
+- `adapter.unavailable()` creates nothing and runs nothing. It runs before the kept-result lookup, and `melian doctor` calls it with a recipe that may come from the branch's own `HEAD`, so anything it made would come before the lookup and outside a review.
+- `reach` is a required field of `AdapterRequest`, never optional. `adapter.start` serves only reach `none`. A scope serves only the adapter's own reach. Each refuses any other with `WorkspaceError` `unavailable`. So a key cannot name one network while the machine ran on another.
+- Creation fails when the name already exists: Melian treats any non-zero exit of `container network create` as a failure, and never adopts a network it did not make. The tool's own refusal of an existing name backs this. The network carries a `--label` naming its owner, Melian's pid and that process's start time.
+- When a prepare machine's ending cannot be confirmed, the scope's `close()` deletes nothing, as the workspace leaves its scratch, since the machine may still be on the network. The tool also refuses to delete a network a machine is on.
+- When the delete fails after a prepare that succeeded, the open fails with `WorkspaceError` `unavailable`, naming the network and the command that deletes it. The prepared result is still kept where a keep directory is set, since every machine's ending was confirmed, so the next open reuses it and opens no network. This needs no new channel for a warning, and leaves nothing behind unreported.
+
+### A crash mid-prepare: undecided, pending a measurement
+
+The attacking review found that a crash during prepare leaves a running machine. It killed a `container run --rm` client by its recorded pid, and the machine kept running and still reached a listener on the host. The tool refuses to delete a network while a machine is on it. Melian bounds a command's time from the host, so once Melian is dead, a prepare whose install script never exits keeps the host in reach with no time limit. Nothing sweeps the machine or its network, and each leftover network holds a /24 of the tool's pool.
+
+This is undecided. The attacking reviewer is measuring whether a deadline inside the prepare machine, such as `timeout` around each prepare command in its entrypoint, ends it when Melian cannot. What that cannot close goes to the maintainer. The owner label above serves any sweep that follows.
 
 ### Every command after prepare has no network
 
-- Every command `Workspace.run` starts, and the `true` that `melian doctor` runs, starts with `--network none`, on macOS as before.
-- Nothing a caller, a recipe, a model or a head supplies can ask for a network for such a command. The port has no option for one, and policy has no key for one.
+- `Workspace.run`, after a reset included, and `Workspace.availability`, the `true` that `melian doctor` runs, always send reach `none`. Builder's choice: a test fails if either can send anything else, whatever a caller passes in a run's limits.
+- `adapter.start` gives a request with reach `none` `--network none`, on macOS as before. Policy has no key for a network, and the schema refuses one as unknown.
 
 ### Where the prepare commands come from
 
 - The prepare commands, like the image, come from the base's committed root `melian.yaml` alone. They are read from the same base revision the review reads every other policy key from.
 - A head's `melian.yaml` sets neither. Nor does a nested `melian.yaml`, `melian.local.yaml`, the user's own configuration, the environment or the command line. The loader already refuses `workspace` in a nested file and in a preference file, and this decision relies on that refusal.
-- `melian doctor` reads the recipe from local `main`, or the branch's own `HEAD`, when no remote base resolves, and says so. It runs no prepare command, so it never opens a prepare network.
+- `melian doctor` reads the recipe from local `main`, or the branch's own `HEAD`, when no remote base resolves, and says so. It runs no prepare command and creates no network.
+- Builder's choice, a requirement on [issue #780](https://github.com/melian-agent/melian/issues/780) and not work here: the reviewer stage loads the recipe from the base revision. Its tests include one where the head's `melian.yaml` changes `workspace.prepare`, and the head's commands never reach the adapter. `loadConfig` returns whichever commit's policy its caller names, so this rests on the caller.
 
 ### What `melian doctor` says
 
@@ -47,10 +69,11 @@ Builder's choice: `melian review` prints no warning of its own here. The reviewe
 
 ### What a kept result's key holds
 
-- The key of a kept prepare result gains the reach of the network prepare ran on, as the adapter names it: `none`, `internet`, or `internet-and-host`. The adapter for macOS names `internet-and-host`.
-- Builder's choice: the key takes the reach from the same value each prepare command's request carries to the adapter, never from a second lookup. An adapter refuses a request for a reach it cannot give. So a key cannot name one network while the machine ran on another.
+- The key of a kept prepare result gains `reach`, read from `WorkspaceAdapter.reach` as above. The adapter for macOS names `internet-and-host`.
 - Example: once a firewall step keeps prepare from the host under the same `container` 1.7.1, a result prepared before it and one prepared after share an image, commands, adapter and tree. Only the reach tells them apart. Without it, a workspace whose prepare is kept from the host would reuse a tree prepared with the host in reach. A prepare with no network at all is told apart the same way.
-- Adding the field changes every key, so nothing kept before is reused. A kept result is a cache, so that costs one prepare. [The identity guideline](../guidelines/identity.md)'s row for the kept prepare result changes with the code.
+- Builder's choice, on the attacking review's second point: the key covers the adapter's own code. The key's `adapter` field is the tool's version, such as `container 1.7.1`, and `codeVersion("workspace")` reaches only what `workspace.ts` imports. The adapter is injected, so a change to how `container-workspace.ts` shapes a prepare machine left every key unchanged. So `scripts/code-hashes.mjs` is to list `container-workspace.ts` beside `workspace.ts` for the `workspace` producer, as it lists `npm-source.ts` for `lens`, with a test that the producer reaches it. That is one entry in an existing list, on a mechanism already proved. Carrying a code version in `kind` instead would need the adapter to compute one, and would make `kind` name two things.
+- The key leaves out the prepare network's name, subnet, gateway and DNS server, which is the gateway. Melian draws the name at random for each prepare, and the tool assigns the rest from its pool for each network. So all four differ between two prepares of the same inputs, and keying any of them would reuse nothing. A prepare command can read them and write them into its tree, as it can read the clock; that is the existing gap that a kept result is reused whenever its key matches.
+- Adding the field changes every key, so nothing kept before is reused. A kept result is a cache, so that costs one prepare. [The identity guideline](../guidelines/identity.md)'s row for the kept prepare result takes the field, the adapter's code and the four exclusions with their reasons when the code lands.
 
 ### What stays refused
 
@@ -64,6 +87,10 @@ Builder's choice: `melian review` prints no warning of its own here. The reviewe
 
 The prepare commands are the base's, but they run over the head's tree. `npm ci` runs a package's install scripts, and reads the head's `.npmrc` and the addresses its lockfile names. So during prepare a head's code and configuration can reach the host and its local network, such as a service listening on the Mac or a router's admin page. The maintainer accepted this on 2026-12-13, as his second ruling above records. The workspace opens only for a head the host already lets run code, by the `WriterTrust` a probe takes, so that reach goes to a writer's code or to code the reviewer vouched for. Builder's note: a base can narrow it with commands such as `npm ci --ignore-scripts`.
 
-A kept result prepared with the host in reach can hold whatever the host served, and is reused under its key as any kept result is. A network a crash leaves behind holds no machine, and nothing sweeps it yet, as nothing sweeps a `.staging-` directory.
+A kept result prepared with the host in reach can hold whatever the host served, and is reused under its key as any kept result is.
+
+A new network can come up with no route at all. The attacking review made seven on one Mac, and the first two reached nothing: no internet, no DNS and no host, with `network inspect` showing the same shape as a working network's. The cause is unknown. A prepare there fails closed, as `refused`, so it costs reliability and not safety. But the failure then reads as the recipe's, and `melian doctor`, which creates no network, cannot warn of it.
+
+Whether a prepare machine reaches the reviewer's own machines through ports they publish on the host is unknown. The attacking review's probe of it was inconclusive.
 
 [design.md](../design.md#a-workspace-runs-commands-in-a-machine-of-its-own) sets out the whole design.
