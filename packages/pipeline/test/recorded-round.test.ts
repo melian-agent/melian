@@ -753,6 +753,41 @@ async function plannerAlone(reviewed: Awaited<ReturnType<typeof review>>) {
 	return { verdict: await withPlanner(counted.resolutionPolicy), seen: seen!, planner };
 }
 
+describe("a lens finding the verifier was asked about and left unjudged", () => {
+	it("leaves the round not reviewed on the reader, as on the host, when escalation kept it from a level that does not verify", async () => {
+		const triage = new RecordedDecider({
+			triage: {
+				version: "1",
+				answers: { contracts: { distribution: { quick: 1 } }, correctness: { distribution: { careful: 1 } } },
+			},
+		});
+		const done = fauxAssistantMessage("Done.");
+		const reviewed = await review(exported(), {
+			triage,
+			contracts: [reports(blocks), quiet, quiet, quiet],
+			verifier: [done, done],
+		});
+		const reader = await read(reviewed);
+		expect(resolutions(reader)).toEqual(resolutions(reviewed.verdict));
+		expect([reader.status, reader.blocking]).toEqual([reviewed.verdict.status, reviewed.verdict.blocking]);
+		expect(reader.notRun).toContainEqual(expect.objectContaining({ name: "verifier", cause: "unjudged" }));
+		const { verdict } = reviewed;
+		expect(verdict.ran).toContainEqual(
+			expect.objectContaining({
+				name: "lens.contracts",
+				level: "careful",
+				reason: expect.stringContaining("which careful neither restated nor refuted"),
+			}),
+		);
+		expect(verdict.status).toBe("not-reviewed");
+		expect(verdict.notRun).toContainEqual(expect.objectContaining({ name: "verifier", cause: "unjudged" }));
+		expect(verdict.findings.block.map(({ properties }) => properties.source.version?.split("@")[1])).toEqual([
+			"quick",
+		]);
+		expect(verdict.findings.advisory).toEqual([]);
+	});
+});
+
 describe("a lens finding the verifier was never asked about", () => {
 	it("is capped at advisory on the reader, as on the host, when its lens ran only at a level that does not verify", async () => {
 		const reviewed = await reportedAtQuick();

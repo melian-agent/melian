@@ -201,8 +201,8 @@ export class Defect {
 	 * report's severity and another's proof combine and a merge never lowers what blocks. The defect takes the strictest
 	 * result, the speaker's on a tie, and the floors then apply to the defect ({@link Finding.floored}). So the answer
 	 * does not depend on which report speaks. With `unverified`, or for each report `unverified` answers true for, given
-	 * the report and the defect's speaker, a lens report no verifier judged, which came only from levels that do not
-	 * verify, is capped at `advisory`, alone: a static report beside it is not. A lens report whose every claim a verifier refuted is left
+	 * the report and the defect's speaker, a lens report no verifier judged, such as one the verifier was not asked
+	 * about, is capped at `advisory`, alone: a static report beside it is not. A lens report whose every claim a verifier refuted is left
 	 * out. With only refuted reports and a protected minimum, ordinary resolution starts at silent.
 	 */
 	decision(
@@ -1063,9 +1063,9 @@ export interface AdjudicationInput {
 	 */
 	readonly verificationRan?: boolean | ((report: Finding, defect: Finding) => boolean);
 	/**
-	 * Whether a lens report came only from levels that do not verify, or, given a function, whether the report it is given
-	 * did. No verifier is asked to judge such a report, so one no verifier judged is capped at `advisory` and leaves the
-	 * review reviewed.
+	 * Whether lens reports no verifier judged are capped at `advisory` rather than owed, or, given a function, whether the
+	 * report it is given is, with the defect's speaker: a report the verifier was not asked about, which leaves the review
+	 * reviewed.
 	 */
 	readonly unverifiedLevel?: boolean | ((report: Finding, defect: Finding) => boolean);
 	/** The IDs of findings an earlier revision of the changeset sighted, so an important one reads as carried. */

@@ -677,7 +677,7 @@ describe("what decided a finding", () => {
 		);
 		expect(describeDecision({ ...table, cap: "unproven-cause" }, own)).toContain("no cause location proves");
 		expect(describeDecision({ ...table, cap: "unverified" }, own)).toContain(
-			"its lens ran only at levels that do not verify",
+			"the verifier was not asked about it",
 		);
 		expect(describeDecision({ ...table, floor: "policy-change" }, own)).toContain(
 			"held at acknowledge as a change to policy",
