@@ -4,7 +4,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { Changeset, type Decider, defaultConfig, Lens, type ReviewProvider, Revision } from "@melian-agent/core";
+import {
+	Changeset,
+	type Decider,
+	defaultConfig,
+	Lens,
+	type ReviewProvider,
+	Revision,
+	verificationBudget,
+} from "@melian-agent/core";
 import { RecordedDecider } from "@melian-agent/decisions";
 import {
 	type ConversationId,
@@ -46,7 +54,7 @@ import { LensDocument } from "../src/lens-tools.ts";
 import { lensExtension } from "../src/review.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { SummaryIndex, SummaryTask } from "../src/summarize.ts";
-import { VerificationTask } from "../src/verification.ts";
+import { type VerificationResult, VerificationTask } from "../src/verification.ts";
 import { gitIn } from "./fixtures/repo.ts";
 import {
 	budgetLenses,
@@ -97,7 +105,8 @@ async function killWhen(
 		| "replacement"
 		| "lens-failover"
 		| "verifier-failover"
-		| "wave",
+		| "wave"
+		| "again-verdict",
 	reached: (events: ReturnType<typeof readEvents>) => boolean,
 	database: string,
 	log: string,
@@ -1465,6 +1474,41 @@ describe("verification across a crash", { timeout: 30_000 }, () => {
 		// The replayed call's result reaches the verifier, which then finishes: one request, and no second lowering.
 		expect(requests["Melian adversarial verifier"]).toHaveLength(1);
 		expect(toolResults(requests["Melian adversarial verifier"]![0]!).join("\n")).toContain("lowered P1 to P2");
+	});
+	it("waits for the second ask after a real kill, so the budget it ends with is recorded", async () => {
+		const database = join(dir, "again-verdict.sqlite");
+		const log = join(dir, "again-verdict.jsonl");
+		await killWhen("again-verdict", (events) => count(events, "verdict-committed") === 1, database, log);
+		const fake = createFakeModels({ models: [{ id: "orchestrator" }, { id: "heavy" }, { id: "medium" }] });
+		const read = fauxToolCall("read_file", { path: "src/user.ts" });
+		// The reply after the replayed verdict spends the verifier's token budget, so its next read ends the conversation.
+		scriptConversations(fake, [
+			{
+				match: "Melian adversarial verifier",
+				replies: [
+					fauxAssistantMessage([{ type: "text", text: "x".repeat(4 * verificationBudget.tokens) }, read], {
+						stopReason: "toolUse",
+					}),
+					fauxAssistantMessage(read, { stopReason: "toolUse" }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+		]);
+		harness = await openHarness(await openSqliteStorage(database), {
+			models: fake.models,
+			registry: createReviewRegistry(),
+			settings: { retry: { enabled: false } },
+		});
+		harness.resume();
+		const task = (await harness.inspect(context)).tasks.find((task) => task.record.kind === "melian.verification")!;
+		const { outcome } = (await harness.waitForTask(task.record.id as TaskId<VerificationResult>, context)).state;
+		expect(outcome.status).toBe("completed");
+		expect(Object.values(outcome.status === "completed" ? outcome.result : {})).toEqual([
+			{
+				status: "ended",
+				budgetEnded: expect.objectContaining({ budget: "tokens", limit: verificationBudget.tokens }),
+			},
+		]);
 	});
 	it.each(["verifier", "verdict"] as const)("resumes %s after a real kill", async (scenario) => {
 		const database = join(dir, "verifier.sqlite");

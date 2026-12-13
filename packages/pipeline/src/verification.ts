@@ -277,17 +277,17 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 								),
 							)
 						).some((verdict) => verdict === undefined);
-					if (settled.status === "done" && (await unjudged())) {
+					const again = `verify:${candidate.key}:${attempt}:again`;
+					// A resumed task waits for a second ask it made before the crash, whatever that ask has judged so far.
+					let asked = false;
+					await runtime.commit(async (tx) => {
+						asked = (await tx.submissionByRequest(id, again)) !== undefined;
+						return undefined;
+					}, context);
+					if (settled.status === "done" && (asked || (await unjudged()))) {
 						// One more ask in the same conversation, which still holds the claims and the verdicts it recorded.
 						settled = await (
-							await child.submit(
-								{
-									type: "input",
-									content: judgingHandover.continue,
-									requestId: `verify:${candidate.key}:${attempt}:again`,
-								},
-								context,
-							)
+							await child.submit({ type: "input", content: judgingHandover.continue, requestId: again }, context)
 						).wait(context);
 						const ended = await budgetEnded(runtime, id, context);
 						if (ended !== undefined) return { status: "ended", budgetEnded: ended };
