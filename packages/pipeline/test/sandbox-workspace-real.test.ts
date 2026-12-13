@@ -59,17 +59,21 @@ afterAll(() => {
 	rmSync(root, { recursive: true, force: true });
 });
 
-async function opened(read: readonly string[] = ["~/tools"], more: Partial<WorkspaceRecipe> = {}) {
+async function opened(
+	read: readonly string[] = ["~/tools"],
+	more: Partial<WorkspaceRecipe> = {},
+	env: Record<string, string> = {},
+) {
 	return Workspace.open({
 		recipe: { ...recipe, ...more },
-		adapter: SandboxAdapter.find(read, { host, listed: [checkout] }),
+		adapter: SandboxAdapter.find(read, { host: { ...host, env: { ...host.env, ...env } }, listed: [checkout] }),
 		writer: { trusted: true, by: "reviewer" },
 		trustWriters: true,
 	});
 }
 
-async function ran(command: string, read?: readonly string[]) {
-	const workspace = await opened(read);
+async function ran(command: string, read?: readonly string[], env: Record<string, string> = {}) {
+	const workspace = await opened(read, {}, env);
 	try {
 		return { run: await workspace.run(command, { timeout: 30_000 }), path: workspace.path };
 	} finally {
@@ -172,7 +176,11 @@ describe.runIf(process.platform === "linux" && (reason === undefined || required
 			const holder = spawn("sleep", ["60"], { env: { ...process.env }, stdio: "ignore" });
 			try {
 				expect(readFileSync(`/proc/${holder.pid}/environ`, "utf8")).toContain(canary);
-				const { run } = await ran("env");
+				// The adapter takes its host's environment as given, so the canaries go there as well as into Melian's own.
+				const { run } = await ran("env", undefined, {
+					JAVA_TOOL_OPTIONS: `-Dsecret=${canary}`,
+					MELIAN_SANDBOX_CANARY: canary,
+				});
 				expect(run.output).not.toContain(canary);
 				expect(run.output).toMatch(/^HOME=\/.*\/melian-sandbox-[^/]+\/home$/m);
 				expect(run.output).toMatch(/^TMPDIR=\/.*\/melian-sandbox-[^/]+\/tmp$/m);

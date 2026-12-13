@@ -365,7 +365,8 @@ describe("openedDirectories", () => {
 		});
 	});
 
-	it("opens a directory whose name only begins with a listed one's", async () => {
+	it("opens a directory whose name only begins with a listed one's, where the listed one exists", async () => {
+		mkdirSync(join(host.home, ".ssh"));
 		mkdirSync(join(host.home, ".sshx"));
 		expect(await openedDirectories(["~/.sshx"], host, listed())).toEqual({ opened: [join(host.home, ".sshx")] });
 	});
@@ -827,7 +828,7 @@ describe("SandboxAdapter.start", () => {
 		const found = SandboxAdapter.find(["~/tools"], {
 			platform: "linux",
 			sandbox,
-			host,
+			host: { ...host, env: { ...host.env, CANARY: "leaked" } },
 			scratch: join(root, "scratch"),
 			listed: [],
 		});
