@@ -354,7 +354,7 @@ describe("an exported record keeps what Melian defines", () => {
 			resolutionPolicy: null,
 		});
 		expect(payload(record).filled).toEqual([
-			decided({ name: "static.enola", status: "skipped", reason: "no record" }),
+			{ ...decided({ name: "static.enola", status: "skipped", reason: "no record" }), cause: null },
 		]);
 	});
 

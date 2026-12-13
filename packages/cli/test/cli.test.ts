@@ -628,6 +628,7 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 			rows.map(({ key, lens }) => ({
 				key,
 				lens,
+				level: "careful",
 				owed: true,
 				reasons: ["noRecord"],
 				records: { noRecord: [] },

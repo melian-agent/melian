@@ -57,7 +57,7 @@ Commands:
                          refusing the whole batch unless the head's job may hand over every record in it. --check
                          checks the batch the same way and writes nothing.
   telemetry <range|#pr>  Read durable stage timings without running tasks. --json prints JSON.
-  coverage <range|#pr> [--records dir:<path>|git:<remote>]
+  coverage <range|#pr> [--records dir:<path>|git:<remote>] [--plan <file>]
                          List each changed file and each lens of the review, as covered by the store's records or owed
                          a read, with why, then each finding and what judges it. Without --records every file is owed.
                          git:<remote> reads melian/state from that remote of the clone, and never pushes.
@@ -135,7 +135,9 @@ Options:
   --model <provider/id>  Route every tier to this model, over any route melian.yaml sets (review).
   --records dir:<path>   Export the review's records to a directory store as its tasks finish, when the base's
                          melian.yaml sets trust.writers: true; otherwise say so and export nothing (review). Read
-                         the rounds a directory store holds (findings).
+                         the rounds a directory store holds (findings). Read a directory store, or melian/state
+                         from a remote of the clone as git:<remote> (coverage).
+  --plan <file>          Write the answer as a plan for a round to that new file (coverage).
   --rerun                Run again the checks and lenses that failed in the last review of this base and head,
                          and ask triage again if its decision did not complete, rather than print what it
                          stored; a completed triage decision is never asked again (review).
