@@ -57,6 +57,25 @@ describe("a record main's build wrote", () => {
 	);
 });
 
+describe("an account main's build wrote before a filled skip named its cause", () => {
+	const recorded = JSON.parse(
+		readFileSync(new URL("./fixtures/account-v2/recorded.json", import.meta.url), "utf8"),
+	) as { commit: string; records: RecordEnvelope[] };
+	const account = recorded.records.find(({ kind }) => kind === "account")!;
+
+	it("reads the account under version 2, whose filled skip names no cause", () => {
+		expect(recorded.commit).toBe("f95fd6e5a");
+		expect(account.payload).toMatchObject({ v: 2, filled: [{ name: "decisions.fast", status: "skipped" }] });
+		const { filled } = SharedRecord.parse(account, reviewPayloads).payload as { filled: object[] };
+		for (const entry of filled) expect(entry).not.toHaveProperty("cause");
+	});
+
+	it("stands the round those records make", () => {
+		const round = SharedRecord.parseEnvelope(recorded.records.find(({ kind }) => kind === "round")!).id;
+		expect(RecordedRound.of(recorded.records, round, () => true).refusal()).toBeUndefined();
+	});
+});
+
 describe("a lens record main's build wrote before lens records named what a prober never reached", () => {
 	const recorded = JSON.parse(
 		readFileSync(new URL("./fixtures/lens-payload-v1/recorded.json", import.meta.url), "utf8"),

@@ -351,14 +351,21 @@ export class ReviewRecords {
 				compare(a.check, b.check) || compare(`${a.check}@${a.version ?? ""}`, `${b.check}@${b.version ?? ""}`),
 		);
 		const payload: AccountPayload = {
-			v: 2,
+			v: 3,
 			checks: [...new Set(facts.checks)],
 			records,
 			// Two records alike in every field fill one entry, since an account names each once.
 			filled: [
 				...new Map(
 					facts.filled.map((record) => {
-						const entry = { ...legacy(decided(record)), status: record.status };
+						const entry =
+							record.status === "skipped"
+								? {
+										...legacy(decided(record)),
+										status: record.status,
+										cause: record.cause === "unjudged" ? null : orNull(record.cause),
+									}
+								: { ...legacy(decided(record)), status: record.status };
 						return [canonicalJson(entry), entry] as const;
 					}),
 				),

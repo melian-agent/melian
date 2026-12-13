@@ -56,7 +56,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "5e108d0dcc4167ad37f6e63f6257d7ad58f7f56d2fc5bbcd18525d1deabe78ce",
+	"packages/core/src/index.ts": "4afc17b809ddf2ee962e2f7ee805f6491bccdc25ac4c7c52fb683a1bd179e427",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -88,7 +88,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "557172e2284c5dfe83296c9ad6ca8fac0cb8d42295bb416edc4684a69951f2ae",
+	"packages/core/src/record-payloads.ts": "a20c1acbfa26473d51bed4cb3e5d6702e76aca5d802f0e13798e80543e6844d5",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
@@ -246,7 +246,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-index.ts": "61b5a5a0fa2dc128a2e6199bec9cde0bc924793590ef98a5cc6f592263ecad9d",
 
-	"packages/pipeline/src/review-records.ts": "08d3c0c7912bc77f01b4ebaef23254fe8f84374c192db774570ad49d16fe83bb",
+	"packages/pipeline/src/review-records.ts": "f88e867b9e3ca29a533c03deb16797c41686691eb8d1debe99a35f25c788faef",
 
 	"packages/pipeline/src/review.ts": "28bf99f2b432c550bd83e353ade57302a5d10eecbc23b495ae39f96100b4bfac",
 

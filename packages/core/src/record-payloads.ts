@@ -184,6 +184,9 @@ const snapshot = Type.Object(
 // A record keeps no note, since a note is a check's own text.
 const notes = Type.Array(Type.String(), { maxItems: 0 });
 const name = text;
+// Why a check was skipped, where it says.
+const skipCause = literals(["noProductionLines", "headNotAllowed", "timeout", "unmutated", "covered", "triage"]);
+
 const version = nullable(text);
 
 /**
@@ -201,9 +204,7 @@ export const checkResultSchema = Type.Union([
 			name,
 			status: Type.Literal("skipped"),
 			reason: code,
-			cause: nullable(
-				literals(["noProductionLines", "headNotAllowed", "timeout", "unmutated", "covered", "triage"]),
-			),
+			cause: nullable(skipCause),
 		},
 		strict,
 	),
@@ -555,6 +556,7 @@ const accountFields = {
 	allowSkip: Type.Array(text),
 	producers: Type.Array(Type.Object({ check: text, version: nullable(text), ids: nullable(findingIds) }, strict)),
 };
+const resolutionPolicy = nullable(Type.String({ pattern: "^[0-9]+:[0-9a-f]{16}$" }));
 
 /**
  * An account record's payload: how a round accounts for every check its tier names. It holds the tier's checks in tier
@@ -565,12 +567,25 @@ const accountFields = {
  */
 export const accountPayloadSchema = Type.Object(
 	{
-		v: Type.Literal(2),
+		v: Type.Literal(3),
 		...accountFields,
-		resolutionPolicy: nullable(Type.String({ pattern: "^[0-9]+:[0-9a-f]{16}$" })),
+		// A skip states its cause, so a reader of the shared records tells a covered skip from another.
+		filled: Type.Array(
+			Type.Union([
+				Type.Object(
+					{ ...decidedFields(legacyLineage), status: Type.Literal("skipped"), cause: nullable(skipCause) },
+					strict,
+				),
+				Type.Object({ ...decidedFields(legacyLineage), status: Type.Literal("failed") }, strict),
+			]),
+		),
+		resolutionPolicy,
 	},
 	strict,
 );
+
+/** An account record's payload at version 2, which main wrote before a filled skip stated its cause. */
+export const accountPayloadV2Schema = Type.Object({ v: Type.Literal(2), ...accountFields, resolutionPolicy }, strict);
 
 /** An account record's payload at version 1, which main wrote before accounts named their resolution policy. */
 export const legacyAccountPayloadSchema = Type.Object({ v, ...accountFields }, strict);
@@ -594,6 +609,9 @@ export type DismissalPayload = Static<typeof dismissalPayloadSchema>;
 export type LegacyDismissalPayload = Static<typeof legacyDismissalPayloadSchema>;
 export type FileEntries = Static<typeof fileEntriesSchema>;
 export type AccountPayload = Static<typeof accountPayloadSchema>;
+export type AccountPayloadV2 = Static<typeof accountPayloadV2Schema>;
+/** An account record's payload of any version a reader accepts. */
+export type AnyAccountPayload = AccountPayload | AccountPayloadV2 | LegacyAccountPayload;
 export type LegacyAccountPayload = Static<typeof legacyAccountPayloadSchema>;
 
 function shape(schema: TSchema, payload: RecordJson): string | undefined {
@@ -778,10 +796,11 @@ export const reviewPayloads: PayloadChecks = {
 	triage: (payload) => shape(triagePayloadSchema, payload),
 	telemetry: (payload) => shape(telemetryPayloadSchema, payload),
 	account: (payload) => {
-		const legacy = typeof payload === "object" && payload !== null && "v" in payload && payload.v === 1;
-		const refused = shape(legacy ? legacyAccountPayloadSchema : accountPayloadSchema, payload);
+		const v = typeof payload === "object" && payload !== null && "v" in payload ? payload.v : undefined;
+		const schema = v === 1 ? legacyAccountPayloadSchema : v === 2 ? accountPayloadV2Schema : accountPayloadSchema;
+		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
-		const { checks, records, filled, allowSkip, producers } = payload as AccountPayload | LegacyAccountPayload;
+		const { checks, records, filled, allowSkip, producers } = payload as AnyAccountPayload;
 		const unwritten = [
 			...filled.map((each, index) => decidedVersion(each, `/filled/${index}/version`)),
 			...producers.map((each, index) => namedSource(each, `/producers/${index}/version`)),

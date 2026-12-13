@@ -686,13 +686,14 @@ describe("ReviewRecords", () => {
 		expect(SharedRecord.parse(account.toJSON(), reviewPayloads).id).toBe(account.id);
 		expect(account.revision).toBe(`${base}..${head}`);
 		expect(account.toJSON().payload).toEqual({
-			v: 2,
+			v: 3,
 			checks: ["static.biome", "lens.security", "decisions.triage"],
 			records: [check.id, lens.id].sort(),
 			filled: [
 				{
 					name: "decisions.triage",
 					status: "skipped",
+					cause: null,
 					reason: withheld,
 					error: null,
 					version: null,
