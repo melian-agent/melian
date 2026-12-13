@@ -210,7 +210,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/mutation-enumeration.ts": "21e8c4c4b62c4099311a04cd31f845aa70253195e735651182bf88aff4dd5a63",
 
-	"packages/pipeline/src/mutation-paths.ts": "b424ac4fbf34dba786bed82c85c88208589ad446a4b2e9a595ab764cbe10a8b4",
+	"packages/pipeline/src/mutation-paths.ts": "938332efe9dfaac3e4e4ee0fc6692129633f71a62b1f3816e00054f8e2c12874",
 
 	"packages/pipeline/src/mutation-process.ts": "de26586bb15eea214d10e14f038775188205df4c4a75a8d63e61fd70472d34ff",
 
