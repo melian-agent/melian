@@ -708,7 +708,7 @@ async function workspaceCheck(cwd: string): Promise<Check> {
 		? {
 				name,
 				state: settled,
-				detail: `opens under ${adapter.kind} with ${visibleText(image)}, by ${source}${caveat}`,
+				detail: `opens under ${visibleText(adapter.kind)} with ${visibleText(image)}, by ${source}${caveat}`,
 			}
 		: { name, state: "warn", detail: `none can open here: ${visibleText(availability.reason)}${caveat}` };
 }

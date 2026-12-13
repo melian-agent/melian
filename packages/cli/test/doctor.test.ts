@@ -815,6 +815,17 @@ describe("doctor workspace", () => {
 		expect(line(stdout)).toContain("opens under sandbox-runtime 0.0.81 reading /opt/tools, ~/.nvm with");
 	});
 
+	it("prints an opened directory's control characters as escapes", async () => {
+		onPlatform("linux");
+		commitPolicy(`workspace: { image: '${image}', read: ["/opt/\\e[2Jtools"] }\n`);
+		const adapter = { kind: "sandbox-runtime 0.0.81 reading /opt/\u001b[2Jtools" } as pipeline.SandboxAdapter;
+		vi.spyOn(pipeline.SandboxAdapter, "find").mockReturnValue(adapter);
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { stdout } = await run(github());
+		expect(stdout).not.toContain("\u001b");
+		expect(line(stdout)).toContain("opens under sandbox-runtime 0.0.81 reading /opt/\\u001b[2Jtools with");
+	});
+
 	it("opens a workspace under the container adapter off Linux", async () => {
 		onPlatform("darwin");
 		commitPolicy(`workspace: { image: '${image}' }\n`);
