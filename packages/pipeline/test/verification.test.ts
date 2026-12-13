@@ -2785,9 +2785,10 @@ describe("the verifier", () => {
 			code: "verifierFailed",
 			verdict: {
 				status: "not-reviewed",
-				blocking: true,
+				blocking: false,
 				notRun: [expect.objectContaining({ name: "verifier", status: "failed", reason })],
-				findings: { advisory: [], block: [expect.anything()], acknowledge: [] },
+				// No verifier was sent the claim, so it owes no judgement and is capped.
+				findings: { advisory: [expect.anything()], block: [], acknowledge: [] },
 			},
 		});
 		expect(requests[verifierMarker]).toEqual([]);
@@ -2801,7 +2802,8 @@ describe("the verifier", () => {
 		);
 		const stored = (await readVerdict(harness, root.id, revision, context))!;
 		expect(stored.refuted).toBeUndefined();
-		expect(stored.findings.block).toHaveLength(findings.length);
+		expect(stored.findings.advisory).toHaveLength(findings.length);
+		expect(stored.findings.block).toEqual([]);
 	});
 	it("verifies an older version-2 quick input using the lens level's explicit setting", async () => {
 		const lens = lenses[0]!;
@@ -3389,10 +3391,14 @@ describe("the verifier", () => {
 		const finished = await harness.getTask(entry.verification!.task as TaskId, context);
 		if (finished?.state.status !== "terminal" || finished.state.outcome.status !== "completed")
 			throw new Error("The mixed-candidate verification did not complete.");
-		expect(Object.values(finished.state.outcome.result as Record<string, unknown>)).toEqual([
-			{ status: "done", model: judge },
-			{ status: "done", model: backup },
-		]);
+		const mixed = finished.state.outcome.result as VerificationResult;
+		// Each candidate holds one claim, its speaker's, which a model reached.
+		expect(Object.entries(mixed).map(([key, { members, ...outcome }]) => [outcome, members?.join() === key])).toEqual(
+			[
+				[{ status: "done", model: judge }, true],
+				[{ status: "done", model: backup }, true],
+			],
+		);
 		expect(models[accepted!]).toEqual(["judge", "judge"]);
 		expect(Object.values(models).find((route) => route.includes("backup"))).toEqual(["judge", "backup", "backup"]);
 		expect(requests[verifierMarker]).toHaveLength(5);
@@ -5070,7 +5076,8 @@ describe("verification ownership and budgets", () => {
 		task = (await startVerification(harness, stored, selection, false, context))!;
 		expect((await harness.waitForTask(task, context)).state.outcome).toEqual({
 			status: "completed",
-			result: { [key]: { status: "unanswered", reason: "superseded" } },
+			// The first ask reached a model before the second verification replaced it.
+			result: { [key]: { status: "unanswered", reason: "superseded", members: [key] } },
 		});
 		expect(requests[verifierMarker]).toHaveLength(1);
 		const judge = fake.ref("judge");
@@ -5352,10 +5359,38 @@ describe("verification ownership and budgets", () => {
 		expect((await harness.waitForTask(id, context)).state.outcome).toEqual({
 			status: "completed",
 			result: {
-				[stored.candidates[0]!.key]: { status: "unanswered", reason: "Invalid request: unknown parameter" },
+				[stored.candidates[0]!.key]: {
+					status: "unanswered",
+					reason: "Invalid request: unknown parameter",
+					members: stored.candidates[0]!.state.claims.map(({ id }) => id),
+				},
 			},
 		});
 		expect(requests[verifierMarker]).toHaveLength(2);
+	});
+	it("counts the claims as sent once the verifier conversation was asked, though no model on its route could answer", async () => {
+		const stored = await input();
+		const locked = fake.withoutCredentials("judge");
+		stored.candidates[0]!.route = [{ ...stored.candidates[0]!.route[0]!, ...locked }];
+		const requests = scriptConversations(fake, [{ match: verifierMarker, replies: [] }]);
+		const root = await harness.root(context);
+		const id = await root.commit(async (tx) => {
+			const created = await tx.createTask(VerificationTask, stored, { ownership: { kind: "conversation" } });
+			const entry = (await tx.doc(ReviewIndex, root.id)).reviews[Revision.key(changeset.revision)]!;
+			entry.verification = { task: created, input: "no-model" };
+			return created;
+		}, context);
+		expect((await harness.waitForTask(id, context)).state.outcome).toEqual({
+			status: "completed",
+			result: {
+				[stored.candidates[0]!.key]: {
+					status: "unanswered",
+					reason: "Provider is not configured: locked",
+					members: stored.candidates[0]!.state.claims.map(({ id }) => id),
+				},
+			},
+		});
+		expect(requests[verifierMarker]).toEqual([]);
 	});
 	it("records a candidate the verifier left unjudged when asked once more as unanswered", async () => {
 		// A verifier version the review recorded no verdict under leaves the claim unjudged after each answer.
@@ -5373,7 +5408,11 @@ describe("verification ownership and budgets", () => {
 		expect((await harness.waitForTask(id, context)).state.outcome).toEqual({
 			status: "completed",
 			result: {
-				[stored.candidates[0]!.key]: { status: "unanswered", reason: "the verifier left a claim unjudged" },
+				[stored.candidates[0]!.key]: {
+					status: "unanswered",
+					reason: "the verifier left a claim unjudged",
+					members: stored.candidates[0]!.state.claims.map(({ id }) => id),
+				},
 			},
 		});
 	});
@@ -5474,6 +5513,36 @@ describe("verification candidates", () => {
 			expect(verdict.findings[resolution as "advisory" | "block"].map((finding) => finding.id)).toEqual([only.id]);
 		},
 	);
+
+	it("names as asked every report ID of each candidate a verifier model was sent", async () => {
+		const first = lenses[0]!.toJSON();
+		lenses = [
+			Lens.from({
+				...first,
+				name: "trust-boundary",
+				instructions: "Finder one",
+				rules: [{ id: "one-rule", description: "A." }],
+			}),
+			Lens.from({
+				...first,
+				name: "contracts",
+				instructions: "Finder two",
+				rules: [{ id: "two-rule", description: "B." }],
+			}),
+		];
+		scripts();
+		const result = await review();
+		const [shown, ...rest] = result.verdict.attention();
+		expect(rest).toEqual([]);
+		const ids = shown!.reportIds().sort();
+		expect(ids).toHaveLength(2);
+		const root = await harness.root(context);
+		const revision = Revision.key(changeset.revision);
+		const { asked } = JSON.parse(
+			(await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.adjudication!.input,
+		);
+		expect(asked).toEqual(ids);
+	});
 
 	it("names as finder the model that answered the lens, not the first on its route", async () => {
 		scriptConversations(fake, [

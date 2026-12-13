@@ -101,9 +101,15 @@ type Checkpoint =
 type Outcome =
 	// `unread` names a dependency the verifier asked for and could not read for a reason of the host's, so the next review
 	// asks again rather than reuse a verdict made without it.
-	| { status: "done"; model: string; unread?: string[] }
-	| { status: "ended"; budgetEnded: StoredBudgetEnd }
-	| { status: "unanswered" | "exhausted"; reason: string };
+	(
+		| { status: "done"; model: string; unread?: string[] }
+		| { status: "ended"; budgetEnded: StoredBudgetEnd }
+		| { status: "unanswered" | "exhausted"; reason: string }
+	) & {
+		// The report IDs of every claim the verify phase sent the verifier, whether or not a model answered, and none when it
+		// sent nothing. An outcome an older Melian stored has none, and a reader takes it as asking about its candidate alone.
+		members?: string[];
+	};
 export type VerificationResult = Record<string, Outcome>;
 
 async function replaced(
@@ -237,6 +243,13 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 			const started = task.state.checkpoint as Extract<Checkpoint, { phase: "verify" }>;
 			const result: VerificationResult = { ...task.input.reused };
 			const run = async (candidate: VerificationCandidate): Promise<Outcome> => {
+				let sent = false;
+				const outcome = await ask(candidate, () => {
+					sent = true;
+				});
+				return { ...outcome, members: sent ? [...new Set(candidate.state.claims.map(({ id }) => id))].sort() : [] };
+			};
+			const ask = async (candidate: VerificationCandidate, reached: () => void): Promise<Outcome> => {
 				const id = started.children[candidate.key];
 				if (id === undefined) return { status: "unanswered", reason: unshown(candidate) };
 				const child = (await runtime.conversation(id, context))!;
@@ -259,6 +272,7 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 							context,
 						)
 					).wait(context);
+					reached();
 					const ended = await budgetEnded(runtime, id, context);
 					if (ended !== undefined) return { status: "ended", budgetEnded: ended };
 					const unjudged = async () =>

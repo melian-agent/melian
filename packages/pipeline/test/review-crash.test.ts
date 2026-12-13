@@ -1507,6 +1507,7 @@ describe("verification across a crash", { timeout: 30_000 }, () => {
 			{
 				status: "ended",
 				budgetEnded: expect.objectContaining({ budget: "tokens", limit: verificationBudget.tokens }),
+				members: [expect.stringMatching(/^[0-9a-f]{16}$/)],
 			},
 		]);
 	});
