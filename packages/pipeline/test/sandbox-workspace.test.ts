@@ -500,6 +500,13 @@ describe("openedDirectories", () => {
 		});
 	});
 
+	it("refuses a directory holding a listed path that cannot be looked up, though it may not exist", async () => {
+		const long = join(tools(), "x".repeat(5000));
+		expect(await openedDirectories(["~/tools"], host, [long])).toEqual({
+			refused: `the workspace reads ~/tools, and ${long}, which no workspace may read, is at or under it`,
+		});
+	});
+
 	it("refuses when a listed path cannot be looked up and an opened file has a second link", async () => {
 		writeFileSync(join(root, "store"), "x");
 		linkSync(join(root, "store"), join(tools(), "pnpm"));
