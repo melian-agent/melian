@@ -1,0 +1,41 @@
+# A plan names what it was computed from
+
+Amends: [the coverage reader's rules](2026-12-12-coverage-reader-rules.md), a lens whose floor is `skip` owes nothing, and the merge-base count is read with grafts off
+
+Status: built for [issue #799](https://github.com/melian-agent/melian/issues/799), the first of three pull requests for [issue #775](https://github.com/melian-agent/melian/issues/775)'s owed-only round. It follows [the plan's third revision](https://github.com/melian-agent/melian/issues/775#issuecomment-7649857165) and the coordinator's answer of 2026-12-13, given in its message to the builder's session, that the plan's writer is trust code from the start. Neither is a ruling. The wording below is the builder's.
+
+## Problem
+
+A round that reviews only what is owed must learn what is owed before it runs any head code. The `plan` job, which holds no login, computes it, and the `round` job, which does, reads it. If the plan's bytes do not say what they were computed from, a plan for one head can steer the round of another.
+
+Example: a plan computed for head H1 says `a.ts` is covered. The author pushes H2, which changes `a.ts`. A round of H2 handed H1's plan would skip `a.ts`.
+
+## Decision
+
+`melian coverage <range|#pr> --plan <file>` writes the plan, a JSON object in canonical form, so the same inputs give the same bytes. It writes nothing when the head shares no history with its base, and refuses a path that already exists. The plan names:
+
+- `changeset`, the changeset ID;
+- `base` and `head`, the revision's commits;
+- `mergeBases`, every merge base of the base side and the head, sorted, from `git merge-base --all` with replace refs off, no grafts file, and no system or user configuration;
+- `policy`, the commit the policy was read from, the tier and the triage floor;
+- `records`, what the store was: `dir:` or `git:`, the `melian/state` commit for `git:`, and the ID of every record the reader read;
+- for each lens and changed file, the level the lens owes the file at, whether it is owed and why, and the records that cover it;
+- the standing findings, with the IDs of the judgements that apply;
+- the verifier candidates, each with every standing sighting of its finding as its record holds it.
+
+The plan states these; it does not check them. Checking them is the second part's, [issue #805](https://github.com/melian-agent/melian/issues/805): `melian review --plan <file> --expect-plan <sha256>` reads the bytes once, hashes what it read, refuses a hash other than the one its caller computed, and refuses a plan whose changeset, base or head differ from its own. The plan's hash is the key that decides the round acts on the plan its caller computed. Its row joins [the identity guideline](../guidelines/identity.md) with that part.
+
+**A candidate's prose is data.** A candidate's finding was written by a lens that read an earlier head, which a writer chose. The verifier receives it quoted as data, as it receives any finding. Only a writer's head can plant such text, which is inside the boundary the maintainer accepted on 2026-12-11 ("accept") and 2026-12-12 ("leave it").
+
+**A `skip` floor owes nothing.** A lens whose band for a file has the floor `skip` is not owed that file: the reader gives it no row. Triage can raise a lens above its floor and never lower it, so the owed level depends only on the base policy and the diff, and triage's choice never changes what is owed. The coordinator settled this as A5 of the attacking review on [issue #775](https://github.com/melian-agent/melian/issues/775#issuecomment-7648811604).
+
+**A store read through git.** `--records git:<remote>` reads `melian/state` from that remote into the store's own repository, and never pushes. A missing branch is an empty store, so everything is owed. Any other failure to read it fails the command.
+
+## Why
+
+The hash binds the bytes; the bytes must bind the inputs. A plan that named only its findings and rows would hash the same for two heads whose answers happen to agree, and the round could not tell which head it was for. Naming the merge bases and the records lets the second and third parts, and a reader of an artefact, tell a stale plan from a forged one.
+
+## What this gives up
+
+- A plan holds paths, record IDs and the candidates' findings. It holds no file text.
+- A plan that names a `dir:` store names a path on the machine that wrote it, which means nothing elsewhere.
