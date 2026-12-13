@@ -1,0 +1,515 @@
+import { EventEmitter } from "node:events";
+import {
+	existsSync,
+	linkSync,
+	mkdirSync,
+	mkdtempSync,
+	realpathSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { PassThrough } from "node:stream";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { rejection } from "../../core/test/fixtures/repo.ts";
+import { installedVersion } from "../src/installed-version.ts";
+import type { ProbePolicy, ProbeSandbox } from "../src/probe.ts";
+import {
+	deniedRegions,
+	listedPaths,
+	openedDirectories,
+	preparesUnruled,
+	SandboxAdapter,
+	type SandboxHost,
+	type SandboxProcess,
+	sandboxWorkspaceSettings,
+} from "../src/sandbox-workspace.ts";
+import { type AdapterRequest, WorkspaceError, type WorkspaceRecipe } from "../src/workspace.ts";
+
+const version = installedVersion("@anthropic-ai/sandbox-runtime", import.meta.url);
+const recipe: WorkspaceRecipe = { image: `example.invalid/none@sha256:${"0".repeat(64)}`, prepare: [] };
+
+class FakeSandbox implements ProbeSandbox {
+	readonly platform = "linux";
+	readonly kind = "fake";
+	readonly calls: string[] = [];
+	readonly policies: ProbePolicy[] = [];
+	readonly commands: string[] = [];
+	reason: string | undefined;
+	failOpen = false;
+	failWrap = false;
+	unavailable(): string | undefined {
+		return this.reason;
+	}
+	async open(): Promise<void> {
+		this.calls.push("open");
+		if (this.failOpen) throw new Error("open failed");
+	}
+	async wrap(command: string, policy: ProbePolicy): Promise<readonly string[]> {
+		this.calls.push("wrap");
+		if (this.failWrap) throw new Error("wrap failed");
+		this.commands.push(command);
+		this.policies.push(policy);
+		return ["/sandbox", command];
+	}
+	cleanup(): void {
+		this.calls.push("cleanup");
+	}
+	async close(): Promise<void> {
+		this.calls.push("close");
+	}
+}
+
+class FakeProcess extends EventEmitter implements SandboxProcess {
+	readonly stdio = [null, new PassThrough(), new PassThrough(), new PassThrough()] as const;
+	exitCode: number | null = null;
+	signalCode: NodeJS.Signals | null = null;
+	readonly kills: NodeJS.Signals[] = [];
+	/** Whether a kill ends it. */
+	dies = true;
+	kill(signal: NodeJS.Signals): boolean {
+		this.kills.push(signal);
+		if (this.dies) this.exit(null, signal);
+		return true;
+	}
+	exit(code: number | null, signal: NodeJS.Signals | null = null): void {
+		this.exitCode = code;
+		this.signalCode = signal;
+		this.emit("exit", code, signal);
+		this.stdio[3].end();
+	}
+	get out() {
+		return this.stdio[1];
+	}
+	get err() {
+		return this.stdio[2];
+	}
+	get marker() {
+		return this.stdio[3];
+	}
+}
+
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+let root: string;
+let host: SandboxHost;
+
+beforeEach(() => {
+	root = realpathSync(mkdtempSync(join(tmpdir(), "melian-sandbox-unit-")));
+	host = { home: join(root, "home"), env: { PATH: "/p", LANG: "L" }, execPath: process.execPath };
+	mkdirSync(join(root, "home", "tools"), { recursive: true });
+	mkdirSync(join(root, "scratch"));
+});
+
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+function adapter(read: readonly string[] = ["~/tools"], more: { sandbox?: FakeSandbox; process?: FakeProcess } = {}) {
+	const sandbox = more.sandbox ?? new FakeSandbox();
+	const child = more.process ?? new FakeProcess();
+	const spawns: { argv: readonly string[]; env: Record<string, string> }[] = [];
+	const found = SandboxAdapter.find(read, {
+		platform: "linux",
+		sandbox,
+		host,
+		listed: [join(root, "checkout")],
+		spawn: (argv, env) => {
+			spawns.push({ argv, env });
+			return child;
+		},
+		grace: 50,
+		scratch: join(root, "scratch"),
+	});
+	return { found, sandbox, child, spawns };
+}
+
+const request = (more: Partial<AdapterRequest> = {}): AdapterRequest => ({
+	directory: join(root, "copy"),
+	command: "echo 'hi'",
+	image: recipe.image,
+	network: false,
+	...more,
+});
+
+describe("SandboxAdapter.find", () => {
+	it("names sandbox-runtime's release and the opened directories as written, sorted", () => {
+		expect(adapter(["~/b", "/a", "~/a"]).found.kind).toBe(`sandbox-runtime ${version} reading /a, ~/a, ~/b`);
+		expect(adapter([]).found.kind).toBe(`sandbox-runtime ${version}`);
+	});
+
+	it("opens nothing off Linux, or where the sandbox cannot run, and says why", async () => {
+		const sandbox = new FakeSandbox();
+		const off = SandboxAdapter.find([], { platform: "darwin", sandbox, host });
+		expect(await off.unavailable(recipe)).toBe("the sandbox-runtime adapter runs on Linux");
+		sandbox.reason = "no bubblewrap";
+		expect(await adapter([], { sandbox }).found.unavailable(recipe)).toBe("no bubblewrap");
+		expect(() => adapter([], { sandbox }).found.start(request(), () => {})).toThrow("no bubblewrap");
+	});
+});
+
+describe("SandboxAdapter.unavailable", () => {
+	it("opens a workspace for a recipe with no prepare commands, and none for one with any", async () => {
+		const { found } = adapter();
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		expect(await found.unavailable({ ...recipe, prepare: ["npm ci"] })).toBe(preparesUnruled);
+		expect(() => found.start(request(), () => {})).toThrow("the opened directories were not checked");
+	});
+
+	it("starts no command before the opened directories are checked, or after they are refused", async () => {
+		const { found } = adapter(["~/missing"]);
+		expect(() => found.start(request(), () => {})).toThrow(WorkspaceError);
+		expect(await found.unavailable(recipe)).toBe("the workspace reads ~/missing, which does not exist");
+		expect(() => found.start(request(), () => {})).toThrow("the opened directories were not checked");
+	});
+});
+
+describe("listedPaths", () => {
+	it("lists the home directory's secrets, where variables move them, and npm's configuration beside Node", () => {
+		const node = join(root, "node", "bin", "node");
+		mkdirSync(dirname(node), { recursive: true });
+		writeFileSync(node, "");
+		const env = {
+			GH_CONFIG_DIR: "/gh",
+			CODEX_HOME: "/codex",
+			PI_CODING_AGENT_DIR: "/pi",
+			CLAUDE_CONFIG_DIR: "/claude",
+			MELIAN_STATE_DIR: "/state",
+			NPM_CONFIG_USERCONFIG: "/u1",
+			npm_config_userconfig: "/u2",
+			NPM_CONFIG_GLOBALCONFIG: "/g1",
+			npm_config_globalconfig: "/g2",
+			XDG_CONFIG_HOME: "/xdg",
+		};
+		const h = "/h";
+		expect(listedPaths({ home: h, env, execPath: node })).toEqual([
+			...[".ssh", ".aws", ".gnupg", ".codex", ".claude", ".pi", ".npmrc", ".netrc"].map((name) => `/h/${name}`),
+			...[".bash_history", ".zsh_history", ".history", ".node_repl_history", ".python_history"].map(
+				(name) => `/h/${name}`,
+			),
+			"/h/.config/gh",
+			"/h/.config/melian",
+			"/h/.local/share/keyrings",
+			"/gh",
+			"/codex",
+			"/pi",
+			"/claude",
+			"/state",
+			"/u1",
+			"/u2",
+			"/g1",
+			"/g2",
+			"/xdg/gh",
+			"/xdg/melian",
+			join(root, "node", "etc", "npmrc"),
+			join(root, "node", "lib", "node_modules", "npm", "npmrc"),
+			"/etc/npmrc",
+			"/usr/local/etc/npmrc",
+		]);
+	});
+
+	it("ignores a variable that names no absolute path", () => {
+		const bare = listedPaths({ home: "/h", env: {}, execPath: "/n/bin/node" });
+		expect(
+			listedPaths({ home: "/h", env: { CODEX_HOME: "codex", XDG_CONFIG_HOME: "" }, execPath: "/n/bin/node" }),
+		).toEqual(bare);
+		expect(bare.slice(-4)).toEqual([
+			"/n/etc/npmrc",
+			"/n/lib/node_modules/npm/npmrc",
+			"/etc/npmrc",
+			"/usr/local/etc/npmrc",
+		]);
+	});
+
+	it("denies the home directory as the one region", () => {
+		expect(deniedRegions("/h")).toEqual(["/h"]);
+	});
+});
+
+describe("openedDirectories", () => {
+	const listed = () => listedPaths(host);
+	const tools = () => join(host.home, "tools");
+
+	it("resolves each opened directory, under the home directory by ~/ or absolute", async () => {
+		mkdirSync(join(root, "opt"));
+		symlinkSync(join(root, "opt"), join(host.home, "via"));
+		expect(await openedDirectories(["~/tools", join(root, "opt"), "~/via"], host, listed())).toEqual({
+			opened: [tools(), join(root, "opt"), join(root, "opt")],
+		});
+	});
+
+	it.each([
+		[".SSH", "a listed directory spelt in another case"],
+		[".ssh/keys", "a directory under one"],
+	])("refuses %s, %s", async (path) => {
+		mkdirSync(join(host.home, path), { recursive: true });
+		expect(await openedDirectories([`~/${path}`], host, listed())).toEqual({
+			refused: `the workspace reads ~/${path}, and ${join(host.home, ".ssh")}, which no workspace may read, is at or under it`,
+		});
+	});
+
+	it("refuses an opened directory that a link resolves into a listed one", async () => {
+		mkdirSync(join(host.home, ".aws"));
+		symlinkSync(join(host.home, ".aws"), join(host.home, "innocent"));
+		expect(await openedDirectories(["~/innocent"], host, listed())).toEqual({
+			refused: `the workspace reads ~/innocent, and ${join(host.home, ".aws")}, which no workspace may read, is at or under it`,
+		});
+	});
+
+	it("refuses a path the caller lists, such as the checkout", async () => {
+		mkdirSync(join(root, "checkout", "src"), { recursive: true });
+		expect(await openedDirectories([join(root, "checkout", "src")], host, [join(root, "checkout")])).toEqual({
+			refused: `the workspace reads ${join(root, "checkout", "src")}, and ${join(root, "checkout")}, which no workspace may read, is at or under it`,
+		});
+	});
+
+	it.each([
+		".git",
+		".ENV",
+		".env.local",
+		".envrc",
+		".npmrc",
+		"Keyrings",
+		".bash_history",
+		".history",
+		"melian.secrets.yaml",
+	])("refuses an opened directory holding %s at any depth", async (name) => {
+		mkdirSync(join(tools(), "a", "b"), { recursive: true });
+		writeFileSync(join(tools(), "a", "b", name), "x");
+		expect(await openedDirectories(["~/tools"], host, listed())).toEqual({
+			refused: `the workspace reads ${join(tools(), "a", "b", name)}, a name no workspace may read`,
+		});
+	});
+
+	it.each(["env", "history.txt", "git", "npmrc", ".gitignore"])("opens a directory holding %s", async (name) => {
+		writeFileSync(join(tools(), name), "x");
+		expect(await openedDirectories(["~/tools"], host, listed())).toEqual({ opened: [tools()] });
+	});
+
+	it("refuses a file with a second link, and opens one with a single link or a symbolic link", async () => {
+		writeFileSync(join(root, "secret"), "x");
+		symlinkSync(join(root, "secret"), join(tools(), "soft"));
+		writeFileSync(join(tools(), "single"), "x");
+		expect(await openedDirectories(["~/tools"], host, listed())).toEqual({ opened: [tools()] });
+		mkdirSync(join(tools(), "deep"));
+		linkSync(join(root, "secret"), join(tools(), "deep", "hard"));
+		expect(await openedDirectories(["~/tools"], host, listed())).toEqual({
+			refused: `the workspace reads ${join(tools(), "deep", "hard")}, a file with more than one link`,
+		});
+	});
+
+	it("reads the limit's entries across every opened directory, and refuses one past it", async () => {
+		mkdirSync(join(host.home, "more"));
+		for (const index of [1, 2, 3]) writeFileSync(join(tools(), `${index}`), "x");
+		mkdirSync(join(tools(), "dir"));
+		writeFileSync(join(host.home, "more", "x"), "x");
+		const read = ["~/tools", "~/more"];
+		expect(await openedDirectories(read, host, listed(), 5)).toEqual({
+			opened: [tools(), join(host.home, "more")],
+		});
+		expect(await openedDirectories(read, host, listed(), 4)).toEqual({
+			refused: "the workspace's directories hold more than 4 entries",
+		});
+		expect(sandboxWorkspaceSettings.walk).toBe(100_000);
+	});
+
+	it("refuses an opened directory Melian cannot list", async () => {
+		writeFileSync(join(host.home, "file"), "x");
+		const found = await openedDirectories(["~/file"], host, listed());
+		expect(found).toMatchObject({
+			refused: expect.stringMatching(/^the workspace reads .*file, which Melian cannot list: /),
+		});
+	});
+});
+
+describe("SandboxAdapter.start", () => {
+	async function started(more: Partial<AdapterRequest> = {}) {
+		const made = adapter();
+		expect(await made.found.unavailable(recipe)).toBeUndefined();
+		const output: string[] = [];
+		const command = made.found.start(request(more), (chunk) => output.push(chunk.toString()));
+		await tick();
+		return { ...made, command, output };
+	}
+
+	it("refuses the network and a relative path", async () => {
+		const { found } = adapter();
+		await found.unavailable(recipe);
+		expect(() => found.start(request({ network: true }), () => {})).toThrow(preparesUnruled);
+		const relative = (() => {
+			try {
+				found.start(request({ directory: "copy" }), () => {});
+			} catch (error) {
+				return error;
+			}
+		})();
+		expect(relative).toMatchObject({ code: "invalid", message: "the workspace's path copy is not absolute" });
+	});
+
+	it("wraps the command with the home directory and the list denied, the copy and its scratch writable", async () => {
+		const { sandbox, spawns } = await started();
+		const scratch = sandbox.policies[0]!.write[1]!;
+		expect(dirname(scratch)).toBe(join(root, "scratch"));
+		expect(existsSync(join(scratch, "home"))).toBe(true);
+		expect(existsSync(join(scratch, "tmp"))).toBe(true);
+		expect(sandbox.policies).toEqual([
+			{
+				deny: [host.home, ...listedPaths(host), join(root, "checkout")],
+				denyGlobs: [],
+				read: [join(host.home, "tools"), join(root, "copy"), scratch],
+				write: [join(root, "copy"), scratch],
+				denyWrite: ["/tmp/claude"],
+			},
+		]);
+		expect(sandbox.commands).toEqual([
+			`export HOME='${scratch}/home' TMPDIR='${scratch}/tmp' && cd '${join(root, "copy")}' && printf s >&3 && exec 3>&- && exec /bin/sh -c 'echo '\\''hi'\\'''`,
+		]);
+		expect(spawns).toEqual([{ argv: ["/sandbox", sandbox.commands[0]], env: { PATH: "/p", LANG: "L" } }]);
+		expect(sandbox.calls).toEqual(["open", "wrap"]);
+	});
+
+	it("starts with a fixed PATH and LANG when Melian has none", async () => {
+		host = { ...host, env: {} };
+		const { spawns } = await started();
+		expect(spawns[0]!.env).toEqual({ PATH: "/usr/bin:/bin", LANG: "C.UTF-8" });
+	});
+
+	it("hands on output only once the marker says the command started, in the order it arrived", async () => {
+		const { child, command, output } = await started();
+		child.err.write("early");
+		child.out.write(" out");
+		await tick();
+		expect(output).toEqual([]);
+		child.marker.write("s");
+		await tick();
+		child.out.write(" late");
+		child.marker.write("s");
+		await tick();
+		child.exit(3);
+		expect(await command.wait()).toEqual({ exitCode: 3, signal: null });
+		expect(output).toEqual(["early", " out", " late"]);
+	});
+
+	it("reads a marker that arrives after the exit, and keeps none of the output past the largest limit", async () => {
+		const { child, command, output } = await started();
+		const big = Buffer.alloc(16_777_216, "a");
+		child.out.write(big);
+		await tick();
+		child.out.write("dropped");
+		await tick();
+		child.exitCode = 0;
+		child.emit("exit", 0, null);
+		child.marker.end("s");
+		expect(await command.wait()).toEqual({ exitCode: 0, signal: null });
+		expect(output.join("").length).toBe(big.length + "dropped".length);
+		const more = await started();
+		more.child.out.write(Buffer.alloc(16_777_217, "a"));
+		await tick();
+		more.child.out.write("dropped");
+		await tick();
+		more.child.marker.write("s");
+		await tick();
+		expect(more.output.join("").length).toBe(16_777_217);
+	});
+
+	it("rejects a command that never started, with the sandbox's text, cut", async () => {
+		const { child, command } = await started();
+		child.err.write(`bwrap: no${"x".repeat(70_000)}`);
+		await tick();
+		child.exit(1);
+		const error = await rejection(command.wait(), WorkspaceError);
+		expect(error.code).toBe("unavailable");
+		expect(error.message).toBe(`the command never started: bwrap: no${"x".repeat(65_536 - 9)}`);
+		const quiet = await started();
+		quiet.child.exit(1);
+		expect(await rejection(quiet.command.wait(), WorkspaceError)).toMatchObject({
+			message: "the command never started",
+		});
+	});
+
+	it("waits a grace period for a marker whose pipe never closes, then reads the command as never started", async () => {
+		const { child, command } = await started();
+		child.exitCode = 1;
+		child.emit("exit", 1, null);
+		const begun = Date.now();
+		expect(await rejection(command.wait(), WorkspaceError)).toMatchObject({ message: "the command never started" });
+		expect(Date.now() - begun).toBeGreaterThanOrEqual(40);
+	});
+
+	it("rejects a sandbox that failed to start", async () => {
+		const { child, command } = await started();
+		child.emit("error", new Error("ENOENT"));
+		expect(await rejection(command.wait(), WorkspaceError)).toMatchObject({
+			code: "unavailable",
+			message: "the sandbox did not start: ENOENT",
+		});
+	});
+
+	it.each([
+		["a wrap", "failWrap", ["open", "wrap", "close"]],
+		["an open", "failOpen", ["open"]],
+	] as const)("rejects %s that failed, closing only a session it opened", async (_, flag, calls) => {
+		const sandbox = new FakeSandbox();
+		sandbox[flag] = true;
+		const { found } = adapter(["~/tools"], { sandbox });
+		await found.unavailable(recipe);
+		const command = found.start(request(), () => {});
+		expect(await rejection(command.wait(), WorkspaceError)).toMatchObject({
+			code: "unavailable",
+			message: `the sandbox did not start: ${flag === "failWrap" ? "wrap" : "open"} failed`,
+		});
+		await command.end();
+		await tick();
+		expect(sandbox.calls).toEqual(calls);
+	});
+});
+
+describe("ending a command", () => {
+	async function running(dies = true) {
+		const made = adapter();
+		made.child.dies = dies;
+		await made.found.unavailable(recipe);
+		const command = made.found.start(request(), () => {});
+		await tick();
+		made.child.marker.write("s");
+		await tick();
+		const scratch = made.sandbox.policies[0]!.write[1]!;
+		return { ...made, command, scratch };
+	}
+
+	it("kills a running sandbox by its own process, closes the session and removes the scratch, once", async () => {
+		const { child, command, sandbox, scratch } = await running();
+		await Promise.all([command.end(), command.end()]);
+		expect(child.kills).toEqual(["SIGKILL"]);
+		expect(await command.wait()).toEqual({ exitCode: null, signal: "SIGKILL" });
+		expect(sandbox.calls).toEqual(["open", "wrap", "cleanup", "close"]);
+		expect(existsSync(scratch)).toBe(false);
+	});
+
+	it("sends no kill to a sandbox that has exited", async () => {
+		const { child, command, sandbox, scratch } = await running();
+		child.exit(0);
+		await command.end();
+		expect(child.kills).toEqual([]);
+		expect(sandbox.calls).toEqual(["open", "wrap", "cleanup", "close"]);
+		expect(existsSync(scratch)).toBe(false);
+	});
+
+	it("kills again until the sandbox exits, and says so when it never does", async () => {
+		const { child, command, sandbox, scratch } = await running(false);
+		const error = await rejection(command.end(), Error);
+		expect(error.message).toBe("the sandbox did not exit after 3 kills");
+		expect(child.kills).toEqual(["SIGKILL", "SIGKILL", "SIGKILL"]);
+		expect(sandbox.calls).toEqual(["open", "wrap"]);
+		expect(existsSync(scratch)).toBe(true);
+	});
+
+	it("reads an exit that comes after the second kill", async () => {
+		const { child, command } = await running(false);
+		const ending = command.end();
+		await new Promise((resolve) => setTimeout(resolve, 70));
+		child.exit(null, "SIGKILL");
+		await ending;
+		expect(child.kills).toEqual(["SIGKILL", "SIGKILL"]);
+	});
+});

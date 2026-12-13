@@ -1,0 +1,232 @@
+import { randomBytes } from "node:crypto";
+import {
+	existsSync,
+	linkSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { createServer, type Server } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { rejection } from "../../core/test/fixtures/repo.ts";
+import { preparesUnruled, SandboxAdapter, sandboxWorkspaceSettings } from "../src/sandbox-workspace.ts";
+import { Workspace, WorkspaceError, type WorkspaceRecipe } from "../src/workspace.ts";
+
+// Real commands in real sandboxes, through the workspace port. Each case builds a fake home whose secrets hold a canary,
+// and asserts what the Linux workspace decision promises. Linux alone; MELIAN_PROBE_SANDBOX=1 makes the file fail, not
+// skip, where the sandbox cannot run, as CI sets it.
+
+const canary = `canary-${randomBytes(8).toString("hex")}`;
+const recipe: WorkspaceRecipe = { image: `example.invalid/none@sha256:${"0".repeat(64)}`, prepare: [] };
+const root = realpathSync(mkdtempSync(join(tmpdir(), "melian-sandbox-real-")));
+const home = join(root, "home");
+const checkout = join(root, "checkout");
+const host = { home, env: { PATH: process.env.PATH, LANG: "C.UTF-8" }, execPath: process.execPath };
+const probe = SandboxAdapter.find([], { host });
+const reason = await probe.unavailable(recipe);
+const required = process.env.MELIAN_PROBE_SANDBOX === "1";
+
+function write(path: string, text: string = canary): void {
+	mkdirSync(join(path, ".."), { recursive: true });
+	writeFileSync(path, text);
+}
+
+beforeAll(() => {
+	if (reason !== undefined) process.stderr.write(`skipped: sandbox-runtime cannot open a workspace here: ${reason}\n`);
+	write(join(home, ".ssh", "id_ed25519"));
+	mkdirSync(join(home, ".ssh", "keys"));
+	write(join(home, ".config", "gh", "hosts.yml"));
+	write(join(home, "notes.txt"));
+	write(join(home, "tools", "bin", "tool"), "tool\n");
+	write(join(checkout, ".git", "config"));
+});
+
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+async function opened(read: readonly string[] = ["~/tools"], more: Partial<WorkspaceRecipe> = {}) {
+	return Workspace.open({
+		recipe: { ...recipe, ...more },
+		adapter: SandboxAdapter.find(read, { host, listed: [checkout] }),
+		writer: { trusted: true, by: "reviewer" },
+		trustWriters: true,
+	});
+}
+
+async function ran(command: string, read?: readonly string[]) {
+	const workspace = await opened(read);
+	try {
+		return { run: await workspace.run(command, { timeout: 30_000 }), path: workspace.path };
+	} finally {
+		await workspace.close();
+	}
+}
+
+const cat = (path: string) => `cat '${path}' 2>/dev/null || echo DENIED`;
+
+describe.runIf(process.platform === "linux" && (reason === undefined || required))(
+	"a Linux workspace under sandbox-runtime",
+	{ timeout: 60_000 },
+	() => {
+		it("opens here", () => {
+			expect(reason).toBeUndefined();
+		});
+
+		it("runs a command in the copy and reports its exit", async () => {
+			const { run, path } = await ran("echo hi > f && cat f && pwd && exit 7");
+			expect(run).toMatchObject({ exitCode: 7, signal: null, output: `hi\n${path}\n`, bound: null, clean: true });
+		});
+
+		it("reads system paths and opened directories, and nothing of the home directory or the list", async () => {
+			const { run } = await ran(
+				[
+					cat(join(home, ".ssh", "id_ed25519")),
+					cat(join(home, ".config", "gh", "hosts.yml")),
+					cat(join(home, "notes.txt")),
+					cat(join(checkout, ".git", "config")),
+					cat(join(home, "tools", "bin", "tool")),
+					"test -r /etc/passwd && echo system",
+				].join("; "),
+			);
+			expect(run.output).toBe("DENIED\nDENIED\nDENIED\nDENIED\ntool\nsystem\n");
+		});
+
+		it("writes the copy and its scratch, and nothing else", async () => {
+			const shared = sandboxWorkspaceSettings.shared;
+			const made = !existsSync(shared);
+			if (made) mkdirSync(shared);
+			try {
+				const { run } = await ran(
+					[
+						"echo x > copy.txt && echo copy",
+						'echo x > "$HOME/h" && echo home',
+						'echo x > "$TMPDIR/t" && echo tmp',
+						`{ echo x > '${join(home, "tools", "w")}'; } 2>/dev/null || echo opened-refused`,
+						`{ echo x > '${join(root, "w")}'; } 2>/dev/null || echo parent-refused`,
+						`{ echo x > '${join(shared, `w-${canary}`)}'; } 2>/dev/null || echo shared-refused`,
+					].join("; "),
+				);
+				expect(run.output).toBe("copy\nhome\ntmp\nopened-refused\nparent-refused\nshared-refused\n");
+				expect(existsSync(join(shared, `w-${canary}`))).toBe(false);
+			} finally {
+				if (made) rmSync(shared, { recursive: true, force: true });
+			}
+		});
+
+		it("starts with no variable of Melian's but PATH and LANG", async () => {
+			process.env.JAVA_TOOL_OPTIONS = `-Dsecret=${canary}`;
+			process.env.MELIAN_SANDBOX_CANARY = canary;
+			try {
+				const { run } = await ran("env");
+				expect(run.output).not.toContain(canary);
+				expect(run.output).toMatch(/^HOME=\/.*\/melian-sandbox-[^/]+\/home$/m);
+				expect(run.output).toMatch(/^TMPDIR=\/.*\/melian-sandbox-[^/]+\/tmp$/m);
+			} finally {
+				delete process.env.JAVA_TOOL_OPTIONS;
+				delete process.env.MELIAN_SANDBOX_CANARY;
+			}
+		});
+
+		describe("the network", () => {
+			let server: Server;
+			let port: number;
+			beforeAll(async () => {
+				server = createServer((socket) => socket.end(canary));
+				await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+				port = (server.address() as { port: number }).port;
+			});
+			afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
+
+			it("reaches neither the host's listener nor the internet", async () => {
+				const connect = (to: string, at: number) =>
+					`'${process.execPath}' -e 'const s=require("net").connect(${at},"${to}");s.on("data",d=>{console.log(String(d));process.exit(0)});s.on("error",()=>{console.log("refused");process.exit(0)});setTimeout(()=>{console.log("refused");process.exit(0)},3000)'`;
+				const { run } = await ran(`${connect("127.0.0.1", port)}; ${connect("1.1.1.1", 80)}`);
+				expect(run.output).toBe("refused\nrefused\n");
+			});
+		});
+
+		it("ends what a command left running once the command exits", async () => {
+			const workspace = await opened();
+			try {
+				const started = Date.now();
+				const run = await workspace.run(
+					"setsid sh -c 'while :; do date +%s%N > beat; sleep 0.1; done' >/dev/null 2>&1 & sleep 0.5; echo started",
+					{ timeout: 30_000 },
+				);
+				expect(run).toMatchObject({ exitCode: 0, output: "started\n" });
+				expect(Date.now() - started).toBeLessThan(10_000);
+				const first = readFileSync(join(workspace.path, "beat"), "utf8");
+				await new Promise((resolve) => setTimeout(resolve, 1_000));
+				expect(readFileSync(join(workspace.path, "beat"), "utf8")).toBe(first);
+			} finally {
+				await workspace.close();
+			}
+		});
+
+		it("ends a command at its time limit", async () => {
+			const workspace = await opened();
+			try {
+				const started = Date.now();
+				const run = await workspace.run("sleep 30", { timeout: 1_000 });
+				expect(run.bound).toBe("time");
+				expect(run.error).toBeUndefined();
+				expect(Date.now() - started).toBeLessThan(10_000);
+			} finally {
+				await workspace.close();
+			}
+		});
+
+		it.each([
+			[
+				"a hard link to a listed file",
+				() => linkSync(join(home, ".ssh", "id_ed25519"), join(home, "linked", "key")),
+				`${join(home, "linked", "key")}, a file with more than one link`,
+			],
+			[
+				"a listed name",
+				() => write(join(home, "linked", "deep", ".env.local")),
+				`${join(home, "linked", "deep", ".env.local")}, a name no workspace may read`,
+			],
+		])("opens no workspace whose opened directory holds %s", async (_, plant, why) => {
+			mkdirSync(join(home, "linked"), { recursive: true });
+			plant();
+			try {
+				const error = await rejection(opened(["~/linked"]), WorkspaceError);
+				expect(error.code).toBe("unavailable");
+				expect(error.message).toBe(`the workspace reads ${why}`);
+			} finally {
+				rmSync(join(home, "linked"), { recursive: true, force: true });
+			}
+		});
+
+		it.each([
+			["a listed directory", "~/.ssh", join(home, ".ssh")],
+			["a directory under one", "~/.ssh/keys", join(home, ".ssh")],
+			["a directory holding one", home, join(home, ".ssh")],
+			["the checkout", checkout, checkout],
+		])("opens no workspace that reads %s", async (_, read, listed) => {
+			expect(await rejection(opened([read]), WorkspaceError)).toMatchObject({
+				code: "unavailable",
+				message: `the workspace reads ${read}, and ${listed}, which no workspace may read, is at or under it`,
+			});
+		});
+
+		it("opens no workspace that reads a directory that does not exist", async () => {
+			expect(await rejection(opened(["~/missing"]), WorkspaceError)).toMatchObject({
+				code: "unavailable",
+				message: "the workspace reads ~/missing, which does not exist",
+			});
+		});
+
+		it("opens no workspace with prepare commands", async () => {
+			expect(await rejection(opened(["~/tools"], { prepare: ["npm ci"] }), WorkspaceError)).toMatchObject({
+				code: "unavailable",
+				message: preparesUnruled,
+			});
+		});
+	},
+);

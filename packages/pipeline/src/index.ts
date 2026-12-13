@@ -177,6 +177,7 @@ export const packageName = "@melian-agent/pipeline";
 
 export { CallerContext, type CallerData, type CallerGroup } from "./callers.ts";
 export { ContainerAdapter } from "./container-workspace.ts";
+export { SandboxAdapter, type SandboxAdapterOptions, type SandboxHost } from "./sandbox-workspace.ts";
 export { CoverageCache } from "./coverage-cache.ts";
 export { EnolaCoverage } from "./enola-coverage.ts";
 export { GraphCache } from "./graph-cache.ts";

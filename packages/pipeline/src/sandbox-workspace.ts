@@ -1,0 +1,439 @@
+import { spawn } from "node:child_process";
+import { mkdirSync, mkdtempSync, realpathSync } from "node:fs";
+import { lstat, opendir, rm } from "node:fs/promises";
+import { homedir, platform as hostPlatform, tmpdir } from "node:os";
+import { dirname, isAbsolute, join, resolve, sep } from "node:path";
+import type { Readable } from "node:stream";
+import { installedVersion } from "./installed-version.ts";
+import { type ProbePolicy, type ProbeSandbox, RuntimeSandbox } from "./probe.ts";
+import {
+	type AdapterCommand,
+	type AdapterExit,
+	type AdapterRequest,
+	type WorkspaceAdapter,
+	WorkspaceError,
+	type WorkspaceRecipe,
+	workspaceLimits,
+} from "./workspace.ts";
+
+/** The fixed shape of a Linux workspace's sandbox. */
+export const sandboxWorkspaceSettings = {
+	/** Entries one walk of the opened directories reads; past it, they are refused whole. */
+	walk: 100_000,
+	/** How long the sandbox may take to exit after a kill before Melian kills again, and how many kills it sends. */
+	grace: 2_000,
+	kills: 3,
+	/** The bytes of the sandbox's own text Melian keeps from a command that never started. */
+	launchText: 65_536,
+	/** sandbox-runtime makes this writable for every command it wraps, and every sandbox of the machine shares it. */
+	shared: "/tmp/claude",
+} as const;
+
+/**
+ * Why prepare cannot run in a Linux workspace yet: prepare needs the internet and nothing else, and no ruling yet says
+ * which hosts its proxy may reach.
+ */
+export const preparesUnruled =
+	"prepare needs a network that reaches the internet and neither the host nor another machine, and no ruling yet names the hosts a Linux workspace's prepare may reach, so no workspace with prepare commands opens here";
+
+/**
+ * The host's directories denied to every command, beside the list no policy opens. The home directory is denied by the
+ * maintainer's ruling; widening the denial is a line here.
+ */
+export function deniedRegions(home: string): readonly string[] {
+	return [home];
+}
+
+// Names no opened directory may hold, at any depth, matched in any letter case.
+const listedNames = new Set([
+	".ssh",
+	".aws",
+	".gnupg",
+	".codex",
+	".claude",
+	".pi",
+	".git",
+	".npmrc",
+	".netrc",
+	"keyrings",
+	"melian.secrets.yaml",
+]);
+
+function listedName(name: string): boolean {
+	const lower = name.toLowerCase();
+	return listedNames.has(lower) || lower.startsWith(".env") || lower === ".history" || lower.endsWith("_history");
+}
+
+// What the list names under the home directory: its credentials, configuration, stores and shell history.
+const listedUnderHome = [
+	".ssh",
+	".aws",
+	".gnupg",
+	".codex",
+	".claude",
+	".pi",
+	".npmrc",
+	".netrc",
+	".bash_history",
+	".zsh_history",
+	".history",
+	".node_repl_history",
+	".python_history",
+	join(".config", "gh"),
+	join(".config", "melian"),
+	join(".local", "share", "keyrings"),
+];
+
+// Variables that move a listed directory or file elsewhere. Each is listed where it points, inside the home or not.
+const listedByVariable = [
+	"GH_CONFIG_DIR",
+	"CODEX_HOME",
+	"PI_CODING_AGENT_DIR",
+	"CLAUDE_CONFIG_DIR",
+	"MELIAN_STATE_DIR",
+	"NPM_CONFIG_USERCONFIG",
+	"npm_config_userconfig",
+	"NPM_CONFIG_GLOBALCONFIG",
+	"npm_config_globalconfig",
+];
+
+/** The host a Linux workspace is built for; a test passes its own. */
+export interface SandboxHost {
+	readonly home: string;
+	readonly env: Readonly<Record<string, string | undefined>>;
+	/** The Node that runs Melian, whose prefix holds the global npmrc and npm's builtin one. */
+	readonly execPath: string;
+}
+
+/**
+ * Every path the list names on `host`: under the home directory, where the host's variables move them, beside Node,
+ * and the system's npm configuration. Each is absolute, and none need exist.
+ */
+export function listedPaths(host: SandboxHost): readonly string[] {
+	const variables = listedByVariable.flatMap((name) => {
+		const value = host.env[name];
+		return value === undefined || !isAbsolute(value) ? [] : [value];
+	});
+	const config = host.env.XDG_CONFIG_HOME;
+	const xdg = config === undefined || !isAbsolute(config) ? [] : [join(config, "gh"), join(config, "melian")];
+	const prefix = dirname(dirname(real(host.execPath)));
+	return [
+		...listedUnderHome.map((path) => join(host.home, path)),
+		...variables,
+		...xdg,
+		join(prefix, "etc", "npmrc"),
+		join(prefix, "lib", "node_modules", "npm", "npmrc"),
+		"/etc/npmrc",
+		"/usr/local/etc/npmrc",
+	];
+}
+
+function real(path: string): string {
+	try {
+		return realpathSync(path);
+	} catch {
+		return resolve(path);
+	}
+}
+
+// Whether `path` is `other` or under it, compared in any letter case, as a filesystem that folds case would.
+function within(path: string, other: string): boolean {
+	const a = path.toLowerCase();
+	const b = other.toLowerCase();
+	return a === b || a.startsWith(b.endsWith(sep) ? b : `${b}${sep}`);
+}
+
+/**
+ * The opened directories, resolved, or why they are refused. A directory is refused when it does not exist, when it is
+ * at or under a listed path or holds one, and when a walk of it, following no link, finds an entry with a listed name or
+ * a file with more than one link, since a hard link to a listed file reads its bytes under another name. The walk reads
+ * at most `limit` entries across them all, and refuses them past it.
+ */
+export async function openedDirectories(
+	read: readonly string[],
+	host: SandboxHost,
+	listed: readonly string[],
+	limit: number = sandboxWorkspaceSettings.walk,
+): Promise<{ readonly opened: readonly string[] } | { readonly refused: string }> {
+	const paths = listed.flatMap((path) => [resolve(path), real(path)]);
+	const opened: string[] = [];
+	for (const written of read) {
+		const path = written.startsWith("~/") ? join(host.home, written.slice(2)) : written;
+		let resolved: string;
+		try {
+			resolved = realpathSync(path);
+		} catch {
+			return { refused: `the workspace reads ${written}, which does not exist` };
+		}
+		const hit = paths.find((each) => within(resolved, each) || within(each, resolved));
+		if (hit !== undefined)
+			return {
+				refused: `the workspace reads ${written}, and ${hit}, which no workspace may read, is at or under it`,
+			};
+		opened.push(resolved);
+	}
+	let entries = 0;
+	const stack = [...opened];
+	for (let directory = stack.pop(); directory !== undefined; directory = stack.pop()) {
+		let listing: Awaited<ReturnType<typeof opendir>>;
+		try {
+			listing = await opendir(directory);
+		} catch (error) {
+			return { refused: `the workspace reads ${directory}, which Melian cannot list: ${(error as Error).message}` };
+		}
+		for await (const entry of listing) {
+			entries += 1;
+			if (entries > limit) return { refused: `the workspace's directories hold more than ${limit} entries` };
+			const path = join(directory, entry.name);
+			if (listedName(entry.name)) return { refused: `the workspace reads ${path}, a name no workspace may read` };
+			if (entry.isDirectory()) stack.push(path);
+			else if (entry.isFile() && (await lstat(path)).nlink > 1)
+				return { refused: `the workspace reads ${path}, a file with more than one link` };
+		}
+	}
+	return { opened };
+}
+
+/** A started sandbox, as much of a child process as the adapter reads. */
+export interface SandboxProcess {
+	readonly stdio: readonly (Readable | null | undefined | object)[];
+	readonly exitCode: number | null;
+	readonly signalCode: NodeJS.Signals | null;
+	kill(signal: NodeJS.Signals): boolean;
+	once(event: "exit", listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown;
+	once(event: "error", listener: (error: Error) => void): unknown;
+}
+
+export interface SandboxAdapterOptions {
+	readonly platform?: string;
+	readonly sandbox?: ProbeSandbox;
+	readonly host?: SandboxHost;
+	/** Paths beside the list that no workspace may read, such as the checkout and its git directory. */
+	readonly listed?: readonly string[];
+	/** Starts the wrapped argv with the given environment; fd 3 is a pipe the wrap's prefix writes when it starts. */
+	readonly spawn?: (argv: readonly string[], env: Record<string, string>) => SandboxProcess;
+	readonly walk?: number;
+	readonly grace?: number;
+	readonly scratch?: string;
+}
+
+function spawned(argv: readonly string[], env: Record<string, string>): SandboxProcess {
+	return spawn(argv[0]!, argv.slice(1), { env, stdio: ["ignore", "pipe", "pipe", "pipe"] });
+}
+
+const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
+
+/**
+ * sandbox-runtime as a workspace adapter, for Linux. Each command runs under bubblewrap, in user, IPC, process and
+ * network namespaces of its own, with the host's system paths read-only, the home directory and the list no policy
+ * opens denied, the directories the base policy opens readable, and the workspace copy and a scratch of its own
+ * writable. It starts with `PATH` and `LANG` alone of Melian's environment. Ending a command kills the sandbox Melian
+ * started, whose process namespace ends everything the command left behind.
+ */
+export class SandboxAdapter implements WorkspaceAdapter {
+	readonly kind: string;
+	readonly #reason: string | undefined;
+	readonly #read: readonly string[];
+	readonly #sandbox: ProbeSandbox;
+	readonly #host: SandboxHost;
+	readonly #listed: readonly string[];
+	readonly #spawn: (argv: readonly string[], env: Record<string, string>) => SandboxProcess;
+	readonly #walk: number;
+	readonly #grace: number;
+	readonly #scratch: string;
+	#opened: readonly string[] | undefined;
+
+	private constructor(
+		kind: string,
+		reason: string | undefined,
+		read: readonly string[],
+		options: SandboxAdapterOptions,
+	) {
+		this.kind = kind;
+		this.#reason = reason;
+		this.#read = read;
+		this.#sandbox = options.sandbox ?? new RuntimeSandbox();
+		this.#host = options.host ?? { home: real(homedir()), env: process.env, execPath: process.execPath };
+		this.#listed = [...listedPaths(this.#host), ...(options.listed ?? [])];
+		this.#spawn = options.spawn ?? spawned;
+		this.#walk = options.walk ?? sandboxWorkspaceSettings.walk;
+		this.#grace = options.grace ?? sandboxWorkspaceSettings.grace;
+		this.#scratch = options.scratch ?? tmpdir();
+	}
+
+	/**
+	 * The adapter for a base policy that opens `read`. Its kind names sandbox-runtime's installed release and the opened
+	 * directories as the policy writes them, sorted, so a kept prepare result is reused only under the same release and
+	 * reads, and never for what those directories hold.
+	 */
+	static find(read: readonly string[], options: SandboxAdapterOptions = {}): SandboxAdapter {
+		const sorted = [...read].sort();
+		const kind = `sandbox-runtime ${installedVersion("@anthropic-ai/sandbox-runtime", import.meta.url)}${sorted.length === 0 ? "" : ` reading ${sorted.join(", ")}`}`;
+		const reason =
+			(options.platform ?? hostPlatform()) === "linux"
+				? (options.sandbox ?? new RuntimeSandbox()).unavailable()
+				: "the sandbox-runtime adapter runs on Linux";
+		return new SandboxAdapter(kind, reason, sorted, options);
+	}
+
+	async unavailable(recipe: WorkspaceRecipe): Promise<string | undefined> {
+		this.#opened = undefined;
+		if (this.#reason !== undefined) return this.#reason;
+		if (recipe.prepare.length > 0) return preparesUnruled;
+		const found = await openedDirectories(this.#read, this.#host, this.#listed, this.#walk);
+		if ("refused" in found) return found.refused;
+		this.#opened = found.opened;
+		return undefined;
+	}
+
+	start(request: AdapterRequest, output: (chunk: Buffer) => void): AdapterCommand {
+		const opened = this.#opened;
+		if (opened === undefined)
+			throw new WorkspaceError("unavailable", this.#reason ?? "the opened directories were not checked");
+		if (request.network) throw new WorkspaceError("unavailable", preparesUnruled);
+		if (!isAbsolute(request.directory))
+			throw new WorkspaceError("invalid", `the workspace's path ${request.directory} is not absolute`);
+		const scratch = realpathSync(mkdtempSync(join(this.#scratch, "melian-sandbox-")));
+		mkdirSync(join(scratch, "home"));
+		mkdirSync(join(scratch, "tmp"));
+		const policy: ProbePolicy = {
+			deny: [...deniedRegions(this.#host.home), ...this.#listed],
+			denyGlobs: [],
+			read: [...opened, request.directory, scratch],
+			write: [request.directory, scratch],
+			denyWrite: [sandboxWorkspaceSettings.shared],
+		};
+		// The prefix writes fd 3 once the sandbox has started, then closes it, so the command never holds it.
+		const command = `export HOME=${quote(join(scratch, "home"))} TMPDIR=${quote(join(scratch, "tmp"))} && cd ${quote(request.directory)} && printf s >&3 && exec 3>&- && exec /bin/sh -c ${quote(request.command)}`;
+		const env = { PATH: this.#host.env.PATH ?? "/usr/bin:/bin", LANG: this.#host.env.LANG ?? "C.UTF-8" };
+		return new SandboxCommand(this.#sandbox, this.#spawn, {
+			command,
+			policy,
+			env,
+			scratch,
+			output,
+			grace: this.#grace,
+		});
+	}
+}
+
+// One command's sandbox. It ends when its root process exits, never when its output pipes close.
+class SandboxCommand implements AdapterCommand {
+	readonly #sandbox: ProbeSandbox;
+	readonly #scratch: string;
+	readonly #grace: number;
+	readonly #child: Promise<SandboxProcess>;
+	readonly #exit: Promise<AdapterExit>;
+	readonly #exited: Promise<void>;
+	#ending: Promise<void> | undefined;
+
+	constructor(
+		sandbox: ProbeSandbox,
+		start: (argv: readonly string[], env: Record<string, string>) => SandboxProcess,
+		options: {
+			command: string;
+			policy: ProbePolicy;
+			env: Record<string, string>;
+			scratch: string;
+			output: (chunk: Buffer) => void;
+			grace: number;
+		},
+	) {
+		this.#sandbox = sandbox;
+		this.#scratch = options.scratch;
+		this.#grace = options.grace;
+		let opened = false;
+		this.#child = (async () => {
+			await sandbox.open();
+			opened = true;
+			return start(await sandbox.wrap(options.command, options.policy), options.env);
+		})();
+		// A sandbox that never opened has no session to close.
+		this.#child.catch(() => (opened ? sandbox.close() : undefined)).catch(() => {});
+		this.#exit = this.#child.then(
+			(child) =>
+				new Promise<AdapterExit>((resolve, reject) => {
+					let started = false;
+					// Output can be read before the marker though written after it, so it waits for the marker; past the
+					// largest output limit a workspace takes, the workspace cuts the output anyway.
+					let early: Buffer[] = [];
+					const [, stdout, stderr, marker] = child.stdio as (Readable | null | undefined)[];
+					marker?.on("data", () => {
+						if (started) return;
+						started = true;
+						for (const chunk of early) options.output(chunk);
+						early = [];
+					});
+					for (const stream of [stdout, stderr])
+						stream?.on("data", (chunk: Buffer) => {
+							if (started) return options.output(chunk);
+							if (early.reduce((sum, each) => sum + each.length, 0) <= workspaceLimits.output.max)
+								early.push(chunk);
+						});
+					child.once("error", (error) =>
+						reject(new WorkspaceError("unavailable", `the sandbox did not start: ${error.message}`)),
+					);
+					child.once("exit", (code, signal) => {
+						// The marker's byte can arrive after the exit; its pipe closes once the sandbox is gone.
+						const settle = () => {
+							for (const stream of [stdout, stderr, marker]) stream?.destroy();
+							if (started) return resolve({ exitCode: code, signal });
+							const text = Buffer.concat(early)
+								.subarray(0, sandboxWorkspaceSettings.launchText)
+								.toString("utf8")
+								.trim();
+							reject(
+								new WorkspaceError("unavailable", `the command never started${text === "" ? "" : `: ${text}`}`),
+							);
+						};
+						if (started || marker === null || marker === undefined) return settle();
+						const timer = setTimeout(settle, this.#grace);
+						timer.unref();
+						marker.once("close", () => {
+							clearTimeout(timer);
+							settle();
+						});
+					});
+				}),
+			(error: unknown) => {
+				throw new WorkspaceError("unavailable", `the sandbox did not start: ${(error as Error).message}`, {
+					cause: error,
+				});
+			},
+		);
+		this.#exited = this.#exit.then(
+			() => {},
+			() => {},
+		);
+	}
+
+	wait(): Promise<AdapterExit> {
+		return this.#exit;
+	}
+
+	end(): Promise<void> {
+		this.#ending ??= this.#end();
+		return this.#ending;
+	}
+
+	// Kills the sandbox Melian started, by its own pid. bubblewrap kills the command's process namespace with it, so
+	// nothing the command started survives; Melian kills again until the sandbox exits.
+	async #end(): Promise<void> {
+		const child = await this.#child.catch(() => undefined);
+		if (child !== undefined) {
+			let exited = child.exitCode !== null || child.signalCode !== null;
+			for (let attempt = 0; !exited && attempt < sandboxWorkspaceSettings.kills; attempt++) {
+				child.kill("SIGKILL");
+				exited = await Promise.race([
+					this.#exited.then(() => true),
+					new Promise<false>((resolve) => setTimeout(() => resolve(false), this.#grace).unref()),
+				]);
+			}
+			if (!exited) throw new Error(`the sandbox did not exit after ${sandboxWorkspaceSettings.kills} kills`);
+			await this.#exited;
+			this.#sandbox.cleanup();
+			await this.#sandbox.close();
+		}
+		await rm(this.#scratch, { recursive: true, force: true });
+	}
+}
