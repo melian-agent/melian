@@ -1,8 +1,10 @@
 # On macOS, prepare runs on a network that can reach the host
 
+Draft, held for [issue #788](https://github.com/melian-agent/melian/issues/788) by the maintainer's ruling of 2026-12-13 in the coordinator's session, ["wait for 788"](https://github.com/melian-agent/melian/issues/796#issuecomment-7668795917): prepare on macOS stays refused until it lands.
+
 Amends: [A workspace runs commands in a machine of its own](2026-12-12-a-workspace-runs-commands-in-a-machine-of-its-own.md), the second of the coordinator's rules and the builder's first choice, for prepare under Apple's `container` tool on macOS
 
-Status: built for [issue #796](https://github.com/melian-agent/melian/issues/796), but for the crash, which is undecided. The ruling is the maintainer's, given on 2026-12-13 in the coordinator's session and relayed by the coordinator on that issue. Every other choice below is the builder's, and says so. Several answer [the attacking review of this decision](https://github.com/melian-agent/melian/issues/796#issuecomment-7666980289), as the coordinator asked; that ask is an answer on approach, not a ruling.
+Status: decided for [issue #796](https://github.com/melian-agent/melian/issues/796), not built. The ruling is the maintainer's, given on 2026-12-13 in the coordinator's session and relayed by the coordinator on that issue. Every other choice below is the builder's, and says so. Several answer [the attacking review of this decision](https://github.com/melian-agent/melian/issues/796#issuecomment-7666980289), as the coordinator asked; that ask is an answer on approach, not a ruling.
 
 ## Problem
 
