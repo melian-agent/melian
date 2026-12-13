@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { realpath, writeFile } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
 	type Changeset,
 	ChangesetError,
@@ -127,7 +127,8 @@ export async function coverage(
 
 // Where a plan for `changeset` goes, or a refusal. A two-dot range's merge base is its base, so a head that shares no
 // history with it would still get a plan. The checkout holds the head's files, and so the head's links, so a path
-// inside it is refused by its spelling, never by where a link leads; a path outside it is the caller's own.
+// whose spelling lies inside it is refused whatever its links lead to. A path whose existing folder is the checkout's
+// under another name, through the caller's own link, is refused too.
 async function planPath(cwd: string, path: string, changeset: Changeset): Promise<string> {
 	const { mode, base, head } = changeset.spec;
 	if (mode === "twoDot")
@@ -136,8 +137,16 @@ async function planPath(cwd: string, path: string, changeset: Changeset): Promis
 		);
 	const root = await realpath(changeset.repoRoot);
 	const resolved = resolve(await realpath(cwd), path);
-	const within = relative(root, resolved);
-	if (!(within === ".." || within.startsWith(`..${sep}`) || isAbsolute(within)))
+	// A folder that does not exist yet leaves only the spelling to judge, and the write then fails.
+	const folder = await realpath(dirname(resolved)).catch((error: NodeJS.ErrnoException) => {
+		if (error.code === "ENOENT") return undefined;
+		throw error;
+	});
+	const inside = (candidate: string) => {
+		const within = relative(root, candidate);
+		return !(within === ".." || within.startsWith(`..${sep}`) || isAbsolute(within));
+	};
+	if (inside(resolved) || (folder !== undefined && inside(join(folder, basename(resolved)))))
 		throw new CliError(`--plan names ${resolved}, inside the checkout ${root}; write the plan outside it`);
 	return resolved;
 }

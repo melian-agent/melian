@@ -436,6 +436,18 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(errors()).toContain("inside the checkout");
 	});
 
+	it("refuses a plan path through the caller's own link to the checkout", async () => {
+		const alias = join(outside, "alias");
+		symlinkSync(repo, alias);
+
+		expect(await main(["coverage", "main...feature", "--plan", join(alias, "plan.json")], io)).toBe(1);
+
+		expect(existsSync(join(repo, "plan.json"))).toBe(false);
+		expect(errors()).toBe(
+			`melian: --plan names ${join(alias, "plan.json")}, inside the checkout ${repo}; write the plan outside it\n`,
+		);
+	});
+
 	it.each([
 		["refuses a two-dot range", "main..feature", 1],
 		["writes the plan for a three-dot range", "main...feature", 0],
