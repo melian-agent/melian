@@ -412,6 +412,14 @@ describe("openedDirectories", () => {
 		});
 	});
 
+	it("refuses a directory that holds where a listed path links to", async () => {
+		mkdirSync(join(root, "elsewhere", "aws"), { recursive: true });
+		symlinkSync(join(root, "elsewhere", "aws"), join(host.home, ".aws"));
+		expect(await openedDirectories([join(root, "elsewhere")], host, listed())).toEqual({
+			refused: `the workspace reads ${join(root, "elsewhere")}, and ${join(root, "elsewhere", "aws")}, which no workspace may read, is at or under it`,
+		});
+	});
+
 	it("refuses a path the caller lists, such as the checkout", async () => {
 		mkdirSync(join(root, "checkout", "src"), { recursive: true });
 		expect(await openedDirectories([join(root, "checkout", "src")], host, [join(root, "checkout")])).toEqual({
@@ -420,6 +428,14 @@ describe("openedDirectories", () => {
 	});
 
 	it.each([
+		".ssh",
+		".aws",
+		".gnupg",
+		".codex",
+		".claude",
+		".pi",
+		".netrc",
+		"fish_history",
 		".git",
 		".ENV",
 		".env.local",
