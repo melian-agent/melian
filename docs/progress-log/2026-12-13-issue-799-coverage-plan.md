@@ -38,3 +38,26 @@ Melian's own build reviewed the branch over the parent's head, `bf7417498`, at `
 - A plan test now names the verifications that confirmed one finding and refuted another. It waits on the reader reading verification payload version 5, which [pull request #804](https://github.com/melian-agent/melian/pull/804) owes; with that read patched in for the run, it passes, and it fails with either list emptied.
 
 [The fix pass's inventory](2026-12-13-issue-799-fix-mutants.json) lists the three mutants of the resolve's change: two killed by the new test, run by hand, and one equivalent, since an empty grafts path also turns grafts off.
+
+## The second fix pass
+
+The second round of reviews, at `f97ed0f64`, raised a P2 in the review of record, a block and five acknowledges in the Actions round, five acknowledges in the own-build round, and one Codex finding. The coordinator chose the approach for each. Each fix began with a failing test.
+
+- An account could fill a check that one of its round's records already held, so the filled entry chose which of the two the tier's skips read. Both readers now refuse it: the relay with the code `filledRecorded`, and a recorded round's reader with a refusal of its own. A review fills only what no record holds, so no honest round is refused.
+- `melian coverage --plan` refuses a two-dot range, which names no merge base to check, by the maintainer's ruling of 2026-12-13 in the coordinator's session. The message names the three-dot form.
+- `--plan` refuses a path inside the checkout, compared after both sides resolve their links, so a committed link that leads outside still counts as inside.
+- The plan decision now says the reader also refuses another policy commit, tier or floor, and that a pair whose floor is `skip` stays with triage in an owed-only round.
+
+These read an account's `filled` entries, and each is tested against every kind of record a filled entry could contradict: a check record, a lens record's check, a verification record's check, and another filled entry.
+
+- The relay's facts and a recorded round's reader read each entry's cause; both now refuse a contradiction.
+- The relay's list of check names reads names only, for the other-check rule.
+- The payload's version check, the writer in `review-records.ts` and the producer, `TierAccount.filled`, write or validate entries and read no record beside them. The producer fills only names no record holds.
+
+[The pass's inventory](2026-12-13-issue-799-fix2-mutants.json) claims all 50 mutants of `record-relay.ts`, `recorded-round.ts` and `coverage.ts` over `b367b29ae...d9e4fe224`:
+
+- 46 killed by an existing test;
+- 2 killed by a new test, run by hand at the commit that added it;
+- 2 equivalent, each with its reason.
+
+A scratch runner applied 39 at `072e13a1d` and 11 at `d9e4fe224`, where a cut operand had moved line 140's columns, checked the text each replaced, and ran its named test alone, which passed unmutated first and collected exactly one test. One kill was run by hand, since the runner named its test wrongly.
