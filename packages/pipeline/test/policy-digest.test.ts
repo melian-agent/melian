@@ -185,4 +185,15 @@ describe("a file's policy digest", () => {
 		expect(second[0]!.version).not.toBe(first[0]!.version);
 		expect(after.digest("a.ts", second[0]!)?.value).toBe(before.digest("a.ts", first[0]!)?.value);
 	});
+
+	it("accepts a model its route's accept list names, though the route does not run it, and refuses one it omits", async () => {
+		const route = "lenses:\n  correctness:\n    route: { model: fake/heavy, accept: [fake/heavy, fake/spare] }";
+		const { changeset, revisions } = await twoPolicies(route, route);
+		const loaded = await lenses(changeset);
+		const digest = (await policiesAt(changeset, revisions[0], loaded)).digest("a.ts", loaded[0]!)!;
+
+		expect(digest.accepts("careful", "fake/spare")).toBe(true);
+		expect(digest.accepts("careful", "fake/heavy")).toBe(true);
+		expect(digest.accepts("careful", "fake/other")).toBe(false);
+	});
 });
