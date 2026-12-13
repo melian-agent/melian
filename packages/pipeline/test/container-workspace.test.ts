@@ -567,6 +567,10 @@ describe("leftovers", () => {
 		["no networks", { id: "melian-ws-b2", configuration: {} }],
 		["a null network", { id: "melian-ws-b2", configuration: { networks: [null] } }],
 		["a network with no ID", { id: "melian-ws-b2", configuration: { networks: [{ network: 1 }] } }],
+		[
+			"a network with no ID beside one with",
+			{ id: "melian-ws-b2", configuration: { networks: [{ network: "default" }, { network: 1 }] } },
+		],
 	])("says it could not look when a machine has %s", async (_, entry) => {
 		const tool = new FakeTool();
 		tool.answers.set("network list --format json", {
