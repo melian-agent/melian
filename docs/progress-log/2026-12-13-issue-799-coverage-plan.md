@@ -27,3 +27,14 @@ It claims all 210 mutants in those files:
 - 6 equivalent, each with its reason.
 
 A scratch runner applied each mutant at a8ca56a2d, checked the source text it replaced, and ran its named test alone, which passed unmutated first and collected exactly one test. 191 were killed there. Seven `main.ts` mutants were rerun at 5462534c1, because the only test that failed for them was one that also failed unmutated. The 13 new-test kills were run by hand at the commit that added each test. Only `main.ts` source changed after a8ca56a2d, by two usage lines, and each of its 51 rows was checked against the moved source text.
+
+## The first own-build round
+
+Melian's own build reviewed the branch over the parent's head, `bf7417498`, at `7fd9ae91b`: 22.6 minutes, $22.95, four acknowledge findings and no block. Each fix began with a test:
+
+- `Changeset.resolve` found a three-dot range's base with a grafts file applied, while the merge-base count did not, so a grafts file could give the plan an empty diff. The test failed on the base it resolved, and passes now that the resolve runs with no grafts file. A second test pins replace refs off for both reads.
+- The plan decision said a plan holds no file text. A candidate's finding carries its snippets, and the decision now says so.
+- A plan test now names the policy's commit, tier and floor where the policy is the base branch's tip. It fails on each of the three mutants the round named.
+- A plan test now names the verifications that confirmed one finding and refuted another. It waits on the reader reading verification payload version 5, which [pull request #804](https://github.com/melian-agent/melian/pull/804) owes; with that read patched in for the run, it passes, and it fails with either list emptied.
+
+[The fix pass's inventory](2026-12-13-issue-799-fix-mutants.json) lists the three mutants of the resolve's change: two killed by the new test, run by hand, and one equivalent, since an empty grafts path also turns grafts off.
