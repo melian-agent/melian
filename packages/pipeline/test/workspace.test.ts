@@ -1132,6 +1132,28 @@ describe("prepare", () => {
 		expect(readdirSync(keep)).toHaveLength(2);
 	});
 
+	// Finding 7d0ee3f525ea0ecf: the reach keyed before prepare is the one every prepare command asks for.
+	it("asks every prepare command for the reach it keyed, though the adapter answers otherwise later", async () => {
+		const keep = join(scratch, "keep");
+		let reads = 0;
+		Object.defineProperty(adapter, "reach", {
+			get: () => {
+				reads += 1;
+				return reads === 1 ? "internet" : "internet-and-host";
+			},
+		});
+		await open({ recipe, keep });
+		expect(adapter.requests.map((request) => request.reach)).toEqual(["internet", "internet"]);
+		const key = prepareRequest({
+			...recipe,
+			adapter: adapter.kind,
+			reach: "internet",
+			tree: gitIn(checkout, "rev-parse", `${commit}^{tree}`),
+			build: builtBy("workspace"),
+		}).key;
+		expect(readdirSync(keep)).toEqual([key]);
+	});
+
 	it("closes its network after a prepare command fails, and reports the command's failure", async () => {
 		adapter.script = async () => ({ exitCode: 1, signal: null });
 		const error = await rejection(open({ recipe }), WorkspaceError);
