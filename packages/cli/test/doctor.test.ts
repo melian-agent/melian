@@ -730,6 +730,17 @@ describe("doctor workspace", () => {
 		return gitIn(repo, "rev-parse", "--short=7", "HEAD");
 	}
 
+	it("says, outside a git repository, that the policy is unknown", async () => {
+		const cwd = realpathSync(mkdtempSync(join(tmpdir(), "melian-doctor-nogit-")));
+		const { status, stdout } = await run(github(), undefined, { cwd });
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			"not inside a git repository; its policy is unknown",
+		]);
+		expect(status).toBe(0);
+	});
+
 	it("says none opens when the base names no image, and opens nothing to say so", async () => {
 		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
 			kind: "container 1.7.1",
