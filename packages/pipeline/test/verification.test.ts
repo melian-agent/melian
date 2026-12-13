@@ -2154,6 +2154,46 @@ describe("the verifier", () => {
 		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
 		expect(result.findings[0]!.properties.verification?.model).toBe(`${fake.ref("backup").provider}/backup`);
 	});
+	it("gives the backup model its own second ask after the first model fails on its second ask", async () => {
+		const models: string[] = [];
+		const answer =
+			(reply: (messages: Parameters<typeof systemPromptOf>[0]) => ReturnType<typeof scriptVerifier>) =>
+			(messages: Parameters<typeof systemPromptOf>[0], modelId: string) => {
+				models.push(modelId);
+				return reply(messages);
+			};
+		const done = () => fauxAssistantMessage("Done.");
+		const requests = scriptConversations(fake, [
+			{
+				match: lenses[0]!.instructions,
+				replies: [
+					fauxAssistantMessage(fauxToolCall("report_finding", crashFinding), { stopReason: "toolUse" }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{
+				match: verifierMarker,
+				replies: [
+					answer(done),
+					answer(() =>
+						fauxAssistantMessage("", { stopReason: "error", errorMessage: "HTTP 503 service unavailable" }),
+					),
+					answer(done),
+					answer((messages) => scriptVerifier(messages)),
+					answer(done),
+				],
+			},
+		]);
+		const result = await review();
+		expect(models).toEqual(["judge", "judge", "backup", "backup", "backup"]);
+		const asked = requests[verifierMarker]!;
+		// The backup's second ask continues its own answer: its "Done." and then the handover.
+		expect(asked[3]!.slice(0, asked[2]!.length)).toEqual(asked[2]);
+		expect(asked[3]!.slice(asked[2]!.length).map(({ role }) => role)).toEqual(["assistant", "user"]);
+		expect(result.verdict.status).toBe("findings");
+		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
+		expect(result.findings[0]!.properties.verification?.model).toBe(`${fake.ref("backup").provider}/backup`);
+	});
 	it("leaves a two-claim candidate not reviewed when only one claim is judged", async () => {
 		const first = lenses[0]!;
 		lenses.push(
