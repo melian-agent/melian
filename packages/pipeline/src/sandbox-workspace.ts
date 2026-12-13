@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import type { Dirent } from "node:fs";
 import { mkdirSync, mkdtempSync, realpathSync } from "node:fs";
-import { lstat, opendir, rm } from "node:fs/promises";
+import { lstat, opendir } from "node:fs/promises";
 import { homedir, platform as hostPlatform, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { Readable } from "node:stream";
@@ -17,6 +17,7 @@ import {
 	type WorkspaceRecipe,
 	workspaceLimits,
 } from "./workspace.ts";
+import { WorkspaceTree } from "./workspace-files.ts";
 
 /** The fixed shape of a Linux workspace's sandbox. */
 export const sandboxWorkspaceSettings = {
@@ -502,6 +503,8 @@ class SandboxCommand implements AdapterCommand {
 			this.#sandbox.cleanup();
 			await this.#sandbox.close();
 		}
-		await rm(this.#scratch, { recursive: true, force: true });
+		// The command can leave its scratch unsearchable or deeper than a path can name, as it can a workspace copy.
+		const cleanup = await WorkspaceTree.at(this.#scratch).remove();
+		if (!cleanup.removed) throw new Error(`Melian could not remove ${cleanup.leftover}: ${cleanup.reason}`);
 	}
 }

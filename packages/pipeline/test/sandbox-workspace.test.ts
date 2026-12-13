@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { EventEmitter } from "node:events";
 import {
 	chmodSync,
@@ -729,6 +730,27 @@ describe("ending a command", () => {
 		for (let turn = 0; turn < 5; turn++) await tick();
 		expect(sandbox.calls).toEqual(["open", "wrap", "close"]);
 		expect(spawns).toEqual([]);
+	});
+
+	it("removes a scratch the command made deeper than a path can name", async () => {
+		const { command, scratch } = await running();
+		const deepen = `const { mkdirSync } = require("node:fs"); for (let i = 0; i < 30; i++) { mkdirSync("${"d".repeat(200)}"); process.chdir("${"d".repeat(200)}"); }`;
+		execFileSync(process.execPath, ["-e", deepen], { cwd: join(scratch, "tmp") });
+		await command.end();
+		expect(existsSync(scratch)).toBe(false);
+	});
+
+	it("removes a scratch the command left a directory of mode 000 in", async (context) => {
+		if (process.getuid?.() === 0) {
+			process.stderr.write("skipped: root removes a mode-000 directory's entries whatever its mode\n");
+			return context.skip();
+		}
+		const { command, scratch } = await running();
+		mkdirSync(join(scratch, "home", "locked"));
+		writeFileSync(join(scratch, "home", "locked", "file"), "x");
+		chmodSync(join(scratch, "home", "locked"), 0);
+		await command.end();
+		expect(existsSync(scratch)).toBe(false);
 	});
 
 	it("kills again until the sandbox exits, and says so when it never does", async () => {
