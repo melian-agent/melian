@@ -408,6 +408,18 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		);
 	});
 
+	it("refuses the checkout's own root as a plan path", async () => {
+		expect(await main(["coverage", "main...feature", "--plan", "."], io)).toBe(1);
+
+		expect(errors()).toBe(`melian: --plan names ${repo}, inside the checkout ${repo}; write the plan outside it\n`);
+	});
+
+	it("takes the checkout's parent as a path outside it, and then refuses it as a file that exists", async () => {
+		expect(await main(["coverage", "main...feature", "--plan", ".."], io)).toBe(1);
+
+		expect(errors()).toContain(`a file already exists at ${join(repo, "..")}`);
+	});
+
 	it("takes a plan path that leaves the checkout, named relative to the working directory", async () => {
 		expect(await main(["coverage", "main...feature", "--plan", relative(repo, planPath)], io)).toBe(0);
 
