@@ -676,9 +676,7 @@ describe("what decided a finding", () => {
 			"resolution.P1, the table; capped as pre-existing by melian.yaml's resolution.preExisting.P0",
 		);
 		expect(describeDecision({ ...table, cap: "unproven-cause" }, own)).toContain("no cause location proves");
-		expect(describeDecision({ ...table, cap: "unverified" }, own)).toContain(
-			"the verifier was not asked about it",
-		);
+		expect(describeDecision({ ...table, cap: "unverified" }, own)).toContain("the verifier was not asked about it");
 		expect(describeDecision({ ...table, floor: "policy-change" }, own)).toContain(
 			"held at acknowledge as a change to policy",
 		);
