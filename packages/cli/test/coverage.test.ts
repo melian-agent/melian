@@ -275,6 +275,23 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		);
 	});
 
+	it("answers a range with no merge base in JSON with no rows, findings or candidates", async () => {
+		gitIn(repo, "checkout", "--quiet", "--orphan", "lonely");
+		commit(repo, { "c.ts": "c\n" });
+
+		expect(await main(["coverage", "main...lonely", "--json"], io)).toBe(2);
+
+		expect(JSON.parse(printed())).toEqual({
+			revision: "main...lonely",
+			mergeBases: "none",
+			rows: [],
+			findings: [],
+			candidates: [],
+			stoppedShort: 0,
+			legacyDismissals: 0,
+		});
+	});
+
 	it("writes a plan in canonical JSON that names what it was computed from", async () => {
 		const changeset = await Changeset.resolve(repo, "main...feature");
 		const [base, head] = [gitIn(repo, "rev-parse", "main"), gitIn(repo, "rev-parse", "feature")];
@@ -315,6 +332,13 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 
 		expect(readFileSync(join(repo, "plan.json"), "utf8")).toBe("kept");
 		expect(errors()).toContain(`a file already exists at ${join(repo, "plan.json")}`);
+	});
+
+	it("fails with the file system's error, not a refusal, when the plan's directory does not exist", async () => {
+		expect(await main(["coverage", "main...feature", "--plan", join("absent", "plan.json")], io)).toBe(1);
+
+		expect(errors()).toContain("ENOENT");
+		expect(errors()).not.toContain("a file already exists");
 	});
 
 	it("writes no plan when the head shares no history with its base", async () => {
@@ -427,6 +451,16 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 
 		expect(printed()).toBe("");
 		expect(errors()).toContain("melian/state could not be read from shared (unreachable)");
+	});
+
+	it("passes on an error that is not the store's own, rather than naming it unread", async () => {
+		vi.spyOn(GitRecordStore, "open").mockRejectedValue(new Error("the disk went away"));
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(1);
+
+		expect(printed()).toBe("");
+		expect(errors()).toContain("the disk went away");
+		expect(errors()).not.toContain("melian/state could not be read");
 	});
 
 	it("fails for a remote the clone does not have", async () => {
