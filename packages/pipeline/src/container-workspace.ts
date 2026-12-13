@@ -42,6 +42,21 @@ export const containerSettings = {
 	launchText: 65_536,
 } as const;
 
+/** A prepare network the tool still lists, and the machines on it. */
+export interface PrepareLeftover {
+	readonly network: string;
+	readonly machines: readonly string[];
+}
+
+// Each entry's ID from one of the tool's JSON listings; anything else is no listing.
+function listed(result: ToolResult, what: string): Record<string, unknown>[] {
+	if (result.code !== 0) throw new Error(`the tool could not list ${what}: ${result.stderr.trim()}`);
+	const entries: unknown = JSON.parse(result.stdout);
+	if (!Array.isArray(entries) || !entries.every((entry) => typeof entry?.id === "string"))
+		throw new Error(`the tool's list of ${what} is not a list of entries with IDs`);
+	return entries;
+}
+
 /** What one call to the tool returned. */
 export interface ToolResult {
 	readonly code: number;
@@ -161,6 +176,34 @@ export class ContainerAdapter implements WorkspaceAdapter {
 
 	start(request: AdapterRequest, output: (chunk: Buffer) => void): AdapterCommand {
 		return this.#launch(request, output, "none");
+	}
+
+	/**
+	 * The prepare networks the tool still lists, each with the machines on it, or `undefined` where there is no tool to
+	 * ask. A crash mid-prepare leaves both. Creates and deletes nothing; throws when the tool cannot say.
+	 */
+	async leftovers(): Promise<readonly PrepareLeftover[] | undefined> {
+		const tool = this.#tool;
+		if (tool === undefined) return undefined;
+		const networks = listed(
+			await this.#call(tool, ["network", "list", "--format", "json"], containerSettings.callTimeout),
+			"its networks",
+		);
+		const machines = listed(
+			await this.#call(tool, ["ls", "-a", "--format", "json"], containerSettings.callTimeout),
+			"its machines",
+		);
+		const on = (machine: Record<string, unknown>, network: string) => {
+			const attached = (machine.configuration as { networks?: unknown } | undefined)?.networks;
+			return Array.isArray(attached) && attached.some((each) => each?.network === network);
+		};
+		return networks
+			.map((entry) => entry.id as string)
+			.filter((id) => id.startsWith("melian-prepare-"))
+			.map((network) => ({
+				network,
+				machines: machines.filter((machine) => on(machine, network)).map((machine) => machine.id as string),
+			}));
 	}
 
 	/**

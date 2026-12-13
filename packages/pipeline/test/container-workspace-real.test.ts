@@ -312,6 +312,18 @@ real("a workspace in Apple's container tool", { timeout: 120_000 }, () => {
 		expect(networks()).toEqual([]);
 	});
 
+	// The maintainer's ruling of 2026-12-13: a crash mid-prepare may leave a machine on its network until someone
+	// removes it, so doctor lists what the tool still holds.
+	it("lists a prepare network a crash left, with the machine still on it", async () => {
+		const left = network();
+		const machine = name();
+		expect(call("network", "create", left).status).toBe(0);
+		expect(call("run", "-d", "--name", machine, "--network", left, image, "sleep", "60").status).toBe(0);
+		const adapter = await ContainerAdapter.find({ name, network });
+		const found = (await adapter.leftovers())?.filter((each) => each.network.startsWith(networkPrefix));
+		expect(found).toEqual([{ network: left, machines: [machine] }]);
+	});
+
 	it("says a workspace can open here, its recipe's prepare commands included, and makes no network to say so", async () => {
 		const adapter = await ContainerAdapter.find({ name, network });
 		expect(await Workspace.availability({ image, prepare: [] }, adapter)).toEqual({ available: true });

@@ -2,7 +2,7 @@
 
 Amends: [A workspace runs commands in a machine of its own](2026-12-12-a-workspace-runs-commands-in-a-machine-of-its-own.md), the second of the coordinator's rules and the builder's first choice, for prepare under Apple's `container` tool on macOS
 
-Status: built for [issue #796](https://github.com/melian-agent/melian/issues/796), but for the crash, which is undecided. The ruling is the maintainer's, given on 2026-12-13 in the coordinator's session and relayed by the coordinator on that issue. Every other choice below is the builder's, and says so. Several answer [the attacking review of this decision](https://github.com/melian-agent/melian/issues/796#issuecomment-7666980289), as the coordinator asked; that ask is an answer on approach, not a ruling.
+Status: built for [issue #796](https://github.com/melian-agent/melian/issues/796). The rulings are the maintainer's, given on 2026-12-13 in the coordinator's session and relayed by the coordinator on that issue. Every other choice below is the builder's, and says so. Several answer [the attacking review of this decision](https://github.com/melian-agent/melian/issues/796#issuecomment-7666980289), as the coordinator asked; that ask is an answer on approach, not a ruling.
 
 ## Problem
 
@@ -43,11 +43,15 @@ Its order and its bounds:
 - When a prepare machine's ending cannot be confirmed, the scope's `close()` deletes nothing, as the workspace leaves its scratch, since the machine may still be on the network. The tool also refuses to delete a network a machine is on.
 - When the delete fails after a prepare that succeeded, the open fails with `WorkspaceError` `unavailable`, naming the network and the command that deletes it. The prepared result is still kept where a keep directory is set, since every machine's ending was confirmed, so the next open reuses it and opens no network. This needs no new channel for a warning, and leaves nothing behind unreported.
 
-### A crash mid-prepare: undecided, pending a measurement
+### A crash mid-prepare
 
 The attacking review found that a crash during prepare leaves a running machine. It killed a `container run --rm` client by its recorded pid, and the machine kept running and still reached a listener on the host. The tool refuses to delete a network while a machine is on it. Melian bounds a command's time from the host, so once Melian is dead, a prepare whose install script never exits keeps the host in reach with no time limit. Nothing sweeps the machine or its network, and each leftover network holds a /24 of the tool's pool.
 
-This is undecided. The attacking reviewer is measuring whether a deadline inside the prepare machine, such as `timeout` around each prepare command in its entrypoint, ends it when Melian cannot. What that cannot close goes to the maintainer. The owner label above serves any sweep that follows.
+The attacking reviewer then measured that a deadline inside the machine holds only where the image's `timeout` is GNU's and runs as pid 1, and that a host process deleting the machines at the deadline held in every image.
+
+The maintainer ruled on 2026-12-13, in the coordinator's session, as [the coordinator recorded](https://github.com/melian-agent/melian/issues/796#issuecomment-7668818201): if Melian dies mid-prepare, a prepare machine may keep running with the host in reach until someone removes it. He accepts that until [issue #788](https://github.com/melian-agent/melian/issues/788) ships. No watchdog is built.
+
+Builder's choice: `melian doctor` shows what a prepare left, so it can be seen and removed. Its `prepare leftovers` line lists each `melian-prepare-` network the tool still holds, with the machines on it, as a warning that names the commands that remove them. It creates and deletes nothing. When the tool cannot list its networks or machines, the line says it could not look, never that there are none. A network still in use by a prepare that is running shows there too, so the line says so. The owner label above serves a sweep, should issue #788 want one.
 
 ### Every command after prepare has no network
 

@@ -736,7 +736,7 @@ describe("doctor workspace", () => {
 
 	it("says a workspace opens under the adapter it found, with the base's image", async () => {
 		const short = commitPolicy(`workspace: { image: '${image}' }\n`);
-		const adapter = { kind: "container 1.7.1" } as pipeline.ContainerAdapter;
+		const adapter = { kind: "container 1.7.1", leftovers: async () => undefined } as pipeline.ContainerAdapter;
 		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue(adapter);
 		const availability = vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
 		const { status, stdout } = await run(github());
@@ -756,6 +756,7 @@ describe("doctor workspace", () => {
 		gitIn(repo, "update-ref", "-d", "refs/remotes/origin/main");
 		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
 			kind: "container 1.7.1",
+			leftovers: async () => undefined,
 		} as pipeline.ContainerAdapter);
 		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
 		const { status, stdout } = await run(github());
@@ -772,6 +773,7 @@ describe("doctor workspace", () => {
 		const short = commitPolicy(`workspace: { image: '${image}', prepare: [npm ci] }\n`);
 		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
 			kind: "container 1.7.1",
+			leftovers: async () => undefined,
 			reach: "internet-and-host",
 		} as pipeline.ContainerAdapter);
 		const availability = vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
@@ -792,6 +794,7 @@ describe("doctor workspace", () => {
 		const short = commitPolicy(`workspace: { image: '${image}'${prepare} }\n`);
 		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
 			kind: "container 1.7.1",
+			leftovers: async () => undefined,
 			reach,
 		} as pipeline.ContainerAdapter);
 		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
@@ -803,10 +806,86 @@ describe("doctor workspace", () => {
 		]);
 	});
 
+	describe("prepare leftovers", () => {
+		const leftoverLine = (stdout: string) =>
+			stdout
+				.split("\n")
+				.find((each) => / {2}prepare leftovers\s+/.test(each))
+				?.split(/ {2,}/);
+		const found = (leftovers: pipeline.ContainerAdapter["leftovers"]) => {
+			commitPolicy(`workspace: { image: '${image}' }\n`);
+			vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+				kind: "container 1.7.1",
+				reach: "internet-and-host",
+				leftovers,
+			} as pipeline.ContainerAdapter);
+			vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		};
+
+		it("says none when no prepare left anything", async () => {
+			found(async () => []);
+			const { status, stdout } = await run(github());
+			expect(leftoverLine(stdout)).toEqual(["ok", "prepare leftovers", "none"]);
+			expect(status).toBe(0);
+		});
+
+		it("names a leftover network, its machine, and the commands that remove them", async () => {
+			found(async () => [{ network: "melian-prepare-a1", machines: ["melian-ws-b2"] }]);
+			const { status, stdout } = await run(github());
+			expect(leftoverLine(stdout)).toEqual([
+				"warn",
+				"prepare leftovers",
+				"melian-prepare-a1 with melian-ws-b2; a prepare that did not finish, or one still running, left them; remove them with `container delete --force melian-ws-b2` then `container network delete melian-prepare-a1`",
+			]);
+			expect(status).toBe(0);
+		});
+
+		it("names several leftovers, a network with no machine among them", async () => {
+			found(async () => [
+				{ network: "melian-prepare-a1", machines: ["melian-ws-b2", "melian-ws-c3"] },
+				{ network: "melian-prepare-d4", machines: [] },
+			]);
+			const { stdout } = await run(github());
+			expect(leftoverLine(stdout)).toEqual([
+				"warn",
+				"prepare leftovers",
+				"melian-prepare-a1 with melian-ws-b2, melian-ws-c3; melian-prepare-d4 with no machine; a prepare that did not finish, or one still running, left them; remove them with `container delete --force melian-ws-b2 melian-ws-c3` then `container network delete melian-prepare-a1 melian-prepare-d4`",
+			]);
+		});
+
+		it("names only the networks when no machine is left", async () => {
+			found(async () => [{ network: "melian-prepare-d4", machines: [] }]);
+			const { stdout } = await run(github());
+			expect(leftoverLine(stdout)?.[2]).toBe(
+				"melian-prepare-d4 with no machine; a prepare that did not finish, or one still running, left them; remove them with `container network delete melian-prepare-d4`",
+			);
+		});
+
+		it("says it could not look when the tool cannot list them, never none", async () => {
+			found(async () => {
+				throw new Error("the tool could not list its networks: XPC error\u001b[2J");
+			});
+			const { status, stdout } = await run(github());
+			expect(leftoverLine(stdout)).toEqual([
+				"warn",
+				"prepare leftovers",
+				"could not look: the tool could not list its networks: XPC error\\u001b[2J",
+			]);
+			expect(status).toBe(0);
+		});
+
+		it("prints no line where there is no tool to ask", async () => {
+			found(async () => undefined);
+			const { stdout } = await run(github());
+			expect(leftoverLine(stdout)).toBeUndefined();
+		});
+	});
+
 	it("warns, without failing, why none can open, the base's prepare commands included", async () => {
 		commitPolicy(`workspace: { image: '${image}', prepare: [npm ci] }\n`);
 		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
 			kind: "container 1.7.1",
+			leftovers: async () => undefined,
 		} as pipeline.ContainerAdapter);
 		const availability = vi
 			.spyOn(pipeline.Workspace, "availability")

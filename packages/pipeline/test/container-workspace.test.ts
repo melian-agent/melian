@@ -443,6 +443,90 @@ describe("start", () => {
 	});
 });
 
+describe("leftovers", () => {
+	const networks = (ids: string[]) =>
+		JSON.stringify(ids.map((id) => ({ id, configuration: { name: id, labels: {} } })));
+	const machine = (id: string, network: string) => ({ id, configuration: { id, networks: [{ network }] } });
+
+	it("lists each prepare network with the machines on it, and creates or deletes nothing", async () => {
+		const tool = new FakeTool();
+		tool.answers.set("network list --format json", {
+			code: 0,
+			stdout: networks(["default", "melian-prepare-a1", "melian-prepare-d4", "user-melian-prepare-x"]),
+			stderr: "",
+		});
+		tool.answers.set("ls -a --format json", {
+			code: 0,
+			stdout: JSON.stringify([
+				machine("melian-ws-b2", "melian-prepare-a1"),
+				machine("database", "default"),
+				machine("melian-ws-c3", "melian-prepare-a1"),
+				{ id: "bare" },
+			]),
+			stderr: "",
+		});
+		const adapter = await ContainerAdapter.find(tool.options());
+		tool.calls.length = 0;
+		expect(await adapter.leftovers()).toEqual([
+			{ network: "melian-prepare-a1", machines: ["melian-ws-b2", "melian-ws-c3"] },
+			{ network: "melian-prepare-d4", machines: [] },
+		]);
+		expect(tool.calls).toEqual([
+			["network", "list", "--format", "json"],
+			["ls", "-a", "--format", "json"],
+		]);
+	});
+
+	it("lists none when no prepare network is left", async () => {
+		const tool = new FakeTool();
+		tool.answers.set("network list --format json", { code: 0, stdout: networks(["default"]), stderr: "" });
+		tool.answers.set("ls -a --format json", { code: 0, stdout: "[]", stderr: "" });
+		expect(await (await ContainerAdapter.find(tool.options())).leftovers()).toEqual([]);
+	});
+
+	it.each([
+		[
+			"network list --format json",
+			{ code: 1, stdout: "", stderr: "XPC error\n" },
+			"the tool could not list its networks: XPC error",
+		],
+		[
+			"ls -a --format json",
+			{ code: 1, stdout: "", stderr: "XPC error\n" },
+			"the tool could not list its machines: XPC error",
+		],
+		[
+			"network list --format json",
+			{ code: 0, stdout: '{"id":"x"}', stderr: "" },
+			"the tool's list of its networks is not a list of entries with IDs",
+		],
+		[
+			"ls -a --format json",
+			{ code: 0, stdout: '[{"id":1}]', stderr: "" },
+			"the tool's list of its machines is not a list of entries with IDs",
+		],
+	])("says it could not look when %s answers %j", async (call, answer, reason) => {
+		const tool = new FakeTool();
+		tool.answers.set("network list --format json", { code: 0, stdout: networks([]), stderr: "" });
+		tool.answers.set("ls -a --format json", { code: 0, stdout: "[]", stderr: "" });
+		tool.answers.set(call, answer);
+		const adapter = await ContainerAdapter.find(tool.options());
+		await expect(adapter.leftovers()).rejects.toThrow(new Error(reason));
+	});
+
+	it("says it could not look when a listing is not JSON", async () => {
+		const tool = new FakeTool();
+		tool.answers.set("network list --format json", { code: 0, stdout: "NETWORK SUBNET", stderr: "" });
+		await expect((await ContainerAdapter.find(tool.options())).leftovers()).rejects.toThrow(SyntaxError);
+	});
+
+	it("has nothing to ask off macOS", async () => {
+		const tool = new FakeTool();
+		expect(await (await ContainerAdapter.find(tool.options({ platform: "linux" }))).leftovers()).toBeUndefined();
+		expect(tool.calls).toEqual([]);
+	});
+});
+
 describe("end", () => {
 	// E3 and rule 1: ending the client leaves the command running inside; only a kill of the machine by name ends it.
 	it("kills the machine by name, then deletes it, once however often it is asked", async () => {
