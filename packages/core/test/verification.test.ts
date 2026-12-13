@@ -159,6 +159,31 @@ describe("adjudicating verification", () => {
 		expect(result.ran).toEqual([]);
 		expect(Verdict.from(result.toJSON())).toEqual(result);
 	});
+	it("reads not reviewed when the verifier left a silent nit unjudged, whatever its severity", () => {
+		const nit = Finding.create({
+			...evalInput,
+			severity: "nit",
+			resolution: undefined,
+			source: { check: "lens.a", version: "v1@careful" },
+		});
+		const result = new Adjudication({
+			findings: [nit],
+			manifest: ["verifier"],
+			checks: [{ name: "verifier", status: "ran" }],
+			config: defaultConfig,
+			verificationRan: true,
+		}).adjudicate();
+		expect(result.status).toBe("not-reviewed");
+		expect(result.findings.silent.map((each) => each.id)).toEqual([nit.id]);
+		expect(result.notRun).toEqual([
+			{
+				name: "verifier",
+				status: "failed",
+				reason: `the verifier left finding ${nit.id} unjudged`,
+				cause: "unjudged",
+			},
+		]);
+	});
 	it("keeps the verifier's version, and a reason it already failed with, when it left a report unjudged", () => {
 		const plain = finding("lens.a");
 		const decide = (check: CheckRecord) =>
