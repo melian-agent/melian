@@ -241,6 +241,14 @@ describe("prepare", () => {
 		await scope.close();
 	});
 
+	it("names its network melian-prepare- and sixteen random hex digits when the caller names none", async () => {
+		const tool = new FakeTool();
+		const options = tool.options();
+		const adapter = await ContainerAdapter.find({ ...options, network: undefined });
+		await adapter.prepare();
+		expect(tool.calls.at(-1)?.at(-1)).toMatch(/^melian-prepare-[0-9a-f]{16}$/);
+	});
+
 	it.each([["default"], ["user-melian-prepare-1"], ["melian-prepare-"], ["melian-prepare-1 --internal"]])(
 		"refuses the network name %j, which Melian would not give",
 		async (network) => {
