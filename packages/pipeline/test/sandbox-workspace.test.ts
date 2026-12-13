@@ -569,6 +569,18 @@ describe("SandboxAdapter.start", () => {
 		expect(output.join("")).toBe("/p|L|");
 	});
 
+	it("reads the exit of a started command at once, though its marker's pipe closed before it", async () => {
+		const made = adapter(["~/tools"], { grace: 60_000 });
+		await made.found.unavailable(recipe);
+		const command = made.found.start(request(), () => {});
+		await tick();
+		made.child.marker.end("s");
+		await new Promise((resolve) => made.child.marker.once("close", resolve));
+		made.child.exitCode = 0;
+		made.child.emit("exit", 0, null);
+		expect(await command.wait()).toEqual({ exitCode: 0, signal: null });
+	});
+
 	it("rejects a sandbox that failed to start", async () => {
 		const { child, command } = await started();
 		child.emit("error", new Error("ENOENT"));
