@@ -28,6 +28,7 @@ import {
 	Probe,
 	piAuthPath,
 	providersWithCredentials,
+	SandboxAdapter,
 	staticToolSource,
 	Workspace,
 } from "@melian-agent/pipeline";
@@ -687,14 +688,20 @@ async function workspaceCheck(cwd: string): Promise<Check> {
 	if (root === undefined) return { name, state: "warn", detail: "not inside a git repository; its policy is unknown" };
 	const policy = await committedPolicy(root);
 	if ("unknown" in policy) return { name, state: "warn", detail: policy.unknown };
-	const { image, prepare } = policy.config.workspace;
+	const { image, prepare, read } = policy.config.workspace;
 	// A recipe from local main or the branch's own HEAD is not settled base policy, so the line warns and says so.
 	const caveat = policy.caveat === undefined ? "" : `; ${policy.caveat}`;
 	const settled = policy.caveat === undefined ? "ok" : "warn";
 	const source = `policy ${policy.base.ref} (${policy.base.commit.slice(0, 7)})`;
 	if (image === undefined)
 		return { name, state: settled, detail: `none opens: ${source} names no workspace.image${caveat}` };
-	const adapter = await ContainerAdapter.find();
+	// On Linux no workspace may read the checkout or its git directory, wherever the policy's opened directories lie.
+	const adapter =
+		process.platform === "linux"
+			? SandboxAdapter.find(read, {
+					listed: [root, await git(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"])],
+				})
+			: await ContainerAdapter.find();
 	const availability = await Workspace.availability({ image, prepare }, adapter);
 	return availability.available
 		? {

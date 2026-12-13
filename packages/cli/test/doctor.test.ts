@@ -6,7 +6,7 @@ import * as githubProvider from "@melian-agent/github";
 import * as pipeline from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { GitRecordStore } from "@melian-agent/state-git";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { gitIn, isolatedGitEnv } from "../../core/test/fixtures/repo.ts";
 import { fakeGitHub, fakeState } from "../../github/test/fixtures/fake-github.ts";
 import type { Io } from "../src/commands.ts";
@@ -723,21 +723,38 @@ describe("doctor workspace", () => {
 		return gitIn(repo, "rev-parse", "--short=7", "HEAD");
 	}
 
+	// Each platform's adapter, found as `kind`; Linux takes sandbox-runtime's and every other platform the container's.
+	function found(kind: string) {
+		const adapter = { kind } as pipeline.ContainerAdapter & pipeline.SandboxAdapter;
+		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue(adapter);
+		vi.spyOn(pipeline.SandboxAdapter, "find").mockReturnValue(adapter);
+		return adapter;
+	}
+
+	function onPlatform(platform: string) {
+		const real = Object.getOwnPropertyDescriptor(process, "platform")!;
+		Object.defineProperty(process, "platform", { ...real, value: platform });
+		onTestFinished(() => {
+			Object.defineProperty(process, "platform", real);
+		});
+	}
+
 	it("says none opens when the base names no image, and asks no adapter", async () => {
 		const find = vi.spyOn(pipeline.ContainerAdapter, "find");
+		const sandbox = vi.spyOn(pipeline.SandboxAdapter, "find");
 		writeFileSync(join(repo, "melian.yaml"), `workspace: { image: '${image}' }\n`);
 		const { status, stdout } = await run(github());
 		expect(line(stdout)).toMatch(
 			/^ok {4}workspace\s+none opens: policy origin\/HEAD \([0-9a-f]{7}\) names no workspace.image$/,
 		);
 		expect(find).not.toHaveBeenCalled();
+		expect(sandbox).not.toHaveBeenCalled();
 		expect(status).toBe(0);
 	});
 
 	it("says a workspace opens under the adapter it found, with the base's image", async () => {
 		const short = commitPolicy(`workspace: { image: '${image}' }\n`);
-		const adapter = { kind: "container 1.7.1" } as pipeline.ContainerAdapter;
-		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue(adapter);
+		const adapter = found("container 1.7.1");
 		const availability = vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
 		const { status, stdout } = await run(github());
 		expect(availability).toHaveBeenCalledWith({ image, prepare: [] }, adapter);
@@ -754,9 +771,7 @@ describe("doctor workspace", () => {
 		const short = commitPolicy(`workspace: { image: '${image}' }\n`);
 		gitIn(repo, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD");
 		gitIn(repo, "update-ref", "-d", "refs/remotes/origin/main");
-		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
-			kind: "container 1.7.1",
-		} as pipeline.ContainerAdapter);
+		found("container 1.7.1");
 		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
 		const { status, stdout } = await run(github());
 		expect(line(stdout)?.split(/ {2,}/)).toEqual([
@@ -769,9 +784,7 @@ describe("doctor workspace", () => {
 
 	it("warns, without failing, why none can open, the base's prepare commands included", async () => {
 		commitPolicy(`workspace: { image: '${image}', prepare: [npm ci] }\n`);
-		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
-			kind: "container 1.7.1",
-		} as pipeline.ContainerAdapter);
+		found("container 1.7.1");
 		const availability = vi
 			.spyOn(pipeline.Workspace, "availability")
 			.mockResolvedValue({ available: false, reason: "prepare reaches the host\u001b[2J" });
@@ -783,5 +796,33 @@ describe("doctor workspace", () => {
 			"none can open here: prepare reaches the host\\u001b[2J",
 		]);
 		expect(status).toBe(0);
+	});
+
+	it("opens a Linux workspace under sandbox-runtime, denying it the checkout and its git directory", async () => {
+		onPlatform("linux");
+		commitPolicy(`workspace: { image: '${image}', read: ['~/.nvm', /opt/tools] }\n`);
+		const container = vi.spyOn(pipeline.ContainerAdapter, "find");
+		const adapter = { kind: "sandbox-runtime 0.0.81 reading /opt/tools, ~/.nvm" } as pipeline.SandboxAdapter;
+		const sandbox = vi.spyOn(pipeline.SandboxAdapter, "find").mockReturnValue(adapter);
+		const availability = vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { stdout } = await run(github());
+		const root = realpathSync(repo);
+		expect(sandbox.mock.calls).toEqual([[["~/.nvm", "/opt/tools"], { listed: [root, join(root, ".git")] }]]);
+		expect(container).not.toHaveBeenCalled();
+		expect(availability).toHaveBeenCalledWith({ image, prepare: [] }, adapter);
+		expect(line(stdout)).toContain("opens under sandbox-runtime 0.0.81 reading /opt/tools, ~/.nvm with");
+	});
+
+	it("opens a workspace under the container adapter off Linux", async () => {
+		onPlatform("darwin");
+		commitPolicy(`workspace: { image: '${image}' }\n`);
+		const sandbox = vi.spyOn(pipeline.SandboxAdapter, "find");
+		const container = vi
+			.spyOn(pipeline.ContainerAdapter, "find")
+			.mockResolvedValue({ kind: "container 1.7.1" } as pipeline.ContainerAdapter);
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		await run(github());
+		expect(container).toHaveBeenCalledOnce();
+		expect(sandbox).not.toHaveBeenCalled();
 	});
 });
