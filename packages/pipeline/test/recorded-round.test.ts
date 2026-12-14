@@ -2601,6 +2601,17 @@ describe("a round whose account fills a check it already records", () => {
 		).toBeUndefined();
 	});
 
+	// A lens's two folder variants can fail alike and differ in one field, so each field keeps them two checks.
+	it.each([
+		["version", { ...failedCorrectness, version: "fedcba987654" }],
+		["level", { ...failedCorrectness, level: "deep" }],
+	] as const)(
+		"reads a round whose account fills a lens variant that differs from the record's only in its %s",
+		(_, filled) => {
+			expect(refusalOf([contracts, filled])).toBeUndefined();
+		},
+	);
+
 	it("reads a round with no verification record whose account fills the verifier", () => {
 		expect(refusalOf([contracts, { name: "verifier", status: "failed", reason: "no route" }], false)).toBeUndefined();
 	});

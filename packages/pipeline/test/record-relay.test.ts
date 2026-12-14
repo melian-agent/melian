@@ -669,6 +669,20 @@ describe("RelayBatch", () => {
 				expect([found.code, found.file]).toEqual(["filledRecorded", `${made.id}.json`]);
 			},
 		);
+
+		// A lens's two folder variants can fail alike and differ in one field, so each field keeps them two checks.
+		it.each([
+			["version", { ...failedCorrectness, version: "fedcba987654" }],
+			["level", { ...failedCorrectness, level: "deep" }],
+		] as const)(
+			"takes a filled lens variant that differs from the record's check only in its %s",
+			async (_, filled) => {
+				const written = accounted([check(), lens(failedCorrectness), triaged()], lensClaim([contracts, filled]));
+				expect(
+					(await RelayBatch.read(await artefact(...written), { ...writer, tier: lensTier })).records,
+				).toHaveLength(written.length);
+			},
+		);
 	});
 
 	it("refuses an account that counts a record its round does not read", async () => {
