@@ -650,11 +650,22 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		["a slash, as git allows", "team/shared"],
 		["the spelling of an option, which git reads only as a name", "--upload-pack=x"],
 	])("reads a remote whose name holds %s", async (_, name) => {
+		const covering = await stage(join(repo, "store"), "quick", "a.ts");
+		await share(join(repo, "store"));
+		// `shared` holds no records, so a read of the name's last part, or of any remote but this one, covers nothing.
+		gitIn(repo, "init", "--quiet", "--bare", join(repo, "empty.git"));
+		gitIn(repo, "remote", "set-url", "shared", join(repo, "empty.git"));
 		gitIn(repo, "remote", "add", "--", name, remote);
 
 		expect(await main(["coverage", "main...feature", "--records", `git:${name}`, "--json"], io)).toBe(0);
 
 		expect(errors()).toBe("");
+		expect(
+			JSON.parse(printed()).rows.map(({ key, coveredBy }: { key: string; coveredBy: string[] }) => [key, coveredBy]),
+		).toEqual([
+			["a.ts", [covering]],
+			["b.ts", []],
+		]);
 	});
 
 	it.each([
