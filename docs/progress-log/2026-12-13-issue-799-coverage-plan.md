@@ -88,3 +88,16 @@ These write or read an account's `filled` entries:
 
 A scratch runner applied the mutants of the four unchanged files at `7007aecdd`, and those of `review.ts` and `review-records.ts` at `958a0ca10`. It checked the text each replaced and ran its named test alone, which passed unmutated first and collected exactly one test. Three kills came from tests outside the runner's list, found by running the whole relay and round files, and were then run alone the same way.
 
+
+## The fourth fix pass
+
+The rounds on `a5cf2e013` raised three missing tests and two new shapes of plan path. The coordinator chose the work on 2026-12-14, in its messages to the builder's session; none of it is a ruling.
+
+- `a651d11e8`: the tests that a read of `melian/state` pushes nothing now watch for an attempt to push. A push of the tip just read leaves the tip in place, so the old tests passed with one inserted into `GitRecordStore.read`; the new ones fail.
+- `23e0db70a`: each reader takes a filled lens variant that differs from a record's check only in its version, or only in its level. All four cases fail with both fields dropped from `checkIdentity`. Records keep a reason only when it is a record code and store any other text as `withheld`, so two free-text reasons are one check by design, and no case tests them.
+- `9785b7ee3`: the same lens file in two folders loads with a version each, and `Lens.load` returns no two lenses of one name and version. It fails with `scope` dropped from `versioned`.
+- `f6d63ee17`: the decision and the usage text say a plan path must lie outside any checkout, reached through no link a checkout holds, from a process that has run no head code. Melian refuses the plain cases and promises nothing more. The two shapes the rounds found are known limits.
+
+That last test is why two findings are unreachable through a review. A lens's version hashes its scope, so two lens checks share a key only when they come from one loaded lens, and a review adjudicates one check for each. A probe loaded one `LENS.md` from two folders at versions `961beaa67787` and `0a6a40545ccf`. So no review gives two identical lens checks that a count and a set would fill differently (finding 857030b966167c6e). Nor does it give two checks that differ in their raw reasons but match once stored, which the exporter would fill and the readers refuse. `e4fa83257` made the exporter agree with the readers without changing an outcome, and stays.
+
+This pass changes no source, so it owes no mutation inventory.
