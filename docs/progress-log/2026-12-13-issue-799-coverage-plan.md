@@ -101,3 +101,14 @@ The rounds on `a5cf2e013` raised three missing tests and two new shapes of plan 
 That last test is why two findings are unreachable through a review. A lens's version hashes its scope, so two lens checks share a key only when they come from one loaded lens, and a review adjudicates one check for each. A probe loaded one `LENS.md` from two folders at versions `961beaa67787` and `0a6a40545ccf`. So no review gives two identical lens checks that a count and a set would fill differently (finding 857030b966167c6e). Nor does it give two checks that differ in their raw reasons but match once stored, which the exporter would fill and the readers refuse. `e4fa83257` made the exporter agree with the readers without changing an outcome, and stays.
 
 This pass changes no source, so it owes no mutation inventory.
+
+## The fifth fix pass
+
+The rounds on `b4cea0911` found a further disagreement between the two readers of an account's `filled` entries, which the coordinator sent to an independent review of the rule on 2026-12-14. This pass writes no code for it. It adds the tests the coordinator chose, each run with its guard removed:
+
+- `3cd9f29bb`: the account writer keeps each skip cause a filled entry states. It fails with `covered` written as no cause.
+- `3428a1596`: the relay reads a mutation skip's cause from a filled entry alone. It fails, with `otherSkips`, when the relay drops the cause from filled entries.
+- `fc4fa33e8`: the verdict a stored round gives keeps a filled skip's `triage` cause. It fails when the round reader drops the cause.
+- `e6cd2b3da`: coverage reads the remote a name with a slash names. The other remote now holds no records, so a read of the name's last part covers nothing and the test fails; the old test passed either way.
+
+This pass changes no source, so it owes no mutation inventory.
