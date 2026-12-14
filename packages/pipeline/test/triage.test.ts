@@ -8,6 +8,7 @@ import {
 	type Decider,
 	defaultConfig,
 	describeLineage,
+	everyRecordCounts,
 	Finding,
 	Lens,
 	type MelianConfig,
@@ -17,6 +18,7 @@ import {
 	Revision,
 	reviewPayloads,
 	type ScrutinyLevel,
+	SharedRecord,
 } from "@melian-agent/core";
 import { FallbackDecider, RecordedDecider } from "@melian-agent/decisions";
 import {
@@ -31,6 +33,7 @@ import {
 	openHarness,
 	openSqliteStorage,
 	planInputs,
+	RecordedRound,
 	type Review,
 	type ReviewError,
 	ReviewHarness,
@@ -945,6 +948,16 @@ describe("triage", () => {
 				relayed: undefined,
 			},
 		);
+		const round = SharedRecord.parseEnvelope(stored.filter(({ kind }) => kind === "round").at(-1)!).id;
+		const read = await RecordedRound.of(stored, round, everyRecordCounts).verdict({
+			revision: changeset.revision,
+			config,
+			repoRoot: repo,
+			policy: { kind: "worktree" },
+		});
+		expect(read.notRun.filter(({ name }) => name === "lens.correctness").map(({ cause }) => cause)).toEqual([
+			"triage",
+		]);
 	});
 
 	it("records a decision that failed, and runs every lens at its default level with a note", async () => {
