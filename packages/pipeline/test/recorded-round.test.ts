@@ -2579,16 +2579,13 @@ describe("a round whose account fills a check it already records", () => {
 		status: "skipped",
 		reason: "no decision provider is configured",
 	} as const;
+	// A repeat changes no skip the tier allows, since a skip's leave holds only when every record of its check grants it.
 	it.each([
 		["a lens record's check, field for field,", [failedCorrectness]],
 		["a verification record's check", [{ name: "verifier", status: "failed", reason: "no route" }]],
-		// A check other than a lens is one check by its name, so two entries that differ in their status fill it twice.
 		["another filled entry", [decisions, { ...decisions, status: "failed" }]],
-	] as const)("refuses a filled entry for a check %s holds, and reads the round without it", (_, planted) => {
-		expect(refusalOf([contracts, ...planted.slice(1)])).toBeUndefined();
-		expect(refusalOf([contracts, ...planted])).toBe(
-			"fills a check one of its records already holds, or fills one twice",
-		);
+	] as const)("reads a round whose account fills a check %s holds", (_, planted) => {
+		expect(refusalOf([contracts, ...planted])).toBeUndefined();
 	});
 
 	it("reads a round whose account fills a lens variant beside a record of another variant", () => {

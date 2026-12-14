@@ -691,16 +691,13 @@ describe("RelayBatch", () => {
 			],
 		];
 
-		it.each(cases)(
-			"refuses a filled entry for a check %s holds, and takes the round without it",
-			async (_, run, valid, filled) => {
-				expect((await RelayBatch.read(await artefact(...valid()), run)).records.length).toBeGreaterThan(0);
-				const written = filled();
-				const found = await refusal(RelayBatch.read(await artefact(...written), run));
-				const made = written.find((record) => record.kind === "account")!;
-				expect([found.code, found.file]).toEqual(["filledRecorded", `${made.id}.json`]);
-			},
-		);
+		// Each filled entry repeats a check a record holds, or another entry. A repeat changes no skip the tier allows, since a
+		// skip's leave holds only when every record of its check grants it, so the relay takes the batch as written.
+		it.each(cases)("takes a filled entry for a check %s holds", async (_, run, valid, filled) => {
+			expect((await RelayBatch.read(await artefact(...valid()), run)).records.length).toBeGreaterThan(0);
+			const written = filled();
+			expect((await RelayBatch.read(await artefact(...written), run)).records).toHaveLength(written.length);
+		});
 
 		// A lens's two folder variants can fail alike and differ in one field, so each field keeps them two checks.
 		it.each([

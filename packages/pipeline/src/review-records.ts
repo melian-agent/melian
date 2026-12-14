@@ -607,9 +607,9 @@ export class ReviewRecords {
 	}
 }
 
-// Which check an account's filled entry stands for, compared with a record's check or another entry. Two folder
-// variants of a lens share its name, so a lens's check is the whole check, its absent and null fields left out; any
-// other check is its name. The exporter fills by it, and each reader refuses a filled entry that matches a record by it.
+// Which check an account's filled entry stands for, compared with a record's check, so the exporter fills no check a
+// record holds. Two folder variants of a lens share its name, so a lens's check is the whole check, its absent and null
+// fields left out; any other check is its name.
 export function checkIdentity(check: { readonly name: string }): string {
 	return check.name.startsWith("lens.") ? sortedJson(check) : check.name;
 }
