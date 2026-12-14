@@ -226,6 +226,23 @@ describe("TierAccount", () => {
 			]);
 		});
 
+		// A record with leave beside one without could come from an account that filled the leave over the check's own record.
+		it.each([
+			["a timeout first", [{ ...skippedMutation, cause: "timeout" as const }, skippedMutation]],
+			["a timeout last", [skippedMutation, { ...skippedMutation, cause: "timeout" as const }]],
+			["a run first", [ran("static.mutation"), skippedMutation]],
+		])("allows no mutation skip when one record grants leave and another does not, %s", (_, recorded) => {
+			expect(account.allowSkip({ records: recorded })).toEqual(["decisions.fast", "lens.contracts"]);
+		});
+
+		it("allows a mutation skip once when two records each grant leave", () => {
+			expect(account.allowSkip({ records: [skippedMutation, { ...skippedMutation }] })).toEqual([
+				"static.mutation",
+				"decisions.fast",
+				"lens.contracts",
+			]);
+		});
+
 		describe("a lens the plan says owes nothing", () => {
 			const coveredSkip: CheckRecord = {
 				name: "lens.correctness",
@@ -236,12 +253,11 @@ describe("TierAccount", () => {
 			const held = [...hostRecords, coveredSkip];
 
 			it("allows its skip, after triage's and before mutation's", () => {
-				expect(account.allowSkip({ records: [...held, skippedMutation] }, ["correctness"])).toEqual([
-					"lens.correctness",
-					"static.mutation",
-					"decisions.fast",
-					"lens.contracts",
-				]);
+				expect(
+					account.allowSkip({ records: [...hostRecords.slice(0, 3), coveredSkip, skippedMutation] }, [
+						"correctness",
+					]),
+				).toEqual(["lens.correctness", "static.mutation", "decisions.fast", "lens.contracts"]);
 			});
 
 			it.each([
@@ -266,6 +282,31 @@ describe("TierAccount", () => {
 				],
 			])("allows no covered skip when %s", (_, recorded, covered) => {
 				expect(account.allowSkip({ records: recorded }, covered)).toEqual(["decisions.fast", "lens.contracts"]);
+			});
+
+			it.each([
+				["triage's skip last", [...held, { ...coveredSkip, cause: "triage" as const }]],
+				["triage's skip first", [...hostRecords, { ...coveredSkip, cause: "triage" as const }, coveredSkip]],
+			])("allows no covered skip when another skip of the lens has another cause, %s", (_, recorded) => {
+				expect(account.allowSkip({ records: recorded }, ["correctness"])).toEqual([
+					"decisions.fast",
+					"lens.contracts",
+				]);
+			});
+
+			it.each([
+				["one variant ran", [...held, ran("lens.correctness")]],
+				[
+					"one variant failed",
+					[...held, { name: "lens.correctness", status: "failed", reason: "no route" } as CheckRecord],
+				],
+				["two variants were covered", [...held, { ...coveredSkip }]],
+			])("allows a covered skip when every skip of the lens was covered and %s", (_, recorded) => {
+				expect(account.allowSkip({ records: recorded }, ["correctness"])).toEqual([
+					"lens.correctness",
+					"decisions.fast",
+					"lens.contracts",
+				]);
 			});
 
 			it("allows no covered skip of a lens configuration disables", () => {

@@ -120,19 +120,24 @@ export class TierAccount {
 								triage.answers.find((answer) => answer.question === name)?.chosen === "skip",
 						)
 						.map(({ name }) => `lens.${name}`);
+		// Leave by cause holds only when every record of the check grants it, so a record an account adds can only take it away.
+		const skipped = facts.records.filter((check) => check.status === "skipped");
 		const skippedAsCovered = new Set(
-			facts.records
-				.filter((check) => check.status === "skipped" && check.cause === "covered")
-				.map((check) => check.name),
+			skipped
+				.filter((check) => check.cause === "covered")
+				.map((check) => check.name)
+				.filter((name) => skipped.every((check) => check.name !== name || check.cause === "covered")),
 		);
 		const owedNothing = this.#lenses.selected
 			.filter(({ name }) => !this.#disabled(name) && covered.includes(name) && skippedAsCovered.has(`lens.${name}`))
 			.map(({ name }) => `lens.${name}`);
 		// Mutation testing is advisory, so a change it has nothing to mutate passes with the reason recorded. Any other skip
 		// of it still leaves the review not reviewed.
-		const mutation = facts.records
-			.filter((check) => check.name === "static.mutation" && mutationSkipHasLeave(check.cause))
-			.map((check) => check.name);
+		const mutations = facts.records.filter((check) => check.name === "static.mutation");
+		const mutation =
+			mutations.length > 0 && mutations.every((check) => mutationSkipHasLeave(check.cause))
+				? ["static.mutation"]
+				: [];
 		const tier = this.checks.filter((name) => {
 			if (name.startsWith("decisions.")) return this.#config.decisions.provider === undefined;
 			if (!name.startsWith("lens.")) return false;

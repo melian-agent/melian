@@ -568,6 +568,31 @@ describe("RelayBatch", () => {
 		expect(batch.records).toHaveLength(written.length);
 	});
 
+	it.each([
+		["the timeout first", ["timeout", "noProductionLines"]],
+		["the leave first", ["noProductionLines", "timeout"]],
+	] as const)(
+		"refuses leave for a mutation skip that one of two records of the check grants, %s",
+		async (_, causes) => {
+			const mutationTier = TierAccount.of({ ...defaultConfig, tiers: { relay: ["static.mutation"] } }, "relay", {
+				loaded: [],
+				selected: [],
+			});
+			const skipped = causes.map((cause, index) =>
+				records().check(
+					index === 0 ? request : "e".repeat(64),
+					{ name: "static.mutation", status: "skipped", reason: "skipped", cause },
+					[],
+				),
+			);
+			const claim = { checks: ["static.mutation"], allowSkip: ["static.mutation"] };
+			const found = await refusal(
+				RelayBatch.read(await artefact(...accounted(skipped, claim)), { ...writer, tier: mutationTier }),
+			);
+			expect([found.code, found.recordCode]).toEqual(["tierAccount", "otherSkips"]);
+		},
+	);
+
 	// A review fills only the checks no record of the round holds, so a filled entry beside a record of its check could
 	// only choose which of the two the tier's skips read.
 	describe("an account that fills a check the round already records", () => {
