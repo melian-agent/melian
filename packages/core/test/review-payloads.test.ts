@@ -983,6 +983,30 @@ describe("review payload checks", () => {
 		expect(filled(2, null)).toMatch(/schema/);
 	});
 
+	// A review fills only the tier's lenses and questions and the verifier; any other check arrives as its record.
+	it.each(["guardrails", "static.mutation", "lenses.security", "verifiers"])(
+		"refuses a version 3 account that fills %s",
+		(name) => {
+			const filled = [{ ...account.filled[0]!, name }];
+			expect(check("account", { ...account, filled })).toBe("fills a check at /filled/0 that only a record holds");
+		},
+	);
+
+	it("names the first entry that fills a check only a record holds", () => {
+		const filled = [...account.filled, { ...account.filled[0]!, name: "static.mutation" }];
+		expect(check("account", { ...account, filled })).toBe("fills a check at /filled/3 that only a record holds");
+	});
+
+	it.each(["decisions.triage", "lens.design", "verifier"])("takes a version 3 account that fills %s", (name) => {
+		expect(check("account", { ...account, filled: [{ ...account.filled[0]!, name }] })).toBeUndefined();
+	});
+
+	it("takes a version 2 account that fills a static check, as main wrote none and reads them under its own rule", () => {
+		expect(
+			check("account", { ...accountV2, filled: [{ ...accountV2.filled[0]!, name: "static.mutation" }] }),
+		).toBeUndefined();
+	});
+
 	it("refuses a version 1 dismissal that states a kind", () => {
 		const payload = samples.find(([kind]) => kind === "dismissal")?.[1] as Record<string, RecordJson>;
 		expect(check("dismissal", { ...payload, kind: "wont-fix" })).toMatch(/schema/);

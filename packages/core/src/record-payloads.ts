@@ -813,6 +813,14 @@ export const reviewPayloads: PayloadChecks = {
 		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
 		const { checks, records, filled, allowSkip, producers } = payload as AnyAccountPayload;
+		// A review fills only the tier's lenses and questions and the verifier, so any other check arrives as its record,
+		// and an account cannot stand in for a record it left out. Main's versions filled none either.
+		if (v === 3) {
+			const recordOnly = filled.findIndex(
+				({ name }) => !name.startsWith("lens.") && !name.startsWith("decisions.") && name !== "verifier",
+			);
+			if (recordOnly !== -1) return `fills a check at /filled/${recordOnly} that only a record holds`;
+		}
 		const unwritten = [
 			...filled.map((each, index) => decidedVersion(each, `/filled/${index}/version`)),
 			...producers.map((each, index) => namedSource(each, `/producers/${index}/version`)),

@@ -2580,7 +2580,6 @@ describe("a round whose account fills a check it already records", () => {
 		reason: "no decision provider is configured",
 	} as const;
 	it.each([
-		["a check record", [{ name: "static.biome", status: "skipped", reason: "no paths" }]],
 		["a lens record's check, field for field,", [failedCorrectness]],
 		["a verification record's check", [{ name: "verifier", status: "failed", reason: "no route" }]],
 		// A check other than a lens is one check by its name, so two entries that differ in their status fill it twice.
@@ -2611,6 +2610,32 @@ describe("a round whose account fills a check it already records", () => {
 			expect(refusalOf([contracts, filled])).toBeUndefined();
 		},
 	);
+
+	// Finding 1 of the review of the rule: an account that drops a static check's record and fills the check in its
+	// place. The writer refuses it, so the forger writes the file.
+	it("refuses an account that fills a static check in place of its record", () => {
+		const made = shared
+			.account({
+				checks: ["static.mutation"],
+				records: [],
+				filled: [
+					{ name: "lens.mutation", status: "skipped", reason: "no production lines", cause: "noProductionLines" },
+				],
+				allowSkip: ["static.mutation"],
+				producers: [],
+				resolutionPolicy: null,
+			})
+			.toJSON();
+		const payload = made.payload as { filled: { name: string }[] };
+		const forged = SharedRecord.parseEnvelope({
+			...made,
+			payload: { ...payload, filled: [{ ...payload.filled[0]!, name: "static.mutation" }] },
+		} as never);
+		const round = shared.round([forged], undefined, [], []);
+		expect(RecordedRound.of([forged.toJSON(), round.toJSON()], round.id, everyRecordCounts).refusal()).toMatch(
+			/fills a check at \/filled\/0 that only a record holds/,
+		);
+	});
 
 	it("reads a round with no verification record whose account fills the verifier", () => {
 		expect(refusalOf([contracts, { name: "verifier", status: "failed", reason: "no route" }], false)).toBeUndefined();

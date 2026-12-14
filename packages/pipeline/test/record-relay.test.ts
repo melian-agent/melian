@@ -552,20 +552,33 @@ describe("RelayBatch", () => {
 		expect(batch.records).toHaveLength(3);
 	});
 
-	it("takes a mutation skip with leave that only the account's filled entry states, by the cause it carries", async () => {
+	// An account that drops the mutation check's record and fills the check with leave in its place, which no review
+	// writes: the writer refuses it, so the forger writes the file.
+	it("refuses an account that fills a static check in place of its record", async () => {
 		const mutationTier = TierAccount.of({ ...defaultConfig, tiers: { relay: ["static.mutation"] } }, "relay", {
 			loaded: [],
 			selected: [],
 		});
-		const written = accounted([], {
+		const leave = {
+			name: "lens.mutation",
+			status: "skipped",
+			reason: "no production lines",
+			cause: "noProductionLines",
+		} as const;
+		const made = account([], {
 			checks: ["static.mutation"],
 			allowSkip: ["static.mutation"],
-			filled: [
-				{ name: "static.mutation", status: "skipped", reason: "no production lines", cause: "noProductionLines" },
-			],
-		});
-		const batch = await RelayBatch.read(await artefact(...written), { ...writer, tier: mutationTier });
-		expect(batch.records).toHaveLength(written.length);
+			filled: [leave],
+		}).toJSON();
+		const payload = made.payload as { filled: { name: string }[] };
+		const forged = SharedRecord.parseEnvelope({
+			...made,
+			payload: { ...payload, filled: [{ ...payload.filled[0]!, name: "static.mutation" }] },
+		} as never);
+		const directory = await artefact(records().round([forged], undefined, [], []));
+		await plant(directory, forged.path, forged.bytes);
+		const found = await refusal(RelayBatch.read(directory, { ...writer, tier: mutationTier }));
+		expect([found.code, found.file]).toEqual(["invalidRecord", `${forged.id}.json`]);
 	});
 
 	it.each([
@@ -596,12 +609,6 @@ describe("RelayBatch", () => {
 	// A review fills only the checks no record of the round holds, so a filled entry beside a record of its check could
 	// only choose which of the two the tier's skips read.
 	describe("an account that fills a check the round already records", () => {
-		const mutationTier = TierAccount.of({ ...defaultConfig, tiers: { relay: ["static.mutation"] } }, "relay", {
-			loaded: [],
-			selected: [],
-		});
-		const skipped = (cause: "timeout" | "noProductionLines") =>
-			records().check(request, { name: "static.mutation", status: "skipped", reason: "skipped", cause }, []);
 		const lensTier = TierAccount.of(
 			{ ...defaultConfig, tiers: { relay: ["static.biome", "lens.correctness", "lens.contracts"] } },
 			"relay",
@@ -653,23 +660,7 @@ describe("RelayBatch", () => {
 				outcomes: [],
 				check: { name: "verifier", status: "ran", version: verifierVersion },
 			});
-		const leave = { name: "static.mutation", status: "skipped", reason: "no production lines" } as const;
 		const cases: [string, typeof writer, () => SharedRecord[], () => SharedRecord[]][] = [
-			[
-				"a check record",
-				{ ...writer, tier: mutationTier },
-				() =>
-					accounted([skipped("noProductionLines")], {
-						checks: ["static.mutation"],
-						allowSkip: ["static.mutation"],
-					}),
-				() =>
-					accounted([skipped("timeout")], {
-						checks: ["static.mutation"],
-						allowSkip: ["static.mutation"],
-						filled: [{ ...leave, cause: "noProductionLines" }],
-					}),
-			],
 			[
 				"a lens record's check, field for field,",
 				{ ...writer, tier: lensTier },
@@ -853,7 +844,7 @@ describe("RelayBatch", () => {
 			["a verification claim's source", () => verification("static.planted")],
 			[
 				"an account's filled record",
-				() => account([], { filled: [{ name: "static.planted", status: "skipped", reason: "planted" }] }),
+				() => account([], { filled: [{ name: "lens.planted", status: "skipped", reason: "planted" }] }),
 			],
 			["an account's producer", () => account([], { producers: [{ check: "static.planted", version: "2.0.0" }] })],
 		])("refuses %s name the tier does not give", async (_, made) => {

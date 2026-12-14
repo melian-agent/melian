@@ -165,9 +165,9 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 
 	it("as an account that filled a check with a reason and an error", () => {
 		const record = records.account({
-			checks: ["static.enola"],
+			checks: ["lens.tests"],
 			records: [],
-			filled: [{ name: "static.enola", status: "failed", reason: token, error: token }],
+			filled: [{ name: "lens.tests", status: "failed", reason: token, error: token }],
 			allowSkip: [],
 			producers: [],
 			resolutionPolicy: null,
@@ -352,15 +352,15 @@ describe("an exported record keeps what Melian defines", () => {
 
 	it("keeps the code of a check no record holds", () => {
 		const record = records.account({
-			checks: ["static.enola"],
+			checks: ["lens.tests"],
 			records: [],
-			filled: [{ name: "static.enola", status: "skipped", reason: "no record" }],
+			filled: [{ name: "lens.tests", status: "skipped", reason: "no record" }],
 			allowSkip: [],
 			producers: [],
 			resolutionPolicy: null,
 		});
 		expect(payload(record).filled).toEqual([
-			{ ...decided({ name: "static.enola", status: "skipped", reason: "no record" }), cause: null },
+			{ ...decided({ name: "lens.tests", status: "skipped", reason: "no record" }), cause: null },
 		]);
 	});
 

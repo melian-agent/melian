@@ -742,9 +742,9 @@ describe("ReviewRecords", () => {
 		"keeps a filled skip's %s cause as it stood",
 		(cause) => {
 			const account = records().account({
-				checks: ["static.mutation"],
+				checks: ["lens.security"],
 				records: [],
-				filled: [{ name: "static.mutation", status: "skipped", reason: "skipped", cause }],
+				filled: [{ name: "lens.security", status: "skipped", reason: "skipped", cause }],
 				allowSkip: [],
 				producers: [],
 				resolutionPolicy: null,
@@ -758,11 +758,11 @@ describe("ReviewRecords", () => {
 
 	it("keeps a filled skip's cause, and writes none for an unjudged one, which no skip states", () => {
 		const account = records().account({
-			checks: ["decisions.triage", "static.enola"],
+			checks: ["decisions.triage", "lens.tests"],
 			records: [],
 			filled: [
 				{ name: "decisions.triage", status: "skipped", reason: "triaged", cause: "triage" },
-				{ name: "static.enola", status: "skipped", reason: "no verdict", cause: "unjudged" },
+				{ name: "lens.tests", status: "skipped", reason: "no verdict", cause: "unjudged" },
 			],
 			allowSkip: [],
 			producers: [],
@@ -775,7 +775,7 @@ describe("ReviewRecords", () => {
 			),
 		).toEqual([
 			["decisions.triage", "triage"],
-			["static.enola", null],
+			["lens.tests", null],
 		]);
 	});
 
