@@ -5,6 +5,7 @@ import {
 	type CheckRecord,
 	DirectoryRecordStore,
 	defaultConfig,
+	everyRecordCounts,
 	LevelBand,
 	MemoryRecordStore,
 	pullRequestChangesetId,
@@ -15,6 +16,7 @@ import {
 } from "@melian-agent/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { RelayBatch, RelayRefusal, relayLimits } from "../src/record-relay.ts";
+import { RecordedRound } from "../src/recorded-round.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
 
@@ -697,6 +699,32 @@ describe("RelayBatch", () => {
 			expect((await RelayBatch.read(await artefact(...valid()), run)).records.length).toBeGreaterThan(0);
 			const written = filled();
 			expect((await RelayBatch.read(await artefact(...written), run)).records).toHaveLength(written.length);
+		});
+
+		// Finding 3 of the review of the rule: the shared-round reader puts the run's findings budget on the lens's check, and
+		// the relay reads the stored check without it, so a reader that keyed the two would answer apart.
+		it.each([
+			["as written", (written: SharedRecord[]) => written],
+			["in reverse", (written: SharedRecord[]) => [...written].reverse()],
+		])("gives one answer in both readers for a capped lens's exact copy, read %s", async (_, order) => {
+			const capped = records().lens(
+				{ name: "correctness", version: "0123456789ab", level: "careful", request: "e".repeat(64), probe: false },
+				{ status: "done", capped: 5 },
+				[],
+				failedCorrectness,
+			);
+			const written = order(accounted([check(), capped, triaged()], lensClaim([contracts, failedCorrectness])));
+			const round = written.find((record) => record.kind === "round")!;
+			expect(
+				(await RelayBatch.read(await artefact(...written), { ...writer, tier: lensTier })).records,
+			).toHaveLength(written.length);
+			expect(
+				RecordedRound.of(
+					written.map((record) => record.toJSON()),
+					round.id,
+					everyRecordCounts,
+				).refusal(),
+			).toBeUndefined();
 		});
 
 		// A lens's two folder variants can fail alike and differ in one field, so each field keeps them two checks.

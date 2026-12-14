@@ -846,11 +846,21 @@ describe("reviewChangeset with a plan, for a lens two folders define", () => {
 		const changeset = await Changeset.resolve(repo, "main...feature");
 		const stored = await store.list(changeset.id);
 		const account = stored.find(({ kind }) => kind === "account")!.payload as AccountPayload;
-		expect(
-			account.filled
-				.filter(({ name }) => name === "lens.correctness")
-				.map(({ status, level }) => ({ status, level })),
-		).toEqual([{ status: "failed", level: "careful" }]);
+		// Exactly the refused variant, so the variant that ran stands on its own record.
+		expect(account.filled).toEqual([
+			{
+				name: "lens.correctness",
+				status: "failed",
+				version: lenses.find(({ name, scope }) => name === "correctness" && scope !== "")!.version,
+				level: "careful",
+				reason: "Melian shares none of this text, which the reviewing host's store and terminal hold",
+				error: null,
+				budgetEnded: null,
+				caveats: null,
+				coverage: null,
+				lineage: null,
+			},
+		]);
 		expect(await readExported(stored, { changeset, config, lenses })).toEqual({
 			recorded: undefined,
 			relayed: undefined,
