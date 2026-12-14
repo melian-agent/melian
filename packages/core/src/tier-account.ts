@@ -124,7 +124,6 @@ export class TierAccount {
 		const skipped = facts.records.filter((check) => check.status === "skipped");
 		const skippedAsCovered = new Set(
 			skipped
-				.filter((check) => check.cause === "covered")
 				.map((check) => check.name)
 				.filter((name) => skipped.every((check) => check.name !== name || check.cause === "covered")),
 		);
