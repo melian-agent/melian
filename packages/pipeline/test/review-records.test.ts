@@ -738,6 +738,24 @@ describe("ReviewRecords", () => {
 		expect(round.manifest()?.read).toContainEqual({ kind: "account", key: account.key, id: account.id });
 	});
 
+	it.each(["noProductionLines", "headNotAllowed", "timeout", "unmutated", "covered", "triage"] as const)(
+		"keeps a filled skip's %s cause as it stood",
+		(cause) => {
+			const account = records().account({
+				checks: ["static.mutation"],
+				records: [],
+				filled: [{ name: "static.mutation", status: "skipped", reason: "skipped", cause }],
+				allowSkip: [],
+				producers: [],
+				resolutionPolicy: null,
+			});
+
+			expect(
+				(account.toJSON().payload as { filled: { cause: string | null }[] }).filled.map((each) => each.cause),
+			).toEqual([cause]);
+		},
+	);
+
 	it("keeps a filled skip's cause, and writes none for an unjudged one, which no skip states", () => {
 		const account = records().account({
 			checks: ["decisions.triage", "static.enola"],
