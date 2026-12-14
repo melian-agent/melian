@@ -28,6 +28,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
+import { RecordRepository } from "../../state-git/src/repository.ts";
 import { type Io, ReviewSource } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 
@@ -549,8 +550,12 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		const covering = await stage(join(repo, "store"), "quick", "a.ts");
 		await share(join(repo, "store"));
 		const tip = gitIn(repo, "--git-dir", remote, "rev-parse", "refs/heads/melian/state");
+		// A push of the tip it read would leave the tip in place, so the test watches for the attempt itself.
+		const pushes = vi.spyOn(RecordRepository.prototype, "push");
 
 		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--json"], io)).toBe(0);
+
+		expect(pushes).not.toHaveBeenCalled();
 
 		expect(
 			JSON.parse(printed()).rows.map(({ key, coveredBy }: { key: string; coveredBy: string[] }) => [key, coveredBy]),

@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { chmod, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RecordRepository } from "../src/repository.ts";
 import { changeset, check, keys, other, Remote } from "./fixtures/remote.ts";
 
 let remote: Remote;
@@ -13,6 +14,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
 	vi.unstubAllEnvs();
+	vi.restoreAllMocks();
 	await remote.close();
 });
 
@@ -64,14 +66,19 @@ describe("reading the branch", { timeout: 60_000 }, () => {
 	});
 
 	it("names the commit it read a changeset's records from, null for an absent branch, and pushes nothing", async () => {
+		// A push of the tip it read would leave the tip in place, so the test watches for the attempt itself.
+		const pushes = vi.spyOn(RecordRepository.prototype, "push");
 		const reader = await remote.open();
 		expect(await reader.read(changeset)).toEqual({ commit: null, records: [] });
+		expect(pushes).not.toHaveBeenCalled();
 		const writer = await remote.open();
 		await writer.add([check("a")]);
 		await writer.add([check("b")]);
 		const tip = remote.tip();
+		pushes.mockClear();
 		const { commit, records } = await reader.read(changeset);
 		expect({ commit, keys: keys(records) }).toEqual({ commit: tip, keys: ["a", "b"] });
+		expect(pushes).not.toHaveBeenCalled();
 		expect(remote.tip()).toBe(tip);
 	});
 
