@@ -5,7 +5,6 @@
     "head": "637ed8f13538d19f1d76b140c41a0a000e9fb148"
   },
   "claimsIn": [
-    "packages/pipeline/src/coverage-reader.ts",
     "packages/cli/src/coverage.ts"
   ],
   "adapters": [
@@ -30,7 +29,15 @@
       "id": "780d04ae8f035abe9b035646cf22db1baaac857f9b075c930369923304bcfd8f",
       "claim": "killed",
       "survivorClasses": [],
-      "evidence": "packages/cli/test/coverage.test.ts :: melian coverage > fails with the file system's error, not a refusal, when the plan's directory does not exist"
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage",
+            "fails with the file system's error, not a refusal, when the plan's directory does not exist"
+          ]
+        }
+      }
     },
     {
       "file": "packages/cli/src/coverage.ts",
@@ -44,7 +51,15 @@
       "id": "94d59ba65e6b263e4ad70a65d663f6c63d29b8256f7c6fb20c39d1ccb66adc30",
       "claim": "killed",
       "survivorClasses": [],
-      "evidence": "packages/cli/test/coverage.test.ts :: melian coverage > refuses to write a plan over a file that exists"
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage",
+            "refuses to write a plan over a file that exists"
+          ]
+        }
+      }
     },
     {
       "file": "packages/cli/src/coverage.ts",
@@ -58,7 +73,15 @@
       "id": "a4520c3b30bb4feaf680916bbcf6dc6e692498124ddea0343f9e4a922ed2a1c2",
       "claim": "killed",
       "survivorClasses": [],
-      "evidence": "packages/cli/test/coverage.test.ts :: melian coverage > refuses to write a plan over a file that exists"
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage",
+            "refuses to write a plan over a file that exists"
+          ]
+        }
+      }
     },
     {
       "file": "packages/cli/src/coverage.ts",
@@ -85,7 +108,15 @@
       "id": "03d89e7de326c12cf86e588bc02b7dfe1bd8ee115aa50b3576708570eed52964",
       "claim": "killed",
       "survivorClasses": [],
-      "evidence": "packages/cli/test/coverage.test.ts :: melian coverage > refuses to write a plan over a file that exists"
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage",
+            "refuses to write a plan over a file that exists"
+          ]
+        }
+      }
     },
     {
       "file": "packages/cli/src/coverage.ts",
