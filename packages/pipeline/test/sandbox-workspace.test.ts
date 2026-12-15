@@ -1,9 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { EventEmitter } from "node:events";
+import type * as nodeFs from "node:fs";
 import {
 	chmodSync,
 	existsSync,
 	linkSync,
+	lstatSync,
 	mkdirSync,
 	mkdtempSync,
 	readdirSync,
@@ -34,6 +36,11 @@ import {
 } from "../src/sandbox-workspace.ts";
 import { type AdapterRequest, WorkspaceError, type WorkspaceRecipe } from "../src/workspace.ts";
 import { WorkspaceTree } from "../src/workspace-files.ts";
+
+vi.mock("node:fs", async (importOriginal) => {
+	const fs = await importOriginal<typeof nodeFs>();
+	return { ...fs, lstatSync: vi.fn(fs.lstatSync) };
+});
 
 vi.mock("node:os", async (importOriginal) => {
 	const os = await importOriginal<typeof nodeOs>();
@@ -257,7 +264,13 @@ describe("SandboxAdapter.find", () => {
 			throw new Error("uv_os_get_passwd returned ENOENT");
 		});
 		try {
-			const found = SandboxAdapter.find([], { platform: "linux", uid: 1, sandbox: new FakeSandbox(), host, listed: [] });
+			const found = SandboxAdapter.find([], {
+				platform: "linux",
+				uid: 1,
+				sandbox: new FakeSandbox(),
+				host,
+				listed: [],
+			});
 			expect(await found.unavailable(recipe)).toBeUndefined();
 			expect(userInfo).not.toHaveBeenCalled();
 		} finally {
@@ -807,6 +820,19 @@ describe("SandboxAdapter.start", () => {
 			join(host.home, ".npm", "_logs"),
 			join(host.home, ".claude", "debug"),
 		]);
+	});
+
+	it("denies writes to sandbox-runtime's /private spelling of its shared directory, where it exists", async () => {
+		const shared = `/private${sandboxWorkspaceSettings.shared}`;
+		const real = vi.mocked(lstatSync).getMockImplementation()!;
+		vi.mocked(lstatSync).mockImplementation(((path, options) =>
+			path === shared ? real(root, options) : real(path, options)) as typeof lstatSync);
+		try {
+			const { sandbox } = await started();
+			expect(sandbox.policies[0]!.denyWrite).toEqual(["/tmp/claude", shared]);
+		} finally {
+			vi.mocked(lstatSync).mockReset();
+		}
 	});
 
 	it("starts with a fixed PATH and LANG when Melian has none", async () => {

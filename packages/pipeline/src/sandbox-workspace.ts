@@ -29,7 +29,10 @@ export const sandboxWorkspaceSettings = {
 	kills: 3,
 	/** The bytes of the sandbox's own text Melian keeps from a command that never started. */
 	launchText: 65_536,
-	/** sandbox-runtime makes this writable for every command it wraps, and every sandbox of the machine shares it. */
+	/**
+	 * sandbox-runtime makes this, and its /private spelling, writable for every command it wraps, and every sandbox of the
+	 * machine shares it.
+	 */
 	shared: "/tmp/claude",
 	/** What sandbox-runtime makes writable under the home directory it finds, once a policy reads it. */
 	convenience: [join(".npm", "_logs"), join(".claude", "debug")],
@@ -461,9 +464,10 @@ export class SandboxAdapter implements WorkspaceAdapter {
 			// A write denial of a path that does not exist makes a mount point on the host, and nothing missing is writable.
 			denyWrite: [
 				sandboxWorkspaceSettings.shared,
-				...sandboxWorkspaceSettings.convenience
-					.map((path) => join(homedir(), path))
-					.filter((path) => lstatSync(path, { throwIfNoEntry: false }) !== undefined),
+				...[
+					`/private${sandboxWorkspaceSettings.shared}`,
+					...sandboxWorkspaceSettings.convenience.map((path) => join(homedir(), path)),
+				].filter((path) => lstatSync(path, { throwIfNoEntry: false }) !== undefined),
 			],
 		};
 		// The prefix writes fd 3 once the sandbox has started, then closes it, so the command never holds it.
