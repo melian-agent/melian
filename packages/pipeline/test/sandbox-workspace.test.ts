@@ -268,9 +268,9 @@ describe("SandboxAdapter.find", () => {
 
 	it("denies one home directory once where the password database and $HOME agree", async () => {
 		const home = realpathSync(mkdtempSync(join(root, "home-")));
+		// Under `npm run`, npm's own variables name one file more than once, and the denials name each once.
 		expect((await deniedWith(home, home)).deny).toEqual([
-			home,
-			...pathsOf({ home, env: { ...process.env, HOME: home }, execPath: process.execPath }),
+			...new Set([home, ...pathsOf({ home, env: { ...process.env, HOME: home }, execPath: process.execPath })]),
 		]);
 	});
 
