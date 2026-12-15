@@ -126,3 +126,11 @@ Not in this pass: the shared-round reader takes `allowSkip` on the account's wor
 - `408bef396`: the covered leave reads one condition. The filter before it chose nothing the condition did not, and its two mutants survived every test, so it went rather than stand as equivalent.
 
 The pass's inventory, [2026-12-14-issue-799-fix6-mutants.json](2026-12-14-issue-799-fix6-mutants.json), covers `8eefe0ca7...408bef396`, with claims in `tier-account.ts` and `record-payloads.ts`; the two readers' files only lost code, so no mutant falls in them. Every one of the 52 generated mutants was run by hand against its named test alone, which passed unmutated first: 52 failed, 30 to an existing test and 22 to a test this pass added. Of a first run, two survived, both on the filter the refactor removed.
+
+## The seventh pass
+
+The maintainer answered the pull request's open points on 2026-12-15, in the coordinator's session, as [recorded on the pull request](https://github.com/melian-agent/melian/pull/808#issuecomment-7722633008).
+
+- [The decision](../decisions/2026-12-15-a-git-record-store-needs-writer-trust-written-out.md) amends the shared-record decision: a `git:` record store needs `trust.writers: true` written out, as the code already requires. It answers finding 7d226852e5167b66.
+- Two tests close the round's test gaps. In `packages/cli/test/coverage-plan-race.test.ts`, another run's plan lands as this run starts its write, and this run must refuse and leave that plan intact (finding 7357e2febafd0745). In `packages/state-git/test/fetch.test.ts`, the branch moves during a read, and the read must name the commit its records came from (finding ab0c5c39bb94b3c1). Each fails on the mutant its finding describes: a check followed by a plain write, and a commit taken from a second fetch. Both mutants were run by hand, and both source files were restored and checked with `cmp`.
+- The stored-round reader's unchecked `allowSkip` (finding 82460b49d7ca26c4) stays with [issue #810](https://github.com/melian-agent/melian/issues/810).
