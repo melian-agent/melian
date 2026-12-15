@@ -2087,6 +2087,16 @@ describe("variants of one lens name each keep their own sightings", () => {
 		]);
 	});
 
+	it("tells a record to the variant its version names before the one its digest names", () => {
+		const A = variant("a", "a");
+		const B = variant("b", "b");
+		const x = run({ world: then, shown: ["b/x.ts"], version: A.version, policy: () => digestOf(B).value });
+		expect(owing(readAt(reviewed(x), now, [A, B], [A, B]))).toEqual([
+			{ version: A.version, owed: true, reasons: ["digest"], records: { digest: [x.id] } },
+			{ version: B.version, owed: true, reasons: ["noRecord"], records: { noRecord: [] } },
+		]);
+	});
+
 	it("raises nothing for an absent variant's sighting that stands", () => {
 		const B = variant("b", "b");
 		expect(owing(readAt(reviewed(by(correctness, [F]), by(B, [])), now, [B], [correctness, B]))).toEqual([
