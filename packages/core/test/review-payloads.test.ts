@@ -575,7 +575,7 @@ describe("review payload checks", () => {
 		expect(check(kind, at(payload, path.split("/"), value))).toBeUndefined();
 	});
 
-	it.each([null, "noProductionLines", "headNotAllowed", "timeout", "unmutated"])(
+	it.each([null, "noProductionLines", "headNotAllowed", "timeout", "unmutated", "covered", "triage"])(
 		"accepts a skipped check whose cause is %j",
 		(cause) => {
 			const result = { name: "static.mutation", status: "skipped", reason: withheld, cause };

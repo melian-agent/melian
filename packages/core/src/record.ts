@@ -35,14 +35,19 @@ export type NamedRecord = { kind: string; key: string; id: string };
 
 /**
  * A round's manifest, by rule 4: every record it read, its walkthrough or `null` for none, the earlier rounds of its
- * revision it replaces, and the rounds it follows.
+ * revision it replaces, the rounds it follows, and the earlier records it relied on beside what it read. A round
+ * written before version 2 holds the first four alone and relied on nothing; {@link SharedRecord.manifest} reads it so.
  */
 export type RoundManifest = {
+	v: 2;
 	read: NamedRecord[];
 	walkthrough: { key: string; id: string } | null;
 	replaces: string[];
 	before: string[];
+	relied: string[];
 };
+
+const roundFields = ["read", "walkthrough", "replaces", "before"] as const;
 
 const kinds = new Set([
 	"check",
@@ -166,7 +171,11 @@ function key(value: unknown, kind: string, what: string): void {
 }
 
 function manifestOf(payload: unknown): void {
-	const manifest = fieldsExactly(payload, ["read", "walkthrough", "replaces", "before"], "a round's payload");
+	const versioned = typeof payload === "object" && payload !== null && Object.hasOwn(payload, "v");
+	const manifest = versioned
+		? fieldsExactly(payload, ["v", ...roundFields, "relied"], "a round's payload")
+		: fieldsExactly(payload, roundFields, "a round's payload");
+	if (versioned && manifest.v !== 2) throw invalid("a round's payload is version 2 when it names a version");
 	if (!Array.isArray(manifest.read)) throw invalid("a round's read is a list");
 	for (const [index, entry] of manifest.read.entries()) {
 		const named = fieldsExactly(entry, ["kind", "key", "id"], "a record a round read");
@@ -188,6 +197,7 @@ function manifestOf(payload: unknown): void {
 	}
 	idList(manifest.replaces, "a round's replaces");
 	idList(manifest.before, "a round's before");
+	if (versioned) idList(manifest.relied, "a round's relied");
 }
 
 function canonicalBase64(value: string): boolean {
@@ -344,9 +354,11 @@ export class SharedRecord {
 		return this.changeset === other.changeset && this.kind === other.kind && this.key === other.key;
 	}
 
-	/** A round's manifest, or `undefined` for any other kind. */
+	/** A round's manifest at version 2, a version 1 round's relying on nothing, or `undefined` for any other kind. */
 	manifest(): Readonly<RoundManifest> | undefined {
-		return this.kind === "round" ? (this.payload as RoundManifest) : undefined;
+		if (this.kind !== "round") return undefined;
+		const payload = this.payload as RoundManifest | Omit<RoundManifest, "v" | "relied">;
+		return "v" in payload ? payload : { v: 2, ...payload, relied: [] };
 	}
 
 	/** The rounds of its revision a round replaces; none for any other kind. */

@@ -336,7 +336,12 @@ describe("triage", () => {
 			expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "quick" });
 			expect(reviewed.verdict.notRun).toContainEqual(
 				other === "skipped"
-					? { name: "lens.contracts", status: "skipped", reason: "triage skipped it, as its floor allows" }
+					? {
+							name: "lens.contracts",
+							status: "skipped",
+							reason: "triage skipped it, as its floor allows",
+							cause: "triage",
+						}
 					: {
 							name: "lens.contracts",
 							version: lenses.find(({ name }) => name === "contracts")!.version,
@@ -656,6 +661,7 @@ describe("triage", () => {
 			name: "lens.correctness",
 			status: "skipped",
 			reason: "triage skipped it, as its floor allows",
+			cause: "triage",
 		});
 	});
 
@@ -745,6 +751,7 @@ describe("triage", () => {
 			name: "lens.contracts",
 			status: "skipped",
 			reason: "triage skipped it, as its floor allows",
+			cause: "triage",
 		});
 		expect(skipped[correctness]).toHaveLength(1);
 		expect(skipped[contracts]).toHaveLength(0);

@@ -181,7 +181,9 @@ describe("the verifier corpus", { timeout: 60_000 }, () => {
 		const requests = scriptConversations(judge, [
 			{
 				match: "Melian adversarial verifier",
+				// The verifier is asked once more for a claim it left unjudged, and finishes without a verdict again.
 				replies: [
+					fauxAssistantMessage("Done without reporting a verdict."),
 					fauxAssistantMessage("Done without reporting a verdict."),
 					(messages) => scriptVerifier(messages),
 					(messages) => scriptVerifier(messages),
@@ -204,7 +206,7 @@ describe("the verifier corpus", { timeout: 60_000 }, () => {
 			{ verdict: undefined, passed: false },
 			{ verdict: "confirmed", passed: true },
 		]);
-		expect(requests["Melian adversarial verifier"]).toHaveLength(3);
+		expect(requests["Melian adversarial verifier"]).toHaveLength(4);
 	});
 	it("rejects a live suite without a verifier route before opening a repository or model", async () => {
 		await expect(runVerifierGolden(goldens[0]!, { kind: "live", models: createFakeModels().review })).rejects.toThrow(

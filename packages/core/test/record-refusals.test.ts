@@ -234,7 +234,7 @@ const payloads: readonly [string, RecordJson][] = [
 	[
 		"verification",
 		{
-			v: 4,
+			v: 5,
 			claims: [
 				{
 					id: findingId,
@@ -250,7 +250,13 @@ const payloads: readonly [string, RecordJson][] = [
 				{ finding: otherId, record: hash("3") },
 				{ finding: findingId, record: hash("4") },
 			],
-			outcomes: [],
+			outcomes: [
+				{
+					candidate: findingId,
+					members: [findingId, otherId].sort(),
+					outcome: { status: "done", model: "anthropic/opus" },
+				},
+			],
 			check: null,
 		},
 	],

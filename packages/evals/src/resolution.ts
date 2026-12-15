@@ -193,6 +193,7 @@ export async function runResolutionGolden(golden: ResolutionGolden): Promise<Res
 			checks: [],
 			config,
 			verificationRan: true,
+			unverifiedLevel: true,
 		}).adjudicate();
 		const doctor = await resolutionOverrides(repo, source);
 		return { verdict, rendered: verdict.render(new Rendering({ all: true, decided: true })), doctor };

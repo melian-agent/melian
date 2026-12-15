@@ -1,5 +1,6 @@
 import {
 	Adjudication,
+	type CheckRecord,
 	defaultConfig,
 	Finding,
 	Lowering,
@@ -100,12 +101,23 @@ describe("adjudicating verification", () => {
 			expect(Verdict.from(result.toJSON())).toEqual(result);
 		}
 	});
-	it("caps an unjudged claim beside a refutation, but keeps one another verifier upheld", () => {
+	it("leaves an unjudged claim beside a refutation unreviewed, and keeps one another verifier upheld", () => {
 		const refuted = finding("lens.a", { ...verification, verdict: "refuted" });
 		const unjudged = finding("lens.b");
 		const result = decide([refuted, unjudged]);
-		expect(result.findings.advisory).toHaveLength(1);
+		expect(result.status).toBe("not-reviewed");
+		expect(result.findings.block).toHaveLength(1);
 		expect(result.refuted).toBeUndefined();
+		const unverified = new Adjudication({
+			findings: [refuted, unjudged],
+			manifest: [],
+			checks: [],
+			config: defaultConfig,
+			verificationRan: true,
+			unverifiedLevel: true,
+		}).adjudicate();
+		expect(unverified.findings.advisory).toHaveLength(1);
+		expect(unverified.status).toBe("findings");
 		const confirmed = finding("lens.b", verification);
 		const upheld = decide([refuted, confirmed]);
 		expect(upheld.findings.block).toHaveLength(1);
@@ -114,8 +126,9 @@ describe("adjudicating verification", () => {
 	});
 	it("preserves deterministic co-reports and old reviews, and never raises a silent resolution", () => {
 		const plain = finding("lens.a");
-		expect(decide([plain]).findings.advisory).toHaveLength(1);
+		expect(decide([plain]).findings.block).toHaveLength(1);
 		expect(decide([plain], false).findings.block).toHaveLength(1);
+		expect(decide([plain], false).status).toBe("findings");
 		const staticReport = Finding.create({ ...evalInput, source: { check: "static.tsc" } });
 		expect(decide([plain, staticReport]).findings.block).toHaveLength(1);
 		expect(
@@ -123,6 +136,149 @@ describe("adjudicating verification", () => {
 		).toBeUndefined();
 		const quiet = Finding.create({ ...evalInput, severity: "nit", source: { check: "lens.a" } });
 		expect(decide([quiet]).findings.silent).toHaveLength(1);
+	});
+	it("reads not reviewed when the verifier ran and left a lens report unjudged, and says which", () => {
+		const plain = finding("lens.a");
+		const result = new Adjudication({
+			findings: [plain],
+			manifest: ["verifier"],
+			checks: [{ name: "verifier", status: "ran" }],
+			config: defaultConfig,
+			verificationRan: true,
+		}).adjudicate();
+		expect(result.status).toBe("not-reviewed");
+		expect(result.findings.block.map((each) => each.id)).toEqual([plain.id]);
+		expect(result.notRun).toEqual([
+			{
+				name: "verifier",
+				status: "failed",
+				reason: `the verifier left finding ${plain.id} unjudged`,
+				cause: "unjudged",
+			},
+		]);
+		expect(result.ran).toEqual([]);
+		expect(Verdict.from(result.toJSON())).toEqual(result);
+	});
+	it("reads not reviewed when the verifier left a silent nit unjudged, whatever its severity", () => {
+		const nit = Finding.create({
+			...evalInput,
+			severity: "nit",
+			resolution: undefined,
+			source: { check: "lens.a", version: "v1@careful" },
+		});
+		const result = new Adjudication({
+			findings: [nit],
+			manifest: ["verifier"],
+			checks: [{ name: "verifier", status: "ran" }],
+			config: defaultConfig,
+			verificationRan: true,
+		}).adjudicate();
+		expect(result.status).toBe("not-reviewed");
+		expect(result.findings.silent.map((each) => each.id)).toEqual([nit.id]);
+		expect(result.notRun).toEqual([
+			{
+				name: "verifier",
+				status: "failed",
+				reason: `the verifier left finding ${nit.id} unjudged`,
+				cause: "unjudged",
+			},
+		]);
+	});
+	it("keeps the verifier's version, and a reason it already failed with, when it left a report unjudged", () => {
+		const plain = finding("lens.a");
+		const decide = (check: CheckRecord) =>
+			new Adjudication({
+				findings: [plain],
+				manifest: ["verifier"],
+				checks: [check],
+				config: defaultConfig,
+				verificationRan: true,
+			}).adjudicate().notRun;
+		expect(decide({ name: "verifier", status: "ran", version: "v9" })).toEqual([
+			{
+				name: "verifier",
+				status: "failed",
+				version: "v9",
+				reason: `the verifier left finding ${plain.id} unjudged`,
+				cause: "unjudged",
+			},
+		]);
+		expect(decide({ name: "verifier", status: "failed", reason: "no model with credentials" })).toEqual([
+			{ name: "verifier", status: "failed", reason: "no model with credentials" },
+		]);
+		expect(decide({ name: "verifier", status: "ended", reason: "its budget ran out" })).toEqual([
+			{ name: "verifier", status: "ended", reason: "its budget ran out" },
+		]);
+	});
+	it("asks no judgement of a report whose level does not verify, and caps it at advisory", () => {
+		const plain = finding("lens.a");
+		const result = new Adjudication({
+			findings: [plain],
+			manifest: [],
+			checks: [],
+			config: defaultConfig,
+			verificationRan: true,
+			unverifiedLevel: (report) => report.id === plain.id,
+		}).adjudicate();
+		expect(result.status).toBe("findings");
+		expect(result.notRun).toEqual([]);
+		expect(result.findings.advisory[0]?.properties.decidedBy).toMatchObject({ cap: "unverified" });
+	});
+	it("asks judgement only of the reports the verifier owed, and none of a dismissed one", () => {
+		const owed = finding("lens.a");
+		const other = Finding.create({
+			...evalInput,
+			rule: "other",
+			file: "src/other.ts",
+			source: { check: "lens.b", version: "v1@careful" },
+			failureScenario: "Another input fails.",
+		});
+		const result = new Adjudication({
+			findings: [owed, other],
+			manifest: [],
+			checks: [],
+			config: defaultConfig,
+			verificationRan: (report) => report.properties.source.check === "lens.b",
+		}).adjudicate();
+		expect(result.notRun).toEqual([
+			{
+				name: "verifier",
+				status: "failed",
+				reason: `the verifier left finding ${other.id} unjudged`,
+				cause: "unjudged",
+			},
+		]);
+		const dismissed = Finding.from({
+			...other.toJSON(),
+			properties: { ...other.properties, status: "dismissed" },
+		});
+		expect(decide([dismissed]).status).toBe("passed");
+	});
+	it("names every finding the verifier left unjudged, and fails only the verifier's check", () => {
+		const first = finding("lens.a");
+		const second = Finding.create({
+			...evalInput,
+			rule: "other",
+			file: "src/other.ts",
+			source: { check: "lens.a", version: "v1@careful" },
+			failureScenario: "Another input fails.",
+		});
+		const result = new Adjudication({
+			findings: [first, second],
+			manifest: ["lens.a"],
+			checks: [{ name: "lens.a", status: "ran" }],
+			config: defaultConfig,
+			verificationRan: true,
+		}).adjudicate();
+		expect(result.notRun).toEqual([
+			{
+				name: "verifier",
+				status: "failed",
+				reason: `the verifier left findings ${[first.id, second.id].join(", ")} unjudged`,
+				cause: "unjudged",
+			},
+		]);
+		expect(result.ran).toEqual([{ name: "lens.a", status: "ran" }]);
 	});
 });
 

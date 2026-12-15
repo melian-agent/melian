@@ -339,6 +339,54 @@ describe("SharedRecord", () => {
 			expect(refusal({ ...round, supersedes: [hex("1")] }).code).toBe("supersedesNotAllowed");
 		});
 
+		describe("a round's payload", () => {
+			const round = (payload: unknown) =>
+				envelope({ kind: "round", revision: `${commit("a")}..${commit("b")}`, payload: payload as never });
+			const v1 = { read: [], walkthrough: null, replaces: [], before: [] };
+			const v2 = { v: 2, ...v1, relied: [hex("1"), hex("2")] };
+
+			it("reads version 1, the bare manifest, as relying on nothing", () => {
+				expect(parse(round(v1)).manifest()).toEqual({ ...v1, v: 2, relied: [] });
+			});
+
+			it("reads version 2 with the records it relied on", () => {
+				expect(parse(round(v2)).manifest()).toEqual(v2);
+			});
+
+			it.each([
+				["another version", { ...v2, v: 3 }, "a round's payload is version 2 when it names a version"],
+				[
+					"no version",
+					{ ...v1, relied: [] },
+					"a round's payload holds read, walkthrough, replaces, before and nothing else",
+				],
+				[
+					"no relied",
+					{ v: 2, ...v1 },
+					"a round's payload holds v, read, walkthrough, replaces, before, relied and nothing else",
+				],
+				["relied that is no list", { ...v2, relied: hex("1") }, "a round's relied is a list of record IDs"],
+				["relied holding no record ID", { ...v2, relied: ["r1"] }, "a round's relied holds 64-hex record IDs"],
+				[
+					"relied out of order",
+					{ ...v2, relied: [hex("2"), hex("1")] },
+					"a round's relied is sorted, with no ID twice",
+				],
+				[
+					"relied naming one ID twice",
+					{ ...v2, relied: [hex("1"), hex("1")] },
+					"a round's relied is sorted, with no ID twice",
+				],
+				[
+					"another field",
+					{ ...v2, extra: [] },
+					"a round's payload holds v, read, walkthrough, replaces, before, relied and nothing else",
+				],
+			])("refuses version 2 with %s", (_name, payload, message) => {
+				expect(refusal(round(payload))).toMatchObject({ code: "invalidRecord", message });
+			});
+		});
+
 		it("refuses a signer without a signature, and a signature without a signer", () => {
 			expect(refusal(envelope({ signer: "host" })).code).toBe("invalidRecord");
 			expect(refusal(envelope({ signature })).code).toBe("invalidRecord");
