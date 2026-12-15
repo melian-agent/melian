@@ -1,0 +1,61 @@
+# Spike for issue #834, not for merge: can a workspace's commands run in a container or a microVM on the runners a
+# melian round uses? Every check plants fake data and reports what a sandboxed command reached, as notice annotations.
+name: spike 834
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    if: github.head_ref == 'claude/issue-834-container-spike'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [blacksmith-4vcpu-ubuntu-2404, ubuntu-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      RUNNER_LABEL: ${{ matrix.runner }}
+      SPIKE_ENV: SPIKE-CANARY-ENV
+      SPIKE_CRED_FILE: /tmp/spike-cred/key.json
+    steps:
+      - run: echo "JOB_T0=$(date +%s%N)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: bash .github/spike-834/docker.sh facts
+      - run: bash .github/spike-834/docker.sh docs
+      - run: bash .github/spike-834/docker.sh plant
+      - run: bash .github/spike-834/docker.sh image
+      - run: bash .github/spike-834/docker.sh timings runc
+      - run: bash .github/spike-834/docker.sh reach runc
+      - run: bash .github/spike-834/docker.sh limits runc
+      - run: bash .github/spike-834/docker.sh install_runsc
+      - run: bash .github/spike-834/docker.sh timings runsc
+      - run: bash .github/spike-834/docker.sh reach runsc
+      - run: bash .github/spike-834/docker.sh limits runsc
+
+  microvm:
+    if: github.head_ref == 'claude/issue-834-container-spike'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [blacksmith-4vcpu-ubuntu-2404, ubuntu-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      RUNNER_LABEL: ${{ matrix.runner }}
+      SPIKE_ENV: SPIKE-CANARY-ENV
+      SPIKE_CRED_FILE: /tmp/spike-cred/key.json
+    steps:
+      - run: echo "JOB_T0=$(date +%s%N)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: bash .github/spike-834/fc.sh kvm
+      - run: bash .github/spike-834/docker.sh plant
+      - run: bash .github/spike-834/fc.sh fetch
+      - run: bash .github/spike-834/fc.sh boot
