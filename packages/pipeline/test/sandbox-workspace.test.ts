@@ -191,7 +191,20 @@ describe("SandboxAdapter.find", () => {
 		expect(() => SandboxAdapter.find([], options).start(request(), () => {})).toThrow(asRoot);
 		expect(await SandboxAdapter.find([], { ...options, uid: 1 }).unavailable(recipe)).toBeUndefined();
 		vi.spyOn(process, "getuid").mockReturnValue(1);
+		vi.spyOn(process, "geteuid").mockReturnValue(1);
 		expect(await SandboxAdapter.find([], { ...options, uid: 0 }).unavailable(recipe)).toBe(asRoot);
+		expect(await SandboxAdapter.find([], options).unavailable(recipe)).toBeUndefined();
+	});
+
+	it("opens nothing when either Melian's real or its effective user ID is root", async () => {
+		const options = { platform: "linux", sandbox: new FakeSandbox(), host, listed: [] };
+		const real = vi.spyOn(process, "getuid").mockReturnValue(1);
+		const effective = vi.spyOn(process, "geteuid").mockReturnValue(0);
+		expect(await SandboxAdapter.find([], options).unavailable(recipe)).toBe(asRoot);
+		real.mockReturnValue(0);
+		effective.mockReturnValue(1);
+		expect(await SandboxAdapter.find([], options).unavailable(recipe)).toBe(asRoot);
+		real.mockReturnValue(1);
 		expect(await SandboxAdapter.find([], options).unavailable(recipe)).toBeUndefined();
 	});
 

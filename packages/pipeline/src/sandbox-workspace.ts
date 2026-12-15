@@ -321,7 +321,7 @@ export interface SandboxProcess {
 
 export interface SandboxAdapterOptions {
 	readonly platform?: string;
-	/** Melian's user ID, `process.getuid()` when absent. */
+	/** Melian's user ID; when absent, Melian runs as root when its real or its effective user ID is 0. */
 	readonly uid?: number;
 	readonly sandbox?: ProbeSandbox;
 	readonly host?: SandboxHost;
@@ -397,7 +397,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		const reason =
 			(options.platform ?? hostPlatform()) !== "linux"
 				? "the sandbox-runtime adapter runs on Linux"
-				: (options.uid ?? process.getuid?.()) === 0
+				: (options.uid === undefined ? process.getuid?.() === 0 || process.geteuid?.() === 0 : options.uid === 0)
 					? asRoot
 					: "refused" in listed
 						? listed.refused

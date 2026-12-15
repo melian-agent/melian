@@ -84,7 +84,8 @@ async function ran(command: string, read?: readonly string[], env: Record<string
 const cat = (path: string) => `cat '${path}' 2>/dev/null || echo DENIED`;
 
 // As root no workspace opens, by ruling, so the file skips there even when MELIAN_PROBE_SANDBOX=1 asks it to fail.
-describe.runIf(process.platform === "linux" && process.getuid?.() !== 0 && (reason === undefined || required))(
+const runsAsRoot = process.getuid?.() === 0 || process.geteuid?.() === 0;
+describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefined || required))(
 	"a Linux workspace under sandbox-runtime",
 	{ timeout: 60_000 },
 	() => {
