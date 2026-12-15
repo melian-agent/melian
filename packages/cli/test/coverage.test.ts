@@ -675,6 +675,31 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		expect(errors()).toContain("git remote failed");
 	});
 
+	it("refuses a remote that names another GitHub repository than origin, before opening any store", async () => {
+		gitIn(repo, "remote", "add", "origin", "https://github.com/melian-agent/melian.git");
+		gitIn(repo, "remote", "set-url", "shared", "git@github.com:someone/melian.git");
+		const opens = vi.spyOn(GitRecordStore, "open");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(1);
+
+		expect(opens).not.toHaveBeenCalled();
+		expect(printed()).toBe("");
+		expect(errors()).toBe(
+			"melian: the remote shared names someone/melian, and origin names melian-agent/melian; Melian reads melian/state only from the repository whose policy decides whose records count\n",
+		);
+	});
+
+	it("reads a remote that names origin's GitHub repository in another form", async () => {
+		gitIn(repo, "remote", "add", "origin", "https://github.com/Melian-Agent/melian");
+		gitIn(repo, "remote", "set-url", "shared", "git@github.com:melian-agent/melian.git");
+		// The store's open is where a read begins, so its refusal shows the remote passed the check.
+		vi.spyOn(GitRecordStore, "open").mockRejectedValue(new RecordError("unreachable", "no network in a test"));
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(1);
+
+		expect(errors()).toBe("melian: melian/state could not be read from shared (unreachable)\n");
+	});
+
 	it.each([
 		["a slash, as git allows", "team/shared"],
 		["the spelling of an option, which git reads only as a name", "--upload-pack=x"],

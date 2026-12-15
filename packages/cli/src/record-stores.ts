@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { DirectoryRecordStore, type RecordEnvelope, RecordError, reviewPayloads } from "@melian-agent/core";
+import { parseGitHubRemote } from "@melian-agent/github";
 import { GitRecordStore } from "@melian-agent/state-git";
 import type { Io } from "./commands.ts";
 import { CliError, fromCheckout, git, stateDirectory } from "./repository.ts";
@@ -32,6 +33,7 @@ async function fromDirectory(path: string, changeset: string): Promise<RecordEnv
 async function fromGit(io: Io, repoRoot: string, changeset: string, remote: string): Promise<ReadRecords> {
 	// The name is the caller's text, so it follows `--` and git never reads it as an option.
 	const url = await git(repoRoot, ["remote", "get-url", "--", remote]);
+	await sameRepository(repoRoot, remote, url);
 	let store: GitRecordStore | undefined;
 	try {
 		store = await GitRecordStore.open({
@@ -48,4 +50,25 @@ async function fromGit(io: Io, repoRoot: string, changeset: string, remote: stri
 	} finally {
 		await store?.close();
 	}
+}
+
+// Refuses a remote whose URL names another GitHub repository than `origin`'s, such as a fork's or a mirror's: the
+// policy that says whose records count is the clone's own, and another repository's writers are not the ones it
+// trusts. A URL that names no GitHub repository, such as a path, says nothing either way.
+async function sameRepository(repoRoot: string, remote: string, url: string): Promise<void> {
+	const origin = await git(repoRoot, ["remote", "get-url", "--", "origin"]).catch(() => undefined);
+	const named = (each: string) => {
+		try {
+			const { owner, repo } = parseGitHubRemote(each);
+			return `${owner}/${repo}`;
+		} catch {
+			return undefined;
+		}
+	};
+	const theirs = named(url);
+	const ours = origin === undefined ? undefined : named(origin);
+	if (theirs !== undefined && ours !== undefined && theirs.toLowerCase() !== ours.toLowerCase())
+		throw new CliError(
+			`the remote ${remote} names ${theirs}, and origin names ${ours}; Melian reads melian/state only from the repository whose policy decides whose records count`,
+		);
 }
