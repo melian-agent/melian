@@ -860,14 +860,17 @@ describe("checkIdentity", () => {
 	};
 
 	it("tells apart two failed lens variants that differ only by version", () => {
-		expect(checkIdentity({ ...failed, version: "b".repeat(12) })).not.toBe(checkIdentity(failed));
+		const other = { ...failed, version: "b".repeat(12) };
+		expect(checkIdentity(other)).not.toBe(checkIdentity(failed));
 	});
 
 	it("tells apart two failed lens variants that differ only by level", () => {
-		expect(checkIdentity({ ...failed, level: "quick" })).not.toBe(checkIdentity(failed));
+		const other = { ...failed, level: "quick" };
+		expect(checkIdentity(other)).not.toBe(checkIdentity(failed));
 	});
 
 	it("names any other check by its name alone", () => {
-		expect(checkIdentity({ name: "guardrails", status: "failed" } as { name: string })).toBe("guardrails");
+		const guardrails = { name: "guardrails", status: "failed" };
+		expect(checkIdentity(guardrails)).toBe("guardrails");
 	});
 });
