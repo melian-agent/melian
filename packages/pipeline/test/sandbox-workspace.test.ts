@@ -1216,6 +1216,20 @@ describe("ending a command", () => {
 		expect(existsSync(scratch)).toBe(true);
 	});
 
+	it("kills again after a kill that threw, and ends the command once the next one stops the sandbox", async () => {
+		const { child, command, sandbox, scratch } = await running(false);
+		child.kill = (signal) => {
+			child.kills.push(signal);
+			if (child.kills.length === 1) throw new Error("kill EPERM");
+			child.exit(null, signal);
+			return true;
+		};
+		await command.end();
+		expect(child.kills).toEqual(["SIGKILL", "SIGKILL"]);
+		expect(sandbox.calls).toEqual(["open", "wrap", "cleanup", "close"]);
+		expect(existsSync(scratch)).toBe(false);
+	});
+
 	it("reads an exit that comes after the second kill", async () => {
 		const { child, command } = await running(false);
 		const ending = command.end();
