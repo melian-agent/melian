@@ -156,7 +156,10 @@ async function writePlan(path: string, plan: CoveragePlan): Promise<void> {
 	try {
 		await writeFile(path, canonicalJson(plan), { flag: "wx" });
 	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new CliError(`a file already exists at ${path}`);
+		if ((error as NodeJS.ErrnoException).code === "EEXIST")
+			throw new CliError(
+				`a file already exists at ${path}; delete it, or name another path, and run the command again`,
+			);
 		throw error;
 	}
 }

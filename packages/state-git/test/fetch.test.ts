@@ -82,6 +82,25 @@ describe("reading the branch", { timeout: 60_000 }, () => {
 		expect(remote.tip()).toBe(tip);
 	});
 
+	it("names the commit whose records it read when the branch moves during the read", async () => {
+		const writer = await remote.open();
+		await writer.add([check("a")]);
+		const read = remote.tip();
+		const fetch = RecordRepository.prototype.fetch;
+		vi.spyOn(RecordRepository.prototype, "fetch").mockImplementationOnce(async function (
+			this: RecordRepository,
+			...args
+		) {
+			const tip = await fetch.apply(this, args);
+			await writer.add([check("b")]);
+			return tip;
+		});
+		const reader = await remote.open();
+		const { commit, records } = await reader.read(changeset);
+		expect(remote.tip()).not.toBe(read);
+		expect({ commit, keys: keys(records) }).toEqual({ commit: read, keys: ["a"] });
+	});
+
 	it("answers each call from the tip as it is then, on any handle", async () => {
 		const reader = await remote.open();
 		expect(await reader.list(other)).toEqual([]);

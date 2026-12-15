@@ -66,6 +66,10 @@ afterEach(() => {
 	rmSync(outside, { recursive: true, force: true });
 });
 
+// The version of the built-in lens `name`, which every row it covers names; no test here gives a folder variant.
+const versionOf = async (name: string) =>
+	(await Lens.load(repo, { kind: "revision", commit: "main" }, ["a.ts"])).find((lens) => lens.name === name)!.version;
+
 // A counted correctness run that read `key` whole at careful under the digest a band of `floor` gives it, with its round.
 async function stage(store: string, floor: "quick" | "careful", key: string) {
 	const changeset = await Changeset.resolve(repo, "main...feature");
@@ -149,6 +153,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			{
 				key: "a.ts",
 				lens: "conventions",
+				version: await versionOf("conventions"),
 				level: "quick",
 				owed: true,
 				reasons: ["noRecord"],
@@ -202,6 +207,24 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 
 		expect(printed()).toBe("");
 		expect(errors()).toContain("does not set trust.writers: true");
+	});
+
+	it.each([
+		["leaves trust.writers unset", undefined],
+		["sets trust.writers: false", "trust:\n  writers: false\n"],
+	])("refuses a git: store, opening none and writing no plan, when the base %s", async (_, trust) => {
+		if (trust !== undefined) {
+			gitIn(repo, "checkout", "--quiet", "main");
+			commit(repo, { "melian.yaml": `${policy}${trust}` });
+			gitIn(repo, "checkout", "--quiet", "feature");
+		}
+		const opened = vi.spyOn(GitRecordStore, "open");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(1);
+
+		expect(errors()).toContain("does not set trust.writers: true");
+		expect(opened).not.toHaveBeenCalled();
+		expect(existsSync(planPath)).toBe(false);
 	});
 
 	it("refuses a record store that does not exist, rather than reading it as empty", async () => {
@@ -260,6 +283,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 				{
 					key: "a.ts",
 					lens: "correctness",
+					version: await versionOf("correctness"),
 					level: floor,
 					owed: false,
 					reasons: [],
@@ -269,6 +293,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 				{
 					key: "b.ts",
 					lens: "correctness",
+					version: await versionOf("correctness"),
 					level: floor,
 					owed: true,
 					reasons: ["digest"],
@@ -337,9 +362,11 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 
 		const bytes = readFileSync(planPath, "utf8");
 		expect(bytes).toBe(canonicalJson(JSON.parse(bytes)));
+		const version = await versionOf("correctness");
 		const row = (key: string) => ({
 			key,
 			lens: "correctness",
+			version,
 			level: "quick",
 			owed: true,
 			reasons: ["noRecord"],
@@ -477,7 +504,9 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(await main(["coverage", "main...feature", "--plan", planPath], io)).toBe(1);
 
 		expect(readFileSync(planPath, "utf8")).toBe("kept");
-		expect(errors()).toContain(`a file already exists at ${planPath}`);
+		expect(errors()).toContain(
+			`a file already exists at ${planPath}; delete it, or name another path, and run the command again`,
+		);
 	});
 
 	it("fails with the file system's error, not a refusal, when the plan's directory does not exist", async () => {
