@@ -53,8 +53,8 @@ The variables, and why each is there:
 
 - `GH_CONFIG_DIR`, `CODEX_HOME`, `PI_CODING_AGENT_DIR` and `CLAUDE_CONFIG_DIR` move gh's, Codex's, Pi's and Claude Code's logins.
 - `MELIAN_STATE_DIR` moves Melian's store, which holds reviews and the marker secret.
-- `NPM_CONFIG_USERCONFIG` and `NPM_CONFIG_GLOBALCONFIG`, in both letter cases npm reads, move npm's configuration, which can hold a registry token.
-- `NPM_CONFIG_PREFIX`, in both cases, moves npm's global configuration to its `etc/npmrc`.
+- `NPM_CONFIG_USERCONFIG` and `NPM_CONFIG_GLOBALCONFIG`, in any letter case, as npm reads them, move npm's configuration, which can hold a registry token.
+- `NPM_CONFIG_PREFIX`, in any letter case, moves npm's global configuration to its `etc/npmrc`.
 - `XDG_CONFIG_HOME` moves gh's and Melian's configuration to its `gh` and `melian`.
 - `XDG_DATA_HOME` moves the desktop keyring to its `keyrings`, and fish's history to its `fish`.
 - `GNUPGHOME` moves GnuPG's keys.

@@ -358,6 +358,12 @@ describe("listedPaths", () => {
 		]);
 	});
 
+	it("reads npm's configuration variables in any letter case, as npm does", () => {
+		const env = { Npm_Config_Userconfig: "/u3", NPM_config_globalconfig: "/g3", Npm_Config_Prefix: "/p3" };
+		const paths = pathsOf({ home: "/h", env, execPath: "/n/bin/node" });
+		expect(paths.filter((path) => /^\/[ugp]3/.test(path))).toEqual(["/u3", "/g3", "/p3/etc/npmrc"]);
+	});
+
 	it("ignores an empty variable", () => {
 		const bare = pathsOf({ home: "/h", env: {}, execPath: "/n/bin/node" });
 		expect(pathsOf({ home: "/h", env: { CODEX_HOME: "", XDG_CONFIG_HOME: "" }, execPath: "/n/bin/node" })).toEqual(

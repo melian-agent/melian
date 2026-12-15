@@ -104,16 +104,15 @@ const listedUnderHome = [
 ];
 
 // Variables that move a listed directory or file elsewhere, each with the listed paths under where it points; none
-// names the value itself. Each is listed inside the home or not, as the decision says.
+// names the value itself. Each is listed inside the home or not, as the decision says. npm reads its own in any letter
+// case, so those match any spelling.
 const listedByVariable: Readonly<Record<string, readonly string[]>> = {
 	GH_CONFIG_DIR: [],
 	CODEX_HOME: [],
 	PI_CODING_AGENT_DIR: [],
 	CLAUDE_CONFIG_DIR: [],
 	MELIAN_STATE_DIR: [],
-	NPM_CONFIG_USERCONFIG: [],
 	npm_config_userconfig: [],
-	NPM_CONFIG_GLOBALCONFIG: [],
 	npm_config_globalconfig: [],
 	XDG_CONFIG_HOME: ["gh", "melian"],
 	GNUPGHOME: [],
@@ -121,7 +120,6 @@ const listedByVariable: Readonly<Record<string, readonly string[]>> = {
 	AWS_CONFIG_FILE: [],
 	HISTFILE: [],
 	XDG_DATA_HOME: ["keyrings", "fish"],
-	NPM_CONFIG_PREFIX: [join("etc", "npmrc")],
 	npm_config_prefix: [join("etc", "npmrc")],
 };
 
@@ -144,18 +142,22 @@ export function listedPaths(
 	checkout?: string,
 ): { readonly paths: readonly string[] } | { readonly refused: string } {
 	const variables: string[] = [];
-	for (const [name, under] of Object.entries(listedByVariable)) {
-		const value = host.env[name];
-		if (value === undefined || value === "") continue;
-		const at = isAbsolute(value)
-			? value
-			: name === "MELIAN_STATE_DIR" && checkout !== undefined
-				? resolve(checkout, value)
-				: value === "~" || value.startsWith("~/")
-					? join(host.home, value.slice(1))
-					: undefined;
-		if (at === undefined) return { refused: `${name} is ${value}, a relative path Melian cannot place` };
-		variables.push(...(under.length === 0 ? [at] : under.map((path) => join(at, path))));
+	for (const [variable, under] of Object.entries(listedByVariable)) {
+		const named = variable.startsWith("npm_config_")
+			? Object.entries(host.env).filter(([key]) => key.toLowerCase() === variable)
+			: [[variable, host.env[variable]] as const];
+		for (const [name, value] of named) {
+			if (value === undefined || value === "") continue;
+			const at = isAbsolute(value)
+				? value
+				: name === "MELIAN_STATE_DIR" && checkout !== undefined
+					? resolve(checkout, value)
+					: value === "~" || value.startsWith("~/")
+						? join(host.home, value.slice(1))
+						: undefined;
+			if (at === undefined) return { refused: `${name} is ${value}, a relative path Melian cannot place` };
+			variables.push(...(under.length === 0 ? [at] : under.map((path) => join(at, path))));
+		}
 	}
 	const prefix = dirname(dirname(real(host.execPath)));
 	return {
