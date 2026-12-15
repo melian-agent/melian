@@ -261,6 +261,8 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 			["a bare tilde", "'~'"],
 			["another user's home", "'~root/.ssh'"],
 			["a newline", '"/opt\\nx"'],
+			["a trailing newline", '"/opt/tools\\n"'],
+			["a trailing carriage return", '"/opt/tools\\r"'],
 			["a NUL", '"/opt\\0x"'],
 			["a carriage return", '"/opt\\rx"'],
 			["4097 characters", `/${"x".repeat(4096)}`],
