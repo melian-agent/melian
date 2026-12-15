@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import type { Dirent } from "node:fs";
 import { lstatSync, mkdirSync, mkdtempSync, realpathSync } from "node:fs";
 import { lstat, opendir } from "node:fs/promises";
-import { homedir, platform as hostPlatform, tmpdir } from "node:os";
+import { homedir, platform as hostPlatform, tmpdir, userInfo } from "node:os";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { Readable } from "node:stream";
 import { finished } from "node:stream/promises";
@@ -168,6 +168,16 @@ export function listedPaths(
 			"/usr/local/etc/npmrc",
 		],
 	};
+}
+
+// The home directory the password database names, which $HOME cannot move. Where the lookup fails, as for a user ID
+// with no entry, Melian cannot say which home to deny, so no workspace opens.
+function ownHome(): { readonly home: string } | { readonly refused: string } {
+	try {
+		return { home: real(userInfo().homedir) };
+	} catch (error) {
+		return { refused: `Melian cannot find its home directory in the password database: ${(error as Error).message}` };
+	}
 }
 
 function real(path: string): string {
@@ -392,16 +402,23 @@ export class SandboxAdapter implements WorkspaceAdapter {
 	static find(read: readonly string[], options: SandboxAdapterOptions): SandboxAdapter {
 		const sorted = [...read].sort();
 		const kind = `sandbox-runtime ${installedVersion("@anthropic-ai/sandbox-runtime", import.meta.url)}${sorted.length === 0 ? "" : ` reading ${sorted.join(", ")}`}`;
-		const host = options.host ?? { home: real(homedir()), env: process.env, execPath: process.execPath };
+		const own = options.host === undefined ? ownHome() : { home: options.host.home };
+		const host = options.host ?? {
+			home: "home" in own ? own.home : sep,
+			env: process.env,
+			execPath: process.execPath,
+		};
 		const listed = listedPaths(host, options.checkout);
 		const reason =
 			(options.platform ?? hostPlatform()) !== "linux"
 				? "the sandbox-runtime adapter runs on Linux"
 				: (options.uid === undefined ? process.getuid?.() === 0 || process.geteuid?.() === 0 : options.uid === 0)
 					? asRoot
-					: "refused" in listed
-						? listed.refused
-						: (options.sandbox ?? new RuntimeSandbox()).unavailable();
+					: "refused" in own
+						? own.refused
+						: "refused" in listed
+							? listed.refused
+							: (options.sandbox ?? new RuntimeSandbox()).unavailable();
 		return new SandboxAdapter(kind, reason, sorted, options, host, "paths" in listed ? listed.paths : []);
 	}
 

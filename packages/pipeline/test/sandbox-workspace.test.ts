@@ -12,7 +12,8 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import type * as nodeOs from "node:os";
+import { tmpdir, userInfo } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
@@ -33,6 +34,11 @@ import {
 } from "../src/sandbox-workspace.ts";
 import { type AdapterRequest, WorkspaceError, type WorkspaceRecipe } from "../src/workspace.ts";
 import { WorkspaceTree } from "../src/workspace-files.ts";
+
+vi.mock("node:os", async (importOriginal) => {
+	const os = await importOriginal<typeof nodeOs>();
+	return { ...os, userInfo: vi.fn(os.userInfo) };
+});
 
 const version = installedVersion("@anthropic-ai/sandbox-runtime", import.meta.url);
 const seccompHelpers = join(
@@ -208,6 +214,44 @@ describe("SandboxAdapter.find", () => {
 		expect(await SandboxAdapter.find([], options).unavailable(recipe)).toBeUndefined();
 	});
 
+	it("denies the home directory the password database names, wherever $HOME points", async () => {
+		const named = join(root, "named-home");
+		const moved = join(root, "moved-home");
+		mkdirSync(join(named, "tools"), { recursive: true });
+		mkdirSync(moved, { recursive: true });
+		vi.mocked(userInfo).mockReturnValueOnce({ ...userInfo(), homedir: named });
+		const ownHome = process.env.HOME;
+		process.env.HOME = moved;
+		try {
+			const sandbox = new FakeSandbox();
+			const found = SandboxAdapter.find(["~/tools"], {
+				platform: "linux",
+				uid: 1,
+				sandbox,
+				spawn: () => new FakeProcess(),
+				scratch: root,
+				listed: [],
+			});
+			expect(await found.unavailable(recipe)).toBeUndefined();
+			found.start(request(), () => {});
+			await tick();
+			expect(sandbox.policies[0]!.deny[0]).toBe(realpathSync(named));
+			expect(sandbox.policies[0]!.read).toContain(realpathSync(join(named, "tools")));
+		} finally {
+			process.env.HOME = ownHome;
+		}
+	});
+
+	it("opens nothing when the password database names no home directory for Melian", async () => {
+		vi.mocked(userInfo).mockImplementationOnce(() => {
+			throw new Error("uv_os_get_passwd returned ENOENT");
+		});
+		const found = SandboxAdapter.find([], { platform: "linux", uid: 1, sandbox: new FakeSandbox(), listed: [] });
+		expect(await found.unavailable(recipe)).toBe(
+			"Melian cannot find its home directory in the password database: uv_os_get_passwd returned ENOENT",
+		);
+	});
+
 	it("denies Melian's own home directory and the list beside its Node when no host is given", async () => {
 		const sandbox = new FakeSandbox();
 		const found = SandboxAdapter.find([], {
@@ -221,7 +265,7 @@ describe("SandboxAdapter.find", () => {
 		await found.unavailable(recipe);
 		found.start(request(), () => {});
 		await tick();
-		const own = realpathSync(homedir());
+		const own = realpathSync(userInfo().homedir);
 		expect(sandbox.policies[0]!.deny).toEqual([
 			own,
 			...pathsOf({ home: own, env: process.env, execPath: process.execPath }),
