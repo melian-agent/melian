@@ -22,7 +22,7 @@ The reader does not apply the relay's `otherCheck` rule, which refuses any recor
 
 ## What it gives up
 
-The two readers agree only under one policy commit. No record names the policy commit its writer read, so a reader decides under the commit it reads: the trusted base on this host. A reader whose tier differs from the writer's reads the round as not reviewed. A reader whose `checks.allowSkip` is wider can pass a round the relay refused. Either answer follows a base the reader trusts. Agreement across commits needs a new stored fact, the account naming its writer's policy commit, and this decision does not add it.
+The two readers agree only under one policy commit. No record names the policy commit its writer read, so a reader decides under the commit it reads: the trusted base on this host. A reader whose tier differs from the writer's reads the round as not reviewed. A reader whose `checks.allowSkip` is wider can pass a round the relay refused. Either answer follows a base the reader trusts. Agreement across commits needs a new stored fact, the account naming its writer's policy commit, and this decision does not add it. The maintainer ruled on 2026-12-15, in the coordinator's session, that [issue #805](https://github.com/melian-agent/melian/issues/805)'s decision settles that question, as [the coordinator recorded](https://github.com/melian-agent/melian/issues/810#issuecomment-7723981063).
 
 The check closes a disagreement between an account and its own records. It is no boundary against a store's writer: with `trust.writers` on, whoever can write an account can also write a check record that says the check ran.
 
