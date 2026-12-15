@@ -691,14 +691,18 @@ describe("openedDirectories", () => {
 		}
 	});
 
-	it("walks two listed directories whose names differ only in case, on a filesystem that keeps case", async () => {
+	it("walks two listed directories whose names differ only in case, whether or not the filesystem folds case", async () => {
 		mkdirSync(join(root, "data"));
-		mkdirSync(join(root, "DATA"));
+		const folds = existsSync(join(root, "DATA"));
+		if (!folds) mkdirSync(join(root, "DATA"));
 		writeFileSync(join(root, "DATA", "token"), "x");
 		linkSync(join(root, "DATA", "token"), join(tools(), "alias"));
-		expect(await openedDirectories(["~/tools"], host, [join(root, "data"), join(root, "DATA")])).toEqual({
-			refused: `the workspace reads ${join(tools(), "alias")}, a hard link to ${join(root, "DATA", "token")}, which no workspace may read`,
+		const refused = (directory: string) => ({
+			refused: `the workspace reads ${join(tools(), "alias")}, a hard link to ${join(root, directory, "token")}, which no workspace may read`,
 		});
+		const found = await openedDirectories(["~/tools"], host, [join(root, "data"), join(root, "DATA")]);
+		if (folds) expect([refused("data"), refused("DATA")]).toContainEqual(found);
+		else expect(found).toEqual(refused("DATA"));
 	});
 
 	it("refuses when a listed directory cannot be listed and an opened file has a second link", async (context) => {
