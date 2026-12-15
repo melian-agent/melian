@@ -8,7 +8,8 @@
     "packages/pipeline/src/recorded-round.ts",
     "packages/pipeline/src/record-relay.ts",
     "packages/cli/src/commands.ts",
-    "packages/cli/src/relay.ts"
+    "packages/cli/src/relay.ts",
+    "packages/core/src/record-payloads.ts"
   ],
   "adapters": [
     {
@@ -1501,9 +1502,88 @@
       "ignoredBy": "config",
       "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
       "id": "ee670a70289b548ece822c088fae2787b2370a29506dc3ff3f0683dec0795d54"
+    },
+    {
+      "file": "packages/core/src/record-payloads.ts",
+      "line": 819,
+      "column": 6,
+      "endLine": 819,
+      "endColumn": 13,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "4beefe7a75992d65269a30277c60e099f35d3b18df276b51240e8cb24cd9f45c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/review-payloads.test.ts",
+          "path": [
+            "review payload checks",
+            "takes a version 1 account that fills static.enola"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/record-payloads.ts",
+      "line": 819,
+      "column": 6,
+      "endLine": 819,
+      "endColumn": 13,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "5c72b405c557232866155bdb65f13a64c91aaee0c2ee1aa82ce9c8f3ad9d76bf",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/review-payloads.test.ts",
+          "path": [
+            "review payload checks",
+            "refuses a version 2 account that fills static.tsc"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/record-payloads.ts",
+      "line": 819,
+      "column": 6,
+      "endLine": 819,
+      "endColumn": 13,
+      "mutatorName": "EqualityOperator",
+      "replacement": "v === 1",
+      "status": "generated",
+      "id": "a5b1879d095d99cde94022abf2c89275de553c8b40f015d3dfd610a19f6b2bc8",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/review-payloads.test.ts",
+          "path": [
+            "review payload checks",
+            "refuses a version 2 account that fills static.tsc"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 91,
+      "column": 41,
+      "endLine": 91,
+      "endColumn": 107,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "dd296458d79cb6349eb80e94c495754e2a5862146ad7fb197cddc8a25b6b1496"
     }
   ],
-  "total": 73,
+  "total": 77,
   "omitted": 0,
   "unmutated": []
 }
