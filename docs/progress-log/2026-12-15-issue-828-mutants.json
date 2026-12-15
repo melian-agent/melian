@@ -1,0 +1,1285 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "ca521345f16dc9bcbb699adfa8ba83269b47ffa9",
+		"head": "c753341fa24aee31ad3cf2c62aef2eb6fe190df3"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/coverage-reader.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "7f6cec736a4cf758b682132b88323b9bf3e7090c431521cd64af09049f36e333",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 154,
+			"column": 11,
+			"endLine": 154,
+			"endColumn": 112,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7808f83c69052cb50e82db10ea839864038cdf82071c777f7f92b443c1ceafbd"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 154,
+			"column": 65,
+			"endLine": 154,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f708c67d8881418aad53654912476ccab8ba7c1ca73fc1cf6a161f351adfe924"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 154,
+			"column": 91,
+			"endLine": 154,
+			"endColumn": 95,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2b725b17443c5a073a4c60aa51e5e4c3d8c1f8e8f49d392603e27aaa6b13b3fc"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 154,
+			"column": 101,
+			"endLine": 154,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b9fb47580a2a9691da2d9a9fb8ddb7efc42ce48d5f11d6ef407bc449b267319e"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 312,
+			"column": 78,
+			"endLine": 319,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "fabd9a06825338908ed87cec63a8ad9146498a2697dd6d1605cb6789c1e9b4dd",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 6,
+			"endLine": 313,
+			"endColumn": 37,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4ef90eb23dc6b9026894170cc120ff54d1cb269dae7ca54ff8ca75e7bee03601",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 6,
+			"endLine": 313,
+			"endColumn": 37,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9d1f954c09f6ff7246a34b95ee1cf2e0f76c9a2a7deed5a1580f5aa141a73827",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 6: a lens none of whose sightings of a finding stands owes the finding's file",
+						"owes the file to the one lens whose sighting fell, though another lens's sighting of the finding stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 6,
+			"endLine": 313,
+			"endColumn": 37,
+			"mutatorName": "EqualityOperator",
+			"replacement": "this.payload.name === lens.name",
+			"status": "generated",
+			"id": "9bef3ba7963d84842ebec9b2d102d65a7cf442b8dc70b0ed747cfff7ec69446b",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 46,
+			"endLine": 313,
+			"endColumn": 51,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1a41544d46e59588efe7d3626ba41f06ceff9d6eb4cd13253640267da6eb8b80",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 6: a lens none of whose sightings of a finding stands owes the finding's file",
+						"owes the file to the one lens whose sighting fell, though another lens's sighting of the finding stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 314,
+			"column": 17,
+			"endLine": 314,
+			"endColumn": 68,
+			"mutatorName": "OptionalChaining",
+			"replacement": "this.shown.find(({\n  path\n}) => path === key).policy",
+			"status": "generated",
+			"id": "283615f448f43c28bdcef4fd377155f1723082cb1184febc827c0c5ed37a4860",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"tells a record shown no files to a variant by its version alone"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 314,
+			"column": 33,
+			"endLine": 314,
+			"endColumn": 59,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f264359ccbe169d98c406b274f9dd602f0d26f3f714459c7fb51d3510ac5cd12",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the edited variant whose earlier brief's sighting fell, not to the other variant"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 314,
+			"column": 47,
+			"endLine": 314,
+			"endColumn": 59,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "56ae9c19dbd502e0d921ccfc0272774e339d7c2fea4ffdb98aa6b33dccc1c840",
+			"claim": "new-test",
+			"survivorClasses": [
+				"some-every"
+			],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"tells a record to a variant by the digest it was shown that file under, not another file's"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 314,
+			"column": 47,
+			"endLine": 314,
+			"endColumn": 59,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "758fb68464a60b3c597c4db2df39c321649d8afbd96f885c5684d7833d97afcb",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the edited variant whose earlier brief's sighting fell, not to the other variant"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 314,
+			"column": 47,
+			"endLine": 314,
+			"endColumn": 59,
+			"mutatorName": "EqualityOperator",
+			"replacement": "path !== key",
+			"status": "generated",
+			"id": "c5209de0266ca2cb7faca14431a0b93442e73136121cf1410329b7b98d077643",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the edited variant whose earlier brief's sighting fell, not to the other variant"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 316,
+			"column": 3,
+			"endLine": 317,
+			"endColumn": 75,
+			"mutatorName": "LogicalOperator",
+			"replacement": "variants.find(({\n  version\n}) => version === this.payload.version) && variants.find(({\n  digest\n}) => digest !== undefined && digest === policy)",
+			"status": "generated",
+			"id": "115d44fb55881cf1101c542a7c14f611cb1304cdbe65147d36b70b3f5d5d50f0",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the edited variant whose earlier brief's sighting fell, not to the other variant"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 316,
+			"column": 17,
+			"endLine": 316,
+			"endColumn": 66,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "779a9f42edcb042a5b816934b55bfa11524d1be49a8b3c88b4e7d98d5fdaaea3",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"tells a record shown no files to a variant by its version alone"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 316,
+			"column": 34,
+			"endLine": 316,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "187b91acf2d44728fbc4ca09da89b123de769e66c9ecd73ac0376e2469f5c72b",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 316,
+			"column": 34,
+			"endLine": 316,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3a4cda23e16f8b48065f4c3d3946a3649a6c184c115aeb2ba42418c39ef35515",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"tells a record shown no files to a variant by its version alone"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 316,
+			"column": 34,
+			"endLine": 316,
+			"endColumn": 66,
+			"mutatorName": "EqualityOperator",
+			"replacement": "version !== this.payload.version",
+			"status": "generated",
+			"id": "6e235880de911f50531c49ff61d15332a05c290fa6c46aa39dd0b07a6e1054b4",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 317,
+			"column": 17,
+			"endLine": 317,
+			"endColumn": 74,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "4e907c45033174cc4eef5435f7f722fc3962cfcc8b9b9413fb522919000c5719",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the edited variant whose earlier brief's sighting fell, not to the other variant"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 317,
+			"column": 33,
+			"endLine": 317,
+			"endColumn": 74,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6aebdec5e65319d38d404b97c1c8e8fff44c24443d6bd04359d19b053ea28795",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"gives an absent variant's read's reasons to each present variant of its name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 317,
+			"column": 33,
+			"endLine": 317,
+			"endColumn": 74,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b4857130683bc43c4edaad0f8153a0a01cd80987dbe4cf9d35ef3978b9820e75",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the edited variant whose earlier brief's sighting fell, not to the other variant"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 317,
+			"column": 33,
+			"endLine": 317,
+			"endColumn": 74,
+			"mutatorName": "LogicalOperator",
+			"replacement": "digest !== undefined || digest === policy",
+			"status": "generated",
+			"id": "ddd3dc19669171bcc86520db34ca9a7d798c06c8994d99ba4349fa25aa25c482",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"gives an absent variant's read's reasons to each present variant of its name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 317,
+			"column": 33,
+			"endLine": 317,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ac3cdfc974346f4323cdf847a291bc305120c7fda73031fbaabfe50b31dfec37",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"tells no variant without a digest a record that was not shown the file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 317,
+			"column": 33,
+			"endLine": 317,
+			"endColumn": 53,
+			"mutatorName": "EqualityOperator",
+			"replacement": "digest === undefined",
+			"status": "generated",
+			"id": "2a845688f0a918cdb22e2c8bd0cdcb99e5b6cd2ee88da92cd9eb82981a6f0912",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the edited variant whose earlier brief's sighting fell, not to the other variant"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 317,
+			"column": 57,
+			"endLine": 317,
+			"endColumn": 74,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1ab436ea53d899098ca1f88a40e1f52a02f4d6508da7d115ab226f026fe2def6",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"gives an absent variant's read's reasons to each present variant of its name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 317,
+			"column": 57,
+			"endLine": 317,
+			"endColumn": 74,
+			"mutatorName": "EqualityOperator",
+			"replacement": "digest !== policy",
+			"status": "generated",
+			"id": "137c0d5cc83d268a7e817ef3c33f16dca8032f351cec95d05fcf5202701b539c",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the edited variant whose earlier brief's sighting fell, not to the other variant"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 318,
+			"column": 9,
+			"endLine": 318,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fa9d1e55a2b38465f77e2d5f3ae156647b2668a959cb5a0a79d84b9fbc6b84ba",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 318,
+			"column": 9,
+			"endLine": 318,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ee21c8fe1e788face22d9587f038927cecb2786317393947911bbb06fe82ffc5",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 318,
+			"column": 9,
+			"endLine": 318,
+			"endColumn": 62,
+			"mutatorName": "LogicalOperator",
+			"replacement": "owner === undefined && owner.version === lens.version",
+			"status": "generated",
+			"id": "8f6655c102e4b5ac087af5499ffdaeebe84f40ecffce5080c596ca1ababbe583",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 318,
+			"column": 9,
+			"endLine": 318,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "447b7c3d8908f781d4f36c81d756b310b0298b9e9fc836ec64675f7e186adb6d",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes an unmoved file to the present variant whose own sighting fell, though an absent variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 318,
+			"column": 9,
+			"endLine": 318,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "owner !== undefined",
+			"status": "generated",
+			"id": "8ee59ff11074e7b74822699ec5677f803c3605e443ce1b23096d207193debfdf",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 318,
+			"column": 32,
+			"endLine": 318,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ea1ba09fdb38d3e1a90986811a231b05994efd170f75468c6b005691ef99dd52",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 318,
+			"column": 32,
+			"endLine": 318,
+			"endColumn": 62,
+			"mutatorName": "EqualityOperator",
+			"replacement": "owner.version !== lens.version",
+			"status": "generated",
+			"id": "fb6633300d7e19e67db6f4fc9105a9167b6b42f039e099e7f7da839c24ab7dd4",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 565,
+			"column": 9,
+			"endLine": 565,
+			"endColumn": 106,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "7e197021faf0e80cbc4932fc464ed3d45042e33003f3d25ed03b3825b008d5ac",
+			"claim": "new-test",
+			"survivorClasses": [
+				"dropped-value"
+			],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes nothing for a variant's fallen sighting while another of its own sightings stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 565,
+			"column": 33,
+			"endLine": 565,
+			"endColumn": 105,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "202143bca56049c8615f2c166804805b3bd9aafed424a5445bdb68ebe4fad530",
+			"claim": "new-test",
+			"survivorClasses": [
+				"dropped-value"
+			],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes nothing for a variant's fallen sighting while another of its own sightings stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 568,
+			"column": 16,
+			"endLine": 568,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9b9120652002bc13e88c17088396970c024a0188efac72e8eca3399e3c06c9a2",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 568,
+			"column": 16,
+			"endLine": 568,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "116a95ff657bb436c667a47d372b42fafe21021f41ca368f7fba36ae4f5114e6",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"exits 2 with no rows when the head now shares no history with its base"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 568,
+			"column": 16,
+			"endLine": 568,
+			"endColumn": 45,
+			"mutatorName": "EqualityOperator",
+			"replacement": "present.mergeBases !== \"none\"",
+			"status": "generated",
+			"id": "cc9ef2b23e7d9c33668c222fbc11c31f60522ff77814e809e2639abe49af582d",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 568,
+			"column": 39,
+			"endLine": 568,
+			"endColumn": 45,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1db7d3753b00c69ee1b07f62cd37650175c10034e0ba51ae9ff6f1710b820f72"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 568,
+			"column": 48,
+			"endLine": 568,
+			"endColumn": 50,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "66002d031fba540e2306a6623fec9e653e4ee8aa76a66aeccebdf66667f1a4a3",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one answer in any arrival order",
+						"2c: no merge base now"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 569,
+			"column": 43,
+			"endLine": 573,
+			"endColumn": 5,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "223d04c29a24613d4110432c1e2fd882dbfe0715169ccde7b26dd16c16762167",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 569,
+			"column": 54,
+			"endLine": 573,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e95cb541acfe7124b25ff78044b8bf52a59430791d70334603f9d3f1988c6029",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 574,
+			"column": 33,
+			"endLine": 574,
+			"endColumn": 106,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "8d2ba72cb00b6a120399c96bdd1298f75ae087070f4453a55a1be35e38b38129",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 574,
+			"column": 65,
+			"endLine": 574,
+			"endColumn": 105,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b4bee213767cbbb195e5e9522e7418ae8567d3957fc4855b88c4d2fb20456ea0",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 574,
+			"column": 90,
+			"endLine": 574,
+			"endColumn": 103,
+			"mutatorName": "OptionalChaining",
+			"replacement": "digest.value",
+			"status": "generated",
+			"id": "d812fd7ba304d75a5e20701a89e51e6ee64a0667b94769ae3d659bf4b592bea5",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"tells no variant without a digest a record that was not shown the file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 576,
+			"column": 20,
+			"endLine": 576,
+			"endColumn": 54,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3b12cab822a61c1818f76e470d1dbfcbe77f43cec1bfdabadffda24da0ffa7a2",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 576,
+			"column": 39,
+			"endLine": 576,
+			"endColumn": 52,
+			"mutatorName": "OptionalChaining",
+			"replacement": "digest.value",
+			"status": "generated",
+			"id": "fc459f758fdd49982ec73ccc721b7e78ccb7d17ef429cd99760ef74bc6cbc11a",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"tells no variant without a digest a record that was not shown the file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 577,
+			"column": 18,
+			"endLine": 577,
+			"endColumn": 67,
+			"mutatorName": "MethodExpression",
+			"replacement": "variants",
+			"status": "generated",
+			"id": "55572bc55c4a87c0ab465da27151221b3ad9647a12661a105405952c4432c3df",
+			"claim": "new-test",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"tells a record to no variant of another lens whose version it carries"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 577,
+			"column": 34,
+			"endLine": 577,
+			"endColumn": 66,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "fbfb3be6e65722c691b0c0a08e45f8cc1b1bdd6f90b57e34f645ab53cb22dbb5",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 577,
+			"column": 48,
+			"endLine": 577,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1723e6e58c8244bfd81bc2013e775c5e1ad3b76776126a88700c00a738e58d39",
+			"claim": "new-test",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"tells a record to no variant of another lens whose version it carries"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 577,
+			"column": 48,
+			"endLine": 577,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "73fa2feacc450f97ea8df49ebeaf34692da78ab186fef03609225aab18d8235b",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 577,
+			"column": 48,
+			"endLine": 577,
+			"endColumn": 66,
+			"mutatorName": "EqualityOperator",
+			"replacement": "name !== lens.name",
+			"status": "generated",
+			"id": "350867587edb4152e6717b16731cd7cdfe3ab8b22c115a34456672ef7fb6f86d",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 589,
+			"column": 9,
+			"endLine": 589,
+			"endColumn": 45,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "read.speaksFor(variant, key, named)",
+			"status": "generated",
+			"id": "3d0d17c823368790ff4f8a71aff81c374384bd49191b392f8da2e0ebabaf2a04",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 589,
+			"column": 9,
+			"endLine": 589,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6aa2ec0c000f85d7ef057783507b617aabaeeabc6ccbb31d58825c3dad70aad3",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 589,
+			"column": 9,
+			"endLine": 589,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c48c370c51c7f6de364beeb89e344c99633ef25fb03f933c13f314a8775459aa",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 600,
+			"column": 6,
+			"endLine": 600,
+			"endColumn": 31,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "sighting.stands(present)",
+			"status": "generated",
+			"id": "cf1fdde7936cf166539f84064ba75c9cd850ddf89d770b324517d95e836bd003",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 602,
+			"column": 6,
+			"endLine": 602,
+			"endColumn": 80,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id]))",
+			"status": "generated",
+			"id": "897f84c0ac2734e70d39a5d9ee12a69678298e90a993a750a249d4cbbd88d62b",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes a moved file to the variant whose own sighting fell, though the other variant's stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 602,
+			"column": 32,
+			"endLine": 602,
+			"endColumn": 78,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "3d7b96041c61bab36068e11128b7bd3a193822f549723763e0a383d7210a138d",
+			"claim": "new-test",
+			"survivorClasses": [
+				"dropped-value"
+			],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"owes nothing for a variant's fallen sighting while another of its own sightings stands"
+					]
+				}
+			}
+		}
+	],
+	"total": 59,
+	"omitted": 0,
+	"unmutated": []
+}
