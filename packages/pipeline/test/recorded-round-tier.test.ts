@@ -239,7 +239,7 @@ const cases = (): [string, SharedRecord[], SharedRecord[], TierAccount, string, 
 };
 
 describe("RecordedRound.verdict checks the account against its tier", () => {
-	it("reads a round whose account allows a skip the tier does not give as not reviewed", async () => {
+	it("reads a round whose account lets a timed-out mutation check skip as not reviewed", async () => {
 		const verdict = await decide(
 			accounted([mutation("timeout")], { allowSkip: ["static.mutation"] }),
 			tierOf(["static.mutation"]),
