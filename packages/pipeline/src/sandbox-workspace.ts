@@ -42,6 +42,10 @@ export const sandboxWorkspaceSettings = {
 export const preparesUnruled =
 	"prepare needs a network that reaches the internet and neither the host nor another machine, and no ruling yet names the hosts a Linux workspace's prepare may reach, so no workspace with prepare commands opens here";
 
+/** Why no Linux workspace opens for Melian run as root: each command would run as root, mapped into the sandbox. */
+export const asRoot =
+	"Melian runs as root, so each command would run as root and read files no workspace may, such as /etc/shadow; run Melian as another user";
+
 /**
  * The host's directories denied to every command, beside the list no policy opens. The home directory is denied by the
  * maintainer's ruling; widening the denial is a line here.
@@ -317,6 +321,8 @@ export interface SandboxProcess {
 
 export interface SandboxAdapterOptions {
 	readonly platform?: string;
+	/** Melian's user ID, `process.getuid()` when absent. */
+	readonly uid?: number;
 	readonly sandbox?: ProbeSandbox;
 	readonly host?: SandboxHost;
 	/** Paths beside the list that no workspace may read, such as the checkout and its git directory. */
@@ -391,9 +397,11 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		const reason =
 			(options.platform ?? hostPlatform()) !== "linux"
 				? "the sandbox-runtime adapter runs on Linux"
-				: "refused" in listed
-					? listed.refused
-					: (options.sandbox ?? new RuntimeSandbox()).unavailable();
+				: (options.uid ?? process.getuid?.()) === 0
+					? asRoot
+					: "refused" in listed
+						? listed.refused
+						: (options.sandbox ?? new RuntimeSandbox()).unavailable();
 		return new SandboxAdapter(kind, reason, sorted, options, host, "paths" in listed ? listed.paths : []);
 	}
 

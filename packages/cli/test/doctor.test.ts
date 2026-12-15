@@ -815,6 +815,18 @@ describe("doctor workspace", () => {
 		expect(line(stdout)).toContain("opens under sandbox-runtime 0.0.81 reading /opt/tools, ~/.nvm with");
 	});
 
+	it("says no Linux workspace opens when Melian runs as root", async () => {
+		onPlatform("linux");
+		commitPolicy(`workspace: { image: '${image}' }\n`);
+		vi.spyOn(process, "getuid").mockReturnValue(0);
+		const { stdout } = await run(github());
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			"none can open here: Melian runs as root, so each command would run as root and read files no workspace may, such as /etc/shadow; run Melian as another user",
+		]);
+	});
+
 	it("denies a Linux workspace a linked worktree's checkout and the git directory it shares", async () => {
 		onPlatform("linux");
 		commitPolicy(`workspace: { image: '${image}' }\n`);

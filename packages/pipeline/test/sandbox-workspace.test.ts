@@ -21,6 +21,7 @@ import { rejection } from "../../core/test/fixtures/repo.ts";
 import { installedVersion } from "../src/installed-version.ts";
 import type { ProbePolicy, ProbeSandbox } from "../src/probe.ts";
 import {
+	asRoot,
 	deniedRegions,
 	listedPaths,
 	openedDirectories,
@@ -138,6 +139,7 @@ function adapter(
 	const spawns: { argv: readonly string[]; env: Record<string, string> }[] = [];
 	const found = SandboxAdapter.find(read, {
 		platform: "linux",
+		uid: 1,
 		sandbox,
 		host,
 		listed: [join(root, "checkout")],
@@ -180,10 +182,23 @@ describe("SandboxAdapter.find", () => {
 		expect(() => adapter([], { sandbox }).found.start(request(), () => {})).toThrow("no bubblewrap");
 	});
 
+	it("opens nothing when Melian runs as root, and says why", async () => {
+		const sandbox = new FakeSandbox();
+		const options = { platform: "linux", sandbox, host, listed: [] };
+		vi.spyOn(process, "getuid").mockReturnValue(0);
+		expect(await SandboxAdapter.find([], options).unavailable(recipe)).toBe(asRoot);
+		expect(() => SandboxAdapter.find([], options).start(request(), () => {})).toThrow(asRoot);
+		expect(await SandboxAdapter.find([], { ...options, uid: 1 }).unavailable(recipe)).toBeUndefined();
+		vi.spyOn(process, "getuid").mockReturnValue(1);
+		expect(await SandboxAdapter.find([], { ...options, uid: 0 }).unavailable(recipe)).toBe(asRoot);
+		expect(await SandboxAdapter.find([], options).unavailable(recipe)).toBeUndefined();
+	});
+
 	it("denies Melian's own home directory and the list beside its Node when no host is given", async () => {
 		const sandbox = new FakeSandbox();
 		const found = SandboxAdapter.find([], {
 			platform: "linux",
+			uid: 1,
 			sandbox,
 			spawn: () => new FakeProcess(),
 			scratch: root,
@@ -202,7 +217,7 @@ describe("SandboxAdapter.find", () => {
 	it("walks the opened directories to the limit it is given", async () => {
 		writeFileSync(join(host.home, "tools", "a"), "a");
 		writeFileSync(join(host.home, "tools", "b"), "b");
-		const options = { platform: "linux", sandbox: new FakeSandbox(), host, listed: [] };
+		const options = { platform: "linux", uid: 1, sandbox: new FakeSandbox(), host, listed: [] };
 		expect(await SandboxAdapter.find(["~/tools"], { ...options, walk: 2 }).unavailable(recipe)).toBeUndefined();
 		expect(await SandboxAdapter.find(["~/tools"], { ...options, walk: 1 }).unavailable(recipe)).toBe(
 			"the workspace's directories hold more than 1 entries",
@@ -327,6 +342,7 @@ describe("listedPaths", () => {
 	it("opens no workspace when a variable names a relative path", async () => {
 		const found = SandboxAdapter.find([], {
 			platform: "linux",
+			uid: 1,
 			sandbox: new FakeSandbox(),
 			host: { ...host, env: { ...host.env, AWS_CONFIG_FILE: "aws" } },
 			listed: [],
@@ -827,6 +843,7 @@ describe("SandboxAdapter.start", () => {
 		sandbox.wrap = async (command) => ["/bin/sh", "-c", command];
 		const found = SandboxAdapter.find(["~/tools"], {
 			platform: "linux",
+			uid: 1,
 			sandbox,
 			host: { ...host, env: { ...host.env, CANARY: "leaked" } },
 			scratch: join(root, "scratch"),
@@ -974,6 +991,7 @@ describe("ending a command", () => {
 		const sandbox = new FakeSandbox();
 		const found = SandboxAdapter.find(["~/tools"], {
 			platform: "linux",
+			uid: 1,
 			sandbox,
 			host,
 			listed: [],

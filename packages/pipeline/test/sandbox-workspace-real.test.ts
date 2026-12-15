@@ -37,6 +37,7 @@ const host = { home, env: { PATH: process.env.PATH, LANG: "C.UTF-8" }, execPath:
 const probe = SandboxAdapter.find([], { host, listed: [] });
 const reason = await probe.unavailable(recipe);
 const required = process.env.MELIAN_PROBE_SANDBOX === "1";
+if (reason !== undefined) process.stderr.write(`skipped: sandbox-runtime cannot open a workspace here: ${reason}\n`);
 
 function write(path: string, text: string = canary): void {
 	mkdirSync(join(path, ".."), { recursive: true });
@@ -44,7 +45,6 @@ function write(path: string, text: string = canary): void {
 }
 
 beforeAll(() => {
-	if (reason !== undefined) process.stderr.write(`skipped: sandbox-runtime cannot open a workspace here: ${reason}\n`);
 	write(join(home, ".ssh", "id_ed25519"));
 	mkdirSync(join(home, ".ssh", "keys"));
 	write(join(home, ".config", "gh", "hosts.yml"));
@@ -83,7 +83,8 @@ async function ran(command: string, read?: readonly string[], env: Record<string
 
 const cat = (path: string) => `cat '${path}' 2>/dev/null || echo DENIED`;
 
-describe.runIf(process.platform === "linux" && (reason === undefined || required))(
+// As root no workspace opens, by ruling, so the file skips there even when MELIAN_PROBE_SANDBOX=1 asks it to fail.
+describe.runIf(process.platform === "linux" && process.getuid?.() !== 0 && (reason === undefined || required))(
 	"a Linux workspace under sandbox-runtime",
 	{ timeout: 60_000 },
 	() => {
