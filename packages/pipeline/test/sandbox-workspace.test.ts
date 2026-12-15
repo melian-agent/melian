@@ -19,6 +19,7 @@ import { tmpdir, userInfo } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
+import NpmConfig from "@npmcli/config";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rejection } from "../../core/test/fixtures/repo.ts";
 import { installedVersion } from "../src/installed-version.ts";
@@ -819,6 +820,56 @@ describe("SandboxAdapter.start", () => {
 		]);
 		expect(spawns).toEqual([{ argv: ["/sandbox", sandbox.commands[0]], env: { PATH: "/p", LANG: "L" } }]);
 		expect(sandbox.calls).toEqual(["open", "wrap"]);
+	});
+
+	it("denies the global configuration a user .npmrc moves elsewhere, as npm's loader reads it", async () => {
+		writeFileSync(join(host.home, ".npmrc"), `globalconfig=${join(root, "company", "npmrc")}\n`);
+		const { sandbox } = await started();
+		expect(sandbox.policies[0]!.deny).toContain(join(root, "company", "npmrc"));
+	});
+
+	it("denies the global configuration under a prefix a user .npmrc sets, as npm's loader reads it", async () => {
+		writeFileSync(join(host.home, ".npmrc"), `prefix=${join(root, "prefix")}\n`);
+		const { sandbox } = await started();
+		expect(sandbox.policies[0]!.deny).toContain(join(root, "prefix", "etc", "npmrc"));
+	});
+
+	it("denies the user configuration npm's built-in configuration moves elsewhere, as npm's loader reads it", async () => {
+		const node = join(root, "node");
+		mkdirSync(join(node, "bin"), { recursive: true });
+		mkdirSync(join(node, "lib", "node_modules", "npm"), { recursive: true });
+		writeFileSync(join(node, "bin", "node"), "");
+		writeFileSync(join(node, "lib", "node_modules", "npm", "npmrc"), `userconfig=${join(root, "elsewhere")}\n`);
+		host = { ...host, execPath: join(node, "bin", "node") };
+		const { sandbox } = await started();
+		expect(sandbox.policies[0]!.deny).toContain(join(root, "elsewhere"));
+	});
+
+	it("denies the global configuration under the prefix the host's PREFIX names, as npm's loader reads it", async () => {
+		host = { ...host, env: { ...host.env, PREFIX: join(root, "prefix") } };
+		const { sandbox } = await started();
+		expect(sandbox.policies[0]!.deny).toContain(join(root, "prefix", "etc", "npmrc"));
+	});
+
+	it("leaves nothing in the scratch once npm's loader has answered", async () => {
+		const { found } = adapter();
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		expect(readdirSync(join(root, "scratch"))).toEqual([]);
+	});
+
+	it("opens no workspace when npm's configuration loader throws", async () => {
+		vi.spyOn(NpmConfig.prototype, "load").mockRejectedValueOnce(new Error("unreadable"));
+		const { found } = adapter();
+		expect(await found.unavailable(recipe)).toBe(
+			"npm's configuration loader cannot say which files npm reads on this host: unreadable",
+		);
+	});
+
+	it("gives two opens on one host the same denials", async () => {
+		writeFileSync(join(host.home, ".npmrc"), `globalconfig=${join(root, "company", "npmrc")}\n`);
+		const first = await started();
+		const second = await started();
+		expect(second.sandbox.policies[0]!.deny).toEqual(first.sandbox.policies[0]!.deny);
 	});
 
 	it("denies writes to what sandbox-runtime would make writable under the home directory, where it exists", async () => {

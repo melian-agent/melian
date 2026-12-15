@@ -1,12 +1,14 @@
 import { spawn } from "node:child_process";
 import type { Dirent } from "node:fs";
 import { lstatSync, mkdirSync, mkdtempSync, realpathSync } from "node:fs";
-import { lstat, opendir } from "node:fs/promises";
+import { lstat, mkdtemp, opendir, rm, writeFile } from "node:fs/promises";
 import { homedir, platform as hostPlatform, tmpdir, userInfo } from "node:os";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { Readable } from "node:stream";
 import { finished } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
+import NpmConfig from "@npmcli/config";
+import npmDefinitions from "@npmcli/config/lib/definitions/index.js";
 import { installedVersion } from "./installed-version.ts";
 import { type ProbePolicy, type ProbeSandbox, RuntimeSandbox } from "./probe.ts";
 import {
@@ -176,6 +178,39 @@ export function listedPaths(
 			"/usr/local/etc/npmrc",
 		],
 	};
+}
+
+// The files npm's own loader reads its built-in, global and user configuration from on `host`, each of which can move
+// the next. It reads from an empty project Melian makes, since a project's .npmrc is the workspace's own. A loader that
+// throws leaves Melian unable to say which files to deny, so no workspace opens.
+async function npmFiles(
+	host: SandboxHost,
+	scratch: string,
+): Promise<{ readonly paths: readonly string[] } | { readonly refused: string }> {
+	const project = await mkdtemp(join(scratch, "melian-npm-"));
+	try {
+		await writeFile(join(project, "package.json"), "{}\n");
+		const execPath = real(host.execPath);
+		const config = new NpmConfig({
+			...npmDefinitions,
+			npmPath: join(dirname(dirname(execPath)), "lib", "node_modules", "npm"),
+			execPath,
+			// A copy, since the loader writes `npm_config_*` variables into the environment it is given.
+			env: { ...host.env },
+			argv: [execPath, "melian"],
+			cwd: project,
+			warn: false,
+		});
+		await config.load();
+		// The loader names each layer's file once it has read it, or found it missing.
+		return { paths: ["builtin", "global", "user"].map((where) => config.data.get(where)!.source!) };
+	} catch (error) {
+		return {
+			refused: `npm's configuration loader cannot say which files npm reads on this host: ${(error as Error).message}`,
+		};
+	} finally {
+		await rm(project, { recursive: true, force: true });
+	}
 }
 
 // The home directory the password database names, which ssh reads whatever $HOME says. Where the lookup fails, as for a
@@ -394,7 +429,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 	readonly #walk: number;
 	readonly #grace: number;
 	readonly #scratch: string;
-	#opened: readonly string[] | undefined;
+	#opened: { readonly directories: readonly string[]; readonly listed: readonly string[] } | undefined;
 	// Whether a check has started that no refusal ended; the opened directories it found belong to one workspace.
 	#claimed = false;
 
@@ -448,12 +483,14 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		// No close reaches an adapter, so it cannot tell when its workspace is done with the directories it checked.
 		if (this.#claimed) return "this Linux workspace adapter already serves a workspace, and serves one alone";
 		this.#claimed = true;
-		const found = await openedDirectories(this.#read, this.#host, this.#listed, this.#walk);
+		const npm = await npmFiles(this.#host, this.#scratch);
+		const listed = "paths" in npm ? [...new Set([...this.#listed, ...npm.paths])] : [];
+		const found = "refused" in npm ? npm : await openedDirectories(this.#read, this.#host, listed, this.#walk);
 		if ("refused" in found) {
 			this.#claimed = false;
 			return found.refused;
 		}
-		this.#opened = found.opened;
+		this.#opened = { directories: found.opened, listed };
 		return undefined;
 	}
 
@@ -468,9 +505,9 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		mkdirSync(join(scratch, "home"));
 		mkdirSync(join(scratch, "tmp"));
 		const policy: ProbePolicy = {
-			deny: [this.#host.home, ...(this.#host.otherHomes ?? [])].flatMap(deniedRegions).concat(this.#listed),
+			deny: [this.#host.home, ...(this.#host.otherHomes ?? [])].flatMap(deniedRegions).concat(opened.listed),
 			denyGlobs: [],
-			read: [...opened, request.directory, scratch, seccompHelpers],
+			read: [...opened.directories, request.directory, scratch, seccompHelpers],
 			write: [request.directory, scratch],
 			// A write denial of a path that does not exist makes a mount point on the host, and nothing missing is writable.
 			denyWrite: [
