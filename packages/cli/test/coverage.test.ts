@@ -209,6 +209,24 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(errors()).toContain("does not set trust.writers: true");
 	});
 
+	it.each([
+		["leaves trust.writers unset", undefined],
+		["sets trust.writers: false", "trust:\n  writers: false\n"],
+	])("refuses a git: store, opening none and writing no plan, when the base %s", async (_, trust) => {
+		if (trust !== undefined) {
+			gitIn(repo, "checkout", "--quiet", "main");
+			commit(repo, { "melian.yaml": `${policy}${trust}` });
+			gitIn(repo, "checkout", "--quiet", "feature");
+		}
+		const opened = vi.spyOn(GitRecordStore, "open");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(1);
+
+		expect(errors()).toContain("does not set trust.writers: true");
+		expect(opened).not.toHaveBeenCalled();
+		expect(existsSync(planPath)).toBe(false);
+	});
+
 	it("refuses a record store that does not exist, rather than reading it as empty", async () => {
 		gitIn(repo, "checkout", "--quiet", "main");
 		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
