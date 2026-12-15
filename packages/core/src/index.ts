@@ -463,6 +463,7 @@ export {
 	ComparisonSet,
 	type ComparisonStats,
 	type OwedGolden,
+	type RecordedSource,
 	type RepeatedFinding,
 	type ReviewerStats,
 } from "./comparison-set.ts";

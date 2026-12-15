@@ -1,6 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
+	type ComparisonEntry,
 	ComparisonExport,
 	type ExportedMissReason,
 	MembershipError,
@@ -119,8 +120,15 @@ export class PullRequestComparison {
 		}
 		return 0;
 	}
-	async export(options: { readonly json: boolean; readonly out?: string }): Promise<number> {
-		const { entries, snapshot, history, additional, notice } = this.exported();
+	/**
+	 * Writes the record of the pull request's comparisons. `recorded` are its comparisons against rounds read from
+	 * shared records, which no membership snapshot lists, so they follow the members whatever the snapshot holds.
+	 */
+	async export(
+		options: { readonly json: boolean; readonly out?: string },
+		recorded?: readonly ComparisonEntry[],
+	): Promise<number> {
+		const { entries, snapshot, history, additional, notice } = this.exported(recorded ?? []);
 		const comparisons = new ComparisonExport(entries, `#${this.number}`, this.url);
 		const record = options.json ? comparisons.renderJson() : comparisons.render();
 		const output = options.json
@@ -138,6 +146,9 @@ export class PullRequestComparison {
 			this.io.stdout(`Exported comparison to ${visibleText(path)}.\n`);
 		}
 		if (additional) this.io.stderr(`${visibleText(notice)}\n`);
+		const left = this.stores.recorded.get(this.changeset) ?? 0;
+		if (recorded === undefined && left > 0)
+			this.io.stderr(`Comparisons read from records, not exported: ${left}; pass --records <store>.\n`);
 		return 0;
 	}
 	/** The valid misses with one of `reasons` of the comparisons an export would show, to review again in the clone `repo`. */
@@ -153,7 +164,7 @@ export class PullRequestComparison {
 	}
 
 	// The stored comparisons the pull request's membership owns, in its snapshot's order.
-	private exported() {
+	private exported(recorded: readonly ComparisonEntry[] = []) {
 		const history = this.stores.histories.get(this.changeset);
 		const snapshot = history?.current();
 		const ids = new Set(snapshot?.members.map((round) => round.id));
@@ -196,7 +207,7 @@ export class PullRequestComparison {
 			snapshot === undefined
 				? ""
 				: `Additional stored records are included beyond snapshot ${snapshot.version}; membership/history remain as last refreshed; run melian compare "#${this.number}" to refresh.`;
-		if (snapshot === undefined && entries.length === 0)
+		if (snapshot === undefined && entries.length === 0 && recorded.length === 0)
 			throw new CliError(`no membership snapshot; run melian compare "#${this.number}" first`);
 		if (snapshot !== undefined) {
 			const positions = new Map(
@@ -210,7 +221,7 @@ export class PullRequestComparison {
 			);
 			entries.sort((a, b) => (positions.get(a.round!) ?? -1) - (positions.get(b.round!) ?? -1));
 		}
-		return { entries, snapshot, history, additional, notice };
+		return { entries: [...entries, ...recorded], snapshot, history, additional, notice };
 	}
 
 	private render(snapshot: PullRequestRoundSnapshot): string {

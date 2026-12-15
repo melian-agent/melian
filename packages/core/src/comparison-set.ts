@@ -58,6 +58,18 @@ export interface ComparisonEntry {
 	 * comparison was read. Absent when the reader computed none.
 	 */
 	readonly causes?: Readonly<Record<string, MissCauseRecord>>;
+	/** Where a round read from shared records came from, absent for a round this clone reviewed. */
+	readonly readFrom?: RecordedSource;
+}
+
+/**
+ * The record store a round was read from, as the person named it, the commit whose policy decided it, standing in for
+ * the base its review read, and each head its imports reported.
+ */
+export interface RecordedSource {
+	readonly store: string;
+	readonly policy: string;
+	readonly reportedHeads: readonly string[];
 }
 
 /** Several changesets' local comparisons, including their earlier rounds. */

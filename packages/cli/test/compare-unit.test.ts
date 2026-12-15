@@ -10,6 +10,7 @@ import {
 	FileImporter,
 	MembershipReader,
 	PullRequestRoundHistory,
+	RecordComparisons,
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -237,6 +238,8 @@ describe("comparison command guards", () => {
 
 describe("stored comparison reading and export", () => {
 	beforeEach(() => {
+		// These doubles of a storage hold no document of comparisons read from records.
+		vi.spyOn(RecordComparisons, "read").mockResolvedValue({});
 		vi.spyOn(MembershipReader, "open").mockReturnValue({
 			candidates: async () => [],
 			history: async () => PullRequestRoundHistory.from([]),
@@ -352,6 +355,7 @@ describe("stored comparison reading and export", () => {
 				candidates: [],
 				repoRoot: repo,
 				directory: "/state/scripted",
+				recorded: new Map(),
 			} as never);
 		if (remote instanceof Error) vi.spyOn(repository, "git").mockRejectedValue(remote);
 		else vi.spyOn(repository, "git").mockResolvedValue(remote);

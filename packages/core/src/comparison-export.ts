@@ -60,6 +60,27 @@ export class ComparisonExport {
 						.filter((entry) => entry.unattributed !== undefined)
 						.map((entry) => [entry.unattributed!, entry.comparison.toJSON()]),
 				),
+				...(this.entries.some((entry) => entry.readFrom !== undefined)
+					? {
+							readFrom: Object.fromEntries(
+								this.entries.flatMap(({ round, readFrom, comparison }) =>
+									readFrom === undefined
+										? []
+										: [
+												[
+													round ?? Revision.key(comparison),
+													{
+														...readFrom,
+														base: comparison.base,
+														head: comparison.head,
+														note: recordedNote,
+													},
+												],
+											],
+								),
+							),
+						}
+					: {}),
 				...(this.caused().length === 0
 					? {}
 					: {
@@ -188,6 +209,16 @@ export class ComparisonExport {
 			rows.set(entry, labels);
 			if (unattributed !== undefined)
 				out.push(`Unattributed comparison at ${comparison.head.slice(0, 12)}: no round can be proven.\n\n`);
+			if (entry.readFrom !== undefined) {
+				const { store, policy, reportedHeads } = entry.readFrom;
+				const heads =
+					reportedHeads.length === 0
+						? "No import named the head it reviewed."
+						: `The imports reported head ${reportedHeads.map((head) => head.slice(0, 12)).join(", ")}.`;
+				out.push(
+					`${markdownText(`Round ${round ?? Revision.key(comparison)} was read from the records in ${store}: base ${comparison.base.slice(0, 12)}, head ${comparison.head.slice(0, 12)}, decided under the policy at ${policy.slice(0, 12)}. ${heads} ${recordedNote}`)}\n\n`,
+				);
+			}
 			const label =
 				unattributed !== undefined
 					? "unattributed comparison"
@@ -317,6 +348,9 @@ export class ComparisonExport {
 		);
 	}
 }
+
+const recordedNote =
+	"That commit stands in for the base the round's review read, which no record names. This clone holds no telemetry of the round's run, so each miss reads no record.";
 
 const causeNote =
 	"Melian's first read of each valid miss, computed from the round's own records when this record was exported. A later rule can change it. It is not a person's reason.";

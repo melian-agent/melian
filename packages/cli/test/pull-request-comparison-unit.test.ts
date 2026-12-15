@@ -104,6 +104,7 @@ beforeEach(() => {
 		directory: "/state/scripted",
 		candidates: [old, added, removed],
 		histories: new Map([[id, PullRequestRoundHistory.from([previous])]]),
+		recorded: new Map(),
 		entries: [added, old, removed].map((round) => ({
 			changeset: round.id.split(".")[0]!,
 			round: round.id,

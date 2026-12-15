@@ -12,6 +12,7 @@ import {
 	backgroundContext as context,
 	MembershipReader,
 	type PullRequestRoundHistory,
+	RecordComparisons,
 } from "@melian-agent/pipeline";
 import type { Io } from "./commands.ts";
 import { isScripted } from "./models.ts";
@@ -21,6 +22,8 @@ export class ComparisonStores {
 	readonly entries: ComparisonEntry[] = [];
 	readonly candidates: MembershipCandidate[] = [];
 	readonly histories = new Map<string, PullRequestRoundHistory>();
+	/** How many rounds read from shared records each changeset's storage compares, which these entries leave out. */
+	readonly recorded = new Map<string, number>();
 	readonly directory: string;
 	readonly repoRoot: string;
 	private constructor(repoRoot: string, directory: string) {
@@ -58,6 +61,7 @@ export class ComparisonStores {
 			const storage = await openStorage(join(directory, name));
 			try {
 				const entries = await ComparisonReader.open(storage).read(changeset);
+				result.recorded.set(changeset, Object.keys(await RecordComparisons.read(storage)).length);
 				result.entries.push(
 					...(causes ? await ComparisonCauses.open(storage, repoRoot).read(entries, changeset) : entries),
 				);

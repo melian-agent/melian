@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import {
 	Changeset,
 	ChangesetError,
+	type ComparisonEntry,
 	ComparisonError,
 	ComparisonExport,
 	ComparisonSet,
@@ -12,6 +13,7 @@ import {
 	Lens,
 	LensError,
 	type MissCase,
+	type MissCauseRecord,
 	type MissesExport,
 	Revision,
 	RevisionError,
@@ -28,6 +30,11 @@ import {
 	backgroundContext as context,
 	FileImporter,
 	type ImportedSource,
+	MissCause,
+	type RecordComparisonAct,
+	RecordComparisons,
+	RecordedComparison,
+	type RecordedRounds,
 	type Round,
 	RoundReader,
 	readVerdict,
@@ -38,7 +45,11 @@ import { CloneEvidence } from "./evidence.ts";
 import { idleModels, isScripted } from "./models.ts";
 import { PullRequestComparison } from "./pull-request-comparison.ts";
 import { CliError, git, openStorage, roundChangeset, storagePath } from "./repository.ts";
+import { type DecidedRound, StoreRounds } from "./store-rounds.ts";
 import { gitHubAccess, parseTarget } from "./target.ts";
+
+/** A record store, and the round of it `--round` names by its record's ID or `--head` names by the head it reviewed. */
+export type RecordsChoice = { readonly store: string; readonly round?: string; readonly head?: string };
 
 export type ImportSource =
 	| { readonly kind: "github"; readonly login: string }
@@ -127,8 +138,9 @@ export async function compare(
 	io: Io,
 	argument: string,
 	sources: readonly ImportSource[],
-	round?: string,
+	round?: string | RecordsChoice,
 ): Promise<number> {
+	if (typeof round === "object") return compareRecorded(io, argument, sources, round);
 	const target = parseTarget(argument);
 	if (target.kind === "pullRequest" && sources.length === 0 && round === undefined)
 		return (await PullRequestComparison.open(io, target.number)).refresh(false);
@@ -136,28 +148,12 @@ export async function compare(
 	const { changeset } = stored;
 	const { revision } = changeset;
 	try {
-		const importers: ExternalImporter[] = [];
-		for (const source of sources) {
-			if (source.kind === "file") {
-				importers.push(await FileImporter.open(source.path, { cwd: io.cwd, repoRoot: changeset.repoRoot }));
-				continue;
-			}
-			if (target.kind !== "pullRequest") {
-				throw new CliError(`--from github reads a pull request's threads; name it as "#12", not a range`);
-			}
-			const access = await gitHubAccess(io.cwd, io.env);
-			importers.push(ReviewThreadImporter.open({ ...access, pullRequest: target.number, login: source.login }));
-		}
-		const read: ImportedSource[] = [];
-		for (const importer of importers) {
-			const imported = await importer.import();
-			if (imported.head !== undefined && imported.head !== revision.head) {
-				throw new CliError(
-					`pull request ${argument} is at ${short(imported.head)} now, and Melian's review is of ${short(revision.head)}; run melian review ${shellQuote(argument)} first`,
-				);
-			}
-			read.push({ source: importer.source, imported });
-		}
+		const held = await RecordComparisons.of(harness).holds(Revision.key(revision));
+		if (held !== undefined)
+			throw new CliError(
+				`this clone already compares ${Revision.display(revision)} against round ${held}, read from records; name it with --records and --round`,
+			);
+		const read = await readSources(io, argument, sources, changeset.repoRoot, revision.head);
 		const comparison = await harness.importFindings(
 			{ ...revision, target: recordedTarget },
 			read,
@@ -184,6 +180,123 @@ export async function compare(
 			0,
 		);
 		io.stdout(comparison.render(verdict, skippedBodies));
+		return 0;
+	} finally {
+		await harness.close(context);
+	}
+}
+
+// Reads every source before anything is written, so a source that fails records nothing. A source that reports the
+// pull request's head refuses one that moved since `head`, the head Melian's review is of.
+async function readSources(
+	io: Io,
+	argument: string,
+	sources: readonly ImportSource[],
+	repoRoot: string,
+	head: string,
+): Promise<ImportedSource[]> {
+	const target = parseTarget(argument);
+	const importers: ExternalImporter[] = [];
+	for (const source of sources) {
+		if (source.kind === "file") {
+			importers.push(await FileImporter.open(source.path, { cwd: io.cwd, repoRoot }));
+			continue;
+		}
+		if (target.kind !== "pullRequest") {
+			throw new CliError(`--from github reads a pull request's threads; name it as "#12", not a range`);
+		}
+		const access = await gitHubAccess(io.cwd, io.env);
+		importers.push(ReviewThreadImporter.open({ ...access, pullRequest: target.number, login: source.login }));
+	}
+	const read: ImportedSource[] = [];
+	for (const importer of importers) {
+		const imported = await importer.import();
+		if (imported.head !== undefined && imported.head !== head) {
+			throw new CliError(
+				`pull request ${argument} is at ${short(imported.head)} now, and Melian's review is of ${short(head)}; run melian review ${shellQuote(argument)} first`,
+			);
+		}
+		read.push({ source: importer.source, imported });
+	}
+	return read;
+}
+
+// Opens the comparison of the round a record store holds, decided from its records, in the changeset's own storage.
+async function openRecorded(io: Io, argument: string, choice: RecordsChoice) {
+	const rounds = await StoreRounds.read(io, argument, choice.store);
+	const decided = await rounds.decide(await rounds.select(choice));
+	const path = await storagePath(decided.changeset.repoRoot, rounds.changeset, io.env, isScripted(io.env));
+	const harness = await CompareHarness.open(await openStorage(path), idleModels(io.env), rounds.changeset);
+	return { decided, harness, records: RecordComparisons.of(harness) };
+}
+
+// The line that heads a comparison read from records: which round, from which store, under which policy.
+function recordedHeading({ round, policy }: DecidedRound, store: string): string {
+	return visibleText(
+		`Round ${round.id} from ${store}, ${short(round.base)}..${short(round.head)}, decided under the policy at ${short(policy)}, which stands in for the base its review read.`,
+	);
+}
+
+function setAside(io: Io, folded: RecordedComparison): void {
+	for (const act of folded.setAside())
+		io.stderr(
+			`${visibleText(`melian: set aside the ${act.kind === "import" ? `import from ${act.source}` : `judgement of ${act.finding}`} made at ${act.at}: the comparison cannot take it under this verdict`)}\n`,
+		);
+}
+
+// `melian compare --records`: lists the store's rounds, prints a named round's comparison, or imports each source into
+// it. Nothing but a person's acts is stored, and the comparison is folded again from them and the round's records.
+async function compareRecorded(
+	io: Io,
+	argument: string,
+	sources: readonly ImportSource[],
+	choice: RecordsChoice,
+): Promise<number> {
+	if (choice.round === undefined && choice.head === undefined) {
+		const rounds = await StoreRounds.read(io, argument, choice.store);
+		// Naming no round is how a reviewer's file would be refused, so the refusal lists the rounds to choose from.
+		if (sources.length > 0) await rounds.select(choice);
+		io.stdout(rounds.listing());
+		return 0;
+	}
+	const { decided, harness, records } = await openRecorded(io, argument, choice);
+	try {
+		const read = await readSources(io, argument, sources, decided.changeset.repoRoot, decided.round.head);
+		const at = new Date().toISOString();
+		const acts: RecordComparisonAct[] = read.map(({ source, imported }) => ({
+			kind: "import",
+			at,
+			source,
+			findings: imported.findings.map((finding) => finding.toJSON()),
+			skippedBodies: imported.skippedBodies,
+			...(imported.reviewers === undefined ? {} : { reviewers: [...imported.reviewers] }),
+			...(imported.head === undefined ? {} : { head: imported.head }),
+			target: argument,
+		}));
+		const folded =
+			acts.length === 0
+				? RecordedComparison.fold(decided.round, await records.acts(decided.round.id), decided.verdict)
+				: await records.append(decided.round, acts, decided.verdict);
+		io.stdout(`${recordedHeading(decided, choice.store)}\n`);
+		setAside(io, folded);
+		const { comparison } = folded;
+		for (const { source, imported } of read) {
+			const bodies = imported.skippedBodies === 1 ? "1 review body" : `${imported.skippedBodies} review bodies`;
+			const skipped = imported.skippedBodies > 0 ? `, skipping ${bodies} without a thread` : "";
+			io.stdout(
+				`Imported ${comparison.importsBySource()[source]?.ids.length ?? 0} from ${visibleText(source)}${skipped}.\n`,
+			);
+		}
+		const external = comparison.externalFindings().length;
+		const melian = comparison.melianFindings().length;
+		io.stdout(
+			`Compared ${external} external ${external === 1 ? "finding" : "findings"} with Melian's ${melian} at ${short(decided.round.head)}.\n`,
+		);
+		const skippedBodies = Object.values(comparison.importsBySource()).reduce(
+			(sum, each) => sum + each.skippedBodies,
+			0,
+		);
+		io.stdout(comparison.render(decided.verdict, skippedBodies));
 		return 0;
 	} finally {
 		await harness.close(context);
@@ -230,22 +343,12 @@ export async function adjudicateComparison(
 	argument: string,
 	id: string,
 	fields: Omit<StoredComparisonAdjudication, "by" | "at">,
-	round?: string,
+	round?: string | RecordsChoice,
 ): Promise<number> {
+	if (typeof round === "object") return adjudicateRecorded(io, argument, id, fields, round);
 	const { stored, harness } = await openComparison(io, argument, round);
 	try {
-		if (fields.golden !== undefined && fields.golden !== "none") {
-			try {
-				const lenses = await Lens.load(stored.changeset.repoRoot, { kind: "worktree" }, []);
-				if (!lenses.some((lens) => lens.name === fields.golden))
-					io.stdout(
-						`Warning: Melian knows no lens ${visibleText(fields.golden)}; golden debt will still target it.\n`,
-					);
-			} catch (error) {
-				if (!(error instanceof LensError)) throw error;
-				io.stdout(`Warning: could not read lenses: ${visibleText(error.message)}\n`);
-			}
-		}
+		await warnOfGolden(io, stored.changeset.repoRoot, fields.golden);
 		const by = await gitAuthor(stored.changeset.repoRoot, "adjudicated a comparison finding");
 		const comparison = await harness.adjudicate({ ...stored.changeset.revision, target: argument }, id, {
 			...fields,
@@ -267,6 +370,56 @@ export async function adjudicateComparison(
 			if (!(evidence instanceof CloneEvidence)) return CloneEvidence.unkept(io, evidence);
 			return await evidence.keep(harness, stored.changeset.revision, missed);
 		}
+		return 0;
+	} finally {
+		await harness.close(context);
+	}
+}
+
+// Warns of a golden debt that targets a lens Melian does not know; the debt still targets it.
+async function warnOfGolden(io: Io, repoRoot: string, golden: string | undefined): Promise<void> {
+	if (golden === undefined || golden === "none") return;
+	try {
+		const lenses = await Lens.load(repoRoot, { kind: "worktree" }, []);
+		if (!lenses.some((lens) => lens.name === golden))
+			io.stdout(`Warning: Melian knows no lens ${visibleText(golden)}; golden debt will still target it.\n`);
+	} catch (error) {
+		if (!(error instanceof LensError)) throw error;
+		io.stdout(`Warning: could not read lenses: ${visibleText(error.message)}\n`);
+	}
+}
+
+// `melian compare adjudicate --records`: appends the judgement to the round's acts. A round read from records ran in no
+// storage of this clone, so a valid miss keeps no evidence here, and the command says so and succeeds.
+async function adjudicateRecorded(
+	io: Io,
+	argument: string,
+	id: string,
+	fields: Omit<StoredComparisonAdjudication, "by" | "at">,
+	choice: RecordsChoice,
+): Promise<number> {
+	const { decided, harness, records } = await openRecorded(io, argument, choice);
+	try {
+		await warnOfGolden(io, decided.changeset.repoRoot, fields.golden);
+		const by = await gitAuthor(decided.changeset.repoRoot, "adjudicated a comparison finding");
+		const at = new Date().toISOString();
+		const folded = await records.append(
+			decided.round,
+			[{ kind: "adjudicate", at, finding: id, judgement: { ...fields, by, at }, target: argument }],
+			decided.verdict,
+		);
+		const { comparison } = folded;
+		io.stdout(`Adjudicated ${id} as ${fields.verdict} by ${visibleText(by)}.\n`);
+		if (fields.verdict === "noise" && comparison.melianFindings().includes(id))
+			io.stdout("This does not dismiss the Melian finding; melian dismiss records a dismissal.\n");
+		if (
+			fields.verdict === "valid" &&
+			comparison.externalFinding(id) !== undefined &&
+			!comparison.effectiveMatches().some((match) => match.external === id)
+		)
+			io.stdout(
+				`Kept no evidence for ${id}: round ${decided.round.id} was read from records, and this clone holds no record of its round's run.\n`,
+			);
 		return 0;
 	} finally {
 		await harness.close(context);
@@ -305,6 +458,8 @@ export async function comparisonStats(
 		),
 	);
 	io.stdout(`Unattributed pull request rounds: ${unattributed.size}.\n`);
+	const recorded = [...stores.recorded.values()].reduce((sum, count) => sum + count, 0);
+	if (recorded > 0) io.stdout(`Comparisons read from records, not counted: ${recorded}.\n`);
 	return 0;
 }
 
@@ -317,12 +472,13 @@ export async function comparisonBacklog(io: Io, markdown: boolean): Promise<numb
 export async function exportComparison(
 	io: Io,
 	argument: string,
-	options: { readonly out?: string; readonly json: boolean },
+	options: { readonly out?: string; readonly json: boolean; readonly records?: string },
 ): Promise<number> {
 	const target = parseTarget(argument);
+	const recorded = options.records === undefined ? undefined : await recordedEntries(io, argument, options.records);
 	if (target.kind === "pullRequest")
-		return (await PullRequestComparison.open(io, target.number, true, true)).export(options);
-	const { entries, repoRoot } = await rangeComparisons(io, argument, true);
+		return (await PullRequestComparison.open(io, target.number, true, true)).export(options, recorded);
+	const { entries, repoRoot } = await rangeComparisons(io, argument, true, recorded);
 	const remote = await git(repoRoot, ["remote", "get-url", "origin"]).catch(() => "");
 	const repository =
 		/^(?:git@github\.com:|https:\/\/github\.com\/)([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?$/.exec(remote)?.[1];
@@ -410,23 +566,68 @@ async function unplaced({ repo, base, head, file, lines: [first, last] }: MissCa
 		: `lines ${first}-${last} run past ${file}, which has ${lines.length} lines at ${head}`;
 }
 
-async function rangeComparisons(io: Io, argument: string, causes = false) {
+// A range's stored comparisons, and after them `recorded`, its comparisons against rounds read from shared records.
+// Without `recorded`, it names on standard error how many of those it left out.
+async function rangeComparisons(io: Io, argument: string, causes = false, recorded?: readonly ComparisonEntry[]) {
 	const stored = await StoredReview.open(io, argument);
-	const path = await storagePath(stored.changeset.repoRoot, stored.changeset.id, io.env, isScripted(io.env));
-	if (!existsSync(path))
-		throw new CliError(`no comparison recorded; run melian compare ${shellQuote(argument)} first`);
+	const { repoRoot } = stored.changeset;
+	const path = await storagePath(repoRoot, stored.changeset.id, io.env, isScripted(io.env));
+	const none = () => new CliError(`no comparison recorded; run melian compare ${shellQuote(argument)} first`);
+	if (!existsSync(path)) {
+		if ((recorded ?? []).length === 0) throw none();
+		return { entries: [...recorded!], repoRoot };
+	}
 	const storage = await openStorage(path);
 	try {
 		const read = await ComparisonReader.open(storage).read(stored.changeset.id);
-		const entries = causes
-			? await ComparisonCauses.open(storage, stored.changeset.repoRoot).read(read, stored.changeset.id)
-			: read;
-		if (entries.length === 0)
-			throw new CliError(`no comparison recorded; run melian compare ${shellQuote(argument)} first`);
-		return { entries, repoRoot: stored.changeset.repoRoot };
+		const entries = [
+			...(causes ? await ComparisonCauses.open(storage, repoRoot).read(read, stored.changeset.id) : read),
+			...(recorded ?? []),
+		];
+		const left = Object.keys(await RecordComparisons.read(storage)).length;
+		if (recorded === undefined && left > 0)
+			io.stderr(`Comparisons read from records, not exported: ${left}; pass --records <store>.\n`);
+		if (entries.length === 0) throw none();
+		return { entries, repoRoot };
 	} finally {
 		await storage.close(context);
 	}
+}
+
+// Each comparison the changeset's storage holds against a round of `store`, folded from its acts and the verdict the
+// round's records decide now, with Melian's first read of each valid miss, which reads no record, since the round ran
+// in no storage of this clone.
+async function recordedEntries(io: Io, argument: string, store: string): Promise<ComparisonEntry[]> {
+	const rounds = await StoreRounds.read(io, argument, store);
+	const path = await storagePath(rounds.repoRoot, rounds.changeset, io.env, isScripted(io.env));
+	if (!existsSync(path)) return [];
+	const storage = await openStorage(path);
+	let held: RecordedRounds;
+	try {
+		held = await RecordComparisons.read(storage);
+	} finally {
+		await storage.close(context);
+	}
+	const entries: ComparisonEntry[] = [];
+	for (const id of Object.keys(held).sort()) {
+		const decided = await rounds.decide(await rounds.select({ round: id }));
+		const folded = RecordedComparison.fold(decided.round, held[id]!.acts, decided.verdict);
+		setAside(io, folded);
+		const causes: Record<string, MissCauseRecord> = {};
+		for (const finding of folded.comparison.validMisses()) {
+			const cause = MissCause.of(finding, decided.verdict.all());
+			if (cause !== undefined) causes[finding.id] = cause.toJSON();
+		}
+		entries.push({
+			changeset: rounds.changeset,
+			round: id,
+			comparison: folded.comparison,
+			verdict: decided.verdict,
+			causes,
+			readFrom: { store, policy: decided.policy, reportedHeads: folded.reportedHeads() },
+		});
+	}
+	return entries;
 }
 
 async function written(io: Io, output: string, out: string | undefined, what: string): Promise<void> {

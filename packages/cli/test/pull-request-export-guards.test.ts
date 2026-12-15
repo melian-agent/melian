@@ -28,7 +28,14 @@ const output = () =>
 		.join("");
 beforeEach(() => {
 	io = { cwd: "/repo", env: {}, color: false, stdout: vi.fn(), stderr: vi.fn() };
-	stores = { repoRoot: "/repo", directory: "/state", candidates: [], entries: [], histories: new Map() };
+	stores = {
+		repoRoot: "/repo",
+		directory: "/state",
+		candidates: [],
+		entries: [],
+		histories: new Map(),
+		recorded: new Map(),
+	};
 	vi.spyOn(ComparisonStores, "read").mockResolvedValue(stores);
 	vi.spyOn(repository, "git").mockResolvedValue("git@github.com:owner/repo.git");
 });
@@ -169,4 +176,37 @@ it("keeps pre-snapshot mint order instead of sorting owned round IDs lexically",
 	await (await PullRequestComparison.open(io, 7)).export({ json: true });
 	expect(Object.keys(JSON.parse(output()).comparisons)).toEqual([first.id, second.id]);
 	expect(io.stderr).not.toHaveBeenCalled();
+});
+
+it("exports a comparison read from records beside a membership snapshot with no members, and says what it left out without them", async () => {
+	const history = PullRequestRoundHistory.from([]);
+	history.refresh(answer, [], "", at, false);
+	stores.histories.set(id, history);
+	stores.recorded.set(id, 1);
+	const round = "c".repeat(64);
+	const comparison = Comparison.of({ base: answer.base, head: answer.head });
+	const recorded = {
+		changeset: id,
+		round,
+		comparison,
+		readFrom: { store: "git:origin", policy: answer.base, reportedHeads: [] },
+	};
+
+	await (await PullRequestComparison.open(io, 7)).export({ json: true }, [recorded]);
+	expect(Object.keys(JSON.parse(output()).comparisons)).toEqual([round]);
+	expect(io.stderr).not.toHaveBeenCalled();
+
+	vi.mocked(io.stdout).mockClear();
+	await (await PullRequestComparison.open(io, 7)).export({ json: true });
+	expect(JSON.parse(output()).comparisons).toEqual({});
+	expect(io.stderr).toHaveBeenCalledWith("Comparisons read from records, not exported: 1; pass --records <store>.\n");
+});
+
+it("exports a comparison read from records when the pull request has no snapshot and nothing local", async () => {
+	const round = "c".repeat(64);
+	const comparison = Comparison.of({ base: answer.base, head: answer.head });
+
+	await (await PullRequestComparison.open(io, 7)).export({ json: true }, [{ changeset: id, round, comparison }]);
+
+	expect(Object.keys(JSON.parse(output()).comparisons)).toEqual([round]);
 });

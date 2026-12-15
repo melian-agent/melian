@@ -23,6 +23,7 @@ import {
 	exportMisses,
 	matchByHand,
 	parseImportSource,
+	type RecordsChoice,
 } from "./compare.ts";
 import { coverage } from "./coverage.ts";
 import { doctor } from "./doctor.ts";
@@ -236,6 +237,35 @@ function one(positionals: readonly string[], command: string, what: string): str
  * Runs the `melian` command line `args` and returns its exit code. Errors print to `io.stderr` as one line; a failed
  * review exits `2`, any other failed command `1`, and a command line Melian cannot read {@link usageExitCode}.
  */
+// What `compare --records` reads: the store and the round `--round` or `--head` names, or undefined without `--records`.
+// The round is named by its record's ID, never by a local round's, and a record store has no unattributed comparison.
+function recordsChoice(
+	store: string | undefined,
+	round: string | undefined,
+	head: string | undefined,
+	subcommand: string | undefined,
+): RecordsChoice | undefined {
+	if (store === undefined) return undefined;
+	if (!["adjudicate", "export"].includes(subcommand ?? "") && !isTarget(subcommand))
+		throw new UsageError("--records is available for compare, compare adjudicate and compare export");
+	if (round !== undefined && head !== undefined)
+		throw new UsageError("name the round with --round or --head, not both");
+	if (round !== undefined && !/^[0-9a-f]{64}$/.test(round))
+		throw new UsageError("with --records, --round takes a round record's ID, 64 hex digits");
+	if (subcommand === "export" && (round !== undefined || head !== undefined))
+		throw new UsageError(
+			"compare export --records exports every round compared from records; it takes no --round or --head",
+		);
+	return { store, ...(round === undefined ? {} : { round }), ...(head === undefined ? {} : { head }) };
+}
+
+function isTarget(subcommand: string | undefined): boolean {
+	return (
+		subcommand !== undefined &&
+		!["refresh", "match", "unmatch", "evidence", "stats", "backlog", "misses"].includes(subcommand)
+	);
+}
+
 export async function main(args: readonly string[], io: Io): Promise<number> {
 	let command: string | undefined;
 	let jsonReview = false;
@@ -320,18 +350,21 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			throw new UsageError("--kind and --mitigated-by are only available for dismiss");
 		if (name !== "coverage" && values.plan !== undefined)
 			throw new UsageError("--plan is only available for coverage");
-		if (!["review", "findings", "dismiss", "coverage"].includes(name) && values.records !== undefined)
-			throw new UsageError("--records is only available for review, findings, dismiss and coverage");
+		if (!["review", "findings", "dismiss", "coverage", "compare"].includes(name) && values.records !== undefined)
+			throw new UsageError("--records is only available for review, findings, dismiss, coverage and compare");
+		const remoteStore = name === "coverage" || name === "compare";
 		// Git decides which names a remote may have, so only an empty one is refused here.
-		if (values.records !== undefined && name === "coverage" && values.records.startsWith("git:")) {
+		if (values.records !== undefined && remoteStore && values.records.startsWith("git:")) {
 			if (values.records === "git:")
-				throw new UsageError('coverage --records git: takes a remote of the clone, such as "git:origin"');
+				throw new UsageError(`${name} --records git: takes a remote of the clone, such as "git:origin"`);
 		} else if (values.records !== undefined && !/^dir:./.test(values.records))
 			throw new UsageError(
-				name === "coverage"
+				remoteStore
 					? '--records takes a store such as "dir:<path>" or "git:origin"'
 					: '--records takes a store such as "dir:<path>"',
 			);
+		if (values.head !== undefined && !(name === "status" || (name === "compare" && values.records !== undefined)))
+			throw new UsageError("--head is only available for status merge-group and compare --records");
 		const expectBase = values["expect-base"];
 		const expectHead = values["expect-head"];
 		if (name !== "records" && values.check) throw new UsageError("--check is only available for records relay");
@@ -473,7 +506,9 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			}
 			case "compare": {
 				const [first, ...others] = rest;
+				const records = recordsChoice(values.records, values.round, values.head, first);
 				if (
+					records === undefined &&
 					values.round !== undefined &&
 					(["export", "misses", "stats", "backlog"].includes(first ?? "") ||
 						rest.some((target) => /^#\d+$/.test(target)))
@@ -491,6 +526,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 					return await exportComparison(scoped, one(others, "compare export", "range or pull request"), {
 						json: values.json,
 						...(values.out === undefined ? {} : { out: values.out }),
+						...(records === undefined ? {} : { records: records.store }),
 					});
 				}
 				if (first === "misses") {
@@ -548,7 +584,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 						if (error instanceof ComparisonError) throw new UsageError(error.message);
 						throw error;
 					}
-					return await adjudicateComparison(scoped, target, id, fields, values.round);
+					return await adjudicateComparison(scoped, target, id, fields, records ?? values.round);
 				}
 				if (first === "evidence") {
 					if (others.length !== 2)
@@ -589,7 +625,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 					throw new UsageError(`--from github reads a pull request's threads; name it as "#12", not a range`);
 				}
 				const fallback: typeof sources = [];
-				return await compare(scoped, target, [...sources, ...fallback], values.round);
+				return await compare(scoped, target, [...sources, ...fallback], records ?? values.round);
 			}
 			case "probe": {
 				const seconds = values.timeout;
