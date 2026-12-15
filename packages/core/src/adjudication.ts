@@ -383,7 +383,7 @@ export class Manifest {
 	constructor(checks: readonly string[], records: readonly CheckRecord[] = [], allowSkip: readonly string[] = []) {
 		this.checks = checks;
 		this.#records = [...records];
-		this.#allowSkip = [...allowSkip];
+		this.#allowSkip = Object.freeze([...allowSkip]);
 	}
 
 	/** Records what one check did. Any check may have a record, named here or not. */

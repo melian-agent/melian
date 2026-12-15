@@ -14,3 +14,10 @@ Melian's own-build round on 23edf6df0 raised, at acknowledge, that no test pinne
 |---|---|
 | The method restored | Type checking fails on the test's `@ts-expect-error`, and the test fails |
 | The constructor keeps the caller's array, not a copy | The test fails |
+
+Codex's second review found that `skippable()` handed out the internal list, so a cast and a `push` could still widen the skips at run time. The constructor now freezes its copy. The new test, "hands out its skips read-only", failed on b5fb3ad91 because the push went through, and passes with the fix. Both mutants were run by hand against their one test:
+
+| Change | Result |
+|---|---|
+| The freeze removed | "hands out its skips read-only" fails |
+| The caller's array frozen, not a copy | "takes its skips from its constructor alone" fails with a `TypeError` |

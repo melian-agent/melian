@@ -18,4 +18,10 @@ describe("Manifest", () => {
 		// @ts-expect-error A manifest has no method that adds a skip; TierAccount derives every skip it allows.
 		expect(manifest.allowSkip).toBeUndefined();
 	});
+
+	it("hands out its skips read-only, so no caller widens them through skippable()", () => {
+		const manifest = new Manifest(checks, skipped, ["static.biome"]);
+		expect(() => (manifest.skippable() as string[]).push("static.tsc")).toThrow(TypeError);
+		expect(manifest.complete()).toBe(false);
+	});
 });
