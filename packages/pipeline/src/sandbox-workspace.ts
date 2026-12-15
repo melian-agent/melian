@@ -128,7 +128,10 @@ const listedByVariable: Readonly<Record<string, readonly string[]>> = {
 
 /** The host a Linux workspace is built for; a test passes its own. */
 export interface SandboxHost {
+	/** The home directory `~` names, as $HOME and `os.homedir()` give it. */
 	readonly home: string;
+	/** Every other home directory a reader of Melian's would read, each denied with the list under it. */
+	readonly otherHomes?: readonly string[];
 	readonly env: Readonly<Record<string, string | undefined>>;
 	/** The Node that runs Melian, whose prefix holds the global npmrc and npm's builtin one. */
 	readonly execPath: string;
@@ -165,7 +168,7 @@ export function listedPaths(
 	const prefix = dirname(dirname(real(host.execPath)));
 	return {
 		paths: [
-			...listedUnderHome.map((path) => join(host.home, path)),
+			...[host.home, ...(host.otherHomes ?? [])].flatMap((home) => listedUnderHome.map((path) => join(home, path))),
 			...variables,
 			join(prefix, "etc", "npmrc"),
 			join(prefix, "lib", "node_modules", "npm", "npmrc"),
@@ -175,14 +178,26 @@ export function listedPaths(
 	};
 }
 
-// The home directory the password database names, which $HOME cannot move. Where the lookup fails, as for a user ID
-// with no entry, Melian cannot say which home to deny, so no workspace opens.
-function ownHome(): { readonly home: string } | { readonly refused: string } {
+// The home directory the password database names, which ssh reads whatever $HOME says. Where the lookup fails, as for a
+// user ID with no entry, Melian cannot say which home to deny, so no workspace opens.
+function databaseHome(): { readonly home: string } | { readonly refused: string } {
 	try {
 		return { home: real(userInfo().homedir) };
 	} catch (error) {
 		return { refused: `Melian cannot find its home directory in the password database: ${(error as Error).message}` };
 	}
+}
+
+// Melian's own host. The sandbox denies every home any of Melian's own readers would read: $HOME's, and the password
+// database's.
+function ownHost(database: { readonly home: string } | { readonly refused: string }): SandboxHost {
+	const home = real(homedir());
+	return {
+		home,
+		otherHomes: "home" in database && database.home !== home ? [database.home] : [],
+		env: process.env,
+		execPath: process.execPath,
+	};
 }
 
 function real(path: string): string {
@@ -411,20 +426,16 @@ export class SandboxAdapter implements WorkspaceAdapter {
 	static find(read: readonly string[], options: SandboxAdapterOptions): SandboxAdapter {
 		const sorted = [...read].sort();
 		const kind = `sandbox-runtime ${installedVersion("@anthropic-ai/sandbox-runtime", import.meta.url)}${sorted.length === 0 ? "" : ` reading ${sorted.join(", ")}`}`;
-		const own = options.host === undefined ? ownHome() : { home: options.host.home };
-		const host = options.host ?? {
-			home: "home" in own ? own.home : sep,
-			env: process.env,
-			execPath: process.execPath,
-		};
+		const database = options.host === undefined ? databaseHome() : { home: options.host.home };
+		const host = options.host ?? ownHost(database);
 		const listed = listedPaths(host, options.checkout);
 		const reason =
 			(options.platform ?? hostPlatform()) !== "linux"
 				? "the sandbox-runtime adapter runs on Linux"
 				: (options.uid === undefined ? process.getuid?.() === 0 || process.geteuid?.() === 0 : options.uid === 0)
 					? asRoot
-					: "refused" in own
-						? own.refused
+					: "refused" in database
+						? database.refused
 						: "refused" in listed
 							? listed.refused
 							: (options.sandbox ?? new RuntimeSandbox()).unavailable();
@@ -457,7 +468,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		mkdirSync(join(scratch, "home"));
 		mkdirSync(join(scratch, "tmp"));
 		const policy: ProbePolicy = {
-			deny: [...deniedRegions(this.#host.home), ...this.#listed],
+			deny: [this.#host.home, ...(this.#host.otherHomes ?? [])].flatMap(deniedRegions).concat(this.#listed),
 			denyGlobs: [],
 			read: [...opened, request.directory, scratch, seccompHelpers],
 			write: [request.directory, scratch],

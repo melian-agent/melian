@@ -221,17 +221,15 @@ describe("SandboxAdapter.find", () => {
 		expect(await SandboxAdapter.find([], options).unavailable(recipe)).toBeUndefined();
 	});
 
-	it("denies the home directory the password database names, wherever $HOME points", async () => {
-		const named = join(root, "named-home");
-		const moved = join(root, "moved-home");
-		mkdirSync(join(named, "tools"), { recursive: true });
-		mkdirSync(moved, { recursive: true });
-		vi.mocked(userInfo).mockReturnValueOnce({ ...userInfo(), homedir: named });
+	// Opens a workspace reading `read` with no host given, the password database naming `database` and $HOME naming
+	// `environment`, and gives the denials of its first command.
+	async function deniedWith(database: string, environment: string, read: readonly string[] = []) {
+		vi.mocked(userInfo).mockReturnValueOnce({ ...userInfo(), homedir: database });
 		const ownHome = process.env.HOME;
-		process.env.HOME = moved;
+		process.env.HOME = environment;
 		try {
 			const sandbox = new FakeSandbox();
-			const found = SandboxAdapter.find(["~/tools"], {
+			const found = SandboxAdapter.find(read, {
 				platform: "linux",
 				uid: 1,
 				sandbox,
@@ -242,11 +240,37 @@ describe("SandboxAdapter.find", () => {
 			expect(await found.unavailable(recipe)).toBeUndefined();
 			found.start(request(), () => {});
 			await tick();
-			expect(sandbox.policies[0]!.deny[0]).toBe(realpathSync(named));
-			expect(sandbox.policies[0]!.read).toContain(realpathSync(join(named, "tools")));
+			return sandbox.policies[0]!;
 		} finally {
 			process.env.HOME = ownHome;
 		}
+	}
+
+	it("denies the home directory $HOME names, and the list under it, where the password database names another", async () => {
+		const database = realpathSync(mkdtempSync(join(root, "database-")));
+		const environment = realpathSync(mkdtempSync(join(root, "environment-")));
+		mkdirSync(join(environment, "tools"));
+		const policy = await deniedWith(database, environment, ["~/tools"]);
+		expect(policy.deny).toEqual(
+			expect.arrayContaining([environment, join(environment, ".ssh"), join(environment, ".npmrc")]),
+		);
+		expect(policy.read).toContain(join(environment, "tools"));
+	});
+
+	it("denies the home directory the password database names, and the list under it, where $HOME names another", async () => {
+		const database = realpathSync(mkdtempSync(join(root, "database-")));
+		const environment = realpathSync(mkdtempSync(join(root, "environment-")));
+		expect((await deniedWith(database, environment)).deny).toEqual(
+			expect.arrayContaining([database, join(database, ".ssh"), join(database, ".npmrc")]),
+		);
+	});
+
+	it("denies one home directory once where the password database and $HOME agree", async () => {
+		const home = realpathSync(mkdtempSync(join(root, "home-")));
+		expect((await deniedWith(home, home)).deny).toEqual([
+			home,
+			...pathsOf({ home, env: { ...process.env, HOME: home }, execPath: process.execPath }),
+		]);
 	});
 
 	it("opens nothing when the password database names no home directory for Melian", async () => {
@@ -276,26 +300,6 @@ describe("SandboxAdapter.find", () => {
 		} finally {
 			vi.mocked(userInfo).mockReset();
 		}
-	});
-
-	it("denies Melian's own home directory and the list beside its Node when no host is given", async () => {
-		const sandbox = new FakeSandbox();
-		const found = SandboxAdapter.find([], {
-			platform: "linux",
-			uid: 1,
-			sandbox,
-			spawn: () => new FakeProcess(),
-			scratch: root,
-			listed: [],
-		});
-		await found.unavailable(recipe);
-		found.start(request(), () => {});
-		await tick();
-		const own = realpathSync(userInfo().homedir);
-		expect(sandbox.policies[0]!.deny).toEqual([
-			own,
-			...pathsOf({ home: own, env: process.env, execPath: process.execPath }),
-		]);
 	});
 
 	it("walks the opened directories to the limit it is given", async () => {
