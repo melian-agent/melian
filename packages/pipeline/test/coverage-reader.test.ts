@@ -2048,6 +2048,45 @@ describe("variants of one lens name each keep their own sightings", () => {
 			},
 		]);
 	});
+	it("owes nothing for a variant's fallen sighting while another of its own sightings stands", () => {
+		const B = variant("b", "b");
+		expect(owing(readAt(reviewed(by(B, [F]), by(B, [Fy])), now, [B], [B]))).toEqual([covered(B)]);
+	});
+
+	it("tells a record to a variant by the digest it was shown that file under, not another file's", () => {
+		const A2 = variant("a", "c");
+		const B = variant("b", "b");
+		const edited = variant("a", "f");
+		const x = run({
+			world: { ...then, "b/w.ts": ["3", "4"] },
+			shown: ["b/w.ts", "b/x.ts"],
+			version: edited.version,
+			policy: (path) => (path === "b/x.ts" ? digestOf(A2).value : null),
+			sightings: [finding("b/x.ts", { version: edited.version, evidence: ["b/y.ts"] })],
+		});
+		expect(owing(readAt(reviewed(x, by(A2, []), by(B, [])), now, [A2, B], [A2, B]))).toEqual([
+			changed(A2, x),
+			covered(B),
+		]);
+	});
+
+	it("tells a record to no variant of another lens whose version it carries", () => {
+		const stray = run({
+			world: then,
+			shown: ["b/x.ts"],
+			version: security.version,
+			sightings: [finding("b/x.ts", { version: security.version, evidence: ["b/y.ts"] })],
+		});
+		const answer = CoverageReader.of(
+			RecordSet.of(reviewed(stray, by(correctness, [])), { counts: everyRecordCounts, payloads: reviewPayloads }),
+			changeset,
+		).read(present(now), lenses(["correctness", "trust-boundary"]));
+		expect(answer.rows.map(({ lens, owed, records }) => [lens, owed, records.changedFinding])).toEqual([
+			["correctness", true, [stray.id]],
+			["trust-boundary", true, undefined],
+		]);
+	});
+
 	it("raises nothing for an absent variant's sighting that stands", () => {
 		const B = variant("b", "b");
 		expect(owing(readAt(reviewed(by(correctness, [F]), by(B, [])), now, [B], [correctness, B]))).toEqual([
