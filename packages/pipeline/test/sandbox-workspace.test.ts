@@ -252,6 +252,19 @@ describe("SandboxAdapter.find", () => {
 		);
 	});
 
+	it("never asks the password database when the caller names the host", async () => {
+		vi.mocked(userInfo).mockImplementationOnce(() => {
+			throw new Error("uv_os_get_passwd returned ENOENT");
+		});
+		try {
+			const found = SandboxAdapter.find([], { platform: "linux", uid: 1, sandbox: new FakeSandbox(), host, listed: [] });
+			expect(await found.unavailable(recipe)).toBeUndefined();
+			expect(userInfo).not.toHaveBeenCalled();
+		} finally {
+			vi.mocked(userInfo).mockReset();
+		}
+	});
+
 	it("denies Melian's own home directory and the list beside its Node when no host is given", async () => {
 		const sandbox = new FakeSandbox();
 		const found = SandboxAdapter.find([], {
