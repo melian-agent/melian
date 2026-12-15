@@ -7,3 +7,10 @@
 The method is gone, and the manifest's list of allowed skips is now read-only: the constructor sets it and nothing changes it. [The core guideline](../guidelines/core.md)'s `Manifest` row no longer lists it; Codex's adversarial review found that row, which the first commit missed. A historical line in `docs/spikes/enola-coverage.md` still names the method; it records what a past measurement saw and stays as written.
 
 No mutant to prove: removing a method no one calls leaves no line for a mutant to change.
+
+Melian's own-build round on 23edf6df0 raised, at acknowledge, that no test pinned the removal (finding 9110c4860150f490). `packages/core/test/manifest.test.ts` now does, with a positive control. Each change it guards was run by hand against the one test, which passed unmutated first:
+
+| Change | Result |
+|---|---|
+| The method restored | Type checking fails on the test's `@ts-expect-error`, and the test fails |
+| The constructor keeps the caller's array, not a copy | The test fails |
