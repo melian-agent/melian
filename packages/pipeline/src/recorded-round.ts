@@ -1,5 +1,6 @@
 import {
 	type AccountPayload,
+	type AccountPayloadV2,
 	Adjudication,
 	type ChangedFile,
 	type CheckPayload,
@@ -103,7 +104,7 @@ export type EndedDismissal = {
 type Pieces =
 	| {
 			readonly revision: string | undefined;
-			readonly account: AccountPayload;
+			readonly account: AccountPayload | AccountPayloadV2;
 			readonly checks: CheckRecord[];
 			readonly sightings: StoredFinding[];
 			readonly claims: VerificationClaim[];
@@ -295,7 +296,7 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 	if (accountRecord === undefined) return { refused: "names no account, or more than one" };
 	if ((accountRecord.payload as { v: number }).v === 1)
 		return { refused: "names an account written before accounts named their resolution policy" };
-	const account = accountRecord.payload as AccountPayload;
+	const account = accountRecord.payload as AccountPayload | AccountPayloadV2;
 	const named = round.manifest()!.read.filter((entry) => entry.kind !== "account");
 	const ids = named.map((entry) => entry.id).sort();
 	if (accountRecord.key !== accountKey(round.revision ?? null, account) || account.records.join() !== ids.join())

@@ -589,7 +589,10 @@ export {
 } from "./record.ts";
 export {
 	type AccountPayload,
+	type AccountPayloadV2,
+	type AnyAccountPayload,
 	accountPayloadSchema,
+	accountPayloadV2Schema,
 	blindCallers,
 	type CheckPayload,
 	checkPayloadSchema,
