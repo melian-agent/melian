@@ -176,6 +176,13 @@ export class RecordComparisons {
 		return Object.fromEntries(Object.entries(rounds).map(([id, each]) => [id, { id, ...each }]));
 	}
 
+	/** The acts appended to the comparison of round `id`, in the order they were appended. */
+	async acts(id: string, context: Context = backgroundContext): Promise<RecordComparisonAct[]> {
+		const { harness } = this.compare;
+		const state = await harness.snapshot(RecordComparisonsDocument, (await harness.root(context)).id, context);
+		return JSON.parse(JSON.stringify(state?.rounds[id]?.acts ?? [])) as RecordComparisonAct[];
+	}
+
 	/** The round whose comparison this storage holds at `revision`, a `<base>..<head>` key, or undefined for none. */
 	async holds(revision: string, context: Context = backgroundContext): Promise<string | undefined> {
 		const { harness } = this.compare;
