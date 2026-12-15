@@ -571,6 +571,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 		expect(answer.rows[0]).toEqual({
 			key: "a.ts",
 			lens: "correctness",
+			version: correctness.version,
 			level: "careful",
 			owed: true,
 			reasons: ["fileChanged", "partial"],
@@ -726,6 +727,40 @@ describe("the plan a round acts on", () => {
 		};
 		expect(canonicalJson(read([...records].reverse(), { world: W1 }).plan(inputs))).toBe(
 			canonicalJson(read(records, { world: W1 }).plan(inputs)),
+		);
+	});
+
+	it("names each row by its lens's version, so of two variants one moved file brings under the lens, the covered one and the owed one are told apart", () => {
+		// A file moved from `src/` to `dst/` is covered by the variant of the folder it left and that of the one it entered.
+		const moved = "dst/a.ts";
+		const world: World = { [moved]: ["1", "2"] };
+		const nearer = Lens.from({ ...correctness.toJSON(), scope: "dst", version: "d".repeat(12) });
+		const both = {
+			lenses: () => [correctness, nearer],
+			digest: (_key: string, lens: Pick<Lens, "name" | "version">) =>
+				digestOf(lens.version === nearer.version ? nearer : correctness),
+		};
+		const answer = CoverageReader.of(
+			RecordSet.of(reviewed(run({ world, shown: [moved] })), {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			}),
+			changeset,
+		).read(present({ world, keys: [moved] }), both);
+		const plan = answer.plan({
+			changeset,
+			base,
+			head: R1.head,
+			mergeBases: [base],
+			policy: { commit: base, tier: "full", floor: "careful" },
+			records: { store: null, commit: null, read: [] },
+		});
+
+		expect(plan.rows.map(({ key, lens, version, owed, reasons }) => ({ key, lens, version, owed, reasons }))).toEqual(
+			[
+				{ key: moved, lens: "correctness", version: correctness.version, owed: false, reasons: [] },
+				{ key: moved, lens: "correctness", version: nearer.version, owed: true, reasons: ["digest"] },
+			],
 		);
 	});
 
@@ -1176,6 +1211,7 @@ describe("the answer whole", () => {
 			{
 				key: "a.ts",
 				lens: "correctness",
+				version: correctness.version,
 				level: "careful",
 				owed: false,
 				reasons: [],
@@ -1185,6 +1221,7 @@ describe("the answer whole", () => {
 			{
 				key: "b.ts",
 				lens: "correctness",
+				version: correctness.version,
 				level: "careful",
 				owed: true,
 				reasons: ["noRecord"],
@@ -1221,6 +1258,7 @@ describe("the answer whole", () => {
 		const row = (key: string, reasons: ReadRow["reasons"]): ReadRow => ({
 			key,
 			lens: "correctness",
+			version: correctness.version,
 			level: "careful",
 			owed: reasons.length > 0,
 			reasons,

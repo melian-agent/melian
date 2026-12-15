@@ -19,11 +19,13 @@ Example: a plan computed for head H1 says `a.ts` is covered. The author pushes H
 - `mergeBases`, every merge base of the base side and the head, sorted, from `git merge-base --all` with replace refs off and no grafts file. `Changeset.resolve` finds a three-dot range's base the same way, so the revision's diff and the count read one history;
 - `policy`, the commit the policy was read from, the tier and the triage floor;
 - `records`, what the store was: `dir:` or `git:`, the `melian/state` commit for `git:`, and the ID of every record the reader read;
-- for each lens and changed file, the level the lens owes the file at, whether it is owed and why, and the records that cover it;
+- for each lens variant and changed file, the lens's name and version, the level the lens owes the file at, whether it is owed and why, and the records that cover it;
 - the standing findings, with the IDs of the judgements that apply;
 - the verifier candidates, each with every standing sighting of its finding as its record holds it.
 
 The plan states these; it does not check them. Checking them is the second part's, [issue #805](https://github.com/melian-agent/melian/issues/805): `melian review --plan <file> --expect-plan <sha256>` reads the bytes once, hashes what it read, refuses a hash other than the one its caller computed, and refuses a plan whose changeset, base, head, merge bases, or policy commit, tier or floor differ from what the review resolves itself. The plan's hash is the key that decides the round acts on the plan its caller computed. Its row joins [the identity guideline](../guidelines/identity.md) with that part.
+
+**A row names its lens by name and version.** A file moved between folders is covered by two variants of one lens name: the variant of the folder it left and the variant of the folder it entered. One can be covered while the other is owed, so a row keyed by name alone would give two rows the round could not tell apart. The version is the one `FilePolicies` already keys a variant's policy digest by, and the one `Lens.version` hashes from the lens's whole definition, its scope included. A match on a row's file, lens name and version decides which variant a round runs on that file. The plan's `v` stays 1: no reader of a plan has shipped, so no plan written without the version was ever read, and none needs a migration.
 
 **A candidate's prose is data.** A candidate's finding was written by a lens that read an earlier head, which a writer chose. The verifier receives it quoted as data, as it receives any finding. Only a writer's head can plant such text, which is inside the boundary the maintainer accepted on 2026-12-11 ("accept") and 2026-12-12 ("leave it").
 

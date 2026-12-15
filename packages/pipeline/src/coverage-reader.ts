@@ -34,6 +34,8 @@ export type ReadReason =
 export interface ReadRow {
 	readonly key: string;
 	readonly lens: string;
+	/** The lens variant's version: a file moved between folders is covered by two variants of one name. */
+	readonly version: string;
 	/** The level the lens owes the file at, the floor of its band; `null` where the review stamps no policy. */
 	readonly level: ScrutinyLevel | null;
 	readonly owed: boolean;
@@ -586,6 +588,7 @@ export class CoverageReader {
 					{
 						key,
 						lens: lens.name,
+						version: lens.version,
 						level: required ?? null,
 						owed,
 						reasons,

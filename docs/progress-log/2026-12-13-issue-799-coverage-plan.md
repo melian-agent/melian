@@ -134,3 +134,9 @@ The maintainer answered the pull request's open points on 2026-12-15, in the coo
 - [The decision](../decisions/2026-12-15-a-git-record-store-needs-writer-trust-written-out.md) amends the shared-record decision: a `git:` record store needs `trust.writers: true` written out, as the code already requires. It answers finding 7d226852e5167b66.
 - Two tests close the round's test gaps. In `packages/cli/test/coverage-plan-race.test.ts`, another run's plan lands as this run starts its write, and this run must refuse and leave that plan intact (finding 7357e2febafd0745). In `packages/state-git/test/fetch.test.ts`, the branch moves during a read, and the read must name the commit its records came from (finding ab0c5c39bb94b3c1). Each fails on the mutant its finding describes: a check followed by a plain write, and a commit taken from a second fetch. Both mutants were run by hand, and both source files were restored and checked with `cmp`.
 - The stored-round reader's unchecked `allowSkip` (finding 82460b49d7ca26c4) stays with [issue #810](https://github.com/melian-agent/melian/issues/810).
+
+## The eighth pass
+
+The coordinator set this pass's approach on 2026-12-15, in its message to the builder's session; these are choices of approach, not rulings.
+
+- Each plan row names its lens's version beside its name (finding 0dc933ac31b53c03). A file moved between folders is covered by two variants of one lens, and before this their rows differed only in whether they were owed. The new test in `packages/pipeline/test/coverage-reader.test.ts` gives one variant a covering record and leaves the other owed; it failed on the head before the fix, with no version on either row, and passes after. The plan's `v` stays 1, since no plan was ever read. The row joins [the identity guideline](../guidelines/identity.md).
