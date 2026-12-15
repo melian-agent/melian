@@ -37,6 +37,8 @@ jobs:
       - run: bash .github/spike-834/docker.sh timings runsc
       - run: bash .github/spike-834/docker.sh reach runsc
       - run: bash .github/spike-834/docker.sh limits runsc
+      - run: bash .github/spike-834/docker.sh pids_diag runsc
+      - run: bash .github/spike-834/docker.sh pids_diag runc
 
   microvm:
     if: github.head_ref == 'claude/issue-834-container-spike'

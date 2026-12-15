@@ -122,6 +122,21 @@ timings() {
 		"$first" "$second" "$npm" "$git" "$tsc")"
 }
 
+pids_diag() {
+	local rt=$1 lim out r lines=""
+	for lim in 32 64 128 256; do
+		out=$($D run --rm --runtime="$rt" --network none --pids-limit "$lim" "$IMAGE" sh -c 'echo started; cat /sys/fs/cgroup/pids.max 2>&1' 2>&1)
+		r=$?
+		lines+="limit $lim echo: exit=$r $(printf '%s' "$out" | tr '\n' ' ' | head -c 300)"$'\n'
+	done
+	for lim in 128 256; do
+		out=$($D run --rm --runtime="$rt" --network none --pids-limit "$lim" -v /tmp/spike-ws:/work "$IMAGE" node /work/pids.js $((lim * 2)) 2>&1)
+		r=$?
+		lines+="limit $lim pids.js asks $((lim * 2)): exit=$r $(printf '%s' "$out" | tail -n 3 | tr '\n' ' ' | head -c 300)"$'\n'
+	done
+	note "pids-limit diagnosis under $rt" "$lines"
+}
+
 install_runsc() {
 	local t r log
 	t=$(now)
