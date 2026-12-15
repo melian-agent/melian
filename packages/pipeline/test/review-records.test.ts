@@ -11,7 +11,7 @@ import {
 } from "@melian-agent/core";
 import { describe, expect, it } from "vitest";
 import type { FindingsState } from "../src/findings.ts";
-import { type DismissalFacts, ReviewRecords, withheld } from "../src/review-records.ts";
+import { checkIdentity, type DismissalFacts, ReviewRecords, withheld } from "../src/review-records.ts";
 
 const base = "a".repeat(40);
 const head = "b".repeat(40);
@@ -847,5 +847,27 @@ describe("ReviewRecords", () => {
 			failure: null,
 			inputCut: false,
 		});
+	});
+});
+
+describe("checkIdentity", () => {
+	const failed = {
+		name: "lens.correctness",
+		status: "failed",
+		version: "a".repeat(12),
+		level: "careful",
+		reason: "refused",
+	};
+
+	it("tells apart two failed lens variants that differ only by version", () => {
+		expect(checkIdentity({ ...failed, version: "b".repeat(12) })).not.toBe(checkIdentity(failed));
+	});
+
+	it("tells apart two failed lens variants that differ only by level", () => {
+		expect(checkIdentity({ ...failed, level: "quick" })).not.toBe(checkIdentity(failed));
+	});
+
+	it("names any other check by its name alone", () => {
+		expect(checkIdentity({ name: "guardrails", status: "failed" } as { name: string })).toBe("guardrails");
 	});
 });

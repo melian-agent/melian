@@ -720,6 +720,7 @@ describe("reviewChangeset with a plan, for a lens two folders define", () => {
 		rerun?: boolean;
 		records?: MemoryRecordStore;
 		handed?: CheckRecord[];
+		rootFails?: boolean;
 	}) {
 		// A rerun reviews the commits the review before it made: a commit's hash holds the second it was made, so a rebuilt
 		// repository is another revision.
@@ -774,6 +775,9 @@ describe("reviewChangeset with a plan, for a lens two folders define", () => {
 		const answered: string[] = [];
 		const reply = (messages: readonly Message[], modelId: string) => {
 			answered.push(modelId);
+			if (options.rootFails === true && !systemPromptOf(messages).includes(variant)) {
+				return fauxAssistantMessage("", { stopReason: "error", errorMessage: "503 overloaded_error" });
+			}
 			if (systemPromptOf(messages).includes(variant) && modelId === "heavy") {
 				return fauxAssistantMessage("", { stopReason: "error", errorMessage: "503 overloaded_error" });
 			}
@@ -865,6 +869,40 @@ describe("reviewChangeset with a plan, for a lens two folders define", () => {
 			recorded: undefined,
 			relayed: undefined,
 		});
+	});
+
+	it("fills the variant a plan refused beside the record of another variant that failed too", async () => {
+		const routes = {
+			heavy: { model: heavy },
+			light: { model: "nowhere/m", accept: ["nowhere/m"], unavailable: "fail" as const },
+		};
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		// The root variant exhausts its tier, so the review fails after it writes its records.
+		await expect(
+			reviewVariants({
+				tier: "light",
+				committed: routes,
+				effective: routes,
+				records: store,
+				handed: [],
+				rootFails: true,
+			}),
+		).rejects.toThrow("every model of a lens's tier failed");
+
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const stored = await store.list(changeset.id);
+		const ran = stored
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => (payload as { check: CheckRecord | null }).check)
+			.filter((check) => check !== null);
+		const account = stored.find(({ kind }) => kind === "account")!.payload as AccountPayload;
+		const refused = lenses.find(({ name, scope }) => name === "correctness" && scope !== "")!.version;
+		const root = lenses.find(({ name, scope }) => name === "correctness" && scope === "")!.version;
+		// Both variants failed, so only the version and level tell the recorded one from the one the account fills.
+		expect(ran.map(({ status, version }) => ({ status, version }))).toEqual([{ status: "failed", version: root }]);
+		expect(account.filled.map(({ name, status, version }) => ({ name, status, version }))).toEqual([
+			{ name: "lens.correctness", status: "failed", version: refused },
+		]);
 	});
 
 	it("keeps separate refusal lineage for two variants on different overridden tiers", async () => {
