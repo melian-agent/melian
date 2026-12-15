@@ -468,7 +468,11 @@ describe("openedDirectories", () => {
 		});
 	});
 
-	it.each([["/proc/self"], ["/dev/fd"]])("refuses %s, which resolves to Melian's own process", async (read) => {
+	it.for(["/proc/self", "/dev/fd"])("refuses %s, which resolves to Melian's own process", async (read, context) => {
+		if (!existsSync("/proc/self")) {
+			process.stderr.write("skipped: only a host with /proc resolves this into Melian's own process\n");
+			return context.skip();
+		}
 		expect(await openedDirectories([read], host, listed())).toEqual({
 			refused: `the workspace reads ${read}, and /proc, which no workspace may read, is at or under it`,
 		});
