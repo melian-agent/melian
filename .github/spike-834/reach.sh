@@ -31,8 +31,12 @@ if command -v keyctl >/dev/null 2>&1; then
 else
 	echo "keyring-keyctl want=no got=absent-tool ok"
 fi
-ifaces=$(ls /sys/class/net 2>/dev/null | tr '\n' ',')
-check net-interfaces "lo," "$ifaces"
+if command -v keyctl >/dev/null 2>&1; then
+	if keyctl add user spike-own x @s >/dev/null 2>&1; then echo "keyring-own info=added"; else echo "keyring-own info=refused"; fi
+fi
+echo "net-interfaces info=$(ls /sys/class/net 2>/dev/null | tr '\n' ',')"
+routes=$(awk 'NR>1' /proc/net/route 2>/dev/null | wc -l)
+check net-routes 0 "$routes"
 if command -v curl >/dev/null 2>&1; then
 	if curl -sS --max-time 5 -o /dev/null https://github.com 2>/dev/null; then n=yes; else n=no; fi
 	check net-reach no "$n"

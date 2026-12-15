@@ -32,12 +32,12 @@ facts() {
 }
 
 docs() {
-	local page out
-	for page in llms.txt llms-full.txt; do
-		out=$(curl -sS --max-time 30 "https://docs.blacksmith.sh/$page" 2>&1)
-		note "Blacksmith docs $page: $(printf '%s' "$out" | wc -c) bytes" \
-			"$(printf '%s' "$out" | grep -iE 'firecracker|microvm|kvm|nested|virtuali|bare.?metal|docker (version|daemon|engine)|sudo|daemon\.json|runtime|isolat' | head -40)"
+	local out term hits=""
+	out=$(curl -sS --max-time 30 "https://docs.blacksmith.sh/llms-full.txt" 2>&1)
+	for term in firecracker microvm 'kvm' nested 'virtual machine' 'bare.?metal' 'docker daemon' 'sudo' 'gvisor|runsc' 'privileged'; do
+		hits+="[$term] $(printf '%s' "$out" | grep -ioE ".{0,140}($term).{0,140}" | grep -viE 'gdpr|personal data|subprocessor' | head -n 3 | tr '\n' '|')"$'\n'
 	done
+	note "Blacksmith docs llms-full.txt: $(printf '%s' "$out" | wc -c) bytes, up to 3 excerpts per term" "$hits"
 }
 
 plant() {
@@ -50,7 +50,7 @@ plant() {
 	cp "$SPIKE/reach.sh" "$SPIKE/pids.js" /tmp/spike-ws/
 	chmod -R a+rX /tmp/spike-ws
 	t=$(now)
-	command -v keyctl >/dev/null || sudo apt-get install -y -q keyutils >/dev/null 2>&1
+	command -v keyctl >/dev/null || { sudo apt-get update -q >/dev/null 2>&1; sudo apt-get install -y -q keyutils >/dev/null 2>&1; }
 	keyctl add user spike-canary SPIKE-CANARY-KEY @u >/dev/null
 	sudo keyctl add user spike-canary SPIKE-CANARY-KEY @u >/dev/null
 	# The host's own view, so a "no" in a sandbox means the sandbox hid it, not that the canary was missing.
@@ -62,7 +62,7 @@ image() {
 	local t out
 	t=$(now)
 	out=$($D build -q -t "$IMAGE" "$SPIKE" 2>&1 | tail -n 3)
-	note "image built in $(ms_since "$t") ms" "$out$(printf '\n')base $($D image inspect node:22-bookworm --format '{{index .RepoDigests 0}}' 2>&1)"
+	note "image built in $(ms_since "$t") ms" "$out$(printf '\n')images $($D images --digests --format '{{.Repository}}:{{.Tag}} {{.Digest}} {{.ID}}' 2>&1 | tr '\n' ' ')"
 }
 
 reach() {
@@ -77,14 +77,18 @@ reach() {
 }
 
 limits() {
-	local rt=$1 pids under past tmp
-	pids=$($D run --rm --runtime="$rt" --network none --pids-limit 32 -v /tmp/spike-ws:/work "$IMAGE" node /work/pids.js 64 2>&1 | tail -n 2)
+	local rt=$1 pids under past tmp r
+	pids=$($D run --rm --runtime="$rt" --network none --pids-limit 32 -v /tmp/spike-ws:/work "$IMAGE" node /work/pids.js 64 2>&1)
+	r=$?
+	pids="exit=$r $(printf '%s' "$pids" | tail -n 4 | tr '\n' ' ' | head -c 600)"
 	under=$($D run --rm --runtime="$rt" --network none --memory 256m --memory-swap 256m "$IMAGE" \
-		node -e 'Buffer.alloc(128 * 2 ** 20, 1); console.log("alive")' 2>&1 | tail -n 1)
-	under="$under exit=${PIPESTATUS[0]}"
+		node -e 'Buffer.alloc(128 * 2 ** 20, 1); console.log("alive")' 2>&1)
+	r=$?
+	under="exit=$r $(printf '%s' "$under" | tail -n 1 | head -c 200)"
 	past=$($D run --rm --runtime="$rt" --network none --memory 256m --memory-swap 256m "$IMAGE" \
-		node -e 'Buffer.alloc(384 * 2 ** 20, 1); console.log("alive")' 2>&1 | tail -n 1)
-	past="$past exit=${PIPESTATUS[0]}"
+		node -e 'Buffer.alloc(384 * 2 ** 20, 1); console.log("alive")' 2>&1)
+	r=$?
+	past="exit=$r $(printf '%s' "$past" | tail -n 1 | head -c 200)"
 	tmp=$($D run --rm --runtime="$rt" --network none --tmpfs /scratch:rw,size=1m "$IMAGE" sh -c '
 		if head -c 1048576 /dev/zero >/scratch/a 2>/dev/null; then echo "at=written"; else echo "at=refused"; fi
 		if head -c 1 /dev/zero >>/scratch/a 2>/dev/null; then echo "past=written"; else echo "past=refused"; fi
