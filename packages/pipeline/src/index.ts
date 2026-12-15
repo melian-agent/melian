@@ -199,6 +199,16 @@ export {
 	type PullRequestRoundMember,
 	type PullRequestRoundSnapshot,
 } from "./pull-request-rounds.ts";
+export {
+	type RecordComparisonAct,
+	RecordComparisonError,
+	type RecordComparisonErrorCode,
+	RecordComparisons,
+	RecordComparisonsDocument,
+	RecordedComparison,
+	type RecordedRoundSides,
+	type RecordedRounds,
+} from "./record-comparisons.ts";
 export { RelayBatch, RelayRefusal, type RelayRefusalCode, type RelayRun, relayLimits } from "./record-relay.ts";
 export { ReviewTranscript } from "./review-coverage.ts";
 export { Round, RoundError, RoundReader } from "./rounds.ts";
