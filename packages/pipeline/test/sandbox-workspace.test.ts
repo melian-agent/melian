@@ -432,6 +432,12 @@ describe("openedDirectories", () => {
 		});
 	});
 
+	it.each([["/proc/self"], ["/dev/fd"]])("refuses %s, which resolves to Melian's own process", async (read) => {
+		expect(await openedDirectories([read], host, listed())).toEqual({
+			refused: `the workspace reads ${read}, and /proc, which no workspace may read, is at or under it`,
+		});
+	});
+
 	it("refuses .SSH, a listed name spelt in another case, where the listed .ssh does not exist", async () => {
 		mkdirSync(join(host.home, ".SSH"), { recursive: true });
 		expect(await openedDirectories(["~/.SSH"], host, listed())).toEqual({

@@ -209,15 +209,19 @@ export async function openedDirectories(
 ): Promise<{ readonly opened: readonly string[] } | { readonly refused: string }> {
 	// A listed path that does not exist yet cannot be opened by name; one made later is denied where the sandbox can
 	// deny it, as the decision says.
-	const paths = listed
-		.filter((path) => {
-			try {
-				return lstatSync(path, { throwIfNoEntry: false }) !== undefined;
-			} catch {
-				return true;
-			}
-		})
-		.flatMap((path) => [resolve(path), real(path)]);
+	// /proc holds Melian's own process, which /proc/self and /dev/fd resolve to, with its environment and open files.
+	const paths = [
+		...listed
+			.filter((path) => {
+				try {
+					return lstatSync(path, { throwIfNoEntry: false }) !== undefined;
+				} catch {
+					return true;
+				}
+			})
+			.flatMap((path) => [resolve(path), real(path)]),
+		"/proc",
+	];
 	const opened: string[] = [];
 	for (const written of read) {
 		const path = written.startsWith("~/") ? join(host.home, written.slice(2)) : written;
