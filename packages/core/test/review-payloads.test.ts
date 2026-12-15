@@ -1001,9 +1001,17 @@ describe("review payload checks", () => {
 		expect(check("account", { ...account, filled: [{ ...account.filled[0]!, name }] })).toBeUndefined();
 	});
 
-	it("takes a version 2 account that fills a static check, as main wrote none and reads them under its own rule", () => {
+	it.each(["static.tsc", "static.mutation"])("refuses a version 2 account that fills %s", (name) => {
+		expect(check("account", { ...accountV2, filled: [{ ...accountV2.filled[0]!, name }] })).toBe(
+			"fills a check at /filled/0 that only a record holds",
+		);
+	});
+
+	// Main's version-1 accounts filled static.enola honestly, as the records-main fixture holds.
+	it("takes a version 1 account that fills static.enola", () => {
+		const { resolutionPolicy: _, ...fields } = accountV2;
 		expect(
-			check("account", { ...accountV2, filled: [{ ...accountV2.filled[0]!, name: "static.mutation" }] }),
+			check("account", { ...fields, v: 1, filled: [{ ...accountV2.filled[0]!, name: "static.enola" }] }),
 		).toBeUndefined();
 	});
 
