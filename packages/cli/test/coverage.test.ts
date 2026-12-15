@@ -486,7 +486,9 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(await main(["coverage", "main...feature", "--plan", planPath], io)).toBe(1);
 
 		expect(readFileSync(planPath, "utf8")).toBe("kept");
-		expect(errors()).toContain(`a file already exists at ${planPath}`);
+		expect(errors()).toContain(
+			`a file already exists at ${planPath}; delete it, or name another path, and run the command again`,
+		);
 	});
 
 	it("fails with the file system's error, not a refusal, when the plan's directory does not exist", async () => {
