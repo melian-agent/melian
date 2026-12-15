@@ -36,6 +36,7 @@ import { DismissError } from "../src/errors.ts";
 import { FindingsDocument, replaceCheckFindings, stampOf } from "../src/findings.ts";
 import { type DismissalFacts, ReviewRecords } from "../src/review-records.ts";
 import { StaticProof } from "../src/static-proof.ts";
+import { reviewedTier } from "./fixtures/read-exported.ts";
 import { commit, createRepository, lines, removeRepository } from "./fixtures/repo.ts";
 
 // Text an earlier build stored from Biome's output, such as a login it led Biome to read.
@@ -113,18 +114,20 @@ async function round(
 	const quiet = () => fauxAssistantMessage("No findings.");
 	scriptConversations(fake, [{ match: "You are the correctness reviewer", replies: [quiet, quiet] }]);
 	const store = new MemoryRecordStore({ payloads: reviewPayloads });
+	const lenses = (await Lens.builtins()).filter(({ name }) => name === "correctness");
 	const { verdict } = await reviewChangeset({
 		harness,
 		changeset,
 		config,
-		lenses: (await Lens.builtins()).filter(({ name }) => name === "correctness"),
+		lenses,
 		standards: [],
 		models: fake.review,
 		checkRun: handed,
 		policy: { kind: "worktree" },
 		records: store,
 	});
-	return { changeset, verdict, root, store, handed, stored: await store.list(changeset.id) };
+	const tier = await reviewedTier({ changeset, config, lenses, policy: { kind: "worktree" } });
+	return { changeset, tier, verdict, root, store, handed, stored: await store.list(changeset.id) };
 }
 
 const biome = (stored: readonly RecordEnvelope[]) =>
@@ -159,6 +162,7 @@ describe("a static check's sightings, beside the run a host made of the same rev
 			config,
 			repoRoot: repo,
 			policy: { kind: "worktree" },
+			tier: reviewed.tier,
 		});
 		expect(read.status).toBe("not-reviewed");
 	});
@@ -382,6 +386,7 @@ describe("a dismissal of a static finding whose sighting its run stamped", { tim
 			config,
 			repoRoot: repo,
 			policy: { kind: "worktree" },
+			tier: reviewed.tier,
 		});
 		expect(read.dismissed.map(({ properties }) => properties.id)).toEqual([facts.finding]);
 	});

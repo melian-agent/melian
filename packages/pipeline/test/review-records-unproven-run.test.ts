@@ -35,6 +35,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CheckSources, ChecksDocument, identityKey } from "../src/checks.ts";
 import { replaceCheckFindings } from "../src/findings.ts";
 import { ReviewRecords } from "../src/review-records.ts";
+import { reviewedTier } from "./fixtures/read-exported.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 import { twoLensTiers } from "./fixtures/review-scenario.ts";
 
@@ -159,11 +160,12 @@ async function review(
 		await replaceCheckFindings(tx, root.id, "static.biome", at, [sighting(text)], stamp(held.stamps?.biome, 11));
 		await replaceCheckFindings(tx, root.id, "static.tsc", at, [], stamp(held.stamps?.tsc, 12));
 	}, context);
+	const lenses = (await Lens.builtins()).filter(({ name }) => name === "correctness" || name === "contracts");
 	const { verdict, unshared } = await reviewChangeset({
 		harness,
 		changeset,
 		config,
-		lenses: (await Lens.builtins()).filter(({ name }) => name === "correctness" || name === "contracts"),
+		lenses,
 		standards: [],
 		models: fake.review,
 		...(checkRun === undefined ? { checks } : { checkRun }),
@@ -171,7 +173,8 @@ async function review(
 		records: store,
 	});
 	const stored = await store.list(changeset.id);
-	return { changeset, config, verdict, stored, unshared };
+	const tier = await reviewedTier({ changeset, config, lenses, policy: { kind: "worktree" } });
+	return { changeset, config, tier, verdict, stored, unshared };
 }
 
 const bytes = (stored: readonly RecordEnvelope[]) => JSON.stringify(stored);
@@ -194,6 +197,7 @@ function readBack(reviewed: Awaited<ReturnType<typeof review>>) {
 		config: reviewed.config,
 		repoRoot: repo,
 		policy: { kind: "worktree" },
+		tier: reviewed.tier,
 	});
 }
 

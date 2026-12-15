@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+	type AccountPayload,
 	blindCallers,
 	type Decider,
 	type DecisionRequest,
@@ -41,6 +42,7 @@ import * as pipelineTesting from "@melian-agent/pipeline/testing";
 import { afterAll, afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { pullRequestState } from "../../github/test/fixtures/scenario.ts";
+import { accountKey } from "../../pipeline/src/review-records.ts";
 import { dismiss as dismissIn, review as reviewIn } from "../src/commands.ts";
 import { doctor as doctorIn } from "../src/doctor.ts";
 import { main } from "../src/main.ts";
@@ -673,6 +675,57 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		expect(text.status).toBe(0);
 		expect(text.stdout).toBe(
 			`Round ${rounds[0]!.round}\n${Verdict.from(host).render(new Rendering({ ids: true, decided: true, target: "trusting" }))}`,
+		);
+	});
+
+	// Issue #810: the reader checks a round's account against the tier of the policy it reads, as the relay does.
+	it("reads a round whose account allows a skip its tier does not give as not reviewed", async () => {
+		const { repo, env } = goldenCheckout(goldens["clean-rename"]!, undefined, null);
+		policyBase(repo, "trusting", trustingPolicy);
+		const store = join(scratch, "records");
+		expect(melian(repo, ["review", "trusting", "--records", `dir:${store}`], env).status).toBe(0);
+		const [changeset] = readdirSync(join(store, "changesets"));
+		const records = await DirectoryRecordStore.open(store, reviewPayloads);
+		const exported = await records.list(changeset!);
+		const account = exported.find(({ kind }) => kind === "account")!;
+		const round = exported.find(({ kind }) => kind === "round")!;
+		const named = (envelope: typeof account) => {
+			const { kind, key, id } = SharedRecord.parseEnvelope(envelope);
+			return { kind, key, id };
+		};
+		const oldId = named(account).id;
+		// The forged round counts what the honest one does, and its account also allows the guardrails check to skip.
+		const payload = account.payload as AccountPayload;
+		const forgedPayload = { ...payload, allowSkip: [...payload.allowSkip, "guardrails"].sort() };
+		const forgedAccount = {
+			...account,
+			key: accountKey(round.revision ?? null, forgedPayload),
+			payload: forgedPayload,
+		};
+		const manifest = round.payload as { read: { id: string }[] };
+		const forgedRound = {
+			...round,
+			key: recordKey(`${round.key}-forged`),
+			payload: {
+				...manifest,
+				read: [...manifest.read.filter(({ id }) => id !== oldId), named(forgedAccount)].sort((a, b) =>
+					a.id < b.id ? -1 : 1,
+				),
+			},
+		};
+		await records.add([forgedAccount, forgedRound]);
+		await records.close();
+		const forgedId = named(forgedRound).id;
+
+		const json = melian(repo, ["findings", "trusting", "--records", `dir:${store}`, "--json"], env);
+
+		expect(json.status).toBe(0);
+		const rounds = JSON.parse(json.stdout) as { round: string; verdict: StoredVerdict }[];
+		const statuses = Object.fromEntries(rounds.map(({ round, verdict }) => [round, verdict.status]));
+		expect(statuses).toEqual({ [named(round).id]: "passed", [forgedId]: "not-reviewed" });
+		const forged = rounds.find(({ round }) => round === forgedId)!.verdict;
+		expect(forged.notRun.find(({ name }) => name === "records")?.reason).toBe(
+			`round ${forgedId} has an account that differs from what the tier of this checkout's policy and the round's own records give (otherSkips)`,
 		);
 	});
 

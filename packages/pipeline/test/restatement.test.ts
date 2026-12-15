@@ -50,6 +50,7 @@ import { ReviewRecords } from "../src/review-records.ts";
 import type * as Verification from "../src/verification.ts";
 import { type VerificationInput, verificationRequest } from "../src/verification.ts";
 import { verifierMarker } from "../src/verification-instructions.ts";
+import { reviewedTier } from "./fixtures/read-exported.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, lines, writeFiles } from "./fixtures/repo.ts";
 import { twoLensTiers, withBudget } from "./fixtures/review-scenario.ts";
 
@@ -389,7 +390,13 @@ describe("a dismissal carrying to a restatement", () => {
 			stored,
 			SharedRecord.parseEnvelope(rounds.at(-1)!).id,
 			everyRecordCounts,
-		).verdict({ revision: changeset.revision, config, repoRoot: repo, policy: { kind: "worktree" } });
+		).verdict({
+			revision: changeset.revision,
+			config,
+			repoRoot: repo,
+			policy: { kind: "worktree" },
+			tier: await reviewedTier({ changeset, config, lenses, policy: { kind: "worktree" } }),
+		});
 
 		expect(read.attention().map(({ id }) => id)).toEqual([restated!.id]);
 		expect(read.dismissed.map(({ id }) => id)).not.toContain(restated!.id);

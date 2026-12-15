@@ -24,6 +24,7 @@ import {
 	SharedRecord,
 	Standards,
 	type StoredRunDetails,
+	TierAccount,
 	userFiles,
 	type Verdict,
 	visibleText,
@@ -31,6 +32,7 @@ import {
 } from "@melian-agent/core";
 import {
 	CallerContext,
+	ChangeLenses,
 	backgroundContext as context,
 	createNodeExecutionEnv,
 	DismissError,
@@ -735,6 +737,17 @@ export class ReviewSource {
 		const { repoRoot, revision } = this.changeset;
 		return writesWriterTrust(repoRoot, this.source.kind === "revision" ? this.source.commit : revision.base);
 	}
+
+	// The account of the tier the source names for a pull request, which decides the skips a round's records may allow.
+	// The floor decides no skip, since neither default floor is skip, so a reader need not know the writer's.
+	async tierAccount(): Promise<TierAccount> {
+		const { changeset, source } = this;
+		const { config } = await loadConfig(changeset.repoRoot, source, ".");
+		const tier = config.stages["pull-request"] ?? "full";
+		const lenses = await Lens.load(changeset.repoRoot, source, changeset.revision.paths());
+		const selection = await ChangeLenses.read({ changeset, lenses, config, tier, policy: source, floor: "quick" });
+		return TierAccount.of(config, tier, selection.tierLenses());
+	}
 }
 
 export async function findings(
@@ -856,6 +869,7 @@ async function recordedFindings(
 		.filter((record) => record.kind === "round" && record.revision === revision)
 		.sort((left, right) => (left.id < right.id ? -1 : 1));
 	if (rounds.length === 0) throw new CliError(`the record store holds no round of ${short(changeset.revision.head)}`);
+	const tier = await reviewed.tierAccount();
 	const emoji = await terminalEmoji(io, repoRoot);
 	const render = new Rendering({
 		color: io.color,
@@ -876,7 +890,7 @@ async function recordedFindings(
 			);
 		decided.push({
 			round: id,
-			verdict: await round.verdict({ revision: changeset.revision, config, repoRoot, policy: source }),
+			verdict: await round.verdict({ revision: changeset.revision, config, repoRoot, policy: source, tier }),
 		});
 	}
 	io.stdout(

@@ -38,20 +38,12 @@ export async function readExported(
 		const artefact = await DirectoryRecordStore.open(directory, reviewPayloads);
 		await artefact.add([...stored]);
 		await artefact.close();
-		const { changeset, config, lenses, policy } = review;
-		const selection = await ChangeLenses.read({
-			changeset,
-			lenses,
-			config,
-			tier: "full",
-			floor: "quick",
-			...(policy === undefined ? {} : { policy }),
-		});
+		const { changeset } = review;
 		const relayed = await RelayBatch.read(directory, {
 			changeset: changeset.id,
 			revision: Revision.key(changeset.revision),
 			fork: false,
-			tier: TierAccount.of(config, "full", selection.tierLenses()),
+			tier: await reviewedTier(review),
 			handedOver: headCodeChecks,
 		}).then(
 			() => undefined,
@@ -61,4 +53,24 @@ export async function readExported(
 	} finally {
 		await rm(directory, { recursive: true, force: true });
 	}
+}
+
+// The account of the tier a review in memory read, built as the CLI's readers build theirs from the base's policy.
+export async function reviewedTier(review: {
+	changeset: Changeset;
+	config: MelianConfig;
+	lenses: readonly Lens[];
+	policy?: RepositorySource;
+	tier?: string;
+}): Promise<TierAccount> {
+	const { changeset, config, lenses, policy, tier = "full" } = review;
+	const selection = await ChangeLenses.read({
+		changeset,
+		lenses,
+		config,
+		tier,
+		floor: "quick",
+		...(policy === undefined ? {} : { policy }),
+	});
+	return TierAccount.of(config, tier, selection.tierLenses());
 }
