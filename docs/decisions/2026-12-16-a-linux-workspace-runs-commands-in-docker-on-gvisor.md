@@ -169,7 +169,7 @@ The round job installs `runsc` itself, as it installs bubblewrap today, before a
 
 If any of these fails, the step fails and the round ends unreviewed, as a failed containment step ends it today. The round never goes on without gVisor. The spike's installs took 9 to 19 seconds, from gVisor's apt repository.
 
-That change to `.github/workflows/melian-round.yml` is a pull request of its own, after the adapter merges, since the maintainer reads a workflow change as a policy notice. A workflow change cannot run in an Actions round before it merges, so that pull request is proven by a `--ref` dispatch of its branch. Its install, pull and containment steps run before any login, so they run there in full, while the `melian-round` Environment withholds the logins from the round itself.
+That change to `.github/workflows/melian-round.yml` is a pull request of its own, after the adapter merges, since the maintainer reads a workflow change as a policy notice. A workflow change cannot run in an Actions round before it merges, and a `--ref` dispatch of its branch proves nothing: the round's gate refuses a run from any ref but the default branch, and the `melian-round` Environment admits `main` alone. So the install, pull and containment steps live in one script, and `check.yml`'s Docker job, below, runs that script on every pull request, with no secret and no login. `check.yml` runs from the pull request's own branch, so the round pull request proves its steps on the round's runner before it merges, and every later pull request proves them again.
 
 ## Containment on the runner
 
@@ -197,7 +197,7 @@ Under `runc` the Kernel rule fails, so the check proves it would catch a runtime
 
 ## The real-container tests are required
 
-The adapter's real-container tests skip, with the reason on standard error, where Docker or `runsc` is absent. CI's Linux runners have Docker and no `runsc`, so there they would always skip, and nothing would require them. So the round pull request also changes `check.yml`: a Linux job installs the same pinned `runsc` as the round, and `MELIAN_WORKSPACE_DOCKER=1` makes the suite fail rather than skip, as `MELIAN_PROBE_SANDBOX=1` does for probes. Making that job required is the maintainer's, in the repository's settings. Until the round pull request merges, the adapter's pull request runs the suite in a cloud session, where Docker and `runsc` both run, and records the result in its report. `scripts/macos-tests.json` lists the suite's file under `allowed`, as it lists Apple's real tests.
+The adapter's real-container tests skip, with the reason on standard error, where Docker or `runsc` is absent. CI's Linux runners have Docker and no `runsc`, so there they would always skip, and nothing would require them. So the round pull request also changes `check.yml`: a Docker job on `blacksmith-4vcpu-ubuntu-2404`, the round's runner, runs the round's install, pull and containment script, then the suite with `MELIAN_WORKSPACE_DOCKER=1`, which makes the suite fail rather than skip, as `MELIAN_PROBE_SANDBOX=1` does for probes. Making that job required is the maintainer's, in the repository's settings. Until the round pull request merges, the adapter's pull request runs the suite in a cloud session, where Docker and `runsc` both run, and records the result in its report. `scripts/macos-tests.json` lists the suite's file under `allowed`, as it lists Apple's real tests.
 
 ## Nothing runs in the gap
 
