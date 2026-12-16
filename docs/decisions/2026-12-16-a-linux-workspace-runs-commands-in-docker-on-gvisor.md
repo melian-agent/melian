@@ -246,6 +246,7 @@ The keyring follow-up, #812, gates the shell reviewer running by default on a Li
 - **gVisor's coverage.** gVisor implements most of Linux's system calls, not all. A command that needs one it lacks fails in the workspace and would pass on the host. The spike ran `npm ci`, `git status` and `tsc`, and timed no whole test suite. gVisor cost about 1.1 to 1.7 times on `npm ci`, and up to about two times on starting Node.
 - **The process limit is the sandbox's.** A command does not get the number the flag names, as Limits says.
 - **One runtime.** Podman, and Docker under `runc` alone, are not routes. A host with only those opens nothing unless the reviewer passes `--workspace sandbox`.
+- **The seccomp profile is the daemon's.** The adapter passes no profile of its own, so a command runs under whatever default the host's daemon sets, and the key names only what `docker info` reports. For a custom profile that is the file's path, not its content: a profile edited in place, with the daemon restarted, keys as before. On a round's runner the install step writes no profile, so the default is Docker's own.
 - **No deadline inside the container.** As on macOS, a container outlives a Melian that dies mid-command.
 
 ## Keys
@@ -255,10 +256,11 @@ A workspace adapter's `kind` names it and its version. For Docker it names, from
 - `docker`, and the client's and the server's versions, from `docker version`;
 - the daemon's platform, its operating system and architecture, from `docker info`;
 - the `runsc` entry's path, from `docker info`. It has no arguments, since the adapter refuses an entry with any;
+- the daemon's seccomp profile, as `docker info` reports it in `SecurityOptions`. Checked by a run: it reads `name=seccomp,profile=builtin` by default, `profile=unconfined` when `daemon.json` sets `"seccomp-profile": "unconfined"`, and the file's path when it names a custom profile. `runsc` applies that profile inside the sandbox, so it changes which system calls a command may make: under the custom profile, `mkdir` was refused. A daemon with another default gives another key;
 - the uid and gid every command runs as, which `--user` names. Two reviewers on one host run as different ids, and a command's `id`, its file modes and what it may write in the copy change with them;
 - `runsc`'s release, from `runsc --version` run at that path. Docker reports no release of its own, so the binary is the authority.
 
-For example: `docker client 29.9.3 server 29.9.3 linux/amd64 runsc /usr/local/bin/runsc release-20261207.4 user 1000:1000`.
+For example: `docker client 29.9.3 server 29.9.3 linux/amd64 runsc /usr/local/bin/runsc release-20261207.4 seccomp builtin user 1000:1000`.
 
 The keys below also hold the image ID Docker resolved for the recipe's digest, the digest of the image's configuration. A recipe may name an image index, which names one image per platform, so the digest alone would key an amd64 run and an arm64 run as one.
 
