@@ -86,6 +86,7 @@ Each command runs in a container of its own, named `melian-ws-<random>`, with th
 - `--log-driver none`. Docker's default driver writes a command's output to the host's disk, outside the copy's size limit. Checked by a run: an attached container still streams its output with no log driver.
 - `--mount type=bind,source=<copy>,target=/work`, read and write, with `--workdir /work`.
 - `--env HOME=/tmp` and nothing else of Melian's.
+- `--hostname melian-ws`, `--dns 127.0.0.1`, `--dns-search .` and `--dns-option ndots:0`, so the three files Docker writes, below, read the same on every host.
 - `--entrypoint ""`, with the command given in full as `/bin/sh -c`, the start marker first, as on macOS.
 - `--no-healthcheck`.
 
@@ -121,7 +122,7 @@ Docker adds more than the copy. Checked by a run under `runsc`, the container al
 
 - `/proc`, `/sys` and `/sys/fs/cgroup`, as gVisor's own, read-only apart from `/proc`;
 - `/dev`, with `null`, `zero`, `full`, `random`, `urandom`, `tty`, `ptmx`, `pts`, `fuse`, `net` and `shm`;
-- `/etc/hosts`, `/etc/hostname` and `/etc/resolv.conf`, read-only, which Docker writes. `/etc/resolv.conf` copies the host's name servers' addresses. With no network, a command can name them and reach none.
+- `/etc/hosts`, `/etc/hostname` and `/etc/resolv.conf`, read-only, which Docker writes. Without the flags above, `/etc/resolv.conf` copies the host's name servers and options, and the hostname is the container's random ID. Checked by a run: with them, `/etc/hostname` reads `melian-ws`, `/etc/hosts` holds only `localhost`, and `/etc/resolv.conf` holds `nameserver 127.0.0.1` and `options ndots:0`, with Docker's comment lines. With `--dns` alone, the host's options stayed. One comment line still names the host's resolver file, such as `/etc/resolv.conf`; no flag removes it, and the key leaves it out, below.
 
 What a command never sees:
 
@@ -265,7 +266,8 @@ The kind leaves out, each for its reason:
 
 - the opened directories, which Docker ignores;
 - the daemon's other settings, such as its storage driver and registry mirror: a command sees the image the image ID names, under the flags above, whatever they are;
-- the kernel check's result: a workspace opens only after it passes, so no key is made where it failed.
+- the kernel check's result: a workspace opens only after it passes, so no key is made where it failed;
+- the hostname and resolver, which the flags above fix, apart from the comment line naming the host's resolver file: a command that reads that comment is reading Docker's note, and two hosts that differ only there give the same evidence for any lens's question.
 
 Two keys hold the kind, so nothing prepared or run under one adapter is reused under the other:
 
