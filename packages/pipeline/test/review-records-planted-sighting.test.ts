@@ -145,6 +145,13 @@ describe("a static check's sightings, beside the run a host made of the same rev
 	});
 
 	it("are withheld when a sighting an older build stored sits beside them", async () => {
+		// tsc's shared sighting on the same file lets the reader fingerprint the policy as the host did, so only the
+		// withheld record can leave the round not reviewed.
+		config = { ...config, tiers: { ...config.tiers, full: ["static.biome", "static.tsc", "lens.correctness"] } };
+		commit(repo, {
+			"tsconfig.json": '{ "compilerOptions": { "strict": true, "noEmit": true }, "include": ["src"] }\n',
+			"src/a.ts": lines("debugger;", 'export const a: number = "two";'),
+		});
 		const reviewed = await round(async (root, revision) => {
 			await root.commit((tx) => upsertFinding(tx, root.id, planted, revision), context);
 		});
@@ -165,6 +172,10 @@ describe("a static check's sightings, beside the run a host made of the same rev
 			tier: reviewed.tier,
 		});
 		expect(read.status).toBe("not-reviewed");
+		expect(read.ran?.map(({ name }) => name)).toEqual(["static.tsc", "lens.correctness"]);
+		expect(read.notRun).toEqual([
+			{ name: "static.biome", status: "failed", reason: "withheld", error: expect.any(String) },
+		]);
 	});
 
 	// A caller can pair one run's records with another request, or a request can share a run's 16-character task key.
