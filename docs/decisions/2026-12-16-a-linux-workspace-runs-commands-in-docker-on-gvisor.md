@@ -3,9 +3,9 @@
 Amends: [A Linux workspace runs commands under sandbox-runtime](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md), which adapter a Linux workspace opens under
 Amends: [A workspace runs commands in a machine of its own](2026-12-12-a-workspace-runs-commands-in-a-machine-of-its-own.md), its adapters
 
-Status: decided for [issue #836](https://github.com/melian-agent/melian/issues/836). This decision lands on `main` before any code, so the code's rounds review against it. Until that code lands, `main` holds none of the adapter, option, tests or script this decision names. Three questions in it are the maintainer's, set apart at the end; until he answers, the text holds each question's stricter option.
+Status: decided for [issue #836](https://github.com/melian-agent/melian/issues/836). This decision lands on `main` before any code, so the code's rounds review against it. Until that code lands, `main` holds none of the adapter, option, tests or script this decision names. The maintainer answered its three questions on 2026-12-16, and read the last round's findings.
 
-Choice: on Linux, a workspace runs each command in a Docker container under gVisor's `runsc` runtime. A Linux machine without Docker runs it under sandbox-runtime, as [pull request #802](https://github.com/melian-agent/melian/pull/802) builds it. A machine with Docker and no `runsc` opens no workspace unless the reviewer names sandbox-runtime. Under Docker, a command sees the recipe's image, the workspace's copy, a home in the container's memory, and nothing of the runner.
+Choice: on Linux, a workspace runs each command in a Docker container under gVisor's `runsc` runtime. Where Docker on gVisor is unavailable, a workspace for a trusted head, one a writer pushed or one the reviewer vouched for with `--trust-head`, opens under sandbox-runtime, as [pull request #802](https://github.com/melian-agent/melian/pull/802) builds it. For an untrusted head, such as a contributor's pull request from a fork, only Docker on gVisor opens. Under Docker, a command sees the recipe's image, the workspace's copy, a home in the container's memory, and nothing of the runner.
 
 Why: the sandbox-runtime adapter runs a command on the host's own file system and denies pieces of it. Five fix passes on pull request #802 each found another piece to deny, and [issue #830](https://github.com/melian-agent/melian/issues/830) records that the list can never be shown complete. A container turns that around: it shows a command only what Melian mounts. gVisor puts a kernel of its own between the command and the runner's, so an escape needs a gVisor bug and then a kernel bug, not one kernel bug. [The spike of issue #834](https://github.com/melian-agent/melian/issues/834#issuecomment-7752281185) ran this on `blacksmith-4vcpu-ubuntu-2404`, the runner every `melian round` job uses. With only the workspace mounted and no network, a command under Docker on gVisor reached none of the canaries the job planted:
 
@@ -23,7 +23,15 @@ Given on 2026-12-16 in the coordinator's session, after the spike's report. The 
 > - **"docker route."** A Docker adapter on gVisor becomes the route for a workspace's commands in an Actions round, failing closed when gVisor is absent. It gets an issue of its own, with its decision first.
 > - **"802 fallback."** [Pull request #802](https://github.com/melian-agent/melian/pull/802)'s sandbox-runtime adapter is finished and merged as the route for a Linux machine without Docker, with its limits as the decision records them.
 
-The ruling covers a machine without Docker. Nothing he ruled covers a machine with Docker and no `runsc`; this decision treats that machine as below, by the builder's choice. Everything else below is a builder agent's choice, reviewed by [an independent review on pull request #838](https://github.com/melian-agent/melian/pull/838#issuecomment-7753685413). The "Checked by a run" notes record what a run in a cloud session confirmed of that review's claims: Docker 29.9.3 with `runsc` release-20261207.4, on 2026-12-16.
+He answered the decision's three questions on 2026-12-16, in the coordinator's session. The coordinator recorded the answers [on this pull request](https://github.com/melian-agent/melian/pull/838#issuecomment-7757246040):
+
+> 1. **The keyring gate of [issue #812](https://github.com/melian-agent/melian/issues/812): "gate per adapter, proved".** The gate lifts only on a host where the kernel check in Melian's own pinned image has shown gVisor. A runtime's name lifts nothing.
+> 2. **Whether a round may fall back to the sandbox-runtime adapter: "fallback is fine when --trust head is on, otherwise enforce secure".** [...] where the reviewer has vouched for the head's code with `--trust-head`, a Linux workspace may open under sandbox-runtime when Docker on gVisor is unavailable; for any other head, Docker on gVisor is required and nothing else opens.
+> 3. **Running as root: "chown the copy".** Melian hands the workspace copy to an unprivileged user and the command always runs as that user.
+
+He then said what "trust head on" means, [recorded on this pull request](https://github.com/melian-agent/melian/pull/838#issuecomment-7757453014): "the idea is in that in the future, when reviewing a contributor's PR (untrusted) we must ensure only the most secure configuration. Right now, we only run an actions round on a writer's code, but that may not be the case in the future." The coordinator reads it as: a trusted head, one a writer pushed or one the reviewer vouched for with `--trust-head`, may fall back to sandbox-runtime; an untrusted head gets only Docker on gVisor, proved by the kernel check, and a round that cannot have it ends unreviewed. The 2026-12-13 allowance for Actions rounds therefore stands for a writer's head.
+
+The second answer settles a machine without Docker and a machine with Docker and no `runsc` alike: each falls back for a trusted head and opens nothing for an untrusted one. Everything else below is a builder agent's choice, reviewed by [an independent review on pull request #838](https://github.com/melian-agent/melian/pull/838#issuecomment-7753685413). The "Checked by a run" notes record what a run in a cloud session confirmed of that review's claims: Docker 29.9.3 with `runsc` release-20261207.4, on 2026-12-16.
 
 ## Which adapter a Linux workspace opens under
 
@@ -34,19 +42,21 @@ The ruling covers a machine without Docker. Nothing he ruled covers a machine wi
 3. `docker version` names Docker Engine as the server, so a Podman shim at `/usr/bin/docker`, which Fedora's `podman-docker` package installs, is not taken for Docker;
 4. the daemon's runtimes include `runsc`.
 
-Without a `workspace` option, Melian chooses by what the host has:
+Without a `workspace` option, Melian chooses by the host and by whether the head's code is trusted, by the maintainer's answers "fallback is fine when --trust head is on, otherwise enforce secure" and "we must ensure only the most secure configuration" for a contributor's pull request:
 
-- **Docker on gVisor**, where the Docker adapter is available.
-- **sandbox-runtime**, where the host has no Docker. This is the maintainer's "802 fallback".
-- **Nothing**, where the host has Docker and the adapter is unavailable.
+- **Docker on gVisor**, where the Docker adapter is available, for every head.
+- **sandbox-runtime**, where the Docker adapter is unavailable and the head is trusted. The reason Docker was unavailable is kept with the run, below.
+- **Nothing**, where the Docker adapter is unavailable and the head is untrusted. The reason names which of the four conditions failed and, for a missing `runsc`, how to install it. A round that gets nothing reads not reviewed.
 
-A host has Docker when a client stands at either fixed path, or a socket stands at `/var/run/docker.sock`, `/run/docker.sock` or `$XDG_RUNTIME_DIR/docker.sock`, rootless Docker's. A client installed elsewhere, such as Snap's `/snap/bin/docker`, still leaves a socket, so that host opens nothing rather than falling back; the reason names the fixed paths. A host with neither client nor socket has no Docker to choose, so falling back loses no boundary the user set up.
+Trust comes from the authority that already decides whether a head's code may run: the `WriterTrust` the workspace is opened with, read with the base policy's `trust.writers` as `Workspace` reads them. A head is trusted when that answer is `trusted` by the reviewer, through `--trust-head`, or by a writer while `trust.writers` holds. Neither the flag's presence nor git metadata decides it, and an absent, unknown or refused answer is untrusted. Today `Workspace` refuses an untrusted head before any adapter is asked, so the third line binds from the day a workspace opens for a contributor's head; the adapter choice is coded and tested now all the same, so that day changes no adapter code.
 
-In the "Nothing" case, the reason names which of the four failed and, for a missing `runsc`, how to install it, and says `--workspace sandbox` opens under sandbox-runtime instead. A Linux developer who installed Docker expects the container's boundary, and so does anyone running `melian review` in CI on a GitHub-hosted runner, which has Docker and no `runsc`. Neither is moved to sandbox-runtime without a word.
+Whether the host has Docker at all decides nothing: a host without Docker and a host with Docker and no `runsc` fall back alike for a trusted head and open nothing for an untrusted one. So the adapter no longer looks for a Docker socket.
 
-With `--workspace docker` or `--workspace sandbox`, on `melian review` and `melian doctor`, Melian opens only under that adapter. If the named adapter is unavailable, no workspace opens, the reason says why, and nothing runs under the other. `melian doctor` names the adapter a workspace would open under and why, such as "Docker is at /usr/bin/docker but its daemon lists no runsc runtime; pass --workspace sandbox to use sandbox-runtime".
+With `--workspace docker`, on `melian review` and `melian doctor`, Melian opens only under Docker on gVisor, and no head falls back. With `--workspace sandbox`, it opens only under sandbox-runtime, and only for a trusted head; for an untrusted head nothing opens and the reason says why. If the named adapter is unavailable, no workspace opens and nothing runs under the other. `melian doctor` names the adapter a workspace would open under for each kind of head, and why, such as "a trusted head opens under sandbox-runtime, since Docker's daemon lists no runsc runtime; an untrusted head opens none".
 
-The choice is made each time a workspace opens, from what the host answers then, never from configuration or an earlier check. A host whose daemon restarts without `runsc` opens nothing more, and never flips to sandbox-runtime.
+The choice is made each time a workspace opens, from what the host answers then and the trust of that run's head, never from configuration or an earlier check. A host whose daemon restarts without `runsc` opens nothing more for an untrusted head.
+
+A fallback is never silent. Every run that opens a workspace records the `kind` of the adapter it opened under, below. A run that fell back also records that it did and the reason Docker on gVisor was unavailable. The round's verdict and its comment show it, as a line of the run, and `melian doctor` and the run's record say so, so a reader of a verdict can tell a Docker run from a fallback. A fallback opens sandbox-runtime, so the keyring gate of [issue #812](https://github.com/melian-agent/melian/issues/812) still binds it: the shell reviewer runs there only when asked, never by default, until #812 lands.
 
 `--require-probes` keeps its meaning. Once [issue #780](https://github.com/melian-agent/melian/issues/780)'s reviewer runs commands, a level whose workspace cannot open under `--require-probes` fails, as a level that cannot probe does, and names the adapter's reason.
 
@@ -79,7 +89,7 @@ Each command runs in a container of its own, named `melian-ws-<random>`, with th
 - `--rm`, so a container that exits on its own is removed.
 - `--pull never`. The image comes from the base's `workspace.image`, which names it by digest alone. A missing image is named with the `docker pull` command that fetches it, as on macOS.
 - `--network none`.
-- `--user`, set to the reviewer's own uid and gid, so the copy's files stay the reviewer's and `WorkspaceTree` can remove them. What happens when Melian runs as root is the third question below. Until the maintainer answers, its stricter option holds: the Docker adapter is unavailable when Melian runs as root, and `melian doctor` says why, as on the sandbox-runtime route.
+- `--user`, set to the reviewer's own uid and gid, so the copy's files stay the reviewer's and `WorkspaceTree` can remove them. When Melian runs as root, by the maintainer's answer "chown the copy", Melian first gives the copy to `nobody`, uid and gid 65534, with `lchown` on each entry, following no link, before any command has run in it, and every command runs as `65534:65534`. The third answer, below, says why.
 - `--cap-drop ALL` and `--security-opt no-new-privileges`.
 - `--read-only`, with `--tmpfs /tmp:size=1g,exec`, so the root is the image's and read-only. Checked by a run: Docker mounts a `--tmpfs` with `noexec` unless told `exec`, and a script under `/tmp` then fails with "Permission denied". Tools that run a binary from a cache under `HOME` need `exec`.
 - `--shm-size 16m`. Docker gives every container a writable `/dev/shm`, 64 MiB unless told otherwise, outside the `/tmp` tmpfs's size.
@@ -198,13 +208,13 @@ Under `runc` the Kernel rule fails, so the check proves it would catch a runtime
 
 ## The real-container tests are required
 
-The adapter's real-container tests skip, with the reason on standard error, where Docker or `runsc` is absent. CI's Linux runners have Docker and no `runsc`, so there they would always skip, and nothing would require them. So the round pull request also changes `check.yml`: a Docker job on `blacksmith-4vcpu-ubuntu-2404`, the round's runner, runs the round's install, pull and containment script, then the suite with `MELIAN_WORKSPACE_DOCKER=1`, which makes the suite fail rather than skip, as `MELIAN_PROBE_SANDBOX=1` does for probes. Making that job required is the maintainer's, in the repository's settings. Until the round pull request merges, the adapter's pull request runs the suite in a cloud session, where Docker and `runsc` both run, as an unprivileged user in the `docker` group, since a cloud session runs as root, and records the result in its report. `scripts/macos-tests.json` lists the suite's file under `allowed`, as it lists Apple's real tests.
+The adapter's real-container tests skip, with the reason on standard error, where Docker or `runsc` is absent. CI's Linux runners have Docker and no `runsc`, so there they would always skip, and nothing would require them. So the round pull request also changes `check.yml`: a Docker job on `blacksmith-4vcpu-ubuntu-2404`, the round's runner, runs the round's install, pull and containment script, then the suite with `MELIAN_WORKSPACE_DOCKER=1`, which makes the suite fail rather than skip, as `MELIAN_PROBE_SANDBOX=1` does for probes. Making that job required is the maintainer's, in the repository's settings. Until the round pull request merges, the adapter's pull request runs the suite in a cloud session, where Docker and `runsc` both run, and records the result in its report. `scripts/macos-tests.json` lists the suite's file under `allowed`, as it lists Apple's real tests.
 
 ## Nothing runs in the gap
 
-The adapter's pull request merges before the round's. Between the two, a round does exactly what it does today. Today no review path opens a workspace: on `main`, only `Workspace.availability`, which `melian doctor` calls, opens one. The adapter's pull request adds no caller of a workspace in a review, and the round job passes no `--workspace`. [Issue #780](https://github.com/melian-agent/melian/issues/780), which first runs commands in a round, is blocked by the round pull request, through GitHub's "blocked by" relationship, so no round opens a workspace before the round job installs `runsc` and passes `--workspace docker`.
+The adapter's pull request merges before the round's. Between the two, a round does exactly what it does today. Today no review path opens a workspace: on `main`, only `Workspace.availability`, which `melian doctor` calls, opens one. The adapter's pull request adds no caller of a workspace in a review, and the round job passes no `--workspace`. [Issue #780](https://github.com/melian-agent/melian/issues/780), which first runs commands in a round, is blocked by the round pull request, through GitHub's "blocked by" relationship, so no round opens a workspace before the round job installs `runsc`.
 
-Once the round pull request merges, a round on Actions passes `--workspace docker`. A runner whose `runsc` install failed reviews nothing, and never opens a workspace under sandbox-runtime. What that retires is the maintainer's to confirm, in the second question below.
+Once the round pull request merges, a round on Actions installs `runsc` and names no adapter. Its gate admits only a head a writer pushed, so its heads are trusted: where its `runsc` install failed, the round falls back to sandbox-runtime, as the sandbox-runtime decision's allowance for Actions rounds lets it, and its comment says so. A round on an untrusted head, which no round reviews today, would open only Docker on gVisor and otherwise end unreviewed.
 
 ## Which of #802's limits this route avoids
 
@@ -221,7 +231,7 @@ Every open follow-up of [the sandbox-runtime decision](2026-12-13-a-linux-worksp
 | [#818](https://github.com/melian-agent/melian/issues/818) | a pnpm store hard-linked into the checkout | does not arise: no host directory is opened |
 | [#819](https://github.com/melian-agent/melian/issues/819) | writes into host FIFOs | does not arise: the root is the image's |
 | [#820](https://github.com/melian-agent/melian/issues/820) | the host's `PATH` | does not arise: the image's `PATH` and programs |
-| [#821](https://github.com/melian-agent/melian/issues/821) | unavailable as root | stays until the third question below is answered: the Docker adapter is unavailable as root too |
+| [#821](https://github.com/melian-agent/melian/issues/821) | unavailable as root | does not arise: as root, the copy goes to `nobody` and commands run as `65534:65534` |
 | [#822](https://github.com/melian-agent/melian/issues/822) | npm's configuration found by hand | does not arise: no denial list is built |
 | [#823](https://github.com/melian-agent/melian/issues/823) | names compared in lower case | does not arise |
 | [#829](https://github.com/melian-agent/melian/issues/829) | opened directories checked once | does not arise |
@@ -232,9 +242,9 @@ Every open follow-up of [the sandbox-runtime decision](2026-12-13-a-linux-worksp
 
 ## What stays because the fallback stays
 
-By the maintainer's "802 fallback", a Linux machine without Docker opens workspaces under sandbox-runtime, and so does any machine where the reviewer passes `--workspace sandbox`. Every known limit [its decision](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md) lists still holds there, and each issue above stays open for it, with a note that it binds only the fallback.
+By the maintainer's "802 fallback" and his answer to the second question, a Linux workspace for a trusted head opens under sandbox-runtime where Docker on gVisor is unavailable. Every known limit [its decision](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md) lists still holds there, and each issue above stays open for it, with a note that it binds only the fallback.
 
-The keyring follow-up, #812, gates the shell reviewer running by default on a Linux host, as the maintainer ruled on 2026-12-15. How that gate reads now that Docker is a route is the first question below. Until the maintainer answers, it binds every Linux host, Docker or not.
+The keyring follow-up, #812, gates the shell reviewer running by default on a Linux host, as the maintainer ruled on 2026-12-15. By his answer to the first question, "gate per adapter, proved", the gate lifts only for a run whose workspace opened under Docker after the kernel check, in Melian's own pinned image, passed on that host for that open. A runtime named `runsc` lifts nothing by its name. Code decides the default from the workspace the run actually opened, every run, never from configuration or an earlier check. Under sandbox-runtime, a fallback included, the reviewer runs only when asked until #812 lands, and a test proves a run under sandbox-runtime, or under a `runsc` entry that fails the check, never defaults it on.
 
 ## Known limits
 
@@ -245,9 +255,10 @@ The keyring follow-up, #812, gates the shell reviewer running by default on a Li
   - The Blacksmith daemon pulls through a plain-HTTP mirror. A digest checks what arrives, which is why the image is named by digest alone.
 - **gVisor's coverage.** gVisor implements most of Linux's system calls, not all. A command that needs one it lacks fails in the workspace and would pass on the host. The spike ran `npm ci`, `git status` and `tsc`, and timed no whole test suite. gVisor cost about 1.1 to 1.7 times on `npm ci`, and up to about two times on starting Node.
 - **The process limit is the sandbox's.** A command does not get the number the flag names, as Limits says.
-- **One runtime.** Podman, and Docker under `runc` alone, are not routes. A host with only those opens nothing unless the reviewer passes `--workspace sandbox`.
+- **One runtime.** Podman, and Docker under `runc` alone, are not routes. A host with only those opens a trusted head's workspace under sandbox-runtime and an untrusted head's not at all.
 - **Several Melian processes on one host.** Each process counts its own containers against the host's memory, so two reviews at once on one machine can use up the 4 GiB reserve, and the out-of-memory killer can end both. A round's runner runs one Melian, so this binds only off the runner. [Issue #840](https://github.com/melian-agent/melian/issues/840) counts containers across the host.
 - **The seccomp profile is the daemon's.** The adapter passes no profile of its own, so a command runs under whatever default the host's daemon sets, and the key names only what `docker info` reports. For a custom profile that is the file's path, not its content: a profile edited in place, with the daemon restarted, keys as before. On a round's runner the install step writes no profile, so the default is Docker's own.
+- **The daemon's configuration is the machine's owner's.** Its seccomp profile is keyed by its path, its default ulimits are outside the key, and its resolver file's name reaches the container in Docker's comment line; on a round's runner, Melian's install step is the configuration's only writer. The maintainer read these on 2026-12-16: "838 list read".
 - **No deadline inside the container.** As on macOS, a container outlives a Melian that dies mid-command.
 
 ## Keys
@@ -261,7 +272,7 @@ A workspace adapter's `kind` names it and its version. For Docker it names, from
 - the uid and gid every command runs as, which `--user` names. Two reviewers on one host run as different ids, and a command's `id`, its file modes and what it may write in the copy change with them;
 - `runsc`'s release, from `runsc --version` run at that path. Docker reports no release of its own, so the binary is the authority.
 
-For example: `docker client 29.9.3 server 29.9.3 linux/amd64 runsc /usr/local/bin/runsc release-20261207.4 seccomp builtin user 1000:1000`.
+For example: `docker client 29.9.3 server 29.9.3 linux/amd64 runsc /usr/local/bin/runsc release-20261207.4 seccomp builtin user 1000:1000`, or `user 65534:65534` when Melian runs as root.
 
 The keys below also hold the image ID Docker resolved for the recipe's digest, the digest of the image's configuration. A recipe may name an image index, which names one image per platform, so the digest alone would key an amd64 run and an arm64 run as one.
 
@@ -272,53 +283,30 @@ The kind leaves out, each for its reason:
 - the kernel check's result: a workspace opens only after it passes, so no key is made where it failed;
 - the hostname and resolver, which the flags above fix, apart from the comment line naming the host's resolver file: a command that reads that comment is reading Docker's note, and two hosts that differ only there give the same evidence for any lens's question.
 
-Two keys hold the kind, so nothing prepared or run under one adapter is reused under the other:
+Two keys hold the kind, so nothing prepared or run under one adapter is reused under the other. An untrusted head opens only under Docker, so a result made for a trusted head under sandbox-runtime is never reused for an untrusted one:
 
 - **The kept prepare result** already holds the adapter and its version. Prepare cannot run under Docker until #800, so no result is kept under the Docker kind yet. The adapter's pull request changes [the identity guideline](../guidelines/identity.md)'s row to read, in its "decides" column, unchanged, and in its key: "The key holds the image by digest, the prepare commands in order, the image ID Docker resolved, the adapter's `kind`, which for Docker names the client's and server's versions, the platform, and `runsc`'s path and release, the build, …", with a test that the same request under the two kinds keeps two results.
 - **The lens request**, for a run whose evidence came from a workspace's commands. That run's request holds the `kind` of the adapter its workspace opened under, as a probing run's request holds `probingHost`. A run made under sandbox-runtime on the host's programs is never reused on a Docker host, on the image's programs, or the other way round. No lens runs commands in a workspace until [issue #780](https://github.com/melian-agent/melian/issues/780), so #780 adds the field and changes that row, with a test that a run under one kind does not stand for the other. The adapter's pull request gives #780 the `kind` to key.
 
-The record of a run that used a workspace names the adapter it opened under, so a reader of a verdict can tell a Docker run from a sandbox-runtime one. That record also lands with #780.
+The record of a run that used a workspace names the adapter it opened under, and a fallback's reason, so a reader of a verdict can tell a Docker run from a sandbox-runtime one. That record, and the line in the round's comment, land with #780.
 
 ## Size
 
-The spike estimated 120 to 150 changed source lines for the adapter. The design above adds the `--workspace` option, the choice in `melian doctor`, real-container tests, the containment profile, the CI job and these documents. The fix pass after the first reviews added the kernel check at each open, the reading of the image's configuration, the Docker socket, the memory reserve and the fuller kind. That puts the whole at about 1,100 to 1,250 changed lines. Two pull requests keep each one reviewable:
+The spike estimated 120 to 150 changed source lines for the adapter. The design above adds the `--workspace` option, the choice in `melian doctor`, real-container tests, the containment profile, the CI job and these documents. The fix passes after the first reviews added the kernel check at each open, the reading of the image's configuration, the memory reserve and the fuller kind, and the maintainer's answers add the fallback's record and the root walk. That puts the whole at about 1,100 to 1,250 changed lines. Two pull requests keep each one reviewable:
 
-1. **The adapter.** The shared `ContainerCommand`, `DockerAdapter`, the choice and `--workspace`, `melian doctor`, the kernel check, the image's configuration, and the tests, which skip with the reason where Docker or `runsc` is absent. About 800 lines, and about 60 more if the answer to the third question is C.
-2. **The round.** The containment profile, the round workflow's install, pull and `--workspace docker`, and `check.yml`'s required job. This is the workflow pull request the issue asks for, after the first has merged. About 380 lines.
+1. **The adapter.** The shared `ContainerCommand`, `DockerAdapter`, the choice and `--workspace`, `melian doctor`, the kernel check, the image's configuration, and the tests, which skip with the reason where Docker or `runsc` is absent. About 860 lines, with the walk that gives a root Melian's copy to `nobody`.
+2. **The round.** The containment profile, the round workflow's install and pull, and `check.yml`'s required job. This is the workflow pull request the issue asks for, after the first has merged. About 380 lines.
 
-## Questions for the maintainer
+## The maintainer's answers
 
-Each is the maintainer's to answer. Until he does, the text above holds each question's stricter option: B for the first, A for the second and B for the third. The builder's recommendation follows each, and differs for the first and third. Each is written so that either answer is a small edit.
+He answered the three questions on 2026-12-16, as quoted above. The sections above hold each answer. What each question asked, and why, stays here.
 
-**1. Does the keyring gate of [issue #812](https://github.com/melian-agent/melian/issues/812) bind only where a sandbox-runtime workspace would open?** He ruled on 2026-12-15 that the keyring's follow-up gates the shell reviewer running by default on a Linux host. Under Docker on gVisor, a command reaches no host keyring, as the table above records by a run.
+**1. Does the keyring gate of [issue #812](https://github.com/melian-agent/melian/issues/812) bind only where a sandbox-runtime workspace would open?** He had ruled on 2026-12-15 that the keyring's follow-up gates the shell reviewer running by default on a Linux host. Under Docker on gVisor, a command reaches no host keyring, as the table above records by a run. He answered "gate per adapter, proved": the gate lifts only where the kernel check has passed on that host, as What stays because the fallback stays says.
 
-- **A. The gate lifts only where the kernel check has passed on that host.** The shell reviewer runs by default on a Linux host only for a run whose workspace opened under Docker after the kernel check, in Melian's own pinned image, passed on that host for that open. A runtime named `runsc` lifts nothing by its name. Code decides the default from the workspace the run actually opened, every run, never from configuration or an earlier check. Under sandbox-runtime the reviewer runs only when asked, until #812 lands, and a test proves a run under sandbox-runtime, or under a `runsc` entry that fails the check, never defaults it on.
-- **B. The gate binds every Linux host until #812 lands.** The shell reviewer runs by default on no Linux host, Docker or not. Simplest to hold, and it delays the default where the keyring cannot be reached.
+**2. May a Linux workspace open under sandbox-runtime?** [The sandbox-runtime decision](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md) records his ruling for the Actions round: "don't wait for C allow action rounds to run with the reviewer as soon as we have b", where b was sandbox-runtime. "docker route" made Docker on gVisor the route for an Actions round, failing closed. He answered "fallback is fine when --trust head is on, otherwise enforce secure", which neither option offered, and then that a contributor's untrusted pull request gets "only the most secure configuration": a trusted head may fall back, as Which adapter says.
 
-Recommendation: A. The gate exists because of the keyring, and where gVisor is proven the keyring is out of reach. Deciding per run, from a check that ran, leaves no moment where the default and the boundary disagree.
+The allowance for Actions rounds stands, since a round's heads are writers'.
 
-**2. Once the round pull request merges, does an Actions round never open a sandbox-runtime workspace?** [The sandbox-runtime decision](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md) records his ruling for the Actions round: "don't wait for C allow action rounds to run with the reviewer as soon as we have b", where b was sandbox-runtime. "docker route" makes Docker on gVisor the route for an Actions round, failing closed. Nothing he ruled says whether the earlier allowance survives it.
+**3. What does a command run as when Melian runs as root?** [The sandbox-runtime decision](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md) records his ruling "root 1": the sandbox-runtime adapter is unavailable as root, because a command there would read any file root may outside the denials, such as `/etc/shadow`. That stays for sandbox-runtime.
 
-- **A. Retire the allowance.** Once the round pull request merges, an Actions round passes `--workspace docker`, never opens a sandbox-runtime workspace, and reads not reviewed when gVisor is absent. #780's first round use waits for the round pull request.
-- **B. Keep the allowance until the round pull request merges.** An Actions round may run the reviewer under sandbox-runtime if #780 lands first, then moves to Docker. It brings the reviewer to rounds sooner, under every known limit of #802, on a runner that holds the round's logins.
-
-Recommendation: A. "docker route" names the route for an Actions round, and B would run the reviewer beside the logins under the boundary the spike was started to replace. It costs #780 only the wait for the round pull request, which this decision already sets.
-
-**3. What does a command run as when Melian runs as root?** [The sandbox-runtime decision](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md) records his ruling "root 1": the sandbox-runtime adapter is unavailable as root, because a command there would read any file root may outside the denials, such as `/etc/shadow`. Nothing he ruled covers Docker.
-
-Melian runs as root in every cloud session, in many CI containers, and whenever a developer runs it with `sudo`. A round's job does not: it runs as the runner's user and reaches root through `sudo`.
-
-As root, Melian writes the copy, so its files are root's. Checked by a run: a command as `1000:1000` could not write that copy at all. So under Docker, a root Melian either runs the command as `0:0` or first gives the copy to another uid.
-
-What `0:0` means under Docker on gVisor, checked by a run with `--cap-drop ALL` and `--security-opt no-new-privileges` under `runsc`:
-
-- **Inside the container**, the command is uid 0 with every capability set empty. It sees what any command sees, as above: the image's read-only root, its own `/tmp`, the copy, and no host file, socket, keyring or network. It reaches nothing outside the copy that uid 1000 could not. An escape still needs a gVisor bug and then a host kernel bug.
-- **In the copy, on the host's disk**, its files are root's. It wrote and rewrote root-owned files there. It created a file owned by root with the setuid bit set, `-rwsr-xr-x root`, and the host saw it so. It created a FIFO. `mknod` of a device was refused. As uid 1000 the same command would leave files, and setuid files, owned by uid 1000.
-
-A setuid-root file in the copy is a program any user who can reach it runs as root. Today no one else can: the copy sits under the workspace's scratch, which `mkdtemp` makes with mode 0700 for root, and is removed when the workspace closes. Nothing in Melian runs a file from the copy on the host. The risk is a later change that copies files out with their modes, such as the kept prepare result, which clones the copy into a 0700 store once prepare runs under Docker after #800.
-
-- **A. Allow as root, running commands as `0:0`.** Smallest code: the flags above, with no new step. Cloud sessions and root CI containers get workspaces. Cost: a command can leave setuid-root and root-owned files on the host's disk, held only by the 0700 scratch and its removal, and every later change that moves files out of a copy must strip those bits. It departs from "root 1" by route.
-- **B. Refuse as root, as the sandbox-runtime route does.** The adapter is unavailable as root and `melian doctor` says why, the same answer on both routes. Cost: no workspace in a cloud session or a root CI container. The adapter's real-container suite then cannot run in a cloud session as root, so its pull request either runs it as an unprivileged user there or waits for the round pull request's Docker job to run it on a runner.
-- **C. Give the copy to an unprivileged uid.** Before the first command, Melian changes the copy's owner to a fixed unprivileged uid and gid, 65534, `nobody`, with `lchown` on each entry, following no link, before any command has run in it, and runs every command as `65534:65534`. Files a command leaves, setuid ones included, are `nobody`'s. Cost: a walk over the copy at each open, which takes time on a large `node_modules`, and new code that guards trust, owing its own mutation proof. 65534 rather than 1000, since on most machines uid 1000 is a real person, and the files would be theirs.
-
-Recommendation: C. It gives cloud sessions workspaces, as A does, and leaves no root-owned file a command wrote on the host's disk. The walk needs no link resolution: `lchown` changes the link itself, and no command has run to race it.
+Melian runs as root in every cloud session, in many CI containers, and whenever a developer runs it with `sudo`. As root, Melian writes the copy, so its files are root's. Checked by a run: a command as `1000:1000` could not write that copy at all, and a command as `0:0`, with every capability dropped, under `runsc`, created a file owned by root with the setuid bit set, `-rwsr-xr-x root`, in the copy, and the host saw it so. A setuid-root file is a program any user who can reach it runs as root. He answered "chown the copy": Melian gives the copy to `nobody` and runs every command as `65534:65534`, so a command leaves no root-owned file on the host's disk. 65534 rather than 1000, since on most machines uid 1000 is a real person, and the files would be theirs. The walk needs no link resolution: `lchown` changes the link itself, and no command has run to race it. It is new code that guards trust, so the adapter's pull request owes its mutation proof.
