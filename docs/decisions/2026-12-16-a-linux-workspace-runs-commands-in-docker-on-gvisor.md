@@ -76,8 +76,36 @@ Each command runs in a container of its own, named `melian-ws-<random>`, with th
 - `--log-driver none`. Docker's default driver writes a command's output to the host's disk, outside the copy's size limit. Checked by a run: an attached container still streams its output with no log driver.
 - `--mount type=bind,source=<copy>,target=/work`, read and write, with `--workdir /work`.
 - `--env HOME=/tmp` and nothing else of Melian's.
+- `--entrypoint ""`, with the command given in full as `/bin/sh -c`, the start marker first, as on macOS.
+- `--no-healthcheck`.
+
+### What the image may set
+
+An image's configuration can run a program, or add a writable place, that the flags above never named. The rule: for every setting in the image's `Config` that would run something or add a writable place, the adapter passes a flag that turns it off, and it refuses an image whose setting no flag can turn off. Before each command it reads the image's `Config` with `docker image inspect`, by the digest it will run. Checked by a run of each, with an image built to set it:
+
+| `Config` field | What it does at `docker run` | What the adapter does |
+|---|---|---|
+| `Volumes` | Docker makes a volume on the host's disk at each declared path, writable even under `--read-only`. 200 MiB written there landed under `/var/lib/docker/volumes`, outside every size limit. | Refuses the image, naming each volume. No flag removes a declared volume, and a tmpfs laid over it would hide the image's choice rather than refuse it. |
+| `Entrypoint` | Runs before the command, as the image chose. | `--entrypoint ""`. The run showed the image's entrypoint did not run. |
+| `Cmd` | The default command. | Replaced: Melian always names the command. |
+| `Healthcheck` | Docker runs the check's command inside the container, on its own timer, beside the command. | `--no-healthcheck`. The run showed no health state. |
+| `User` | The uid the command runs as. | Replaced by `--user`. |
+| `WorkingDir` | The command's directory. | Replaced by `--workdir /work`. |
+| `Env` | Variables the command starts with. | Kept, below. |
+| `StopSignal` | The signal `docker stop` sends. | Nothing: Melian ends a container with `docker kill`, which sends `SIGKILL` whatever the image says. |
+| `ExposedPorts` | Ports to publish when asked. | Nothing: with `--network none` and no `-p`, nothing is published. |
+| `Labels` | Metadata. | Nothing: no label changes what runs. |
+| `Shell`, `OnBuild` | Used when building an image on top of this one. | Nothing: Melian builds no image. |
+
+The image's `Env` stays. The image is the recipe's own choice, named by digest in a writer's base policy, as its programs are, and its variables belong with those programs. The containment check's Environment rule reads `Config.Env` to tell those variables from anything of the host's.
+
+A field a later Docker adds is unknown to this table. The adapter's code lists these keys and the ones `docker run` ignores, which `docker image inspect` prints for every image, such as `AttachStdin` and `Tty`. It refuses an image whose `Config` holds any other key with a value that is not empty, so a new way to run something fails closed until the table names it.
+
+### The client
 
 The client itself runs with an empty environment and with `--config` naming an empty directory Melian makes for the run and removes after it. Checked by a run, both are needed. With an empty environment alone, the client still found the user's home from the user database and read `~/.docker/config.json`. Its `proxies` key copied a proxy URL, with a user name and password in it, into the container's environment as `HTTP_PROXY` and `http_proxy`. Its `currentContext` key sent `docker info` to another daemon's socket. With `--config` naming an empty directory, neither applied, and the client reached the daemon at `/var/run/docker.sock`. So no host variable, context, proxy setting or plugin of the user's chooses a daemon or reaches a container.
+
+### What Docker adds
 
 Docker adds more than the copy. Checked by a run under `runsc`, the container also holds:
 
