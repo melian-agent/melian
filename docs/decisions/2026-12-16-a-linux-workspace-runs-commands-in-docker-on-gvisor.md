@@ -3,7 +3,7 @@
 Amends: [A Linux workspace runs commands under sandbox-runtime](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md), which adapter a Linux workspace opens under
 Amends: [A workspace runs commands in a machine of its own](2026-12-12-a-workspace-runs-commands-in-a-machine-of-its-own.md), its adapters
 
-Status: decided for [issue #836](https://github.com/melian-agent/melian/issues/836). This decision lands on `main` before any code, so the code's rounds review against it. Until that code lands, `main` holds none of the adapter, option, tests or script this decision names. Three questions in it are the maintainer's, set apart at the end; until he answers, the text below them holds the builder's recommendation.
+Status: decided for [issue #836](https://github.com/melian-agent/melian/issues/836). This decision lands on `main` before any code, so the code's rounds review against it. Until that code lands, `main` holds none of the adapter, option, tests or script this decision names. Three questions in it are the maintainer's, set apart at the end; until he answers, the text holds each question's stricter option.
 
 Choice: on Linux, a workspace runs each command in a Docker container under gVisor's `runsc` runtime. A Linux machine without Docker runs it under sandbox-runtime, as [pull request #802](https://github.com/melian-agent/melian/pull/802) builds it. A machine with Docker and no `runsc` opens no workspace unless the reviewer names sandbox-runtime. Under Docker, a command sees the recipe's image, the workspace's copy, a home in the container's memory, and nothing of the runner.
 
@@ -79,7 +79,7 @@ Each command runs in a container of its own, named `melian-ws-<random>`, with th
 - `--rm`, so a container that exits on its own is removed.
 - `--pull never`. The image comes from the base's `workspace.image`, which names it by digest alone. A missing image is named with the `docker pull` command that fetches it, as on macOS.
 - `--network none`.
-- `--user`, set to the reviewer's own uid and gid, so the copy's files stay the reviewer's and `WorkspaceTree` can remove them. What happens when Melian runs as root is the third question below; until the maintainer answers, the builder's recommendation holds: before the first command, Melian gives the copy to an unprivileged uid and gid and runs every command as them.
+- `--user`, set to the reviewer's own uid and gid, so the copy's files stay the reviewer's and `WorkspaceTree` can remove them. What happens when Melian runs as root is the third question below. Until the maintainer answers, its stricter option holds: the Docker adapter is unavailable when Melian runs as root, and `melian doctor` says why, as on the sandbox-runtime route.
 - `--cap-drop ALL` and `--security-opt no-new-privileges`.
 - `--read-only`, with `--tmpfs /tmp:size=1g,exec`, so the root is the image's and read-only. Checked by a run: Docker mounts a `--tmpfs` with `noexec` unless told `exec`, and a script under `/tmp` then fails with "Permission denied". Tools that run a binary from a cache under `HOME` need `exec`.
 - `--shm-size 16m`. Docker gives every container a writable `/dev/shm`, 64 MiB unless told otherwise, outside the `/tmp` tmpfs's size.
@@ -198,7 +198,7 @@ Under `runc` the Kernel rule fails, so the check proves it would catch a runtime
 
 ## The real-container tests are required
 
-The adapter's real-container tests skip, with the reason on standard error, where Docker or `runsc` is absent. CI's Linux runners have Docker and no `runsc`, so there they would always skip, and nothing would require them. So the round pull request also changes `check.yml`: a Docker job on `blacksmith-4vcpu-ubuntu-2404`, the round's runner, runs the round's install, pull and containment script, then the suite with `MELIAN_WORKSPACE_DOCKER=1`, which makes the suite fail rather than skip, as `MELIAN_PROBE_SANDBOX=1` does for probes. Making that job required is the maintainer's, in the repository's settings. Until the round pull request merges, the adapter's pull request runs the suite in a cloud session, where Docker and `runsc` both run, and records the result in its report. `scripts/macos-tests.json` lists the suite's file under `allowed`, as it lists Apple's real tests.
+The adapter's real-container tests skip, with the reason on standard error, where Docker or `runsc` is absent. CI's Linux runners have Docker and no `runsc`, so there they would always skip, and nothing would require them. So the round pull request also changes `check.yml`: a Docker job on `blacksmith-4vcpu-ubuntu-2404`, the round's runner, runs the round's install, pull and containment script, then the suite with `MELIAN_WORKSPACE_DOCKER=1`, which makes the suite fail rather than skip, as `MELIAN_PROBE_SANDBOX=1` does for probes. Making that job required is the maintainer's, in the repository's settings. Until the round pull request merges, the adapter's pull request runs the suite in a cloud session, where Docker and `runsc` both run, as an unprivileged user in the `docker` group, since a cloud session runs as root, and records the result in its report. `scripts/macos-tests.json` lists the suite's file under `allowed`, as it lists Apple's real tests.
 
 ## Nothing runs in the gap
 
@@ -221,7 +221,7 @@ Every open follow-up of [the sandbox-runtime decision](2026-12-13-a-linux-worksp
 | [#818](https://github.com/melian-agent/melian/issues/818) | a pnpm store hard-linked into the checkout | does not arise: no host directory is opened |
 | [#819](https://github.com/melian-agent/melian/issues/819) | writes into host FIFOs | does not arise: the root is the image's |
 | [#820](https://github.com/melian-agent/melian/issues/820) | the host's `PATH` | does not arise: the image's `PATH` and programs |
-| [#821](https://github.com/melian-agent/melian/issues/821) | unavailable as root | the third question below |
+| [#821](https://github.com/melian-agent/melian/issues/821) | unavailable as root | stays until the third question below is answered: the Docker adapter is unavailable as root too |
 | [#822](https://github.com/melian-agent/melian/issues/822) | npm's configuration found by hand | does not arise: no denial list is built |
 | [#823](https://github.com/melian-agent/melian/issues/823) | names compared in lower case | does not arise |
 | [#829](https://github.com/melian-agent/melian/issues/829) | opened directories checked once | does not arise |
@@ -234,7 +234,7 @@ Every open follow-up of [the sandbox-runtime decision](2026-12-13-a-linux-worksp
 
 By the maintainer's "802 fallback", a Linux machine without Docker opens workspaces under sandbox-runtime, and so does any machine where the reviewer passes `--workspace sandbox`. Every known limit [its decision](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md) lists still holds there, and each issue above stays open for it, with a note that it binds only the fallback.
 
-The keyring follow-up, #812, gates the shell reviewer running by default on a Linux host, as the maintainer ruled on 2026-12-15. How that gate reads now that Docker is a route is the first question below.
+The keyring follow-up, #812, gates the shell reviewer running by default on a Linux host, as the maintainer ruled on 2026-12-15. How that gate reads now that Docker is a route is the first question below. Until the maintainer answers, it binds every Linux host, Docker or not.
 
 ## Known limits
 
@@ -288,7 +288,7 @@ The spike estimated 120 to 150 changed source lines for the adapter. The design 
 
 ## Questions for the maintainer
 
-Each is the maintainer's to answer. Until he does, the text above holds the builder's recommendation, marked here. Each is written so that either answer is a small edit.
+Each is the maintainer's to answer. Until he does, the text above holds each question's stricter option: B for the first, A for the second and B for the third. The builder's recommendation follows each, and differs for the first and third. Each is written so that either answer is a small edit.
 
 **1. Does the keyring gate of [issue #812](https://github.com/melian-agent/melian/issues/812) bind only where a sandbox-runtime workspace would open?** He ruled on 2026-12-15 that the keyring's follow-up gates the shell reviewer running by default on a Linux host. Under Docker on gVisor, a command reaches no host keyring, as the table above records by a run.
 
