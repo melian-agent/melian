@@ -28,7 +28,15 @@
 			"status": "generated",
 			"id": "c7266a4c22169353cc7540a959224af31ffe84fa7701688443ccdced8db4ab85",
 			"claim": "killed",
-			"evidence": "packages/core/test/manifest.test.ts > Manifest > passes a skip its constructor allowed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/manifest.test.ts",
+					"path": [
+						"Manifest",
+						"passes a skip its constructor allowed"
+					]
+				}
+			},
 			"survivorClasses": [
 				"dropped-value"
 			]
