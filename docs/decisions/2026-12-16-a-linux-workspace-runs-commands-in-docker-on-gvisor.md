@@ -254,9 +254,10 @@ A workspace adapter's `kind` names it and its version. For Docker it names, from
 - `docker`, and the client's and the server's versions, from `docker version`;
 - the daemon's platform, its operating system and architecture, from `docker info`;
 - the `runsc` entry's path, from `docker info`. It has no arguments, since the adapter refuses an entry with any;
+- the uid and gid every command runs as, which `--user` names. Two reviewers on one host run as different ids, and a command's `id`, its file modes and what it may write in the copy change with them;
 - `runsc`'s release, from `runsc --version` run at that path. Docker reports no release of its own, so the binary is the authority.
 
-For example: `docker client 29.9.3 server 29.9.3 linux/amd64 runsc /usr/local/bin/runsc release-20261207.4`.
+For example: `docker client 29.9.3 server 29.9.3 linux/amd64 runsc /usr/local/bin/runsc release-20261207.4 user 1000:1000`.
 
 The keys below also hold the image ID Docker resolved for the recipe's digest, the digest of the image's configuration. A recipe may name an image index, which names one image per platform, so the digest alone would key an amd64 run and an arm64 run as one.
 
