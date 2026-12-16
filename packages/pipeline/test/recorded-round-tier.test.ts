@@ -349,6 +349,24 @@ describe("every record reader's two answers", () => {
 		await expectPassed(triageSkip(), tier);
 	});
 
+	// A store holds many rounds, each with its own triage decision; a round counts only the decision its account names.
+	it("decides each round in a set of two by its own triage decision, in both orders", async () => {
+		const skipped = triageSkip();
+		const careful = accounted([triaged("careful", "e".repeat(64))], {
+			checks: ["lens.correctness"],
+			filled: [{ name: "lens.correctness", status: "failed", reason: "the model failed" }],
+		});
+		const tier = correctnessTier("skip");
+		const both = [...skipped, ...careful].map((record) => record.toJSON());
+		for (const round of [skipped, careful]) {
+			const alone = await decide(round, tier);
+			expect(recordsReason(alone)).toBeUndefined();
+			for (const order of [both, [...both].reverse()])
+				expect((await decide(round, tier, worktree, order)).renderJson()).toBe(alone.renderJson());
+		}
+		expect((await decide(skipped, tier)).status).toBe("passed");
+	});
+
 	// Case 6: nothing is cached today; this holds a later cache to the answer the records give.
 	it("gives the same answer rebuilt after derived state is deleted", async () => {
 		const written = accounted([mutation("noProductionLines")], { allowSkip: ["static.mutation"] });
