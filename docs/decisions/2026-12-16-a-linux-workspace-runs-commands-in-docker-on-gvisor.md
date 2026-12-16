@@ -149,7 +149,7 @@ Each command is also held to the workspace's own time, output and size limits, u
 
 **Memory.** 4 GiB matches the macOS machine. Checked by a run: the scratch counts against it. Under `--memory 256m` with a 1 GiB tmpfs, writing 400 MB to `/tmp` ended the container with exit 137.
 
-**Several workspaces at once.** The limits are per container. The adapter starts no more containers at once than the host's memory holds at 4 GiB each with 4 GiB left over: `floor((memory − 4 GiB) / 4 GiB)`, two on the round's 16 GB runner. A host with less than 8 GiB holds none, so the adapter is unavailable there and the reason says so; a host below the reserve fails closed rather than starting one container that eats it. If the host's own out-of-memory killer still ends Melian or the daemon, the round fails and reads not reviewed. It fails closed.
+**Several workspaces at once.** The limits are per container. The adapter starts no more containers at once than the host's memory holds at 4 GiB each with 4 GiB left over: `floor((memory − 4 GiB) / 4 GiB)`, two on the round's 16 GB runner. A host with less than 8 GiB holds none, so the adapter is unavailable there and the reason says so; a host below the reserve fails closed rather than starting one container that eats it. That count is one Melian process's: on a round's runner, one job runs one Melian, so the formula holds. Off the runner, several Melian processes each make the count for themselves, a known limit below. If the host's own out-of-memory killer still ends Melian or the daemon, the round fails and reads not reviewed. It fails closed.
 
 ## Ending a command
 
@@ -246,6 +246,7 @@ The keyring follow-up, #812, gates the shell reviewer running by default on a Li
 - **gVisor's coverage.** gVisor implements most of Linux's system calls, not all. A command that needs one it lacks fails in the workspace and would pass on the host. The spike ran `npm ci`, `git status` and `tsc`, and timed no whole test suite. gVisor cost about 1.1 to 1.7 times on `npm ci`, and up to about two times on starting Node.
 - **The process limit is the sandbox's.** A command does not get the number the flag names, as Limits says.
 - **One runtime.** Podman, and Docker under `runc` alone, are not routes. A host with only those opens nothing unless the reviewer passes `--workspace sandbox`.
+- **Several Melian processes on one host.** Each process counts its own containers against the host's memory, so two reviews at once on one machine can use up the 4 GiB reserve, and the out-of-memory killer can end both. A round's runner runs one Melian, so this binds only off the runner. [Issue #840](https://github.com/melian-agent/melian/issues/840) counts containers across the host.
 - **The seccomp profile is the daemon's.** The adapter passes no profile of its own, so a command runs under whatever default the host's daemon sets, and the key names only what `docker info` reports. For a custom profile that is the file's path, not its content: a profile edited in place, with the daemon restarted, keys as before. On a round's runner the install step writes no profile, so the default is Docker's own.
 - **No deadline inside the container.** As on macOS, a container outlives a Melian that dies mid-command.
 
