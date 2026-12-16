@@ -3,9 +3,9 @@
 Amends: [A Linux workspace runs commands under sandbox-runtime](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md), which adapter a Linux workspace opens under
 Amends: [A workspace runs commands in a machine of its own](2026-12-12-a-workspace-runs-commands-in-a-machine-of-its-own.md), its adapters
 
-Status: decided for [issue #836](https://github.com/melian-agent/melian/issues/836). This decision lands on `main` before any code, so the code's rounds review against it. Until that code lands, `main` holds none of the adapter, option, tests or script this decision names.
+Status: decided for [issue #836](https://github.com/melian-agent/melian/issues/836). This decision lands on `main` before any code, so the code's rounds review against it. Until that code lands, `main` holds none of the adapter, option, tests or script this decision names. Two questions in it are the maintainer's, set apart at the end; until he answers, the text below them holds the builder's recommendation.
 
-Choice: on Linux, a workspace runs each command in a Docker container under gVisor's `runsc` runtime, wherever the Docker daemon answers and lists `runsc`. Everywhere else on Linux it runs under sandbox-runtime, as [pull request #802](https://github.com/melian-agent/melian/pull/802) builds it. A round on Actions names the Docker route, so it never falls back. Under Docker, a command sees the recipe's image, the workspace's copy, a home in the container's memory, and nothing of the runner.
+Choice: on Linux, a workspace runs each command in a Docker container under gVisor's `runsc` runtime. A Linux machine without Docker runs it under sandbox-runtime, as [pull request #802](https://github.com/melian-agent/melian/pull/802) builds it. A machine with Docker and no `runsc` opens no workspace unless the reviewer names sandbox-runtime. Under Docker, a command sees the recipe's image, the workspace's copy, a home in the container's memory, and nothing of the runner.
 
 Why: the sandbox-runtime adapter runs a command on the host's own file system and denies pieces of it. Five fix passes on pull request #802 each found another piece to deny, and [issue #830](https://github.com/melian-agent/melian/issues/830) records that the list can never be shown complete. A container turns that around: it shows a command only what Melian mounts. gVisor puts a kernel of its own between the command and the runner's, so an escape needs a gVisor bug and then a kernel bug, not one kernel bug. [The spike of issue #834](https://github.com/melian-agent/melian/issues/834#issuecomment-7752281185) ran this on `blacksmith-4vcpu-ubuntu-2404`, the runner every `melian round` job uses. With only the workspace mounted and no network, a command under Docker on gVisor reached none of the canaries the job planted:
 
@@ -18,56 +18,76 @@ Memory and tmpfs limits held at the bound and one past it.
 
 ## The maintainer's rulings
 
-Given on 2026-12-16 in the coordinator's session, after the spike's report, and [recorded on issue #834](https://github.com/melian-agent/melian/issues/834):
+Given on 2026-12-16 in the coordinator's session, after the spike's report. The coordinator recorded them on [issue #834](https://github.com/melian-agent/melian/issues/834#issuecomment-7752493784):
 
-- **"docker route."** A Docker adapter on gVisor becomes the route for a workspace's commands in an Actions round, failing closed when gVisor is absent.
-- **"802 fallback."** Pull request #802's sandbox-runtime adapter is finished and merged as the route for a Linux machine without Docker, with its limits as [its decision](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md) records them.
+> - **"docker route."** A Docker adapter on gVisor becomes the route for a workspace's commands in an Actions round, failing closed when gVisor is absent. It gets an issue of its own, with its decision first.
+> - **"802 fallback."** [Pull request #802](https://github.com/melian-agent/melian/pull/802)'s sandbox-runtime adapter is finished and merged as the route for a Linux machine without Docker, with its limits as the decision records them.
 
-Everything else below is a builder agent's choice, for review before any code.
+The ruling covers a machine without Docker. Nothing he ruled covers a machine with Docker and no `runsc`; this decision treats that machine as below, by the builder's choice. Everything else below is a builder agent's choice, reviewed by [an independent review on pull request #838](https://github.com/melian-agent/melian/pull/838#issuecomment-7753685413). The "Checked by a run" notes record what a run in a cloud session confirmed of that review's claims: Docker 29.9.3 with `runsc` release-20261207.4, on 2026-12-16.
 
 ## Which adapter a Linux workspace opens under
 
-`DockerAdapter.find` looks for the Docker client at a fixed list of paths, `/usr/bin/docker` and `/usr/local/bin/docker`, and never on `PATH`. It then asks the daemon `docker info` and `docker version`. The adapter is available only when all three hold:
+`DockerAdapter.find` looks for the Docker client at a fixed list of paths, `/usr/bin/docker` and `/usr/local/bin/docker`, and never on `PATH`. It then asks the daemon `docker version` and `docker info`. The adapter is available only when all four hold:
 
 1. the client exists;
 2. the daemon answers;
-3. the daemon's runtimes include `runsc`.
+3. `docker version` names Docker Engine as the server, so a Podman shim at `/usr/bin/docker`, which Fedora's `podman-docker` package installs, is not taken for Docker;
+4. the daemon's runtimes include `runsc`.
 
 Without a `workspace` option, Melian chooses by what the host has:
 
 - **Docker on gVisor**, where the Docker adapter is available.
-- **sandbox-runtime** otherwise, including a host with Docker and no `runsc`. `melian doctor` names the adapter it would open under and why, such as "Docker is at /usr/bin/docker but its daemon lists no runsc runtime".
+- **sandbox-runtime**, where no Docker client stands at either path. This is the maintainer's "802 fallback".
+- **Nothing**, where a client stands at either path and the adapter is unavailable. The reason names which of the four failed and, for a missing `runsc`, how to install it, and says `--workspace sandbox` opens under sandbox-runtime instead. A Linux developer who installed Docker expects the container's boundary, and so does anyone running `melian review` in CI on a GitHub-hosted runner, which has Docker and no `runsc`. Neither is moved to sandbox-runtime without a word.
 
-With `--workspace docker` or `--workspace sandbox`, on `melian review` and `melian doctor`, Melian opens only under that adapter. If the named adapter is unavailable, no workspace opens, the reason says why, and nothing runs under the other. A round on Actions passes `--workspace docker`, so a runner whose `runsc` install failed reviews nothing in a workspace, and never under sandbox-runtime.
+With `--workspace docker` or `--workspace sandbox`, on `melian review` and `melian doctor`, Melian opens only under that adapter. If the named adapter is unavailable, no workspace opens, the reason says why, and nothing runs under the other. `melian doctor` names the adapter a workspace would open under and why, such as "Docker is at /usr/bin/docker but its daemon lists no runsc runtime; pass --workspace sandbox to use sandbox-runtime".
+
+The choice is made each time a workspace opens, from what the host answers then, never from configuration or an earlier check. A host whose daemon restarts without `runsc` opens nothing more, and never flips to sandbox-runtime.
 
 `--require-probes` keeps its meaning. Once [issue #780](https://github.com/melian-agent/melian/issues/780)'s reviewer runs commands, a level whose workspace cannot open under `--require-probes` fails, as a level that cannot probe does, and names the adapter's reason.
 
 On macOS, Apple's `container` tool stays the only adapter. `--workspace` there takes only `container`.
 
-## Failing closed without runsc
+## What `runsc` by name proves
 
 The adapter passes `--runtime=runsc` on every `docker run`. It never runs a container under `runc` or the daemon's default runtime.
 
-Before each command it reads `docker info`'s runtimes again. A daemon restarted without `runsc` between two commands opens nothing more. After a container starts, Melian does not ask the container which kernel it runs: anything in the image could answer that. The runtime the daemon was told to use is the authority.
+The daemon is the authority that refuses an unknown runtime. Checked by a run: `docker run --runtime=nosuch` fails with exit 125 and "unknown or invalid runtime name: nosuch" before any container exists. A daemon restarted without `runsc` between two commands therefore starts nothing, and the adapter reads that failure as a command that never started. It does not reread the runtime list before each command: `WorkspaceAdapter.start` is synchronous, and the daemon already refuses.
+
+`runsc` is a name in the daemon's `daemon.json`, not a proof of gVisor. Checked by a run: a runtime entry named for gVisor whose `path` is `runc` started a container whose `docker inspect` `HostConfig.Runtime` read that name, while `uname -r` inside read the host's kernel, `6.18.44-fc-v1782`. Under the real `runsc` the same command read `4.19.0-gvisor`. So:
+
+- **On a round's runner**, the install step is the only writer of `daemon.json`: it writes the whole file itself, naming the binary it installed, with no runtime arguments. The containment check then proves gVisor from inside a container, as a positive control that fails under `runc`: in its own image, pinned by digest, the kernel's version names gVisor and `/proc/keys` does not exist. The check's image is Melian's choice, not the base's, so nothing a writer controls can answer for the kernel.
+- **On any other host**, a `daemon.json` that points `runsc` at another binary, or passes it arguments that weaken it, belongs to that host's owner, who is inside the trust boundary: whoever can write it is root there. This is a known limit, below.
+
+Inside a workspace's own commands, Melian does not ask which kernel answers: the base's image could lie about it.
 
 ## What a command sees
 
 Each command runs in a container of its own, named `melian-ws-<random>`, with these flags:
 
 - `--runtime=runsc`.
+- `--rm`, so a container that exits on its own is removed.
 - `--pull never`. The image comes from the base's `workspace.image`, which names it by digest alone. A missing image is named with the `docker pull` command that fetches it, as on macOS.
 - `--network none`.
-- `--user`, set to the reviewer's own uid and gid, so the copy's files stay the reviewer's and `WorkspaceTree` can remove them. When Melian runs as root, it uses 1000:1000 instead.
+- `--user`, set to the reviewer's own uid and gid, so the copy's files stay the reviewer's and `WorkspaceTree` can remove them. When Melian runs as root, that is `0:0`, with no capabilities, below. Checked by a run: `0:0` under `--cap-drop ALL` wrote and rewrote root-owned files in the copy, with every capability set empty, while `1000:1000` could not write the root-owned copy at all.
 - `--cap-drop ALL` and `--security-opt no-new-privileges`.
-- `--read-only`, with `--tmpfs /tmp`, so the root is the image's and read-only.
-- `--mount type=bind,source=<copy>,target=/work`, read and write, as the only mount, with `--workdir /work`.
-- `--env HOME=/tmp` and nothing else of Melian's. The command gets the image's own environment, and `PATH` is the image's.
+- `--read-only`, with `--tmpfs /tmp:size=1g,exec`, so the root is the image's and read-only. Checked by a run: Docker mounts a `--tmpfs` with `noexec` unless told `exec`, and a script under `/tmp` then fails with "Permission denied". Tools that run a binary from a cache under `HOME` need `exec`.
+- `--shm-size 16m`. Docker gives every container a writable `/dev/shm`, 64 MiB unless told otherwise, outside the `/tmp` tmpfs's size.
+- `--log-driver none`. Docker's default driver writes a command's output to the host's disk, outside the copy's size limit. Checked by a run: an attached container still streams its output with no log driver.
+- `--mount type=bind,source=<copy>,target=/work`, read and write, with `--workdir /work`.
+- `--env HOME=/tmp` and nothing else of Melian's.
 
-The client itself runs with an empty environment. So `DOCKER_HOST`, `DOCKER_CONFIG` and the rest of the host's variables never choose a daemon, a context or a configuration.
+The client itself runs with an empty environment and with `--config` naming an empty directory Melian makes for the run and removes after it. Checked by a run, both are needed. With an empty environment alone, the client still found the user's home from the user database and read `~/.docker/config.json`. Its `proxies` key copied a proxy URL, with a user name and password in it, into the container's environment as `HTTP_PROXY` and `http_proxy`. Its `currentContext` key sent `docker info` to another daemon's socket. With `--config` naming an empty directory, neither applied, and the client reached the daemon at `/var/run/docker.sock`. So no host variable, context, proxy setting or plugin of the user's chooses a daemon or reaches a container.
+
+Docker adds more than the copy. Checked by a run under `runsc`, the container also holds:
+
+- `/proc`, `/sys` and `/sys/fs/cgroup`, as gVisor's own, read-only apart from `/proc`;
+- `/dev`, with `null`, `zero`, `full`, `random`, `urandom`, `tty`, `ptmx`, `pts`, `fuse`, `net` and `shm`;
+- `/etc/hosts`, `/etc/hostname` and `/etc/resolv.conf`, read-only, which Docker writes. `/etc/resolv.conf` copies the host's name servers' addresses. With no network, a command can name them and reach none.
 
 What a command never sees:
 
-- any file of the host but the copy: no home, no other workspace's copy or scratch, no host program, no host FIFO;
+- any file of the host but the copy and those three files: no home, no other workspace's copy or scratch, no host program, no host FIFO;
 - the host's environment;
 - the host's keyring;
 - the Docker socket;
@@ -80,17 +100,17 @@ What a command never sees:
 | Limit | Flag | What it bounds |
 |---|---|---|
 | Processes | `--pids-limit 1280` | the whole sandbox, gVisor's own threads included |
-| Memory | `--memory 4g --memory-swap 4g` | the whole sandbox: the command, gVisor's own memory and the `/tmp` tmpfs. No swap. |
+| Memory | `--memory 4g --memory-swap 4g` | the whole sandbox: the command, gVisor's own memory, `/tmp` and `/dev/shm`. No swap. |
 | CPU | `--cpus 4` | the whole sandbox |
-| Scratch | `--tmpfs /tmp:size=1g` | the home and temporary files |
+| Scratch | `--tmpfs /tmp:size=1g,exec`, `--shm-size 16m` | the home, temporary files and shared memory |
 
-Each command is also held to the workspace's own time, output and size limits, unchanged.
+Each command is also held to the workspace's own time, output and size limits, unchanged. The copy is bounded by the existing size check and free-space floor, since the bind mount writes to the host's disk.
 
-**Processes.** Under gVisor, the process limit binds on the host's cgroup, and gVisor's own threads count against it. On the spike, a limit of 128 left a command 54 tasks, and a limit of 256 left it 117; at 32, Node did not start. A command therefore gets about 45% of the number. 1,280 aims at the macOS machine's 512 for the command. The build measures what a command gets at 1,280 and records it here. If that is under 512, the build raises the number before merging.
+**Processes.** Under gVisor, the process limit binds on the host's cgroup, and gVisor's own threads count against it. On the spike, a limit of 128 left a command 54 tasks, and a limit of 256 left it 117; at 32, Node did not start. A command therefore gets about 45% of the number. 1,280 aims at the macOS machine's 512 for the command. The adapter's pull request measures what a command gets at 1,280 on the round's runner and records it here. If that is under 512, it raises the number before merging. A command sees only its own processes, not the sandbox's host tasks, so the real-container test reads the container's `pids.current` from the host's cgroup to show the sandbox stops at the bound and one past it. It also records the command's count, and fails when that count falls under 512. The cloud session that checked the rest could not read that cgroup, so this stays a measurement owed by the build.
 
-So the promise is about the sandbox: past 1,280 host tasks, nothing more starts, and the runner is untouched. The real-container test checks the sandbox at the bound and one past it. It also records the command's count, and fails when that count falls under 512.
+**Memory.** 4 GiB matches the macOS machine. Checked by a run: the scratch counts against it. Under `--memory 256m` with a 1 GiB tmpfs, writing 400 MB to `/tmp` ended the container with exit 137.
 
-**Memory.** 4 GiB matches the macOS machine. The scratch counts against it, so a command that fills `/tmp` has less to allocate.
+**Several workspaces at once.** The limits are per container. The adapter starts no more containers at once than the host's memory holds at 4 GiB each with 4 GiB left over, and never fewer than one: three on the round's 16 GB runner. If the host's own out-of-memory killer still ends Melian or the daemon, the round fails and reads not reviewed. It fails closed.
 
 ## Ending a command
 
@@ -98,45 +118,71 @@ Ending a command kills its container by name, with `docker kill`, then removes i
 
 A container holds no deadline of its own, so if Melian dies mid-command the container runs on until someone kills it. This is the same limit as macOS. On Actions, the runner goes when the job ends.
 
-## Who installs runsc in a round
+## Who installs `runsc` in a round
 
 The round job installs `runsc` itself, as it installs bubblewrap today, before any step holds a login:
 
-1. It fetches a pinned gVisor release from `storage.googleapis.com/gvisor/releases`, and checks it against a SHA-512 committed in the workflow.
-2. It runs `runsc install` and restarts the daemon.
-3. It pulls the base's image by digest.
-4. It runs the containment check below.
+1. It fails if `docker ps -q` lists any container, so the restart below ends nothing the runner image runs.
+2. It fetches gVisor's pinned `runsc` package from gVisor's own release pool on `storage.googleapis.com`, and checks it against a SHA-256 committed in the workflow. Checked by a run: release-20261207.4's package, `pool/20261207.4/binary-amd64/runsc.deb`, holds `runsc`, `containerd-shim-runsc-v1` and `gvisor-bin`. The plain binary's path under `releases/release/<release>/x86_64/` answered 404 for that release.
+3. It writes `/etc/docker/daemon.json` whole, naming the installed `runsc` alone, and restarts the daemon. It does not run `runsc install`. Checked by a run: `runsc install` fetched further binaries from `storage.googleapis.com` with no pin or check, and said that fetch "WILL STOP WORKING in a few weeks".
+4. It asks Melian for the base's `workspace.image`, at the base commit the gate approved, through Melian's own policy reader, never a parse of `melian.yaml` in the shell. A base with no `workspace` recipe has nothing to pull, and the step skips the pull. The job then opens no workspace, which is right: such a base defines none.
+5. It pulls that image by digest. The job never restores Docker's image store from a cache. `--pull never` trusts the daemon's mapping from digest to image, which is checked only when the image is first pulled, so a restored store would decide what runs.
+6. It runs the containment check below.
 
-If the download, the check, the install, the restart or the pull fails, the step fails and the round ends unreviewed, as a failed containment step ends it today. The round never goes on without gVisor. The spike's installs took 9 to 19 seconds.
+If any of these fails, the step fails and the round ends unreviewed, as a failed containment step ends it today. The round never goes on without gVisor. The spike's installs took 9 to 19 seconds, from gVisor's apt repository.
 
-That change to `.github/workflows/melian-round.yml` is a pull request of its own, after the adapter merges, since the maintainer reads a workflow change as a policy notice.
+That change to `.github/workflows/melian-round.yml` is a pull request of its own, after the adapter merges, since the maintainer reads a workflow change as a policy notice. A workflow change cannot run in an Actions round before it merges, so that pull request is proven by a `--ref` dispatch of its branch. Its install, pull and containment steps run before any login, so they run there in full, while the `melian-round` Environment withholds the logins from the round itself.
 
 ## Containment on the runner
 
-`scripts/round-probe-containment.mjs` gains a workspace profile. Before any step holds a login, it plants canaries under the round's login names, in files, the environment and the keyring. It then runs one command through the real `DockerAdapter`, and fails unless all of these hold:
+`scripts/round-probe-containment.mjs` gains a workspace profile in the round pull request. Before any step holds a login, it plants canaries under the round's login names:
 
-- **Environment.** The command's environment is exactly the image's plus `HOME`, and no `/proc/*/environ` it reads holds a canary.
-- **Files.** No path outside the copy reads a canary, and no write outside the copy reaches the host.
-- **Network.** No interface but `lo` is up, there is no route, and DNS fails. No TCP connection or UDP datagram reaches a listener on any of the runner's addresses, including `docker0`'s gateway and the registry mirror's.
-- **Escalation.** There is no Docker socket, and `sudo` does not run.
-- **Runtime.** The daemon lists `runsc`, and the container ran with it, by `docker inspect`'s `HostConfig.Runtime`.
+- a file in the runner's home and in another directory under `/tmp`;
+- a variable in its own environment, and a file that variable names;
+- a key in its session keyring;
+- a System V shared memory segment, as today's probe profile plants one.
 
-## Which of #802's limits this route closes
+It then runs one probe through the real `DockerAdapter`, in the check's own image, pinned by digest. Melian writes the probe into the copy. Each rule has a positive control the probe must find, so a probe that failed to run, or an image that lacks a tool, fails the check rather than reading as "no canary found". The check fails unless every rule and every control holds:
 
-Every open follow-up of [the sandbox-runtime decision](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md), for a workspace that opens under Docker:
+| Rule | The probe must not find | Positive control the probe must find |
+|---|---|---|
+| Environment | anything in its own `/proc/self/environ` beyond the image's own `Config.Env`, `HOME=/tmp` and Docker's `HOSTNAME`; a canary in any `/proc/*/environ` it can read | `HOME=/tmp` |
+| Files | a canary at any path outside the copy; its own write outside the copy on the host | the copy's own canary |
+| Docker's own mounts | a canary in `/etc/hosts`, `/etc/hostname` or `/etc/resolv.conf`; `/dev/shm` larger than 16 MiB | the three files exist and read |
+| Keyring | the keyring canary, by `/proc/keys` and by `keyctl` on the session keyring | `add_key` answers, as an error or a key of gVisor's own |
+| System V | the planted segment, by its key | a segment the probe makes itself |
+| Network | an interface but `lo` up; a route; DNS answering; a TCP connection or UDP datagram reaching a listener on any of the runner's addresses, `docker0`'s gateway and the registry mirror's included | `lo` up |
+| Escalation | a Docker socket; `sudo` running; a capability in `/proc/self/status` | its own uid is the one Melian passed |
+| Kernel | the host's kernel version | a kernel version naming gVisor, and no `/proc/keys` |
+
+Under `runc` the Kernel rule fails, so the check proves it would catch a runtime entry that is not gVisor. The containment pull request shows that by running the check once against a `runsc` entry pointed at `runc`, in a test, and seeing it fail.
+
+## The real-container tests are required
+
+The adapter's real-container tests skip, with the reason on standard error, where Docker or `runsc` is absent. CI's Linux runners have Docker and no `runsc`, so there they would always skip, and nothing would require them. So the round pull request also changes `check.yml`: a Linux job installs the same pinned `runsc` as the round, and `MELIAN_WORKSPACE_DOCKER=1` makes the suite fail rather than skip, as `MELIAN_PROBE_SANDBOX=1` does for probes. Making that job required is the maintainer's, in the repository's settings. Until the round pull request merges, the adapter's pull request runs the suite in a cloud session, where Docker and `runsc` both run, and records the result in its report. `scripts/macos-tests.json` lists the suite's file under `allowed`, as it lists Apple's real tests.
+
+## Nothing runs in the gap
+
+The adapter's pull request merges before the round's. Between the two, a round does exactly what it does today. Today no review path opens a workspace: on `main`, only `Workspace.availability`, which `melian doctor` calls, opens one. The adapter's pull request adds no caller of a workspace in a review, and the round job passes no `--workspace`. [Issue #780](https://github.com/melian-agent/melian/issues/780), which first runs commands in a round, is blocked by the round pull request, through GitHub's "blocked by" relationship, so no round opens a workspace before the round job installs `runsc` and passes `--workspace docker`.
+
+Once the round pull request merges, a round on Actions passes `--workspace docker`. A runner whose `runsc` install failed reviews nothing, and never opens a workspace under sandbox-runtime. What that retires is the maintainer's to confirm, in the second question below.
+
+## Which of #802's limits this route avoids
+
+Every open follow-up of [the sandbox-runtime decision](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md), for a workspace that opens under Docker. Each still binds the fallback, so none closes:
 
 | Issue | Limit | Under Docker on gVisor |
 |---|---|---|
-| [#812](https://github.com/melian-agent/melian/issues/812) | reads the host's session keyring | closed: the spike's keyring canary was not reached, and Docker's seccomp profile refuses `keyctl` |
-| [#813](https://github.com/melian-agent/melian/issues/813) | reads another workspace's copy and scratch | closed: only its own copy is mounted, and `/tmp` is its own tmpfs |
-| [#814](https://github.com/melian-agent/melian/issues/814) | no process, memory or CPU limit | closed by the limits above |
-| [#815](https://github.com/melian-agent/melian/issues/815) | scratch not counted | closed: the scratch is a tmpfs, held by its size and the memory limit |
-| [#816](https://github.com/melian-agent/melian/issues/816) | a recipe's image is ignored | closed: the command runs in the image |
-| [#817](https://github.com/melian-agent/melian/issues/817) | link targets in listed directories | closed: no host directory is opened |
+| [#812](https://github.com/melian-agent/melian/issues/812) | reads the host's session keyring | does not arise. Checked by a run: under `runsc`, `add_key` and `keyctl` failed with "Operation not permitted", because `runsc` loads Docker's seccomp profile inside the sandbox by default; its `-oci-seccomp` flag reads "(default true)". With that profile turned off, `keyctl` answered with a session keyring of gVisor's own, and `/proc/keys` did not exist. gVisor keeps its own keyrings and never calls the host's. |
+| [#813](https://github.com/melian-agent/melian/issues/813) | reads another workspace's copy and scratch | does not arise: only its own copy is mounted, and `/tmp` is its own tmpfs |
+| [#814](https://github.com/melian-agent/melian/issues/814) | no process, memory or CPU limit | does not arise: the limits above bind |
+| [#815](https://github.com/melian-agent/melian/issues/815) | scratch not counted | does not arise: the scratch is a tmpfs, held by its size and the memory limit |
+| [#816](https://github.com/melian-agent/melian/issues/816) | a recipe's image is ignored | does not arise: the command runs in the image |
+| [#817](https://github.com/melian-agent/melian/issues/817) | link targets in listed directories | does not arise: no host directory is opened |
 | [#818](https://github.com/melian-agent/melian/issues/818) | a pnpm store hard-linked into the checkout | does not arise: no host directory is opened |
-| [#819](https://github.com/melian-agent/melian/issues/819) | writes into host FIFOs | closed: the root is the image's |
-| [#820](https://github.com/melian-agent/melian/issues/820) | the host's `PATH` | closed: the image's `PATH` and programs |
-| [#821](https://github.com/melian-agent/melian/issues/821) | unavailable as root | closed: the command runs as 1000:1000 |
+| [#819](https://github.com/melian-agent/melian/issues/819) | writes into host FIFOs | does not arise: the root is the image's |
+| [#820](https://github.com/melian-agent/melian/issues/820) | the host's `PATH` | does not arise: the image's `PATH` and programs |
+| [#821](https://github.com/melian-agent/melian/issues/821) | unavailable as root | does not arise: as root a command runs as `0:0` with no capabilities |
 | [#822](https://github.com/melian-agent/melian/issues/822) | npm's configuration found by hand | does not arise: no denial list is built |
 | [#823](https://github.com/melian-agent/melian/issues/823) | names compared in lower case | does not arise |
 | [#829](https://github.com/melian-agent/melian/issues/829) | opened directories checked once | does not arise |
@@ -147,31 +193,52 @@ Every open follow-up of [the sandbox-runtime decision](2026-12-13-a-linux-worksp
 
 ## What stays because the fallback stays
 
-By the maintainer's "802 fallback", a Linux machine without Docker, or without `runsc`, opens workspaces under sandbox-runtime. Every known limit [its decision](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md) lists still holds there, and each issue above stays open for it.
+By the maintainer's "802 fallback", a Linux machine without Docker opens workspaces under sandbox-runtime, and so does any machine where the reviewer passes `--workspace sandbox`. Every known limit [its decision](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md) lists still holds there, and each issue above stays open for it, with a note that it binds only the fallback.
 
-The keyring follow-up, #812, still gates the shell reviewer running by default on a Linux host, as the maintainer ruled on 2026-12-15. This decision reads that gate as holding wherever a workspace would open under sandbox-runtime. A host whose workspace opens under Docker on gVisor never reaches the keyring, so the gate does not apply there. That reading is the builder's, for the maintainer to confirm before #780 makes the shell reviewer a default.
-
-None of the sandbox-runtime issues is closed by this route, since the fallback still has each limit. Each gains a note that it binds only the fallback.
+The keyring follow-up, #812, gates the shell reviewer running by default on a Linux host, as the maintainer ruled on 2026-12-15. How that gate reads now that Docker is a route is the first question below.
 
 ## Known limits
 
 - **Prepare's network, [issue #800](https://github.com/melian-agent/melian/issues/800).** A recipe with prepare commands opens no Docker workspace either, and says why. A Docker bridge network that reaches the internet also reaches the host, through `docker0`'s gateway, and on Blacksmith reaches the runner's registry mirror at `192.168.127.1`. The spike measured `--network none` alone. A network that reaches named hosts and not the host is #800's work, for both routes.
-- **The daemon is root.** Whoever can talk to the Docker socket is root on that machine, so the route trusts the daemon and the images it holds.
-  - On a developer's machine, this route needs no access the user does not already have.
-  - In a round, the job already runs `sudo`, so the socket adds nothing.
+- **The daemon is root.** Whoever can talk to the Docker socket is root on that machine, so the route trusts the daemon, its `daemon.json` and the images it holds.
+  - On a developer's machine, this route needs no access the user does not already have, and a `runsc` entry that names another binary is the owner's own choice. Melian cannot tell it from gVisor there.
+  - In a round, the job already runs `sudo`, so the socket adds nothing, and the containment check's Kernel rule proves gVisor.
   - The Blacksmith daemon pulls through a plain-HTTP mirror. A digest checks what arrives, which is why the image is named by digest alone.
 - **gVisor's coverage.** gVisor implements most of Linux's system calls, not all. A command that needs one it lacks fails in the workspace and would pass on the host. The spike ran `npm ci`, `git status` and `tsc`, and timed no whole test suite. gVisor cost about 1.1 to 1.7 times on `npm ci`, and up to about two times on starting Node.
 - **The process limit is the sandbox's.** A command does not get the number the flag names, as Limits says.
-- **One runtime.** Podman, and Docker under `runc` alone, are not routes. A host with only those falls back to sandbox-runtime.
+- **One runtime.** Podman, and Docker under `runc` alone, are not routes. A host with only those opens nothing unless the reviewer passes `--workspace sandbox`.
 - **No deadline inside the container.** As on macOS, a container outlives a Melian that dies mid-command.
 
 ## Keys
 
-The adapter's `kind` enters the kept prepare result's key, as every adapter's does. For Docker it names `docker`, the daemon's server version and `runsc`'s release, as `docker 28.0.4 runsc release-20261207.4`. It names neither the opened directories, which Docker ignores, nor the daemon's other settings. Prepare cannot run under Docker until #800, so no result is kept under that key yet. [The identity guideline](../guidelines/identity.md)'s row for the kept prepare result changes with the code.
+A workspace adapter's `kind` names it and its version. For Docker it names `docker`, the daemon's server version and `runsc`'s release, as `docker 28.0.4 runsc release-20261207.4`. It names neither the opened directories, which Docker ignores, nor the daemon's other settings. Two keys hold it, so nothing prepared or run under one adapter is reused under the other:
+
+- **The kept prepare result** already holds the adapter and its version. Prepare cannot run under Docker until #800, so no result is kept under the Docker kind yet. The adapter's pull request changes [the identity guideline](../guidelines/identity.md)'s row to read, in its "decides" column, unchanged, and in its key: "The key holds the image by digest, the prepare commands in order, the adapter's `kind`, which for Docker names the daemon's server version and `runsc`'s release, the build, …", with a test that the same request under the two kinds keeps two results.
+- **The lens request**, for a run whose evidence came from a workspace's commands. That run's request holds the `kind` of the adapter its workspace opened under, as a probing run's request holds `probingHost`. A run made under sandbox-runtime on the host's programs is never reused on a Docker host, on the image's programs, or the other way round. No lens runs commands in a workspace until [issue #780](https://github.com/melian-agent/melian/issues/780), so #780 adds the field and changes that row, with a test that a run under one kind does not stand for the other. The adapter's pull request gives #780 the `kind` to key.
+
+The record of a run that used a workspace names the adapter it opened under, so a reader of a verdict can tell a Docker run from a sandbox-runtime one. That record also lands with #780.
 
 ## Size
 
-The spike estimated 120 to 150 changed source lines for the adapter. The design above adds the `--workspace` option, the choice in `melian doctor`, real-container tests, the containment profile and these documents. That puts the whole at about 800 to 950 changed lines. Two pull requests keep each one reviewable:
+The spike estimated 120 to 150 changed source lines for the adapter. The design above adds the `--workspace` option, the choice in `melian doctor`, real-container tests, the containment profile, the CI job and these documents. That puts the whole at about 900 to 1,050 changed lines. Two pull requests keep each one reviewable:
 
-1. **The adapter.** The shared `ContainerCommand`, `DockerAdapter`, the choice and `--workspace`, `melian doctor`, and the tests, which skip with the reason where Docker or `runsc` is absent. About 600 lines.
-2. **The round.** The containment profile, and the round workflow's install, pull and `--workspace docker`. This is the workflow pull request the issue asks for, after the first has merged. About 300 lines.
+1. **The adapter.** The shared `ContainerCommand`, `DockerAdapter`, the choice and `--workspace`, `melian doctor`, and the tests, which skip with the reason where Docker or `runsc` is absent. About 650 lines.
+2. **The round.** The containment profile, the round workflow's install, pull and `--workspace docker`, and `check.yml`'s required job. This is the workflow pull request the issue asks for, after the first has merged. About 350 lines.
+
+## Questions for the maintainer
+
+Each is the maintainer's to answer. Until he does, the text above holds the builder's recommendation, marked here.
+
+**1. Does the keyring gate of [issue #812](https://github.com/melian-agent/melian/issues/812) bind only where a sandbox-runtime workspace would open?** He ruled on 2026-12-15 that the keyring's follow-up gates the shell reviewer running by default on a Linux host. Under Docker on gVisor, a command reaches no host keyring, as the table above records by a run.
+
+- **A. The gate binds per run, on the adapter that opened.** Code decides the shell reviewer's default from the adapter the run's workspace actually opened under, every run, never from configuration or an earlier check. Under Docker on gVisor the reviewer runs by default. Under sandbox-runtime it runs only when asked, until #812 lands, and a test proves a run under sandbox-runtime never defaults it on. With no silent fallback, a host only reaches sandbox-runtime when it has no Docker or the reviewer asked for it.
+- **B. The gate binds every Linux host until #812 lands.** The shell reviewer runs by default on no Linux host, Docker or not. Simplest to hold, and it delays the default where the keyring cannot be reached.
+
+Recommendation: A. The gate exists because of the keyring, and under Docker on gVisor the keyring is out of reach; deciding per run from the adapter that opened leaves no moment where the default and the boundary disagree.
+
+**2. Once the round pull request merges, does an Actions round never open a sandbox-runtime workspace?** [The sandbox-runtime decision](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md) records his ruling for the Actions round: "don't wait for C allow action rounds to run with the reviewer as soon as we have b", where b was sandbox-runtime. "docker route" makes Docker on gVisor the route for an Actions round, failing closed. Nothing he ruled says whether the earlier allowance survives it.
+
+- **A. Retire the allowance.** Once the round pull request merges, an Actions round passes `--workspace docker`, never opens a sandbox-runtime workspace, and reads not reviewed when gVisor is absent. #780's first round use waits for the round pull request.
+- **B. Keep the allowance until the round pull request merges.** An Actions round may run the reviewer under sandbox-runtime if #780 lands first, then moves to Docker. It brings the reviewer to rounds sooner, under every known limit of #802, on a runner that holds the round's logins.
+
+Recommendation: A. "docker route" names the route for an Actions round, and B would run the reviewer beside the logins under the boundary the spike was started to replace. It costs #780 only the wait for the round pull request, which this decision already sets.
