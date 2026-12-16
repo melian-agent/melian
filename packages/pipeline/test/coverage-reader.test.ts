@@ -2053,6 +2053,13 @@ describe("variants of one lens name each keep their own sightings", () => {
 		expect(owing(readAt(reviewed(by(B, [F]), by(B, [Fy])), now, [B], [B]))).toEqual([covered(B)]);
 	});
 
+	it("owes nothing for an edited lens's earlier fallen sighting while its present version's sighting stands", () => {
+		// The two briefs share a scope, so the earlier record is told to the present version by its digest alone.
+		const A1 = variant("a", "a");
+		const A2 = variant("a", "c");
+		expect(owing(readAt(reviewed(by(A1, [Fy]), by(A2, [F])), now, [A2], [A1, A2]))).toEqual([covered(A2)]);
+	});
+
 	it("tells a record to a variant by the digest it was shown that file under, not another file's", () => {
 		const A2 = variant("a", "c");
 		const B = variant("b", "b");
@@ -2151,6 +2158,20 @@ describe("variants of one lens name each keep their own sightings", () => {
 		expect(answer.rows.map(({ version, records }) => [version, records.changedFinding])).toEqual([
 			[A.version, [x.id]],
 			[B.version, [x.id]],
+		]);
+	});
+
+	it("tells two variants that both lack a digest apart by version", () => {
+		const A = variant("a", "a");
+		const B = variant("b", "b");
+		const a = by(A, [Fy]);
+		const answer = CoverageReader.of(
+			RecordSet.of(reviewed(a), { counts: everyRecordCounts, payloads: reviewPayloads }),
+			changeset,
+		).read(present(now), { lenses: () => [A, B], digest: () => undefined });
+		expect(answer.rows.map(({ version, records }) => [version, records.changedFinding])).toEqual([
+			[A.version, [a.id]],
+			[B.version, undefined],
 		]);
 	});
 
