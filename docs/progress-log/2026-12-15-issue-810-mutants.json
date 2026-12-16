@@ -1380,6 +1380,23 @@
     },
     {
       "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 243,
+      "column": 14,
+      "endLine": 243,
+      "endColumn": 50,
+      "mutatorName": "HandReplacement",
+      "replacement": "pieces.account.allowSkip",
+      "status": "generated",
+      "statusReason": "Added by hand for Melian finding 6cb0b5fd83e15f01; Stryker generates no such replacement.",
+      "id": "c8e490fc039863336a8af4dae2064d6dac453be9b64838739549b0144b1fa84e",
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "TierAccount.refusal reads the round as not reviewed unless the account's skips equal, as a set, the tier's allowSkip under the same facts and covered, and adjudication reads the list only by includes."
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
       "line": 325,
       "column": 22,
       "endLine": 325,
@@ -1583,7 +1600,7 @@
       "id": "dd296458d79cb6349eb80e94c495754e2a5862146ad7fb197cddc8a25b6b1496"
     }
   ],
-  "total": 77,
+  "total": 78,
   "omitted": 0,
   "unmutated": []
 }

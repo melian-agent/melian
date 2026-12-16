@@ -309,8 +309,8 @@ describe("RecordedRound.verdict checks the account against its tier", () => {
 		]);
 	});
 
-	it("adjudicates with the tier's own skips, never the account's", async () => {
-		// Both allow the mutation skip, so the account passes; only the tier's list may decide what passes.
+	// The refusal admits only an account whose skips equal the tier's as a set, so adjudication cannot tell whose list it reads.
+	it("passes a round whose account's skips match its tier's, the configuration's included", async () => {
 		const tier = tierOf(["static.mutation"], noLenses, { checks: { ...defaultConfig.checks, allowSkip: ["x"] } });
 		const verdict = await decide(
 			accounted([mutation("noProductionLines")], { allowSkip: ["x", "static.mutation"] }),
