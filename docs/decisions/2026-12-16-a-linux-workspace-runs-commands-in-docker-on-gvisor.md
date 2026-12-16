@@ -3,7 +3,7 @@
 Amends: [A Linux workspace runs commands under sandbox-runtime](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md), which adapter a Linux workspace opens under
 Amends: [A workspace runs commands in a machine of its own](2026-12-12-a-workspace-runs-commands-in-a-machine-of-its-own.md), its adapters
 
-Status: decided for [issue #836](https://github.com/melian-agent/melian/issues/836). This decision lands on `main` before any code, so the code's rounds review against it. Until that code lands, `main` holds none of the adapter, option, tests or script this decision names. Two questions in it are the maintainer's, set apart at the end; until he answers, the text below them holds the builder's recommendation.
+Status: decided for [issue #836](https://github.com/melian-agent/melian/issues/836). This decision lands on `main` before any code, so the code's rounds review against it. Until that code lands, `main` holds none of the adapter, option, tests or script this decision names. Three questions in it are the maintainer's, set apart at the end; until he answers, the text below them holds the builder's recommendation.
 
 Choice: on Linux, a workspace runs each command in a Docker container under gVisor's `runsc` runtime. A Linux machine without Docker runs it under sandbox-runtime, as [pull request #802](https://github.com/melian-agent/melian/pull/802) builds it. A machine with Docker and no `runsc` opens no workspace unless the reviewer names sandbox-runtime. Under Docker, a command sees the recipe's image, the workspace's copy, a home in the container's memory, and nothing of the runner.
 
@@ -275,10 +275,10 @@ The record of a run that used a workspace names the adapter it opened under, so 
 
 ## Size
 
-The spike estimated 120 to 150 changed source lines for the adapter. The design above adds the `--workspace` option, the choice in `melian doctor`, real-container tests, the containment profile, the CI job and these documents. That puts the whole at about 900 to 1,050 changed lines. Two pull requests keep each one reviewable:
+The spike estimated 120 to 150 changed source lines for the adapter. The design above adds the `--workspace` option, the choice in `melian doctor`, real-container tests, the containment profile, the CI job and these documents. The fix pass after the first reviews added the kernel check at each open, the reading of the image's configuration, the Docker socket, the memory reserve and the fuller kind. That puts the whole at about 1,100 to 1,250 changed lines. Two pull requests keep each one reviewable:
 
-1. **The adapter.** The shared `ContainerCommand`, `DockerAdapter`, the choice and `--workspace`, `melian doctor`, and the tests, which skip with the reason where Docker or `runsc` is absent. About 650 lines.
-2. **The round.** The containment profile, the round workflow's install, pull and `--workspace docker`, and `check.yml`'s required job. This is the workflow pull request the issue asks for, after the first has merged. About 350 lines.
+1. **The adapter.** The shared `ContainerCommand`, `DockerAdapter`, the choice and `--workspace`, `melian doctor`, the kernel check, the image's configuration, and the tests, which skip with the reason where Docker or `runsc` is absent. About 800 lines, and about 60 more if the answer to the third question is C.
+2. **The round.** The containment profile, the round workflow's install, pull and `--workspace docker`, and `check.yml`'s required job. This is the workflow pull request the issue asks for, after the first has merged. About 380 lines.
 
 ## Questions for the maintainer
 

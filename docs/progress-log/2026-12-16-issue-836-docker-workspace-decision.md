@@ -2,3 +2,14 @@
 
 
 After [an independent review](https://github.com/melian-agent/melian/pull/838#issuecomment-7753685413) and the coordinator's direction, the revision drops the silent fallback, gives the Docker client an empty configuration directory, completes the containment check's rules with a positive control each, requires the real-container tests in CI, keys the adapter into what is reused, and sets out two questions for the maintainer. A run in a cloud session, on Docker 29.9.3 with `runsc` release-20261207.4, confirmed the review's claims about the user's Docker configuration, a `runsc` entry naming `runc`, `--tmpfs`'s `noexec`, Docker's own mounts and memory counting the tmpfs. It contradicted two: `runsc` loads Docker's seccomp profile by default, and the plain `runsc` binary's release path answered 404, so the job installs gVisor's package instead.
+
+After the first reviewed head, 403506ad0, drew Codex's review, [the round](https://github.com/melian-agent/melian/pull/838#issuecomment-7754795136) and [the review of record](https://github.com/melian-agent/melian/pull/838#issuecomment-7754874368), a fix pass, in one commit per finding:
+
+- refuses an image that declares a volume, turns off its entrypoint and health check, and tables every image setting;
+- counts a Docker socket as Docker, so a client outside the fixed paths fails closed;
+- proves gVisor with a kernel check at each open, in an image of Melian's own, and refuses a `runsc` entry with arguments;
+- opens no Docker workspace below an 8 GiB memory reserve, and corrects the runner's count to two;
+- keys the adapter by its client and server versions, platform, `runsc` path and release, and the resolved image ID;
+- keeps the runner's other daemon settings, its registry mirror included, and pulls Melian's check images;
+- proves the round's install steps in a `check.yml` job with no secret, where a `--ref` dispatch could not;
+- adds a third question for the maintainer, on running as root, with a run that showed a command as `0:0` leaving a setuid-root file in the copy on the host.
