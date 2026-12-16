@@ -21,3 +21,5 @@ Codex's second review found that `skippable()` handed out the internal list, so 
 |---|---|
 | The freeze removed | "hands out its skips read-only" fails |
 | The caller's array frozen, not a copy | "takes its skips from its constructor alone" fails with a `TypeError` |
+
+Codex's third review asked for the enumerated inventory. `melian mutants list origin/main...HEAD --claims-in packages/core/src/adjudication.ts --json --all` gives one generated mutant, the copy `[...allowSkip]` replaced by `[]` at `adjudication.ts:386`, saved with its claim in [2026-12-16-issue-824-mutants.json](2026-12-16-issue-824-mutants.json). At b33c0f77b, "Manifest > passes a skip its constructor allowed" passed unmutated and failed mutated, `expected false to be true`. The other row, a string in `code-hashes.ts`, is ignored by configuration.
