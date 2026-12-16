@@ -183,6 +183,9 @@ const same = (left: FileEntries, right: FileEntries | undefined) =>
 	right !== undefined &&
 	canonicalJson({ path: left.path, base: left.base, head: left.head }) ===
 		canonicalJson({ path: right.path, base: right.base, head: right.head });
+// A file shown to a read at its entries and diff rows now, as rule 3 asks of a covering read.
+const atPresent = (shown: Shown, present: PresentChange) =>
+	same(shown, present.changed(shown.path)) && shown.rows === present.rows(shown.path);
 const rank = (level: string) => scrutinyLevels.indexOf(level as (typeof scrutinyLevels)[number]);
 const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
 // Claims state the entries they cite from version 4 on. The CLI reads its record set under reviewPayloads, which
@@ -340,6 +343,21 @@ class Sighting {
 	/** Rule 4: each file it cites is at its entries now; the record's validation holds that it cites every file its finding does (1d). */
 	stands(present: PresentChange): boolean {
 		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
+	}
+
+	/**
+	 * Whether `read`, a covering read of the finding's file by the variant this sighting is owed to, pays its fall off,
+	 * by issue #841: it was shown whole, at its present entries, each cited file that has changed since, was shown no
+	 * cited file at other entries, and sighted the finding nowhere among `sightings`.
+	 */
+	paidBy(read: CountedRead, present: PresentChange, sightings: readonly Sighting[]): boolean {
+		return (
+			this.cited.every((entry) => {
+				const shown = read.shown.find(({ path }) => path === entry.path);
+				if (shown !== undefined && !atPresent(shown, present)) return false;
+				return same(entry, present.cited(entry.path)) || shown?.whole === true;
+			}) && !sightings.some((each) => each.record === read && each.finding.id === this.finding.id)
+		);
 	}
 }
 
@@ -599,7 +617,8 @@ export class CoverageReader {
 						sighting.citation.path === key &&
 						!sighting.stands(present) &&
 						sighting.record.speaksFor(variant, key, named) &&
-						!stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id]))
+						!stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id])) &&
+						!covering.some((read) => sighting.paidBy(read, present, counted.sightings))
 					)
 						give("changedFinding", sighting.record.id);
 				if (present.mergeBases === "several") give("mergeBases");
@@ -647,8 +666,7 @@ function reasonsFor(
 	if (!read.finished()) reasons.push("unfinished");
 	if (voids.voids(read)) reasons.push("injection");
 	if (!shown.whole) reasons.push("partial");
-	if (!same(shown, present.changed(shown.path)) || shown.rows !== present.rows(shown.path))
-		reasons.push("fileChanged");
+	if (!atPresent(shown, present)) reasons.push("fileChanged");
 	if (delivery.coverageVersion !== coverageVersion) reasons.push("version");
 	if (delivery.mergeBases !== 1) reasons.push("mergeBases");
 	if (digest === undefined || shown.policy !== digest.value) reasons.push("digest");
