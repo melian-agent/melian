@@ -789,10 +789,18 @@ describe("SandboxAdapter.start", () => {
 	it("refuses the network and a relative path", async () => {
 		const { found } = adapter();
 		await found.unavailable(recipe);
-		expect(() => found.start(request({ reach: "internet" }), () => {})).toThrow(preparesUnruled);
-		expect(() => found.start(request({ reach: "internet-and-host" }), () => {})).toThrow(preparesUnruled);
+		const refused = { code: "unavailable", message: preparesUnruled };
+		for (const reach of ["internet", "internet-and-host"] as const) {
+			let thrown: unknown;
+			try {
+				found.start(request({ reach }), () => {});
+			} catch (error) {
+				thrown = error;
+			}
+			expect(thrown).toMatchObject(refused);
+		}
 		expect(found.reach).toBe("none");
-		await expect(found.prepare()).rejects.toThrow(preparesUnruled);
+		await expect(found.prepare()).rejects.toMatchObject(refused);
 		const relative = (() => {
 			try {
 				found.start(request({ directory: "copy" }), () => {});
