@@ -246,12 +246,19 @@ describe("remove", () => {
 
 	// D7: a tree deeper than a path can name, which du and cp -R cannot walk.
 	it("removes a tree too deep for one path", async () => {
+		// 200 levels as four `mkdir -p` of 50 each, every one short enough for a path: a process per level took past the
+		// test's timeout on a loaded runner.
+		const fifty = Array.from({ length: 50 }, () => "d0123456789").join("/");
 		execFileSync("/bin/sh", [
 			"-c",
-			'cd "$1" || exit 1; i=0; while [ $i -lt 200 ]; do mkdir d0123456789 && cd d0123456789 || exit 1; i=$((i+1)); done; echo x > f',
+			'cd "$1" || exit 1; for k in 1 2 3 4; do mkdir -p "$2" && cd "$2" || exit 1; done; echo x > f',
 			"sh",
 			tree.path,
+			fifty,
 		]);
+		expect(
+			execFileSync("/usr/bin/find", [tree.path, "-name", "f"], { encoding: "utf8" }).trim().split("/d0123456789"),
+		).toHaveLength(201);
 		expect(await tree.remove()).toEqual({ removed: true });
 		expect(existsSync(tree.path)).toBe(false);
 		// Finding 0fb9314f5434706e: a removal that renames the tree and then leaves it must not pass.
