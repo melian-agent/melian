@@ -730,6 +730,68 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		);
 	});
 
+	// Issue #810: the reader rebuilds each path's floor from the melian.yaml nearest it, so a skip a nested file allows
+	// still passes, though the root's floor would refuse it.
+	it("reads a round that triage skipped under a nested melian.yaml's skip floor as passed", async () => {
+		const repo = mkdtempSync(join(tmpdir(), "melian-cli-nested-"));
+		repos.push(repo);
+		git(repo, "init", "--quiet", "--initial-branch=main");
+		mkdirSync(join(repo, "services"));
+		writeFileSync(join(repo, "services/a.ts"), "export const a = 1;\n");
+		git(repo, "add", "--all");
+		git(repo, "commit", "--quiet", "-m", "base");
+		git(repo, "checkout", "--quiet", "-b", "feature");
+		writeFileSync(join(repo, "services/a.ts"), "export const a = 2;\n");
+		git(repo, "commit", "--quiet", "-am", "head");
+		const root = `tiers:\n  full: [guardrails, lens.correctness]\ntrust:\n  writers: true\nlenses:\n  correctness:\n    level: { floor: careful }\n`;
+		git(repo, "checkout", "--quiet", "-b", "trusting", "main");
+		writeFileSync(join(repo, "melian.yaml"), root);
+		writeFileSync(join(repo, "services/melian.yaml"), "lenses:\n  correctness:\n    level: { floor: skip }\n");
+		git(repo, "add", "--all");
+		git(repo, "commit", "--quiet", "-m", "trusting policy");
+		git(repo, "checkout", "--quiet", "feature");
+		git(repo, "merge", "--quiet", "--no-edit", "trusting");
+		const env = scriptFile({ correctness: [{ text: "Reported 0 findings." }] });
+		const store = join(scratch, "records");
+		const decider: Decider = {
+			name: "test-decider",
+			calibrated: false,
+			decide: async (request) => ({
+				answers: request.questions.map(({ id }) => ({ question: id, distribution: { skip: 1 } })),
+			}),
+		};
+		const code = await reviewIn(
+			{
+				cwd: repo,
+				env: { ...process.env, ...gitEnv, NO_COLOR: "1", XDG_CONFIG_HOME: noUserFiles, ...env },
+				stdout: () => undefined,
+				stderr: () => undefined,
+				color: false,
+				decide: async () => ({ decider, model: "test-model" }),
+			},
+			"trusting",
+			{ rerun: false, records: `dir:${store}` },
+		);
+		expect(code).toBe(0);
+		const host = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
+		expect(host.notRun).toEqual([
+			{
+				name: "lens.correctness",
+				status: "skipped",
+				reason: "triage skipped it, as its floor allows",
+				cause: "triage",
+			},
+		]);
+
+		const json = melian(repo, ["findings", "trusting", "--records", `dir:${store}`, "--json"], env);
+
+		expect(json.status).toBe(0);
+		const rounds = JSON.parse(json.stdout) as { round: string; verdict: StoredVerdict }[];
+		expect(
+			rounds.map(({ verdict }) => [verdict.status, verdict.notRun.find(({ name }) => name === "records")]),
+		).toEqual([["passed", undefined]]);
+	});
+
 	it("shows every round of the revision in ID order, and no round of another revision", async () => {
 		const { repo, env } = goldenCheckout(goldens["clean-rename"]!, undefined, null);
 		policyBase(repo, "trusting", trustingPolicy);
