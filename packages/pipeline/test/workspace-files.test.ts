@@ -511,9 +511,17 @@ describe("usage", () => {
 		writeFileSync(join(outside, "big"), Buffer.alloc(8 * 1024 * 1024, 1));
 		mkdirSync(join(tree.path, "d"));
 		const swapping = `cd '${tree.path}' || exit 1; while true; do mv d d.real; ln -s '${outside}' d; rm d; mv d.real d; ln -s '${outside}' d.link; mv d d.real; mv d.link d; rm d; mv d.real d; done`;
-		const readings = await whileRunning(swapping, () => tree.usage());
-		expect(readings.length).toBeGreaterThan(10);
-		expect(Math.max(...readings)).toBeLessThan(1024 * 1024);
+		// GNU du can die of SIGABRT, printing nothing, when a directory it walks is swapped under it, and the reading then
+		// refuses, which counts nothing of the host.
+		const readings = await whileRunning(swapping, () =>
+			tree.usage().catch((error: unknown) => {
+				if (error instanceof WorkspaceError && error.code === "refused") return "refused" as const;
+				throw error;
+			}),
+		);
+		const counted = readings.filter((reading) => reading !== "refused");
+		expect(counted.length).toBeGreaterThan(10);
+		expect(Math.max(...counted)).toBeLessThan(1024 * 1024);
 	});
 
 	// R1: a command that keeps making and removing files must not read as past any limit.
