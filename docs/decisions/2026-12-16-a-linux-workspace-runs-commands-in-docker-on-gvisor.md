@@ -79,7 +79,7 @@ Each command runs in a container of its own, named `melian-ws-<random>`, with th
 - `--rm`, so a container that exits on its own is removed.
 - `--pull never`. The image comes from the base's `workspace.image`, which names it by digest alone. A missing image is named with the `docker pull` command that fetches it, as on macOS.
 - `--network none`.
-- `--user`, set to the reviewer's own uid and gid, so the copy's files stay the reviewer's and `WorkspaceTree` can remove them. When Melian runs as root, that is `0:0`, with no capabilities, below. Checked by a run: `0:0` under `--cap-drop ALL` wrote and rewrote root-owned files in the copy, with every capability set empty, while `1000:1000` could not write the root-owned copy at all.
+- `--user`, set to the reviewer's own uid and gid, so the copy's files stay the reviewer's and `WorkspaceTree` can remove them. What happens when Melian runs as root is the third question below; until the maintainer answers, the builder's recommendation holds: before the first command, Melian gives the copy to an unprivileged uid and gid and runs every command as them.
 - `--cap-drop ALL` and `--security-opt no-new-privileges`.
 - `--read-only`, with `--tmpfs /tmp:size=1g,exec`, so the root is the image's and read-only. Checked by a run: Docker mounts a `--tmpfs` with `noexec` unless told `exec`, and a script under `/tmp` then fails with "Permission denied". Tools that run a binary from a cache under `HOME` need `exec`.
 - `--shm-size 16m`. Docker gives every container a writable `/dev/shm`, 64 MiB unless told otherwise, outside the `/tmp` tmpfs's size.
@@ -220,7 +220,7 @@ Every open follow-up of [the sandbox-runtime decision](2026-12-13-a-linux-worksp
 | [#818](https://github.com/melian-agent/melian/issues/818) | a pnpm store hard-linked into the checkout | does not arise: no host directory is opened |
 | [#819](https://github.com/melian-agent/melian/issues/819) | writes into host FIFOs | does not arise: the root is the image's |
 | [#820](https://github.com/melian-agent/melian/issues/820) | the host's `PATH` | does not arise: the image's `PATH` and programs |
-| [#821](https://github.com/melian-agent/melian/issues/821) | unavailable as root | does not arise: as root a command runs as `0:0` with no capabilities |
+| [#821](https://github.com/melian-agent/melian/issues/821) | unavailable as root | the third question below |
 | [#822](https://github.com/melian-agent/melian/issues/822) | npm's configuration found by hand | does not arise: no denial list is built |
 | [#823](https://github.com/melian-agent/melian/issues/823) | names compared in lower case | does not arise |
 | [#829](https://github.com/melian-agent/melian/issues/829) | opened directories checked once | does not arise |
@@ -282,7 +282,7 @@ The spike estimated 120 to 150 changed source lines for the adapter. The design 
 
 ## Questions for the maintainer
 
-Each is the maintainer's to answer. Until he does, the text above holds the builder's recommendation, marked here.
+Each is the maintainer's to answer. Until he does, the text above holds the builder's recommendation, marked here. Each is written so that either answer is a small edit.
 
 **1. Does the keyring gate of [issue #812](https://github.com/melian-agent/melian/issues/812) bind only where a sandbox-runtime workspace would open?** He ruled on 2026-12-15 that the keyring's follow-up gates the shell reviewer running by default on a Linux host. Under Docker on gVisor, a command reaches no host keyring, as the table above records by a run.
 
@@ -297,3 +297,22 @@ Recommendation: A. The gate exists because of the keyring, and where gVisor is p
 - **B. Keep the allowance until the round pull request merges.** An Actions round may run the reviewer under sandbox-runtime if #780 lands first, then moves to Docker. It brings the reviewer to rounds sooner, under every known limit of #802, on a runner that holds the round's logins.
 
 Recommendation: A. "docker route" names the route for an Actions round, and B would run the reviewer beside the logins under the boundary the spike was started to replace. It costs #780 only the wait for the round pull request, which this decision already sets.
+
+**3. What does a command run as when Melian runs as root?** [The sandbox-runtime decision](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md) records his ruling "root 1": the sandbox-runtime adapter is unavailable as root, because a command there would read any file root may outside the denials, such as `/etc/shadow`. Nothing he ruled covers Docker.
+
+Melian runs as root in every cloud session, in many CI containers, and whenever a developer runs it with `sudo`. A round's job does not: it runs as the runner's user and reaches root through `sudo`.
+
+As root, Melian writes the copy, so its files are root's. Checked by a run: a command as `1000:1000` could not write that copy at all. So under Docker, a root Melian either runs the command as `0:0` or first gives the copy to another uid.
+
+What `0:0` means under Docker on gVisor, checked by a run with `--cap-drop ALL` and `--security-opt no-new-privileges` under `runsc`:
+
+- **Inside the container**, the command is uid 0 with every capability set empty. It sees what any command sees, as above: the image's read-only root, its own `/tmp`, the copy, and no host file, socket, keyring or network. It reaches nothing outside the copy that uid 1000 could not. An escape still needs a gVisor bug and then a host kernel bug.
+- **In the copy, on the host's disk**, its files are root's. It wrote and rewrote root-owned files there. It created a file owned by root with the setuid bit set, `-rwsr-xr-x root`, and the host saw it so. It created a FIFO. `mknod` of a device was refused. As uid 1000 the same command would leave files, and setuid files, owned by uid 1000.
+
+A setuid-root file in the copy is a program any user who can reach it runs as root. Today no one else can: the copy sits under the workspace's scratch, which `mkdtemp` makes with mode 0700 for root, and is removed when the workspace closes. Nothing in Melian runs a file from the copy on the host. The risk is a later change that copies files out with their modes, such as the kept prepare result, which clones the copy into a 0700 store once prepare runs under Docker after #800.
+
+- **A. Allow as root, running commands as `0:0`.** Smallest code: the flags above, with no new step. Cloud sessions and root CI containers get workspaces. Cost: a command can leave setuid-root and root-owned files on the host's disk, held only by the 0700 scratch and its removal, and every later change that moves files out of a copy must strip those bits. It departs from "root 1" by route.
+- **B. Refuse as root, as the sandbox-runtime route does.** The adapter is unavailable as root and `melian doctor` says why, the same answer on both routes. Cost: no workspace in a cloud session or a root CI container. The adapter's real-container suite then cannot run in a cloud session as root, so its pull request either runs it as an unprivileged user there or waits for the round pull request's Docker job to run it on a runner.
+- **C. Give the copy to an unprivileged uid.** Before the first command, Melian changes the copy's owner to a fixed unprivileged uid and gid, 65534, `nobody`, with `lchown` on each entry, following no link, before any command has run in it, and runs every command as `65534:65534`. Files a command leaves, setuid ones included, are `nobody`'s. Cost: a walk over the copy at each open, which takes time on a large `node_modules`, and new code that guards trust, owing its own mutation proof. 65534 rather than 1000, since on most machines uid 1000 is a real person, and the files would be theirs.
+
+Recommendation: C. It gives cloud sessions workspaces, as A does, and leaves no root-owned file a command wrote on the host's disk. The walk needs no link resolution: `lchown` changes the link itself, and no command has run to race it.
