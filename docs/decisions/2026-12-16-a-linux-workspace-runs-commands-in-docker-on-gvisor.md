@@ -37,8 +37,12 @@ The ruling covers a machine without Docker. Nothing he ruled covers a machine wi
 Without a `workspace` option, Melian chooses by what the host has:
 
 - **Docker on gVisor**, where the Docker adapter is available.
-- **sandbox-runtime**, where no Docker client stands at either path. This is the maintainer's "802 fallback".
-- **Nothing**, where a client stands at either path and the adapter is unavailable. The reason names which of the four failed and, for a missing `runsc`, how to install it, and says `--workspace sandbox` opens under sandbox-runtime instead. A Linux developer who installed Docker expects the container's boundary, and so does anyone running `melian review` in CI on a GitHub-hosted runner, which has Docker and no `runsc`. Neither is moved to sandbox-runtime without a word.
+- **sandbox-runtime**, where the host has no Docker. This is the maintainer's "802 fallback".
+- **Nothing**, where the host has Docker and the adapter is unavailable.
+
+A host has Docker when a client stands at either fixed path, or a socket stands at `/var/run/docker.sock`, `/run/docker.sock` or `$XDG_RUNTIME_DIR/docker.sock`, rootless Docker's. A client installed elsewhere, such as Snap's `/snap/bin/docker`, still leaves a socket, so that host opens nothing rather than falling back; the reason names the fixed paths. A host with neither client nor socket has no Docker to choose, so falling back loses no boundary the user set up.
+
+In the "Nothing" case, the reason names which of the four failed and, for a missing `runsc`, how to install it, and says `--workspace sandbox` opens under sandbox-runtime instead. A Linux developer who installed Docker expects the container's boundary, and so does anyone running `melian review` in CI on a GitHub-hosted runner, which has Docker and no `runsc`. Neither is moved to sandbox-runtime without a word.
 
 With `--workspace docker` or `--workspace sandbox`, on `melian review` and `melian doctor`, Melian opens only under that adapter. If the named adapter is unavailable, no workspace opens, the reason says why, and nothing runs under the other. `melian doctor` names the adapter a workspace would open under and why, such as "Docker is at /usr/bin/docker but its daemon lists no runsc runtime; pass --workspace sandbox to use sandbox-runtime".
 
