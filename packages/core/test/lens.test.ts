@@ -1376,6 +1376,25 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 		expect(variants[1]!.instructions).toBe("Root security.\n\nPayments security.");
 	});
 
+	// A record tells two folder variants apart by name and version alone, so the same file in two folders must not share one.
+	it("gives the same lens file in two folders a version each, and loads no two lenses of one name and version", async () => {
+		const file = lensFile(["name: security", "extends: security", "tier: heavy"], "Same text.");
+		writeFiles(repo, {
+			"services/pay/api.ts": lines("export {};"),
+			"services/bill/api.ts": lines("export {};"),
+			".melian/lenses/security/LENS.md": lensFile(security, "Root security."),
+			"services/pay/.melian/lenses/security/LENS.md": file,
+			"services/bill/.melian/lenses/security/LENS.md": file,
+		});
+		const lenses = await load(["services/pay/api.ts", "services/bill/api.ts"]);
+		const variants = named(lenses, "security").filter(({ scope }) => scope !== "");
+		expect(variants.map(({ scope }) => scope).sort()).toEqual(["services/bill", "services/pay"]);
+		expect(variants[0]!.instructions).toBe(variants[1]!.instructions);
+		expect(variants[0]!.version).not.toBe(variants[1]!.version);
+		const keys = lenses.map(({ name, version }) => `${name} ${version}`);
+		expect(new Set(keys).size).toBe(keys.length);
+	});
+
 	it("names the file for an extends no farther lens defines, and for a missing required field", async () => {
 		writeFiles(repo, {
 			".melian/lenses/style/LENS.md": lensFile(["name: style", "extends: nothing", "tier: light"]),

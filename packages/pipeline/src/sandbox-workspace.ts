@@ -15,6 +15,8 @@ import {
 	type AdapterCommand,
 	type AdapterExit,
 	type AdapterRequest,
+	type NetworkReach,
+	type PrepareScope,
 	type WorkspaceAdapter,
 	WorkspaceError,
 	type WorkspaceRecipe,
@@ -420,6 +422,8 @@ const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
  */
 export class SandboxAdapter implements WorkspaceAdapter {
 	readonly kind: string;
+	// No prepare runs here, so its network reaches nothing.
+	readonly reach: NetworkReach = "none";
 	readonly #reason: string | undefined;
 	readonly #read: readonly string[];
 	readonly #sandbox: ProbeSandbox;
@@ -494,11 +498,15 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		return undefined;
 	}
 
+	async prepare(): Promise<PrepareScope> {
+		throw new WorkspaceError("unavailable", preparesUnruled);
+	}
+
 	start(request: AdapterRequest, output: (chunk: Buffer) => void): AdapterCommand {
 		const opened = this.#opened;
 		if (opened === undefined)
 			throw new WorkspaceError("unavailable", this.#reason ?? "the opened directories were not checked");
-		if (request.network) throw new WorkspaceError("unavailable", preparesUnruled);
+		if (request.reach !== "none") throw new WorkspaceError("unavailable", preparesUnruled);
 		if (!isAbsolute(request.directory))
 			throw new WorkspaceError("invalid", `the workspace's path ${request.directory} is not absolute`);
 		const scratch = realpathSync(mkdtempSync(join(this.#scratch, "melian-sandbox-")));

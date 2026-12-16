@@ -1,0 +1,1247 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "b367b29aef8669bc2fcf52dc16cf19858c078778",
+		"head": "d9e4fe2241bce9dfd86e18c87e2e5e725618c9bb"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/record-relay.ts",
+		"packages/pipeline/src/recorded-round.ts",
+		"packages/cli/src/coverage.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 63,
+			"column": 14,
+			"endLine": 63,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3d7e99b1b6562a1dfac995c5d2b223d57172e7d37c5e27d7e175beb1c90c2b45",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names in the plan the policy's commit, tier and floor, where the policy is the base branch's tip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 63,
+			"column": 14,
+			"endLine": 63,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "62ab53555a56d218ca4192f271142333a2e28cab4d5793b64bd582dafddc575d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"owes every file to every lens when no record store is named"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 63,
+			"column": 14,
+			"endLine": 63,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "options.plan !== undefined",
+			"status": "generated",
+			"id": "0e84d66986e7e768d759625cc2c29f500619ecda8dcf535514281e061120b572",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"owes every file to every lens when no record store is named"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 110,
+			"column": 5,
+			"endLine": 110,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "028dfaf8fdb5fda1143986185ffaa9cfaf1b5e13be1f00bdb576cc0075e0758e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"owes every file to every lens when no record store is named"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 110,
+			"column": 5,
+			"endLine": 110,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "62c407df544d7268296a17f20dffefdfe9db589c42b066d320dc3956f71ecaac",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names in the plan the policy's commit, tier and floor, where the policy is the base branch's tip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 110,
+			"column": 5,
+			"endLine": 110,
+			"endColumn": 55,
+			"mutatorName": "LogicalOperator",
+			"replacement": "plan !== undefined || answer.mergeBases !== \"none\"",
+			"status": "generated",
+			"id": "7aecce3c206e2d6fcd1d5935987bcacb35fafc974d8a8aa98a8aaa3e6cfc665c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"owes every file to every lens when no record store is named"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 110,
+			"column": 5,
+			"endLine": 110,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e20a1be276d75a0963f1aa0b8b1c47cf530a070cd5e7f7baae0fb13ee9726b40",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"owes every file to every lens when no record store is named"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 110,
+			"column": 5,
+			"endLine": 110,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "plan === undefined",
+			"status": "generated",
+			"id": "5dea27d5cafde44f24686faf154ed9ecee7e7efabdf73393d4e7aefea79a76b6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"owes every file to every lens when no record store is named"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 110,
+			"column": 27,
+			"endLine": 110,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1eb71e877c0e2a0d65198de3c3c2a4735e18a324e3a00f1272d78efe567f4bc5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"writes no plan when the head shares no history with its base"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 110,
+			"column": 27,
+			"endLine": 110,
+			"endColumn": 55,
+			"mutatorName": "EqualityOperator",
+			"replacement": "answer.mergeBases === \"none\"",
+			"status": "generated",
+			"id": "6af542f49067aec579deb05e0640dbd623441c0b23af10a5f705669a60cb2c7f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names in the plan the policy's commit, tier and floor, where the policy is the base branch's tip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 110,
+			"column": 49,
+			"endLine": 110,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e9763c98f2d82016a543741f8ad20282c3792b2a3e91e377599c9c836729db45"
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 131,
+			"column": 90,
+			"endLine": 143,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "012df6b596648cd93b4dd4b0e69588decc797656a8457c0dfeb3316c3f2d699d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names in the plan the policy's commit, tier and floor, where the policy is the base branch's tip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 133,
+			"column": 5,
+			"endLine": 133,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "def8c8cffe83588c8bea01764b68b17d1379ad9f3e1b8fe341b6912917a91cd1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names in the plan the policy's commit, tier and floor, where the policy is the base branch's tip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 133,
+			"column": 5,
+			"endLine": 133,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "82b4268fe181bc46022c308c18b8c8d119f7ac315030b633a74b13e440d130bc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"takes --plan only on a three-dot range: it refuses a two-dot range"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 133,
+			"column": 5,
+			"endLine": 133,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "mode !== \"twoDot\"",
+			"status": "generated",
+			"id": "7b65e4c18a58ee4f74d65f354d598df772f27bbdd636fdb26130dcda6f54f3ad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names in the plan the policy's commit, tier and floor, where the policy is the base branch's tip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 133,
+			"column": 14,
+			"endLine": 133,
+			"endColumn": 22,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ea9c1019e71ed218d528a2baff502b68c8fd6f3c83a1f895a1abc407cc268b91"
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 134,
+			"column": 2,
+			"endLine": 136,
+			"endColumn": 4,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "30ca1c0c25cbe45b14caeb6d67eafbc54a745cba0f0bd38a4ebaa6d062ab8e2e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"takes --plan only on a three-dot range: it refuses a two-dot range"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 135,
+			"column": 3,
+			"endLine": 135,
+			"endColumn": 114,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5dcb79bb6ec302286e09b3576e5c7b9223df45e72267e9a78c93c7ece1016ef7"
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 140,
+			"column": 5,
+			"endLine": 140,
+			"endColumn": 78,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "within === \"..\" || within.startsWith(`..${sep}`) || isAbsolute(within)",
+			"status": "generated",
+			"id": "84adc69359e799dc133eaf25143bb45ca6b6d934a97234b1298a7bf0c157a8c0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names in the plan the policy's commit, tier and floor, where the policy is the base branch's tip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 140,
+			"column": 5,
+			"endLine": 140,
+			"endColumn": 78,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cf3720156ebb1f7710ffcab06abb0f62890ab46f375d8806c8517726f25404f5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names in the plan the policy's commit, tier and floor, where the policy is the base branch's tip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 140,
+			"column": 5,
+			"endLine": 140,
+			"endColumn": 78,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "815dc7dcb0b5659582b4e42753f3bb92f61ab60db0aaa0071f4afacff6eb089a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"refuses a plan path inside the checkout, which holds the head's files, and writes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 140,
+			"column": 7,
+			"endLine": 140,
+			"endColumn": 77,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "76b849b159cc7d405e04db22f2fd1982fa4b04243d55f55a722653cf4affaff0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"refuses a plan path inside the checkout, which holds the head's files, and writes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 140,
+			"column": 7,
+			"endLine": 140,
+			"endColumn": 77,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "dd1437ea4b4415a8021e33850ba28830569c7eaf25ea5693149f38e71482f540",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names in the plan the policy's commit, tier and floor, where the policy is the base branch's tip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 140,
+			"column": 7,
+			"endLine": 140,
+			"endColumn": 77,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(within === \"..\" || within.startsWith(`..${sep}`)) && isAbsolute(within)",
+			"status": "generated",
+			"id": "3a13819140d86c941fdaf9c505efa142dd6e885e1a3aaa2b8e60202125cdb50f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names in the plan the policy's commit, tier and floor, where the policy is the base branch's tip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 140,
+			"column": 7,
+			"endLine": 140,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2f83dc723497ed21cd28da08abaa6dd88a80e7c8262fba497e66e0b720bea787",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names in the plan the policy's commit, tier and floor, where the policy is the base branch's tip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 140,
+			"column": 7,
+			"endLine": 140,
+			"endColumn": 55,
+			"mutatorName": "LogicalOperator",
+			"replacement": "within === \"..\" && within.startsWith(`..${sep}`)",
+			"status": "generated",
+			"id": "899a7d146ac7dd7c18b5ec44e681c667d416576d4986495701a55a60b96fb50b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names in the plan the policy's commit, tier and floor, where the policy is the base branch's tip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 140,
+			"column": 7,
+			"endLine": 140,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "02082419bd84b27e5505de79ea779aba5456422b76837ff25d670ac96b08695a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"takes the checkout's parent as a path outside it, and then refuses it as a file that exists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 140,
+			"column": 7,
+			"endLine": 140,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "within !== \"..\"",
+			"status": "generated",
+			"id": "3c6e95e221ebd94813aedb76042d4e6921bd7be5ecbaabd756bd31cf719a0b4e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"refuses a plan path inside the checkout, which holds the head's files, and writes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 140,
+			"column": 18,
+			"endLine": 140,
+			"endColumn": 22,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1682ee81e64251d432def4ce367feda773da8be9c05add2ffa58982c665fb7fb"
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 140,
+			"column": 26,
+			"endLine": 140,
+			"endColumn": 55,
+			"mutatorName": "MethodExpression",
+			"replacement": "within.endsWith(`..${sep}`)",
+			"status": "generated",
+			"id": "ca2dccf29fe1e9903a21e14d8adfeef60a7de7357f0fa0edcb9d6ee5d8af78e5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names in the plan the policy's commit, tier and floor, where the policy is the base branch's tip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 140,
+			"column": 44,
+			"endLine": 140,
+			"endColumn": 54,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "195a8b71b5b698f4bc792f50d10b41de51802c96c6c97d6ea58dabacab2b1b52"
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 141,
+			"column": 2,
+			"endLine": 141,
+			"endColumn": 105,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "6b1af091d111458ce310d771e5053835823691a0fc19cf78e89cbd42385aa6bd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"refuses a plan path inside the checkout, which holds the head's files, and writes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 141,
+			"column": 21,
+			"endLine": 141,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c626e746068bcaf81a68630758f48132f6864de608f3ac591f20e892bd1dc49d"
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 83,
+			"column": 17,
+			"endLine": 83,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cf8cb4f6683b77e0b74ef1fca6ac71bd9cede080358b72e58fb0e94f245338e9"
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 249,
+			"column": 34,
+			"endLine": 249,
+			"endColumn": 57,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "fe191205555d39e1ac1b863fa8a840046604785c652137ff8e68b54df485fe07",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"an account that fills a check the round already records",
+						"refuses a filled entry for a check a check record holds, and takes the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 250,
+			"column": 6,
+			"endLine": 250,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "22aae5703cf3e74d2071ad17463dcd92b66074ae724da90afd66e22ccdb8e35c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"an account that fills a check the round already records",
+						"refuses a filled entry for a check a check record holds, and takes the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 250,
+			"column": 6,
+			"endLine": 250,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "06d5ef019d27feafa847187ae136e49c4c365c737e3a84e3964ec30cb4e32dc6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"an account that fills a check the round already records",
+						"refuses a filled entry for a check a check record holds, and takes the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 250,
+			"column": 6,
+			"endLine": 250,
+			"endColumn": 81,
+			"mutatorName": "MethodExpression",
+			"replacement": "claim.filled.every(({\n  name\n}, index) => names.indexOf(name, index + 1) >= 0)",
+			"status": "generated",
+			"id": "a89792e26fe300170c914e5c88f87f7d183c4784f1c9a8451e521cc642d6e171",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"an account that fills a check the round already records",
+						"refuses a filled entry for a check a check record holds, and takes the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 250,
+			"column": 24,
+			"endLine": 250,
+			"endColumn": 80,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "94769a211c738f6131f35aa9eb9f87fc64527373dbbd39fa977a684dbaece12f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"an account that fills a check the round already records",
+						"refuses a filled entry for a check a check record holds, and takes the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 250,
+			"column": 45,
+			"endLine": 250,
+			"endColumn": 80,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6a3759be40d00bb4e07e5aafc1d58c64fc146543040cc891df76ee72c358b9b4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"an account that fills a check the round already records",
+						"refuses a filled entry for a check a lens record's check holds, and takes the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 250,
+			"column": 45,
+			"endLine": 250,
+			"endColumn": 80,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9c5f525882467e8beb6f9d39f0cda8a256de5db932eab685dbb76ff2d7314015",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"an account that fills a check the round already records",
+						"refuses a filled entry for a check a check record holds, and takes the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 250,
+			"column": 45,
+			"endLine": 250,
+			"endColumn": 80,
+			"mutatorName": "EqualityOperator",
+			"replacement": "names.indexOf(name, index + 1) > 0",
+			"status": "generated",
+			"id": "13c3da1b0b07f91eee5116f48c56e4ef41e5c4a951bd1f9f1d756933f2dd251e",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "indexOf from index + 1 returns -1 or a position of at least 1, so > 0 and >= 0 agree"
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 250,
+			"column": 45,
+			"endLine": 250,
+			"endColumn": 80,
+			"mutatorName": "EqualityOperator",
+			"replacement": "names.indexOf(name, index + 1) < 0",
+			"status": "generated",
+			"id": "2636cd68f37fbbeedabb40686b9c36597a9fc032bdff9c035d47d8e9a97e6bf0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"an account that fills a check the round already records",
+						"refuses a filled entry for a check a check record holds, and takes the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 250,
+			"column": 65,
+			"endLine": 250,
+			"endColumn": 74,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "index - 1",
+			"status": "generated",
+			"id": "3a7049dcea972ec06729a2ae151d42c0620c5d38dd15c24a15d1de9fb6c1ff20",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"an account that fills a check the round already records",
+						"refuses a filled entry for a check another filled entry holds, and takes the round without it"
+					]
+				}
+			},
+			"survivorClasses": [
+				"some-every"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 251,
+			"column": 3,
+			"endLine": 251,
+			"endColumn": 58,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "01ffa63bf945c00d01eaff52fcfcb1527a90b2838b3ebc7b4869a74a4e4bfa3e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"an account that fills a check the round already records",
+						"refuses a filled entry for a check a check record holds, and takes the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 251,
+			"column": 26,
+			"endLine": 251,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bc3722c3378061beb253263898e9be4dd6cf51f8af4f1ef309c0e0874172e5da"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 356,
+			"column": 26,
+			"endLine": 356,
+			"endColumn": 84,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "9574cf95fab218b295b456e811de0bb028fbddeb4b27c8d4f00f38703da06e57",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round whose account fills a check it already records",
+						"refuses a filled entry for a check a check record holds, and reads the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 356,
+			"column": 42,
+			"endLine": 356,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "050f0e452d261f8fee58a1a41f70c6f98611be52154abf758740c1f2888c8c53",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round whose account fills a check it already records",
+						"refuses a filled entry for a check a verification record's check holds, and reads the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 356,
+			"column": 42,
+			"endLine": 356,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9081fb192c5b279751045a630cf835b0434bf10a07ac4751f7af69d4b9cb6b14",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round whose account fills a check it already records",
+						"reads a round with no verification record whose account fills the verifier"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 356,
+			"column": 42,
+			"endLine": 356,
+			"endColumn": 64,
+			"mutatorName": "EqualityOperator",
+			"replacement": "verifier !== undefined",
+			"status": "generated",
+			"id": "314cf5bfab1f42c5880bc93c304ae82b11140bd49e64e318abccf1ff553880fa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round whose account fills a check it already records",
+						"refuses a filled entry for a check a verification record's check holds, and reads the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 356,
+			"column": 67,
+			"endLine": 356,
+			"endColumn": 69,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "34c87536028a30522a08c024fcc7637f268165441bebfeaf085a2160ac70c30f",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "a string has no name, so it adds only undefined to the set, and no filled entry's name is undefined"
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 356,
+			"column": 72,
+			"endLine": 356,
+			"endColumn": 82,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "0c2d32351974f174252a9816171e349dd146d5dcf5c5f9d63cbb13d6ae1bf572",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round whose account fills a check it already records",
+						"refuses a filled entry for a check a verification record's check holds, and reads the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 356,
+			"column": 89,
+			"endLine": 356,
+			"endColumn": 107,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "8e38ee7c3ce7b22e144c8d5e4740203abad27646f8705d6b3630bab5a8d9423f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round whose account fills a check it already records",
+						"refuses a filled entry for a check a check record holds, and reads the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 357,
+			"column": 40,
+			"endLine": 360,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "46dbe164488202c2336c156263aec4c70aa3cf5ab7012e37b894ac4ecf336ba6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round whose account fills a check it already records",
+						"refuses a filled entry for a check a check record holds, and reads the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 358,
+			"column": 6,
+			"endLine": 358,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "aae04125382bde2391cf76f82323d984a401d61b41a49774cc486ff663e654d9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round whose account fills a check it already records",
+						"refuses a filled entry for a check a check record holds, and reads the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 358,
+			"column": 6,
+			"endLine": 358,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8deade052c439854669beba98106645e520351d74c849fc4b1b49c06b4d411cf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round whose account fills a check it already records",
+						"refuses a filled entry for a check a check record holds, and reads the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 358,
+			"column": 33,
+			"endLine": 358,
+			"endColumn": 114,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1c6ed7c4dae6e14f75c9ff14fca0920e183d4f38f6b62e0f6fd103324fc4de68",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round whose account fills a check it already records",
+						"refuses a filled entry for a check a check record holds, and reads the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 358,
+			"column": 44,
+			"endLine": 358,
+			"endColumn": 112,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "883ec8091ca9a3b7f691bd4bbec8f60677c4653288eba4848e00741b1757ed9e"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 359,
+			"column": 2,
+			"endLine": 359,
+			"endColumn": 21,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "4f36a559b0d61c42d8285495379716539f282546b0db8f8eea55dfdce6f84e1b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round whose account fills a check it already records",
+						"refuses a filled entry for a check another filled entry holds, and reads the round without it"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 59,
+	"omitted": 0,
+	"unmutated": []
+}

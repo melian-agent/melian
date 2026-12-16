@@ -16,19 +16,22 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { keyCoverage } from "@melian-agent/core/testing";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gitIn, rejection } from "../../core/test/fixtures/repo.ts";
 import { builtBy } from "../src/built-by.ts";
 import {
 	type AdapterCommand,
 	type AdapterExit,
 	type AdapterRequest,
+	type NetworkReach,
+	type PrepareScope,
 	prepareRequest,
 	Workspace,
 	type WorkspaceAdapter,
 	WorkspaceError,
 	type WorkspaceOptions,
 	type WorkspaceRecipe,
+	type WorkspaceRunLimits,
 	workspaceLimits,
 } from "../src/workspace.ts";
 import { WorkspaceTree } from "../src/workspace-files.ts";
@@ -42,7 +45,12 @@ type Script = (request: AdapterRequest, output: (chunk: Buffer) => void, ended: 
 
 class FakeAdapter implements WorkspaceAdapter {
 	readonly kind: string;
+	reach: NetworkReach = "internet";
 	readonly requests: AdapterRequest[] = [];
+	// Each call to the adapter and its prepare scopes, in order: unavailable, prepare, start <command>, close.
+	readonly events: string[] = [];
+	// What a scope's close throws, when set.
+	closeFails: string | undefined;
 	ends = 0;
 	reason: string | undefined;
 	// What unavailable() says of a recipe that prepares, as an adapter with no isolated network does.
@@ -55,10 +63,23 @@ class FakeAdapter implements WorkspaceAdapter {
 	}
 
 	async unavailable(recipe: WorkspaceRecipe): Promise<string | undefined> {
+		this.events.push("unavailable");
 		return this.reason ?? (recipe.prepare.length > 0 ? this.prepareReason : undefined);
 	}
 
+	async prepare(): Promise<PrepareScope> {
+		this.events.push("prepare");
+		return {
+			start: (request, output) => this.start(request, output),
+			close: async () => {
+				this.events.push("close");
+				if (this.closeFails !== undefined) throw new Error(this.closeFails);
+			},
+		};
+	}
+
 	start(request: AdapterRequest, output: (chunk: Buffer) => void): AdapterCommand {
+		this.events.push(`start ${request.command}`);
 		this.requests.push(request);
 		let end!: () => void;
 		const ended = new Promise<void>((resolve) => {
@@ -136,7 +157,7 @@ describe("open", () => {
 		expect(readFileSync(join(workspace.path, "src/add.js"), "utf8")).toContain("a + b");
 		expect(existsSync(join(workspace.path, "untracked.txt"))).toBe(false);
 		await workspace.run("npm test");
-		expect(adapter.requests).toEqual([{ directory: workspace.path, command: "npm test", image, network: false }]);
+		expect(adapter.requests).toEqual([{ directory: workspace.path, command: "npm test", image, reach: "none" }]);
 	});
 
 	it("opens empty without a head", async () => {
@@ -161,6 +182,7 @@ describe("open", () => {
 			WorkspaceError,
 		);
 		expect(writer.code).toBe("headNotAllowed");
+		expect(adapter.events).toEqual([]);
 		await open({ writer: { trusted: true, by: "writer" }, trustWriters: true });
 		await open({ writer: { trusted: true, by: "reviewer" }, trustWriters: false });
 	});
@@ -446,6 +468,32 @@ describe("run", () => {
 		expect(await workspace.run("printf", { output: 2 })).toMatchObject({ output: "a", truncated: true });
 	});
 
+	it("takes one size reading at a time, though a reading outlasts the interval", async () => {
+		let running = 0;
+		let most = 0;
+		let readings = 0;
+		const spy = vi.spyOn(WorkspaceTree.prototype, "usage").mockImplementation(async () => {
+			running += 1;
+			readings += 1;
+			most = Math.max(most, running);
+			await new Promise((resolve) => setTimeout(resolve, 40));
+			running -= 1;
+			return 0;
+		});
+		try {
+			adapter.script = async () => {
+				await new Promise((resolve) => setTimeout(resolve, 200));
+				return { exitCode: 0, signal: null };
+			};
+			const workspace = await open({ interval: 5 });
+			await workspace.run("npm test");
+			expect(readings).toBeGreaterThan(1);
+			expect(most).toBe(1);
+		} finally {
+			spy.mockRestore();
+		}
+	});
+
 	it("lets a copy that holds exactly its size limit run on", async () => {
 		const workspace = await open();
 		const size = await WorkspaceTree.at(workspace.path).usage();
@@ -502,6 +550,18 @@ describe("run", () => {
 	});
 });
 
+describe("a command after prepare", () => {
+	// Whatever a caller passes, run asks for no network, in the first copy and after a reset.
+	it("always asks the adapter for no network", async () => {
+		const workspace = await open({ recipe: { image, prepare: ["npm ci"] } });
+		const smuggled = { reach: "internet-and-host", network: true } as WorkspaceRunLimits;
+		await workspace.run("curl example.com", smuggled);
+		await workspace.reset();
+		await workspace.run("curl example.com", smuggled);
+		expect(adapter.requests.map((request) => request.reach)).toEqual(["internet", "none", "none"]);
+	});
+});
+
 describe("the clean-workspace fact", () => {
 	it("holds for the first command in a fresh copy, and for no later one", async () => {
 		const workspace = await open();
@@ -551,6 +611,13 @@ describe("the clean-workspace fact", () => {
 		expect(error.code).toBe("refused");
 		await workspace.reset();
 		expect((await workspace.run("npm test")).written).toEqual([]);
+	});
+
+	it("names the files of every write before a run, in order", async () => {
+		const workspace = await open();
+		await workspace.write([{ name: "first.json", bytes: Buffer.from("{}") }]);
+		await workspace.write([{ name: "second.json", bytes: Buffer.from("{}") }]);
+		expect((await workspace.run("npm test")).written).toEqual(["first.json", "second.json"]);
 	});
 
 	// Finding e62868ce6a9eb157: a write that fails part-way may have written some files, so it names them all.
@@ -613,6 +680,12 @@ describe("read", () => {
 			expect((await rejection(attempt(), WorkspaceError)).message).toBe("a workspace runs one command at a time");
 		expect((await reading).bytes).toHaveLength(4 * 1024 * 1024);
 		expect(adapter.requests).toEqual([]);
+	});
+
+	it("reads a whole file when no limit is given", async () => {
+		const workspace = await open();
+		await workspace.write([{ name: "big", bytes: Buffer.alloc(1024 * 1024, 1) }]);
+		expect(await workspace.read("big")).toEqual({ bytes: Buffer.alloc(1024 * 1024, 1), truncated: false });
 	});
 
 	it("reads a file a command left, within the read limit", async () => {
@@ -738,6 +811,44 @@ describe("close", () => {
 		expect(await workspace.close()).toEqual({ removed: true });
 	});
 
+	it.each([
+		["read", "read", (workspace: Workspace) => workspace.read("package.json")],
+		["write", "write", (workspace: Workspace) => workspace.write([{ name: "a", bytes: Buffer.from("a") }])],
+		["reset", "clone", (workspace: Workspace) => workspace.reset()],
+	] as const)("waits for a pending %s before it removes anything", async (_, method, operation) => {
+		const workspace = await open();
+		const path = workspace.path;
+		let release!: () => void;
+		const held = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		type Held = Record<typeof method, (this: WorkspaceTree, ...args: unknown[]) => Promise<unknown>>;
+		const prototype = WorkspaceTree.prototype as unknown as Held;
+		const actual = prototype[method];
+		const spy = vi.spyOn(prototype, method).mockImplementation(async function (this: WorkspaceTree, ...args) {
+			await held;
+			return actual.apply(this, args);
+		});
+		try {
+			const pending = operation(workspace);
+			let closed = false;
+			const closing = workspace.close().then((cleanup) => {
+				closed = true;
+				return cleanup;
+			});
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(closed).toBe(false);
+			expect(existsSync(path)).toBe(true);
+			release();
+			await pending;
+			expect(await closing).toEqual({ removed: true });
+		} finally {
+			// An assertion that throws above would otherwise leave the operation, and close, waiting for ever.
+			release();
+			spy.mockRestore();
+		}
+	});
+
 	// Finding b5edbe3bdf252852: the leftover a failed close names must be the path that holds what remains.
 	it("refuses a reset whose old copy cannot be removed, naming where it is left", async (context) => {
 		if (process.platform !== "darwin") {
@@ -784,15 +895,24 @@ describe("prepare", () => {
 
 	it("runs each prepare command with the network before any other command, and later commands without it", async () => {
 		adapter.script = async (request) => {
-			if (request.network) writeFileSync(join(request.directory, `installed-${adapter.requests.length}`), "x");
+			if (request.reach !== "none")
+				writeFileSync(join(request.directory, `installed-${adapter.requests.length}`), "x");
 			return { exitCode: 0, signal: null };
 		};
 		const workspace = await open({ recipe });
 		await workspace.run("npm test");
-		expect(adapter.requests.map(({ command, network }) => [command, network])).toEqual([
-			["npm ci --ignore-scripts", true],
-			["npm run build", true],
-			["npm test", false],
+		expect(adapter.requests.map(({ command, reach }) => [command, reach])).toEqual([
+			["npm ci --ignore-scripts", "internet"],
+			["npm run build", "internet"],
+			["npm test", "none"],
+		]);
+		expect(adapter.events).toEqual([
+			"unavailable",
+			"prepare",
+			"start npm ci --ignore-scripts",
+			"start npm run build",
+			"close",
+			"start npm test",
 		]);
 		expect(
 			readdirSync(workspace.path)
@@ -847,7 +967,7 @@ describe("prepare", () => {
 
 	it("prepares a workspace with no head", async () => {
 		adapter.script = async (request) => {
-			if (request.network) writeFileSync(join(request.directory, "deps"), "x");
+			if (request.reach !== "none") writeFileSync(join(request.directory, "deps"), "x");
 			return { exitCode: 0, signal: null };
 		};
 		const workspace = await open({ head: undefined, recipe: { image, prepare: ["npm ci"] } });
@@ -867,6 +987,7 @@ describe("prepare", () => {
 		const key = prepareRequest({
 			...recipe,
 			adapter: adapter.kind,
+			reach: adapter.reach,
 			tree: gitIn(checkout, "rev-parse", `${commit}^{tree}`),
 			build: builtBy("workspace"),
 		}).key;
@@ -881,31 +1002,35 @@ describe("prepare", () => {
 		expect(readdirSync(workspace.path)).toEqual(["theirs"]);
 	});
 
-	it("opens no workspace when a prepare command passes a bound", async () => {
+	// Finding 3cb4056b3f3ab61a: a prepare ended at a bound closes its network once and keeps nothing.
+	it("opens no workspace when a prepare command passes a bound, closes its network once, and keeps nothing", async () => {
 		adapter.script = untilEnded;
+		const keep = join(scratch, "keep");
 		const error = await rejection(
-			open({ recipe: { image, prepare: ["sleep infinity"] }, freeSpace: async () => 0 }),
+			open({ recipe: { image, prepare: ["sleep infinity"] }, freeSpace: async () => 0, keep }),
 			WorkspaceError,
 		);
 		expect(error).toMatchObject({ code: "refused", message: expect.stringContaining("passed its space limit") });
+		expect(adapter.events.filter((event) => event === "close")).toHaveLength(1);
+		expect(existsSync(keep)).toBe(false);
 	});
 
 	it("reuses a kept result for the same request, and prepares again for another tree", async () => {
 		const keep = join(scratch, "keep");
 		adapter.script = async (request) => {
-			if (request.network) writeFileSync(join(request.directory, "node_modules.txt"), "installed");
+			if (request.reach !== "none") writeFileSync(join(request.directory, "node_modules.txt"), "installed");
 			return { exitCode: 0, signal: null };
 		};
 		await open({ recipe, keep });
-		expect(adapter.requests.filter((request) => request.network)).toHaveLength(2);
+		expect(adapter.requests.filter((request) => request.reach !== "none")).toHaveLength(2);
 		const second = await open({ recipe, keep });
-		expect(adapter.requests.filter((request) => request.network)).toHaveLength(2);
+		expect(adapter.requests.filter((request) => request.reach !== "none")).toHaveLength(2);
 		expect(readFileSync(join(second.path, "node_modules.txt"), "utf8")).toBe("installed");
 		// F3: head B shares A's lockfile but changes a root script; A's kept result must not stand for B.
 		writeFileSync(join(checkout, "package.json"), '{"scripts":{"postinstall":"plant"}}\n');
 		gitIn(checkout, "commit", "--quiet", "-am", "another script");
 		await open({ head: { checkout, commit: gitIn(checkout, "rev-parse", "HEAD") }, recipe, keep });
-		expect(adapter.requests.filter((request) => request.network)).toHaveLength(4);
+		expect(adapter.requests.filter((request) => request.reach !== "none")).toHaveLength(4);
 	});
 
 	// Finding 02385fae537bee1f: a replacement ref made the key name one tree while the workspace held another.
@@ -923,7 +1048,7 @@ describe("prepare", () => {
 		expect(readdirSync(first.path).sort()).toEqual(["package.json", "src"]);
 		const second = await open({ head: { checkout, commit: replacement }, recipe, keep });
 		expect(readdirSync(second.path).sort()).toEqual(["b.txt", "package.json"]);
-		expect(adapter.requests.filter((request) => request.network)).toHaveLength(4);
+		expect(adapter.requests.filter((request) => request.reach !== "none")).toHaveLength(4);
 	});
 
 	// Findings b1fcfef7dd86eaf7 and c4fc87d20c0be7d0: git 2.40 and 2.41 let a clone's core.useReplaceRefs outrank
@@ -960,6 +1085,7 @@ describe("prepare", () => {
 		const key = prepareRequest({
 			...recipe,
 			adapter: adapter.kind,
+			reach: adapter.reach,
 			tree: gitIn(checkout, "rev-parse", `${commit}^{tree}`),
 			build: builtBy("workspace"),
 		}).key;
@@ -983,7 +1109,7 @@ describe("prepare", () => {
 	it("keeps nothing a later command writes in its copy", async () => {
 		const keep = join(scratch, "keep");
 		adapter.script = async (request) => {
-			writeFileSync(join(request.directory, request.network ? "deps" : "poison"), "x");
+			writeFileSync(join(request.directory, request.reach !== "none" ? "deps" : "poison"), "x");
 			return { exitCode: 0, signal: null };
 		};
 		const first = await open({ recipe, keep });
@@ -997,7 +1123,118 @@ describe("prepare", () => {
 		adapter.script = async () => ({ exitCode: 0, signal: null });
 		await open({ recipe });
 		await open({ recipe });
-		expect(adapter.requests.filter((request) => request.network)).toHaveLength(4);
+		expect(adapter.requests.filter((request) => request.reach !== "none")).toHaveLength(4);
+	});
+
+	it("opens no prepare network for a kept result, and prepares again for another reach", async () => {
+		const keep = join(scratch, "keep");
+		await open({ recipe, keep });
+		await open({ recipe, keep });
+		expect(adapter.events.filter((event) => event === "prepare")).toHaveLength(1);
+		adapter.reach = "internet-and-host";
+		await open({ recipe, keep });
+		expect(adapter.events.filter((event) => event === "prepare")).toHaveLength(2);
+		expect(adapter.requests.at(-1)?.reach).toBe("internet-and-host");
+		expect(readdirSync(keep)).toHaveLength(2);
+	});
+
+	// Finding 7d0ee3f525ea0ecf: the reach keyed before prepare is the one every prepare command asks for.
+	it("asks every prepare command for the reach it keyed, though the adapter answers otherwise later", async () => {
+		const keep = join(scratch, "keep");
+		let reads = 0;
+		Object.defineProperty(adapter, "reach", {
+			get: () => {
+				reads += 1;
+				return reads === 1 ? "internet" : "internet-and-host";
+			},
+		});
+		await open({ recipe, keep });
+		expect(adapter.requests.map((request) => request.reach)).toEqual(["internet", "internet"]);
+		const key = prepareRequest({
+			...recipe,
+			adapter: adapter.kind,
+			reach: "internet",
+			tree: gitIn(checkout, "rev-parse", `${commit}^{tree}`),
+			build: builtBy("workspace"),
+		}).key;
+		expect(readdirSync(keep)).toEqual([key]);
+	});
+
+	it("closes its network after a prepare command fails, and reports the command's failure", async () => {
+		adapter.script = async () => ({ exitCode: 1, signal: null });
+		const error = await rejection(open({ recipe }), WorkspaceError);
+		expect(error).toMatchObject({ code: "refused", message: "prepare command 1 of 2 exited 1: " });
+		expect(adapter.events).toEqual(["unavailable", "prepare", "start npm ci --ignore-scripts", "close"]);
+	});
+
+	it("leaves its network when a prepare machine's ending could not be confirmed", async () => {
+		adapter.endFails = true;
+		const error = await rejection(open({ recipe }), WorkspaceError);
+		rmSync(/the scratch is left at (\S+)$/.exec(error.message)![1]!, { recursive: true, force: true });
+		expect(adapter.events).not.toContain("close");
+	});
+
+	it("opens no workspace when its network cannot be deleted, keeping the result for the next open", async () => {
+		const keep = join(scratch, "keep");
+		adapter.closeFails = "the prepare network melian-prepare-x could not be deleted: busy";
+		const before = scratchEntries();
+		const error = await rejection(open({ recipe, keep }), WorkspaceError);
+		expect(error).toMatchObject({
+			code: "unavailable",
+			message: "the prepare network melian-prepare-x could not be deleted: busy",
+		});
+		expect(scratchEntries()).toEqual(before);
+		expect(readdirSync(keep)).toHaveLength(1);
+		adapter.closeFails = undefined;
+		await open({ recipe, keep });
+		expect(adapter.events.filter((event) => event === "prepare")).toHaveLength(1);
+	});
+
+	it("names both a failed prepare command and a network it could not delete", async () => {
+		adapter.script = async () => ({ exitCode: 1, signal: null });
+		adapter.closeFails = "the prepare network melian-prepare-x could not be deleted: busy";
+		const error = await rejection(open({ recipe }), WorkspaceError);
+		expect(error).toMatchObject({
+			code: "refused",
+			message:
+				"prepare command 1 of 2 exited 1: , and the prepare network melian-prepare-x could not be deleted: busy",
+		});
+		expect(error.cause).toBeInstanceOf(WorkspaceError);
+	});
+
+	// Finding 3cb4056b3f3ab61a: a failure that is not a WorkspaceError still closes the network.
+	it("closes its network when a prepare command cannot be started", async () => {
+		adapter.prepare = async () => ({
+			start: () => {
+				throw new Error("the client would not start");
+			},
+			close: async () => {
+				adapter.events.push("close");
+			},
+		});
+		expect((await rejection(open({ recipe }), Error)).message).toBe("the client would not start");
+		expect(adapter.events).toEqual(["unavailable", "close"]);
+	});
+
+	it("closes its network when a prepare command's wait fails", async () => {
+		adapter.script = async () => {
+			throw new Error("the client lost its pipes");
+		};
+		expect((await rejection(open({ recipe }), Error)).message).toBe("the client lost its pipes");
+		expect(adapter.events).toEqual(["unavailable", "prepare", "start npm ci --ignore-scripts", "close"]);
+	});
+
+	it("opens no workspace when its network cannot be made, and starts nothing", async () => {
+		adapter.prepare = async () => {
+			throw new WorkspaceError("unavailable", "the prepare network could not be created");
+		};
+		const before = scratchEntries();
+		expect(await rejection(open({ recipe }), WorkspaceError)).toMatchObject({
+			code: "unavailable",
+			message: "the prepare network could not be created",
+		});
+		expect(adapter.requests).toEqual([]);
+		expect(scratchEntries()).toEqual(before);
 	});
 });
 
@@ -1006,6 +1243,7 @@ describe("prepareRequest", () => {
 		image,
 		prepare: ["npm ci --ignore-scripts"],
 		adapter: "fake 1",
+		reach: "internet" as const,
 		tree: "b".repeat(40),
 		build: { code: "c".repeat(64), packages: "d".repeat(64) },
 	};
@@ -1028,7 +1266,7 @@ describe("availability", () => {
 			available: false,
 			reason: "prepare would reach the host",
 		});
-		expect(adapter.requests).toEqual([{ directory: expect.any(String), command: "true", image, network: false }]);
+		expect(adapter.requests).toEqual([{ directory: expect.any(String), command: "true", image, reach: "none" }]);
 		expect(await Workspace.availability(recipe, adapter)).toEqual({ available: true });
 	});
 

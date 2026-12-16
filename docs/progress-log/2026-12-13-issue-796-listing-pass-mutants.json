@@ -1,0 +1,481 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "4c0753c805257a976ad8d7219f484892f38fc08f",
+		"head": "e7a1ade70151ad3de35dfbbd07e04f14162fbb5e"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/container-workspace.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "20613532eb395aed8ae19761a65257d8daff4026b33733508b059b03c3248493",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 165,
+			"column": 49,
+			"endLine": 165,
+			"endColumn": 115,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fd85a1f32d10a50a602f403f066f1574cb8eba138a5a891ece9ba15016cc868f"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 202,
+			"column": 45,
+			"endLine": 207,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5c246b24ea6010908d86f60a03129f695355f526aaba6c09e765a4563c9213a9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"lists each prepare network with the machines on it, and creates or deletes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 203,
+			"column": 17,
+			"endLine": 203,
+			"endColumn": 95,
+			"mutatorName": "OptionalChaining",
+			"replacement": "(machine.configuration as {\n  networks?: unknown;\n} | null | undefined).networks",
+			"status": "generated",
+			"id": "56edaea18d53f3545846e1bb8577f41bb295152be3bbd6c157f245afa6a1c4fe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"says it could not look when a machine has no configuration"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 204,
+			"column": 7,
+			"endLine": 204,
+			"endColumn": 89,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "46078527c14517e8bf84c89895520e53717c0ac2e5568712e8f80dcd4933fe4a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"lists each prepare network with the machines on it, and creates or deletes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 204,
+			"column": 7,
+			"endLine": 204,
+			"endColumn": 89,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2b5e1e9f1f8e684bdf4e66071705c42621065b01104cecaaa50bcbee710ec76d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"says it could not look when a machine has no configuration"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 204,
+			"column": 7,
+			"endLine": 204,
+			"endColumn": 89,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!Array.isArray(names) && !names.every(each => typeof each?.network === \"string\")",
+			"status": "generated",
+			"id": "57956a5a5bda9e1fa98617cb3962f0df079c1dcee10cae13336b24c9a325d088",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"says it could not look when a machine has no configuration"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 204,
+			"column": 7,
+			"endLine": 204,
+			"endColumn": 28,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "Array.isArray(names)",
+			"status": "generated",
+			"id": "efbc1939c92befd8fbac0a1b2662add9025662589a4566b059509cff785a27e0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"lists each prepare network with the machines on it, and creates or deletes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 204,
+			"column": 32,
+			"endLine": 204,
+			"endColumn": 89,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "names.every(each => typeof each?.network === \"string\")",
+			"status": "generated",
+			"id": "3535c13eccc44db22b974ddf5808fcbec7ddfa9f4e0926987835ab9fe597beaf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"lists each prepare network with the machines on it, and creates or deletes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 204,
+			"column": 33,
+			"endLine": 204,
+			"endColumn": 89,
+			"mutatorName": "MethodExpression",
+			"replacement": "names.some(each => typeof each?.network === \"string\")",
+			"status": "generated",
+			"id": "21bdc19be2ca4b038d94d6d4fe4fc237ff5eab0ad52711016d1b8b443e11f2cd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"lists each prepare network with the machines on it, and creates or deletes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 204,
+			"column": 45,
+			"endLine": 204,
+			"endColumn": 88,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3edc905715bba6bc4d7df5ac4516b1dcad8cf0e717fc141871ace4513e7173f3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"lists each prepare network with the machines on it, and creates or deletes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 204,
+			"column": 55,
+			"endLine": 204,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "50fb00f119eae66443f13c79f33a60be392f2e39d3101114aed3ff808ee47746",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"says it could not look when a machine has a null network"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 204,
+			"column": 55,
+			"endLine": 204,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6b1cb60d26b01e1f406baa6d35b20f6c8ee8da28c75a46e3dc514bf6620487f0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"lists each prepare network with the machines on it, and creates or deletes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 204,
+			"column": 55,
+			"endLine": 204,
+			"endColumn": 88,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof each?.network !== \"string\"",
+			"status": "generated",
+			"id": "66c012a4e9cf3530510ac380f5cd44256e0ad103b3db70962451b3c77101c2ab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"lists each prepare network with the machines on it, and creates or deletes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 204,
+			"column": 62,
+			"endLine": 204,
+			"endColumn": 75,
+			"mutatorName": "OptionalChaining",
+			"replacement": "each.network",
+			"status": "generated",
+			"id": "c6b2460cd074fdc3007c9caf7080fb511d93d288f831ece5df80a7b2aa3749b8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"says it could not look when a machine has a null network"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 204,
+			"column": 80,
+			"endLine": 204,
+			"endColumn": 88,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "39cc49dc76ef9c260bd3da6831994e6a910a339ff9afe0108384a3777454d82f"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 205,
+			"column": 4,
+			"endLine": 205,
+			"endColumn": 105,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "0a84a761f11102f1487189b2a90afa6b944ea7b32529a42100fc08461637ab1f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"says it could not look when a machine has no configuration"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 205,
+			"column": 20,
+			"endLine": 205,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "afb303c85b79d2dc181ad9719e3a1b32be70c12c25e00066ccbb0e40b3d5f771"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 206,
+			"column": 10,
+			"endLine": 206,
+			"endColumn": 93,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b644869a933c59a935b12969650fa35565f3ee19b557ec983e4036875ff55196",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"lists each prepare network with the machines on it, and creates or deletes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 206,
+			"column": 58,
+			"endLine": 206,
+			"endColumn": 90,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9d5fb6f895813af728e14b919d3c20b56ec57003f2a7fd4a7f2da479496f6ff9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"lists each prepare network with the machines on it, and creates or deletes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 213,
+			"column": 14,
+			"endLine": 213,
+			"endColumn": 78,
+			"mutatorName": "MethodExpression",
+			"replacement": "attached",
+			"status": "generated",
+			"id": "4b23ec764097a1f648c35d26a616eb4e17b9b1708cdca76a13319dee66414173",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"lists each prepare network with the machines on it, and creates or deletes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 213,
+			"column": 30,
+			"endLine": 213,
+			"endColumn": 77,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "69843e8d7470898aaa0a4a9b2b1c4f0939a4c907ecc1f1c345d8839bed72b6dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"lists each prepare network with the machines on it, and creates or deletes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 213,
+			"column": 83,
+			"endLine": 213,
+			"endColumn": 106,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "28a0edc18dc26c77f9970faf5bd3e4414abad2501b2f9f08dd0b3dd255a93098",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"leftovers",
+						"lists each prepare network with the machines on it, and creates or deletes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 22,
+	"omitted": 0,
+	"unmutated": []
+}

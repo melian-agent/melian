@@ -201,11 +201,19 @@ export class GitRecordStore implements RecordStore {
 	}
 
 	async list(changeset: string): Promise<RecordEnvelope[]> {
+		return (await this.read(changeset)).records;
+	}
+
+	/**
+	 * The records of `changeset`, as {@link GitRecordStore.list} gives them, with the branch's commit they were read
+	 * from: `null` when the remote has no such branch. Reads and never pushes.
+	 */
+	async read(changeset: string): Promise<{ readonly commit: string | null; readonly records: RecordEnvelope[] }> {
 		this.#check(changeset);
-		const { tree } = await this.#tree(this.#deadline());
+		const { tip, tree } = await this.#tree(this.#deadline());
 		tree.refuse(changeset);
-		if (tree.disposed(changeset)) return [];
-		return tree.records(changeset).map((record) => record.toJSON());
+		const records = tree.disposed(changeset) ? [] : tree.records(changeset).map((record) => record.toJSON());
+		return { commit: tip ?? null, records };
 	}
 
 	async readCell(changeset: string): Promise<RecordCell> {

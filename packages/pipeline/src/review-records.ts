@@ -353,14 +353,21 @@ export class ReviewRecords {
 				compare(a.check, b.check) || compare(`${a.check}@${a.version ?? ""}`, `${b.check}@${b.version ?? ""}`),
 		);
 		const payload: AccountPayload = {
-			v: 2,
+			v: 3,
 			checks: [...new Set(facts.checks)],
 			records,
 			// Two records alike in every field fill one entry, since an account names each once.
 			filled: [
 				...new Map(
 					facts.filled.map((record) => {
-						const entry = { ...legacy(decided(record)), status: record.status };
+						const entry =
+							record.status === "skipped"
+								? {
+										...legacy(decided(record)),
+										status: record.status,
+										cause: record.cause === "unjudged" ? null : orNull(record.cause),
+									}
+								: { ...legacy(decided(record)), status: record.status };
 						return [canonicalJson(entry), entry] as const;
 					}),
 				),
@@ -598,6 +605,13 @@ export class ReviewRecords {
 			reviewPayloads,
 		);
 	}
+}
+
+// Which check an account's filled entry stands for, compared with a record's check, so the exporter fills no check a
+// record holds. Two folder variants of a lens share its name, so a lens's check is the whole check, its absent and null
+// fields left out; any other check is its name.
+export function checkIdentity(check: { readonly name: string }): string {
+	return check.name.startsWith("lens.") ? sortedJson(check) : check.name;
 }
 
 /**

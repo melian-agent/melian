@@ -2,8 +2,10 @@ import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "node:fs/promise
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
+	type CheckRecord,
 	DirectoryRecordStore,
 	defaultConfig,
+	everyRecordCounts,
 	LevelBand,
 	MemoryRecordStore,
 	pullRequestChangesetId,
@@ -14,6 +16,7 @@ import {
 } from "@melian-agent/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { RelayBatch, RelayRefusal, relayLimits } from "../src/record-relay.ts";
+import { RecordedRound } from "../src/recorded-round.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
 
@@ -56,7 +59,7 @@ const check = (name = "static.biome") =>
 type Claim = {
 	checks?: string[];
 	allowSkip?: string[];
-	filled?: { name: string; status: "skipped" | "failed"; reason: string }[];
+	filled?: { name: string; status: "skipped" | "failed"; reason: string; cause?: "noProductionLines" }[];
 	producers?: { check: string; version?: string }[];
 };
 const account = (counted: SharedRecord[], claim: Claim = {}) =>
@@ -551,6 +554,194 @@ describe("RelayBatch", () => {
 		expect(batch.records).toHaveLength(3);
 	});
 
+	// An account that drops the mutation check's record and fills the check with leave in its place, which no review
+	// writes: the writer refuses it, so the forger writes the file.
+	it("refuses an account that fills a static check in place of its record", async () => {
+		const mutationTier = TierAccount.of({ ...defaultConfig, tiers: { relay: ["static.mutation"] } }, "relay", {
+			loaded: [],
+			selected: [],
+		});
+		const leave = {
+			name: "lens.mutation",
+			status: "skipped",
+			reason: "no production lines",
+			cause: "noProductionLines",
+		} as const;
+		const made = account([], {
+			checks: ["static.mutation"],
+			allowSkip: ["static.mutation"],
+			filled: [leave],
+		}).toJSON();
+		const payload = made.payload as { filled: { name: string }[] };
+		const forged = SharedRecord.parseEnvelope({
+			...made,
+			payload: { ...payload, filled: [{ ...payload.filled[0]!, name: "static.mutation" }] },
+		} as never);
+		const directory = await artefact(records().round([forged], undefined, [], []));
+		await plant(directory, forged.path, forged.bytes);
+		const found = await refusal(RelayBatch.read(directory, { ...writer, tier: mutationTier }));
+		expect([found.code, found.file]).toEqual(["invalidRecord", `${forged.id}.json`]);
+	});
+
+	it.each([
+		["the timeout first", ["timeout", "noProductionLines"]],
+		["the leave first", ["noProductionLines", "timeout"]],
+	] as const)(
+		"refuses leave for a mutation skip that one of two records of the check grants, %s",
+		async (_, causes) => {
+			const mutationTier = TierAccount.of({ ...defaultConfig, tiers: { relay: ["static.mutation"] } }, "relay", {
+				loaded: [],
+				selected: [],
+			});
+			const skipped = causes.map((cause, index) =>
+				records().check(
+					index === 0 ? request : "e".repeat(64),
+					{ name: "static.mutation", status: "skipped", reason: "skipped", cause },
+					[],
+				),
+			);
+			const claim = { checks: ["static.mutation"], allowSkip: ["static.mutation"] };
+			const found = await refusal(
+				RelayBatch.read(await artefact(...accounted(skipped, claim)), { ...writer, tier: mutationTier }),
+			);
+			expect([found.code, found.recordCode]).toEqual(["tierAccount", "otherSkips"]);
+		},
+	);
+
+	// A review fills only the checks no record of the round holds, so a filled entry beside a record of its check could
+	// only choose which of the two the tier's skips read.
+	describe("an account that fills a check the round already records", () => {
+		const lensTier = TierAccount.of(
+			{ ...defaultConfig, tiers: { relay: ["static.biome", "lens.correctness", "lens.contracts"] } },
+			"relay",
+			{
+				loaded: ["correctness", "contracts"],
+				selected: [
+					{ name: "correctness", covers: ["a.ts"], band: LevelBand.of(undefined) },
+					{ name: "contracts", covers: ["a.ts"], band: LevelBand.of({ floor: "skip" }) },
+				],
+			},
+		);
+		const failedCorrectness = {
+			name: "lens.correctness",
+			status: "failed",
+			version: "0123456789ab",
+			level: "careful",
+			reason: "no route",
+		} as const;
+		const lens = (
+			decided: CheckRecord = { name: "lens.correctness", status: "ran", version: "0123456789ab", level: "careful" },
+		) =>
+			records().lens(
+				{ name: "correctness", version: "0123456789ab", level: "careful", request: "e".repeat(64), probe: false },
+				{ status: "unanswered", reason: "no reply" },
+				[],
+				decided,
+			);
+		const triaged = () =>
+			records().triage(request, {
+				decision: {
+					questionSet: { name: "lenses", version: "1" },
+					decider: "recorded",
+					calibrated: false,
+					answers: [{ question: "contracts", distribution: { skip: 1 }, chosen: "skip" }],
+				},
+				inputCut: false,
+			});
+		const contracts = { name: "lens.contracts", status: "skipped", reason: "triage chose skip" } as const;
+		const lensClaim = (filled: Claim["filled"], verifier = false): Claim => ({
+			checks: ["static.biome", "lens.correctness", "lens.contracts", ...(verifier ? ["verifier"] : [])],
+			allowSkip: ["lens.contracts"],
+			filled,
+		});
+		const noVerifier = { name: "verifier", status: "failed", reason: "no route" } as const;
+		const verified = () =>
+			records().verification("f".repeat(64), {
+				claims: [],
+				dismissals: [],
+				outcomes: [],
+				check: { name: "verifier", status: "ran", version: verifierVersion },
+			});
+		const cases: [string, typeof writer, () => SharedRecord[], () => SharedRecord[]][] = [
+			[
+				"a lens record's check, field for field,",
+				{ ...writer, tier: lensTier },
+				() => accounted([check(), lens(failedCorrectness), triaged()], lensClaim([contracts])),
+				() => accounted([check(), lens(failedCorrectness), triaged()], lensClaim([contracts, failedCorrectness])),
+			],
+			[
+				"a verification record's check",
+				writer,
+				() => accounted([check(), verified()], { checks: ["static.biome", "verifier"] }),
+				() =>
+					accounted([check(), verified()], {
+						checks: ["static.biome", "verifier"],
+						filled: [{ name: "verifier", status: "failed", reason: "no route" }],
+					}),
+			],
+			[
+				"another filled entry",
+				{ ...writer, tier: lensTier },
+				// Two filled entries of different checks, so a search that met an entry itself would refuse the valid batch.
+				() => accounted([check(), lens(), triaged()], lensClaim([contracts, noVerifier], true)),
+				// A check other than a lens is one check by its name, so two entries that differ in their status still fill it twice.
+				() =>
+					accounted(
+						[check(), lens(), triaged()],
+						lensClaim([contracts, noVerifier, { ...noVerifier, status: "skipped" }], true),
+					),
+			],
+		];
+
+		// Each filled entry repeats a check a record holds, or another entry. A repeat changes no skip the tier allows, since a
+		// skip's leave holds only when every record of its check grants it, so the relay takes the batch as written.
+		it.each(cases)("takes a filled entry for a check %s holds", async (_, run, valid, filled) => {
+			expect((await RelayBatch.read(await artefact(...valid()), run)).records.length).toBeGreaterThan(0);
+			const written = filled();
+			expect((await RelayBatch.read(await artefact(...written), run)).records).toHaveLength(written.length);
+		});
+
+		// Finding 3 of the review of the rule: the shared-round reader puts the run's findings budget on the lens's check, and
+		// the relay reads the stored check without it, so a reader that keyed the two would answer apart.
+		it.each([
+			["as written", (written: SharedRecord[]) => written],
+			["in reverse", (written: SharedRecord[]) => [...written].reverse()],
+		])("gives one answer in both readers for a capped lens's exact copy, read %s", async (_, order) => {
+			const capped = records().lens(
+				{ name: "correctness", version: "0123456789ab", level: "careful", request: "e".repeat(64), probe: false },
+				{ status: "done", capped: 5 },
+				[],
+				failedCorrectness,
+			);
+			const written = order(accounted([check(), capped, triaged()], lensClaim([contracts, failedCorrectness])));
+			const round = written.find((record) => record.kind === "round")!;
+			expect(
+				(await RelayBatch.read(await artefact(...written), { ...writer, tier: lensTier })).records,
+			).toHaveLength(written.length);
+			expect(
+				RecordedRound.of(
+					written.map((record) => record.toJSON()),
+					round.id,
+					everyRecordCounts,
+				).refusal(),
+			).toBeUndefined();
+		});
+
+		// A lens's two folder variants can fail alike and differ in one field, so each field keeps them two checks.
+		it.each([
+			["version", { ...failedCorrectness, version: "fedcba987654" }],
+			["level", { ...failedCorrectness, level: "deep" }],
+		] as const)(
+			"takes a filled lens variant that differs from the record's check only in its %s",
+			async (_, filled) => {
+				const written = accounted([check(), lens(failedCorrectness), triaged()], lensClaim([contracts, filled]));
+				expect(
+					(await RelayBatch.read(await artefact(...written), { ...writer, tier: lensTier })).records,
+				).toHaveLength(written.length);
+			},
+		);
+	});
+
 	it("refuses an account that counts a record its round does not read", async () => {
 		const biome = check();
 		const triage = records().triage(request, { inputCut: false });
@@ -678,7 +869,7 @@ describe("RelayBatch", () => {
 			["a verification claim's source", () => verification("static.planted")],
 			[
 				"an account's filled record",
-				() => account([], { filled: [{ name: "static.planted", status: "skipped", reason: "planted" }] }),
+				() => account([], { filled: [{ name: "lens.planted", status: "skipped", reason: "planted" }] }),
 			],
 			["an account's producer", () => account([], { producers: [{ check: "static.planted", version: "2.0.0" }] })],
 		])("refuses %s name the tier does not give", async (_, made) => {

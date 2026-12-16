@@ -172,7 +172,7 @@ const request = (more: Partial<AdapterRequest> = {}): AdapterRequest => ({
 	directory: join(root, "copy"),
 	command: "echo 'hi'",
 	image: recipe.image,
-	network: false,
+	reach: "none",
 	...more,
 });
 
@@ -789,7 +789,10 @@ describe("SandboxAdapter.start", () => {
 	it("refuses the network and a relative path", async () => {
 		const { found } = adapter();
 		await found.unavailable(recipe);
-		expect(() => found.start(request({ network: true }), () => {})).toThrow(preparesUnruled);
+		expect(() => found.start(request({ reach: "internet" }), () => {})).toThrow(preparesUnruled);
+		expect(() => found.start(request({ reach: "internet-and-host" }), () => {})).toThrow(preparesUnruled);
+		expect(found.reach).toBe("none");
+		await expect(found.prepare()).rejects.toThrow(preparesUnruled);
 		const relative = (() => {
 			try {
 				found.start(request({ directory: "copy" }), () => {});

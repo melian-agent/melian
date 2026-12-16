@@ -15,6 +15,7 @@ import {
 	lensFindings,
 	type MelianConfig,
 	MemoryRecordStore,
+	pullRequestChangesetId,
 	type RecordEnvelope,
 	type RecordJson,
 	type RepositorySource,
@@ -60,6 +61,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mergeSightings } from "../src/findings.ts";
 import { provingHunk, reviewFiles } from "../src/lens-tools.ts";
 import { accountKey, ReviewRecords } from "../src/review-records.ts";
+import { verifierVersion } from "../src/verification-instructions.ts";
 import { provenRun } from "./fixtures/proven-run.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 import { twoLensTiers, withBudget } from "./fixtures/review-scenario.ts";
@@ -2514,3 +2516,125 @@ function renamed(
 	);
 	return { records: [...records.filter((each) => each !== round), next].map((each) => each.toJSON()), round: next.id };
 }
+
+// A review fills only the checks no record of the round holds, so a filled entry beside a record of its check could
+// only choose which of the two a reader's skips read.
+describe("a round whose account fills a check it already records", () => {
+	const shared = ReviewRecords.of(pullRequestChangesetId("github", { owner: "octo", name: "repo" }, 7), {
+		base: "a".repeat(40),
+		head: "b".repeat(40),
+	});
+	const request = "d".repeat(64);
+	const failedCorrectness = {
+		name: "lens.correctness",
+		status: "failed",
+		version: "0123456789ab",
+		level: "careful",
+		reason: "no route",
+	} as const;
+	const counted = (verified = true) => [
+		shared.check(request, { name: "static.biome", status: "ran", version: "2.0.0", findings: 0, notes: [] }, []),
+		shared.lens(
+			{ name: "correctness", version: "0123456789ab", level: "careful", request: "e".repeat(64), probe: false },
+			{ status: "unanswered", reason: "no reply" },
+			[],
+			failedCorrectness,
+		),
+		...(verified
+			? [
+					shared.verification("f".repeat(64), {
+						claims: [],
+						dismissals: [],
+						outcomes: [],
+						check: { name: "verifier", status: "ran", version: verifierVersion },
+					}),
+				]
+			: []),
+	];
+	const contracts = { name: "lens.contracts", status: "skipped", reason: "triage chose skip" } as const;
+	const refusalOf = (
+		filled: (
+			| typeof contracts
+			| typeof failedCorrectness
+			| { name: string; status: "skipped" | "failed"; reason: string }
+		)[],
+		verified = true,
+	) => {
+		const records = counted(verified);
+		const account = shared.account({
+			checks: ["static.biome", "lens.correctness", "lens.contracts", "verifier"],
+			records,
+			filled,
+			allowSkip: ["lens.contracts"],
+			producers: [],
+			resolutionPolicy: null,
+		});
+		const round = shared.round([...records, account], undefined, [], []);
+		const written = [...records, account, round].map((record) => record.toJSON());
+		return RecordedRound.of(written, round.id, everyRecordCounts).refusal();
+	};
+
+	const decisions = {
+		name: "decisions.fast",
+		status: "skipped",
+		reason: "no decision provider is configured",
+	} as const;
+	// A repeat changes no skip the tier allows, since a skip's leave holds only when every record of its check grants it.
+	it.each([
+		["a lens record's check, field for field,", [failedCorrectness]],
+		["a verification record's check", [{ name: "verifier", status: "failed", reason: "no route" }]],
+		["another filled entry", [decisions, { ...decisions, status: "failed" }]],
+	] as const)("reads a round whose account fills a check %s holds", (_, planted) => {
+		expect(refusalOf([contracts, ...planted])).toBeUndefined();
+	});
+
+	it("reads a round whose account fills a lens variant beside a record of another variant", () => {
+		expect(
+			refusalOf([
+				contracts,
+				{ name: "lens.correctness", status: "skipped", reason: "triage skipped it, as its floor allows" },
+			]),
+		).toBeUndefined();
+	});
+
+	// A lens's two folder variants can fail alike and differ in one field, so each field keeps them two checks.
+	it.each([
+		["version", { ...failedCorrectness, version: "fedcba987654" }],
+		["level", { ...failedCorrectness, level: "deep" }],
+	] as const)(
+		"reads a round whose account fills a lens variant that differs from the record's only in its %s",
+		(_, filled) => {
+			expect(refusalOf([contracts, filled])).toBeUndefined();
+		},
+	);
+
+	// Finding 1 of the review of the rule: an account that drops a static check's record and fills the check in its
+	// place. The writer refuses it, so the forger writes the file.
+	it("refuses an account that fills a static check in place of its record", () => {
+		const made = shared
+			.account({
+				checks: ["static.mutation"],
+				records: [],
+				filled: [
+					{ name: "lens.mutation", status: "skipped", reason: "no production lines", cause: "noProductionLines" },
+				],
+				allowSkip: ["static.mutation"],
+				producers: [],
+				resolutionPolicy: null,
+			})
+			.toJSON();
+		const payload = made.payload as { filled: { name: string }[] };
+		const forged = SharedRecord.parseEnvelope({
+			...made,
+			payload: { ...payload, filled: [{ ...payload.filled[0]!, name: "static.mutation" }] },
+		} as never);
+		const round = shared.round([forged], undefined, [], []);
+		expect(RecordedRound.of([forged.toJSON(), round.toJSON()], round.id, everyRecordCounts).refusal()).toMatch(
+			/fills a check at \/filled\/0 that only a record holds/,
+		);
+	});
+
+	it("reads a round with no verification record whose account fills the verifier", () => {
+		expect(refusalOf([contracts, { name: "verifier", status: "failed", reason: "no route" }], false)).toBeUndefined();
+	});
+});

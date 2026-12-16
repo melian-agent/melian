@@ -23,6 +23,7 @@ import { DecisionFiles, decisionIndexWarning } from "@melian-agent/decisions";
 import { createGitHubProvider, parseGitHubRemote, resolveGitHubToken } from "@melian-agent/github";
 import {
 	ContainerAdapter,
+	containerSettings,
 	createReviewModels,
 	melianInstall,
 	Probe,
@@ -682,7 +683,7 @@ async function probeCheck(): Promise<Check> {
 
 // Opens an empty workspace under the committed policy's image and runs `true` in it, so the line says whether one opens
 // here, not only whether the tool is installed. A policy that names no image opens none, which is no fault.
-async function workspaceCheck(cwd: string): Promise<Check> {
+async function workspaceCheck(cwd: string, container: ContainerAdapter): Promise<Check> {
 	const name = "workspace";
 	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
 	if (root === undefined) return { name, state: "warn", detail: "not inside a git repository; its policy is unknown" };
@@ -708,15 +709,70 @@ async function workspaceCheck(cwd: string): Promise<Check> {
 			};
 		// On Linux no workspace may read the checkout or its git directory, wherever the policy's opened directories lie.
 		adapter = SandboxAdapter.find(read, { listed: [root, common], checkout: root });
-	} else adapter = await ContainerAdapter.find();
+	} else adapter = container;
 	const availability = await Workspace.availability({ image, prepare }, adapter);
-	return availability.available
-		? {
+	if (!availability.available)
+		return { name, state: "warn", detail: `none can open here: ${visibleText(availability.reason)}${caveat}` };
+	// By the maintainer's ruling of 2026-12-13, prepare may reach the host on macOS; the reviewer is told.
+	const reach =
+		prepare.length > 0 && adapter.reach === "internet-and-host"
+			? "; its prepare commands run with a network that can reach this Mac and its local network"
+			: "";
+	return {
+		name,
+		state: reach === "" ? settled : "warn",
+		detail: `opens under ${visibleText(adapter.kind)} with ${visibleText(image)}, by ${source}${reach}${caveat}`,
+	};
+}
+
+// What a prepare left, whatever repository doctor runs in, since the tool's machines belong to the Mac. By the
+// maintainer's ruling of 2026-12-13, a crash mid-prepare may leave a machine running with
+// the host in reach until someone removes it, so doctor shows them and says how. It creates and deletes nothing.
+async function leftoverCheck(adapter: ContainerAdapter): Promise<Check[]> {
+	// Short enough that the name column keeps its width on a Mac with the tool, where the line always prints.
+	const name = "leftovers";
+	let found: Awaited<ReturnType<ContainerAdapter["leftovers"]>>;
+	try {
+		found = await adapter.leftovers();
+	} catch (error) {
+		return [
+			{
 				name,
-				state: settled,
-				detail: `opens under ${visibleText(adapter.kind)} with ${visibleText(image)}, by ${source}${caveat}`,
-			}
-		: { name, state: "warn", detail: `none can open here: ${visibleText(availability.reason)}${caveat}` };
+				state: "warn",
+				detail: `could not look: ${visibleText(error instanceof Error ? error.message : String(error))}`,
+			},
+		];
+	}
+	if (found === undefined) return [];
+	if (found.length === 0) return [{ name, state: "ok", detail: "no prepare network or machine left" }];
+	// The names come from the tool's listing and go into commands meant for pasting, so only a name of the exact form
+	// Melian makes gets one; any other is shown quoted.
+	const { made } = containerSettings;
+	const foreign = (each: string) => `${JSON.stringify(each)}, a name Melian did not make`;
+	const machines = found.flatMap((each) => each.machines).filter((each) => made.machine.test(each));
+	const networks = found.map((each) => each.network).filter((each) => made.network.test(each));
+	const unmade = machines.length + networks.length < found.reduce((sum, each) => sum + 1 + each.machines.length, 0);
+	const listing = found
+		.map((each) => {
+			const network = made.network.test(each.network) ? each.network : `${foreign(each.network)},`;
+			const on = each.machines.map((machine) => (made.machine.test(machine) ? machine : foreign(machine)));
+			return `${network} with ${on.length === 0 ? "no machine" : on.join(", ")}`;
+		})
+		.join("; ");
+	const remove = [
+		...(machines.length === 0 ? [] : [`\`container delete --force ${machines.join(" ")}\``]),
+		...(networks.length === 0 ? [] : [`\`container network delete ${networks.join(" ")}\``]),
+	].join(" then ");
+	const commands = remove === "" ? "" : `; remove ${unmade ? "the ones Melian named" : "them"} with ${remove}`;
+	return [
+		{
+			name,
+			state: "warn",
+			detail: visibleText(
+				`${listing}; a prepare that did not finish, or one still running, left them${commands}${unmade ? "; doctor prints no command for a name Melian did not make" : ""}`,
+			),
+		},
+	];
 }
 
 // Names credentials by provider and source, never by value.
@@ -726,6 +782,7 @@ export async function doctor(io: Io, options: { readonly fetch?: typeof globalTh
 	const authPath = piAuthPath(io.env);
 	const token = await resolveGitHubToken(io.env);
 	const gh = await run("gh", ["--version"], io.cwd);
+	const container = await ContainerAdapter.find();
 	const checks: Check[] = [
 		{
 			name: "node",
@@ -758,7 +815,8 @@ export async function doctor(io: Io, options: { readonly fetch?: typeof globalTh
 			packagesCheck(),
 			await mutationCheck(io.cwd, io.env),
 			await probeCheck(),
-			await workspaceCheck(io.cwd),
+			await workspaceCheck(io.cwd, container),
+			...(await leftoverCheck(container)),
 			await standardsCheck(io.cwd),
 			await decisionIndexCheck(io.cwd),
 		].filter((check) => check !== undefined),

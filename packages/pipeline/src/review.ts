@@ -205,7 +205,13 @@ import {
 	stillOwns,
 	undecided,
 } from "./review-index.ts";
-import { inManifestOrder, type LensDelivery, ReviewRecords, type VerificationOutcome } from "./review-records.ts";
+import {
+	checkIdentity,
+	inManifestOrder,
+	type LensDelivery,
+	ReviewRecords,
+	type VerificationOutcome,
+} from "./review-records.ts";
 import { RoundsDocument, RoundWriter } from "./rounds.ts";
 import { PrepareSpans } from "./spans.ts";
 import { StaticProof } from "./static-proof.ts";
@@ -3912,19 +3918,15 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			...lenses,
 			...(verification === undefined ? [] : [{ name: "verifier", record: verification }]),
 		];
-		const covered = new Set(exported.map(({ name }) => name));
-		// A lens check is carried only by a record that holds it, so a refused variant beside one that ran is filled.
-		const same = (check: CheckRecord) => JSON.stringify(Object.entries(check).sort(([a], [b]) => (a < b ? -1 : 1)));
-		const carried = new Map<string, number>();
-		for (const { check } of lenses)
-			if (check !== undefined) carried.set(same(check), (carried.get(same(check)) ?? 0) + 1);
+		// A lens check is covered only by a record that holds it, so a refused variant beside one that ran is filled.
+		const covered = new Set([
+			...exported.map(({ name }) => checkIdentity({ name })),
+			...lenses.flatMap(({ check }) => (check === undefined ? [] : [checkIdentity(check)])),
+		]);
 		const filled = adjudicated.filter((record): record is CheckRecord & { status: "skipped" | "failed" } => {
 			if (record.status !== "skipped" && record.status !== "failed") return false;
 			if (record.name === "verifier") return verification === undefined;
-			if (!record.name.startsWith("lens.")) return !covered.has(record.name);
-			const left = carried.get(same(record)) ?? 0;
-			if (left > 0) carried.set(same(record), left - 1);
-			return left === 0;
+			return !covered.has(checkIdentity(record));
 		});
 		// Triage's record, when it asked, so a reader can check a skip it allowed.
 		const triageRecord =

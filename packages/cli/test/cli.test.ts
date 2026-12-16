@@ -604,7 +604,7 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		const store = join(scratch, "records");
 		expect(melian(repo, ["review", target, "--records", `dir:${store}`], env).status).toBe(1);
 		const answer = melian(repo, ["coverage", target, "--records", `dir:${store}`, "--json"], env);
-		type Row = { key: string; lens: string; owed: boolean; reasons: string[] };
+		type Row = { key: string; lens: string; version: string; owed: boolean; reasons: string[] };
 		const rows = (JSON.parse(answer.stdout) as { rows: Row[] }).rows;
 		expect(answer.status).toBe(0);
 		// Scripted mode routes every tier as --model would, and the base commits no route, so none accepts its model.
@@ -625,9 +625,11 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		expect(again).toEqual(answer);
 		expect(none.status).toBe(0);
 		expect((JSON.parse(none.stdout) as { rows: Row[] }).rows).toEqual(
-			rows.map(({ key, lens }) => ({
+			rows.map(({ key, lens, version }) => ({
 				key,
 				lens,
+				version,
+				level: "careful",
 				owed: true,
 				reasons: ["noRecord"],
 				records: { noRecord: [] },

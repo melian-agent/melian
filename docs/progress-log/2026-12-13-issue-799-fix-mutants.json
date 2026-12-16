@@ -1,0 +1,90 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "0b2ceef2d95b227bcc9b608c64d239a78d3ee3d4",
+		"head": "fcbfc57ce1d5490369350e17c39308ec7bc67e43"
+	},
+	"claimsIn": [
+		"packages/core/src/changeset.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 108,
+			"column": 42,
+			"endLine": 108,
+			"endColumn": 87,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6e854285260e9a4f2f4159b292235cda3139f1157cc343d32b4c631bb2e0ec18",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/tree-entries.test.ts",
+					"path": [
+						"Changeset.mergeBases",
+						"resolves a three-dot range's base from each commit's own parents, never a grafts file's"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 108,
+			"column": 49,
+			"endLine": 108,
+			"endColumn": 85,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "85d7f95f8d6a6933bf651ea5181f128d8711aa4df7c017ec9d055a45a8c05c3d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/tree-entries.test.ts",
+					"path": [
+						"Changeset.mergeBases",
+						"resolves a three-dot range's base from each commit's own parents, never a grafts file's"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 108,
+			"column": 67,
+			"endLine": 108,
+			"endColumn": 83,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6176600bc9883bf6ebd725848aeb6831d2471d6f70a4a9c3dee2f35d689bde72",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "An empty GIT_GRAFT_FILE also turns grafts off, as git 2.43 showed for the merge-base count; the named test passes with it."
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 3,
+	"omitted": 0,
+	"unmutated": []
+}

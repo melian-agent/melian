@@ -401,13 +401,14 @@ const dismissalV2 = () =>
 	>;
 
 const account = {
-	v: 2,
+	v: 3,
 	checks: ["guardrails", "lens.security"],
 	records: ["1".repeat(64), "2".repeat(64)],
 	filled: [
 		{
 			name: "decisions.triage",
 			status: "skipped",
+			cause: null,
 			reason: "no record",
 			error: null,
 			version: null,
@@ -419,7 +420,7 @@ const account = {
 		},
 		{ ...decided("lens.design", lensVersion, "careful", legacyLineage), status: "failed" },
 		{ ...decided("lens.design", lensVersion, "careful", legacyLineage), status: "failed", reason: "unexpected" },
-	],
+	] as Record<string, RecordJson>[],
 	allowSkip: ["decisions.triage", "lens.design"],
 	producers: [
 		{ check: "guardrails", version: null, ids: null },
@@ -429,6 +430,13 @@ const account = {
 	resolutionPolicy: "2:0123456789abcdef",
 };
 samples.push(["account", account]);
+// The account main wrote before a filled skip named its cause.
+const accountV2 = {
+	...account,
+	v: 2,
+	filled: account.filled.map(({ cause: _, ...rest }) => rest),
+};
+samples.push(["account", accountV2]);
 
 // Checked by their own authority, so the walk removes them whole and does not go inside.
 const opaque = new Set(["sightings", "sighting/finding", "claims/0/verification", "decision/answers/0/distribution"]);
@@ -476,6 +484,9 @@ const bounds: readonly [string, string, RecordJson][] = [
 	["account", "filled/0/status", "ran"],
 	["account", "producers/2/ids/0", "x"],
 	["account", "resolutionPolicy", "2:0123456789abcdeg"],
+	["account", "filled/0/cause", "unjudged"],
+	["account", "filled/1/cause", "covered"],
+	["account", "filled/1/cause", null],
 ];
 
 // Each other value an enumerated field takes, so every one the schema lists is accepted.
@@ -489,7 +500,12 @@ const variants: readonly [string, string, RecordJson][] = [
 	["verification", "outcomes/2/outcome", { status: "exhausted", reason: withheld }],
 	["telemetry", "stages/0/ended", "tokens"],
 	["telemetry", "stages/0/ended", null],
-	["account", "filled/1/status", "skipped"],
+	["account", "filled/0/cause", "covered"],
+	["account", "filled/0/cause", "triage"],
+	["account", "filled/0/cause", "noProductionLines"],
+	["account", "filled/0/cause", "headNotAllowed"],
+	["account", "filled/0/cause", "timeout"],
+	["account", "filled/0/cause", "unmutated"],
 	["account", "filled/0/reason", null],
 	["account", "resolutionPolicy", null],
 ];
@@ -523,7 +539,8 @@ describe("review payload checks", () => {
 	});
 
 	it.each(samples)("refuses a %s payload of another version, sample %#", (kind, payload) => {
-		const known = kind === "verification" || kind === "lens" ? 4 : kind === "account" || kind === "dismissal" ? 2 : 1;
+		const known =
+			kind === "verification" || kind === "lens" ? 4 : kind === "account" ? 3 : kind === "dismissal" ? 2 : 1;
 		for (const v of [0, known + 1])
 			expect(check(kind, { ...(payload as Record<string, RecordJson>), v })).toMatch(/schema/);
 	});
@@ -952,6 +969,44 @@ describe("review payload checks", () => {
 		expect(check("dismissal", at(dismissalV2(), ["cited", "0", "head", "mode"], mode))).toBeUndefined();
 	});
 
+	it("reads a filled skip's cause only in an account of version 3", () => {
+		const filled = (v: number, cause?: string | null) =>
+			check("account", {
+				...account,
+				v,
+				filled: [{ ...accountV2.filled[0]!, ...(cause === undefined ? {} : { cause }) }],
+			});
+		expect(filled(3, "covered")).toBeUndefined();
+		expect(filled(3)).toMatch(/schema/);
+		expect(filled(2)).toBeUndefined();
+		expect(filled(2, "covered")).toMatch(/schema/);
+		expect(filled(2, null)).toMatch(/schema/);
+	});
+
+	// A review fills only the tier's lenses and questions and the verifier; any other check arrives as its record.
+	it.each(["guardrails", "static.mutation", "lenses.security", "verifiers"])(
+		"refuses a version 3 account that fills %s",
+		(name) => {
+			const filled = [{ ...account.filled[0]!, name }];
+			expect(check("account", { ...account, filled })).toBe("fills a check at /filled/0 that only a record holds");
+		},
+	);
+
+	it("names the first entry that fills a check only a record holds", () => {
+		const filled = [...account.filled, { ...account.filled[0]!, name: "static.mutation" }];
+		expect(check("account", { ...account, filled })).toBe("fills a check at /filled/3 that only a record holds");
+	});
+
+	it.each(["decisions.triage", "lens.design", "verifier"])("takes a version 3 account that fills %s", (name) => {
+		expect(check("account", { ...account, filled: [{ ...account.filled[0]!, name }] })).toBeUndefined();
+	});
+
+	it("takes a version 2 account that fills a static check, as main wrote none and reads them under its own rule", () => {
+		expect(
+			check("account", { ...accountV2, filled: [{ ...accountV2.filled[0]!, name: "static.mutation" }] }),
+		).toBeUndefined();
+	});
+
 	it("refuses a version 1 dismissal that states a kind", () => {
 		const payload = samples.find(([kind]) => kind === "dismissal")?.[1] as Record<string, RecordJson>;
 		expect(check("dismissal", { ...payload, kind: "wont-fix" })).toMatch(/schema/);
@@ -993,7 +1048,7 @@ describe("review payload checks", () => {
 	});
 
 	it("takes a version-1 account, which names no resolution policy, and checks its order as version 2's", () => {
-		const { resolutionPolicy: _, ...fields } = account;
+		const { resolutionPolicy: _, ...fields } = accountV2;
 		const legacy = { ...fields, v: 1 };
 		expect(check("account", legacy)).toBeUndefined();
 		expect(check("account", { ...legacy, resolutionPolicy: account.resolutionPolicy })).toMatch(/schema/);

@@ -222,6 +222,7 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 			["a leading dash, which would read as a flag", `-node@sha256:${digest}`],
 			["a space", `no de@sha256:${digest}`],
 			["another algorithm", `node@sha512:${digest}`],
+			["a digest followed by more text", `node@sha256:${digest}0`],
 		])("refuses an image named by %s", async (_, named) => {
 			writeFiles(repo, { "melian.yaml": `workspace: { image: '${named}' }\n` });
 			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "workspace.image" });
