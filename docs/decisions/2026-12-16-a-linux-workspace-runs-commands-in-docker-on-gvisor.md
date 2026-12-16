@@ -148,7 +148,7 @@ Each command is also held to the workspace's own time, output and size limits, u
 
 **Memory.** 4 GiB matches the macOS machine. Checked by a run: the scratch counts against it. Under `--memory 256m` with a 1 GiB tmpfs, writing 400 MB to `/tmp` ended the container with exit 137.
 
-**Several workspaces at once.** The limits are per container. The adapter starts no more containers at once than the host's memory holds at 4 GiB each with 4 GiB left over, and never fewer than one: three on the round's 16 GB runner. If the host's own out-of-memory killer still ends Melian or the daemon, the round fails and reads not reviewed. It fails closed.
+**Several workspaces at once.** The limits are per container. The adapter starts no more containers at once than the host's memory holds at 4 GiB each with 4 GiB left over: `floor((memory − 4 GiB) / 4 GiB)`, two on the round's 16 GB runner. A host with less than 8 GiB holds none, so the adapter is unavailable there and the reason says so; a host below the reserve fails closed rather than starting one container that eats it. If the host's own out-of-memory killer still ends Melian or the daemon, the round fails and reads not reviewed. It fails closed.
 
 ## Ending a command
 
