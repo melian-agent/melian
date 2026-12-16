@@ -249,9 +249,26 @@ The keyring follow-up, #812, gates the shell reviewer running by default on a Li
 
 ## Keys
 
-A workspace adapter's `kind` names it and its version. For Docker it names `docker`, the daemon's server version and `runsc`'s release, as `docker 28.0.4 runsc release-20261207.4`. It names neither the opened directories, which Docker ignores, nor the daemon's other settings. Two keys hold it, so nothing prepared or run under one adapter is reused under the other:
+A workspace adapter's `kind` names it and its version. For Docker it names, from what the host answers at each open:
 
-- **The kept prepare result** already holds the adapter and its version. Prepare cannot run under Docker until #800, so no result is kept under the Docker kind yet. The adapter's pull request changes [the identity guideline](../guidelines/identity.md)'s row to read, in its "decides" column, unchanged, and in its key: "The key holds the image by digest, the prepare commands in order, the adapter's `kind`, which for Docker names the daemon's server version and `runsc`'s release, the build, …", with a test that the same request under the two kinds keeps two results.
+- `docker`, and the client's and the server's versions, from `docker version`;
+- the daemon's platform, its operating system and architecture, from `docker info`;
+- the `runsc` entry's path, from `docker info`. It has no arguments, since the adapter refuses an entry with any;
+- `runsc`'s release, from `runsc --version` run at that path. Docker reports no release of its own, so the binary is the authority.
+
+For example: `docker client 29.9.3 server 29.9.3 linux/amd64 runsc /usr/local/bin/runsc release-20261207.4`.
+
+The keys below also hold the image ID Docker resolved for the recipe's digest, the digest of the image's configuration. A recipe may name an image index, which names one image per platform, so the digest alone would key an amd64 run and an arm64 run as one.
+
+The kind leaves out, each for its reason:
+
+- the opened directories, which Docker ignores;
+- the daemon's other settings, such as its storage driver and registry mirror: a command sees the image the image ID names, under the flags above, whatever they are;
+- the kernel check's result: a workspace opens only after it passes, so no key is made where it failed.
+
+Two keys hold the kind, so nothing prepared or run under one adapter is reused under the other:
+
+- **The kept prepare result** already holds the adapter and its version. Prepare cannot run under Docker until #800, so no result is kept under the Docker kind yet. The adapter's pull request changes [the identity guideline](../guidelines/identity.md)'s row to read, in its "decides" column, unchanged, and in its key: "The key holds the image by digest, the prepare commands in order, the image ID Docker resolved, the adapter's `kind`, which for Docker names the client's and server's versions, the platform, and `runsc`'s path and release, the build, …", with a test that the same request under the two kinds keeps two results.
 - **The lens request**, for a run whose evidence came from a workspace's commands. That run's request holds the `kind` of the adapter its workspace opened under, as a probing run's request holds `probingHost`. A run made under sandbox-runtime on the host's programs is never reused on a Docker host, on the image's programs, or the other way round. No lens runs commands in a workspace until [issue #780](https://github.com/melian-agent/melian/issues/780), so #780 adds the field and changes that row, with a test that a run under one kind does not stand for the other. The adapter's pull request gives #780 the `kind` to key.
 
 The record of a run that used a workspace names the adapter it opened under, so a reader of a verdict can tell a Docker run from a sandbox-runtime one. That record also lands with #780.
