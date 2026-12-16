@@ -13,3 +13,10 @@ After the first reviewed head, 403506ad0, drew Codex's review, [the round](https
 - keeps the runner's other daemon settings, its registry mirror included, and pulls Melian's check images;
 - proves the round's install steps in a `check.yml` job with no secret, where a `--ref` dispatch could not;
 - adds a third question for the maintainer, on running as root, with a run that showed a command as `0:0` leaving a setuid-root file in the copy on the host.
+
+[The round on 103635f4f](https://github.com/melian-agent/melian/pull/838#issuecomment-7755708736) drew six acknowledge findings. A second pass, adding no mechanism by the coordinator's choice of approach:
+
+- keys the workspace by the uid and gid its commands run as, and by the daemon's seccomp profile as `docker info` reports it;
+- fixes the container's hostname and resolver with Docker's own flags, checked by a run;
+- names concurrent Melian processes off the runner, and the daemon's own seccomp profile, as known limits, with [issue #840](https://github.com/melian-agent/melian/issues/840) for the first;
+- holds each open question's stricter option until the maintainer answers, in the decision and in the design.
