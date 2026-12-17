@@ -511,8 +511,8 @@ describe("usage", () => {
 		writeFileSync(join(outside, "big"), Buffer.alloc(8 * 1024 * 1024, 1));
 		mkdirSync(join(tree.path, "d"));
 		const swapping = `cd '${tree.path}' || exit 1; while true; do mv d d.real; ln -s '${outside}' d; rm d; mv d.real d; ln -s '${outside}' d.link; mv d d.real; mv d.link d; rm d; mv d.real d; done`;
-		// GNU du can die of SIGABRT, printing nothing, when a directory it walks is swapped under it, and the reading then
-		// refuses, which counts nothing of the host.
+		// Under load du has once failed a reading for a reason other than a vanished entry, and the reading then refuses,
+		// which counts nothing of the host; no run here has reproduced it.
 		const readings = await whileRunning(swapping, () =>
 			tree.usage().catch((error: unknown) => {
 				if (error instanceof WorkspaceError && error.code === "refused") return "refused" as const;
