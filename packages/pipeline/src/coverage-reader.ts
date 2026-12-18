@@ -357,7 +357,7 @@ class Sighting {
 			this.cited.every((entry) => {
 				const shown = read.shown.find(({ path }) => path === entry.path);
 				if (shown !== undefined && !atPresent(shown, present)) return false;
-				return same(entry, present.cited(entry.path)) || (shown?.whole === true && covers(entry.path));
+				return same(entry, present.cited(entry.path)) || covers(entry.path);
 			}) &&
 			!sightings.some((each) => each.record === read && each.finding.id === this.finding.id)
 		);
