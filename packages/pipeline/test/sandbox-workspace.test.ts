@@ -1114,6 +1114,34 @@ describe("SandboxAdapter.start", () => {
 		expect(output.join("")).toBe("/p|L|");
 	});
 
+	it("runs in a directory, and with a scratch, whose paths hold an apostrophe", async () => {
+		const sandbox = new FakeSandbox();
+		sandbox.wrap = async (command) => ["/bin/sh", "-c", command];
+		const scratch = join(root, "it's scratch");
+		mkdirSync(scratch);
+		const found = SandboxAdapter.find(["~/tools"], {
+			platform: "linux",
+			[hostSeam]: { host, uid: 1 },
+			sandbox,
+			scratch,
+			listed: [],
+		});
+		await found.unavailable(recipe);
+		const directory = join(root, "it's copy");
+		mkdirSync(directory);
+		const output: string[] = [];
+		const command = found.start(
+			request({ directory, command: 'printf "%s|%s|%s" "$PWD" "$HOME" "$TMPDIR"' }),
+			(chunk) => output.push(chunk.toString()),
+		);
+		expect(await command.wait()).toEqual({ exitCode: 0, signal: null });
+		const [pwd, home, tmp] = output.join("").split("|");
+		expect(pwd).toBe(directory);
+		expect(dirname(home!)).toBe(dirname(tmp!));
+		expect(home!.startsWith(`${scratch}/`)).toBe(true);
+		expect([home!.slice(dirname(home!).length), tmp!.slice(dirname(tmp!).length)]).toEqual(["/home", "/tmp"]);
+	});
+
 	it("reads the exit of a started command at once, though its pipes closed before it", async () => {
 		const made = adapter(["~/tools"], { grace: 60_000 });
 		await made.found.unavailable(recipe);
