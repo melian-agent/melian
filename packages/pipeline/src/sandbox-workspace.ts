@@ -489,9 +489,15 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		// No close reaches an adapter, so it cannot tell when its workspace is done with the directories it checked.
 		if (this.#claimed) return "this Linux workspace adapter already serves a workspace, and serves one alone";
 		this.#claimed = true;
-		const npm = await npmFiles(this.#host, this.#scratch);
-		const listed = "paths" in npm ? [...new Set([...this.#listed, ...npm.paths])] : [];
-		const found = "refused" in npm ? npm : await openedDirectories(this.#read, this.#host, listed, this.#walk);
+		let listed: readonly string[] = [];
+		let found: Awaited<ReturnType<typeof openedDirectories>>;
+		try {
+			const npm = await npmFiles(this.#host, this.#scratch);
+			if ("paths" in npm) listed = [...new Set([...this.#listed, ...npm.paths])];
+			found = "refused" in npm ? npm : await openedDirectories(this.#read, this.#host, listed, this.#walk);
+		} catch (error) {
+			found = { refused: `Melian cannot check this Linux workspace: ${(error as Error).message}` };
+		}
 		if ("refused" in found) {
 			this.#claimed = false;
 			return found.refused;

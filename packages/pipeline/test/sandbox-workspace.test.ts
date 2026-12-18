@@ -786,6 +786,14 @@ describe("SandboxAdapter.start", () => {
 		expect(await found.unavailable(recipe)).toBeUndefined();
 	});
 
+	it("refuses an open whose check throws, and opens the next once the cause is gone", async () => {
+		const { found } = adapter();
+		rmSync(join(root, "scratch"), { recursive: true, force: true });
+		expect(await found.unavailable(recipe)).toMatch(/^Melian cannot check this Linux workspace: .*ENOENT/);
+		mkdirSync(join(root, "scratch"));
+		expect(await found.unavailable(recipe)).toBeUndefined();
+	});
+
 	it("refuses the network and a relative path", async () => {
 		const { found } = adapter();
 		await found.unavailable(recipe);
