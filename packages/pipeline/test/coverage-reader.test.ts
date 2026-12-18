@@ -1510,7 +1510,7 @@ const payoffCases: Record<string, () => Case> = {
 			expected: ["a.ts correctness: covered", "lib/x.ts correctness: covered", "F: fallen", "G: dismissed"],
 		};
 	},
-	"841 T6: the later read reports the defect reworded, under a new ID": () => {
+	"841 T6: the later read reports the defect under another rule, so under a new ID": () => {
 		const reworded = finding("a.ts", { rule: "reworded", evidence: ["lib/x.ts"] });
 		return {
 			records: fixed([[R2, lib("6"), { sightings: [reworded] }]]),

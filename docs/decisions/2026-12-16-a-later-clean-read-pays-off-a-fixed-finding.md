@@ -31,5 +31,5 @@ The rule stores no new fact and changes no payload. It reads the lens records' `
 
 - **An author who changes a cited file without fixing it can lose a true finding to one silent read.** A full review can do the same on any push. Letting an open thread keep its file owed waits until change-request threads become records.
 - **A debt is paid only when the lens reads the path.** A round can only name each fallen cited path to the lens and ask it to read the path with `read_diff`, which [issue #805](https://github.com/melian-agent/melian/issues/805) builds. A lens that reads its own file but not the cited one leaves the debt in place.
-- **A reworded defect gets a new ID and does not block a payoff.** It stands as a candidate for the verifier.
+- **A defect reported under another rule, or on other lines, gets a new ID and does not block a payoff.** It stands as a candidate for the verifier.
 - **Some debts never end.** A cited file outside the change that a merge of `main` moves can never be shown to a lens, so its finding's file stays owed. So does a cited file put back to its base. Both review too much, never too little. [Issue #846](https://github.com/melian-agent/melian/issues/846) is the way to end that debt.
