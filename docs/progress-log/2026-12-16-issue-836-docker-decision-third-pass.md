@@ -9,3 +9,5 @@
 [The design](../design.md) changes its sentence on a round's fallback to match. Plan step 50 repeats none of the changed sentences.
 
 No test reproduces a contradiction in prose, so this pass has no failing test first. The next round on the pull request stands in for one.
+
+[The round on aa7288ac2](https://github.com/melian-agent/melian/pull/838#issuecomment-7823087280) found the same class once more: the decision had an image refused "naming each volume", and a volume's path is the image publisher's text. A refusal for the image's volumes, or for an unknown `Config` key, now records a closed cause, `image-volumes` or `image-config-key`, and only the local terminal names the volumes or the key, JSON-quoted. No test reproduces a gap in prose; the next round stands in for one.

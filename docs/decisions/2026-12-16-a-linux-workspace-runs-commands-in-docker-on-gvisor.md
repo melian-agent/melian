@@ -106,7 +106,7 @@ An image's configuration can run a program, or add a writable place, that the fl
 
 | `Config` field | What it does at `docker run` | What the adapter does |
 |---|---|---|
-| `Volumes` | Docker makes a volume on the host's disk at each declared path, writable even under `--read-only`. 200 MiB written there landed under `/var/lib/docker/volumes`, outside every size limit. | Refuses the image, naming each volume. No flag removes a declared volume, and a tmpfs laid over it would hide the image's choice rather than refuse it. |
+| `Volumes` | Docker makes a volume on the host's disk at each declared path, writable even under `--read-only`. 200 MiB written there landed under `/var/lib/docker/volumes`, outside every size limit. | Refuses the image, with the closed cause `image-volumes`. No flag removes a declared volume, and a tmpfs laid over it would hide the image's choice rather than refuse it. |
 | `Entrypoint` | Runs before the command, as the image chose. | `--entrypoint ""`. The run showed the image's entrypoint did not run. |
 | `Cmd` | The default command. | Replaced: Melian always names the command. |
 | `Healthcheck` | Docker runs the check's command inside the container, on its own timer, beside the command. | `--no-healthcheck`. The run showed no health state. |
@@ -120,7 +120,9 @@ An image's configuration can run a program, or add a writable place, that the fl
 
 The image's `Env` stays. The image is the recipe's own choice, named by digest in a writer's base policy, as its programs are, and its variables belong with those programs. The containment check's Environment rule reads `Config.Env` to tell those variables from anything of the host's.
 
-A field a later Docker adds is unknown to this table. The adapter's code lists these keys and the ones `docker run` ignores, which `docker image inspect` prints for every image, such as `AttachStdin` and `Tty`. It refuses an image whose `Config` holds any other key with a value that is not empty, so a new way to run something fails closed until the table names it.
+A field a later Docker adds is unknown to this table. The adapter's code lists these keys and the ones `docker run` ignores, which `docker image inspect` prints for every image, such as `AttachStdin` and `Tty`. It refuses an image whose `Config` holds any other key with a value that is not empty, with the closed cause `image-config-key`, so a new way to run something fails closed until the table names it.
+
+A volume's path and a `Config` key are text the image's publisher wrote, and a publisher can put terminal escapes or bidirectional overrides in them. So the reason a refusal records, and that the run's record, the round's comment and any model prompt carry, is the closed cause alone, as [shared records carry no outside text](2026-11-16-shared-records-carry-no-outside-text.md). Only the local terminal and `melian doctor` name the volumes or the key, each JSON-quoted, so a control or bidirectional character prints as an escape.
 
 ### The client
 
@@ -290,7 +292,7 @@ Two keys hold the kind, so nothing prepared or run under one adapter is reused u
 - **The kept prepare result** already holds the adapter and its version. Prepare cannot run under Docker until #800, so no result is kept under the Docker kind yet. The adapter's pull request changes [the identity guideline](../guidelines/identity.md)'s row to read, in its "decides" column, unchanged, and in its key: "The key holds the image by digest, the prepare commands in order, the image ID Docker resolved, the adapter's `kind`, which for Docker names the client's and server's versions, the platform, and `runsc`'s path and release, the build, …", with a test that the same request under the two kinds keeps two results.
 - **The lens request**, for a run whose evidence came from a workspace's commands. That run's request holds the `kind` of the adapter its workspace opened under, as a probing run's request holds `probingHost`. A run made under sandbox-runtime on the host's programs is never reused on a Docker host, on the image's programs, or the other way round. No lens runs commands in a workspace until [issue #780](https://github.com/melian-agent/melian/issues/780), so #780 adds the field and changes that row, with a test that a run under one kind does not stand for the other. The adapter's pull request gives #780 the `kind` to key.
 
-The record of a run that used a workspace names the adapter it opened under, by its closed code and validated release fields, and a fallback's reason, as a closed code naming why Docker on gVisor was unavailable, such as a failed condition, a failed kernel check or `runtime-arguments`, so a reader of a verdict can tell a Docker run from a sandbox-runtime one. That record, and the line in the round's comment, land with #780.
+The record of a run that used a workspace names the adapter it opened under, by its closed code and validated release fields, and a fallback's reason, as a closed code naming why Docker on gVisor was unavailable, such as a failed condition, a failed kernel check, `runtime-arguments`, `image-volumes` or `image-config-key`, so a reader of a verdict can tell a Docker run from a sandbox-runtime one. That record, and the line in the round's comment, land with #780.
 
 ## Size
 
