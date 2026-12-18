@@ -839,6 +839,17 @@ describe("SandboxAdapter.start", () => {
 		expect(sandbox.policies[0]!.deny).toContain(join(root, "company", "npmrc"));
 	});
 
+	it("reads npm's configuration from its own empty project, whatever a workspace root above the scratch says", async () => {
+		writeFileSync(join(host.home, ".npmrc"), `globalconfig=${join(root, "company", "npmrc")}\n`);
+		writeFileSync(join(root, "package.json"), JSON.stringify({ workspaces: ["scratch/melian-npm-*"] }));
+		writeFileSync(join(root, ".npmrc"), `globalconfig=${join(root, "decoy")}\nuserconfig=${join(root, "decoy-user")}\n`);
+		const { sandbox } = await started();
+		expect(sandbox.policies[0]!.deny).toContain(join(root, "company", "npmrc"));
+		expect(sandbox.policies[0]!.deny).toContain(join(host.home, ".npmrc"));
+		expect(sandbox.policies[0]!.deny).not.toContain(join(root, "decoy"));
+		expect(sandbox.policies[0]!.deny).not.toContain(join(root, "decoy-user"));
+	});
+
 	it("denies the global configuration under a prefix a user .npmrc sets, as npm's loader reads it", async () => {
 		writeFileSync(join(host.home, ".npmrc"), `prefix=${join(root, "prefix")}\n`);
 		const { sandbox } = await started();

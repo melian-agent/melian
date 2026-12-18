@@ -199,7 +199,9 @@ async function npmFiles(
 			execPath,
 			// A copy, since the loader writes `npm_config_*` variables into the environment it is given.
 			env: { ...host.env },
-			argv: [execPath, "melian"],
+			// Without it the loader walks up past the project to a workspace root that lists it, whose .npmrc would outrank
+			// the user's.
+			argv: [execPath, "melian", "--no-workspaces"],
 			cwd: project,
 			warn: false,
 		});
