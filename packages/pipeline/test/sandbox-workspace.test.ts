@@ -15,7 +15,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import type * as nodeOs from "node:os";
-import { tmpdir, userInfo } from "node:os";
+import { homedir, tmpdir, userInfo } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
@@ -47,7 +47,7 @@ vi.mock("node:fs", async (importOriginal) => {
 
 vi.mock("node:os", async (importOriginal) => {
 	const os = await importOriginal<typeof nodeOs>();
-	return { ...os, userInfo: vi.fn(os.userInfo) };
+	return { ...os, homedir: vi.fn(os.homedir), userInfo: vi.fn(os.userInfo) };
 });
 
 const version = installedVersion("@anthropic-ai/sandbox-runtime", import.meta.url);
@@ -309,9 +309,27 @@ describe("SandboxAdapter.find", () => {
 		);
 	});
 
-	it("never asks the password database when the caller names the host", async () => {
+	it("opens nothing, and says why, when Node cannot find Melian's home directory", async () => {
+		vi.mocked(homedir).mockImplementationOnce(() => {
+			throw new Error("uv_os_homedir returned ENOENT");
+		});
+		const found = SandboxAdapter.find([], {
+			platform: "linux",
+			[hostSeam]: { uid: 1 },
+			sandbox: new FakeSandbox(),
+			listed: [],
+		});
+		expect(await found.unavailable(recipe)).toBe(
+			"Melian cannot find its home directory: uv_os_homedir returned ENOENT",
+		);
+	});
+
+	it("never asks the password database or Node for a home when the caller names the host", async () => {
 		vi.mocked(userInfo).mockImplementationOnce(() => {
 			throw new Error("uv_os_get_passwd returned ENOENT");
+		});
+		vi.mocked(homedir).mockImplementationOnce(() => {
+			throw new Error("uv_os_homedir returned ENOENT");
 		});
 		try {
 			const found = SandboxAdapter.find([], {
@@ -322,8 +340,10 @@ describe("SandboxAdapter.find", () => {
 			});
 			expect(await found.unavailable(recipe)).toBeUndefined();
 			expect(userInfo).not.toHaveBeenCalled();
+			expect(homedir).not.toHaveBeenCalled();
 		} finally {
 			vi.mocked(userInfo).mockReset();
+			vi.mocked(homedir).mockReset();
 		}
 	});
 

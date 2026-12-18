@@ -240,10 +240,23 @@ function databaseHome(): { readonly home: string } | { readonly refused: string 
 	}
 }
 
+// The home directory Node names, from $HOME or else the password database. Where neither names one, Melian cannot say
+// which home to deny, so no workspace opens.
+function ownHome(): { readonly home: string } | { readonly refused: string } {
+	try {
+		return { home: real(homedir()) };
+	} catch (error) {
+		return { refused: `Melian cannot find its home directory: ${(error as Error).message}` };
+	}
+}
+
 // Melian's own host. The sandbox denies every home any of Melian's own readers would read: $HOME's, and the password
-// database's.
-function ownHost(database: { readonly home: string } | { readonly refused: string }): SandboxHost {
-	const home = real(homedir());
+// database's. A host with no home opens no workspace, so the root stands in for it.
+function ownHost(
+	database: { readonly home: string } | { readonly refused: string },
+	own: { readonly home: string } | { readonly refused: string },
+): SandboxHost {
+	const home = "home" in own ? own.home : sep;
 	return {
 		home,
 		otherHomes: "home" in database && database.home !== home ? [database.home] : [],
@@ -484,18 +497,21 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		const kind = `sandbox-runtime ${installedVersion("@anthropic-ai/sandbox-runtime", import.meta.url)}${sorted.length === 0 ? "" : ` reading ${sorted.join(", ")}`}`;
 		const seam = options[hostSeam];
 		const database = seam?.host === undefined ? databaseHome() : { home: seam.host.home };
-		const host = seam?.host ?? ownHost(database);
+		const own = seam?.host === undefined ? ownHome() : { home: seam.host.home };
+		const host = seam?.host ?? ownHost(database, own);
 		const listed = listedPaths(host, options.checkout);
 		const reason =
 			(options.platform ?? hostPlatform()) !== "linux"
 				? "the sandbox-runtime adapter runs on Linux"
 				: (seam?.uid === undefined ? process.getuid?.() === 0 || process.geteuid?.() === 0 : seam.uid === 0)
 					? asRoot
-					: "refused" in database
-						? database.refused
-						: "refused" in listed
-							? listed.refused
-							: (options.sandbox ?? new RuntimeSandbox()).unavailable();
+					: "refused" in own
+						? own.refused
+						: "refused" in database
+							? database.refused
+							: "refused" in listed
+								? listed.refused
+								: (options.sandbox ?? new RuntimeSandbox()).unavailable();
 		return new SandboxAdapter(kind, reason, sorted, options, host, "paths" in listed ? listed.paths : []);
 	}
 
