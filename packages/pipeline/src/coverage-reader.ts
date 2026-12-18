@@ -346,14 +346,20 @@ class Sighting {
 	}
 
 	// Issue #841's payoff; an injection is never paid off by a silent read, since a reworded injection reads as silence.
-	paidBy(read: CountedRead, present: PresentChange, sightings: readonly Sighting[]): boolean {
+	paidBy(
+		read: CountedRead,
+		present: PresentChange,
+		sightings: readonly Sighting[],
+		covers: (path: string) => boolean,
+	): boolean {
 		return (
 			!this.citation.injection &&
 			this.cited.every((entry) => {
 				const shown = read.shown.find(({ path }) => path === entry.path);
 				if (shown !== undefined && !atPresent(shown, present)) return false;
-				return same(entry, present.cited(entry.path)) || shown?.whole === true;
-			}) && !sightings.some((each) => each.record === read && each.finding.id === this.finding.id)
+				return same(entry, present.cited(entry.path)) || (shown?.whole === true && covers(entry.path));
+			}) &&
+			!sightings.some((each) => each.record === read && each.finding.id === this.finding.id)
 		);
 	}
 }
@@ -580,61 +586,70 @@ export class CoverageReader {
 				.map((each) => canonicalJson([each.record.payload.name, each.record.payload.version, each.finding.id])),
 		);
 		let stopped = 0;
-		const rows = (present.mergeBases === "none" ? [] : present.keys).flatMap((key) => {
+		const pairs = (present.mergeBases === "none" ? [] : present.keys).flatMap((key) => {
 			const applying = lenses.lenses(key).map((lens) => ({
 				name: lens.name,
 				version: lens.version,
 				digest: lenses.digest(key, lens),
 			}));
 			const variants = applying.map(({ name, version, digest }) => ({ name, version, digest: digest?.value }));
-			return applying.flatMap(({ digest, ...lens }): ReadRow[] => {
+			return applying.flatMap(({ digest, ...lens }) => {
 				const variant = { ...lens, digest: digest?.value };
 				const named = variants.filter(({ name }) => name === lens.name);
 				// A lens whose band's floor is `skip` owes the file nothing, so the owed set never turns on triage.
 				const required = digest?.required;
 				if (required === "skip") return [];
 				const given = new Map<ReadReason, Set<string>>();
-				const give = (reason: ReadReason, id?: string) => {
-					const ids = given.get(reason) ?? new Set<string>();
-					if (id !== undefined) ids.add(id);
-					given.set(reason, ids);
-				};
 				const covering: CountedRead[] = [];
 				for (const read of counted.reads) {
 					if (!read.speaksFor(variant, key, named)) continue;
 					const shown = read.shown.find(({ path }) => path === key);
 					if (shown === undefined) continue;
 					const reasons = reasonsFor(read, shown, present, digest, required, voids);
-					for (const reason of reasons) give(reason, read.id);
+					for (const reason of reasons) given.set(reason, (given.get(reason) ?? new Set()).add(read.id));
 					if (reasons.length === 0) covering.push(read);
 				}
-				if (given.size === 0 && covering.length === 0) give("noRecord");
-				for (const sighting of counted.sightings)
-					if (
-						sighting.citation.path === key &&
-						!sighting.stands(present) &&
-						sighting.record.speaksFor(variant, key, named) &&
-						!stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id])) &&
-						!covering.some((read) => sighting.paidBy(read, present, counted.sightings))
-					)
-						give("changedFinding", sighting.record.id);
-				if (present.mergeBases === "several") give("mergeBases");
-				const owed = covering.length === 0 || given.has("changedFinding") || present.mergeBases === "several";
-				if (!owed) stopped += covering.filter(stoppedShort).length;
-				const reasons = owed ? ([...given.keys()].sort() as ReadReason[]) : [];
-				return [
-					{
-						key,
-						lens: lens.name,
-						version: lens.version,
-						level: required ?? null,
-						owed,
-						reasons,
-						records: Object.fromEntries(reasons.map((reason) => [reason, sorted(given.get(reason)!)])),
-						coveredBy: sorted(covering.map(({ id }) => id)),
-					},
-				];
+				return [{ key, lens, variant, named, required, given, covering }];
 			});
+		});
+		// A payoff needs its read to cover each changed cited path under that path's own policy, as Codex's review asked.
+		const covered = new Set(
+			pairs.flatMap(({ key, lens, covering }) => covering.map((read) => canonicalJson([key, lens.name, read.id]))),
+		);
+		const rows = pairs.map(({ key, lens, variant, named, required, given, covering }): ReadRow => {
+			const give = (reason: ReadReason, id?: string) => {
+				const ids = given.get(reason) ?? new Set<string>();
+				if (id !== undefined) ids.add(id);
+				given.set(reason, ids);
+			};
+			if (given.size === 0 && covering.length === 0) give("noRecord");
+			for (const sighting of counted.sightings)
+				if (
+					sighting.citation.path === key &&
+					!sighting.stands(present) &&
+					sighting.record.speaksFor(variant, key, named) &&
+					!stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id])) &&
+					!covering.some((read) =>
+						sighting.paidBy(read, present, counted.sightings, (path) =>
+							covered.has(canonicalJson([path, lens.name, read.id])),
+						),
+					)
+				)
+					give("changedFinding", sighting.record.id);
+			if (present.mergeBases === "several") give("mergeBases");
+			const owed = covering.length === 0 || given.has("changedFinding") || present.mergeBases === "several";
+			if (!owed) stopped += covering.filter(stoppedShort).length;
+			const reasons = owed ? ([...given.keys()].sort() as ReadReason[]) : [];
+			return {
+				key,
+				lens: lens.name,
+				version: lens.version,
+				level: required ?? null,
+				owed,
+				reasons,
+				records: Object.fromEntries(reasons.map((reason) => [reason, sorted(given.get(reason)!)])),
+				coveredBy: sorted(covering.map(({ id }) => id)),
+			};
 		});
 		return new CoverageAnswer({
 			revision: present.revision,

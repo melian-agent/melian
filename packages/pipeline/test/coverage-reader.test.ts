@@ -1638,6 +1638,14 @@ const payoffCases: Record<string, () => Case> = {
 			],
 		};
 	},
+	"841 T13: the paying read was shown a cited file under a policy it no longer has": () => ({
+		records: fixed([
+			[R2, lib("6"), { policy: (path: string) => (path === "a.ts" ? digestOf(correctness).value : null) }],
+		]),
+		now: { world: lib("6"), sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: digest,fileChanged", "F: fallen"],
+	}),
 	"841 T11: a fixed file put back to its base, so no longer in the change": () => ({
 		records: () => [
 			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),

@@ -15,13 +15,13 @@ For example, `correctness` sights finding F on `a.ts`, citing `lib/x.ts`. The au
 
 A covering read of the file, by the variant the fallen sighting belongs to, pays that sighting off when all four hold:
 
-1. The read was shown whole, at its present entries and diff rows, every cited path whose cited entry differs from its entry now.
+1. The read was shown whole, at its present entries and diff rows, every cited path whose cited entry differs from its entry now, and covers each such path as the reader counts a read of a file: under that path's own policy digest, level and model.
 2. The read was shown no cited path at other entries than its present ones.
 3. The read's record holds no sighting of the same finding ID.
 
 4. The fallen sighting's finding is not an injection attempt.
 
-The fourth condition narrows the rule the maintainer approved. Builder agent: it came from the Actions round on [pull request #847](https://github.com/melian-agent/melian/pull/847) and its review of record. An author who rewrites the injected text leaves the lens nothing to sight, and the silent read that follows would otherwise pay the injection off. A rewording draws no finding of its own, so silence proves nothing there. The coordinator asked on 2026-12-18 that this narrowing be recorded here and is telling the maintainer.
+The fourth condition narrows the rule the maintainer approved. Builder agent: it came from the Actions round on [pull request #847](https://github.com/melian-agent/melian/pull/847) and its review of record. An author who rewrites the injected text leaves the lens nothing to sight, and the silent read that follows would otherwise pay the injection off. A rewording draws no finding of its own, so silence proves nothing there. Codex's review of the same head found that a read shown a cited path under a policy it no longer has still paid, so the first condition now asks the read to cover each such path. Both narrow the rule in the safe direction. The coordinator asked on 2026-12-18 that these be recorded here and is telling the maintainer.
 
 A covering read is one the reader already counts for the file. So the read's own record must still be named by a round, its policy digest must match and its model must be accepted. Only a sighting of the same ID blocks a payoff. Another finding on the file is judged by its own sightings.
 
