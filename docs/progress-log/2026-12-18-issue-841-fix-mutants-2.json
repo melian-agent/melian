@@ -1,0 +1,90 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "ae7a55d163f6915dccfa11aea76c90de4cc9f8fd",
+		"head": "0aabbb9cb15a4e8ae52cd020dbaf3ebdc41648a4"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/coverage-reader.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 360,
+			"column": 11,
+			"endLine": 360,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "131d1f048d2f46b9e86838c7fe3c28d51c71ac629bc06116bff10dde04ad3efe",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 6: a lens none of whose sightings of a finding stands owes the finding's file",
+						"owes the file even where a read covers it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 360,
+			"column": 11,
+			"endLine": 360,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4a8e8eb36a7acdbc59f2cd37013643454554aa16945fc8fec9d49b803ad3ce38",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"covers in the plan a fixed finding's file once a later clean read was shown the fix whole, and counts its budget-ended read (issue #841)"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 360,
+			"column": 11,
+			"endLine": 360,
+			"endColumn": 71,
+			"mutatorName": "LogicalOperator",
+			"replacement": "same(entry, present.cited(entry.path)) && covers(entry.path)",
+			"status": "generated",
+			"id": "346f07ca59622cfcaae987e3f05f780078cc6190a16c01db958c93995b27bd27",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"covers in the plan a fixed finding's file once a later clean read was shown the fix whole, and counts its budget-ended read (issue #841)"
+					]
+				}
+			}
+		}
+	],
+	"total": 3,
+	"omitted": 0,
+	"unmutated": []
+}
