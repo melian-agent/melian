@@ -166,7 +166,20 @@ export function listedPaths(
 						? join(host.home, value.slice(1))
 						: undefined;
 			if (at === undefined) return { refused: `${name} is ${value}, a relative path Melian cannot place` };
-			variables.push(...(under.length === 0 ? [at] : under.map((path) => join(at, path))));
+			// A reader that folds a parent segment by text, as npm and Melian's own do, reads one path, and a reader that
+			// opens the value as written climbs out of the link before it and reads another, so both are listed.
+			let places = [at];
+			if (value.split(sep).includes("..") && name !== "MELIAN_STATE_DIR") {
+				try {
+					places = [resolve(at), realpathSync.native(isAbsolute(value) ? value : `${host.home}${value.slice(1)}`)];
+				} catch {
+					return {
+						refused: `${name} is ${value}, a path through a parent directory that does not exist, which Melian cannot place`,
+					};
+				}
+			}
+			for (const place of places)
+				variables.push(...(under.length === 0 ? [place] : under.map((path) => join(place, path))));
 		}
 	}
 	const prefix = dirname(dirname(real(host.execPath)));
@@ -283,10 +296,10 @@ export async function openedDirectories(
 	];
 	const opened: string[] = [];
 	for (const written of read) {
-		const path = written.startsWith("~/") ? join(host.home, written.slice(2)) : written;
+		const path = written.startsWith("~/") ? `${host.home}${written.slice(1)}` : written;
 		let resolved: string;
 		try {
-			resolved = realpathSync(path);
+			resolved = realpathSync.native(path);
 		} catch {
 			return { refused: `the workspace reads ${written}, which does not exist` };
 		}

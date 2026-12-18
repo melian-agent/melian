@@ -423,6 +423,24 @@ describe("listedPaths", () => {
 		expect(at({ MELIAN_STATE_DIR: "~/state" })).toEqual(["/h/state"]);
 	});
 
+	it("lists a parent segment both as written and resolved through the link before it", () => {
+		mkdirSync(join(root, "vault", "inner"), { recursive: true });
+		mkdirSync(join(root, "vault", "gnupg"));
+		symlinkSync(join(root, "vault", "inner"), join(host.home, "link"));
+		for (const value of [`${host.home}/link/../gnupg`, "~/link/../gnupg"]) {
+			const paths = pathsOf({ ...host, env: { GNUPGHOME: value } });
+			expect(paths).toContain(join(root, "vault", "gnupg"));
+			expect(paths).toContain(join(host.home, "gnupg"));
+		}
+	});
+
+	it("refuses a variable whose path holds a parent segment and does not exist", () => {
+		const value = `${host.home}/link/../gnupg`;
+		expect(listedPaths({ ...host, env: { GNUPGHOME: value } })).toEqual({
+			refused: `GNUPGHOME is ${value}, a path through a parent directory that does not exist, which Melian cannot place`,
+		});
+	});
+
 	it.each([
 		["CODEX_HOME", "codex", undefined],
 		["GNUPGHOME", "./gnupg", "/c"],
@@ -459,6 +477,16 @@ describe("openedDirectories", () => {
 		symlinkSync(join(root, "opt"), join(host.home, "via"));
 		expect(await openedDirectories(["~/tools", join(root, "opt"), "~/via"], host, listed())).toEqual({
 			opened: [tools(), join(root, "opt"), join(root, "opt")],
+		});
+	});
+
+	it("resolves a parent segment through the link before it, as the kernel opens the path", async () => {
+		mkdirSync(join(root, "opt", "v1"), { recursive: true });
+		mkdirSync(join(root, "opt", "shared"));
+		mkdirSync(join(tools(), "shared"));
+		symlinkSync(join(root, "opt", "v1"), join(tools(), "current"));
+		expect(await openedDirectories(["~/tools/current/../shared"], host, listed())).toEqual({
+			opened: [join(root, "opt", "shared")],
 		});
 	});
 
