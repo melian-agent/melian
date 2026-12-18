@@ -345,13 +345,10 @@ class Sighting {
 		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
 	}
 
-	/**
-	 * Whether `read`, a covering read of the finding's file by the variant this sighting is owed to, pays its fall off,
-	 * by issue #841: it was shown whole, at its present entries, each cited file that has changed since, was shown no
-	 * cited file at other entries, and sighted the finding nowhere among `sightings`.
-	 */
+	// Issue #841's payoff; an injection is never paid off by a silent read, since a reworded injection reads as silence.
 	paidBy(read: CountedRead, present: PresentChange, sightings: readonly Sighting[]): boolean {
 		return (
+			!this.citation.injection &&
 			this.cited.every((entry) => {
 				const shown = read.shown.find(({ path }) => path === entry.path);
 				if (shown !== undefined && !atPresent(shown, present)) return false;

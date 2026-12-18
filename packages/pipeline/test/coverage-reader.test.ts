@@ -1616,6 +1616,28 @@ const payoffCases: Record<string, () => Case> = {
 			],
 		};
 	},
+	"841 T12: an injection whose injected file is rewritten, then read clean": () => {
+		const injected = finding("a.ts", {
+			rule: "melian/injection-attempt",
+			lens: "trust-boundary",
+			evidence: ["lib/x.ts"],
+		});
+		const rewritten = lib("6", { "a.ts": ["1", "3"] });
+		return {
+			records: () => [
+				...reviewed(run({ world: lib("5"), lens: "trust-boundary", shown: both, sightings: [injected] })),
+				...reviewed(run({ world: rewritten, lens: "trust-boundary", sides: R2, shown: both })),
+			],
+			now: { world: rewritten, sides: R2, keys: both },
+			names: ["trust-boundary"],
+			ids: () => ({ I: injected }),
+			expected: [
+				"a.ts trust-boundary: changedFinding,fileChanged,injection",
+				"lib/x.ts trust-boundary: covered",
+				"I: fallen",
+			],
+		};
+	},
 	"841 T11: a fixed file put back to its base, so no longer in the change": () => ({
 		records: () => [
 			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
