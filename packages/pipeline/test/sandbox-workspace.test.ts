@@ -932,6 +932,15 @@ describe("SandboxAdapter.start", () => {
 		expect(sandbox.policies[0]!.deny).not.toContain(join(root, "decoy-user"));
 	});
 
+	it("refuses to open a directory that holds a file npm's loader reads", async () => {
+		mkdirSync(join(host.home, "tools", "company"));
+		writeFileSync(join(host.home, "tools", "company", "npmrc"), "");
+		writeFileSync(join(host.home, ".npmrc"), `globalconfig=${join(host.home, "tools", "company", "npmrc")}\n`);
+		expect(await adapter(["~/tools"]).found.unavailable(recipe)).toBe(
+			`the workspace reads ~/tools, and ${join(host.home, "tools", "company", "npmrc")}, which no workspace may read, is at or under it`,
+		);
+	});
+
 	it("denies the global configuration under a prefix a user .npmrc sets, as npm's loader reads it", async () => {
 		writeFileSync(join(host.home, ".npmrc"), `prefix=${join(root, "prefix")}\n`);
 		const { sandbox } = await started();
