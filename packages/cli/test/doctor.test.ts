@@ -16,6 +16,13 @@ let repo: string;
 let home: string;
 
 beforeEach(() => {
+	// Every test here reads as a host with no container tool, unless it names one, so the Mac it runs on decides nothing.
+	vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+		kind: "container",
+		reach: "internet-and-host",
+		leftovers: async () => undefined,
+		unavailable: async () => "the container adapter runs on macOS",
+	} as unknown as pipeline.ContainerAdapter);
 	// A real empty probe takes seconds on a loaded runner; the probes line has tests of its own below.
 	vi.spyOn(pipeline.Probe, "availability").mockResolvedValue({ available: true });
 	vi.spyOn(pipeline.Probe, "gitAvailability").mockResolvedValue({ available: true });
@@ -36,7 +43,16 @@ beforeEach(() => {
 	gitIn(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
 });
 
+// Directories outside any git repository, which a test makes and afterEach removes.
+const outside: string[] = [];
+const outsideGit = () => {
+	const made = realpathSync(mkdtempSync(join(tmpdir(), "melian-doctor-nogit-")));
+	outside.push(made);
+	return made;
+};
+
 afterEach(() => {
+	for (const each of outside.splice(0)) rmSync(each, { recursive: true, force: true });
 	vi.useRealTimers();
 	vi.unstubAllEnvs();
 	vi.unstubAllGlobals();
@@ -723,20 +739,35 @@ describe("doctor workspace", () => {
 		return gitIn(repo, "rev-parse", "--short=7", "HEAD");
 	}
 
-	it("says none opens when the base names no image, and asks no adapter", async () => {
-		const find = vi.spyOn(pipeline.ContainerAdapter, "find");
+	it("says, outside a git repository, that the policy is unknown", async () => {
+		const cwd = outsideGit();
+		const { status, stdout } = await run(github(), undefined, { cwd });
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			"not inside a git repository; its policy is unknown",
+		]);
+		expect(status).toBe(0);
+	});
+
+	it("says none opens when the base names no image, and opens nothing to say so", async () => {
+		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+			kind: "container 1.7.1",
+			leftovers: async () => undefined,
+		} as pipeline.ContainerAdapter);
+		const availability = vi.spyOn(pipeline.Workspace, "availability");
 		writeFileSync(join(repo, "melian.yaml"), `workspace: { image: '${image}' }\n`);
 		const { status, stdout } = await run(github());
 		expect(line(stdout)).toMatch(
 			/^ok {4}workspace\s+none opens: policy origin\/HEAD \([0-9a-f]{7}\) names no workspace.image$/,
 		);
-		expect(find).not.toHaveBeenCalled();
+		expect(availability).not.toHaveBeenCalled();
 		expect(status).toBe(0);
 	});
 
 	it("says a workspace opens under the adapter it found, with the base's image", async () => {
 		const short = commitPolicy(`workspace: { image: '${image}' }\n`);
-		const adapter = { kind: "container 1.7.1" } as pipeline.ContainerAdapter;
+		const adapter = { kind: "container 1.7.1", leftovers: async () => undefined } as pipeline.ContainerAdapter;
 		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue(adapter);
 		const availability = vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
 		const { status, stdout } = await run(github());
@@ -756,6 +787,7 @@ describe("doctor workspace", () => {
 		gitIn(repo, "update-ref", "-d", "refs/remotes/origin/main");
 		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
 			kind: "container 1.7.1",
+			leftovers: async () => undefined,
 		} as pipeline.ContainerAdapter);
 		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
 		const { status, stdout } = await run(github());
@@ -767,10 +799,202 @@ describe("doctor workspace", () => {
 		expect(status).toBe(0);
 	});
 
+	// The maintainer's ruling of 2026-12-13: prepare may reach the host on macOS, and the reviewer is told.
+	it("warns that the base's prepare commands can reach this Mac, though a workspace opens", async () => {
+		const short = commitPolicy(`workspace: { image: '${image}', prepare: [npm ci] }\n`);
+		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+			kind: "container 1.7.1",
+			leftovers: async () => undefined,
+			reach: "internet-and-host",
+		} as pipeline.ContainerAdapter);
+		const availability = vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { status, stdout } = await run(github());
+		expect(availability.mock.calls[0]![0]).toEqual({ image, prepare: ["npm ci"] });
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			`opens under container 1.7.1 with ${image}, by policy origin/HEAD (${short}); its prepare commands run with a network that can reach this Mac and its local network`,
+		]);
+		expect(status).toBe(0);
+	});
+
+	it.each([
+		["a recipe with no prepare commands", "", "internet-and-host"],
+		["an adapter whose prepare network reaches the internet alone", ", prepare: [npm ci]", "internet"],
+	])("warns of no reach for %s", async (_, prepare, reach) => {
+		const short = commitPolicy(`workspace: { image: '${image}'${prepare} }\n`);
+		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+			kind: "container 1.7.1",
+			leftovers: async () => undefined,
+			reach,
+		} as pipeline.ContainerAdapter);
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { stdout } = await run(github());
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"ok",
+			"workspace",
+			`opens under container 1.7.1 with ${image}, by policy origin/HEAD (${short})`,
+		]);
+	});
+
+	describe("prepare leftovers", () => {
+		const leftoverLine = (stdout: string) =>
+			stdout
+				.split("\n")
+				.find((each) => / {2}leftovers\s+/.test(each))
+				?.split(/ {2,}/);
+		const found = (leftovers: pipeline.ContainerAdapter["leftovers"]) => {
+			commitPolicy(`workspace: { image: '${image}' }\n`);
+			vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+				kind: "container 1.7.1",
+				reach: "internet-and-host",
+				leftovers,
+			} as pipeline.ContainerAdapter);
+			vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		};
+
+		// Leftovers belong to the Mac, not to the repository doctor runs in, so no policy state may hide them.
+		describe.each([
+			["outside a git repository", () => ({ cwd: outsideGit() })],
+			[
+				"under a policy doctor cannot read",
+				() => {
+					commitPolicy("workspace: { bogus: 1 }\n");
+					return {};
+				},
+			],
+			[
+				"under a policy that names no image",
+				() => {
+					commitPolicy("trust: { writers: true }\n");
+					return {};
+				},
+			],
+			[
+				"where no workspace can open",
+				() => {
+					commitPolicy(`workspace: { image: '${image}' }\n`);
+					vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: false, reason: "no image" });
+					return {};
+				},
+			],
+		])("%s", (_, setup) => {
+			it("still lists a leftover", async () => {
+				const overrides = setup();
+				const leftovers: pipeline.ContainerAdapter["leftovers"] = async () => [
+					{ network: "melian-prepare-0123456789abcdef", machines: [] },
+				];
+				vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+					kind: "container 1.7.1",
+					reach: "internet-and-host",
+					leftovers,
+				} as pipeline.ContainerAdapter);
+				const { stdout } = await run(github(), undefined, overrides);
+				expect(leftoverLine(stdout)?.slice(0, 2)).toEqual(["warn", "leftovers"]);
+				expect(leftoverLine(stdout)?.[2]).toMatch(/^melian-prepare-0123456789abcdef with no machine; /);
+			});
+		});
+
+		it("says none when no prepare left anything", async () => {
+			found(async () => []);
+			const { status, stdout } = await run(github());
+			expect(leftoverLine(stdout)).toEqual(["ok", "leftovers", "no prepare network or machine left"]);
+			expect(status).toBe(0);
+		});
+
+		it("names a leftover network, its machine, and the commands that remove them", async () => {
+			found(async () => [{ network: "melian-prepare-0123456789abcdef", machines: ["melian-ws-00112233445566aa"] }]);
+			const { status, stdout } = await run(github());
+			expect(leftoverLine(stdout)).toEqual([
+				"warn",
+				"leftovers",
+				"melian-prepare-0123456789abcdef with melian-ws-00112233445566aa; a prepare that did not finish, or one still running, left them; remove them with `container delete --force melian-ws-00112233445566aa` then `container network delete melian-prepare-0123456789abcdef`",
+			]);
+			expect(status).toBe(0);
+		});
+
+		it("names several leftovers, a network with no machine among them", async () => {
+			found(async () => [
+				{
+					network: "melian-prepare-0123456789abcdef",
+					machines: ["melian-ws-00112233445566aa", "melian-ws-bbccddeeff001122"],
+				},
+				{ network: "melian-prepare-fedcba9876543210", machines: [] },
+			]);
+			const { stdout } = await run(github());
+			expect(leftoverLine(stdout)).toEqual([
+				"warn",
+				"leftovers",
+				"melian-prepare-0123456789abcdef with melian-ws-00112233445566aa, melian-ws-bbccddeeff001122; melian-prepare-fedcba9876543210 with no machine; a prepare that did not finish, or one still running, left them; remove them with `container delete --force melian-ws-00112233445566aa melian-ws-bbccddeeff001122` then `container network delete melian-prepare-0123456789abcdef melian-prepare-fedcba9876543210`",
+			]);
+		});
+
+		it("names only the networks when no machine is left", async () => {
+			found(async () => [{ network: "melian-prepare-fedcba9876543210", machines: [] }]);
+			const { stdout } = await run(github());
+			expect(leftoverLine(stdout)?.[2]).toBe(
+				"melian-prepare-fedcba9876543210 with no machine; a prepare that did not finish, or one still running, left them; remove them with `container network delete melian-prepare-fedcba9876543210`",
+			);
+		});
+
+		// The names come from the tool's listing, so a command is printed only for a name of the exact form Melian makes.
+		it.each([
+			["a space", "melian-prepare-0123456789abcde f"],
+			["a semicolon", "melian-prepare-0123456789abcde;"],
+			["a command substitution", "melian-prepare-$(touch x)"],
+			["a leading dash", "-melian-prepare-0123456789abcdef"],
+			["one character too many", "melian-prepare-0123456789abcdef0"],
+			["one hex digit too few", "melian-prepare-0123456789abcde"],
+			["letters past f", "melian-prepare-gggggggggggggggg"],
+		])("prints no command for a network whose name has %s", async (_, network) => {
+			found(async () => [{ network, machines: [] }]);
+			const { stdout } = await run(github());
+			expect(leftoverLine(stdout)?.[2]).toBe(
+				`${JSON.stringify(network)}, a name Melian did not make, with no machine; a prepare that did not finish, or one still running, left them; doctor prints no command for a name Melian did not make`,
+			);
+		});
+
+		it.each([
+			["a space", "melian-ws-00112233445566a a"],
+			["a semicolon", "melian-ws-00112233445566a;"],
+			["a command substitution", "melian-ws-$(touch x)"],
+			["a leading dash", "-melian-ws-00112233445566aa"],
+			["one character too many", "melian-ws-00112233445566aa0"],
+			["one hex digit too few", "melian-ws-00112233445566a"],
+			["letters past f", "melian-ws-gggggggggggggggg"],
+		])("prints no command for a machine whose name has %s", async (_, machine) => {
+			found(async () => [{ network: "melian-prepare-0123456789abcdef", machines: [machine] }]);
+			const { stdout } = await run(github());
+			expect(leftoverLine(stdout)?.[2]).toBe(
+				`melian-prepare-0123456789abcdef with ${JSON.stringify(machine)}, a name Melian did not make; a prepare that did not finish, or one still running, left them; remove the ones Melian named with \`container network delete melian-prepare-0123456789abcdef\`; doctor prints no command for a name Melian did not make`,
+			);
+		});
+
+		it("says it could not look when the tool cannot list them, never none", async () => {
+			found(async () => {
+				throw new Error("the tool could not list its networks: XPC error\u001b[2J");
+			});
+			const { status, stdout } = await run(github());
+			expect(leftoverLine(stdout)).toEqual([
+				"warn",
+				"leftovers",
+				"could not look: the tool could not list its networks: XPC error\\u001b[2J",
+			]);
+			expect(status).toBe(0);
+		});
+
+		it("prints no line where there is no tool to ask", async () => {
+			found(async () => undefined);
+			const { stdout } = await run(github());
+			expect(leftoverLine(stdout)).toBeUndefined();
+		});
+	});
+
 	it("warns, without failing, why none can open, the base's prepare commands included", async () => {
 		commitPolicy(`workspace: { image: '${image}', prepare: [npm ci] }\n`);
 		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
 			kind: "container 1.7.1",
+			leftovers: async () => undefined,
 		} as pipeline.ContainerAdapter);
 		const availability = vi
 			.spyOn(pipeline.Workspace, "availability")

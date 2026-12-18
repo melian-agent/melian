@@ -151,7 +151,7 @@ export class CoverageAnswer {
 	/** The answer as text, one line per row and finding, each line as `visible` renders it for a terminal. */
 	render(visible: (text: string) => string): string {
 		const lines = this.rows.map((row) =>
-			visible(`${row.key}  ${row.lens}  ${row.owed ? `owed: ${row.reasons.join(", ")}` : "covered"}`),
+			visible(`${row.key}  ${row.lens} ${row.version}  ${row.owed ? `owed: ${row.reasons.join(", ")}` : "covered"}`),
 		);
 		for (const finding of this.findings) {
 			const state = !finding.standing
@@ -177,6 +177,7 @@ export class CoverageAnswer {
 
 type Shown = NonNullable<LensPayload["delivery"]>["shown"][number];
 type Lenses = Pick<FilePolicies, "lenses" | "digest">;
+type Variant = { readonly name: string; readonly version: string; readonly digest: string | undefined };
 
 const same = (left: FileEntries, right: FileEntries | undefined) =>
 	right !== undefined &&
@@ -302,6 +303,19 @@ class CountedRead {
 	finished(): boolean {
 		const { outcome, check } = this.payload;
 		return outcome.status === "done" && outcome.capped === null && check?.status === "ran";
+	}
+
+	/**
+	 * Whether the record is `lens`'s at `key`, among the `variants` of its name there: the variant its version names, else
+	 * the one whose digest it was shown the file under. A record that names none is every variant's.
+	 */
+	speaksFor(lens: Variant, key: string, variants: readonly Variant[]): boolean {
+		if (this.payload.name !== lens.name) return false;
+		const policy = this.shown.find(({ path }) => path === key)?.policy;
+		const owner =
+			variants.find(({ version }) => version === this.payload.version) ??
+			variants.find(({ digest }) => digest !== undefined && digest === policy);
+		return owner === undefined || owner.version === lens.version;
 	}
 }
 
@@ -548,12 +562,19 @@ export class CoverageReader {
 		const stands = new Set(
 			counted.sightings
 				.filter((each) => each.stands(present))
-				.map((each) => canonicalJson([each.record.payload.name, each.finding.id])),
+				.map((each) => canonicalJson([each.record.payload.name, each.record.payload.version, each.finding.id])),
 		);
 		let stopped = 0;
-		const rows = (present.mergeBases === "none" ? [] : present.keys).flatMap((key) =>
-			lenses.lenses(key).flatMap((lens): ReadRow[] => {
-				const digest = lenses.digest(key, lens);
+		const rows = (present.mergeBases === "none" ? [] : present.keys).flatMap((key) => {
+			const applying = lenses.lenses(key).map((lens) => ({
+				name: lens.name,
+				version: lens.version,
+				digest: lenses.digest(key, lens),
+			}));
+			const variants = applying.map(({ name, version, digest }) => ({ name, version, digest: digest?.value }));
+			return applying.flatMap(({ digest, ...lens }): ReadRow[] => {
+				const variant = { ...lens, digest: digest?.value };
+				const named = variants.filter(({ name }) => name === lens.name);
 				// A lens whose band's floor is `skip` owes the file nothing, so the owed set never turns on triage.
 				const required = digest?.required;
 				if (required === "skip") return [];
@@ -565,7 +586,7 @@ export class CoverageReader {
 				};
 				const covering: CountedRead[] = [];
 				for (const read of counted.reads) {
-					if (read.payload.name !== lens.name) continue;
+					if (!read.speaksFor(variant, key, named)) continue;
 					const shown = read.shown.find(({ path }) => path === key);
 					if (shown === undefined) continue;
 					const reasons = reasonsFor(read, shown, present, digest, required, voids);
@@ -575,9 +596,10 @@ export class CoverageReader {
 				if (given.size === 0 && covering.length === 0) give("noRecord");
 				for (const sighting of counted.sightings)
 					if (
-						sighting.record.payload.name === lens.name &&
 						sighting.citation.path === key &&
-						!stands.has(canonicalJson([lens.name, sighting.finding.id]))
+						!sighting.stands(present) &&
+						sighting.record.speaksFor(variant, key, named) &&
+						!stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id]))
 					)
 						give("changedFinding", sighting.record.id);
 				if (present.mergeBases === "several") give("mergeBases");
@@ -596,8 +618,8 @@ export class CoverageReader {
 						coveredBy: sorted(covering.map(({ id }) => id)),
 					},
 				];
-			}),
-		);
+			});
+		});
 		return new CoverageAnswer({
 			revision: present.revision,
 			mergeBases: present.mergeBases,

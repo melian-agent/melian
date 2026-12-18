@@ -133,7 +133,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(await main(["coverage", "main...feature"], io)).toBe(0);
 
 		expect(printed()).toBe(
-			"a.ts  correctness  owed: noRecord\nb.ts  correctness  owed: noRecord\n0 covered reads came from runs their budget ended.\n",
+			`a.ts  correctness ${await versionOf("correctness")}  owed: noRecord\nb.ts  correctness ${await versionOf("correctness")}  owed: noRecord\n0 covered reads came from runs their budget ended.\n`,
 		);
 	});
 
@@ -179,7 +179,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(await main(["coverage", "main...feature"], io)).toBe(0);
 
 		expect(printed()).toBe(
-			"a.ts  conventions  owed: noRecord\nb.ts  conventions  owed: noRecord\n0 covered reads came from runs their budget ended.\n",
+			`a.ts  conventions ${await versionOf("conventions")}  owed: noRecord\nb.ts  conventions ${await versionOf("conventions")}  owed: noRecord\n0 covered reads came from runs their budget ended.\n`,
 		);
 	});
 
@@ -386,7 +386,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			findings: [],
 			candidates: [],
 		});
-		expect(printed()).toContain("a.ts  correctness  owed: noRecord\n");
+		expect(printed()).toContain(`a.ts  correctness ${await versionOf("correctness")}  owed: noRecord\n`);
 	});
 
 	it("names a directory store and every record it read in the plan, with no commit", async () => {
@@ -621,7 +621,7 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(0);
 
 		expect(printed()).toBe(
-			"a.ts  correctness  owed: noRecord\nb.ts  correctness  owed: noRecord\n0 covered reads came from runs their budget ended.\n",
+			`a.ts  correctness ${await versionOf("correctness")}  owed: noRecord\nb.ts  correctness ${await versionOf("correctness")}  owed: noRecord\n0 covered reads came from runs their budget ended.\n`,
 		);
 	});
 
