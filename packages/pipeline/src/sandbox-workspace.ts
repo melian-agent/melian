@@ -590,6 +590,7 @@ class SandboxCommand implements AdapterCommand {
 	readonly #exited: Promise<void>;
 	#ending: Promise<void> | undefined;
 	#spawned: SandboxProcess | undefined;
+	#released: Promise<void> | undefined;
 	#ended = false;
 	#session = false;
 	#wrapped = false;
@@ -619,8 +620,14 @@ class SandboxCommand implements AdapterCommand {
 			this.#spawned = start(argv, options.env);
 			return this.#spawned;
 		})();
-		// A sandbox that never started is released here, once its setup settles, which can be after its command ended.
-		setup.catch(() => this.#release()).catch(() => {});
+		// A sandbox that never started is released here, once its setup settles, which can be after its command ended. An end
+		// that comes after reports the release's failure.
+		setup
+			.catch(() => {
+				this.#released = this.#release();
+				return this.#released;
+			})
+			.catch(() => {});
 		this.#child = Promise.race([
 			setup,
 			new Promise<never>((_, reject) => {
@@ -726,7 +733,7 @@ class SandboxCommand implements AdapterCommand {
 			if (child !== undefined) {
 				await this.#exited;
 				await this.#release();
-			}
+			} else await this.#released;
 		} finally {
 			// The command can leave its scratch unsearchable or deeper than a path can name, as it can a workspace copy.
 			cleanup = await WorkspaceTree.at(this.#scratch).remove();

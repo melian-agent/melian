@@ -1203,6 +1203,30 @@ describe("SandboxAdapter.start", () => {
 		await tick();
 		expect(sandbox.calls).toEqual(calls);
 	});
+
+	it.each([
+		["its session will not close", "failClose", "close failed"],
+		["its wrap's cleanup throws", "failCleanup", "cleanup failed"],
+	] as const)("says so when a sandbox whose start failed is released and %s", async (_, flag, message) => {
+		const sandbox = new FakeSandbox();
+		sandbox[flag] = true;
+		const found = SandboxAdapter.find(["~/tools"], {
+			platform: "linux",
+			[hostSeam]: { host, uid: 1 },
+			sandbox,
+			listed: [],
+			scratch: join(root, "scratch"),
+			spawn: () => {
+				throw new Error("spawn EAGAIN");
+			},
+		});
+		await found.unavailable(recipe);
+		const command = found.start(request(), () => {});
+		await rejection(command.wait(), WorkspaceError);
+		expect(await rejection(command.end(), Error)).toMatchObject({ message });
+		expect(sandbox.calls).toEqual(["open", "wrap", "cleanup", "close"]);
+		expect(readdirSync(join(root, "scratch"))).toEqual([]);
+	});
 });
 
 describe("ending a command", () => {
