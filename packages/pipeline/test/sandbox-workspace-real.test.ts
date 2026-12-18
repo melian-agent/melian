@@ -17,7 +17,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { rejection } from "../../core/test/fixtures/repo.ts";
-import { preparesUnruled, SandboxAdapter, sandboxWorkspaceSettings } from "../src/sandbox-workspace.ts";
+import { hostSeam, preparesUnruled, SandboxAdapter, sandboxWorkspaceSettings } from "../src/sandbox-workspace.ts";
 import { Workspace, WorkspaceError, type WorkspaceRecipe } from "../src/workspace.ts";
 
 // Real commands in real sandboxes, through the workspace port. Each case builds a fake home whose secrets hold a canary,
@@ -34,7 +34,7 @@ mkdirSync(process.env.TMPDIR);
 const home = join(root, "home");
 const checkout = join(root, "checkout");
 const host = { home, env: { PATH: process.env.PATH, LANG: "C.UTF-8" }, execPath: process.execPath };
-const probe = SandboxAdapter.find([], { host, listed: [] });
+const probe = SandboxAdapter.find([], { [hostSeam]: { host }, listed: [] });
 const reason = await probe.unavailable(recipe);
 const required = process.env.MELIAN_PROBE_SANDBOX === "1";
 if (reason !== undefined) process.stderr.write(`skipped: sandbox-runtime cannot open a workspace here: ${reason}\n`);
@@ -66,7 +66,10 @@ async function opened(
 ) {
 	return Workspace.open({
 		recipe: { ...recipe, ...more },
-		adapter: SandboxAdapter.find(read, { host: { ...host, env: { ...host.env, ...env } }, listed: [checkout] }),
+		adapter: SandboxAdapter.find(read, {
+			[hostSeam]: { host: { ...host, env: { ...host.env, ...env } } },
+			listed: [checkout],
+		}),
 		writer: { trusted: true, by: "reviewer" },
 		trustWriters: true,
 	});
@@ -97,7 +100,10 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 			const installed = dirname(dirname(fileURLToPath(import.meta.resolve("@anthropic-ai/sandbox-runtime"))));
 			const workspace = await Workspace.open({
 				recipe,
-				adapter: SandboxAdapter.find([], { host: { ...host, home: realpathSync(installed) }, listed: [] }),
+				adapter: SandboxAdapter.find([], {
+					[hostSeam]: { host: { ...host, home: realpathSync(installed) } },
+					listed: [],
+				}),
 				writer: { trusted: true, by: "reviewer" },
 				trustWriters: true,
 			});
@@ -324,7 +330,7 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 			mkdirSync(shared, { recursive: true });
 			const workspace = await Workspace.open({
 				recipe,
-				adapter: SandboxAdapter.find([shared], { host, listed: [checkout, later] }),
+				adapter: SandboxAdapter.find([shared], { [hostSeam]: { host }, listed: [checkout, later] }),
 				writer: { trusted: true, by: "reviewer" },
 				trustWriters: true,
 			});

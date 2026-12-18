@@ -22,11 +22,13 @@ import { fileURLToPath } from "node:url";
 import NpmConfig from "@npmcli/config";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rejection } from "../../core/test/fixtures/repo.ts";
+import * as entry from "../src/index.ts";
 import { installedVersion } from "../src/installed-version.ts";
 import type { ProbePolicy, ProbeSandbox } from "../src/probe.ts";
 import {
 	asRoot,
 	deniedRegions,
+	hostSeam,
 	listedPaths,
 	openedDirectories,
 	preparesUnruled,
@@ -154,9 +156,8 @@ function adapter(
 	const spawns: { argv: readonly string[]; env: Record<string, string> }[] = [];
 	const found = SandboxAdapter.find(read, {
 		platform: "linux",
-		uid: 1,
+		[hostSeam]: { host, uid: 1 },
 		sandbox,
-		host,
 		listed: [join(root, "checkout")],
 		spawn: (argv, env) => {
 			spawns.push({ argv, env });
@@ -183,6 +184,15 @@ function pathsOf(host: SandboxHost, checkout?: string): readonly string[] {
 }
 
 describe("SandboxAdapter.find", () => {
+	it("takes a host and a user ID only through a seam the package's entry does not export", () => {
+		expect(Object.values(entry)).not.toContain(hostSeam);
+		// @ts-expect-error The package's entry names no host, so a caller there cannot build one to hand in.
+		const named: entry.SandboxHost | undefined = undefined;
+		// @ts-expect-error A caller cannot hand the adapter a host or a user ID as a plain option.
+		const handed = () => SandboxAdapter.find([], { host, uid: 1, listed: [] });
+		expect([named, typeof handed]).toEqual([undefined, "function"]);
+	});
+
 	it("names sandbox-runtime's release and the opened directories as written, sorted", () => {
 		expect(adapter(["~/b", "/a", "~/a"]).found.kind).toBe(`sandbox-runtime ${version} reading /a, ~/a, ~/b`);
 		expect(adapter([]).found.kind).toBe(`sandbox-runtime ${version}`);
@@ -190,7 +200,7 @@ describe("SandboxAdapter.find", () => {
 
 	it("opens nothing off Linux, or where the sandbox cannot run, and says why", async () => {
 		const sandbox = new FakeSandbox();
-		const off = SandboxAdapter.find([], { platform: "darwin", sandbox, host, listed: [] });
+		const off = SandboxAdapter.find([], { platform: "darwin", sandbox, [hostSeam]: { host }, listed: [] });
 		expect(await off.unavailable(recipe)).toBe("the sandbox-runtime adapter runs on Linux");
 		sandbox.reason = "no bubblewrap";
 		expect(await adapter([], { sandbox }).found.unavailable(recipe)).toBe("no bubblewrap");
@@ -199,19 +209,29 @@ describe("SandboxAdapter.find", () => {
 
 	it("opens nothing when Melian runs as root, and says why", async () => {
 		const sandbox = new FakeSandbox();
-		const options = { platform: "linux", sandbox, host, listed: [] };
+		const options = { platform: "linux", sandbox, [hostSeam]: { host }, listed: [] };
 		vi.spyOn(process, "getuid").mockReturnValue(0);
 		expect(await SandboxAdapter.find([], options).unavailable(recipe)).toBe(asRoot);
 		expect(() => SandboxAdapter.find([], options).start(request(), () => {})).toThrow(asRoot);
-		expect(await SandboxAdapter.find([], { ...options, uid: 1 }).unavailable(recipe)).toBeUndefined();
+		expect(
+			await SandboxAdapter.find([], { ...options, [hostSeam]: { host, uid: 1 } }).unavailable(recipe),
+		).toBeUndefined();
 		vi.spyOn(process, "getuid").mockReturnValue(1);
 		vi.spyOn(process, "geteuid").mockReturnValue(1);
-		expect(await SandboxAdapter.find([], { ...options, uid: 0 }).unavailable(recipe)).toBe(asRoot);
+		expect(await SandboxAdapter.find([], { ...options, [hostSeam]: { host, uid: 0 } }).unavailable(recipe)).toBe(
+			asRoot,
+		);
 		expect(await SandboxAdapter.find([], options).unavailable(recipe)).toBeUndefined();
 	});
 
+	it("reads Melian's own host and user ID when no seam stands in for them", async () => {
+		vi.spyOn(process, "getuid").mockReturnValue(0);
+		const found = SandboxAdapter.find([], { platform: "linux", sandbox: new FakeSandbox(), listed: [] });
+		expect(await found.unavailable(recipe)).toBe(asRoot);
+	});
+
 	it("opens nothing when either Melian's real or its effective user ID is root", async () => {
-		const options = { platform: "linux", sandbox: new FakeSandbox(), host, listed: [] };
+		const options = { platform: "linux", sandbox: new FakeSandbox(), [hostSeam]: { host }, listed: [] };
 		const real = vi.spyOn(process, "getuid").mockReturnValue(1);
 		const effective = vi.spyOn(process, "geteuid").mockReturnValue(0);
 		expect(await SandboxAdapter.find([], options).unavailable(recipe)).toBe(asRoot);
@@ -232,7 +252,7 @@ describe("SandboxAdapter.find", () => {
 			const sandbox = new FakeSandbox();
 			const found = SandboxAdapter.find(read, {
 				platform: "linux",
-				uid: 1,
+				[hostSeam]: { uid: 1 },
 				sandbox,
 				spawn: () => new FakeProcess(),
 				scratch: root,
@@ -278,7 +298,12 @@ describe("SandboxAdapter.find", () => {
 		vi.mocked(userInfo).mockImplementationOnce(() => {
 			throw new Error("uv_os_get_passwd returned ENOENT");
 		});
-		const found = SandboxAdapter.find([], { platform: "linux", uid: 1, sandbox: new FakeSandbox(), listed: [] });
+		const found = SandboxAdapter.find([], {
+			platform: "linux",
+			[hostSeam]: { uid: 1 },
+			sandbox: new FakeSandbox(),
+			listed: [],
+		});
 		expect(await found.unavailable(recipe)).toBe(
 			"Melian cannot find its home directory in the password database: uv_os_get_passwd returned ENOENT",
 		);
@@ -291,9 +316,8 @@ describe("SandboxAdapter.find", () => {
 		try {
 			const found = SandboxAdapter.find([], {
 				platform: "linux",
-				uid: 1,
+				[hostSeam]: { host, uid: 1 },
 				sandbox: new FakeSandbox(),
-				host,
 				listed: [],
 			});
 			expect(await found.unavailable(recipe)).toBeUndefined();
@@ -306,7 +330,7 @@ describe("SandboxAdapter.find", () => {
 	it("walks the opened directories to the limit it is given", async () => {
 		writeFileSync(join(host.home, "tools", "a"), "a");
 		writeFileSync(join(host.home, "tools", "b"), "b");
-		const options = { platform: "linux", uid: 1, sandbox: new FakeSandbox(), host, listed: [] };
+		const options = { platform: "linux", [hostSeam]: { host, uid: 1 }, sandbox: new FakeSandbox(), listed: [] };
 		expect(await SandboxAdapter.find(["~/tools"], { ...options, walk: 2 }).unavailable(recipe)).toBeUndefined();
 		expect(await SandboxAdapter.find(["~/tools"], { ...options, walk: 1 }).unavailable(recipe)).toBe(
 			"the workspace's directories hold more than 1 entries",
@@ -455,9 +479,8 @@ describe("listedPaths", () => {
 	it("opens no workspace when a variable names a relative path", async () => {
 		const found = SandboxAdapter.find([], {
 			platform: "linux",
-			uid: 1,
+			[hostSeam]: { host: { ...host, env: { ...host.env, AWS_CONFIG_FILE: "aws" } }, uid: 1 },
 			sandbox: new FakeSandbox(),
-			host: { ...host, env: { ...host.env, AWS_CONFIG_FILE: "aws" } },
 			listed: [],
 		});
 		expect(await found.unavailable(recipe)).toBe("AWS_CONFIG_FILE is aws, a relative path Melian cannot place");
@@ -1076,9 +1099,8 @@ describe("SandboxAdapter.start", () => {
 		sandbox.wrap = async (command) => ["/bin/sh", "-c", command];
 		const found = SandboxAdapter.find(["~/tools"], {
 			platform: "linux",
-			uid: 1,
+			[hostSeam]: { host: { ...host, env: { ...host.env, CANARY: "leaked" } }, uid: 1 },
 			sandbox,
-			host: { ...host, env: { ...host.env, CANARY: "leaked" } },
 			scratch: join(root, "scratch"),
 			listed: [],
 		});
@@ -1224,9 +1246,8 @@ describe("ending a command", () => {
 		const sandbox = new FakeSandbox();
 		const found = SandboxAdapter.find(["~/tools"], {
 			platform: "linux",
-			uid: 1,
+			[hostSeam]: { host, uid: 1 },
 			sandbox,
-			host,
 			listed: [],
 			scratch: join(root, "scratch"),
 			spawn: () => {

@@ -405,12 +405,14 @@ export interface SandboxProcess {
 	once(event: "error", listener: (error: Error) => void): unknown;
 }
 
+// A test's stand-in for the host and Melian's user ID. The package's entry does not export it, so no caller there can
+// swap in homes the sandbox would deny in place of Melian's own.
+export const hostSeam: unique symbol = Symbol("the host and user ID a test stands in");
+
 export interface SandboxAdapterOptions {
 	readonly platform?: string;
-	/** Melian's user ID; when absent, Melian runs as root when its real or its effective user ID is 0. */
-	readonly uid?: number;
 	readonly sandbox?: ProbeSandbox;
-	readonly host?: SandboxHost;
+	readonly [hostSeam]?: { readonly host?: SandboxHost; readonly uid?: number };
 	/** Paths beside the list that no workspace may read, such as the checkout and its git directory. */
 	readonly listed: readonly string[];
 	/** The checkout a relative `MELIAN_STATE_DIR` is under, as the CLI resolves it. */
@@ -480,13 +482,14 @@ export class SandboxAdapter implements WorkspaceAdapter {
 	static find(read: readonly string[], options: SandboxAdapterOptions): SandboxAdapter {
 		const sorted = [...read].sort();
 		const kind = `sandbox-runtime ${installedVersion("@anthropic-ai/sandbox-runtime", import.meta.url)}${sorted.length === 0 ? "" : ` reading ${sorted.join(", ")}`}`;
-		const database = options.host === undefined ? databaseHome() : { home: options.host.home };
-		const host = options.host ?? ownHost(database);
+		const seam = options[hostSeam];
+		const database = seam?.host === undefined ? databaseHome() : { home: seam.host.home };
+		const host = seam?.host ?? ownHost(database);
 		const listed = listedPaths(host, options.checkout);
 		const reason =
 			(options.platform ?? hostPlatform()) !== "linux"
 				? "the sandbox-runtime adapter runs on Linux"
-				: (options.uid === undefined ? process.getuid?.() === 0 || process.geteuid?.() === 0 : options.uid === 0)
+				: (seam?.uid === undefined ? process.getuid?.() === 0 || process.geteuid?.() === 0 : seam.uid === 0)
 					? asRoot
 					: "refused" in database
 						? database.refused
