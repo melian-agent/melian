@@ -23,3 +23,14 @@ Codex's second review found that `skippable()` handed out the internal list, so 
 | The caller's array frozen, not a copy | "takes its skips from its constructor alone" fails with a `TypeError` |
 
 Codex's third review asked for the enumerated inventory. `melian mutants list origin/main...HEAD --claims-in packages/core/src/adjudication.ts --json --all` gives one generated mutant, the copy `[...allowSkip]` replaced by `[]` at `adjudication.ts:386`, saved with its claim in [2026-12-16-issue-824-mutants.json](2026-12-16-issue-824-mutants.json). At b33c0f77b, "Manifest > passes a skip its constructor allowed" passed unmutated and failed mutated, `expected false to be true`. The other row, a string in `code-hashes.ts`, is ignored by configuration.
+
+The Actions round on 21660245d raised finding 6251374101bb2af3, P2 acknowledge: with `Object.seal` in place of `Object.freeze` at `adjudication.ts:386`, every test still passed, because no test replaced an existing entry of `skippable()`. A sealed list lets a caller swap an allowed skip for one the constructor never allowed. The new test, "hands out its skips read-only, so no caller swaps one for a skip it never allowed", builds a manifest of `static.tsc` whose only allowed skip is `static.biome`. It assigns `static.tsc` to `skippable()[0]` and expects a `TypeError`, the list unchanged and the manifest incomplete. The enumerator does not generate this swap, so it has no row in the inventory. It was run by hand at 3f4d6cd17, against the one test, with one test collected:
+
+| Change | Result |
+|---|---|
+| None | The test passes |
+| `Object.freeze` replaced by `Object.seal` | The test fails at the assignment: `expected function to throw an error, but it didn't` |
+
+The three earlier `Manifest` tests each still pass under the seal swap, as the finding said.
+
+The three reviews did not all run on one head, as the one-head rule asks. The review of record and the own-build round ran at 23edf6df0. The first Actions round started on 23edf6df0, but the pull request moved during it, so it posted no findings. Codex's reviews ran at later heads, the last at b33c0f77b, after fixes had been pushed. The coordinator chose, on 2026-12-19, not to run Codex or the review of record again: under the maintainer's ruling of 2026-11-28 they run once, and a fix pass gets a Melian round alone.

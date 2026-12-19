@@ -24,4 +24,13 @@ describe("Manifest", () => {
 		expect(() => (manifest.skippable() as string[]).push("static.tsc")).toThrow(TypeError);
 		expect(manifest.complete()).toBe(false);
 	});
+
+	it("hands out its skips read-only, so no caller swaps one for a skip it never allowed", () => {
+		const manifest = new Manifest(["static.tsc"], [skipped[1]!], ["static.biome"]);
+		expect(() => {
+			(manifest.skippable() as string[])[0] = "static.tsc";
+		}).toThrow(TypeError);
+		expect(manifest.skippable()).toEqual(["static.biome"]);
+		expect(manifest.complete()).toBe(false);
+	});
 });
