@@ -1,8 +1,8 @@
-# A clean read pays off a fixed finding's file
+# A revert pays off a fixed finding's file
 
 Amends: [the reader's rules](2026-12-12-coverage-reader-rules.md), its rule that a lens owes a finding's file by its own sightings
 Amends: [the variant decision](2026-12-16-a-sighting-belongs-to-one-lens-variant.md), its open question whether a fixed finding keeps its file owed at every later head
-Amends: [the file-content decision](2026-12-07-delta-review-is-coverage-by-file-content.md), rule 5: a changed finding's own file stays owed to its lens even where rule 1 counts it covered, until a read pays it off as below
+Amends: [the file-content decision](2026-12-07-delta-review-is-coverage-by-file-content.md), rule 5: a changed finding's own file stays owed to its lens even where rule 1 counts it covered, until a revert pays it off as below
 
 Status: the maintainer answered the three questions on this design "all as recommended" on 2026-12-16, in the coordinator's session, recorded by the coordinator [on issue #841](https://github.com/melian-agent/melian/issues/841#issuecomment-7759254352). The design is the builder's, in the second and third versions on that issue, as the second review changed it.
 
@@ -14,16 +14,20 @@ For example, `correctness` sights finding F on `a.ts`, citing `lib/x.ts`. The au
 
 ## Rule
 
-A covering read of the file, by the variant the fallen sighting belongs to, pays that sighting off when all four hold:
+The maintainer narrowed this rule on 2026-12-20, [on pull request #847](https://github.com/melian-agent/melian/pull/847#issuecomment-7872286882), "847 narrow to revert". A later clean read no longer pays anything off. A fallen sighting is paid off only by a revert, when both hold:
 
-1. The read was shown whole, at its present entries and diff rows, every cited path whose cited entry differs from its entry now. It covers each such path as the reader counts a read of a file: under that path's own policy digest, level and model.
-2. The read was shown no cited path at other entries than its present ones.
-3. The read's record holds no sighting of the same finding ID.
-4. The fallen sighting's finding is not an injection attempt. Every lens record of the changeset in the set, whether a round names it or not, is at payload version 4 or later, and none sights an injection that no dismissal lifts.
+1. Every cited path whose entry differs from the sighting's `cited` entry is back at the base the sighting saw: its base entry now and its head entry now both equal the sighting's cited base entry. A cited path whose present entries the reader was not given is no revert. A merge of `main` that moves a cited path's base is no revert either.
+2. The fallen sighting's finding is not an injection attempt. Every lens record of the changeset in the set, whether a round names it or not, is at payload version 4 or later, and none sights an injection that no dismissal lifts.
 
-The fourth condition narrows the rule the maintainer approved. Builder agent: it came from the Actions round on [pull request #847](https://github.com/melian-agent/melian/pull/847) and its review of record. An author who rewrites the injected text leaves the lens nothing to sight, and the silent read that follows would otherwise pay the injection off. A rewording draws no finding of its own, so silence proves nothing there. Codex's review of the same head found that a read shown a cited path under a policy it no longer has still paid. So the first condition now asks the read to cover each such path. Both narrow the rule in the safe direction. The coordinator asked on 2026-12-18 that these be recorded here and is telling the maintainer.
+A revert needs no read: the code the finding was about is gone from the change, so the finding's file owes nothing for it. The file is covered or owed as rule 1 of the file-content decision says, by the reads of it that stand.
 
-The maintainer ruled on 2026-12-19, [on pull request #847](https://github.com/melian-agent/melian/pull/847#issuecomment-7861374083), that an injection blocks a payoff. Builder agent: the first form of this condition refused only a read shown a file an injection cites. The next two rounds found reads it let through. A lens record names only the files its read was shown. So a file the lens opened with `read_file` or `search` leaves no trace. Neither does an injected file renamed or copied to a new path. Each was a new instance of one class, an exposure list the reader does not have. So the condition now holds every payoff while any injection no dismissal lifts stands in the changeset, which needs no exposure list. A merged finding with an injection among its claims is already an injection attempt to the reader, which reads every claim, and the reader merges no hunks. The reader's own rule 7 still voids a read only at the entries an injection cites; this condition decides payoffs alone. The next round found one more: a lens record before payload version 4, which the reader drops before it reads its sightings.
+## Why silence no longer pays
+
+Builder agent: a silent read proves nothing about a defect no lens names. The rounds on [pull request #847](https://github.com/melian-agent/melian/pull/847) found route after route by which a read that said nothing paid off a true finding: a reworded injection, a policy the read was shown under that no longer held, an injected file renamed or read by tool. Each closed one route and left the class open. A revert asks no lens anything. It reads the cited entries the sighting stored and the entries now, both of which the reader already has. The explicit check, a lens told which fallen findings to look for again and asked to say each is fixed, is [issue #855](https://github.com/melian-agent/melian/issues/855), blocked by [issue #805](https://github.com/melian-agent/melian/issues/805).
+
+## Earlier forms of the rule
+
+The maintainer first approved a payoff by a covering read, on 2026-12-16 as the status above says: a read of the file by the sighting's variant, shown whole every changed cited path at its present entries, holding no sighting of the same ID. The Actions round and the review of record on [pull request #847](https://github.com/melian-agent/melian/pull/847) narrowed it twice: the read had to cover each path under that path's own policy, and an injection attempt was never paid off. The maintainer ruled on 2026-12-19, [on pull request #847](https://github.com/melian-agent/melian/pull/847#issuecomment-7861374083), that an injection blocks a payoff. The ruling of 2026-12-20 removed the read from the rule and kept the injection condition, which is condition 2 above.
 
 ## The maintainer's ruling on the injection class
 
@@ -40,19 +44,12 @@ He was told three costs:
 
 The reader also counts only the records of the changeset it is asked about. Another changeset's records, such as a range review of the same code, are not counted, so an injection sighted only there blocks nothing here. That is a known limit.
 
-A covering read is one the reader already counts for the file. So the read's own record must still be named by a round, its policy digest must match and its model must be accepted. Only a sighting of the same ID blocks a payoff. Another finding on the file is judged by its own sightings.
-
-The rule stores no new fact and changes no payload. It reads the lens records' `delivery.shown` and the sightings' `cited`, which [issue #757](https://github.com/melian-agent/melian/issues/757) already writes.
+The rule stores no new fact and changes no payload. It reads the sightings' `cited`, which [issue #757](https://github.com/melian-agent/melian/issues/757) already writes, and the cited paths' entries now.
 
 ## Costs the maintainer accepted
 
-- **An author who changes a cited file without fixing it can lose a true finding to one silent read.** A full review can do the same on any push. Letting an open thread keep its file owed waits until change-request threads become records.
-- **A debt is paid only when the lens reads the path.** A round can only name each fallen cited path to the lens and ask it to read the path with `read_diff`, which [issue #805](https://github.com/melian-agent/melian/issues/805) builds. A lens that reads its own file but not the cited one leaves the debt in place.
-- **A defect reported under another rule, or on other lines, gets a new ID and does not block a payoff.** It stands as a candidate for the verifier.
-- **A read made before the sighting can pay it off.** The reader checks no order between records. If the author puts a cited file back to content a read was shown whole before the finding, that read pays the sighting off. The maintainer accepted this on 2026-12-19, [on pull request #847](https://github.com/melian-agent/melian/pull/847#issuecomment-7861374083).
-- **Some debts never end.** A cited file outside the change that a merge of `main` moves can never be shown to a lens, so its finding's file stays owed. So does a cited file put back to its base. Both review too much, never too little. [Issue #846](https://github.com/melian-agent/melian/issues/846) is the way to end that debt.
-- **A changed cited file the lens may not read keeps the debt for good.** A lens can open any file with its tools, but the reader counts a read only of a file the lens covers. A lens covers no file outside its paths. For example, `correctness` with paths `src/**` sights a finding on `src/a.ts` that cites `config/limits.json`; once the author fixes `config/limits.json`, no `correctness` read can cover it, so `src/a.ts` stays owed. Nor does a lens cover a file where its band's floor is `skip`. For example, a `melian.yaml` sets the floor of `correctness` to `skip` under `docs/`; a finding on `src/a.ts` that cites `docs/limits.md` stays owed once that file changes. The maintainer accepted this debt on 2026-12-19, [on pull request #847](https://github.com/melian-agent/melian/pull/847#issuecomment-7861374083). Two tests in `coverage-reader.test.ts` pin both cases.
-
-## Builder agent: one more debt, for the maintainer's reading
-
-A cited file that is renamed and fixed is never paid off. The finding cites the old path, and a read of the renamed file covers only the new one. So the finding's file stays owed. It reviews too much, never too little. The contracts lens raised it as advisory on 2026-12-19, in the round on commit 31a9ae7.
+- **A fixed finding keeps its file owed.** Once an author fixes a cited file, the finding's file stays owed to the sighting's variant at every later head, until the author reverts the cited paths or [issue #855](https://github.com/melian-agent/melian/issues/855) gives a lens a way to say the finding is fixed. That reviews too much, never too little.
+- **A revert pays off the sighting whatever any lens read since.** The code the finding was about has left the change, so nothing remains to owe. A defect reported under another rule, or on other lines, gets a new ID and is judged by its own sightings.
+- **A merge of `main` is no revert.** A cited path whose base moved is not back at the base the sighting saw, so its finding's file stays owed. [Issue #846](https://github.com/melian-agent/melian/issues/846) is the way to end that debt.
+- **No record rule can see an injection no lens reported.** A revert asks no lens, so this matters less than it did, but an injected change put back to its base leaves nothing to block on, and that is right: the injected text is gone.
+- **A cited file that is renamed and fixed is never paid off.** The finding cites the old path, which is absent at the head now, so it is not back at its base.
