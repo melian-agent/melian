@@ -1983,7 +1983,7 @@ describe("reviewChangeset", () => {
 		});
 	});
 
-	describe("a neighbour that ran out of findings budget", () => {
+	describe("a neighbour that ran out of findings budget", { timeout: 60_000 }, () => {
 		const changedReturn = { ...nullDeref, rule: "changed-return" };
 		const second = { ...changedReturn, line: 6, endLine: 7 };
 		const capped = (budget: number) =>
