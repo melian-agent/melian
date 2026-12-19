@@ -1421,14 +1421,15 @@ const fixed =
 	];
 const injectedB = () =>
 	finding("b.ts", { rule: "melian/injection-attempt", lens: "trust-boundary", evidence: ["d.ts"] });
-// F fixed and read clean beside b.ts, rewritten, while a trust-boundary run sights the injections, none lifted.
-const injected = ([fixed, ...injections]: StoredFinding[], fields: Pick<Case, "expected">): Case => {
+// F fixed and read clean beside b.ts, rewritten, while a trust-boundary run sights the injections, lifted when asked.
+const injected = ([fixed, ...injections]: StoredFinding[], fields: Pick<Case, "expected">, lifted = false): Case => {
 	const keys = ["a.ts", "b.ts", "lib/x.ts"];
 	const world = (oid: string, b: string) => lib(oid, { "b.ts": ["3", b], "c.ts": ["8", "8"], "d.ts": ["7", "7"] });
 	return {
 		records: () => [
 			...reviewed(run({ world: world("5", "4"), shown: keys, sightings: [fixed] })),
 			...reviewed(run({ world: world("5", "4"), lens: "trust-boundary", shown: ["b.ts"], sightings: injections })),
+			...(lifted ? injections.map((each) => dismissal(each, world("5", "4"))) : []),
 			...reviewed(run({ world: world("6", "9"), sides: R2, shown: keys })),
 		],
 		now: { world: world("6", "9"), sides: R2, keys },
@@ -1739,16 +1740,48 @@ const payoffCases: Record<string, () => Case> = {
 				"J: candidate",
 			],
 		}),
-	"841 T18: an injection on a file the paying read was never shown leaves the payoff": () =>
+	// The paying read's record names only what it was shown, so a file it opened with read_file, or a renamed one, is unseen.
+	"841 T18: an injection on a file the paying read was never shown still blocks the payoff": () =>
 		injected([cites(), injection("c.ts")], {
 			expected: [
-				"a.ts correctness: covered",
+				"a.ts correctness: changedFinding",
 				"b.ts correctness: covered",
 				"lib/x.ts correctness: covered",
 				"F: fallen",
 				"J: candidate",
 			],
 		}),
+	"841 T19: an injection a dismissal lifts blocks no payoff": () =>
+		injected(
+			[cites(), injectedB(), injection("c.ts")],
+			{
+				expected: [
+					"a.ts correctness: covered",
+					"b.ts correctness: covered",
+					"lib/x.ts correctness: covered",
+					"F: fallen",
+					"I: fallen",
+					"J: dismissed",
+				],
+			},
+			true,
+		),
+	"841 T20: a lifted injection, its file rewritten and read clean, is still never paid off": () => {
+		const world = (b: string): World => ({ ...W1, "b.ts": ["3", b] });
+		return {
+			records: () => [
+				...reviewed(
+					run({ world: world("4"), lens: "trust-boundary", shown: ["b.ts"], sightings: [injection("b.ts")] }),
+				),
+				dismissal(injection("b.ts"), world("4")),
+				...reviewed(run({ world: world("9"), lens: "trust-boundary", sides: R2, shown: ["b.ts"] })),
+			],
+			now: { world: world("9"), sides: R2, keys: ["b.ts"] },
+			names: ["trust-boundary"],
+			ids: () => ({ I: injection("b.ts") }),
+			expected: ["b.ts trust-boundary: changedFinding,fileChanged", "I: fallen"],
+		};
+	},
 	"841 T11: a fixed file put back to its base, so no longer in the change": () => ({
 		records: () => [
 			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),

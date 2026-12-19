@@ -528,11 +528,9 @@ class InjectionVoids {
 		);
 	}
 
-	// Issue #841's payoff: a read shown any path an injection cites, at any entries, pays nothing off; a rewrite can hide it.
-	taints(read: CountedRead): boolean {
-		return this.#sightings.some((sighting) =>
-			sighting.cited.some((entry) => read.shown.some((shown) => entry.path === shown.path)),
-		);
+	// Issue #841: a record omits files its read opened by tool or under a new name, so any unlifted injection blocks payoffs.
+	blocksPayoffs(): boolean {
+		return this.#sightings.length > 0;
 	}
 }
 
@@ -636,13 +634,12 @@ export class CoverageReader {
 					!sighting.stands(present) &&
 					sighting.record.speaksFor(variant, key, named) &&
 					!stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id])) &&
-					!covering.some(
-						(read) =>
-							!voids.taints(read) &&
+					(voids.blocksPayoffs() ||
+						!covering.some((read) =>
 							sighting.paidBy(read, present, counted.sightings, (path) =>
 								covered.has(canonicalJson([path, lens.name, read.id])),
 							),
-					)
+						))
 				)
 					give("changedFinding", sighting.record.id);
 			if (present.mergeBases === "several") give("mergeBases");
