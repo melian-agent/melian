@@ -1,0 +1,190 @@
+import { Finding, Revision, snippetHash } from "@melian-agent/core";
+import {
+	backgroundContext as context,
+	createMemoryStorage,
+	createRegistry,
+	dismissFinding,
+	openHarness,
+	readFindings,
+	upsertFinding,
+} from "@melian-agent/pipeline";
+import { createFakeModels } from "@melian-agent/pipeline/testing";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DismissedFindings } from "../src/dismissed-code.ts";
+import { TreePairs } from "../src/file-coverage.ts";
+import { type Dismissal, FindingsDocument, reopenDismissals } from "../src/findings.ts";
+import { commit, createRepository, lines, removeRepository } from "./fixtures/repo.ts";
+
+const twenty = (name: string) => Array.from({ length: 20 }, (_, index) => `${name} ${index + 1}`);
+const edited = (name: string, line: number) =>
+	lines(...twenty(name).map((each, index) => (index === line - 1 ? `${each} changed` : each)));
+const source = { check: "lens.security", version: "1" };
+
+// A finding on `a.ts` line 5 that cites `lib/x.ts` 10 to 14, and, when asked, `c.ts` too.
+function report(also: string[] = []): Finding {
+	const at = (file: string, startLine: number, endLine = startLine) => ({
+		file,
+		startLine,
+		endLine,
+		role: "context" as const,
+		revision: "head" as const,
+		snippet: `${file} ${startLine}`,
+	});
+	return Finding.create({
+		rule: "no-eval",
+		file: "a.ts",
+		startLine: 5,
+		snippet: "a 5",
+		occurrence: 0,
+		severity: "P1",
+		cause: "introduced",
+		message: "Unsafe input",
+		source,
+		explanation: { what: "Unsafe", whyHere: "New call", whatToDo: "Validate" },
+		evidence: [at("lib/x.ts", 10, 14), ...also.map((file) => at(file, 1))],
+		trigger: { file: "a.ts", index: 0, snippet: "a 5", hash: snippetHash("a 5") },
+	});
+}
+
+let repo: string;
+let base: string;
+let dismissedAt: string;
+
+beforeEach(() => {
+	repo = createRepository();
+	base = commit(repo, {
+		"a.ts": lines(...twenty("a")),
+		"lib/x.ts": lines(...twenty("x")),
+		"m.ts": lines(...twenty("m")),
+		"c.ts": lines(...twenty("c")),
+	});
+	dismissedAt = Revision.key({ base, head: commit(repo, { "a.ts": edited("a", 5) }) });
+});
+
+afterEach(() => removeRepository(repo));
+
+// Dismisses the finding at the first head, as `melian dismiss` does, then sights `sighted` at a second head holding
+// `files`, reads what a review reads, and runs its reopen commit. Returns the finding's status there and the IDs the
+// commit could not decide.
+async function review(options: {
+	dismissal?: Partial<Dismissal>;
+	files: Record<string, string>;
+	sighted?: Finding;
+	producers?: { check: string; version?: string }[];
+	between?: (harness: Awaited<ReturnType<typeof openHarness>>, id: string) => Promise<void>;
+}): Promise<{ status: string; unread: string[] }> {
+	const fake = createFakeModels();
+	const harness = await openHarness(createMemoryStorage(), { models: fake.models, registry: createRegistry() });
+	try {
+		const root = await harness.root(context, { agent: { model: fake.ref() } });
+		const finding = report();
+		const sides = Revision.parseKey(dismissedAt)!;
+		const pairs = await TreePairs.ofPaths(repo, sides.base, sides.head, ["a.ts", "lib/x.ts", "m.ts"]);
+		const answer: Dismissal = {
+			by: "Maintainer",
+			at: "2026-12-20T00:00:00Z",
+			reason: "Constant input.",
+			kind: "false-positive",
+			...options.dismissal,
+		};
+		await root.commit(async (tx) => {
+			await upsertFinding(tx, root.id, finding, dismissedAt);
+			await dismissFinding(tx, root.id, finding.id, answer, dismissedAt, "P1", undefined, (path) =>
+				pairs.entries(path),
+			);
+		}, context);
+		const head = commit(repo, options.files);
+		const present = Revision.key({ base, head });
+		await root.commit((tx) => upsertFinding(tx, root.id, options.sighted ?? finding, present), context);
+		const dismissed = await DismissedFindings.read(
+			repo,
+			{ base, head },
+			(await harness.snapshot(FindingsDocument, root.id, context))!,
+		);
+		await options.between?.(harness, finding.id);
+		const unread = await root.commit(
+			(tx) => reopenDismissals(tx, root.id, present, [], dismissed, options.producers ?? [source]),
+			context,
+		);
+		const [read] = await readFindings(harness, root.id, present, context);
+		return { status: read!.properties.status, unread };
+	} finally {
+		await harness.close(context);
+	}
+}
+
+describe("a review's reopen commit, by the code a dismissal cites", { timeout: 60_000 }, () => {
+	it("keeps a dismissal when a cited file changes outside the lines the finding cites", async () => {
+		expect((await review({ files: { "lib/x.ts": edited("x", 2) } })).status).toBe("dismissed");
+	});
+
+	it("reopens a dismissal when a change touches the lines a finding cites in another file", async () => {
+		expect((await review({ files: { "lib/x.ts": edited("x", 12) } })).status).toBe("new");
+	});
+
+	it("reopens a dismissal when a change touches the finding's own lines", async () => {
+		expect((await review({ files: { "a.ts": edited("a", 4) } })).status).toBe("new");
+	});
+
+	it("reopens a dismissal when a file that mitigates it changes anywhere", async () => {
+		const dismissal = { kind: "mitigated-elsewhere" as const, mitigatedBy: ["m.ts"] };
+		expect((await review({ dismissal, files: { "m.ts": edited("m", 19) } })).status).toBe("new");
+	});
+
+	it("keeps a dismissal whose mitigating file is unchanged", async () => {
+		const dismissal = { kind: "mitigated-elsewhere" as const, mitigatedBy: ["m.ts"] };
+		expect((await review({ dismissal, files: { "c.ts": edited("c", 19) } })).status).toBe("dismissed");
+	});
+
+	it("reopens a dismissal made with no kind, wherever its code stands", async () => {
+		expect((await review({ dismissal: { kind: undefined }, files: {} })).status).toBe("new");
+	});
+
+	it("reopens a dismissal when a sighting cites code the dismissal never named", async () => {
+		expect((await review({ files: {}, sighted: report(["c.ts"]) })).status).toBe("new");
+	});
+
+	it("tests only the sightings of the producers the review selected", async () => {
+		const files = { "lib/x.ts": edited("x", 12) };
+		expect((await review({ files, producers: [{ check: "lens.other" }] })).status).toBe("dismissed");
+	});
+
+	it("leaves a dismissal made after its read as it is, and names it", async () => {
+		const result = await review({
+			files: { "lib/x.ts": edited("x", 12) },
+			between: async (harness, id) => {
+				const root = await harness.root(context);
+				const answer = {
+					by: "Maintainer",
+					at: "2026-12-20T01:00:00Z",
+					reason: "Again.",
+					kind: "wont-fix" as const,
+				};
+				await root.commit((tx) => dismissFinding(tx, root.id, id, answer).then(() => undefined), context);
+			},
+		});
+		expect(result.status).toBe("dismissed");
+		expect(result.unread).toHaveLength(1);
+	});
+
+	it("makes its revision the newest, so a review that attached to an earlier revision's task moves it last", async () => {
+		const fake = createFakeModels();
+		const harness = await openHarness(createMemoryStorage(), { models: fake.models, registry: createRegistry() });
+		try {
+			const root = await harness.root(context, { agent: { model: fake.ref() } });
+			await root.commit(async (tx) => {
+				await upsertFinding(tx, root.id, report(), "base..first");
+				await upsertFinding(tx, root.id, report(), "base..second");
+			}, context);
+			const state = (await harness.snapshot(FindingsDocument, root.id, context))!;
+			const dismissed = await DismissedFindings.read(repo, { base, head: base }, state);
+			await root.commit((tx) => reopenDismissals(tx, root.id, "base..first", [], dismissed), context);
+			expect((await harness.snapshot(FindingsDocument, root.id, context))!.revisions).toEqual([
+				"base..second",
+				"base..first",
+			]);
+		} finally {
+			await harness.close(context);
+		}
+	});
+});

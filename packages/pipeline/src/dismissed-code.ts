@@ -1,4 +1,15 @@
-import { type CitedRegion, LineMap, type LineSpan, Revision } from "@melian-agent/core";
+import {
+	type CitedRegion,
+	canonicalJson,
+	type FileEntries,
+	Finding,
+	LineMap,
+	type LineSpan,
+	Revision,
+	type StoredFinding,
+} from "@melian-agent/core";
+import { TreePairs } from "./file-coverage.ts";
+import type { FindingsState } from "./findings.ts";
 
 // How one file's lines moved from a dismissed revision to the present one, as `LineMap` answers it.
 type Moves = Pick<LineMap, "map" | "untouchedAt">;
@@ -84,5 +95,71 @@ export class DismissedCode {
 				return mapped !== undefined && overlaps(mapped, region);
 			}),
 		);
+	}
+}
+
+// What a review read of one dismissed finding: the dismissal it read, by when it was made, and whether that dismissal
+// holds before any sighting is compared with it.
+type Read = { readonly at: string | undefined; readonly holds: boolean; readonly code: DismissedCode };
+
+/**
+ * What a review read, before its reopen commit, of the code each finding its findings document holds dismissed rests on,
+ * since a commit cannot run git. A dismissal holds only with a kind and the sighting it froze, while every region of that
+ * sighting is untouched and every mitigating file is at the entries it stated.
+ */
+export class DismissedFindings {
+	readonly #read: ReadonlyMap<string, Read>;
+
+	private constructor(read: ReadonlyMap<string, Read>) {
+		this.#read = read;
+	}
+
+	/**
+	 * Reads, in `repoRoot`, the code `state`'s dismissed findings rest on, mapped to `present`. Throws when git cannot give a
+	 * mitigating file's entries; a region git cannot map is touched.
+	 */
+	static async read(
+		repoRoot: string,
+		present: { readonly base: string; readonly head: string },
+		state: FindingsState,
+	): Promise<DismissedFindings> {
+		const dismissed = Object.entries(state.items).filter(([, record]) => record.lifecycle.status === "dismissed");
+		const mitigating = dismissed.flatMap(([, { lifecycle }]) => lifecycle.dismissedMitigating ?? []);
+		const paths = [...new Set(mitigating.map(({ path }) => path))];
+		const now = paths.length === 0 ? undefined : await TreePairs.ofPaths(repoRoot, present.base, present.head, paths);
+		const unchanged = (entry: FileEntries) =>
+			now !== undefined && canonicalJson(now.entries(entry.path)) === canonicalJson(entry);
+		const maps = new RegionMaps(repoRoot, present);
+		const read = await Promise.all(
+			dismissed.map(async ([id, { lifecycle }]): Promise<[string, Read]> => {
+				const frozen = lifecycle.dismissedSighting;
+				const regions = frozen === undefined ? [] : DismissedFindings.regionsOf(frozen.sighting);
+				const code =
+					frozen === undefined || lifecycle.dismissedKind === undefined
+						? DismissedCode.atRevision([])
+						: await DismissedCode.read(maps, frozen.revision, regions);
+				const holds = code.untouched() && (lifecycle.dismissedMitigating ?? []).every(unchanged);
+				return [id, { at: lifecycle.dismissedAt, holds, code }];
+			}),
+		);
+		return new DismissedFindings(new Map(read));
+	}
+
+	/** The regions a stored sighting cites, read as a finding of no status. */
+	static regionsOf(sighting: Omit<StoredFinding, "properties"> & { properties: object }): CitedRegion[] {
+		return Finding.from({
+			...sighting,
+			properties: { ...sighting.properties, status: "new" },
+		} as StoredFinding).regions();
+	}
+
+	/**
+	 * Whether the dismissal of `id` made at `at` holds for a sighting that cites `cited`, or `undefined` when this read did
+	 * not see that dismissal, as when it was made after the read.
+	 */
+	holds(id: string, at: string | undefined, cited: readonly CitedRegion[]): boolean | undefined {
+		const read = this.#read.get(id);
+		if (read === undefined || read.at !== at) return undefined;
+		return read.holds && read.code.covers(cited);
 	}
 }

@@ -15,6 +15,7 @@ import {
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { expect, it } from "vitest";
+import { DismissedFindings } from "../src/dismissed-code.ts";
 import {
 	FindingsDocument,
 	findingsVersion,
@@ -22,7 +23,16 @@ import {
 	replaceCheckFindings,
 	upsertVerification,
 } from "../src/findings.ts";
+import type { ConversationId, Harness } from "../src/harness.ts";
 import recorded from "./fixtures/stored-v8/findings.json" with { type: "json" };
+
+// What a review reads before its reopen commit. These dismissals have no kind, so none holds and no git is read.
+const readDismissed = async (harness: Pick<Harness, "snapshot">, root: ConversationId) =>
+	DismissedFindings.read(
+		"/nonexistent",
+		{ base: "base", head: "head" },
+		(await harness.snapshot(FindingsDocument, root, context))!,
+	);
 
 const answer = { by: "Maintainer", at: "2026-10-17T00:00:00Z", reason: "Constant input." };
 const report = (code: string, affected = false) =>
@@ -196,8 +206,8 @@ it("keeps version-8 dismissal behaviour through SQLite migration and a second re
 			const root = await second.root(context);
 			const [a] = await readFindings(second, root.id, "A", context);
 			expect(a!.properties.dismissal).toEqual(answer);
-			await root.commit((tx) => reopenDismissals(tx, root.id, "A", []), context);
-			await root.commit((tx) => reopenDismissals(tx, root.id, "absent", []), context);
+			const dismissed = await readDismissed(second, root.id);
+			await root.commit((tx) => reopenDismissals(tx, root.id, "absent", [], dismissed), context);
 			await root.commit((tx) => upsertFinding(tx, root.id, a!, "A"), context);
 			expect((await readFindings(second, root.id, "A", context))[0]!.properties.status).toBe("dismissed");
 			await root.commit((tx) => upsertFinding(tx, root.id, a!, "C"), context);
@@ -212,6 +222,10 @@ it("keeps version-8 dismissal behaviour through SQLite migration and a second re
 			expect((await readFindings(third, root.id, "C", context))[0]!.properties.pastDismissals).toEqual([
 				{ ...answer, reopenedRevision: "C" },
 			]);
+			// A dismissal made with no kind holds nowhere, so the next review that sights its finding reopens it.
+			const dismissed = await readDismissed(third, root.id);
+			await root.commit((tx) => reopenDismissals(tx, root.id, "C", [], dismissed), context);
+			expect((await readFindings(third, root.id, "C", context))[0]!.properties.status).toBe("new");
 			const [b] = await readFindings(third, root.id, "B", context);
 			await root.commit((tx) => upsertFinding(tx, root.id, b!, "B"), context);
 			expect((await readFindings(third, root.id, "B", context))[0]!.properties.status).toBe("new");
@@ -256,7 +270,11 @@ it.each([false, true])(
 			);
 			const beforeA = await findingsVersion(harness, root.id, "A", context);
 			const beforeB = await findingsVersion(harness, root.id, "B", context);
-			await root.commit((tx) => reopenDismissals(tx, root.id, "A", a.properties.trigger!.proof ?? []), context);
+			const dismissed = await readDismissed(harness, root.id);
+			await root.commit(
+				(tx) => reopenDismissals(tx, root.id, "A", a.properties.trigger!.proof ?? [], dismissed),
+				context,
+			);
 			const record = (await harness.snapshot(FindingsDocument, root.id, context))!.items[a.id]!;
 			expect(record.lifecycle.status).toBe("new");
 			expect(record.lifecycle.history).toHaveLength(1);

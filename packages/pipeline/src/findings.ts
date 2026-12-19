@@ -21,6 +21,7 @@ import {
 	type Verification,
 	VerificationRecord,
 } from "@melian-agent/core";
+import { DismissedFindings } from "./dismissed-code.ts";
 import { type Context, type ConversationId, type DocumentReader, defineDoc, type Harness, type Tx } from "./harness.ts";
 
 // Type aliases, not interfaces: a document's value must satisfy Pi's JsonObject, which an interface never does.
@@ -408,18 +409,34 @@ export function reopens(
 		: hash !== trigger;
 }
 
-// Attached tasks need no new reports, but their sightings must still meet the content the dismissal accepted.
+/**
+ * Makes `revision` the newest, and reopens each dismissal a sighting there, of the producers `producers` selects, no
+ * longer meets: by the trigger the dismissal accepted, or, as `dismissed` read it before this commit, by the code it
+ * cites, by the decision that a dismissal holds only while the code it cites is untouched. Returns the IDs of the
+ * dismissed findings `dismissed` did not read, which this commit leaves as they are.
+ */
 export async function reopenDismissals(
 	tx: Tx,
 	root: ConversationId,
 	revision: string,
 	hunks: readonly ProvingHunk[],
-): Promise<void> {
+	dismissed: DismissedFindings,
+	producers?: readonly Producer[],
+): Promise<string[]> {
+	await recordRevision(tx, root, revision);
 	const state = await tx.doc(FindingsDocument, root);
+	const wanted = selected(producers);
+	const unread: string[] = [];
 	for (const [id, record] of Object.entries(state.items)) {
-		if (record.lifecycle.status !== "dismissed" || record.lifecycle.dismissedTrigger === undefined) continue;
-		for (const sighting of Object.values(record.sightings[revision] ?? {})) {
-			if (dismissalChanged(record.lifecycle, sighting.properties, hunks)) {
+		if (record.lifecycle.status !== "dismissed") continue;
+		for (const [key, sighting] of Object.entries(record.sightings[revision] ?? {})) {
+			if (!wanted(key, sighting)) continue;
+			const holds = dismissed.holds(id, record.lifecycle.dismissedAt, DismissedFindings.regionsOf(sighting));
+			if (holds === undefined) {
+				unread.push(id);
+				break;
+			}
+			if (!holds || dismissalChanged(record.lifecycle, sighting.properties, hunks)) {
 				record.lifecycle = {
 					...reopenedAt(record.lifecycle, revision),
 					proof: unionOf(proofOf(sighting.properties.cause, sighting.properties.trigger)),
@@ -429,6 +446,7 @@ export async function reopenDismissals(
 			}
 		}
 	}
+	return unread;
 }
 
 /**

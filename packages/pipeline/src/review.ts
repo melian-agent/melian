@@ -92,6 +92,7 @@ import {
 } from "./decisions.ts";
 import { DependencyReads } from "./dependency-reads.ts";
 import { DiffReads } from "./diff-reads.ts";
+import { DismissedFindings } from "./dismissed-code.ts";
 import { cutDiffNote, EnclosingFunctions } from "./enclosing-functions.ts";
 import { DismissError, ReviewError, type UnsharedCode } from "./errors.ts";
 import { coverageVersion, TreePairs } from "./file-coverage.ts";
@@ -4231,16 +4232,37 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		options,
 	);
 	const producers = producersOf(manifest, settled, options);
-	await (await harness.root(context)).commit(
+	// Git cannot run inside a commit, so the code each dismissal rests on is read first, and a dismissal made after this
+	// read leaves the review not reviewed rather than escape the rule.
+	const dismissed = await DismissedFindings.read(
+		repoRoot,
+		changeset.revision,
+		(await harness.snapshot(FindingsDocument, root, context)) ?? FindingsDocument.definition.initial(),
+	).catch((error: unknown) => {
+		throw new ReviewError(
+			"adjudicationFailed",
+			`git could not read the code a dismissed finding rests on: ${error instanceof Error ? error.message : String(error)}`,
+			{ lenses: lenses.map((lens) => lens.name) },
+		);
+	});
+	const unread = await (await harness.root(context)).commit(
 		(tx) =>
 			reopenDismissals(
 				tx,
 				root,
 				reviewed,
 				state.files.flatMap((file) => file.hunks.map(provingHunk)),
+				dismissed,
+				producers,
 			),
 		context,
 	);
+	if (unread.length > 0)
+		throw new ReviewError(
+			"adjudicationFailed",
+			`${unread.join(", ")} was dismissed while this review read the code dismissals rest on, so this review records no verdict; run melian review again`,
+			{ lenses: lenses.map((lens) => lens.name) },
+		);
 	const { storedFindings, policies, candidates, restating } = await candidatesFor(producers, lensResult, ran.lenses);
 	const replaced = () =>
 		new ReviewError(
