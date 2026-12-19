@@ -167,15 +167,20 @@ export function listedPaths(
 						: undefined;
 			if (at === undefined) return { refused: `${name} is ${value}, a relative path Melian cannot place` };
 			// A reader that folds a parent segment by text, as npm and Melian's own do, reads one path, and a reader that
-			// opens the value as written climbs out of the link before it and reads another, so both are listed.
+			// opens the value as written climbs out of the link before it and reads another, so both are listed. Melian
+			// reads MELIAN_STATE_DIR folded, so where the kernel's path does not exist there is nothing more to deny.
 			let places = [at];
-			if (value.split(sep).includes("..") && name !== "MELIAN_STATE_DIR") {
+			if (value.split(sep).includes("..")) {
+				const state = name === "MELIAN_STATE_DIR";
+				const given = isAbsolute(value) ? value : state ? at : `${host.home}${value.slice(1)}`;
 				try {
-					places = [resolve(at), realpathSync.native(isAbsolute(value) ? value : `${host.home}${value.slice(1)}`)];
+					places = [resolve(at), realpathSync.native(given)];
 				} catch {
-					return {
-						refused: `${name} is ${value}, a path through a parent directory that does not exist, which Melian cannot place`,
-					};
+					if (!state)
+						return {
+							refused: `${name} is ${value}, a path through a parent directory that does not exist, which Melian cannot place`,
+						};
+					places = [resolve(at)];
 				}
 			}
 			for (const place of places)

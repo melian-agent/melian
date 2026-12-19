@@ -478,6 +478,19 @@ describe("listedPaths", () => {
 		}
 	});
 
+	it("lists MELIAN_STATE_DIR where Melian folds it, and where the kernel resolves it when that exists", () => {
+		mkdirSync(join(root, "vault", "inner"), { recursive: true });
+		mkdirSync(join(host.home, "state"));
+		symlinkSync(join(root, "vault", "inner"), join(host.home, "link"));
+		const env = { MELIAN_STATE_DIR: `${host.home}/link/../state` };
+		expect(pathsOf({ ...host, env })).toContain(join(host.home, "state"));
+		expect(pathsOf({ ...host, env })).not.toContain(join(root, "vault", "state"));
+		mkdirSync(join(root, "vault", "state"));
+		expect(pathsOf({ ...host, env })).toEqual(
+			expect.arrayContaining([join(host.home, "state"), join(root, "vault", "state")]),
+		);
+	});
+
 	it("refuses a variable whose path holds a parent segment and does not exist", () => {
 		const value = `${host.home}/link/../gnupg`;
 		expect(listedPaths({ ...host, env: { GNUPGHOME: value } })).toEqual({
