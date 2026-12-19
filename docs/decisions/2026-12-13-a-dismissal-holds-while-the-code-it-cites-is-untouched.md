@@ -26,17 +26,19 @@ A region is a run of lines in one file, on one side of a revision:
 
 Proving hunks are not regions. They are the change itself, and the trigger rule, which stays, already tests them.
 
-**Nothing new is stored.** Every dismissal already keeps the finding as its dismissed revision showed it, with every location's file, lines and side:
+**Nothing new is stored.** Every dismissal with a kind already keeps the finding as its dismissed revision showed it, with every location's file, lines and side:
 - the lifecycle's `dismissedSighting`;
 - a shared record's `sighting.finding`, version 1 and version 2 alike.
 
-The revision key it names gives the base and head the regions were seen at. Each reader derives the regions from that, so no stored shape gains a field or a version.
+The revision key it names gives the base and head the regions were seen at. Each reader derives the regions from that, so no stored shape gains a field or a version. A lifecycle dismissal with a kind but no stored sighting, made before Melian kept one, has no regions to read, and holds nowhere.
+
+The stored finding is the merged winner. It keeps one own span, the winning producer's, and each other producer's evidence, but not the other producers' own spans. So a later sighting from another producer can sit on lines the dismissal never named. Condition 3 below allows for that.
 
 **A file named with `--mitigated-by` has no lines.** It keeps the whole-file comparison the dismissal already states: its entries at base and head must be unchanged.
 
 ## When a region is touched
 
-A head-side region maps from the dismissed head to the present head, and a base-side region from the dismissed base to the present base. Each maps through `LineMap` in core, the zero-context diff restatement already uses.
+A head-side region maps from the dismissed head to the present head, and a base-side region from the dismissed base to the present base. Each maps through `LineMap` in core, the zero-context diff restatement already uses, with the attributes of the present review's base, as restatement reads them.
 
 A region is untouched when `LineMap.map` places it. That fails when any of these touches it:
 - a changed line inside it, or on the line beside it;
@@ -58,8 +60,8 @@ A dismissal holds only while all four of these are true:
 
 1. It has a kind, so it is a version 2 dismissal. A dismissal made before Melian asked for a kind holds nowhere.
 2. Every one of its regions is untouched now, and every file it names as mitigating is at the entries it stated.
-3. Every region a sighting of the finding cites lies within one of the dismissal's regions, as mapped to now, of the same path and side. A sighting that cites fewer regions, or narrower ones, is still covered, as "807 subset" rules. A sighting that cites code outside every region is a new finding, as R3 rules.
-4. The trigger rule keeps it, as today.
+3. Every region a sighting of the finding cites overlaps one of the dismissal's regions, as mapped to now, of the same path and side, and is itself untouched between the dismissed revision and now. A sighting that cites fewer regions, or spans that drift by a line or come from another producer, is still covered. A sighting that cites a changed line, or a file or side the dismissal never named, is a new finding, as R3 rules. This is "807 subset" at the grain of lines: the coordinator reads subset at line level as overlap on untouched code, an approach and not a ruling, and has told the maintainer so.
+4. The trigger rule keeps it, as today. It stays because it is stricter where regions are coarse: a policy notice's trigger hashes its whole file, so any edit to that file still reopens its dismissal.
 
 One module derives a finding's regions and decides cover, and all four readers call it: the three host readers here and, later, the coverage reader. The rule only ever takes a dismissal away.
 
@@ -79,16 +81,18 @@ One module derives a finding's regions and decides cover, and all four readers c
 
 ### `melian dismiss` takes the newest revision only
 
-`melian dismiss` refuses any revision but the newest the changeset's findings document holds, by "807 dismiss newest only". Otherwise a dismissal made on an older verdict could land after a newer round's reopen commit and escape the rule. A round adds its revision there at its first sighting, before its reopen commit, so a dismissal can no longer land behind that commit.
+`melian dismiss` refuses any revision but the newest the changeset's findings document holds, by "807 dismiss newest only". Otherwise a dismissal made on an older verdict could land after a newer round's reopen commit and escape the rule.
 
-The cost: while a newer revision is under review, and after it, the maintainer cannot dismiss on an older revision's verdict. He dismisses on the newest.
+Today `recordRevision` moves a revision to newest only in the commit that creates a lens task, so a review that attaches to an existing task never does. Reviewed at R1, then R2, then R1 again, R1 is newest; a review of R2 then attaches, and a dismissal on R1 would still be allowed. So the reopen commit also calls `recordRevision`, and every review makes its revision newest before it reopens anything.
+
+The cost: while a newer revision is under review, and after it, the maintainer cannot dismiss on an older revision's verdict. He dismisses on the newest. A newest revision whose review has no verdict yet, because it is still running or failed, leaves nowhere to dismiss until a review of it finishes.
 
 ### Inheritance through restatement
 
 `Predecessors` already runs outside any transaction, and already maps each root's own lines with `LineMap`.
 
 - **Where.** The root's regions come from its `dismissedSighting`, and its maps from the lifecycle's read above, which covers every dismissed finding, roots included.
-- **The rule.** A root passes on its dismissal only while conditions 1 and 2 hold for it now, and every region the restatement cites lies within one of the root's mapped regions. The rest of the restatement decision still applies: the same rule and file, a region that overlaps, a proof that holds the defect's, and the verifier's judgement of sameness.
+- **The rule.** A root passes on its dismissal only while conditions 1 and 2 hold for it now, and every region the restatement cites overlaps one of the root's mapped regions and is itself untouched since the root's revision. The rest of the restatement decision still applies: the same rule and file, a region that overlaps, a proof that holds the defect's, and the verifier's judgement of sameness.
 - **When git cannot answer.** An unmapped region is touched, so the root passes nothing on. A failed read of the snapshot or of mitigating entries ends the review not reviewed, as the lifecycle's does.
 
 ### `RecordedRound`
@@ -96,14 +100,18 @@ The cost: while a newer revision is under review, and after it, the maintainer c
 `RecordedRound.contents()` is synchronous and holds no clone, so it reads no git, and needs none.
 
 - **Why.** A shared dismissal already holds only at the revision it was made at; any round since, at another revision, ends it. At that revision every region maps to itself, so condition 2 holds by construction for regions. Mitigating entries were read at that revision too.
-- **The rule.** A version 1 record holds nowhere. A version 2 record holds only while every sighting of its finding, in the rounds since it, cites regions within the dismissal's regions, compared directly. The trigger rule stays.
+- **The rule.** A version 1 record holds nowhere. A version 2 record holds only while every sighting of its finding, in the rounds since it, cites regions that overlap the dismissal's regions, compared directly. Every region is untouched at one revision. The trigger rule stays.
 - **When records cannot answer.** A sighting whose regions cannot be read holds nothing. A record set that cannot place the rounds since a dismissal already leaves the finding live.
 
 ## The coverage reader follows in a second issue
 
-The coverage reader's rule 5 compares a dismissal's whole-file `cited` entries with a standing sighting's. Moving it to regions and the subset rule touches `coverage-reader.ts`, which [pull request #847](https://github.com/melian-agent/melian/pull/847) is changing, so a second issue does it after #847 merges. That issue also makes the five cases [issue #762](https://github.com/melian-agent/melian/issues/762) moved from [issue #757](https://github.com/melian-agent/melian/issues/757) assert that the host's answer is the reader's.
+The coverage reader's rule 5 compares a dismissal's whole-file `cited` entries with a standing sighting's. Moving it to regions, the overlap rule and the trigger rule touches `coverage-reader.ts`, which [pull request #847](https://github.com/melian-agent/melian/pull/847) is changing, so a second issue does it after #847 merges. That issue also makes the five cases [issue #762](https://github.com/melian-agent/melian/issues/762) moved from [issue #757](https://github.com/melian-agent/melian/issues/757) assert that the host's answer is the reader's.
 
-Until it lands, the two can disagree in one direction only. The reader ends a dismissal on any edit to a cited file; the host ends it only when a cited region is touched. So the reader can show a finding live that the host holds dismissed, never the reverse. That fails closed: once [issue #805](https://github.com/melian-agent/melian/issues/805) has a review with `--records` take the reader's answer, the only cost is a stricter verdict.
+**One word moves here.** The reader applies a dismissal when *some* standing sighting cites exactly its entries. So when a second lens sights the same finding citing a new file, the reader keeps the dismissal while the host reopens it. That fails open against a host verdict that takes the reader's answer. This issue changes `some` to `every` in `#rests`, with a test, so every standing sighting must match. The one-word change touches no line #847 edits.
+
+**Until the second issue lands**, the reader ends a dismissal on any edit to a cited file, while the host ends it only when a cited region is touched. So the reader can show a finding live that the host holds dismissed. That fails closed: once [issue #805](https://github.com/melian-agent/melian/issues/805) has a review with `--records` take the reader's answer, the cost is a stricter verdict.
+
+The disagreement in the other direction comes from a revert. The host's reopening is stored, so after a revert the host shows a finding live, while the reader, which derives its answer, applies the dismissal again to code that is back as it was.
 
 ## Old dismissals
 
@@ -124,7 +132,7 @@ The rule bites only when something reads the dismissal again: a review of that c
 - #805 says where a dismissal must live to count against a shared answer: in the shared records the reader reads.
 - This decision says when a dismissal holds at all: only while the code it cites is untouched.
 
-Neither makes a dismissal hold that the other refuses.
+Neither rule makes a dismissal hold that the other refuses. The readers can still differ in the two ways named above, until the second issue lands and after a revert.
 
 ## What changes in stored shapes and keys
 
@@ -140,15 +148,17 @@ The rule changes when the dismissal identity in [the identity guideline](../guid
   - A dismissal holds when a cited file changes outside its regions, and ends when a change touches a region, sits on its edge, moves it, or renames its file.
   - A base-side region ends on a merge of `main` that edits it.
   - A mitigating file ends it on any change.
-- **Subset.**
-  - A lens that drops an evidence location, or narrows one, on untouched code keeps the dismissal.
-  - A lens that cites a region outside the dismissal's ends it.
-  - Two producers citing different regions at the dismissed revision keep it.
+- **Overlap.**
+  - A lens that drops an evidence location, narrows one, or widens its span by a line, on untouched code, keeps the dismissal.
+  - A sighting region that widens into a changed line ends it, and so does one in a file the dismissal never named.
+  - Two producers citing different spans at the dismissed revision keep it.
+- **`recordRevision`.** A review that attaches to an existing lens task makes its revision newest, so `melian dismiss` refuses the older one.
+- **`#rests`.** A second lens sighting the finding with a new file keeps the reader from applying the dismissal.
 - **The lifecycle.**
   - A dismissal with no kind reopens.
   - A failed read ends the review not reviewed, with the lifecycle unchanged.
   - A sighting of a producer the review did not select reopens nothing.
-- **`melian dismiss`** refuses an older revision and takes the newest.
+- **`melian dismiss`** refuses an older revision and takes the newest, and a newest revision with no verdict leaves nothing to dismiss.
 - **Inheritance.** A root passes nothing on when a region of it is touched, or when the restatement cites a region outside the root's.
 - **`RecordedRound`.**
   - A version 1 record holds nowhere.
@@ -166,4 +176,5 @@ One rule decides whether a dismissal applies, so the host readers agree with eac
 - A rename, a move or a file git cannot diff ends every dismissal that cites it.
 - The maintainer cannot dismiss on an older revision's verdict once a newer one is under review.
 - After a revert, the host shows a finding live until it is dismissed again, while the reader applies the dismissal again.
+- A change that alters what the cited lines mean without touching them keeps the dismissal. A finding on `a.ts` line 20 that cites only that line keeps its dismissal when a push changes line 8, which sets a value line 20 uses. That is the cost of cited lines, and no worse than today's trigger rule.
 - Until the second issue lands, the coverage reader is stricter than the host. A review with `--records`, which takes the reader's answer once #805 lands, can show live a finding the host holds dismissed: one whose cited file changed outside the dismissed regions.
