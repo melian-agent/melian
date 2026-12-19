@@ -572,7 +572,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 			],
 		};
 		// The prefix writes fd 3 once the sandbox has started, then closes it, so the command never holds it.
-		const command = `export HOME=${quote(join(scratch, "home"))} TMPDIR=${quote(join(scratch, "tmp"))} && cd ${quote(request.directory)} && printf s >&3 && exec 3>&- && exec /bin/sh -c ${quote(request.command)}`;
+		const command = `export HOME=${quote(join(scratch, "home"))} TMPDIR=${quote(join(scratch, "tmp"))} && printf s >&3 && exec 3>&- && cd ${quote(request.directory)} && exec /bin/sh -c ${quote(request.command)}`;
 		const env = { PATH: this.#host.env.PATH ?? "/usr/bin:/bin", LANG: this.#host.env.LANG ?? "C.UTF-8" };
 		return new SandboxCommand(this.#sandbox, this.#spawn, {
 			command,

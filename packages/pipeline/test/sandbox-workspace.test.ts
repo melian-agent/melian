@@ -942,7 +942,7 @@ describe("SandboxAdapter.start", () => {
 			},
 		]);
 		expect(sandbox.commands).toEqual([
-			`export HOME='${scratch}/home' TMPDIR='${scratch}/tmp' && cd '${join(root, "copy")}' && printf s >&3 && exec 3>&- && exec /bin/sh -c 'echo '\\''hi'\\'''`,
+			`export HOME='${scratch}/home' TMPDIR='${scratch}/tmp' && printf s >&3 && exec 3>&- && cd '${join(root, "copy")}' && exec /bin/sh -c 'echo '\\''hi'\\'''`,
 		]);
 		expect(spawns).toEqual([{ argv: ["/sandbox", sandbox.commands[0]], env: { PATH: "/p", LANG: "L" } }]);
 		expect(sandbox.calls).toEqual(["open", "wrap"]);

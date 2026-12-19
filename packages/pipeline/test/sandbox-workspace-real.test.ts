@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
+	chmodSync,
 	existsSync,
 	linkSync,
 	mkdirSync,
@@ -117,6 +118,19 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 		it("runs a command in the copy and reports its exit", async () => {
 			const { run, path } = await ran("echo hi > f && cat f && pwd && exit 7");
 			expect(run).toMatchObject({ exitCode: 7, signal: null, output: `hi\n${path}\n`, bound: null, clean: true });
+		});
+
+		it("reports a copy a command made unreadable as the next command's own failure, not a sandbox that never started", async () => {
+			const workspace = await opened();
+			try {
+				expect(await workspace.run("chmod 000 .", { timeout: 30_000 })).toMatchObject({ exitCode: 0 });
+				const next = await workspace.run("echo again", { timeout: 30_000 });
+				expect(next.exitCode).not.toBe(0);
+				expect(next.output).toMatch(/cd: .*: Permission denied/);
+			} finally {
+				chmodSync(workspace.path, 0o755);
+				await workspace.close();
+			}
 		});
 
 		it("reads system paths and opened directories, and nothing of the home directory or the list", async () => {
