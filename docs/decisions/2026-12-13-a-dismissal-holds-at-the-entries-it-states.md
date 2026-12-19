@@ -28,20 +28,21 @@ Each reader applies the rule on top of its own rules, so the rule only ever take
 
 `reopenDismissals` runs in the commit that follows the revision's checks and lenses, before the verifier is asked. It now also takes the present entries.
 
-- **Where they come from.** Before that commit, the review reads a snapshot of the findings document. It collects the paths of every dismissed finding's stated entries and asks git for their entries at the revision's base and head with `TreePairs.ofPaths`. This is the read the review already makes for its lens records, and the one `melian dismiss` makes before its own commit.
+- **Where they come from.** Before that commit, the review reads a snapshot of the findings document. It collects the paths of every dismissed finding's stated entries and asks git for their entries at the revision's base and head with `TreePairs.ofPaths`, as `melian dismiss` reads its entries before its own commit. Inheritance reads its roots' entries from this same read.
 - **When.** Outside the transaction, since a transaction cannot run git, and once per review. The commit receives the entries as data.
 - **When git cannot answer.** The review ends not reviewed and changes no lifecycle. A transient failure must not reopen a dismissal for good. Nor may it keep one that cannot be shown to hold.
 - **A dismissal the read did not cover.** A `melian dismiss` that lands between the snapshot and the commit names paths the read lacks. The commit cannot show that dismissal holds, so the review ends not reviewed and leaves the lifecycle as it is. A second review reads the new paths.
-- **What the commit does.** It reopens a dismissed finding sighted at the revision when the trigger rule reopens it, as today, or when any condition above fails for a sighting there. A reopened finding then reaches the verifier like any live finding.
+- **What the commit does.** It tests only the sightings of the producers the review selected, as the verdict reads them. It reopens a dismissed finding sighted there when the trigger rule reopens it, as today, or when any condition above fails. A dismissal with no stored trigger, which `reopenDismissals` skips today, is no longer skipped: it states no entries, so condition 1 reopens it. A reopened finding then reaches the verifier like any live finding.
 - **`upsertFinding`.** It keeps its trigger rule and gains nothing. `reopenDismissals` sees every sighting at the revision, `upsertFinding`'s included, before the verdict. Adding git to each lens's commit would add a read per report for no change in the verdict.
 
 ### Inheritance through restatement
 
 `Predecessors` already runs outside any transaction and reads git for each root's line map.
 
-- **Where.** The root's stated entries come from its lifecycle. The present ones come from `TreePairs.ofPaths` at the review's base and head, read once per review over every root's paths when `Predecessors` opens.
+- **Where.** The root's stated entries come from its lifecycle. The present ones come from the lifecycle's read above, which covers every dismissed finding, roots included; `Predecessors` receives it when it opens.
 - **The rule.** A root passes on its dismissal only while conditions 1 and 2 hold for it now, and every file the restatement cites is one the root cites. A restatement after a change to any of the root's cited files is a new finding, as R3 rules.
-- **When git cannot answer.** No root passes its dismissal on, as a line map that git cannot give already does today. The defect reaches the verifier as a live finding.
+- **What is left of the restatement decision.** With whole-file entries, condition 2 holds only when the root's own file has the same content at the dismissed head and now, so the root's line map is the identity. What still decides inheritance is the rest of that decision: the same rule and file, a region that overlaps, a proof that holds the defect's, and the verifier's judgement of sameness.
+- **When git cannot answer.** The review ends not reviewed, as the lifecycle's does, since both rest on the one read.
 
 ### `RecordedRound`
 
@@ -56,15 +57,26 @@ Each reader applies the rule on top of its own rules, so the rule only ever take
 
 The coordinator counted the maintainer's host stores on 2026-12-13, [on the issue](https://github.com/melian-agent/melian/issues/807#issuecomment-7669809015). They hold 530 dismissals: 516 state no entries, 401 of them in 98 pull request stores and 115 in 31 range stores. Only 14 state entries.
 
-Each of the 516 holds nowhere once this lands. Its finding shows again until the maintainer dismisses it with `--kind`, which `melian dismiss` has required since the dismissal kinds landed. No new dismissal states no entries.
+Each of the 516 stops holding the next time something reads it under this rule. Its finding then shows again until the maintainer dismisses it with `--kind`, which `melian dismiss` has required since the dismissal kinds landed. No new dismissal states no entries.
 
-The rule bites only when something reads the dismissal again: a review of that changeset, a stored round read by `RecordedRound`, or the coverage reader, which already applies it. Nothing rewrites a stored lifecycle in place. `melian findings` shows such a finding as dismissed until the next review of its changeset reopens it. Nearly all 516 belong to pull requests that have merged, which no one reviews again, so the cost lands on the few open pull requests. Each of those pays once, by dismissing again with a kind.
+That read comes only when something reads the dismissal again: a review of that changeset, a stored round read by `RecordedRound`, or the coverage reader, which already applies it. Nothing rewrites a stored lifecycle in place. `melian findings` shows such a finding as dismissed until the next review of its changeset reopens it. Nearly all 516 belong to pull requests that have merged, which no one reviews again, so the cost lands on the few open pull requests. Each of those pays once, by dismissing again with a kind.
 
 Migrating them was considered and refused. A kind is the maintainer's judgement and the entries are a reading of git at the dismissed revision. Neither can be supplied after the fact without guessing what he meant or what the code was.
 
 ## With a host review that reads the reader's answer
 
-[The decision for issue #805](https://github.com/melian-agent/melian/pull/857) makes a host review with `--records` take the reader's answer as its verdict. A finding dismissed only in the local store still counts against that answer. This decision does not contradict it, because the two narrow different things. #805 says where a dismissal must live to count against a shared answer: in the shared records the reader reads. This decision says when a dismissal holds at all: only at the entries it states. A local dismissal that would hold under this rule still does not count against the reader's answer, by #805. A shared one that fails this rule holds nowhere, by this decision, whichever reader asks. Neither ever makes a dismissal hold that the other would refuse, so a review with `--records` and one without reach the same answer whenever their records agree.
+[The decision for issue #805](https://github.com/melian-agent/melian/pull/857) makes a host review with `--records` take the reader's answer as its verdict. A finding dismissed only in the local store still counts against that answer. This decision does not contradict it, because the two narrow different things. #805 says where a dismissal must live to count against a shared answer: in the shared records the reader reads. This decision says when a dismissal holds at all: only at the entries it states. A local dismissal that would hold under this rule still does not count against the reader's answer, by #805. A shared one that fails this rule holds nowhere, by this decision, whichever reader asks. Neither makes a dismissal hold that the other refuses.
+
+## What changes in stored shapes and keys
+
+Nothing. No stored shape gains a field or a version, and no key changes. The lifecycle already keeps `dismissedCited` and `dismissedMitigating`, and a version 2 dismissal record already states `cited` and `mitigating`. The rule changes when the dismissal identity in [the identity guideline](../guidelines/identity.md) decides that a dismissal applies, so that row's text changes and no new row is owed.
+
+## Tests
+
+- The five cases [issue #762](https://github.com/melian-agent/melian/issues/762) moved from [issue #757](https://github.com/melian-agent/melian/issues/757), in `packages/pipeline/test/coverage-reader.test.ts`, assert that the host's answer is the reader's.
+- The lifecycle: a dismissal reopens when a cited or mitigating file changes and its own file does not; one with no entries reopens; a git failure, and a dismissal the read did not cover, end the review not reviewed with the lifecycle unchanged; a sighting of a producer the review did not select reopens nothing.
+- Inheritance: a root whose cited file changed passes nothing on, and neither does one whose restatement cites a file the root does not.
+- `RecordedRound`: a version 1 record holds nowhere. A version 2 record holds while each sighting since cites its files at its entries, and not when one cites another file or other entries.
 
 ## Why
 
