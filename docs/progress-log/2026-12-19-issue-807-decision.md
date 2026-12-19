@@ -1,0 +1,3 @@
+# Issue #807: the decision before code
+
+[Issue #807](https://github.com/melian-agent/melian/issues/807) makes the host's three readers of a dismissal agree with the coverage reader: a dismissal holds only at the entries it states. The first push carries [the decision](../decisions/2026-12-13-a-dismissal-holds-at-the-entries-it-states.md) alone, for the coordinator's review before any code. It says, for the lifecycle, inheritance and `RecordedRound`, where the present entries come from, when they are read, what happens when git cannot answer, and what the 516 dismissals that state no entries do.
