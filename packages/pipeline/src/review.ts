@@ -3488,10 +3488,24 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		: undefined;
 	// The verification candidates of what `producers` sighted, each with the finder its lens run and outcome name. A
 	// wave asks for the lenses that have ended, and the final step for every lens.
+	const readDismissed = async () =>
+		DismissedFindings.read(
+			repoRoot,
+			changeset.revision,
+			(await harness.snapshot(FindingsDocument, root, context)) ?? FindingsDocument.definition.initial(),
+		).catch((error: unknown) => {
+			throw new ReviewError(
+				"adjudicationFailed",
+				`git could not read the code a dismissed finding rests on: ${error instanceof Error ? error.message : String(error)}`,
+				{ lenses: lenses.map((lens) => lens.name) },
+			);
+		});
+	// `dismissed` is what the review read before its reopen commit; an earlier wave reads its own.
 	const candidatesFor = async (
 		producers: Producer[],
 		lensResult: LensResult | undefined,
 		runs: readonly LensRun[],
+		dismissed?: DismissedFindings,
 	) => {
 		// As the lenses reported them: a lowering stored by a verification this review attaches to must not change which
 		// finding speaks for a defect, or the candidates would read as new input and the stored judgements be cleared.
@@ -3523,7 +3537,14 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		);
 		let decisionsAtBase: string | undefined;
 		let designAtBase: VerificationCandidate["designAtBase"];
-		const predecessors = await Predecessors.open(harness, root, reviewed, state, context);
+		const predecessors = await Predecessors.open(
+			harness,
+			root,
+			reviewed,
+			state,
+			dismissed ?? (await readDismissed()),
+			context,
+		);
 		const restating = new Map<string, Restating>();
 		for (const defect of new Merge(storedFindings, configFor, changeset.revision).defects()) {
 			if (defect.speaker.properties.status === "dismissed") continue;
@@ -4234,17 +4255,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const producers = producersOf(manifest, settled, options);
 	// Git cannot run inside a commit, so the code each dismissal rests on is read first, and a dismissal made after this
 	// read leaves the review not reviewed rather than escape the rule.
-	const dismissed = await DismissedFindings.read(
-		repoRoot,
-		changeset.revision,
-		(await harness.snapshot(FindingsDocument, root, context)) ?? FindingsDocument.definition.initial(),
-	).catch((error: unknown) => {
-		throw new ReviewError(
-			"adjudicationFailed",
-			`git could not read the code a dismissed finding rests on: ${error instanceof Error ? error.message : String(error)}`,
-			{ lenses: lenses.map((lens) => lens.name) },
-		);
-	});
+	const dismissed = await readDismissed();
 	const unread = await (await harness.root(context)).commit(
 		(tx) =>
 			reopenDismissals(
@@ -4263,7 +4274,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			`${unread.join(", ")} was dismissed while this review read the code dismissals rest on, so this review records no verdict; run melian review again`,
 			{ lenses: lenses.map((lens) => lens.name) },
 		);
-	const { storedFindings, policies, candidates, restating } = await candidatesFor(producers, lensResult, ran.lenses);
+	const { storedFindings, policies, candidates, restating } = await candidatesFor(
+		producers,
+		lensResult,
+		ran.lenses,
+		dismissed,
+	);
 	const replaced = () =>
 		new ReviewError(
 			"superseded",

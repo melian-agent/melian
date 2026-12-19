@@ -244,7 +244,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/reasoning.ts": "fa1d55fd64f338400837c4fe49c0bf10da91ddfd487cdd0b9b8bd5d1cd2234e9",
 
-	"packages/pipeline/src/restatement.ts": "de9a064c564860695a2e60738e2de66066a5d03fe1b89551656a479729ff2f93",
+	"packages/pipeline/src/restatement.ts": "28a4ac4296d5e783b2bc051e05b0f0f2704c7be0bde76720ab88ee7935699016",
 
 	"packages/pipeline/src/review-coverage.ts": "bba1d78e7058f20b8858623758a14807e5ec06aaeeffbca169129755786dfc4c",
 
@@ -252,7 +252,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "db8b55e0a5e05bae5025becaabbdb25dee635a5c15a4a2605340bb28c4448af7",
 
-	"packages/pipeline/src/review.ts": "76beb7e06179ed3ff77916de6503dee64c41a0e13af6ccc2e4135d36c470ba06",
+	"packages/pipeline/src/review.ts": "454f63a5df93fdbef7b2d06de9ecec0f0ff9896f81533fbebdd2c1aaee33c772",
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
