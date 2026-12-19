@@ -183,9 +183,6 @@ const same = (left: FileEntries, right: FileEntries | undefined) =>
 	right !== undefined &&
 	canonicalJson({ path: left.path, base: left.base, head: left.head }) ===
 		canonicalJson({ path: right.path, base: right.base, head: right.head });
-// A file shown to a read at its entries and diff rows now, as rule 3 asks of a covering read.
-const atPresent = (shown: Shown, present: PresentChange) =>
-	same(shown, present.changed(shown.path)) && shown.rows === present.rows(shown.path);
 const rank = (level: string) => scrutinyLevels.indexOf(level as (typeof scrutinyLevels)[number]);
 const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
 // Claims state the entries they cite from version 4 on. The CLI reads its record set under reviewPayloads, which
@@ -690,7 +687,9 @@ function reasonsFor(
 	if (!read.finished()) reasons.push("unfinished");
 	if (voids.voids(read)) reasons.push("injection");
 	if (!shown.whole) reasons.push("partial");
-	if (!atPresent(shown, present)) reasons.push("fileChanged");
+	// Rule 3: the file is at the entries and diff rows the read was shown.
+	if (!same(shown, present.changed(shown.path)) || shown.rows !== present.rows(shown.path))
+		reasons.push("fileChanged");
 	if (delivery.coverageVersion !== coverageVersion) reasons.push("version");
 	if (delivery.mergeBases !== 1) reasons.push("mergeBases");
 	if (digest === undefined || shown.policy !== digest.value) reasons.push("digest");
