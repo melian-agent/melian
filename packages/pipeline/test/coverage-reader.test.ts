@@ -1419,6 +1419,23 @@ const fixed =
 		...reviewed(run({ world: lib("5"), shown: both, sightings: [cites()] })),
 		...later.flatMap(([sides, world, fields]) => reviewed(run({ world, sides, shown: both, ...fields }))),
 	];
+const injectedB = () =>
+	finding("b.ts", { rule: "melian/injection-attempt", lens: "trust-boundary", evidence: ["d.ts"] });
+// F fixed and read clean beside b.ts, rewritten, while a trust-boundary run sights the injections, none lifted.
+const injected = ([fixed, ...injections]: StoredFinding[], fields: Pick<Case, "expected">): Case => {
+	const keys = ["a.ts", "b.ts", "lib/x.ts"];
+	const world = (oid: string, b: string) => lib(oid, { "b.ts": ["3", b], "c.ts": ["8", "8"], "d.ts": ["7", "7"] });
+	return {
+		records: () => [
+			...reviewed(run({ world: world("5", "4"), shown: keys, sightings: [fixed] })),
+			...reviewed(run({ world: world("5", "4"), lens: "trust-boundary", shown: ["b.ts"], sightings: injections })),
+			...reviewed(run({ world: world("6", "9"), sides: R2, shown: keys })),
+		],
+		now: { world: world("6", "9"), sides: R2, keys },
+		ids: () => ({ F: fixed, I: injectedB(), J: injection("c.ts") }),
+		...fields,
+	};
+};
 const payoffCases: Record<string, () => Case> = {
 	"841 T1: the issue's example, fixed at the second head, read clean there and at the third": () => ({
 		records: fixed([
@@ -1710,28 +1727,28 @@ const payoffCases: Record<string, () => Case> = {
 			],
 		};
 	},
-	"841 T17: a read shown a file an injection cites, since rewritten, pays nothing off": () => {
-		const keys = ["a.ts", "b.ts", "lib/x.ts"];
-		const world = (oid: string, b: string) => lib(oid, { "b.ts": ["3", b] });
-		return {
-			records: () => [
-				...reviewed(run({ world: world("5", "4"), shown: keys, sightings: [cites()] })),
-				...reviewed(
-					run({ world: world("5", "4"), lens: "trust-boundary", shown: ["b.ts"], sightings: [injection("b.ts")] }),
-				),
-				...reviewed(run({ world: world("6", "9"), sides: R2, shown: keys })),
-			],
-			now: { world: world("6", "9"), sides: R2, keys },
-			ids: () => ({ F: cites(), I: injection("b.ts") }),
+	// The injection on b.ts also cites d.ts, which no read was shown; a second injection on c.ts is never shown either.
+	"841 T17: a read shown a file an injection cites, since rewritten, pays nothing off": () =>
+		injected([cites(), injectedB(), injection("c.ts")], {
 			expected: [
 				"a.ts correctness: changedFinding,injection",
 				"b.ts correctness: covered",
 				"lib/x.ts correctness: covered",
 				"F: fallen",
 				"I: fallen",
+				"J: candidate",
 			],
-		};
-	},
+		}),
+	"841 T18: an injection on a file the paying read was never shown leaves the payoff": () =>
+		injected([cites(), injection("c.ts")], {
+			expected: [
+				"a.ts correctness: covered",
+				"b.ts correctness: covered",
+				"lib/x.ts correctness: covered",
+				"F: fallen",
+				"J: candidate",
+			],
+		}),
 	"841 T11: a fixed file put back to its base, so no longer in the change": () => ({
 		records: () => [
 			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
