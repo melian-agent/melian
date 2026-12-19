@@ -989,6 +989,17 @@ describe("SandboxAdapter.start", () => {
 		);
 	});
 
+	it("reads npm's configuration from no checkout but its own empty project when it is given none", async () => {
+		const elsewhere = join(root, "elsewhere");
+		mkdirSync(elsewhere);
+		writeFileSync(join(elsewhere, "package.json"), "{}\n");
+		writeFileSync(join(elsewhere, ".npmrc"), `userconfig=${join(root, "decoy-user")}\n`);
+		vi.spyOn(process, "cwd").mockReturnValue(elsewhere);
+		const { sandbox } = await started();
+		expect(sandbox.policies[0]!.deny).toContain(join(host.home, ".npmrc"));
+		expect(sandbox.policies[0]!.deny).not.toContain(join(root, "decoy-user"));
+	});
+
 	it("refuses to open a directory that holds a file npm's loader reads", async () => {
 		mkdirSync(join(host.home, "tools", "company"));
 		writeFileSync(join(host.home, "tools", "company", "npmrc"), "");
