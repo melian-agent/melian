@@ -1,0 +1,398 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "4e4ac7eb18ba69d5b2ad363d5772460871227d15",
+		"head": "5a30d2cc61848213d19be8b115809cadc34656d6"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/coverage-reader.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 532,
+			"column": 36,
+			"endLine": 536,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "595501cc04720d37ad4df2e884922f97ed97f7da212de1bcb573f6cf54f252b1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one answer in any arrival order",
+						"841 T17: a read shown a file an injection cites, since rewritten, pays nothing off"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 533,
+			"column": 9,
+			"endLine": 535,
+			"endColumn": 3,
+			"mutatorName": "MethodExpression",
+			"replacement": "this.#sightings.every(sighting => sighting.cited.some(entry => read.shown.some(shown => entry.path === shown.path)))",
+			"status": "generated",
+			"id": "96f083a27db894d6324ed750f7800c43263ef001072d775740d4f007d868a198",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"covers in the plan a fixed finding's file once a later clean read was shown the fix whole, and counts its budget-ended read (issue #841)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 533,
+			"column": 30,
+			"endLine": 534,
+			"endColumn": 88,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "47c22f59547f0afdb1c4c1ac12f2566d234a7df710fcf2f42380d7a7f2d98844",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one answer in any arrival order",
+						"841 T17: a read shown a file an injection cites, since rewritten, pays nothing off"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 534,
+			"column": 3,
+			"endLine": 534,
+			"endColumn": 88,
+			"mutatorName": "MethodExpression",
+			"replacement": "sighting.cited.every(entry => read.shown.some(shown => entry.path === shown.path))",
+			"status": "generated",
+			"id": "fa832bd0cc0d1a6dbf7ffaf2a17a068e25de58765f95adc34a71cf2f5c96e81f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one answer in any arrival order",
+						"841 T17: a read shown a file an injection cites, since rewritten, pays nothing off"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 534,
+			"column": 23,
+			"endLine": 534,
+			"endColumn": 87,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "5f8fe4831ff71a40ee72ae88959fd41f2a80a17294a5ddfa7ffa06ca88a8fd57",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one answer in any arrival order",
+						"841 T17: a read shown a file an injection cites, since rewritten, pays nothing off"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 534,
+			"column": 34,
+			"endLine": 534,
+			"endColumn": 87,
+			"mutatorName": "MethodExpression",
+			"replacement": "read.shown.every(shown => entry.path === shown.path)",
+			"status": "generated",
+			"id": "9ad1add4d0771e78ff0eef852d8ba9a7232317a811ef1e25e1b535c7a0856c97",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one answer in any arrival order",
+						"841 T17: a read shown a file an injection cites, since rewritten, pays nothing off"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 534,
+			"column": 50,
+			"endLine": 534,
+			"endColumn": 86,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "df843335e18ef4d9ca7e253bb7afdf18f7019f1d29a71a19bf1de4cd9f63ae93",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one answer in any arrival order",
+						"841 T17: a read shown a file an injection cites, since rewritten, pays nothing off"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 534,
+			"column": 61,
+			"endLine": 534,
+			"endColumn": 86,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "26dfc6916d4e394a579718289f6de5f45013062f9ae4132b27ab8bc34a7c8d0b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one answer in any arrival order",
+						"841 T18: an injection on a file the paying read was never shown leaves the payoff"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 534,
+			"column": 61,
+			"endLine": 534,
+			"endColumn": 86,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3a8fbfca9c28800947487d7bc756799de15e9a33d345a8fd62b97457b38e516c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one answer in any arrival order",
+						"841 T17: a read shown a file an injection cites, since rewritten, pays nothing off"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 534,
+			"column": 61,
+			"endLine": 534,
+			"endColumn": 86,
+			"mutatorName": "EqualityOperator",
+			"replacement": "entry.path !== shown.path",
+			"status": "generated",
+			"id": "e9ca1a3b7a4ab453e9981a509b14a6d4d12145e86e72f47c4408438a715e4e3e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one answer in any arrival order",
+						"841 T18: an injection on a file the paying read was never shown leaves the payoff"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 640,
+			"column": 6,
+			"endLine": 644,
+			"endColumn": 8,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "893a9be343027b373c780f53d0dd50a896d1c5444034e96935944acec33db265",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"covers in the plan a fixed finding's file once a later clean read was shown the fix whole, and counts its budget-ended read (issue #841)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 641,
+			"column": 7,
+			"endLine": 644,
+			"endColumn": 8,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3129a7d12d34bc5d2b354c6107c236e92a4bd9e948a0150aef8a1c8003cf675e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 4: a sighting stands when every file it cites is at the entries it states",
+						"hands a finding's file back when a cited file changed (748-6)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 641,
+			"column": 7,
+			"endLine": 644,
+			"endColumn": 8,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "183b46dec81b0f8fb0af8b08836a97692893a9c0d129b6ee0386d650e7c02f37",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"covers in the plan a fixed finding's file once a later clean read was shown the fix whole, and counts its budget-ended read (issue #841)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 641,
+			"column": 7,
+			"endLine": 644,
+			"endColumn": 8,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!voids.taints(read) || sighting.paidBy(read, present, counted.sightings, path => covered.has(canonicalJson([path, lens.name, read.id])))",
+			"status": "generated",
+			"id": "1de263ebf16ec3d8a92daa11f2c41050180ff051abdc7adfc3e932974c9d7e6a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 4: a sighting stands when every file it cites is at the entries it states",
+						"hands a finding's file back when a cited file changed (748-6)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 641,
+			"column": 7,
+			"endLine": 641,
+			"endColumn": 26,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "voids.taints(read)",
+			"status": "generated",
+			"id": "0c86a68a325c31dd7d80f89357146caf729365321270da3ddb1b2c647e66d3a8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"covers in the plan a fixed finding's file once a later clean read was shown the fix whole, and counts its budget-ended read (issue #841)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 642,
+			"column": 57,
+			"endLine": 643,
+			"endColumn": 62,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6add305475e78a102f6b346a2fb5946aa6db6b8bb94dc1e6d724206ee180c28b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"covers in the plan a fixed finding's file once a later clean read was shown the fix whole, and counts its budget-ended read (issue #841)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 643,
+			"column": 34,
+			"endLine": 643,
+			"endColumn": 60,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "8e087107b1a8a568dd078bd4138ecb4a3829676fb14ae32dc5e065f2f3e379f2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"covers in the plan a fixed finding's file once a later clean read was shown the fix whole, and counts its budget-ended read (issue #841)"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 17,
+	"omitted": 0,
+	"unmutated": []
+}

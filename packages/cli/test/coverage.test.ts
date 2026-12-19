@@ -14,6 +14,7 @@ import {
 	Changeset,
 	canonicalJson,
 	DirectoryRecordStore,
+	Finding,
 	Lens,
 	loadConfig,
 	RecordError,
@@ -21,6 +22,7 @@ import {
 	reviewPayloads,
 	SharedRecord,
 	Standards,
+	type StoredFinding,
 } from "@melian-agent/core";
 import { ChangeLenses, FilePolicies, TreePairs } from "@melian-agent/pipeline";
 import { GitRecordStore } from "@melian-agent/state-git";
@@ -70,8 +72,16 @@ afterEach(() => {
 const versionOf = async (name: string) =>
 	(await Lens.load(repo, { kind: "revision", commit: "main" }, ["a.ts"])).find((lens) => lens.name === name)!.version;
 
-// A counted correctness run that read `key` whole at careful under the digest a band of `floor` gives it, with its round.
-async function stage(store: string, floor: "quick" | "careful", key: string) {
+// A counted correctness run, with its round, that read each of `keys` whole at careful under the digest `floor` gives it.
+// It reports `sightings`, and its tools budget ends it when `budgetEnded` says so.
+async function stage(
+	store: string,
+	floor: "quick" | "careful",
+	keys: string | readonly string[],
+	options: { readonly sightings?: readonly StoredFinding[]; readonly budgetEnded?: boolean } = {},
+) {
+	const shownKeys = [keys].flat();
+	const key = shownKeys[0]!;
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const { revision } = changeset;
 	const policy = { kind: "revision", commit: revision.base } as const;
@@ -94,11 +104,26 @@ async function stage(store: string, floor: "quick" | "careful", key: string) {
 	});
 	const lens = policies.lenses(key).find(({ name }) => name === "correctness")!;
 	const records = ReviewRecords.of(changeset.id, revision);
-	const file = reviewFiles(revision.files).find(({ path }) => path === key)!;
+	const pairs = await TreePairs.ofChange(changeset);
 	const run = records.lens(
-		{ name: lens.name, version: lens.version, level: "careful", request: key[0]!.repeat(64), probe: false },
-		{ status: "done", model: "fake/heavy" },
-		[],
+		{
+			name: lens.name,
+			version: lens.version,
+			level: "careful",
+			request: `${shownKeys.map((each) => each[0]).join("")}${revision.head.slice(0, 8)}`.padEnd(64, "0"),
+			probe: false,
+		},
+		{
+			status: "done",
+			model: "fake/heavy",
+			...(options.budgetEnded ? { budgetEnded: { budget: "tools" as const, limit: 9, tokens: 1, tools: 9 } } : {}),
+		},
+		(options.sightings ?? []).map((finding) => ({
+			finding,
+			cited: Finding.from(finding)
+				.cited()
+				.map((path) => pairs.entries(path)),
+		})),
 		{
 			name: "lens.correctness",
 			status: "ran",
@@ -109,14 +134,12 @@ async function stage(store: string, floor: "quick" | "careful", key: string) {
 		{
 			coverageVersion: 1,
 			mergeBases: 1,
-			shown: [
-				{
-					...(await TreePairs.ofChange(changeset)).entries(key),
-					rows: diffRowsDigest(file),
-					whole: true,
-					policy: policies.digest(key, lens)!.value,
-				},
-			],
+			shown: shownKeys.map((path) => ({
+				...pairs.entries(path),
+				rows: diffRowsDigest(reviewFiles(revision.files).find((file) => file.path === path)!),
+				whole: true,
+				policy: policies.digest(path, lens)!.value,
+			})),
 		},
 	);
 	const writer = await DirectoryRecordStore.open(store, reviewPayloads);
@@ -410,6 +433,47 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			read: ids,
 		});
 		expect(ids).toHaveLength(2);
+	});
+
+	it("covers in the plan a fixed finding's file once its cited file is back at its base, and counts its budget-ended read (issue #841)", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const store = join(repo, "store");
+		const version = await versionOf("correctness");
+		const finding = Finding.create({
+			rule: "wrong-result",
+			message: "Wrong result",
+			file: "a.ts",
+			startLine: 1,
+			snippet: "a2",
+			occurrence: 0,
+			severity: "P1",
+			cause: "introduced",
+			source: { check: "lens.correctness", version: `${version}@careful` },
+			explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
+			evidence: [{ file: "b.ts", startLine: 1, role: "context", revision: "head", snippet: "b2" }],
+		}).toJSON();
+		const found = await stage(store, "quick", ["a.ts", "b.ts"], { sightings: [finding] });
+		writeFileSync(join(repo, "b.ts"), "b\n");
+		gitIn(repo, "commit", "--quiet", "-m", "revert", "--", "b.ts");
+		const paid = await stage(store, "quick", ["a.ts"], { budgetEnded: true });
+
+		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`, "--plan", planPath], io)).toBe(0);
+
+		const row = (key: string, coveredBy: string[]) => ({
+			key,
+			lens: "correctness",
+			version,
+			level: "quick",
+			owed: false,
+			reasons: [],
+			records: {},
+			coveredBy: coveredBy.sort(),
+		});
+		expect(JSON.parse(readFileSync(planPath, "utf8")).rows).toEqual([row("a.ts", [found, paid])]);
+		expect(printed()).toContain("1 covered reads came from runs their budget ended.");
 	});
 
 	it("names in the plan every merge base of a criss-cross history", async () => {

@@ -183,6 +183,9 @@ const same = (left: FileEntries, right: FileEntries | undefined) =>
 	right !== undefined &&
 	canonicalJson({ path: left.path, base: left.base, head: left.head }) ===
 		canonicalJson({ path: right.path, base: right.base, head: right.head });
+// A file shown to a read at its entries and diff rows now, as rule 3 asks of a covering read.
+const atPresent = (shown: Shown, present: PresentChange) =>
+	same(shown, present.changed(shown.path)) && shown.rows === present.rows(shown.path);
 const rank = (level: string) => scrutinyLevels.indexOf(level as (typeof scrutinyLevels)[number]);
 const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
 // Claims state the entries they cite from version 4 on. The CLI reads its record set under reviewPayloads, which
@@ -341,12 +344,28 @@ class Sighting {
 	stands(present: PresentChange): boolean {
 		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
 	}
+
+	// Issue #841's payoff, narrowed to a revert by the maintainer's ruling of 2026-12-20: each changed cited path is back at the base the sighting saw.
+	reverted(present: PresentChange): boolean {
+		return (
+			!this.citation.injection &&
+			this.cited.every((entry) => {
+				const now = present.cited(entry.path);
+				if (same(entry, now)) return true;
+				return now !== undefined && canonicalJson([now.base, now.head]) === canonicalJson([entry.base, entry.base]);
+			})
+		);
+	}
 }
 
 /** The records of one changeset that count: each read a round of its own revision names, and its judgements. */
 class CountedRecords {
 	readonly reads: readonly CountedRead[];
 	readonly sightings: readonly Sighting[];
+	// The sightings of version 4 lens records no complete round names, whose injections count only to block payoffs.
+	readonly unnamed: readonly Sighting[];
+	// Whether the set holds a lens record of this changeset older than payload version 4, which states nothing it cites.
+	readonly older: boolean;
 	readonly claims: readonly { id: string; claim: VerificationPayload["claims"][number] }[];
 	readonly dismissals: readonly { record: SharedRecord; payload: DismissalPayload }[];
 	readonly legacyDismissals: number;
@@ -354,6 +373,8 @@ class CountedRecords {
 	private constructor(fields: Omit<CountedRecords, never>) {
 		this.reads = fields.reads;
 		this.sightings = fields.sightings;
+		this.unnamed = fields.unnamed;
+		this.older = fields.older;
 		this.claims = fields.claims;
 		this.dismissals = fields.dismissals;
 		this.legacyDismissals = fields.legacyDismissals;
@@ -372,20 +393,29 @@ class CountedRecords {
 		);
 		const reads: CountedRead[] = [];
 		const sightings: Sighting[] = [];
+		const unnamed: Sighting[] = [];
+		let older = false;
 		const claims: { id: string; claim: VerificationPayload["claims"][number] }[] = [];
 		const dismissals: { record: SharedRecord; payload: DismissalPayload }[] = [];
 		let legacyDismissals = 0;
 		for (const record of own) {
 			const payload = record.payload as { v?: unknown };
 			if (record.kind === "lens") {
-				if (!named.has(canonicalJson([record.revision ?? null, record.key, record.id]))) continue;
-				const lens = payload as LensPayload;
 				// A lens record of an earlier payload version has no delivery, and its sightings cite nothing.
-				if (payload.v !== 4) continue;
+				if ((payload.v as number) < 4) {
+					older = true;
+					continue;
+				}
+				const lens = payload as LensPayload;
 				// A v4 record with no delivery has no read to cover from, and its sightings still stand.
 				const read = new CountedRead(record, lens, lens.delivery?.shown ?? []);
+				const each = lens.sightings.map(({ finding, cited }) => new Sighting(read, finding, cited));
+				if (!named.has(canonicalJson([record.revision ?? null, record.key, record.id]))) {
+					unnamed.push(...each);
+					continue;
+				}
 				if (lens.delivery !== null) reads.push(read);
-				for (const { finding, cited } of lens.sightings) sightings.push(new Sighting(read, finding, cited));
+				sightings.push(...each);
 			} else if (
 				record.kind === "verification" &&
 				named.has(canonicalJson([record.revision ?? null, record.key, record.id]))
@@ -396,7 +426,7 @@ class CountedRecords {
 				else legacyDismissals++;
 			}
 		}
-		return new CountedRecords({ reads, sightings, claims, dismissals, legacyDismissals });
+		return new CountedRecords({ reads, sightings, unnamed, older, claims, dismissals, legacyDismissals });
 	}
 }
 
@@ -477,18 +507,18 @@ class Judgements {
  */
 class InjectionVoids {
 	readonly #sightings: readonly Sighting[];
+	readonly #blocks: boolean;
 
-	private constructor(sightings: readonly Sighting[]) {
+	private constructor(sightings: readonly Sighting[], blocks: boolean) {
 		this.#sightings = sightings;
+		this.#blocks = blocks;
 	}
 
 	static of(records: CountedRecords, judgements: Judgements): InjectionVoids {
-		return new InjectionVoids(
-			records.sightings.filter(
-				(sighting) =>
-					sighting.citation.injection && judgements.dismissed(sighting.finding.id, [sighting]).length === 0,
-			),
-		);
+		const unlifted = (sighting: Sighting) =>
+			sighting.citation.injection && judgements.dismissed(sighting.finding.id, [sighting]).length === 0;
+		const sightings = records.sightings.filter(unlifted);
+		return new InjectionVoids(sightings, records.older || sightings.length > 0 || records.unnamed.some(unlifted));
 	}
 
 	// A renamed file's sighting reads its base at the head path, where it has none, so only the head must then agree.
@@ -505,6 +535,12 @@ class InjectionVoids {
 					),
 				),
 		);
+	}
+
+	// The maintainer's ruling of 2026-12-19, "847 injection changeset": an unlifted injection in any version 4 lens record
+	// of the changeset, named or not, or any older lens record, blocks every payoff, since a record omits what it cannot see.
+	blocksPayoffs(): boolean {
+		return this.#blocks;
 	}
 }
 
@@ -565,60 +601,62 @@ export class CoverageReader {
 				.map((each) => canonicalJson([each.record.payload.name, each.record.payload.version, each.finding.id])),
 		);
 		let stopped = 0;
-		const rows = (present.mergeBases === "none" ? [] : present.keys).flatMap((key) => {
+		const pairs = (present.mergeBases === "none" ? [] : present.keys).flatMap((key) => {
 			const applying = lenses.lenses(key).map((lens) => ({
 				name: lens.name,
 				version: lens.version,
 				digest: lenses.digest(key, lens),
 			}));
 			const variants = applying.map(({ name, version, digest }) => ({ name, version, digest: digest?.value }));
-			return applying.flatMap(({ digest, ...lens }): ReadRow[] => {
+			return applying.flatMap(({ digest, ...lens }) => {
 				const variant = { ...lens, digest: digest?.value };
 				const named = variants.filter(({ name }) => name === lens.name);
 				// A lens whose band's floor is `skip` owes the file nothing, so the owed set never turns on triage.
 				const required = digest?.required;
 				if (required === "skip") return [];
 				const given = new Map<ReadReason, Set<string>>();
-				const give = (reason: ReadReason, id?: string) => {
-					const ids = given.get(reason) ?? new Set<string>();
-					if (id !== undefined) ids.add(id);
-					given.set(reason, ids);
-				};
 				const covering: CountedRead[] = [];
 				for (const read of counted.reads) {
 					if (!read.speaksFor(variant, key, named)) continue;
 					const shown = read.shown.find(({ path }) => path === key);
 					if (shown === undefined) continue;
 					const reasons = reasonsFor(read, shown, present, digest, required, voids);
-					for (const reason of reasons) give(reason, read.id);
+					for (const reason of reasons) given.set(reason, (given.get(reason) ?? new Set()).add(read.id));
 					if (reasons.length === 0) covering.push(read);
 				}
-				if (given.size === 0 && covering.length === 0) give("noRecord");
-				for (const sighting of counted.sightings)
-					if (
-						sighting.citation.path === key &&
-						!sighting.stands(present) &&
-						sighting.record.speaksFor(variant, key, named) &&
-						!stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id]))
-					)
-						give("changedFinding", sighting.record.id);
-				if (present.mergeBases === "several") give("mergeBases");
-				const owed = covering.length === 0 || given.has("changedFinding") || present.mergeBases === "several";
-				if (!owed) stopped += covering.filter(stoppedShort).length;
-				const reasons = owed ? ([...given.keys()].sort() as ReadReason[]) : [];
-				return [
-					{
-						key,
-						lens: lens.name,
-						version: lens.version,
-						level: required ?? null,
-						owed,
-						reasons,
-						records: Object.fromEntries(reasons.map((reason) => [reason, sorted(given.get(reason)!)])),
-						coveredBy: sorted(covering.map(({ id }) => id)),
-					},
-				];
+				return [{ key, lens, variant, named, required, given, covering }];
 			});
+		});
+		const rows = pairs.map(({ key, lens, variant, named, required, given, covering }): ReadRow => {
+			const give = (reason: ReadReason, id?: string) => {
+				const ids = given.get(reason) ?? new Set<string>();
+				if (id !== undefined) ids.add(id);
+				given.set(reason, ids);
+			};
+			if (given.size === 0 && covering.length === 0) give("noRecord");
+			for (const sighting of counted.sightings)
+				if (
+					sighting.citation.path === key &&
+					!sighting.stands(present) &&
+					sighting.record.speaksFor(variant, key, named) &&
+					!stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id])) &&
+					(voids.blocksPayoffs() || !sighting.reverted(present))
+				)
+					give("changedFinding", sighting.record.id);
+			if (present.mergeBases === "several") give("mergeBases");
+			const owed = covering.length === 0 || given.has("changedFinding") || present.mergeBases === "several";
+			if (!owed) stopped += covering.filter(stoppedShort).length;
+			const reasons = owed ? ([...given.keys()].sort() as ReadReason[]) : [];
+			return {
+				key,
+				lens: lens.name,
+				version: lens.version,
+				level: required ?? null,
+				owed,
+				reasons,
+				records: Object.fromEntries(reasons.map((reason) => [reason, sorted(given.get(reason)!)])),
+				coveredBy: sorted(covering.map(({ id }) => id)),
+			};
 		});
 		return new CoverageAnswer({
 			revision: present.revision,
@@ -647,8 +685,7 @@ function reasonsFor(
 	if (!read.finished()) reasons.push("unfinished");
 	if (voids.voids(read)) reasons.push("injection");
 	if (!shown.whole) reasons.push("partial");
-	if (!same(shown, present.changed(shown.path)) || shown.rows !== present.rows(shown.path))
-		reasons.push("fileChanged");
+	if (!atPresent(shown, present)) reasons.push("fileChanged");
 	if (delivery.coverageVersion !== coverageVersion) reasons.push("version");
 	if (delivery.mergeBases !== 1) reasons.push("mergeBases");
 	if (digest === undefined || shown.policy !== digest.value) reasons.push("digest");

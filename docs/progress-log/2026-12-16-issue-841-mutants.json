@@ -1,0 +1,1135 @@
+{
+ "melianMutants": 2,
+ "range": {
+  "base": "8959093a978cc06aea0ff97ae64a3c8324225852",
+  "head": "914ba8811d21350415d61ccccab42d89f0f2816c"
+ },
+ "claimsIn": [
+  "packages/pipeline/src/coverage-reader.ts"
+ ],
+ "adapters": [
+  {
+   "name": "typescript",
+   "version": "1",
+   "toolVersion": "10.0.0",
+   "source": "checkout"
+  }
+ ],
+ "installation": "7f6cec736a4cf758b682132b88323b9bf3e7090c431521cd64af09049f36e333",
+ "mutants": [
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 187,
+   "column": 18,
+   "endLine": 188,
+   "endColumn": 84,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "status": "generated",
+   "id": "bbf9f9420d4812b6b868ec327bbb16c67e05e5a9189ce1e45e88722e5dff1b7a",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 188,
+   "column": 1,
+   "endLine": 188,
+   "endColumn": 84,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "5389e816f61e2b99134ad76e432044491b2939df3050700a779b9e409f55d4fb",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "leaves each present variant owing an absent variant's fallen sighting until its own read pays it"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 188,
+   "column": 1,
+   "endLine": 188,
+   "endColumn": 84,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "e6cb2be86561ae99223f0fff8328c7a96726a049c3a483ed52b2f51a8d7b82ac",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 188,
+   "column": 1,
+   "endLine": 188,
+   "endColumn": 84,
+   "mutatorName": "LogicalOperator",
+   "replacement": "same(shown, present.changed(shown.path)) || shown.rows === present.rows(shown.path)",
+   "status": "generated",
+   "id": "edb5d9b619034cdf11fa71a73b3f125a68bd2d65f2e2c9ebcde6fedad53752bb",
+   "claim": "killed",
+   "survivorClasses": [
+    "compound-condition"
+   ],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays nothing off with a read shown the fixed file at its present entries but other diff rows"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 188,
+   "column": 45,
+   "endLine": 188,
+   "endColumn": 84,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "c9b524193a24a32ce9716fe3c07793563283680c7b875e6cfbaa15e113612776",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays nothing off with a read shown the fixed file at its present entries but other diff rows"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 188,
+   "column": 45,
+   "endLine": 188,
+   "endColumn": 84,
+   "mutatorName": "EqualityOperator",
+   "replacement": "shown.rows !== present.rows(shown.path)",
+   "status": "generated",
+   "id": "377cf800bf90f3d5f51cf8e136e42fa47b140ff3c496fe899c3e02770bcbc7ce",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 353,
+   "column": 92,
+   "endLine": 361,
+   "endColumn": 2,
+   "mutatorName": "BlockStatement",
+   "replacement": "{}",
+   "status": "generated",
+   "id": "6c5924711a1f41d25085c475e111faf654bc9f18280dbadc43bbb7b2df995000",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 355,
+   "column": 3,
+   "endLine": 359,
+   "endColumn": 95,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "722d828d08cdbf1e5f53097d0d15a3554c8a061a950ccca67db1e6566787f59a",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays a variant's debt only with that variant's read, never another variant's of its name"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 355,
+   "column": 3,
+   "endLine": 359,
+   "endColumn": 95,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "c098a47256449b963359fff1cc4b852d7611b827400796f3855371323cd336bf",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 355,
+   "column": 3,
+   "endLine": 359,
+   "endColumn": 95,
+   "mutatorName": "LogicalOperator",
+   "replacement": "this.cited.every(entry => {\n  const shown = read.shown.find(({\n    path\n  }) => path === entry.path);\n  if (shown !== undefined && !atPresent(shown, present)) return false;\n  return same(entry, present.cited(entry.path)) || shown?.whole === true;\n}) || !sightings.some(each => each.record === read && each.finding.id === this.finding.id)",
+   "status": "generated",
+   "id": "0db65fe8c1dceeff7e6ba87f06aabe1cd440bb8a46caa611447018e9e845e334",
+   "claim": "killed",
+   "survivorClasses": [
+    "compound-condition"
+   ],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "leaves each present variant owing an absent variant's fallen sighting until its own read pays it"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 355,
+   "column": 3,
+   "endLine": 359,
+   "endColumn": 5,
+   "mutatorName": "MethodExpression",
+   "replacement": "this.cited.some(entry => {\n  const shown = read.shown.find(({\n    path\n  }) => path === entry.path);\n  if (shown !== undefined && !atPresent(shown, present)) return false;\n  return same(entry, present.cited(entry.path)) || shown?.whole === true;\n})",
+   "status": "generated",
+   "id": "b811f5af9030c3ba021f2015e7cd80d76c34dcad2ee4679e0ebdeb8829f7f35d",
+   "claim": "killed",
+   "survivorClasses": [
+    "some-every"
+   ],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "leaves each present variant owing an absent variant's fallen sighting until its own read pays it"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 355,
+   "column": 31,
+   "endLine": 359,
+   "endColumn": 4,
+   "mutatorName": "BlockStatement",
+   "replacement": "{}",
+   "status": "generated",
+   "id": "4dfc2171b5a04512bcbefba8a125ea830eebaaf6b8e3fe2da96b7da0f83d866f",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 356,
+   "column": 34,
+   "endLine": 356,
+   "endColumn": 67,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "status": "generated",
+   "id": "d377960ad3694db2a17e07a26398558a9277e646dcef4e3bb3f8100608b8c1a9",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 356,
+   "column": 48,
+   "endLine": 356,
+   "endColumn": 67,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "cf880a228d3999c6743bab075ac62ae18cdc57ef44eeae2dd558fbff395730a7",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "leaves each present variant owing an absent variant's fallen sighting until its own read pays it"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 356,
+   "column": 48,
+   "endLine": 356,
+   "endColumn": 67,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "f35e8baf6e64250ce38ee33b4570e352644e31a0a2634e004ebcab9faac1d309",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 356,
+   "column": 48,
+   "endLine": 356,
+   "endColumn": 67,
+   "mutatorName": "EqualityOperator",
+   "replacement": "path !== entry.path",
+   "status": "generated",
+   "id": "d38584bf826372be3d0e280d0de37d60dfacc4a4f36fe34dc950f9e6c8c77d0a",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "one answer in any arrival order",
+      "841 T2: evidence outside the change, the fix in the finding's own file"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 357,
+   "column": 8,
+   "endLine": 357,
+   "endColumn": 57,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "daf3a3093d1bb03e419b88fc08c160ea9a5a8a8c4c92c1c6566b055ac880ef2e",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 357,
+   "column": 8,
+   "endLine": 357,
+   "endColumn": 57,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "f0f00119e2ee55059ae18d8715ae74a7fa095882290219351fae8f9f248d24e3",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "leaves each present variant owing an absent variant's fallen sighting until its own read pays it"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 357,
+   "column": 8,
+   "endLine": 357,
+   "endColumn": 57,
+   "mutatorName": "LogicalOperator",
+   "replacement": "shown !== undefined || !atPresent(shown, present)",
+   "status": "generated",
+   "id": "b7e848b7e2fdf5f2c43cb2e6c31ff5967c5f8373df10365a48a889c04737897d",
+   "claim": "killed",
+   "survivorClasses": [
+    "compound-condition"
+   ],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 357,
+   "column": 8,
+   "endLine": 357,
+   "endColumn": 27,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "af4d0b122897f90e90e539fe80b8cdd92e43d212f0751395a136ab51dcaed7ec",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "one answer in any arrival order",
+      "841 T2: evidence outside the change, the fix in the finding's own file"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 357,
+   "column": 8,
+   "endLine": 357,
+   "endColumn": 27,
+   "mutatorName": "EqualityOperator",
+   "replacement": "shown === undefined",
+   "status": "generated",
+   "id": "d83ccb0b955d857dc8f978ab70d0937602ce6dfb8fdd4f9e1412a75992b326a9",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "leaves each present variant owing an absent variant's fallen sighting until its own read pays it"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 357,
+   "column": 31,
+   "endLine": 357,
+   "endColumn": 57,
+   "mutatorName": "BooleanLiteral",
+   "replacement": "atPresent(shown, present)",
+   "status": "generated",
+   "id": "026ef170641682d2e23b54e86049c0a61614260d05bda3c4d4ed4c54e5f58ed5",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 357,
+   "column": 66,
+   "endLine": 357,
+   "endColumn": 71,
+   "mutatorName": "BooleanLiteral",
+   "replacement": "true",
+   "status": "generated",
+   "id": "a9a36eb7241e1425fcbf88b6be9de5844bb44d0bceecc936b9ecf3c8a60d1da8",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "leaves each present variant owing an absent variant's fallen sighting until its own read pays it"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 358,
+   "column": 11,
+   "endLine": 358,
+   "endColumn": 74,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "7bbcf5afb90ca808159be19f231a341a1749fc7cacdf015becf7177885dcb8ed",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "one answer in any arrival order",
+      "841 T3: the fixed file not shown to the later read"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 358,
+   "column": 11,
+   "endLine": 358,
+   "endColumn": 74,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "d542cbc7a13ba573395f7ad863765d5deb0fcf2e7861fa3360bcb9542e669167",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 358,
+   "column": 11,
+   "endLine": 358,
+   "endColumn": 74,
+   "mutatorName": "LogicalOperator",
+   "replacement": "same(entry, present.cited(entry.path)) && shown?.whole === true",
+   "status": "generated",
+   "id": "6346a322980ef9b064f9242a4ae028cd8402fa872678d5af2e2c4f07b37ea690",
+   "claim": "killed",
+   "survivorClasses": [
+    "compound-condition"
+   ],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 358,
+   "column": 53,
+   "endLine": 358,
+   "endColumn": 74,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "9139a05b59a8622dfeba2e77a615210007f6a69a21e075bb5947e52462c5fcb2",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 358,
+   "column": 53,
+   "endLine": 358,
+   "endColumn": 74,
+   "mutatorName": "EqualityOperator",
+   "replacement": "shown?.whole !== true",
+   "status": "generated",
+   "id": "239d00678d11fb35bcf82195ff0a1a0494f12cccaf464863dbaeceb9d74c7f86",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 358,
+   "column": 53,
+   "endLine": 358,
+   "endColumn": 65,
+   "mutatorName": "OptionalChaining",
+   "replacement": "shown.whole",
+   "status": "generated",
+   "id": "a133bb5bdd26f17027b00f9d9bab35493f8aeb3880dc150f2bf12268816393e5",
+   "claim": "killed",
+   "survivorClasses": [
+    "optional-chain"
+   ],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "one answer in any arrival order",
+      "841 T3: the fixed file not shown to the later read"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 358,
+   "column": 70,
+   "endLine": 358,
+   "endColumn": 74,
+   "mutatorName": "BooleanLiteral",
+   "replacement": "false",
+   "status": "generated",
+   "id": "392fb6c22f088a7c8a9f871be5cc2427b34a88b66c3e6c62d489e1e69423cb43",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 359,
+   "column": 9,
+   "endLine": 359,
+   "endColumn": 95,
+   "mutatorName": "BooleanLiteral",
+   "replacement": "sightings.some(each => each.record === read && each.finding.id === this.finding.id)",
+   "status": "generated",
+   "id": "e990e5ce41e985043d32a7ec227991204b2092d9dd4694e19818a1db0230c0ec",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 359,
+   "column": 10,
+   "endLine": 359,
+   "endColumn": 95,
+   "mutatorName": "MethodExpression",
+   "replacement": "sightings.every(each => each.record === read && each.finding.id === this.finding.id)",
+   "status": "generated",
+   "id": "48b05942915fc76b3c0959621a3ddfb5ceb5f615ded7cf8c29508b78632c36eb",
+   "claim": "killed",
+   "survivorClasses": [
+    "some-every"
+   ],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "one answer in any arrival order",
+      "841 T7: a read that reports the same finding pays none of its sightings off"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 359,
+   "column": 25,
+   "endLine": 359,
+   "endColumn": 94,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "status": "generated",
+   "id": "97130781189bc7a2bc769eab2a575744374f23eff1bcd7b408c8206b95d37fa4",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "one answer in any arrival order",
+      "841 T7: a read that reports the same finding pays none of its sightings off"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 359,
+   "column": 35,
+   "endLine": 359,
+   "endColumn": 94,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "2228be33473f69677bef52de7b6a154ef07af7bc76d2457b4aa5b41b0bf419af",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 359,
+   "column": 35,
+   "endLine": 359,
+   "endColumn": 94,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "7973571efc416628dd2b1e56ef6c3a26af50cbaa56962e8df4f0696c210af788",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "one answer in any arrival order",
+      "841 T7: a read that reports the same finding pays none of its sightings off"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 359,
+   "column": 35,
+   "endLine": 359,
+   "endColumn": 94,
+   "mutatorName": "LogicalOperator",
+   "replacement": "each.record === read || each.finding.id === this.finding.id",
+   "status": "generated",
+   "id": "797965831556184822d6066599eafc4260067eaa11515f8ed3bb08c001236679",
+   "claim": "killed",
+   "survivorClasses": [
+    "compound-condition"
+   ],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 359,
+   "column": 35,
+   "endLine": 359,
+   "endColumn": 55,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "3c41c7584458a132884ef0439a643810919e1ff675208e15fa990a6ab3d77553",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 359,
+   "column": 35,
+   "endLine": 359,
+   "endColumn": 55,
+   "mutatorName": "EqualityOperator",
+   "replacement": "each.record !== read",
+   "status": "generated",
+   "id": "76dd69ac8983ba87b8bca4f8d84c5a646112f9e685c350184d342d4071d78caa",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 359,
+   "column": 59,
+   "endLine": 359,
+   "endColumn": 94,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "dbcaec76a284a74ea3379be427b2e1abcefa70b6f69056c268b8af657e552528",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "one answer in any arrival order",
+      "841 T6: the later read reports another finding there, which a dismissal judges"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 359,
+   "column": 59,
+   "endLine": 359,
+   "endColumn": 94,
+   "mutatorName": "EqualityOperator",
+   "replacement": "each.finding.id !== this.finding.id",
+   "status": "generated",
+   "id": "b0a80f410e5c964d107451f9b3f56394428ef86960be26164dbd1b0417176bd6",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "one answer in any arrival order",
+      "841 T6: the later read reports another finding there, which a dismissal judges"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 620,
+   "column": 6,
+   "endLine": 620,
+   "endColumn": 80,
+   "mutatorName": "BooleanLiteral",
+   "replacement": "stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id]))",
+   "status": "generated",
+   "id": "92effea8444ab6454a7a49961280c4bd32e4d706e528bee859acd79ba95bf04c",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays a variant's debt only with that variant's read, never another variant's of its name"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 620,
+   "column": 32,
+   "endLine": 620,
+   "endColumn": 78,
+   "mutatorName": "ArrayDeclaration",
+   "replacement": "[]",
+   "status": "generated",
+   "id": "6d930a823805d180bcbc10d9f4e0c4ffed7791cedf3b3b2312400fc6a962e185",
+   "claim": "killed",
+   "survivorClasses": [
+    "seeded-default"
+   ],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "one answer in any arrival order",
+      "841 T7: the later read reports the same finding at the present entries"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 621,
+   "column": 6,
+   "endLine": 621,
+   "endColumn": 81,
+   "mutatorName": "BooleanLiteral",
+   "replacement": "covering.some(read => sighting.paidBy(read, present, counted.sightings))",
+   "status": "generated",
+   "id": "286a374a586969c1a332e68fa30486bd17ef5c20435f99cf542ec00ac6f814aa",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 621,
+   "column": 7,
+   "endLine": 621,
+   "endColumn": 81,
+   "mutatorName": "MethodExpression",
+   "replacement": "covering.every(read => sighting.paidBy(read, present, counted.sightings))",
+   "status": "generated",
+   "id": "db9bb9a4cf2957f817e484c14c91606a0fc86db20250690e029fc7329b131d2a",
+   "claim": "killed",
+   "survivorClasses": [
+    "some-every"
+   ],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 621,
+   "column": 21,
+   "endLine": 621,
+   "endColumn": 80,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "status": "generated",
+   "id": "7399e340dc1b2db31ae7d8d90ab9daa60f7eb407d8e74e04f491d410290d074b",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 669,
+   "column": 5,
+   "endLine": 669,
+   "endColumn": 31,
+   "mutatorName": "BooleanLiteral",
+   "replacement": "atPresent(shown, present)",
+   "status": "generated",
+   "id": "b632dae0b81998a728efc4ad2d6be9e6ac9c1526fa135e8634c9189a635fe8ac",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 669,
+   "column": 5,
+   "endLine": 669,
+   "endColumn": 31,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "b937a9e1a3dc8db83dad3f18823252ef0342c8d9e144835dde28c1eee147ebe3",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays an edited lens's fallen sighting off with the edited lens's own clean read, its digest unchanged"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 669,
+   "column": 5,
+   "endLine": 669,
+   "endColumn": 31,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "c769a6355de734a0ae9837588144d648f250ad08bc511cb24098a1c3df6fa65a",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays nothing off with a read shown the fixed file at its present entries but other diff rows"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 669,
+   "column": 33,
+   "endLine": 669,
+   "endColumn": 61,
+   "mutatorName": "CallExpression",
+   "replacement": ";",
+   "status": "generated",
+   "id": "fae44576cb227abafb487e82fc35755fea81285363ca4a3e1034e12c0e0f48cc",
+   "claim": "killed",
+   "survivorClasses": [],
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/coverage-reader.test.ts",
+     "path": [
+      "a later clean read pays off a fallen sighting (issue #841)",
+      "pays nothing off with a read shown the fixed file at its present entries but other diff rows"
+     ]
+    }
+   }
+  },
+  {
+   "file": "packages/pipeline/src/coverage-reader.ts",
+   "line": 669,
+   "column": 46,
+   "endLine": 669,
+   "endColumn": 59,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "eaccf4d9591bc55aff8c4e004e77e4c30b262f83ddc5307e110015d117ae707b"
+  }
+ ],
+ "total": 50,
+ "omitted": 0,
+ "unmutated": []
+}

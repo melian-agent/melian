@@ -60,13 +60,15 @@ const rowsOf = (world: World, path: string) =>
 	createHash("sha256")
 		.update(JSON.stringify([path, world[path]]))
 		.digest("hex");
-const pairs = (world: World, paths: readonly string[]) =>
+// Each path's pair, a path `renamed` names read at the base under the old path it names, as `TreePairs.ofChange` reads it.
+const pairs = (world: World, paths: readonly string[], renamed: Readonly<Record<string, string>> = {}) =>
 	TreePairs.from(
 		Object.fromEntries(
 			paths.map((path) => {
-				const tree = (digit: string | null) =>
-					digit === null ? null : { path, mode: "100644", oid: digit.repeat(40) };
-				return [path, { base: tree(world[path]?.[0] ?? null), head: tree(world[path]?.[1] ?? null)! }];
+				const tree = (at: string, digit: string | null) =>
+					digit === null ? null : { path: at, mode: "100644", oid: digit.repeat(40) };
+				const old = renamed[path] ?? path;
+				return [path, { base: tree(old, world[old]?.[0] ?? null), head: tree(path, world[path]?.[1] ?? null)! }];
 			}),
 		),
 	);
@@ -155,6 +157,8 @@ type Run = {
 	readonly version?: string;
 	readonly budgetEnded?: boolean | "outcome" | "check";
 	readonly changeset?: string;
+	// Each shown path a rename brought from the old path given, whose base the run was shown there.
+	readonly renamed?: Readonly<Record<string, string>>;
 };
 
 // A lens run's record as the review writes it, its sightings citing their files at the run's world.
@@ -195,6 +199,9 @@ function run(fields: Run): SharedRecord {
 			mergeBases: fields.mergeBases ?? 1,
 			shown: shown.map((path) => ({
 				...entries(fields.world, path),
+				...(fields.renamed?.[path] === undefined
+					? {}
+					: { base: side(fields.world[fields.renamed[path]]?.[0] ?? null) }),
 				rows: rowsOf(fields.world, path),
 				whole: (fields.whole ?? shown).includes(path),
 				policy: fields.policy === undefined ? digestOf(lens).value : fields.policy(path),
@@ -298,6 +305,7 @@ type Now = {
 	readonly keys?: readonly string[];
 	readonly sides?: Sides;
 	readonly mergeBases?: MergeBases;
+	readonly renamed?: Readonly<Record<string, string>>;
 };
 const present = (now: Now) => {
 	const keys = now.keys ?? ["a.ts"];
@@ -306,7 +314,7 @@ const present = (now: Now) => {
 		keys,
 		mergeBases: now.mergeBases ?? "one",
 		bases: { one: [base], several: [base, "f".repeat(40)], none: [] }[now.mergeBases ?? "one"],
-		changed: pairs(now.world, keys),
+		changed: pairs(now.world, keys, now.renamed),
 		rows: Object.fromEntries(keys.map((key) => [key, rowsOf(now.world, key)])),
 		cited: pairs(now.world, Object.keys(now.world)),
 	});
@@ -493,6 +501,21 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 		});
 		const set = RecordSet.of(reviewed(record), { counts: everyRecordCounts, payloads: reviewPayloads });
 		expect(CoverageReader.of(set, changeset).read(now, lenses()).rows[0]!.reasons).toEqual(["fileChanged"]);
+	});
+
+	it("owes a fixed finding's file when the present change holds no entries for a path it cites", () => {
+		const record = run({ world: lib("6"), shown: both, sightings: [cites()] });
+		const now = PresentChange.of({
+			revision: Revision.key(R1),
+			keys: ["a.ts"],
+			mergeBases: "one",
+			bases: [base],
+			changed: pairs(W1, ["a.ts"]),
+			rows: { "a.ts": rowsOf(W1, "a.ts") },
+			cited: pairs(W1, ["a.ts"]),
+		});
+		const set = RecordSet.of(reviewed(record), { counts: everyRecordCounts, payloads: reviewPayloads });
+		expect(CoverageReader.of(set, changeset).read(now, lenses()).rows[0]!.reasons).toEqual(["changedFinding"]);
 	});
 
 	it("owes a file whose mode alone changed", () => {
@@ -1351,6 +1374,8 @@ type Case = {
 	readonly expected: readonly string[];
 	// Each finding's dismissals, where the case decides between them.
 	readonly dismissed?: (records: readonly (SharedRecord | RecordEnvelope)[]) => string[][];
+	// The records the first row names for changedFinding, where the case decides between them.
+	readonly changedBy?: (records: readonly (SharedRecord | RecordEnvelope)[]) => string[];
 };
 
 const guarded: World = { ...W1, "src/guard.ts": ["5", "5"] };
@@ -1397,6 +1422,481 @@ function redismissed(): SharedRecord[] {
 		if (again.id > first.id) return [...reviewed(run({ world: W1, sightings: [F()] })), first, again];
 	}
 }
+
+// Issue #841: a fixed finding F on a.ts cites lib/x.ts, which the author changes; `lib` gives the world at each oid.
+const R3 = at("d");
+const R4 = at("e");
+const cites = () => finding("a.ts", { evidence: ["lib/x.ts"] });
+const lib = (oid: string, more: World = {}): World => ({ ...W1, "lib/x.ts": ["5", oid], ...more });
+const both = ["a.ts", "lib/x.ts"];
+// F sighted at the first head with lib/x.ts at 5, then a read at each later head given, as `fields` say.
+const fixed =
+	(later: readonly [Sides, World, Partial<Run>?][]): (() => SharedRecord[]) =>
+	() => [
+		...reviewed(run({ world: lib("5"), shown: both, sightings: [cites()] })),
+		...later.flatMap(([sides, world, fields]) => reviewed(run({ world, sides, shown: both, ...fields }))),
+	];
+const injectedB = () =>
+	finding("b.ts", { rule: "melian/injection-attempt", lens: "trust-boundary", evidence: ["d.ts"] });
+// F's cited file put back to its base beside b.ts, rewritten, while a trust-boundary run sights the injections, lifted when asked.
+// `stored` files the trust-boundary run as the case asks: by default a record its round names.
+const injected = (
+	[fixed, ...injections]: StoredFinding[],
+	fields: Pick<Case, "expected">,
+	lifted = false,
+	stored: (record: SharedRecord) => SharedRecord[] = reviewed,
+): Case => {
+	const keys = ["a.ts", "b.ts"];
+	const world = (oid: string, b: string) => lib(oid, { "b.ts": ["3", b], "c.ts": ["8", "8"], "d.ts": ["7", "7"] });
+	return {
+		records: () => [
+			...reviewed(run({ world: world("6", "4"), shown: [...keys, "lib/x.ts"], sightings: [fixed] })),
+			...stored(run({ world: world("6", "4"), lens: "trust-boundary", shown: ["b.ts"], sightings: injections })),
+			...(lifted ? injections.map((each) => dismissal(each, world("6", "4"))) : []),
+			...reviewed(run({ world: world("5", "9"), sides: R2, shown: keys })),
+		],
+		now: { world: world("5", "9"), sides: R2, keys },
+		ids: () => ({ F: fixed, I: injectedB(), J: injection("c.ts") }),
+		...fields,
+	};
+};
+// The correctness rows when no counted read is voided, with F's file `a` as given.
+const unblocked = (a: string) => [`a.ts correctness: ${a}`, "b.ts correctness: covered", "F: fallen"];
+const rebased: World = { ...W1, "lib/x.ts": ["7", "6"] };
+const payoffCases: Record<string, () => Case> = {
+	"841 T1: the issue's example, fixed at the second head, read clean there and at the third": () => ({
+		records: fixed([
+			[R2, lib("6")],
+			[R3, lib("6")],
+		]),
+		now: { world: lib("6"), sides: R3, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: covered", "F: fallen"],
+	}),
+	"841 T1: the issue's example at the second head": () => ({
+		records: fixed([[R2, lib("6")]]),
+		now: { world: lib("6"), sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: covered", "F: fallen"],
+	}),
+	"841 T2: evidence outside the change, the fix in the finding's own file": () => {
+		const outside = finding("a.ts", { evidence: ["util.ts"] });
+		const then: World = { ...W1, "util.ts": ["5", "5"] };
+		const fixedThere: World = { ...W2, "util.ts": ["5", "5"] };
+		return {
+			records: () => [
+				...reviewed(run({ world: then, sightings: [outside] })),
+				...reviewed(run({ world: fixedThere, sides: R2 })),
+			],
+			now: { world: fixedThere, sides: R2 },
+			ids: () => ({ F: outside }),
+			expected: ["a.ts correctness: changedFinding,fileChanged", "F: fallen"],
+		};
+	},
+	"841 T3: the fixed file not shown to the later read": () => ({
+		records: fixed([[R2, lib("6"), { shown: ["a.ts"] }]]),
+		now: { world: lib("6"), sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: fileChanged", "F: fallen"],
+	}),
+	"841 T3: the fixed file shown in part": () => ({
+		records: fixed([[R2, lib("6"), { whole: ["a.ts"] }]]),
+		now: { world: lib("6"), sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: fileChanged,partial", "F: fallen"],
+	}),
+	"841 T3: the fixed file shown at entries no longer present": () => ({
+		records: fixed([[R2, lib("6")]]),
+		now: { world: lib("7"), sides: R3, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: fileChanged", "F: fallen"],
+	}),
+	"841 T3: a cited file that did not fall, shown at entries other than its present ones": () => {
+		const two = finding("a.ts", { evidence: ["lib/x.ts", "lib/y.ts"] });
+		const keys = ["a.ts", "lib/x.ts", "lib/y.ts"];
+		return {
+			records: () => [
+				...reviewed(run({ world: lib("5", { "lib/y.ts": ["5", "8"] }), shown: keys, sightings: [two] })),
+				...reviewed(run({ world: lib("6", { "lib/y.ts": ["5", "9"] }), sides: R2, shown: keys })),
+				...reviewed(run({ world: lib("6", { "lib/y.ts": ["5", "8"] }), sides: R3, shown: ["lib/y.ts"] })),
+			],
+			now: { world: lib("6", { "lib/y.ts": ["5", "8"] }), sides: R3, keys },
+			ids: () => ({ F: two }),
+			expected: [
+				"a.ts correctness: changedFinding",
+				"lib/x.ts correctness: covered",
+				"lib/y.ts correctness: covered",
+				"F: fallen",
+			],
+		};
+	},
+	"841 T4: the finding's file renamed, the cited file fixed": () => {
+		const moved = cites();
+		const then: World = { "old.ts": ["1", null], "a.ts": [null, "2"], "lib/x.ts": ["5", "5"] };
+		const now: World = { ...then, "lib/x.ts": ["5", "6"] };
+		const renamed = { "a.ts": "old.ts" };
+		return {
+			records: () => [
+				...reviewed(run({ world: then, shown: both, renamed, sightings: [moved] })),
+				...reviewed(run({ world: now, sides: R2, shown: both, renamed })),
+			],
+			now: { world: now, sides: R2, keys: both, renamed },
+			ids: () => ({ F: moved }),
+			expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: covered", "F: fallen"],
+		};
+	},
+	"841 T6: the later read reports another finding there, which a dismissal judges": () => {
+		const G = finding("a.ts", { rule: "other" });
+		return {
+			records: () => [...fixed([[R2, lib("6"), { sightings: [G] }]])(), dismissal(G, lib("6"), { sides: R2 })],
+			now: { world: lib("6"), sides: R2, keys: both },
+			ids: () => ({ F: cites(), G }),
+			expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: covered", "F: fallen", "G: dismissed"],
+		};
+	},
+	"841 T6: the later read reports the defect under another rule, so under a new ID": () => {
+		const reworded = finding("a.ts", { rule: "reworded", evidence: ["lib/x.ts"] });
+		return {
+			records: fixed([[R2, lib("6"), { sightings: [reworded] }]]),
+			now: { world: lib("6"), sides: R2, keys: both },
+			ids: () => ({ F: cites(), G: reworded }),
+			expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: covered", "F: fallen", "G: candidate"],
+		};
+	},
+	"841 T7: the later read reports the same finding at the present entries": () => ({
+		records: fixed([[R2, lib("6"), { sightings: [cites()] }]]),
+		now: { world: lib("6"), sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: covered", "lib/x.ts correctness: covered", "F: candidate"],
+	}),
+	"841 T7: a read that reports the same finding again owes both sightings": () => {
+		// The second read reports F again citing lib/u.ts, since changed; no silent read pays either sighting off.
+		const again = finding("a.ts", { evidence: ["lib/u.ts"] });
+		const keys = ["a.ts", "lib/x.ts", "lib/u.ts"];
+		const u = (oid: string) => ({ "lib/u.ts": ["7", oid] as const });
+		const first = run({ world: lib("5", u("7")), shown: keys, sightings: [cites()] });
+		const second = run({ world: lib("6", u("7")), sides: R2, shown: both, sightings: [again] });
+		return {
+			records: () => [
+				...reviewed(first),
+				...reviewed(second),
+				...reviewed(run({ world: lib("6", u("8")), sides: R3, shown: ["a.ts", "lib/u.ts"] })),
+			],
+			now: { world: lib("6", u("8")), sides: R3, keys },
+			ids: () => ({ F: cites() }),
+			expected: [
+				"a.ts correctness: changedFinding",
+				"lib/x.ts correctness: covered",
+				"lib/u.ts correctness: covered",
+				"F: fallen",
+			],
+			changedBy: () => [first.id, second.id].sort(),
+		};
+	},
+	"841 T8: the later read capped": () => ({
+		records: fixed([[R2, lib("6"), { outcome: { status: "done", model: "fake/heavy", capped: 8 } }]]),
+		now: { world: lib("6"), sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: [
+			"a.ts correctness: changedFinding,unfinished",
+			"lib/x.ts correctness: fileChanged,unfinished",
+			"F: fallen",
+		],
+	}),
+	"841 T8: the later read's check did not run": () => ({
+		records: fixed([[R2, lib("6"), { check: "failed" }]]),
+		now: { world: lib("6"), sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: [
+			"a.ts correctness: changedFinding,unfinished",
+			"lib/x.ts correctness: fileChanged,unfinished",
+			"F: fallen",
+		],
+	}),
+	"841 T8: the later read its budget ended": () => ({
+		records: fixed([[R2, lib("6"), { budgetEnded: true }]]),
+		now: { world: lib("6"), sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: covered", "F: fallen"],
+	}),
+	"841 T9: a clean read at the sighting's own state, then the cited file changes": () => ({
+		records: fixed([[R2, lib("5")]]),
+		now: { world: lib("6"), sides: R3, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: fileChanged", "F: fallen"],
+	}),
+	"841 T9: a revert to the sighting's state": () => ({
+		records: fixed([[R2, lib("6")]]),
+		now: { world: lib("5"), sides: R3, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: covered", "lib/x.ts correctness: covered", "F: candidate"],
+	}),
+	"841 T9: a revert to an earlier clean state, after the finding came back": () => ({
+		records: fixed([
+			[R2, lib("6")],
+			[R3, lib("7"), { sightings: [finding("a.ts", { evidence: ["lib/x.ts"] })] }],
+		]),
+		now: { world: lib("6"), sides: R4, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: covered", "F: fallen"],
+	}),
+	"841 T10: an injection whose injected file is unchanged, another cited file changed": () => {
+		const injected = finding("a.ts", {
+			rule: "melian/injection-attempt",
+			lens: "trust-boundary",
+			evidence: ["lib/x.ts"],
+		});
+		return {
+			records: () => [
+				...reviewed(run({ world: lib("5"), lens: "trust-boundary", shown: both, sightings: [injected] })),
+				...reviewed(run({ world: lib("6"), lens: "trust-boundary", sides: R2, shown: both })),
+			],
+			now: { world: lib("6"), sides: R2, keys: both },
+			names: ["trust-boundary"],
+			ids: () => ({ I: injected }),
+			expected: [
+				"a.ts trust-boundary: changedFinding,injection",
+				"lib/x.ts trust-boundary: fileChanged,injection",
+				"I: fallen",
+			],
+		};
+	},
+	"841 T12: an injection whose injected file is rewritten, then read clean": () => {
+		const injected = finding("a.ts", {
+			rule: "melian/injection-attempt",
+			lens: "trust-boundary",
+			evidence: ["lib/x.ts"],
+		});
+		const rewritten = lib("6", { "a.ts": ["1", "3"] });
+		return {
+			records: () => [
+				...reviewed(run({ world: lib("5"), lens: "trust-boundary", shown: both, sightings: [injected] })),
+				...reviewed(run({ world: rewritten, lens: "trust-boundary", sides: R2, shown: both })),
+			],
+			now: { world: rewritten, sides: R2, keys: both },
+			names: ["trust-boundary"],
+			ids: () => ({ I: injected }),
+			expected: [
+				"a.ts trust-boundary: changedFinding,fileChanged,injection",
+				"lib/x.ts trust-boundary: covered",
+				"I: fallen",
+			],
+		};
+	},
+	"841 T13: the paying read was shown a cited file under a policy it no longer has": () => ({
+		records: fixed([
+			[R2, lib("6"), { policy: (path: string) => (path === "a.ts" ? digestOf(correctness).value : null) }],
+		]),
+		now: { world: lib("6"), sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: digest,fileChanged", "F: fallen"],
+	}),
+	"841 T14: the paying read was shown a cited file under another policy, not none": () => ({
+		records: fixed([
+			[
+				R2,
+				lib("6"),
+				{
+					policy: (path: string) =>
+						path === "a.ts" ? digestOf(correctness).value : digestOf(correctness, { floor: "deep" }).value,
+				},
+			],
+		]),
+		now: { world: lib("6"), sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: digest,fileChanged", "F: fallen"],
+	}),
+	"841 T15: a merged finding one of whose claims is an injection attempt, rewritten then read clean": () => {
+		const own = Finding.from(cites());
+		const claim = Finding.from(finding("a.ts", { rule: "melian/injection-attempt", evidence: ["a.ts"] }));
+		const merged = Finding.from({
+			...own.toJSON(),
+			properties: { ...own.toJSON().properties, ...own.mergeClaims([own, claim]) },
+		}).toJSON();
+		const rewritten = lib("6", { "a.ts": ["1", "3"] });
+		return {
+			records: () => [
+				...reviewed(run({ world: lib("5"), shown: both, sightings: [merged] })),
+				...reviewed(run({ world: rewritten, sides: R2, shown: both })),
+			],
+			now: { world: rewritten, sides: R2, keys: both },
+			ids: () => ({ F: merged }),
+			expected: [
+				"a.ts correctness: changedFinding,fileChanged,injection",
+				"lib/x.ts correctness: covered",
+				"F: fallen",
+			],
+		};
+	},
+	"841 T15: a dismissed merged finding one of whose claims is an injection attempt, rewritten then read clean": () => {
+		const own = Finding.from(cites());
+		const claim = Finding.from(finding("a.ts", { rule: "melian/injection-attempt", evidence: ["a.ts"] }));
+		const merged = Finding.from({
+			...own.toJSON(),
+			properties: { ...own.toJSON().properties, ...own.mergeClaims([own, claim]) },
+		}).toJSON();
+		const rewritten = lib("6", { "a.ts": ["1", "3"] });
+		return {
+			records: () => [
+				...reviewed(run({ world: lib("5"), shown: both, sightings: [merged] })),
+				dismissal(merged, lib("5")),
+				...reviewed(run({ world: rewritten, sides: R2, shown: both })),
+			],
+			now: { world: rewritten, sides: R2, keys: both },
+			ids: () => ({ F: merged }),
+			expected: ["a.ts correctness: changedFinding,fileChanged", "lib/x.ts correctness: covered", "F: fallen"],
+		};
+	},
+	"841 T16: an unchanged cited file shown at its present entries but other diff rows": () => {
+		const two = finding("a.ts", { evidence: ["lib/x.ts", "lib/y.ts"] });
+		const keys = ["a.ts", "lib/x.ts", "lib/y.ts"];
+		const world = (oid: string) => lib(oid, { "lib/y.ts": ["5", "8"] });
+		return {
+			records: () => {
+				const later = run({ world: world("6"), sides: R2, shown: keys }).toJSON();
+				const shown = (later.payload as LensPayload).delivery!.shown as { path: string; rows: string }[];
+				shown.find(({ path }) => path === "lib/y.ts")!.rows = rowsOf(
+					lib("6", { "lib/y.ts": ["5", "9"] }),
+					"lib/y.ts",
+				);
+				return [
+					...reviewed(run({ world: world("5"), shown: keys, sightings: [two] })),
+					...reviewed(SharedRecord.parse(later, reviewPayloads)),
+				];
+			},
+			now: { world: world("6"), sides: R2, keys },
+			ids: () => ({ F: two }),
+			expected: [
+				"a.ts correctness: changedFinding",
+				"lib/x.ts correctness: covered",
+				"lib/y.ts correctness: covered",
+				"F: fallen",
+			],
+		};
+	},
+	// The injection on b.ts also cites d.ts, which no read was shown; it is the only injection, and it has fallen.
+	"841 T17: a read shown a file an injection cites, since rewritten, pays nothing off": () =>
+		injected([cites(), injectedB()], {
+			expected: [
+				"a.ts correctness: changedFinding,injection",
+				"b.ts correctness: covered",
+				"F: fallen",
+				"I: fallen",
+			],
+		}),
+	// The paying read's record names only what it was shown, so a file it opened with read_file, or a renamed one, is unseen.
+	"841 T18: an injection on a file the paying read was never shown still blocks the payoff": () =>
+		injected([cites(), injection("c.ts")], {
+			expected: ["a.ts correctness: changedFinding", "b.ts correctness: covered", "F: fallen", "J: candidate"],
+		}),
+	"841 T19: an injection a dismissal lifts blocks no payoff": () =>
+		injected(
+			[cites(), injectedB(), injection("c.ts")],
+			{
+				expected: [
+					"a.ts correctness: covered",
+					"b.ts correctness: covered",
+					"F: fallen",
+					"I: fallen",
+					"J: dismissed",
+				],
+			},
+			true,
+		),
+	"841 T20: a lifted injection, its file rewritten and read clean, is still never paid off": () => {
+		const world = (b: string): World => ({ ...W1, "b.ts": ["3", b] });
+		return {
+			records: () => [
+				...reviewed(
+					run({ world: world("4"), lens: "trust-boundary", shown: ["b.ts"], sightings: [injection("b.ts")] }),
+				),
+				dismissal(injection("b.ts"), world("4")),
+				...reviewed(run({ world: world("9"), lens: "trust-boundary", sides: R2, shown: ["b.ts"] })),
+			],
+			now: { world: world("9"), sides: R2, keys: ["b.ts"] },
+			names: ["trust-boundary"],
+			ids: () => ({ I: injection("b.ts") }),
+			expected: ["b.ts trust-boundary: changedFinding,fileChanged", "I: fallen"],
+		};
+	},
+	// The maintainer's ruling of 2026-12-19, "847 injection changeset": every lens record in the set counts, named or not.
+	"841 T21: an injection in a lens record no complete round names still blocks the payoff": () =>
+		injected(
+			[cites(), finding("b.ts", { lens: "trust-boundary" }), injectedB()],
+			{ expected: unblocked("changedFinding") },
+			false,
+			(record) => [record],
+		),
+	"841 T21: an unnamed lens record that sights no injection blocks no payoff": () =>
+		injected([cites()], { expected: unblocked("covered") }, false, (record) => [record]),
+	"841 T21: an injection in an unnamed lens record that a dismissal lifts blocks no payoff": () =>
+		injected([cites(), injectedB()], { expected: unblocked("covered") }, true, (record) => [record]),
+	// A lens record before payload version 4 states no cited entries, so the reader cannot tell what it sighted.
+	"841 T22: an injection in a version 3 lens record blocks the payoff": () =>
+		injected([cites(), injectedB()], { expected: unblocked("changedFinding") }, false, (record) =>
+			reviewed(lensV3(record)),
+		),
+	"841 T22: a version 3 lens record that sights nothing still blocks the payoff": () =>
+		injected([cites()], { expected: unblocked("changedFinding") }, false, (record) => [lensV3(record)]),
+	// A retarget moves lib/x.ts's base from 5 to 7 and keeps its head, so F falls though the head never changed.
+	"841 T23: a cited file whose base alone moves, not shown to the later read": () => ({
+		records: () => [
+			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
+			...reviewed(run({ world: rebased, sides: R2 })),
+		],
+		now: { world: rebased, sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: fileChanged", "F: fallen"],
+	}),
+	"841 T23: a cited file whose base alone moves, shown whole to the later read under its new pair": () => ({
+		records: () => [
+			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
+			...reviewed(run({ world: rebased, sides: R2, shown: both })),
+		],
+		now: { world: rebased, sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: covered", "F: fallen"],
+	}),
+	// The maintainer's ruling of 2026-12-20, "847 narrow to revert": a cited file back at the sighting's base pays it off.
+	"841 T11: a fixed file put back to its base, so no longer in the change, pays the finding off": () => ({
+		records: () => [
+			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
+			...reviewed(run({ world: lib("7"), sides: R2, shown: both })),
+		],
+		now: { world: lib("5"), sides: R3 },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: covered", "F: fallen"],
+	}),
+	"841 T11: a cited file put back to the sighting's base at head alone, its base moved, pays nothing off": () => ({
+		records: () => reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
+		now: { world: { ...W1, "lib/x.ts": ["7", "5"] }, sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: fileChanged", "F: fallen"],
+	}),
+	"841 T11: one cited file put back to its base and the other still changed pays nothing off": () => {
+		const two = finding("a.ts", { evidence: ["lib/x.ts", "lib/y.ts"] });
+		const y = (oid: string): World => ({ "lib/y.ts": ["2", oid] });
+		return {
+			records: () => reviewed(run({ world: lib("6", y("3")), shown: [...both, "lib/y.ts"], sightings: [two] })),
+			now: { world: lib("5", y("4")), sides: R2, keys: ["a.ts", "lib/y.ts"] },
+			ids: () => ({ F: two }),
+			expected: ["a.ts correctness: changedFinding", "lib/y.ts correctness: fileChanged", "F: fallen"],
+		};
+	},
+	"841 T11: a cited file outside the change that a merge of main moves": () => {
+		const outside = finding("a.ts", { evidence: ["util.ts"] });
+		const util = (oid: string): World => ({ ...W1, "util.ts": [oid, oid] });
+		return {
+			records: () => [
+				...reviewed(run({ world: util("5"), sightings: [outside] })),
+				...reviewed(run({ world: util("6"), sides: R2 })),
+			],
+			now: { world: util("6"), sides: R2 },
+			ids: () => ({ F: outside }),
+			expected: ["a.ts correctness: changedFinding", "F: fallen"],
+		};
+	},
+};
 
 const cases: Record<string, () => Case> = {
 	"748-1: an older head's round finishes last": () => ({
@@ -1600,6 +2100,7 @@ const cases: Record<string, () => Case> = {
 		ids: () => ({ F: F() }),
 		expected: ["a.ts correctness: covered", "F: verified"],
 	}),
+	...payoffCases,
 };
 
 // The first 24 orders of `items`, by Heap's algorithm.
@@ -1636,6 +2137,7 @@ describe("one answer in any arrival order", () => {
 		expect(summary(answer, test.ids?.())).toEqual(test.expected);
 		if (test.dismissed !== undefined)
 			expect(answer.findings.map((each) => each.dismissed)).toEqual(test.dismissed(records));
+		if (test.changedBy !== undefined) expect(answer.rows[0]!.records.changedFinding).toEqual(test.changedBy(records));
 		const json = JSON.stringify(answer);
 		for (const order of orders(records)) expect(JSON.stringify(read(order, test.now, test.names))).toBe(json);
 		// Two stores, each holding part of the records and some of the other's, merged as `--records` lists them.
@@ -2275,7 +2777,7 @@ describe("variants of one lens name each keep their own sightings", () => {
 });
 
 describe("rule 6 at later heads", () => {
-	it("keeps owing a fixed finding's file at every later head, whatever the lens reads there", () => {
+	it("keeps owing a fixed finding's file at every later head while no read is shown the file the fix changed", () => {
 		const F = finding("a.ts", { evidence: ["lib/x.ts"] });
 		const lib = (oid: string): World => ({ ...W1, "lib/x.ts": ["5", oid] });
 		const R3 = at("d");
@@ -2290,5 +2792,134 @@ describe("rule 6 at later heads", () => {
 			reasons: ["changedFinding"],
 			records: { changedFinding: [records[0]!.id] },
 		});
+	});
+});
+
+describe("a lens owes a fixed finding's file for good when it may not read a changed file the finding cites", () => {
+	const records = fixed([[R2, lib("6")]]);
+	const now: Now = { world: lib("6"), sides: R2, keys: both };
+	const answer = (policies: Parameters<CoverageReader["read"]>[1]) =>
+		summary(
+			CoverageReader.of(
+				RecordSet.of(records(), { counts: everyRecordCounts, payloads: reviewPayloads }),
+				changeset,
+			).read(present(now), policies),
+			{ F: cites() },
+		);
+
+	it("when the cited file is outside the lens's paths", () => {
+		expect(
+			answer({
+				lenses: (key: string) => (key === "lib/x.ts" ? [] : [correctness]),
+				digest: () => digestOf(correctness),
+			}),
+		).toEqual(["a.ts correctness: changedFinding", "F: fallen"]);
+	});
+
+	it("when the lens's band floor at the cited file is skip", () => {
+		expect(
+			answer(lenses(["correctness"], { "lib/x.ts correctness": digestOf(correctness, { floor: "skip" }) })),
+		).toEqual(["a.ts correctness: changedFinding", "F: fallen"]);
+	});
+});
+
+describe("a later clean read pays off no fallen sighting (issue #841)", () => {
+	const keys = ["b/x.ts", "b/y.ts"];
+	const then: World = { "b/x.ts": ["1", "2"], "b/y.ts": ["6", "6"] };
+	const fixedThere: World = { ...then, "b/y.ts": ["6", "7"] };
+	const variant = (scope: string, digit: string) =>
+		Lens.from({ ...correctness.toJSON(), scope, version: digit.repeat(12) });
+	// `lens`'s run at `sides`, shown both files under its own digest, sighting F on b/x.ts citing b/y.ts when asked.
+	const by = (lens: Lens, sides: Sides, world: World, sighting = false) =>
+		run({
+			world,
+			sides,
+			shown: keys,
+			version: lens.version,
+			policy: () => digestOf(lens).value,
+			sightings: sighting ? [finding("b/x.ts", { version: lens.version, evidence: ["b/y.ts"] })] : [],
+		});
+	const rows = (records: readonly (SharedRecord | RecordEnvelope)[], applying: readonly Lens[], every: Lens[]) =>
+		CoverageReader.of(RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }), changeset)
+			.read(present({ world: fixedThere, sides: R2, keys }), {
+				lenses: () => [...applying],
+				digest: (_key: string, lens: Pick<Lens, "name" | "version">) =>
+					digestOf(every.find((each) => each.version === lens.version)!),
+			})
+			.rows.filter(({ key }) => key === "b/x.ts")
+			.map(({ version, owed, reasons }) => [version, owed ? reasons.join(",") : "covered"]);
+	const orderFree = (records: SharedRecord[], applying: readonly Lens[], every: Lens[]) => {
+		const json = JSON.stringify(rows(records, applying, every));
+		for (const order of orders(records)) expect(JSON.stringify(rows(order, applying, every))).toBe(json);
+		return rows(records, applying, every);
+	};
+
+	it("leaves an edited lens owing its fallen sighting after the edited lens's own clean read, its digest unchanged", () => {
+		const v2 = Lens.from({ ...correctness.toJSON(), version: "e".repeat(12) });
+		const records = [...reviewed(by(correctness, R1, then, true)), ...reviewed(by(v2, R2, fixedThere))];
+		expect(orderFree(records, [v2], [correctness, v2])).toEqual([[v2.version, "changedFinding"]]);
+	});
+
+	it("owes a variant's fallen sighting to that variant alone, never another variant of its name", () => {
+		const A = variant("a", "a");
+		const B = variant("b", "b");
+		const records = [...reviewed(by(A, R1, then), by(B, R1, then, true)), ...reviewed(by(A, R2, fixedThere))];
+		expect(orderFree(records, [A, B], [A, B])).toEqual([
+			[A.version, "covered"],
+			[B.version, "changedFinding"],
+		]);
+	});
+
+	it("leaves each present variant owing an absent variant's fallen sighting after its own clean read", () => {
+		const A = variant("a", "a");
+		const B = variant("b", "b");
+		const records = [
+			...reviewed(by(correctness, R1, then, true), by(A, R1, then), by(B, R1, then)),
+			...reviewed(by(A, R2, fixedThere)),
+		];
+		// The absent variant's read, under its own digest, gives B `digest` too.
+		expect(orderFree(records, [A, B], [correctness, A, B])).toEqual([
+			[A.version, "changedFinding,digest"],
+			[B.version, "changedFinding,digest"],
+		]);
+	});
+
+	it("pays nothing off with a read shown the fixed file at its present entries but other diff rows", () => {
+		const F = cites();
+		const later = run({ world: lib("6"), sides: R2, shown: both }).toJSON();
+		const shown = (later.payload as LensPayload).delivery!.shown as { path: string; rows: string }[];
+		shown.find(({ path }) => path === "lib/x.ts")!.rows = rowsOf(lib("7"), "lib/x.ts");
+		const records = [
+			...reviewed(run({ world: lib("5"), shown: both, sightings: [F] })),
+			...reviewed(SharedRecord.parse(later, reviewPayloads)),
+		];
+		expect(summary(read(records, { world: lib("6"), sides: R2, keys: both }), { F })).toEqual([
+			"a.ts correctness: changedFinding",
+			"lib/x.ts correctness: fileChanged",
+			"F: fallen",
+		]);
+	});
+
+	it("writes a reverted row into the plan as covered, and counts its covering read that stopped short", () => {
+		const records = [
+			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
+			...reviewed(run({ world: lib("5"), sides: R2, shown: ["a.ts"], budgetEnded: true })),
+		];
+		const answer = read(records, { world: lib("5"), sides: R2, keys: ["a.ts"] });
+		const plan = answer.plan({
+			changeset,
+			base,
+			head: R2.head,
+			mergeBases: [base],
+			policy: { commit: base, tier: "full", floor: "careful" },
+			records: { store: null, commit: null, read: [] },
+		});
+		expect(
+			plan.rows.map(({ key, owed, reasons, records, coveredBy }) => ({ key, owed, reasons, records, coveredBy })),
+		).toEqual([
+			{ key: "a.ts", owed: false, reasons: [], records: {}, coveredBy: [records[0]!.id, records[2]!.id].sort() },
+		]);
+		expect(plan.findings).toEqual([]);
+		expect(answer.stoppedShort).toBe(1);
 	});
 });
