@@ -453,7 +453,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			cause: "introduced",
 			source: { check: "lens.correctness", version: `${version}@careful` },
 			explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
-			evidence: [{ file: "b.ts", startLine: 1, role: "context", revision: "head", snippet: "b2" }],
+			evidence: [{ file: "b.ts", startLine: 1, role: "cause", revision: "head", snippet: "b2" }],
 		}).toJSON();
 		const found = await stage(store, "quick", ["a.ts", "b.ts"], { sightings: [finding] });
 		writeFileSync(join(repo, "b.ts"), "b\n");
