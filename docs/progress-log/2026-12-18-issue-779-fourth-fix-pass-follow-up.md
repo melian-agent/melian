@@ -1,0 +1,9 @@
+# Issue 779: three fixes from the rounds at 5410d3d
+
+Two rounds reviewed [pull request #802](https://github.com/melian-agent/melian/pull/802) at 5410d3d: [`melian round` workflow run 50216012168](https://github.com/melian-agent/melian/actions/runs/50216012168) and a round from the branch's own build. The coordinator chose three findings to fix. The parent-segment findings, 813950916d6db3ae and 0fa8978ac72c810c, are the second consecutive round's instances of one class, so they wait on a design question to the maintainer, and this pass leaves that code alone.
+
+- 3ff6eca refuses a workspace when Node cannot find Melian's home directory (30619f1b4ce47e36). With no `$HOME` and no password-database entry, `os.homedir()` threw out of `SandboxAdapter.find`, and `melian doctor` stopped with a stack trace. The test failed first with `Error: uv_os_homedir returned ENOENT`.
+- 4772651 reports a failed release of a sandbox whose start failed (9896bb0c434bc606). The release's failure was dropped, so the command's end reported a clean close. Both cases of the test, a close and a cleanup that fail, failed first with `expected undefined to be an instance of Error`.
+- d28f036 adds a test that opens a directory holding a file npm's loader names (8cbd6106c4388c4c). It passed at its head, as a test gap's test does; checking the opened directories against the list without npm's files fails it.
+
+[The inventory](2026-12-18-issue-779-fourth-fix-pass-follow-up-mutants.json) lists all 20 mutants `scripts/instrument-mutants.mjs` gives on the source lines 3ff6eca and 4772651 changed. 19 are killed, each by its one named test run alone, which passed unmutated and failed mutated. One is equivalent. Three hand mutants were killed the same way: the end skipping the recorded release, the release not recorded, and the check reading the list without npm's files.
