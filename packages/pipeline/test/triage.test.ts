@@ -64,7 +64,7 @@ import { LensDocument } from "../src/lens-tools.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { VerificationTask } from "../src/verification.ts";
 import { VerificationWaves, VerificationWavesDocument } from "../src/verification-waves.ts";
-import { readExported } from "./fixtures/read-exported.ts";
+import { readExported, reviewedTier } from "./fixtures/read-exported.ts";
 import { gitIn, isolatedGitEnv, lines, writeFiles } from "./fixtures/repo.ts";
 import { crashFinding, crashRepository } from "./fixtures/review-scenario.ts";
 
@@ -954,6 +954,7 @@ describe("triage", () => {
 			config,
 			repoRoot: repo,
 			policy: { kind: "worktree" },
+			tier: await reviewedTier({ changeset, config, lenses: variants, policy: { kind: "worktree" } }),
 		});
 		expect(read.notRun.filter(({ name }) => name === "lens.correctness").map(({ cause }) => cause)).toEqual([
 			"triage",

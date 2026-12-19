@@ -1,6 +1,8 @@
 import { readFileSync, rmSync } from "node:fs";
 import {
+	Changeset,
 	defaultConfig,
+	Lens,
 	type LensPayloadV3,
 	lensFindings,
 	type RecordEnvelope,
@@ -11,7 +13,9 @@ import {
 } from "@melian-agent/core";
 import { RecordedRound } from "@melian-agent/pipeline";
 import { describe, expect, it, vi } from "vitest";
+import { reviewedTier } from "./fixtures/read-exported.ts";
 import { baseAndHead, isolatedGitEnv, lines } from "./fixtures/repo.ts";
+import { twoLensTiers } from "./fixtures/review-scenario.ts";
 
 // Records main's build wrote at e6ed960bd, one of each shape, captured from its own tests that build records. Captures
 // from tests that handed `ReviewRecords` a lens version of their own, `1`, `abc`, `a` or `b`, were left out, since no
@@ -334,6 +338,12 @@ describe("a verification record main's build wrote before an outcome named the c
 				config: defaultConfig,
 				repoRoot: repo,
 				policy: { kind: "worktree" },
+				// The fixture's review read the two-lens tier, which no file in this repository holds.
+				tier: await reviewedTier({
+					changeset: await Changeset.resolve(repo, "main...feature"),
+					config: { ...defaultConfig, tiers: twoLensTiers },
+					lenses: (await Lens.builtins()).filter(({ name }) => ["correctness", "contracts"].includes(name)),
+				}),
 			});
 			// The host's static checks wrote no proven run here, so only the verifier and the findings read as the host's.
 			expect(verdict.notRun.map(({ name }) => name)).not.toContain("verifier");

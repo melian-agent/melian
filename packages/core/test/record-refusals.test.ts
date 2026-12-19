@@ -391,7 +391,15 @@ const payloads: readonly [string, RecordJson][] = [
 			mitigating: [],
 		},
 	],
-	["account", { v: 2, ...accountFields, resolutionPolicy: "2:0123456789abcdef" }],
+	[
+		"account",
+		{
+			v: 2,
+			...accountFields,
+			filled: [filled("lens.design", lensVersion), filled("lens.security", lensVersion)],
+			resolutionPolicy: "2:0123456789abcdef",
+		},
+	],
 	["account", { v: 1, ...accountFields }],
 	[
 		"round",

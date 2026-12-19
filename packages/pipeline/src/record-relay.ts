@@ -131,6 +131,29 @@ function fact(check: { name: string; status: CheckRecord["status"]; cause?: stri
 	return cause == null ? { name, status } : { name, status, cause: cause as CheckRecord["cause"] };
 }
 
+// What the records an account counts say decides a skip, read as the review wrote them: each check record's result, each
+// lens and verification record's check, the account's own filled records, and triage's answers when it decided. Both
+// readers of a round read it here. A review decides triage once a round, so `undefined` when the records hold two
+// decisions, since either could choose the skips.
+export function roundFacts(counted: readonly SharedRecord[], claim: AnyAccountPayload): RoundFacts | undefined {
+	const records: Pick<CheckRecord, "name" | "status" | "cause">[] = claim.filled.map(fact);
+	let triage: RoundFacts["triage"];
+	for (const record of counted) {
+		if (record.kind === "check") records.push(fact((record.payload as CheckPayload).result));
+		if (record.kind === "lens" || record.kind === "verification") {
+			const { check } = record.payload as LensPayload | VerificationPayload;
+			if (check !== null) records.push(fact(check));
+		}
+		const decision = record.kind === "triage" ? (record.payload as TriagePayload).decision : null;
+		if (decision !== null) {
+			if (triage !== undefined) return undefined;
+			const answers = decision.answers.map(({ question, chosen }) => ({ question, chosen }));
+			triage = { answers, inputCut: (record.payload as TriagePayload).inputCut };
+		}
+	}
+	return triage === undefined ? { records } : { records, triage };
+}
+
 // Lists a store's directories without following a link, which is no entry a directory store writes. It reads one entry
 // at a time and counts every entry of the walk, so a folder of a million entries costs no more than the bound.
 class TreeWalk {
@@ -241,29 +264,10 @@ export class RelayBatch {
 		const claim = account.payload as AnyAccountPayload;
 		const counted = claim.records.map((id) => (read.has(id) ? held.get(id) : undefined));
 		if (counted.some((record) => record === undefined)) throw new RelayRefusal("unresolvedRead", account.path);
-		const facts = RelayBatch.#facts(counted as SharedRecord[], claim);
+		const facts = roundFacts(counted as SharedRecord[], claim);
+		if (facts === undefined) throw new RelayRefusal("triageCount", account.path);
 		const refusal = tier.refusal(claim, facts);
 		if (refusal !== undefined) throw new RelayRefusal("tierAccount", round.path, refusal);
-	}
-
-	// What the records an account counts say decides a skip, read as the review wrote them: each check record's result,
-	// each lens and verification record's check, the account's own filled records, and triage's answers when it decided.
-	static #facts(counted: readonly SharedRecord[], claim: AnyAccountPayload): RoundFacts {
-		const records: Pick<CheckRecord, "name" | "status" | "cause">[] = claim.filled.map(fact);
-		let triage: RoundFacts["triage"];
-		for (const record of counted) {
-			if (record.kind === "check") records.push(fact((record.payload as CheckPayload).result));
-			if (record.kind === "lens" || record.kind === "verification") {
-				const { check } = record.payload as LensPayload | VerificationPayload;
-				if (check !== null) records.push(fact(check));
-			}
-			const decision = record.kind === "triage" ? (record.payload as TriagePayload).decision : null;
-			if (decision !== null) {
-				const answers = decision.answers.map(({ question, chosen }) => ({ question, chosen }));
-				triage = { answers, inputCut: (record.payload as TriagePayload).inputCut };
-			}
-		}
-		return triage === undefined ? { records } : { records, triage };
 	}
 
 	// Every record file under the run's changeset, by path relative to `root`, refusing anything else the tree holds.
