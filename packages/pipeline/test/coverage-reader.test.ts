@@ -1883,6 +1883,46 @@ const payoffCases: Record<string, () => Case> = {
 			expected: ["a.ts correctness: changedFinding", "lib/y.ts correctness: fileChanged", "F: fallen"],
 		};
 	},
+	"841 T11: a cited file the change added, since deleted, is no revert": () => {
+		const added = finding("a.ts", { evidence: ["lib/n.ts"] });
+		return {
+			records: () => reviewed(run({ world: { ...W1, "lib/n.ts": [null, "6"] }, sightings: [added] })),
+			now: { world: { ...W1, "lib/n.ts": [null, null] }, sides: R2 },
+			ids: () => ({ F: added }),
+			expected: ["a.ts correctness: changedFinding", "F: fallen"],
+		};
+	},
+	"841 T11: a cited file the change added, since renamed, is no revert": () => {
+		const added = finding("a.ts", { evidence: ["lib/n.ts"] });
+		return {
+			records: () => reviewed(run({ world: { ...W1, "lib/n.ts": [null, "6"] }, sightings: [added] })),
+			now: {
+				world: { ...W1, "lib/n.ts": [null, null], "lib/z.ts": [null, "6"] },
+				sides: R2,
+				keys: ["a.ts", "lib/z.ts"],
+			},
+			ids: () => ({ F: added }),
+			expected: ["a.ts correctness: changedFinding", "lib/z.ts correctness: noRecord", "F: fallen"],
+		};
+	},
+	"841 T20: a lifted injection whose cited file is put back to its base is still never paid off": () => {
+		const cited = finding("a.ts", {
+			rule: "melian/injection-attempt",
+			lens: "trust-boundary",
+			evidence: ["lib/x.ts"],
+		});
+		return {
+			records: () => [
+				...reviewed(run({ world: lib("6"), lens: "trust-boundary", shown: both, sightings: [cited] })),
+				dismissal(cited, lib("6")),
+				...reviewed(run({ world: lib("5"), lens: "trust-boundary", sides: R2, shown: ["a.ts"] })),
+			],
+			now: { world: lib("5"), sides: R2 },
+			names: ["trust-boundary"],
+			ids: () => ({ I: cited }),
+			expected: ["a.ts trust-boundary: changedFinding", "I: fallen"],
+		};
+	},
 	"841 T11: a cited file outside the change that a merge of main moves": () => {
 		const outside = finding("a.ts", { evidence: ["util.ts"] });
 		const util = (oid: string): World => ({ ...W1, "util.ts": [oid, oid] });

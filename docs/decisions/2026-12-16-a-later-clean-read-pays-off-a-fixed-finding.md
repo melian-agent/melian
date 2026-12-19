@@ -16,7 +16,7 @@ For example, `correctness` sights finding F on `a.ts`, citing `lib/x.ts`. The au
 
 The maintainer narrowed this rule on 2026-12-20, [on pull request #847](https://github.com/melian-agent/melian/pull/847#issuecomment-7872286882), "847 narrow to revert". A later clean read no longer pays anything off. A fallen sighting is paid off only by a revert, when both hold:
 
-1. Every cited path whose entry differs from the sighting's `cited` entry is back at the base the sighting saw: its base entry now and its head entry now both equal the sighting's cited base entry. A cited path whose present entries the reader was not given is no revert. A merge of `main` that moves a cited path's base is no revert either.
+1. Every cited path whose entry differs from the sighting's `cited` entry is back at the base the sighting saw: its base entry now and its head entry now both equal the sighting's cited base entry. A cited path whose present entries the reader was not given is no revert. A merge of `main` that moves a cited path's base is no revert either. A cited path the change added, which the sighting saw with no base entry, has no base to go back to: deleting it, or renaming it so the path is absent, is no revert, since a rename keeps the code in the change under another name.
 2. The fallen sighting's finding is not an injection attempt. Every lens record of the changeset in the set, whether a round names it or not, is at payload version 4 or later, and none sights an injection that no dismissal lifts.
 
 A revert needs no read: the code the finding was about is gone from the change, so the finding's file owes nothing for it. The file is covered or owed as rule 1 of the file-content decision says, by the reads of it that stand.
@@ -31,7 +31,7 @@ The maintainer first approved a payoff by a covering read, on 2026-12-16 as the 
 
 ## The maintainer's ruling on the injection class
 
-The maintainer ruled on 2026-12-19, in the coordinator's session, "847 injection changeset", recorded by the coordinator [on pull request #847](https://github.com/melian-agent/melian/pull/847#issuecomment-7863626945). Condition 4 is that ruling, in the builder's words, which he accepted. Every route found so far tied the block to files or records an author controls, so the block now asks only what the whole set of lens records says.
+The maintainer ruled on 2026-12-19, in the coordinator's session, "847 injection changeset", recorded by the coordinator [on pull request #847](https://github.com/melian-agent/melian/pull/847#issuecomment-7863626945). Condition 2 is that ruling, in the builder's words, which he accepted. Every route found so far tied the block to files or records an author controls, so the block now asks only what the whole set of lens records says.
 
 - **Every lens record counts, named or not.** A record no complete round names counts for no read and no sighting, but an injection it sights still blocks every payoff, until a dismissal lifts it.
 - **Version 4 or later, not the current version.** A lens record before payload version 4 states nothing it cites, so the reader cannot tell what it sighted. Any such record blocks every payoff in its changeset. A later payload version does not block, so a version bump does not end payoffs in every changeset reviewed before it. Each later version must therefore still state the cited entries of its sightings.
@@ -53,3 +53,4 @@ The rule stores no new fact and changes no payload. It reads the sightings' `cit
 - **A merge of `main` is no revert.** A cited path whose base moved is not back at the base the sighting saw, so its finding's file stays owed. [Issue #846](https://github.com/melian-agent/melian/issues/846) is the way to end that debt.
 - **No record rule can see an injection no lens reported.** A revert asks no lens, so this matters less than it did, but an injected change put back to its base leaves nothing to block on, and that is right: the injected text is gone.
 - **A cited file that is renamed and fixed is never paid off.** The finding cites the old path, which is absent at the head now, so it is not back at its base.
+- **Deleting a file the change added pays nothing off.** It would put the path back at its base, but a rename looks the same at that path, and a rename keeps the code. So a lens reads the finding's file again.

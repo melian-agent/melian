@@ -345,14 +345,19 @@ class Sighting {
 		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
 	}
 
-	// Issue #841's payoff, narrowed to a revert by the maintainer's ruling of 2026-12-20: each changed cited path is back at the base the sighting saw.
+	// Issue #841's payoff, narrowed to a revert by the maintainer's ruling of 2026-12-20: each changed cited path is back at the base the sighting saw, which it held.
 	reverted(present: PresentChange): boolean {
 		return (
 			!this.citation.injection &&
 			this.cited.every((entry) => {
 				const now = present.cited(entry.path);
 				if (same(entry, now)) return true;
-				return now !== undefined && canonicalJson([now.base, now.head]) === canonicalJson([entry.base, entry.base]);
+				// A path the change added has no base to go back to: deleting or renaming it keeps the finding owed.
+				return (
+					entry.base !== null &&
+					now !== undefined &&
+					canonicalJson([now.base, now.head]) === canonicalJson([entry.base, entry.base])
+				);
 			})
 		);
 	}
