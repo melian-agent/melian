@@ -246,12 +246,19 @@ describe("remove", () => {
 
 	// D7: a tree deeper than a path can name, which du and cp -R cannot walk.
 	it("removes a tree too deep for one path", async () => {
+		// 200 levels as four `mkdir -p` of 50 each, every one short enough for a path: a process per level took past the
+		// test's timeout on a loaded runner.
+		const fifty = Array.from({ length: 50 }, () => "d0123456789").join("/");
 		execFileSync("/bin/sh", [
 			"-c",
-			'cd "$1" || exit 1; i=0; while [ $i -lt 200 ]; do mkdir d0123456789 && cd d0123456789 || exit 1; i=$((i+1)); done; echo x > f',
+			'cd "$1" || exit 1; for k in 1 2 3 4; do mkdir -p "$2" && cd "$2" || exit 1; done; echo x > f',
 			"sh",
 			tree.path,
+			fifty,
 		]);
+		expect(
+			execFileSync("/usr/bin/find", [tree.path, "-name", "f"], { encoding: "utf8" }).trim().split("/d0123456789"),
+		).toHaveLength(201);
 		expect(await tree.remove()).toEqual({ removed: true });
 		expect(existsSync(tree.path)).toBe(false);
 		// Finding 0fb9314f5434706e: a removal that renames the tree and then leaves it must not pass.
@@ -504,9 +511,17 @@ describe("usage", () => {
 		writeFileSync(join(outside, "big"), Buffer.alloc(8 * 1024 * 1024, 1));
 		mkdirSync(join(tree.path, "d"));
 		const swapping = `cd '${tree.path}' || exit 1; while true; do mv d d.real; ln -s '${outside}' d; rm d; mv d.real d; ln -s '${outside}' d.link; mv d d.real; mv d.link d; rm d; mv d.real d; done`;
-		const readings = await whileRunning(swapping, () => tree.usage());
-		expect(readings.length).toBeGreaterThan(10);
-		expect(Math.max(...readings)).toBeLessThan(1024 * 1024);
+		// Under load du has once failed a reading for a reason other than a vanished entry, and the reading then refuses,
+		// which counts nothing of the host; no run here has reproduced it.
+		const readings = await whileRunning(swapping, () =>
+			tree.usage().catch((error: unknown) => {
+				if (error instanceof WorkspaceError && error.code === "refused") return "refused" as const;
+				throw error;
+			}),
+		);
+		const counted = readings.filter((reading) => reading !== "refused");
+		expect(counted.length).toBeGreaterThan(10);
+		expect(Math.max(...counted)).toBeLessThan(1024 * 1024);
 	});
 
 	// R1: a command that keeps making and removing files must not read as past any limit.

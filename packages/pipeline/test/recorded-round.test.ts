@@ -63,6 +63,7 @@ import { provingHunk, reviewFiles } from "../src/lens-tools.ts";
 import { accountKey, ReviewRecords } from "../src/review-records.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
 import { provenRun } from "./fixtures/proven-run.ts";
+import { reviewedTier } from "./fixtures/read-exported.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 import { twoLensTiers, withBudget } from "./fixtures/review-scenario.ts";
 import { expectSharedVerdict } from "./fixtures/shared-verdict.ts";
@@ -182,7 +183,9 @@ async function review(store: MemoryRecordStore, scenario: Scenario = {}) {
 			throw error;
 		},
 	);
-	return { changeset, config, verdict, stored: await store.list(changeset.id) };
+	const policy = scenario.policy === null ? undefined : (scenario.policy ?? worktree);
+	const tier = await reviewedTier({ changeset, config, lenses, ...(policy === undefined ? {} : { policy }) });
+	return { changeset, config, tier, verdict, stored: await store.list(changeset.id) };
 }
 
 async function refusing(
@@ -223,6 +226,7 @@ function read(reviewed: Reviewed, records: readonly RecordEnvelope[] = reviewed.
 	return RecordedRound.of(records, id, everyRecordCounts).verdict({
 		revision: reviewed.changeset.revision,
 		config: reviewed.config,
+		tier: reviewed.tier,
 		repoRoot: repo,
 		policy: worktree,
 	});
@@ -232,6 +236,7 @@ function readUnder(reviewed: Reviewed, policy: RepositorySource) {
 	return RecordedRound.of(reviewed.stored, roundOf(reviewed.stored), everyRecordCounts).verdict({
 		revision: reviewed.changeset.revision,
 		config: reviewed.config,
+		tier: reviewed.tier,
 		repoRoot: repo,
 		policy,
 	});
@@ -293,6 +298,7 @@ describe("a round read back from its records", () => {
 		const verdict = await RecordedRound.of(reviewed.stored, roundOf(reviewed.stored), everyRecordCounts).verdict({
 			revision: Revision.from({ base: revision.base, head: revision.head, files: revision.files, ...other }),
 			config: reviewed.config,
+			tier: reviewed.tier,
 			repoRoot: repo,
 			policy: worktree,
 		});
@@ -325,9 +331,23 @@ describe("a round read back from its records", () => {
 		expect(verdict.blocking).toBe(true);
 	});
 
+	// The account names a check it holds no record for, which the tier account refuses before adjudication reads the gap.
+	it("reads a round whose check has no record as not reviewed, as the relay refuses its account", async () => {
+		const reviewed = await review(exported(), { given: checks.filter(({ name }) => name !== "static.tsc") });
+		expect(reviewed.verdict.status).toBe("not-reviewed");
+		const verdict = await read(reviewed);
+		expect(verdict.status).toBe("not-reviewed");
+		expect(verdict.notRun).toEqual([
+			{
+				name: "records",
+				status: "failed",
+				reason: `round ${roundOf(reviewed.stored)} has an account that differs from what the tier of this checkout's policy and the round's own records give (missingRecord)`,
+			},
+		]);
+	});
+
 	it.each<[string, Scenario, Verdict["status"]]>([
 		["a deterministic check failed", { given: [failedGuardrails, ...checks.slice(1)] }, "not-reviewed"],
-		["a check has no record", { given: checks.filter(({ name }) => name !== "static.tsc") }, "not-reviewed"],
 		[
 			"a check reused an earlier head's results",
 			{ given: [checks[0]!, provisionalBiome, ...checks.slice(2)] },
@@ -585,7 +605,13 @@ describe("a round read with the dismissals shared beside it", () => {
 			reviewed.stored,
 			roundOf(reviewed.stored),
 			(record) => record.kind !== "dismissal",
-		).verdict({ revision: reviewed.changeset.revision, config: reviewed.config, repoRoot: repo, policy: worktree });
+		).verdict({
+			revision: reviewed.changeset.revision,
+			config: reviewed.config,
+			repoRoot: repo,
+			policy: worktree,
+			tier: reviewed.tier,
+		});
 		expect([verdict.status, verdict.blocking]).toEqual(["findings", true]);
 		expect(standingOf(verdict)).toEqual([[id, "new", undefined]]);
 	});
@@ -2091,6 +2117,7 @@ describe("a round decided under another policy", () => {
 		const verdict = await RecordedRound.of(reviewed.stored, roundOf(reviewed.stored), everyRecordCounts).verdict({
 			revision: reviewed.changeset.revision,
 			config: reviewed.config,
+			tier: reviewed.tier,
 			...(given.repoRoot === undefined ? {} : { repoRoot: repo }),
 			...(given.policy === undefined ? {} : { policy: given.policy }),
 		});
@@ -2106,6 +2133,7 @@ describe("a round decided under another policy", () => {
 		const verdict = await RecordedRound.of(reviewed.stored, roundOf(reviewed.stored), everyRecordCounts).verdict({
 			revision: reviewed.changeset.revision,
 			config: reviewed.config,
+			tier: reviewed.tier,
 			...(policy === undefined ? {} : { repoRoot: repo, policy }),
 		});
 		refusedWith(

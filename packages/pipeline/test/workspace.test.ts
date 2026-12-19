@@ -16,7 +16,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { keyCoverage } from "@melian-agent/core/testing";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { gitIn, rejection } from "../../core/test/fixtures/repo.ts";
 import { builtBy } from "../src/built-by.ts";
 import {
@@ -108,6 +108,23 @@ let checkout: string;
 let commit: string;
 let adapter: FakeAdapter;
 const opened: Workspace[] = [];
+
+// Other test files make and remove `melian-workspace-` entries in the shared temporary directory while tests here
+// compare its entries, so this file, and the code it runs, take their scratch from a temporary directory of their own.
+let sharedTmpdir: string | undefined;
+let ownTmpdir: string;
+
+beforeAll(() => {
+	sharedTmpdir = process.env.TMPDIR;
+	ownTmpdir = realpathSync(mkdtempSync(join(tmpdir(), "melian-test-tmpdir-")));
+	process.env.TMPDIR = ownTmpdir;
+});
+
+afterAll(() => {
+	if (sharedTmpdir === undefined) delete process.env.TMPDIR;
+	else process.env.TMPDIR = sharedTmpdir;
+	rmSync(ownTmpdir, { recursive: true, force: true });
+});
 
 beforeEach(() => {
 	scratch = realpathSync(mkdtempSync(join(tmpdir(), "melian-workspace-test-")));
