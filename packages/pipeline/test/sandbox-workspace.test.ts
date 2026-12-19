@@ -1224,6 +1224,31 @@ describe("SandboxAdapter.start", () => {
 		expect(await found.unavailable(recipe)).toBeUndefined();
 	});
 
+	it("checks and reads the project file npm run in a workspace member reads, not the workspace root's", async () => {
+		const workspaceRoot = join(root, "monorepo");
+		const checkout = join(workspaceRoot, "member");
+		mkdirSync(checkout, { recursive: true });
+		writeFileSync(join(workspaceRoot, "package.json"), JSON.stringify({ workspaces: ["member"] }));
+		writeFileSync(join(checkout, "package.json"), "{}\n");
+		execFileSync("mkfifo", [join(workspaceRoot, ".npmrc")]);
+		writeFileSync(join(checkout, ".npmrc"), `userconfig=${join(root, "member-user")}\n`);
+		const { found, sandbox } = adapter(["~/tools"], { checkout });
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		found.start(request(), () => {});
+		await tick();
+		expect(sandbox.policies[0]!.deny).toContain(join(root, "member-user"));
+	});
+
+	it("opens no workspace when the environment names npm's user configuration as something other than a regular file", async () => {
+		const fifo = join(root, "fifo");
+		execFileSync("mkfifo", [fifo]);
+		host = { ...host, env: { ...host.env, npm_config_userconfig: fifo } };
+		const { found } = adapter();
+		expect(await found.unavailable(recipe)).toBe(
+			"npm would read its configuration from something other than a regular file, such as a FIFO or a device",
+		);
+	});
+
 	it("opens no workspace when npm's user configuration is a link that loops, which Melian cannot read through", async () => {
 		const checkout = join(root, "checkout");
 		mkdirSync(checkout);
