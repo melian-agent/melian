@@ -368,9 +368,9 @@ class Sighting {
 class CountedRecords {
 	readonly reads: readonly CountedRead[];
 	readonly sightings: readonly Sighting[];
-	/** The sightings of version 4 lens records no complete round names, whose injections count only to block payoffs. */
+	// The sightings of version 4 lens records no complete round names, whose injections count only to block payoffs.
 	readonly unnamed: readonly Sighting[];
-	/** Whether the set holds a lens record of this changeset older than payload version 4, which states nothing it cites. */
+	// Whether the set holds a lens record of this changeset older than payload version 4, which states nothing it cites.
 	readonly older: boolean;
 	readonly claims: readonly { id: string; claim: VerificationPayload["claims"][number] }[];
 	readonly dismissals: readonly { record: SharedRecord; payload: DismissalPayload }[];

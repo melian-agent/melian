@@ -1,4 +1,4 @@
-# Issue 841: the changeset-wide injection ruling
+# [Issue #841](https://github.com/melian-agent/melian/issues/841): the changeset-wide injection ruling
 
 [Pull request #847](https://github.com/melian-agent/melian/pull/847), for [issue #841](https://github.com/melian-agent/melian/issues/841).
 
@@ -10,3 +10,5 @@ The maintainer ruled on 2026-12-19, in the coordinator's session, "847 injection
 - **The decision** now states the rule, the three costs he was told, the route no rule closes, and that another changeset's records are not counted. The design and the identity guideline say the same.
 
 Mutants of 68046d0b3, enumerated with `--claims-in packages/pipeline/src/coverage-reader.ts`, are in [the fifth inventory](2026-12-19-issue-841-fix-mutants-5.json). A scratch runner applied each and ran its named test alone, after that test passed unmutated, at 68046d0b3. All 35 were killed.
+
+After both rounds on 703353535, two `841 T23` cases close the own-build round's test gap: a cited file whose base alone moves, as after a retarget. Unshown to the later read, it keeps `a.ts` owed; shown whole under its new pair, it pays off. The first fails when `paidBy` compares only the heads of a cited entry. The round's four writing advisories are fixed. The Actions round's finding that a budget-ended read pays off a finding is with the maintainer.
