@@ -564,6 +564,18 @@ describe("openedDirectories", () => {
 		});
 	});
 
+	it.for([
+		["vault", "VAULT"],
+		["KEYS", "keys"],
+	])("refuses a directory under listed %s, opened as %s", async ([listedAs, readAs]) => {
+		mkdirSync(join(root, listedAs));
+		mkdirSync(join(root, readAs, "child"), { recursive: true });
+		const read = join(root, readAs, "child");
+		expect(await openedDirectories([read], host, [join(root, listedAs)])).toEqual({
+			refused: `the workspace reads ${read}, and ${join(root, listedAs)}, which no workspace may read, is at or under it`,
+		});
+	});
+
 	it.for(["/proc/self", "/dev/fd"])("refuses %s, which resolves to Melian's own process", async (read, context) => {
 		if (!existsSync("/proc/self")) {
 			process.stderr.write("skipped: only a host with /proc resolves this into Melian's own process\n");
