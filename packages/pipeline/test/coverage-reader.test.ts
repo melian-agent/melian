@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -225,6 +225,17 @@ const lensV3 = (record: SharedRecord) =>
 		delivery: null,
 		sightings: (stored.sightings as { finding: unknown }[]).map(({ finding }) => finding),
 	}));
+
+// A version 3 lens record main's writer stored at 7b247773f, filed under this file's changeset: its payload is as written.
+const mainV3 = (sighted: boolean) => {
+	const { records } = JSON.parse(
+		readFileSync(new URL("./fixtures/records-v3-main/recorded.json", import.meta.url), "utf8"),
+	) as { records: RecordEnvelope[] };
+	const record = records.find(
+		({ kind, payload }) => kind === "lens" && ((payload as { sightings: unknown[] }).sightings.length > 0) === sighted,
+	)!;
+	return SharedRecord.parse({ ...record, changeset }, reviewPayloads);
+};
 
 const verificationV3 = (record: SharedRecord) =>
 	older(record, (stored) => ({
@@ -1832,12 +1843,10 @@ const payoffCases: Record<string, () => Case> = {
 	"841 T21: an injection in an unnamed lens record that a dismissal lifts blocks no payoff": () =>
 		injected([cites(), injectedB()], { expected: unblocked("covered") }, true, (record) => [record]),
 	// A lens record before payload version 4 states no cited entries, so the reader cannot tell what it sighted.
-	"841 T22: an injection in a version 3 lens record blocks the payoff": () =>
-		injected([cites(), injectedB()], { expected: unblocked("changedFinding") }, false, (record) =>
-			reviewed(lensV3(record)),
-		),
-	"841 T22: a version 3 lens record that sights nothing still blocks the payoff": () =>
-		injected([cites()], { expected: unblocked("changedFinding") }, false, (record) => [lensV3(record)]),
+	"841 T22: a version 3 lens record main wrote, sighting a finding, blocks the payoff": () =>
+		injected([cites()], { expected: unblocked("changedFinding") }, false, () => [mainV3(true)]),
+	"841 T22: a version 3 lens record main wrote that sights nothing still blocks the payoff": () =>
+		injected([cites()], { expected: unblocked("changedFinding") }, false, () => [mainV3(false)]),
 	// A retarget moves lib/x.ts's base from 5 to 7 and keeps its head, so F falls though the head never changed.
 	"841 T23: a cited file whose base alone moves, not shown to the later read": () => ({
 		records: () => [
