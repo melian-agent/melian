@@ -1646,6 +1646,70 @@ const payoffCases: Record<string, () => Case> = {
 		ids: () => ({ F: cites() }),
 		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: digest,fileChanged", "F: fallen"],
 	}),
+	"841 T14: the paying read was shown a cited file under another policy, not none": () => ({
+		records: fixed([
+			[
+				R2,
+				lib("6"),
+				{
+					policy: (path: string) =>
+						path === "a.ts" ? digestOf(correctness).value : digestOf(correctness, { floor: "deep" }).value,
+				},
+			],
+		]),
+		now: { world: lib("6"), sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: digest,fileChanged", "F: fallen"],
+	}),
+	"841 T15: a merged finding one of whose claims is an injection attempt, rewritten then read clean": () => {
+		const own = Finding.from(cites());
+		const claim = Finding.from(finding("a.ts", { rule: "melian/injection-attempt", evidence: ["a.ts"] }));
+		const merged = Finding.from({
+			...own.toJSON(),
+			properties: { ...own.toJSON().properties, ...own.mergeClaims([own, claim]) },
+		}).toJSON();
+		const rewritten = lib("6", { "a.ts": ["1", "3"] });
+		return {
+			records: () => [
+				...reviewed(run({ world: lib("5"), shown: both, sightings: [merged] })),
+				...reviewed(run({ world: rewritten, sides: R2, shown: both })),
+			],
+			now: { world: rewritten, sides: R2, keys: both },
+			ids: () => ({ F: merged }),
+			expected: [
+				"a.ts correctness: changedFinding,fileChanged,injection",
+				"lib/x.ts correctness: covered",
+				"F: fallen",
+			],
+		};
+	},
+	"841 T16: an unchanged cited file shown at its present entries but other diff rows": () => {
+		const two = finding("a.ts", { evidence: ["lib/x.ts", "lib/y.ts"] });
+		const keys = ["a.ts", "lib/x.ts", "lib/y.ts"];
+		const world = (oid: string) => lib(oid, { "lib/y.ts": ["5", "8"] });
+		return {
+			records: () => {
+				const later = run({ world: world("6"), sides: R2, shown: keys }).toJSON();
+				const shown = (later.payload as LensPayload).delivery!.shown as { path: string; rows: string }[];
+				shown.find(({ path }) => path === "lib/y.ts")!.rows = rowsOf(
+					lib("6", { "lib/y.ts": ["5", "9"] }),
+					"lib/y.ts",
+				);
+				return [
+					...reviewed(run({ world: world("5"), shown: keys, sightings: [two] })),
+					...reviewed(SharedRecord.parse(later, reviewPayloads)),
+				];
+			},
+			now: { world: world("6"), sides: R2, keys },
+			ids: () => ({ F: two }),
+			expected: [
+				"a.ts correctness: changedFinding",
+				"lib/x.ts correctness: covered",
+				"lib/y.ts correctness: covered",
+				"F: fallen",
+			],
+		};
+	},
 	"841 T11: a fixed file put back to its base, so no longer in the change": () => ({
 		records: () => [
 			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
