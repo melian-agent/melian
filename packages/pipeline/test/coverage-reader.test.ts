@@ -1883,6 +1883,29 @@ const payoffCases: Record<string, () => Case> = {
 			expected: ["a.ts correctness: changedFinding", "lib/y.ts correctness: fileChanged", "F: fallen"],
 		};
 	},
+	"841 T11: a revert pays the finding off with no read after the sighting's own": () => ({
+		records: () => reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
+		now: { world: lib("5"), sides: R2 },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: covered", "F: fallen"],
+	}),
+	"841 T15: a dismissed merged finding one of whose claims is an injection attempt, its cited file put back": () => {
+		const own = Finding.from(cites());
+		const claim = Finding.from(finding("a.ts", { rule: "melian/injection-attempt", evidence: ["a.ts"] }));
+		const merged = Finding.from({
+			...own.toJSON(),
+			properties: { ...own.toJSON().properties, ...own.mergeClaims([own, claim]) },
+		}).toJSON();
+		return {
+			records: () => [
+				...reviewed(run({ world: lib("6"), shown: both, sightings: [merged] })),
+				dismissal(merged, lib("6")),
+			],
+			now: { world: lib("5"), sides: R2 },
+			ids: () => ({ F: merged }),
+			expected: ["a.ts correctness: changedFinding", "F: fallen"],
+		};
+	},
 	"841 T11: a cited file the change added, since deleted, is no revert": () => {
 		const added = finding("a.ts", { evidence: ["lib/n.ts"] });
 		return {

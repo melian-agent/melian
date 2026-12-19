@@ -27,7 +27,7 @@ Builder agent: a silent read proves nothing about a defect no lens names. The ro
 
 ## Earlier forms of the rule
 
-The maintainer first approved a payoff by a covering read, on 2026-12-16 as the status above says: a read of the file by the sighting's variant, shown whole every changed cited path at its present entries, holding no sighting of the same ID. The Actions round and the review of record on [pull request #847](https://github.com/melian-agent/melian/pull/847) narrowed it twice: the read had to cover each path under that path's own policy, and an injection attempt was never paid off. The maintainer ruled on 2026-12-19, [on pull request #847](https://github.com/melian-agent/melian/pull/847#issuecomment-7861374083), that an injection blocks a payoff. The ruling of 2026-12-20 removed the read from the rule and kept the injection condition, which is condition 2 above.
+The maintainer first approved a payoff by a covering read, on 2026-12-16 as the status above says. That read was of the file by the sighting's variant, shown whole every changed cited path at its present entries, and held no sighting of the same ID. The Actions round and the review of record on [pull request #847](https://github.com/melian-agent/melian/pull/847) narrowed it twice: the read had to cover each path under that path's own policy, and an injection attempt was never paid off. The maintainer ruled on 2026-12-19, [on pull request #847](https://github.com/melian-agent/melian/pull/847#issuecomment-7861374083), that an injection blocks a payoff. The ruling of 2026-12-20 removed the read from the rule and kept the injection condition, which is condition 2 above.
 
 ## The maintainer's ruling on the injection class
 
