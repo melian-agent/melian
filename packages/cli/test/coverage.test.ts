@@ -435,7 +435,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(ids).toHaveLength(2);
 	});
 
-	it("covers in the plan a fixed finding's file once a later clean read was shown the fix whole, and counts its budget-ended read (issue #841)", async () => {
+	it("covers in the plan a fixed finding's file once its cited file is back at its base, and counts its budget-ended read (issue #841)", async () => {
 		gitIn(repo, "checkout", "--quiet", "main");
 		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
 		gitIn(repo, "checkout", "--quiet", "feature");
@@ -456,9 +456,9 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			evidence: [{ file: "b.ts", startLine: 1, role: "context", revision: "head", snippet: "b2" }],
 		}).toJSON();
 		const found = await stage(store, "quick", ["a.ts", "b.ts"], { sightings: [finding] });
-		writeFileSync(join(repo, "b.ts"), "b3\n");
-		gitIn(repo, "commit", "--quiet", "-m", "fix", "--", "b.ts");
-		const paid = await stage(store, "quick", ["a.ts", "b.ts"], { budgetEnded: true });
+		writeFileSync(join(repo, "b.ts"), "b\n");
+		gitIn(repo, "commit", "--quiet", "-m", "revert", "--", "b.ts");
+		const paid = await stage(store, "quick", ["a.ts"], { budgetEnded: true });
 
 		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`, "--plan", planPath], io)).toBe(0);
 
@@ -472,11 +472,8 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			records: {},
 			coveredBy: coveredBy.sort(),
 		});
-		expect(JSON.parse(readFileSync(planPath, "utf8")).rows).toEqual([
-			row("a.ts", [found, paid]),
-			row("b.ts", [paid]),
-		]);
-		expect(printed()).toContain("2 covered reads came from runs their budget ended.");
+		expect(JSON.parse(readFileSync(planPath, "utf8")).rows).toEqual([row("a.ts", [found, paid])]);
+		expect(printed()).toContain("1 covered reads came from runs their budget ended.");
 	});
 
 	it("names in the plan every merge base of a criss-cross history", async () => {

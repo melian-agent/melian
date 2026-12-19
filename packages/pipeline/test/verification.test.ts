@@ -1542,9 +1542,9 @@ describe("the verifier", { timeout: 60_000 }, () => {
 		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
 	});
 
-	// Issue #841: a lens with tools sights a finding on src/a.ts citing src/b.ts; the author fixes src/b.ts, and the lens
-	// reads `fixedRead` at the new head and reports nothing. The rows the reader then answers.
-	async function fixedThenRead(fixedRead: readonly string[]): Promise<string[]> {
+	// Issue #841: a lens with tools sights a finding on src/a.ts citing src/b.ts; the author writes `fixed` to src/b.ts, and
+	// the lens reads `fixedRead` at the new head and reports nothing. The rows the reader then answers.
+	async function fixedThenRead(fixedRead: readonly string[], fixed = "export const b = 3;\n"): Promise<string[]> {
 		const finder = fake.ref("finder");
 		const policy = `tiers:\n  full: [lens.reading]\nmodels:\n  heavy: { model: ${finder.provider}/${finder.modelId} }\n`;
 		rmSync(repo, { recursive: true, force: true });
@@ -1591,17 +1591,22 @@ describe("the verifier", { timeout: 60_000 }, () => {
 		]);
 		expect(await readerRows(records)).toEqual(["src/a.ts reading: covered", "src/b.ts reading: covered"]);
 		gitIn(repo, "checkout", "--quiet", "feature");
-		writeFileSync(join(repo, "src/b.ts"), "export const b = 3;\n");
+		writeFileSync(join(repo, "src/b.ts"), fixed);
 		gitIn(repo, "commit", "--quiet", "--all", "-m", "fix");
 		await reviewWith([readDiff(fixedRead), fauxAssistantMessage("Done.")]);
 		return readerRows(records);
 	}
 
-	it("pays a fixed finding's file off once a later run reads every file the fix changed whole and reports nothing", async () => {
+	// The maintainer's ruling of 2026-12-20, "847 narrow to revert": a silent read pays nothing off.
+	it("keeps a fixed finding's file owed though a later run reads every file the fix changed whole and reports nothing", async () => {
 		expect(await fixedThenRead(["src/a.ts", "src/b.ts"])).toEqual([
-			"src/a.ts reading: covered",
+			"src/a.ts reading: changedFinding",
 			"src/b.ts reading: covered",
 		]);
+	});
+
+	it("pays a fixed finding's file off once the file it cites is back at its base", async () => {
+		expect(await fixedThenRead(["src/a.ts"], "export const b = 1;\n")).toEqual(["src/a.ts reading: covered"]);
 	});
 
 	it("keeps a fixed finding's file owed when the later run never reads the file the fix changed", async () => {

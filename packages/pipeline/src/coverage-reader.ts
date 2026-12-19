@@ -345,21 +345,15 @@ class Sighting {
 		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
 	}
 
-	// Issue #841's payoff; an injection is never paid off by a silent read, since a reworded injection reads as silence.
-	paidBy(
-		read: CountedRead,
-		present: PresentChange,
-		sightings: readonly Sighting[],
-		covers: (path: string) => boolean,
-	): boolean {
+	// Issue #841's payoff, narrowed to a revert by the maintainer's ruling of 2026-12-20: each changed cited path is back at the base the sighting saw.
+	reverted(present: PresentChange): boolean {
 		return (
 			!this.citation.injection &&
 			this.cited.every((entry) => {
-				const shown = read.shown.find(({ path }) => path === entry.path);
-				if (shown !== undefined && !atPresent(shown, present)) return false;
-				return same(entry, present.cited(entry.path)) || covers(entry.path);
-			}) &&
-			!sightings.some((each) => each.record === read && each.finding.id === this.finding.id)
+				const now = present.cited(entry.path);
+				if (same(entry, now)) return true;
+				return now !== undefined && canonicalJson([now.base, now.head]) === canonicalJson([entry.base, entry.base]);
+			})
 		);
 	}
 }
@@ -633,10 +627,6 @@ export class CoverageReader {
 				return [{ key, lens, variant, named, required, given, covering }];
 			});
 		});
-		// A payoff needs its read to cover each changed cited path under that path's own policy, as Codex's review asked.
-		const covered = new Set(
-			pairs.flatMap(({ key, lens, covering }) => covering.map((read) => canonicalJson([key, lens.name, read.id]))),
-		);
 		const rows = pairs.map(({ key, lens, variant, named, required, given, covering }): ReadRow => {
 			const give = (reason: ReadReason, id?: string) => {
 				const ids = given.get(reason) ?? new Set<string>();
@@ -650,12 +640,7 @@ export class CoverageReader {
 					!sighting.stands(present) &&
 					sighting.record.speaksFor(variant, key, named) &&
 					!stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id])) &&
-					(voids.blocksPayoffs() ||
-						!covering.some((read) =>
-							sighting.paidBy(read, present, counted.sightings, (path) =>
-								covered.has(canonicalJson([path, lens.name, read.id])),
-							),
-						))
+					(voids.blocksPayoffs() || !sighting.reverted(present))
 				)
 					give("changedFinding", sighting.record.id);
 			if (present.mergeBases === "several") give("mergeBases");
