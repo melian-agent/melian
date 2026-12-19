@@ -1424,13 +1424,19 @@ const fixed =
 const injectedB = () =>
 	finding("b.ts", { rule: "melian/injection-attempt", lens: "trust-boundary", evidence: ["d.ts"] });
 // F fixed and read clean beside b.ts, rewritten, while a trust-boundary run sights the injections, lifted when asked.
-const injected = ([fixed, ...injections]: StoredFinding[], fields: Pick<Case, "expected">, lifted = false): Case => {
+// `stored` files the trust-boundary run as the case asks: by default a record its round names.
+const injected = (
+	[fixed, ...injections]: StoredFinding[],
+	fields: Pick<Case, "expected">,
+	lifted = false,
+	stored: (record: SharedRecord) => SharedRecord[] = reviewed,
+): Case => {
 	const keys = ["a.ts", "b.ts", "lib/x.ts"];
 	const world = (oid: string, b: string) => lib(oid, { "b.ts": ["3", b], "c.ts": ["8", "8"], "d.ts": ["7", "7"] });
 	return {
 		records: () => [
 			...reviewed(run({ world: world("5", "4"), shown: keys, sightings: [fixed] })),
-			...reviewed(run({ world: world("5", "4"), lens: "trust-boundary", shown: ["b.ts"], sightings: injections })),
+			...stored(run({ world: world("5", "4"), lens: "trust-boundary", shown: ["b.ts"], sightings: injections })),
 			...(lifted ? injections.map((each) => dismissal(each, world("5", "4"))) : []),
 			...reviewed(run({ world: world("6", "9"), sides: R2, shown: keys })),
 		],
@@ -1439,6 +1445,13 @@ const injected = ([fixed, ...injections]: StoredFinding[], fields: Pick<Case, "e
 		...fields,
 	};
 };
+// The correctness rows when no counted read is voided, with F's file `a` as given.
+const unblocked = (a: string) => [
+	`a.ts correctness: ${a}`,
+	"b.ts correctness: covered",
+	"lib/x.ts correctness: covered",
+	"F: fallen",
+];
 const payoffCases: Record<string, () => Case> = {
 	"841 T1: the issue's example, fixed at the second head, read clean there and at the third": () => ({
 		records: fixed([
@@ -1804,6 +1817,25 @@ const payoffCases: Record<string, () => Case> = {
 			expected: ["b.ts trust-boundary: changedFinding,fileChanged", "I: fallen"],
 		};
 	},
+	// The maintainer's ruling of 2026-12-19, "847 injection changeset": every lens record in the set counts, named or not.
+	"841 T21: an injection in a lens record no complete round names still blocks the payoff": () =>
+		injected(
+			[cites(), finding("b.ts", { lens: "trust-boundary" }), injectedB()],
+			{ expected: unblocked("changedFinding") },
+			false,
+			(record) => [record],
+		),
+	"841 T21: an unnamed lens record that sights no injection blocks no payoff": () =>
+		injected([cites()], { expected: unblocked("covered") }, false, (record) => [record]),
+	"841 T21: an injection in an unnamed lens record that a dismissal lifts blocks no payoff": () =>
+		injected([cites(), injectedB()], { expected: unblocked("covered") }, true, (record) => [record]),
+	// A lens record before payload version 4 states no cited entries, so the reader cannot tell what it sighted.
+	"841 T22: an injection in a version 3 lens record blocks the payoff": () =>
+		injected([cites(), injectedB()], { expected: unblocked("changedFinding") }, false, (record) =>
+			reviewed(lensV3(record)),
+		),
+	"841 T22: a version 3 lens record that sights nothing still blocks the payoff": () =>
+		injected([cites()], { expected: unblocked("changedFinding") }, false, (record) => [lensV3(record)]),
 	"841 T11: a fixed file put back to its base, so no longer in the change": () => ({
 		records: () => [
 			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
