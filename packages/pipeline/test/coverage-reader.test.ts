@@ -503,6 +503,21 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 		expect(CoverageReader.of(set, changeset).read(now, lenses()).rows[0]!.reasons).toEqual(["fileChanged"]);
 	});
 
+	it("owes a fixed finding's file when the present change holds no entries for a path it cites", () => {
+		const record = run({ world: lib("6"), shown: both, sightings: [cites()] });
+		const now = PresentChange.of({
+			revision: Revision.key(R1),
+			keys: ["a.ts"],
+			mergeBases: "one",
+			bases: [base],
+			changed: pairs(W1, ["a.ts"]),
+			rows: { "a.ts": rowsOf(W1, "a.ts") },
+			cited: pairs(W1, ["a.ts"]),
+		});
+		const set = RecordSet.of(reviewed(record), { counts: everyRecordCounts, payloads: reviewPayloads });
+		expect(CoverageReader.of(set, changeset).read(now, lenses()).rows[0]!.reasons).toEqual(["changedFinding"]);
+	});
+
 	it("owes a file whose mode alone changed", () => {
 		const record = run({ world: W1 });
 		const now = PresentChange.of({
