@@ -76,27 +76,41 @@ export class TreePairs {
 	}
 }
 
-/** What coverage reads of a finding: its file, the files it cites, and whether it is an injection attempt. */
+/**
+ * What coverage reads of a finding: its file, the files it cites, those it cites as a cause, and whether it is an
+ * injection attempt.
+ */
 export class FindingCitation {
 	readonly id: string;
 	readonly path: string;
 	readonly cited: readonly string[];
+	/** Each cited file but those every location of the finding and its claims names only as `context`. */
+	readonly causes: readonly string[];
 	readonly injection: boolean;
 
 	private constructor(fields: Omit<FindingCitation, never>) {
 		this.id = fields.id;
 		this.path = fields.path;
 		this.cited = fields.cited;
+		this.causes = fields.causes;
 		this.injection = fields.injection;
 	}
 
 	static from(finding: Finding): FindingCitation {
 		const { properties } = finding;
 		const others = properties.otherClaims ?? [];
+		const locations = [...(properties.evidence ?? []), ...others.flatMap((claim) => claim.evidence ?? [])];
+		const cited = finding.cited();
 		return new FindingCitation({
 			id: finding.id,
 			path: properties.path,
-			cited: finding.cited(),
+			cited,
+			// The finding's own file has no role, so it counts as a cause, as a path with no location does.
+			causes: cited.filter(
+				(path) =>
+					path === properties.path ||
+					!locations.every((location) => location.file !== path || location.role === "context"),
+			),
 			injection: [finding.ruleId, ...others.map((claim) => claim.ruleId)].includes(injectionAttemptRuleId),
 		});
 	}

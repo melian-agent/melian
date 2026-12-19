@@ -106,7 +106,14 @@ const lenses = (names = ["correctness"], digests: Record<string, PolicyDigest | 
 
 function finding(
 	file: string,
-	options: { rule?: string; lens?: string; version?: string; level?: string; evidence?: readonly string[] } = {},
+	options: {
+		rule?: string;
+		lens?: string;
+		version?: string;
+		level?: string;
+		evidence?: readonly string[];
+		causes?: readonly string[];
+	} = {},
 ): StoredFinding {
 	const lens = options.lens ?? "correctness";
 	return Finding.create({
@@ -123,16 +130,13 @@ function finding(
 			version: `${options.version ?? byName(lens).version}@${options.level ?? "careful"}`,
 		},
 		explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
-		...(options.evidence === undefined
+		...(options.evidence === undefined && options.causes === undefined
 			? {}
 			: {
-					evidence: options.evidence.map((path) => ({
-						file: path,
-						startLine: 1,
-						role: "context" as const,
-						revision: "head" as const,
-						snippet: "y",
-					})),
+					evidence: [
+						...(options.evidence ?? []).map((file) => ({ file, role: "context" as const })),
+						...(options.causes ?? []).map((file) => ({ file, role: "cause" as const })),
+					].map((location) => ({ ...location, startLine: 1, revision: "head" as const, snippet: "y" })),
 				}),
 	}).toJSON();
 }
@@ -232,7 +236,7 @@ const mainV3 = (sighted: boolean) => {
 		readFileSync(new URL("./fixtures/records-v3-main/recorded.json", import.meta.url), "utf8"),
 	) as { records: RecordEnvelope[] };
 	const record = records.find(
-		({ kind, payload }) => kind === "lens" && ((payload as { sightings: unknown[] }).sightings.length > 0) === sighted,
+		({ kind, payload }) => kind === "lens" && (payload as { sightings: unknown[] }).sightings.length > 0 === sighted,
 	)!;
 	return SharedRecord.parse({ ...record, changeset }, reviewPayloads);
 };
@@ -1437,7 +1441,7 @@ function redismissed(): SharedRecord[] {
 // Issue #841: a fixed finding F on a.ts cites lib/x.ts, which the author changes; `lib` gives the world at each oid.
 const R3 = at("d");
 const R4 = at("e");
-const cites = () => finding("a.ts", { evidence: ["lib/x.ts"] });
+const cites = () => finding("a.ts", { causes: ["lib/x.ts"] });
 const lib = (oid: string, more: World = {}): World => ({ ...W1, "lib/x.ts": ["5", oid], ...more });
 const both = ["a.ts", "lib/x.ts"];
 // F sighted at the first head with lib/x.ts at 5, then a read at each later head given, as `fields` say.
@@ -1897,6 +1901,34 @@ const payoffCases: Record<string, () => Case> = {
 		now: { world: lib("5"), sides: R2 },
 		ids: () => ({ F: cites() }),
 		expected: ["a.ts correctness: covered", "F: fallen"],
+	}),
+	// The maintainer's ruling of 2026-12-20, "847 cause paths only": a path cited only as context never counts towards a revert.
+	"841 T11: a revert of a file the finding cites only as context keeps the finding owed": () => {
+		const context = () => finding("a.ts", { evidence: ["lib/x.ts"] });
+		return {
+			records: () => reviewed(run({ world: lib("6"), shown: both, sightings: [context()] })),
+			now: { world: lib("5"), sides: R2 },
+			ids: () => ({ F: context() }),
+			expected: ["a.ts correctness: changedFinding", "F: fallen"],
+		};
+	},
+	"841 T11: a file cited as context and as cause counts as cause, so its revert pays off": () => {
+		const twice = () => finding("a.ts", { evidence: ["lib/x.ts"], causes: ["lib/x.ts"] });
+		return {
+			records: () => reviewed(run({ world: lib("6"), shown: both, sightings: [twice()] })),
+			now: { world: lib("5"), sides: R2 },
+			ids: () => ({ F: twice() }),
+			expected: ["a.ts correctness: covered", "F: fallen"],
+		};
+	},
+	"841 T11: a finding with no evidence counts its own file as cause, so its revert pays off": () => ({
+		records: () => [
+			...reviewed(run({ world: lib("6"), shown: both, sightings: [finding("lib/x.ts")] })),
+			...reviewed(run({ world: lib("5"), sides: R2, shown: ["lib/x.ts"] })),
+		],
+		now: { world: lib("5"), sides: R2, keys: ["lib/x.ts"] },
+		ids: () => ({ F: finding("lib/x.ts") }),
+		expected: ["lib/x.ts correctness: covered", "F: fallen"],
 	}),
 	"841 T15: a dismissed merged finding one of whose claims is an injection attempt, its cited file put back": () => {
 		const own = Finding.from(cites());
