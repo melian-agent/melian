@@ -1542,9 +1542,13 @@ describe("the verifier", { timeout: 60_000 }, () => {
 		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
 	});
 
-	// Issue #841: a lens with tools sights a finding on src/a.ts citing src/b.ts; the author writes `fixed` to src/b.ts, and
+	// Issue #841: a lens with tools sights a finding on src/a.ts citing src/b.ts in `role`; the author writes `fixed` to src/b.ts, and
 	// the lens reads `fixedRead` at the new head and reports nothing. The rows the reader then answers.
-	async function fixedThenRead(fixedRead: readonly string[], fixed = "export const b = 3;\n"): Promise<string[]> {
+	async function fixedThenRead(
+		fixedRead: readonly string[],
+		fixed = "export const b = 3;\n",
+		role: "cause" | "context" = "cause",
+	): Promise<string[]> {
 		const finder = fake.ref("finder");
 		const policy = `tiers:\n  full: [lens.reading]\nmodels:\n  heavy: { model: ${finder.provider}/${finder.modelId} }\n`;
 		rmSync(repo, { recursive: true, force: true });
@@ -1582,7 +1586,7 @@ describe("the verifier", { timeout: 60_000 }, () => {
 					rule: lenses[0]!.rules[0]!.id,
 					evidence: [
 						{ file: "src/a.ts", line: 1, role: "cause" },
-						{ file: "src/b.ts", line: 1, role: "context" },
+						{ file: "src/b.ts", line: 1, role },
 					],
 				}),
 				{ stopReason: "toolUse" },
@@ -1607,6 +1611,13 @@ describe("the verifier", { timeout: 60_000 }, () => {
 
 	it("pays a fixed finding's file off once the file it cites is back at its base", async () => {
 		expect(await fixedThenRead(["src/a.ts"], "export const b = 1;\n")).toEqual(["src/a.ts reading: covered"]);
+	});
+
+	// The maintainer's ruling of 2026-12-20, "847 cause paths only": a file cited only as context pays nothing off.
+	it("keeps a fixed finding's file owed when the file put back at its base is cited only as context", async () => {
+		expect(await fixedThenRead(["src/a.ts"], "export const b = 1;\n", "context")).toEqual([
+			"src/a.ts reading: changedFinding",
+		]);
 	});
 
 	it("keeps a fixed finding's file owed when the later run never reads the file the fix changed", async () => {
