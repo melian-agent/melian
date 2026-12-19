@@ -1,0 +1,310 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "8dc9671627593654785294c63a180c11edb6b1dd",
+		"head": "40aefdb2658ac3c6f21702a69afbfa9571a85f98"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/coverage-reader.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 357,
+			"column": 5,
+			"endLine": 359,
+			"endColumn": 84,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "26fd958fb2fac559a70904736fd862400b283aff8d52727f86df90d06907f7d9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 3: a read covers only at the file's present state, under the policy now",
+						"owes a fixed finding's file when the present change holds no entries for a path it cites"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 357,
+			"column": 5,
+			"endLine": 359,
+			"endColumn": 84,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "64ebbd86ba0ce8dcd458785d56fe7c94e17199627af348b4f69a41f49fdbb77f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"covers in the plan a fixed finding's file once its cited file is back at its base, and counts its budget-ended read (issue #841)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 357,
+			"column": 5,
+			"endLine": 359,
+			"endColumn": 84,
+			"mutatorName": "LogicalOperator",
+			"replacement": "entry.base !== null && now !== undefined || canonicalJson([now.base, now.head]) === canonicalJson([entry.base, entry.base])",
+			"status": "generated",
+			"id": "f2a8495c6ab43baf3cff8fb6b1f0afa2d94b1847890507e9ba20753b679e305c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 3: a read covers only at the file's present state, under the policy now",
+						"owes a fixed finding's file when the present change holds no entries for a path it cites"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 357,
+			"column": 5,
+			"endLine": 358,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "86415ad35bc7c8507757de87e0d1c77164fbdcf5e6ba895a272040521f228f2a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 3: a read covers only at the file's present state, under the policy now",
+						"owes a fixed finding's file when the present change holds no entries for a path it cites"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 357,
+			"column": 5,
+			"endLine": 358,
+			"endColumn": 22,
+			"mutatorName": "LogicalOperator",
+			"replacement": "entry.base !== null || now !== undefined",
+			"status": "generated",
+			"id": "b2c0773946f6adaf73ec4b2b326c52dd3b165970d78d04050f56ea889b8f8781",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 3: a read covers only at the file's present state, under the policy now",
+						"owes a fixed finding's file when the present change holds no entries for a path it cites"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 357,
+			"column": 5,
+			"endLine": 357,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "798e95fc5dd2f2ea9fce80daa30401f706226413b456266b32037d60871f5daf",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one answer in any arrival order",
+						"841 T11: a cited file the change added, since deleted, is no revert"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 357,
+			"column": 5,
+			"endLine": 357,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "entry.base === null",
+			"status": "generated",
+			"id": "f409f6bb725e2df31132c29c6e4c18fd94248539f6912db76cdf88a5d9c4770f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"covers in the plan a fixed finding's file once its cited file is back at its base, and counts its budget-ended read (issue #841)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 358,
+			"column": 5,
+			"endLine": 358,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5d180c6d6b2c79693bfdda5437edf9da12ab78b292cb9da0f60466f3603e0260",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 3: a read covers only at the file's present state, under the policy now",
+						"owes a fixed finding's file when the present change holds no entries for a path it cites"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 358,
+			"column": 5,
+			"endLine": 358,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "now === undefined",
+			"status": "generated",
+			"id": "d47a8f157ab9f82af04b1d4ecb5a7bd4b631cd1dfc56d8d5a39c3ee9ea217c71",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"covers in the plan a fixed finding's file once its cited file is back at its base, and counts its budget-ended read (issue #841)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 359,
+			"column": 5,
+			"endLine": 359,
+			"endColumn": 84,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "074cc72a97ad28674c0b154bae443dde6e3c1373dc81e877eb8cbdcd1af50392",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 4: a sighting stands when every file it cites is at the entries it states",
+						"hands a finding's file back when a cited file changed (748-6)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 359,
+			"column": 5,
+			"endLine": 359,
+			"endColumn": 84,
+			"mutatorName": "EqualityOperator",
+			"replacement": "canonicalJson([now.base, now.head]) !== canonicalJson([entry.base, entry.base])",
+			"status": "generated",
+			"id": "84a44287f351b04e7454b15b84e7e8d3a06fca432b95e5fdc3a2810c53664fe5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"covers in the plan a fixed finding's file once its cited file is back at its base, and counts its budget-ended read (issue #841)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 359,
+			"column": 19,
+			"endLine": 359,
+			"endColumn": 39,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "c8c5d63d45788d1eb5d3fefb79490bdb49553aa743577142fcd274ae5549bee4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"covers in the plan a fixed finding's file once its cited file is back at its base, and counts its budget-ended read (issue #841)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 359,
+			"column": 59,
+			"endLine": 359,
+			"endColumn": 83,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "e15176ce8c809e09f15c1b3565afb5ed6ba1a7ac4d9feab1b86bbbde984fed6b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"covers in the plan a fixed finding's file once its cited file is back at its base, and counts its budget-ended read (issue #841)"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 13,
+	"omitted": 0,
+	"unmutated": []
+}
