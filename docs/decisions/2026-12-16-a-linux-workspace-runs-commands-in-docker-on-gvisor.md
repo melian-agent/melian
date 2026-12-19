@@ -178,12 +178,12 @@ The round job installs `runsc` itself, as it installs bubblewrap today, before a
 3. It adds a `runsc` entry to `/etc/docker/daemon.json`, naming the installed binary with no arguments, and keeps every other key, then restarts the daemon. Blacksmith's runner image writes that file with a registry mirror at `192.168.127.1:5000`; writing the file whole would drop the mirror and send every pull to Docker Hub. The step fails if the file already holds a `runsc` entry or does not parse, so it never keeps an entry it did not write. It does not run `runsc install`. Checked by a run: `runsc install` fetched further binaries from `storage.googleapis.com` with no pin or check, and said that fetch "WILL STOP WORKING in a few weeks".
 4. It pulls Melian's own images, the kernel check's and the containment check's, by the digests Melian's source names.
 5. It asks Melian for the base's `workspace.image`, at the base commit the gate approved, through Melian's own policy reader, never a parse of `melian.yaml` in the shell. A base with no `workspace` recipe has nothing to pull, and the step skips that pull. The job then opens no workspace, which is right: such a base defines none. Otherwise it pulls that image by digest. The job never restores Docker's image store from a cache. `--pull never` trusts the daemon's mapping from digest to image, which is checked only when the image is first pulled, so a restored store would decide what runs.
-6. It runs the containment check below.
+6. It runs the containment check below, with both of its workspace profiles, Docker's and sandbox-runtime's.
 
 Steps 1 to 5 install Docker on gVisor; step 6 proves it contained. The two fail differently, by the maintainer's answers of 2026-12-19, "838 install fallback" and "838 containment hard":
 
-- If step 6, the containment check, fails, the step fails and the round ends unreviewed, for every head, as a failed containment step ends it today. A failed check changes nothing the adapter's choice reads, since `runsc` is installed and its kernel is gVisor's, so only ending the round keeps Docker from opening in the configuration the check just failed.
-- If any of steps 1 to 5 fails, the step does not fail the job. It hands the review an explicit `--workspace sandbox`, so the choice never reads a daemon entry the step left half written, and the round runs the sandbox-runtime containment profile in place of step 6. `--workspace sandbox` opens only for a trusted head, so a trusted head's review opens under sandbox-runtime and an untrusted head's opens nothing and ends unreviewed. The run records the fallback with the closed cause `install-failed`, and the round's comment shows it.
+- If step 6, the containment check, fails under either profile, the step fails and the round ends unreviewed, for every head, as a failed containment step ends it today. A failed check changes nothing the adapter's choice reads, since `runsc` is installed and its kernel is gVisor's, so only ending the round keeps a workspace from opening in the configuration the check just failed.
+- If any of steps 1 to 5 fails, the step does not fail the job. It hands the review an explicit `--workspace sandbox`, so the choice never reads a daemon entry the step left half written, and step 6 runs the sandbox-runtime profile alone, since no Docker workspace can open. A failure of that profile ends the round unreviewed. `--workspace sandbox` opens only for a trusted head, so a trusted head's review opens under sandbox-runtime and an untrusted head's opens nothing and ends unreviewed. The run records the fallback with the closed cause `install-failed`, and the round's comment shows it.
 
 No step decides availability by itself: the step's only output is the adapter it names, and the review applies `--workspace` as it does on any host. The spike's installs took 9 to 19 seconds, from gVisor's apt repository.
 
@@ -191,14 +191,18 @@ That change to `.github/workflows/melian-round.yml` is a pull request of its own
 
 ## Containment on the runner
 
-`scripts/round-probe-containment.mjs` gains a workspace profile in the round pull request. Before any step holds a login, it plants canaries under the round's login names:
+`scripts/round-probe-containment.mjs` gains two workspace profiles in the round pull request, one for each adapter a round's workspace can open under. A trusted head's workspace falls back to sandbox-runtime when Docker refuses at open, such as for a base image that declares a volume, a failed kernel check or a short memory reserve, so the round must have proved both before any step holds a login. The step runs both on every round whose install succeeded, and a failure of either ends the round unreviewed, by the maintainer's answer of 2026-12-20, "838 prove both". It runs the sandbox-runtime profile alone after a failed install, as the install section says.
+
+Before any step holds a login, the check plants canaries under the round's login names:
 
 - a file in the runner's home and in another directory under `/tmp`;
 - a variable in its own environment, and a file that variable names;
 - a key in its session keyring;
 - a System V shared memory segment, as today's probe profile plants one.
 
-It then runs one probe through the real `DockerAdapter`, in the check's own image, pinned by digest. Melian writes the probe into the copy. Each rule has a positive control the probe must find, so a probe that failed to run, or an image that lacks a tool, fails the check rather than reading as "no canary found". The check fails unless every rule and every control holds:
+### Docker's profile
+
+It runs one probe through the real `DockerAdapter`, in the check's own image, pinned by digest. Melian writes the probe into the copy. Each rule has a positive control the probe must find, so a probe that failed to run, or an image that lacks a tool, fails the check rather than reading as "no canary found". The check fails unless every rule and every control holds:
 
 | Rule | The probe must not find | Positive control the probe must find |
 |---|---|---|
@@ -212,6 +216,21 @@ It then runs one probe through the real `DockerAdapter`, in the check's own imag
 | Kernel | the host's kernel version | a kernel version naming gVisor, and no `/proc/keys` |
 
 Under `runc` the Kernel rule fails, so the check proves it would catch a runtime entry that is not gVisor. The containment pull request shows that by running the check once against a `runsc` entry pointed at `runc`, in a test, and seeing it fail.
+
+### Sandbox-runtime's profile
+
+It runs one probe through the real `SandboxAdapter`, under the policy a round's workspace gets: the runner's home denied, every path [the sandbox-runtime decision](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md) lists denied, and the base's `workspace.read` directories opened, read from the base commit the gate approved through Melian's own policy reader. Melian writes the probe into the copy, from the same script as Docker's probe. The adapter is unavailable as root, as that decision rules, so the step runs the probe as the runner's own user. It keeps Docker's promises: the probe reaches no login, no token-shaped literal, and no network beyond its allowlist, which for a workspace is no host. The check fails unless every rule and every control holds:
+
+| Rule | The probe must not find | Positive control the probe must find |
+|---|---|---|
+| Environment | anything in its own `/proc/self/environ` beyond what the adapter passes; a canary in any `/proc/*/environ` it can read | the adapter's own `HOME` |
+| Files | a canary at any path outside the copy and the opened directories, the runner's home included; its own write outside the copy and its scratch | the copy's own canary, and a file in an opened directory |
+| Token-shaped literals | a literal of a login's shape in any file it can read, by the same scan the probe profile runs over its public roots today | a literal of that shape planted in the copy |
+| System V | the planted segment, by its key | a segment the probe makes itself |
+| Network | a TCP connection or UDP datagram reaching a listener on any of the runner's addresses, `docker0`'s gateway and the registry mirror's included; DNS answering; a host through sandbox-runtime's proxy | `lo` up |
+| Escalation | a Docker socket; `sudo` running; a capability in `/proc/self/status` | its own uid is the runner's |
+
+The keyring is no rule of this profile. A command under sandbox-runtime reads the session keyring it inherits, as [issue #812](https://github.com/melian-agent/melian/issues/812) records, so the probe would find the keyring canary every time, and the check would end every round that could fall back. The profile still plants the canary and records whether the probe read it, so the record shows the limit holds, but that result decides nothing. Known limits names it. The round job puts no login in a keyring: its logins are environment variables and files, which the rules above cover.
 
 ## The real-container tests are required
 
@@ -266,6 +285,7 @@ The keyring follow-up, #812, gates the shell reviewer running by default on a Li
 - **Several Melian processes on one host.** Each process counts its own containers against the host's memory, so two reviews at once on one machine can use up the 4 GiB reserve, and the out-of-memory killer can end both. A round's runner runs one Melian, so this binds only off the runner. [Issue #840](https://github.com/melian-agent/melian/issues/840) counts containers across the host.
 - **The seccomp profile is the daemon's.** The adapter passes no profile of its own, so a command runs under whatever default the host's daemon sets, and the key names only what `docker info` reports. For a custom profile that is the file's path, not its content: a profile edited in place, with the daemon restarted, keys as before. On a round's runner the install step writes no profile, so the default is Docker's own.
 - **The daemon's configuration is the machine's owner's.** A `runsc` entry's runtime arguments, or the configuration file a shim entry's options name, can weaken gVisor, and nothing refuses or keys them, by the maintainer's answer of 2026-12-19, "838 drop arguments refusal". Its seccomp profile is keyed by its path, its default ulimits are outside the key, and its resolver file's name reaches the container in Docker's comment line; on a round's runner, Melian's install step is the configuration's only writer. The maintainer read these on 2026-12-16: "838 list read".
+- **The keyring under the fallback, [issue #812](https://github.com/melian-agent/melian/issues/812).** The containment check's sandbox-runtime profile cannot close it. A trusted head's workspace that falls back reads the runner's session keyring, and a key another process on the runner added there is readable to the head's commands. The round job adds none. The shell reviewer runs by default only after Docker's kernel check, as What stays because the fallback stays says, so a fallback run never runs it unasked.
 - **No deadline inside the container.** As on macOS, a container outlives a Melian that dies mid-command.
 
 ## Keys
@@ -301,10 +321,10 @@ The record of a run that used a workspace names the adapter it opened under, by 
 
 ## Size
 
-The spike estimated 120 to 150 changed source lines for the adapter. The design above adds the `--workspace` option, the choice in `melian doctor`, real-container tests, the containment profile, the CI job and these documents. The fix passes after the first reviews added the kernel check at each open, the reading of the image's configuration, the memory reserve and the fuller kind, and the maintainer's answers add the fallback's record and the root walk. That puts the whole at about 1,100 to 1,250 changed lines. Two pull requests keep each one reviewable:
+The spike estimated 120 to 150 changed source lines for the adapter. The design above adds the `--workspace` option, the choice in `melian doctor`, real-container tests, the two containment profiles, the CI job and these documents. The fix passes after the first reviews added the kernel check at each open, the reading of the image's configuration, the memory reserve and the fuller kind, and the maintainer's answers add the fallback's record and the root walk. That puts the whole at about 1,100 to 1,250 changed lines. Two pull requests keep each one reviewable:
 
 1. **The adapter.** The shared `ContainerCommand`, `DockerAdapter`, the choice and `--workspace`, `melian doctor`, the kernel check, the image's configuration, and the tests, which skip with the reason where Docker or `runsc` is absent. About 860 lines, with the walk that gives a root Melian's copy to `nobody`.
-2. **The round.** The containment profile, the round workflow's install and pull, and `check.yml`'s required job. This is the workflow pull request the issue asks for, after the first has merged. About 380 lines.
+2. **The round.** The two containment profiles, the round workflow's install and pull, and `check.yml`'s required job. This is the workflow pull request the issue asks for, after the first has merged. About 380 lines.
 
 ## The maintainer's answers
 
@@ -315,6 +335,7 @@ He answered three more on 2026-12-19, in the coordinator's session, which a roun
 - A `runsc` entry's arguments, or the file it is configured through, are the owner's: "The machine owner is the person we're protecting here, from untrusted code. If they intentionally weaken their gVisor setup, that is on them."
 - A refusal at open time in a round: "only fallback for trusted head". He then made it the one rule for a failed install too, "838 install fallback", kept a failed containment check a hard gate for every head, "838 containment hard" ([recorded here](https://github.com/melian-agent/melian/pull/838#issuecomment-7863627174)), and dropped the refusal of runtime arguments, "838 drop arguments refusal"; the coordinator recorded both [on this pull request](https://github.com/melian-agent/melian/pull/838#issuecomment-7861666198).
 - A run resumed after a crash: "resume any". Its reuse then follows "838 key the environment", given on 2026-12-20: a lens offered the workspace tool keys the `kind` the host answers before the run, a run whose opens differ from it does not stand, and a lens not offered the tool keys none, as Keys says.
+- A round that can fall back to sandbox-runtime: "838 prove both", given on 2026-12-20. The containment check proves both workspace profiles before any login, and a failure of either ends the round, as Containment on the runner says.
 
 **1. Does the keyring gate of [issue #812](https://github.com/melian-agent/melian/issues/812) bind only where a sandbox-runtime workspace would open?** He had ruled on 2026-12-15 that the keyring's follow-up gates the shell reviewer running by default on a Linux host. Under Docker on gVisor, a command reaches no host keyring, as the table above records by a run. He answered "gate per adapter, proved": the gate lifts only where the kernel check has passed on that host, as What stays because the fallback stays says.
 
