@@ -67,8 +67,7 @@ const pairs = (world: World, paths: readonly string[], renamed: Readonly<Record<
 	TreePairs.from(
 		Object.fromEntries(
 			paths.map((path) => {
-				const tree = (at: string, digit: string | null) =>
-					digit === null ? null : { path: at, ...blob(digit) };
+				const tree = (at: string, digit: string | null) => (digit === null ? null : { path: at, ...blob(digit) });
 				const old = renamed[path] ?? path;
 				return [path, { base: tree(old, world[old]?.[0] ?? null), head: tree(path, world[path]?.[1] ?? null)! }];
 			}),
