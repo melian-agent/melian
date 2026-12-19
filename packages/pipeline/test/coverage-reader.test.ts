@@ -2655,6 +2655,34 @@ describe("rule 6 at later heads", () => {
 	});
 });
 
+describe("a lens owes a fixed finding's file for good when it may not read a changed file the finding cites", () => {
+	const records = fixed([[R2, lib("6")]]);
+	const now: Now = { world: lib("6"), sides: R2, keys: both };
+	const answer = (policies: Parameters<CoverageReader["read"]>[1]) =>
+		summary(
+			CoverageReader.of(
+				RecordSet.of(records(), { counts: everyRecordCounts, payloads: reviewPayloads }),
+				changeset,
+			).read(present(now), policies),
+			{ F: cites() },
+		);
+
+	it("when the cited file is outside the lens's paths", () => {
+		expect(
+			answer({
+				lenses: (key: string) => (key === "lib/x.ts" ? [] : [correctness]),
+				digest: () => digestOf(correctness),
+			}),
+		).toEqual(["a.ts correctness: changedFinding", "F: fallen"]);
+	});
+
+	it("when the lens's band floor at the cited file is skip", () => {
+		expect(
+			answer(lenses(["correctness"], { "lib/x.ts correctness": digestOf(correctness, { floor: "skip" }) })),
+		).toEqual(["a.ts correctness: changedFinding", "F: fallen"]);
+	});
+});
+
 describe("a later clean read pays off a fallen sighting (issue #841)", () => {
 	const keys = ["b/x.ts", "b/y.ts"];
 	const then: World = { "b/x.ts": ["1", "2"], "b/y.ts": ["6", "6"] };
