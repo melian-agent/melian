@@ -357,12 +357,13 @@ async function npmFiles(
 const unreadableConfiguration =
 	"npm would read its configuration from something other than a regular file, such as a FIFO or a device";
 
-// Whether npm's loader can read `file` to its end: a regular file, through any link, or nothing.
+// Whether npm's loader can read `file` to its end: a regular file, through any link, or a path that cannot exist.
 async function plain(file: string): Promise<boolean> {
 	try {
 		return (await stat(file)).isFile();
 	} catch (error) {
-		return (error as NodeJS.ErrnoException).code === "ENOENT";
+		const code = (error as NodeJS.ErrnoException).code;
+		return code === "ENOENT" || code === "ENOTDIR";
 	}
 }
 

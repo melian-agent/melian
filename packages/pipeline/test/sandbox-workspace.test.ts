@@ -575,6 +575,12 @@ describe("listedPaths", () => {
 		expect(paths).not.toContain("/g");
 	});
 
+	it("lists no runtime login under /run/user for a host that names no user ID", () => {
+		expect(
+			pathsOf({ home: "/h", env: {}, execPath: "/n/bin/node" }).filter((path) => path.startsWith("/run")),
+		).toEqual([]);
+	});
+
 	it("ignores an empty variable", () => {
 		const bare = pathsOf({ home: "/h", env: {}, execPath: "/n/bin/node" });
 		expect(pathsOf({ home: "/h", env: { CODEX_HOME: "", XDG_CONFIG_HOME: "" }, execPath: "/n/bin/node" })).toEqual(
@@ -1170,6 +1176,8 @@ describe("SandboxAdapter.start", () => {
 		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
 		["denies", "globalconfig=/tmp/g-${MELIAN_CANARY}\n"],
 		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
+		["denies as the user configuration", "userconfig=/tmp/u-${MELIAN_CANARY}\n"],
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
 		["names through a variable in a key, and denies", "${MELIAN_KIND}config=/tmp/g-${MELIAN_CANARY}\n"],
 	])(
 		"opens no workspace for a checkout's .npmrc that moves npm's configuration through a variable the loader %s",
@@ -1212,6 +1220,27 @@ describe("SandboxAdapter.start", () => {
 		mkdirSync(checkout);
 		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
 		writeFileSync(join(checkout, ".npmrc"), "//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n");
+		const { found } = adapter(["~/tools"], { checkout });
+		expect(await found.unavailable(recipe)).toBeUndefined();
+	});
+
+	it("opens no workspace when npm's user configuration is a link that loops, which Melian cannot read through", async () => {
+		const checkout = join(root, "checkout");
+		mkdirSync(checkout);
+		symlinkSync(join(root, "loop-b"), join(root, "loop-a"));
+		symlinkSync(join(root, "loop-a"), join(root, "loop-b"));
+		writeFileSync(join(checkout, ".npmrc"), `userconfig=${join(root, "loop-a")}\n`);
+		const { found } = adapter(["~/tools"], { checkout });
+		expect(await found.unavailable(recipe)).toBe(
+			"npm would read its configuration from something other than a regular file, such as a FIFO or a device",
+		);
+	});
+
+	it("opens a workspace when npm's user configuration is under a file, so nothing can be there", async () => {
+		const checkout = join(root, "checkout");
+		mkdirSync(checkout);
+		writeFileSync(join(root, "plain"), "x");
+		writeFileSync(join(checkout, ".npmrc"), `userconfig=${join(root, "plain", "npmrc")}\n`);
 		const { found } = adapter(["~/tools"], { checkout });
 		expect(await found.unavailable(recipe)).toBeUndefined();
 	});
