@@ -1452,6 +1452,7 @@ const unblocked = (a: string) => [
 	"lib/x.ts correctness: covered",
 	"F: fallen",
 ];
+const rebased: World = { ...W1, "lib/x.ts": ["7", "6"] };
 const payoffCases: Record<string, () => Case> = {
 	"841 T1: the issue's example, fixed at the second head, read clean there and at the third": () => ({
 		records: fixed([
@@ -1836,6 +1837,25 @@ const payoffCases: Record<string, () => Case> = {
 		),
 	"841 T22: a version 3 lens record that sights nothing still blocks the payoff": () =>
 		injected([cites()], { expected: unblocked("changedFinding") }, false, (record) => [lensV3(record)]),
+	// A retarget moves lib/x.ts's base from 5 to 7 and keeps its head, so F falls though the head never changed.
+	"841 T23: a cited file whose base alone moves, not shown to the later read": () => ({
+		records: () => [
+			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
+			...reviewed(run({ world: rebased, sides: R2 })),
+		],
+		now: { world: rebased, sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: fileChanged", "F: fallen"],
+	}),
+	"841 T23: a cited file whose base alone moves, shown whole to the later read under its new pair": () => ({
+		records: () => [
+			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
+			...reviewed(run({ world: rebased, sides: R2, shown: both })),
+		],
+		now: { world: rebased, sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: covered", "lib/x.ts correctness: covered", "F: fallen"],
+	}),
 	"841 T11: a fixed file put back to its base, so no longer in the change": () => ({
 		records: () => [
 			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
