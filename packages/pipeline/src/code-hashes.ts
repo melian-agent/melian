@@ -254,6 +254,8 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
+	"packages/pipeline/src/sandbox-workspace.ts": "63e04b04c219da0d56f73c8121291650865046b24ae431b7a152349b48f4dea4",
+
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 
 	"packages/pipeline/src/static-proof.ts": "97154897f8da0a8db95cb838b4405d16c82a45106bccf4de1192b905117f6513",
@@ -2035,6 +2037,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/review-coverage.ts",
 
 		"packages/pipeline/src/review-index.ts",
+
+		"packages/pipeline/src/sandbox-workspace.ts",
 
 		"packages/pipeline/src/spans.ts",
 
