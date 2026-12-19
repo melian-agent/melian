@@ -104,7 +104,7 @@ const lenses = (names = ["correctness"], digests: Record<string, PolicyDigest | 
 
 function finding(
 	file: string,
-	options: { rule?: string; lens?: string; level?: string; evidence?: readonly string[] } = {},
+	options: { rule?: string; lens?: string; version?: string; level?: string; evidence?: readonly string[] } = {},
 ): StoredFinding {
 	const lens = options.lens ?? "correctness";
 	return Finding.create({
@@ -116,7 +116,10 @@ function finding(
 		occurrence: 0,
 		severity: "P1",
 		cause: "introduced",
-		source: { check: `lens.${lens}`, version: `${byName(lens).version}@${options.level ?? "careful"}` },
+		source: {
+			check: `lens.${lens}`,
+			version: `${options.version ?? byName(lens).version}@${options.level ?? "careful"}`,
+		},
 		explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
 		...(options.evidence === undefined
 			? {}
@@ -730,7 +733,7 @@ describe("the plan a round acts on", () => {
 		);
 	});
 
-	it("names each row by its lens's version, so of two variants one moved file brings under the lens, the covered one and the owed one are told apart", () => {
+	it("names each row by its lens's version, so of two variants one moved file brings under the lens, the covered one and the owed one are told apart, the other's read no record of the owed one's", () => {
 		// A file moved from `src/` to `dst/` is covered by the variant of the folder it left and that of the one it entered.
 		const moved = "dst/a.ts";
 		const world: World = { [moved]: ["1", "2"] };
@@ -759,7 +762,7 @@ describe("the plan a round acts on", () => {
 		expect(plan.rows.map(({ key, lens, version, owed, reasons }) => ({ key, lens, version, owed, reasons }))).toEqual(
 			[
 				{ key: moved, lens: "correctness", version: correctness.version, owed: false, reasons: [] },
-				{ key: moved, lens: "correctness", version: nearer.version, owed: true, reasons: ["digest"] },
+				{ key: moved, lens: "correctness", version: nearer.version, owed: true, reasons: ["noRecord"] },
 			],
 		);
 	});
@@ -1292,8 +1295,8 @@ describe("the answer whole", () => {
 				legacyDismissals,
 			});
 		const lines = [
-			"<a.ts  correctness  covered>",
-			"<b.ts  correctness  owed: fileChanged, partial>",
+			`<a.ts  correctness ${correctness.version}  covered>`,
+			`<b.ts  correctness ${correctness.version}  owed: fileChanged, partial>`,
 			"<finding F1: no sighting stands>",
 			"<finding F2: dismissed by d1, d2>",
 			"<finding F3: verified by v1, v2>",
@@ -1941,5 +1944,335 @@ describe("on real git", () => {
 		writeFileSync(Buffer.concat([Buffer.from(`${repo}/`), unchanged]), "changed\n");
 		commit(repo, {});
 		await expect(Changeset.resolve(repo, "main...feature")).rejects.toThrow(/not UTF-8/);
+	});
+});
+
+describe("variants of one lens name each keep their own sightings", () => {
+	// Two folders' variants of `correctness`, and the root's, told apart by version; scope gives each its own digest.
+	const variant = (scope: string, digit: string) =>
+		Lens.from({ ...correctness.toJSON(), scope, version: digit.repeat(12) });
+	const then: World = { "b/x.ts": ["1", "2"], "b/y.ts": ["6", "6"] };
+	const now: Now = { world: { ...then, "b/y.ts": ["6", "7"] }, keys: ["b/x.ts"] };
+	const owing = (answer: CoverageAnswer) =>
+		answer.rows.map(({ version, owed, reasons, records }) => ({ version, owed, reasons, records }));
+	const readAt = (
+		records: readonly (SharedRecord | RecordEnvelope)[],
+		at: Now,
+		applying: readonly Lens[],
+		every: readonly Lens[],
+	) =>
+		CoverageReader.of(RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }), changeset).read(
+			present(at),
+			{
+				lenses: () => [...applying],
+				digest: (_key: string, lens: Pick<Lens, "name" | "version">) =>
+					digestOf(every.find((each) => each.version === lens.version)!),
+			},
+		);
+	const by = (lens: Lens, sightings: readonly ("x" | "y")[]) =>
+		run({
+			world: then,
+			shown: ["b/x.ts"],
+			version: lens.version,
+			policy: () => digestOf(lens).value,
+			sightings: sightings.map((cites) =>
+				finding("b/x.ts", { version: lens.version, ...(cites === "y" ? { evidence: ["b/y.ts"] } : {}) }),
+			),
+		});
+	// One finding, by its ID, as each variant sighted it: citing `b/x.ts` alone, or `b/y.ts` too.
+	const F = "x";
+	const Fy = "y";
+	const covered = (lens: Lens) => ({ version: lens.version, owed: false, reasons: [], records: {} });
+	const changed = (lens: Lens, record: SharedRecord) => ({
+		version: lens.version,
+		owed: true,
+		reasons: ["changedFinding"],
+		records: { changedFinding: [record.id] },
+	});
+
+	it("owes a moved file to the variant whose own sighting fell, though the other variant's stands", () => {
+		const A = variant("a", "a");
+		const B = variant("b", "b");
+		const a = by(A, [F]);
+		const b = by(B, [Fy]);
+		expect(owing(readAt(reviewed(a, b), now, [A, B], [A, B]))).toEqual([covered(A), changed(B, b)]);
+	});
+
+	it("owes an unmoved file to the present variant whose own sighting fell, though an absent variant's stands", () => {
+		const B = variant("b", "b");
+		const r = by(correctness, [F]);
+		const b = by(B, [Fy]);
+		// The absent variant's read, under its own digest, gives the present variant `digest` too.
+		expect(owing(readAt(reviewed(r, b), now, [B], [correctness, B]))).toEqual([
+			{
+				version: B.version,
+				owed: true,
+				reasons: ["changedFinding", "digest"],
+				records: { changedFinding: [b.id], digest: [r.id] },
+			},
+		]);
+	});
+
+	it("owes the file to an edited lens whose sighting fell, though its earlier brief's sighting stands", () => {
+		const v2 = Lens.from({ ...correctness.toJSON(), version: "e".repeat(12) });
+		const v1 = by(correctness, [F]);
+		const v2run = by(v2, [Fy]);
+		expect(owing(readAt(reviewed(v1, v2run), now, [v2], [correctness, v2]))).toEqual([changed(v2, v2run)]);
+	});
+
+	it("owes a moved file only to the variant whose sighting fell, not to one that never sighted the finding", () => {
+		const A = variant("a", "a");
+		const B = variant("b", "b");
+		const a = by(A, [Fy]);
+		expect(owing(readAt(reviewed(a, by(B, [])), now, [A, B], [A, B]))).toEqual([changed(A, a), covered(B)]);
+	});
+
+	it("owes a moved file to the edited variant whose earlier brief's sighting fell, not to the other variant", () => {
+		const A1 = variant("a", "a");
+		const A2 = variant("a", "c");
+		const B = variant("b", "b");
+		const a1 = by(A1, [Fy]);
+		expect(owing(readAt(reviewed(a1, by(B, [])), now, [A2, B], [A1, A2, B]))).toEqual([changed(A2, a1), covered(B)]);
+	});
+
+	it("owes the file to the present variant when an absent variant's sighting fell", () => {
+		const B = variant("b", "b");
+		const r = by(correctness, [Fy]);
+		// The absent variant's read, under its own digest, gives the present variant `digest` too.
+		expect(owing(readAt(reviewed(r, by(B, [])), now, [B], [correctness, B]))).toEqual([
+			{
+				version: B.version,
+				owed: true,
+				reasons: ["changedFinding", "digest"],
+				records: { changedFinding: [r.id], digest: [r.id] },
+			},
+		]);
+	});
+	it("owes nothing for a variant's fallen sighting while another of its own sightings stands", () => {
+		const B = variant("b", "b");
+		expect(owing(readAt(reviewed(by(B, [F]), by(B, [Fy])), now, [B], [B]))).toEqual([covered(B)]);
+	});
+
+	it("owes nothing for an edited lens's earlier fallen sighting while its present version's sighting stands", () => {
+		// The two briefs share a scope, so the earlier record is told to the present version by its digest alone.
+		const A1 = variant("a", "a");
+		const A2 = variant("a", "c");
+		expect(owing(readAt(reviewed(by(A1, [Fy]), by(A2, [F])), now, [A2], [A1, A2]))).toEqual([covered(A2)]);
+	});
+
+	it("tells a record to a variant by the digest it was shown that file under, not another file's", () => {
+		const A2 = variant("a", "c");
+		const B = variant("b", "b");
+		const edited = variant("a", "f");
+		const x = run({
+			world: { ...then, "b/w.ts": ["3", "4"] },
+			shown: ["b/w.ts", "b/x.ts"],
+			version: edited.version,
+			policy: (path) => (path === "b/x.ts" ? digestOf(A2).value : null),
+			sightings: [finding("b/x.ts", { version: edited.version, evidence: ["b/y.ts"] })],
+		});
+		expect(owing(readAt(reviewed(x, by(A2, []), by(B, [])), now, [A2, B], [A2, B]))).toEqual([
+			changed(A2, x),
+			covered(B),
+		]);
+	});
+
+	it("tells a record to no variant of another lens whose version it carries", () => {
+		const stray = run({
+			world: then,
+			shown: ["b/x.ts"],
+			version: security.version,
+			sightings: [finding("b/x.ts", { version: security.version, evidence: ["b/y.ts"] })],
+		});
+		const answer = CoverageReader.of(
+			RecordSet.of(reviewed(stray, by(correctness, [])), { counts: everyRecordCounts, payloads: reviewPayloads }),
+			changeset,
+		).read(present(now), lenses(["correctness", "trust-boundary"]));
+		expect(answer.rows.map(({ lens, owed, records }) => [lens, owed, records.changedFinding])).toEqual([
+			["correctness", true, [stray.id]],
+			["trust-boundary", true, undefined],
+		]);
+	});
+
+	it("tells a record to the variant its version names before the one its digest names", () => {
+		const A = variant("a", "a");
+		const B = variant("b", "b");
+		const x = run({ world: then, shown: ["b/x.ts"], version: A.version, policy: () => digestOf(B).value });
+		expect(owing(readAt(reviewed(x), now, [A, B], [A, B]))).toEqual([
+			{ version: A.version, owed: true, reasons: ["digest"], records: { digest: [x.id] } },
+			{ version: B.version, owed: true, reasons: ["noRecord"], records: { noRecord: [] } },
+		]);
+	});
+
+	it("raises nothing for an absent variant's sighting that stands", () => {
+		const B = variant("b", "b");
+		expect(owing(readAt(reviewed(by(correctness, [F]), by(B, [])), now, [B], [correctness, B]))).toEqual([
+			covered(B),
+		]);
+	});
+
+	it("raises nothing for an edited lens's earlier sighting that stands, under another digest, where its new read covers", () => {
+		const v2 = Lens.from({ ...correctness.toJSON(), version: "e".repeat(12) });
+		const v1 = run({
+			world: then,
+			shown: ["b/x.ts"],
+			policy: () => digestOf(correctness, { floor: "quick" }).value,
+			sightings: [finding("b/x.ts")],
+		});
+		expect(owing(readAt(reviewed(v1, by(v2, [])), now, [v2], [v2]))).toEqual([covered(v2)]);
+	});
+
+	it("gives an absent variant's read's reasons to each present variant of its name", () => {
+		const A = variant("a", "a");
+		const B = variant("b", "b");
+		const r = by(correctness, []);
+		const stale = { owed: true, reasons: ["digest"], records: { digest: [r.id] } };
+		expect(owing(readAt(reviewed(r), now, [A, B], [correctness, A, B]))).toEqual([
+			{ version: A.version, ...stale },
+			{ version: B.version, ...stale },
+		]);
+	});
+
+	it("tells a record shown no files to a variant by its version alone", () => {
+		const A = variant("a", "a");
+		const B = variant("b", "b");
+		const a = older(by(A, [Fy]), () => ({ delivery: null }));
+		expect(owing(readAt(reviewed(a, by(A, []), by(B, [])), now, [A, B], [A, B]))).toEqual([
+			changed(A, a),
+			covered(B),
+		]);
+	});
+
+	it("tells no variant without a digest a record that was not shown the file", () => {
+		const A = variant("a", "a");
+		const B = variant("b", "b");
+		const x = older(by(variant("x", "f"), [Fy]), () => ({ delivery: null }));
+		const answer = CoverageReader.of(
+			RecordSet.of(reviewed(x), { counts: everyRecordCounts, payloads: reviewPayloads }),
+			changeset,
+		).read(present(now), {
+			lenses: () => [A, B],
+			digest: (_key: string, lens: Pick<Lens, "name" | "version">) =>
+				lens.version === A.version ? undefined : digestOf(B),
+		});
+		expect(answer.rows.map(({ version, records }) => [version, records.changedFinding])).toEqual([
+			[A.version, [x.id]],
+			[B.version, [x.id]],
+		]);
+	});
+
+	it("tells two variants that both lack a digest apart by version", () => {
+		const A = variant("a", "a");
+		const B = variant("b", "b");
+		const a = by(A, [Fy]);
+		const answer = CoverageReader.of(
+			RecordSet.of(reviewed(a), { counts: everyRecordCounts, payloads: reviewPayloads }),
+			changeset,
+		).read(present(now), { lenses: () => [A, B], digest: () => undefined });
+		expect(answer.rows.map(({ version, records }) => [version, records.changedFinding])).toEqual([
+			[A.version, [a.id]],
+			[B.version, undefined],
+		]);
+	});
+
+	it("gives two folders holding the same lens file two versions and two digests", async () => {
+		const file = [
+			"---",
+			"name: cleanup",
+			"description: Reuse and simplification.",
+			"tier: medium",
+			"rules:",
+			"  - id: reuse",
+			"    description: Code that repeats a helper the repository already has.",
+			"---",
+			"Find what repeats.",
+			"",
+		].join("\n");
+		const folders = baseAndHead(
+			{ "a/.melian/lenses/cleanup/LENS.md": file, "b/.melian/lenses/cleanup/LENS.md": file, "a/x.ts": "1\n" },
+			{ "a/x.ts": "2\n" },
+		);
+		try {
+			const at = async (path: string) =>
+				(await Lens.load(folders, { kind: "revision", commit: "main" }, [path])).find(
+					(lens) => lens.name === "cleanup",
+				)!;
+			const [a, b] = [await at("a/x.ts"), await at("b/x.ts")];
+			expect(a.version).not.toBe(b.version);
+			expect(digestOf(a).value).not.toBe(digestOf(b).value);
+		} finally {
+			removeRepository(folders);
+		}
+	});
+
+	it("gives one answer in any arrival order", () => {
+		const A = variant("a", "a");
+		const A2 = variant("a", "c");
+		const B = variant("b", "b");
+		const v2 = Lens.from({ ...correctness.toJSON(), version: "e".repeat(12) });
+		const cases: [SharedRecord[], Lens[], Lens[]][] = [
+			[reviewed(by(A, [F]), by(B, [Fy])), [A, B], [A, B]],
+			[reviewed(by(correctness, [F]), by(B, [Fy])), [B], [correctness, B]],
+			[reviewed(by(correctness, [F]), by(v2, [Fy])), [v2], [correctness, v2]],
+			[reviewed(by(A, [Fy]), by(B, [])), [A2, B], [A, A2, B]],
+			[reviewed(by(correctness, [Fy]), by(B, [])), [B], [correctness, B]],
+		];
+		for (const [records, applying, every] of cases) {
+			const json = JSON.stringify(readAt(records, now, applying, every));
+			for (const order of orders(records)) expect(JSON.stringify(readAt(order, now, applying, every))).toBe(json);
+		}
+	});
+
+	it("gives the same answer from a directory store as from the records it holds", async () => {
+		const A = variant("a", "a");
+		const B = variant("b", "b");
+		const scratch = mkdtempSync(join(tmpdir(), "melian-reader-"));
+		const cases: [SharedRecord[], Lens[], Lens[]][] = [
+			[reviewed(by(A, [F]), by(B, [Fy])), [A, B], [A, B]],
+			[reviewed(by(correctness, [F]), by(B, [Fy])), [B], [correctness, B]],
+		];
+		try {
+			for (const [index, [records, applying, every]] of cases.entries()) {
+				const store = await DirectoryRecordStore.open(join(scratch, `${index}`), reviewPayloads);
+				try {
+					await store.add(records.map((each) => each.toJSON()));
+					const stored = await store.list(changeset);
+					expect(JSON.stringify(readAt(stored, now, applying, every))).toBe(
+						JSON.stringify(readAt(records, now, applying, every)),
+					);
+				} finally {
+					await store.close();
+				}
+			}
+		} finally {
+			rmSync(scratch, { recursive: true, force: true });
+		}
+	});
+
+	it("names each row's lens version when it renders", () => {
+		const A = variant("a", "a");
+		const B = variant("b", "b");
+		expect(readAt(reviewed(by(A, [F]), by(B, [Fy])), now, [A, B], [A, B]).render((text) => text)).toContain(
+			`b/x.ts  correctness ${A.version}  covered\nb/x.ts  correctness ${B.version}  owed: changedFinding\n`,
+		);
+	});
+});
+
+describe("rule 6 at later heads", () => {
+	it("keeps owing a fixed finding's file at every later head, whatever the lens reads there", () => {
+		const F = finding("a.ts", { evidence: ["lib/x.ts"] });
+		const lib = (oid: string): World => ({ ...W1, "lib/x.ts": ["5", oid] });
+		const R3 = at("d");
+		const records = [
+			...reviewed(run({ world: lib("5"), sightings: [F] })),
+			...reviewed(run({ world: lib("6"), sides: R2 })),
+			...reviewed(run({ world: lib("6"), sides: R3 })),
+		];
+		const answer = read(records, { world: lib("6"), sides: R3 });
+		expect(answer.rows[0]).toMatchObject({
+			owed: true,
+			reasons: ["changedFinding"],
+			records: { changedFinding: [records[0]!.id] },
+		});
 	});
 });

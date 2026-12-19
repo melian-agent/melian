@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { access, chmod, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { type AddressInfo, createServer, type Socket } from "node:net";
 import { join, relative } from "node:path";
 import { RecordError, stderrLimit } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -355,10 +356,21 @@ describe("keeping git's words out of a remote's messages", { timeout: 60_000 }, 
 	});
 
 	it("names the origin alone when a fetch runs past its deadline", async () => {
-		const repository = await opened();
-		await expect(repository.fetch(secret, remote.branch, oneMillisecond())).rejects.toSatisfy(
-			unreachable(/^fetching melian\/state from the clone's origin ran past its deadline$/),
-		);
+		// At a refused port git can fail by itself before a loaded runner acts on the deadline; a server that accepts and
+		// never answers holds git until it is stopped.
+		const sockets = new Set<Socket>();
+		const silent = createServer((socket) => sockets.add(socket));
+		await new Promise<void>((resolve) => silent.listen(0, "127.0.0.1", resolve));
+		try {
+			const { port } = silent.address() as AddressInfo;
+			const repository = await opened();
+			await expect(
+				repository.fetch(secret.replace("127.0.0.1:9", `127.0.0.1:${port}`), remote.branch, oneMillisecond()),
+			).rejects.toSatisfy(unreachable(/^fetching melian\/state from the clone's origin ran past its deadline$/));
+		} finally {
+			for (const socket of sockets) socket.destroy();
+			silent.close();
+		}
 	});
 
 	it("names the origin, git's exit code and the command to run when a push fails", async () => {

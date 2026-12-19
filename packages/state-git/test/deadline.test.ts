@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { chmod, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { ProcessTable } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Clock, Deadline, systemClock } from "../src/deadline.ts";
 import { RecordRepository } from "../src/repository.ts";
@@ -18,9 +19,25 @@ afterEach(async () => {
 	await remote.close();
 });
 
-// Core's git resolves the moment its timer fires, without waiting for git to exit, so a stopped command costs only the
-// timer's lateness. This allows for that and for the temporary index a stopped commit removes.
+// Core's git settles once its stop has read the process table, several times, and signalled git's tree. A read costs
+// what the machine's load makes it, so a bound adds the reads' measured time, and this for the rest of the stop: the
+// timer's lateness and the temporary index a stopped commit removes.
 const killMs = 250;
+
+// The milliseconds spent in core's reads of the process table from here on, until `ms` is reset.
+function tableReads(): { ms: number } {
+	const spent = { ms: 0 };
+	const list = ProcessTable.prototype.list;
+	vi.spyOn(ProcessTable.prototype, "list").mockImplementation(function (this: ProcessTable) {
+		const started = performance.now();
+		try {
+			return list.call(this);
+		} finally {
+			spent.ms += performance.now() - started;
+		}
+	});
+	return spent;
+}
 
 // Puts a git first on PATH that logs each command's arguments and waits `delayMs` before running it.
 async function shimGit(delayMs = 0): Promise<() => Promise<string[]>> {
@@ -64,13 +81,15 @@ describe("one deadline for a whole call", { timeout: 60_000 }, () => {
 	it("ends a call whose every git command is slow within the deadline and one command's kill time", async () => {
 		const deadlineMs = 1_500;
 		await (await remote.open()).add([check("first")]);
+		const reading = tableReads();
 		for (const call of ["add", "list"] as const) {
 			const store = await remote.open({ deadlineMs });
 			await shimGit(300);
+			reading.ms = 0;
 			const started = Date.now();
 			const done = call === "add" ? store.add([check("slow")]) : store.list(changeset);
 			await expect(done).rejects.toMatchObject({ code: "unreachable" });
-			expect(Date.now() - started).toBeLessThan(deadlineMs + killMs);
+			expect(Date.now() - started).toBeLessThan(deadlineMs + reading.ms + killMs);
 			vi.unstubAllEnvs();
 		}
 	});
