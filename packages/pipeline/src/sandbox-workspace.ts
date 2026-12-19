@@ -158,31 +158,25 @@ export function listedPaths(
 			: [[variable, host.env[variable]] as const];
 		for (const [name, value] of named) {
 			if (value === undefined || value === "") continue;
-			const at = isAbsolute(value)
+			const state = name === "MELIAN_STATE_DIR";
+			const given = isAbsolute(value)
 				? value
-				: name === "MELIAN_STATE_DIR" && checkout !== undefined
-					? resolve(checkout, value)
+				: state && checkout !== undefined
+					? `${checkout}${sep}${value}`
 					: value === "~" || value.startsWith("~/")
-						? join(host.home, value.slice(1))
+						? `${host.home}${value.slice(1)}`
 						: undefined;
-			if (at === undefined) return { refused: `${name} is ${value}, a relative path Melian cannot place` };
-			// A reader that folds a parent segment by text, as npm and Melian's own do, reads one path, and a reader that
-			// opens the value as written climbs out of the link before it and reads another, so both are listed. Melian
-			// reads MELIAN_STATE_DIR folded, so where the kernel's path does not exist there is nothing more to deny.
-			let places = [at];
-			if (value.split(sep).includes("..")) {
-				const state = name === "MELIAN_STATE_DIR";
-				const given = isAbsolute(value) ? value : state ? at : `${host.home}${value.slice(1)}`;
+			if (given === undefined) return { refused: `${name} is ${value}, a relative path Melian cannot place` };
+			// Melian reads MELIAN_STATE_DIR folded, so where the kernel cannot place it there is nothing more to deny.
+			if (!state && value.split(sep).includes(".."))
 				try {
-					places = [resolve(at), realpathSync.native(given)];
+					realpathSync.native(given);
 				} catch {
-					if (!state)
-						return {
-							refused: `${name} is ${value}, a path through a parent directory that does not exist, which Melian cannot place`,
-						};
-					places = [resolve(at)];
+					return {
+						refused: `${name} is ${value}, a path through a parent directory that does not exist, which Melian cannot place`,
+					};
 				}
-			}
+			const places = spellings(given);
 			for (const place of places)
 				variables.push(...(under.length === 0 ? [place] : under.map((path) => join(place, path))));
 		}
@@ -243,9 +237,9 @@ async function npmFiles(
 
 // The home directory the password database names, which ssh reads whatever $HOME says. Where the lookup fails, as for a
 // user ID with no entry, Melian cannot say which home to deny, so no workspace opens.
-function databaseHome(): { readonly home: string } | { readonly refused: string } {
+function databaseHome(): { readonly homes: readonly string[] } | { readonly refused: string } {
 	try {
-		return { home: real(userInfo().homedir) };
+		return { homes: spellings(userInfo().homedir) };
 	} catch (error) {
 		return { refused: `Melian cannot find its home directory in the password database: ${(error as Error).message}` };
 	}
@@ -253,9 +247,9 @@ function databaseHome(): { readonly home: string } | { readonly refused: string 
 
 // The home directory Node names, from $HOME or else the password database. Where neither names one, Melian cannot say
 // which home to deny, so no workspace opens.
-function ownHome(): { readonly home: string } | { readonly refused: string } {
+function ownHome(): { readonly homes: readonly string[] } | { readonly refused: string } {
 	try {
-		return { home: real(homedir()) };
+		return { homes: spellings(homedir()) };
 	} catch (error) {
 		return { refused: `Melian cannot find its home directory: ${(error as Error).message}` };
 	}
@@ -264,16 +258,24 @@ function ownHome(): { readonly home: string } | { readonly refused: string } {
 // Melian's own host. The sandbox denies every home any of Melian's own readers would read: $HOME's, and the password
 // database's. A host with no home opens no workspace, so the root stands in for it.
 function ownHost(
-	database: { readonly home: string } | { readonly refused: string },
-	own: { readonly home: string } | { readonly refused: string },
+	database: { readonly homes: readonly string[] } | { readonly refused: string },
+	own: { readonly homes: readonly string[] } | { readonly refused: string },
 ): SandboxHost {
-	const home = "home" in own ? own.home : sep;
+	const [home = sep, ...others] = "homes" in own ? own.homes : [];
 	return {
 		home,
-		otherHomes: "home" in database && database.home !== home ? [database.home] : [],
+		otherHomes: [...new Set([...others, ...("homes" in database ? database.homes : [])])].filter(
+			(other) => other !== home,
+		),
 		env: process.env,
 		execPath: process.execPath,
 	};
+}
+
+// Every path that names `path`: where the kernel opens it, following each link before a parent segment, and where a
+// reader that folds the segment as text opens it, as Melian's own readers and npm do. The two differ through a link.
+function spellings(path: string): readonly string[] {
+	return [...new Set([real(path), resolve(path)])];
 }
 
 function real(path: string): string {
@@ -315,7 +317,7 @@ export async function openedDirectories(
 					return true;
 				}
 			})
-			.flatMap((path) => [resolve(path), real(path)]),
+			.flatMap(spellings),
 		"/proc",
 	];
 	const opened: string[] = [];
@@ -509,8 +511,8 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		const sorted = [...read].sort();
 		const kind = `sandbox-runtime ${installedVersion("@anthropic-ai/sandbox-runtime", import.meta.url)}${sorted.length === 0 ? "" : ` reading ${sorted.join(", ")}`}`;
 		const seam = options[hostSeam];
-		const database = seam?.host === undefined ? databaseHome() : { home: seam.host.home };
-		const own = seam?.host === undefined ? ownHome() : { home: seam.host.home };
+		const database = seam?.host === undefined ? databaseHome() : { homes: [seam.host.home] };
+		const own = seam?.host === undefined ? ownHome() : { homes: [seam.host.home] };
 		const host = seam?.host ?? ownHost(database, own);
 		const listed = listedPaths(host, options.checkout);
 		const reason =
@@ -538,7 +540,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		let found: Awaited<ReturnType<typeof openedDirectories>>;
 		try {
 			const npm = await npmFiles(this.#host, this.#scratch, this.#checkout);
-			if ("paths" in npm) listed = [...new Set([...this.#listed, ...npm.paths])];
+			if ("paths" in npm) listed = [...new Set([...this.#listed, ...npm.paths].flatMap(spellings))];
 			found = "refused" in npm ? npm : await openedDirectories(this.#read, this.#host, listed, this.#walk);
 		} catch (error) {
 			found = { refused: `Melian cannot check this Linux workspace: ${(error as Error).message}` };
@@ -575,7 +577,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 				sandboxWorkspaceSettings.shared,
 				...[
 					`/private${sandboxWorkspaceSettings.shared}`,
-					...sandboxWorkspaceSettings.convenience.map((path) => join(homedir(), path)),
+					...sandboxWorkspaceSettings.convenience.flatMap((path) => spellings(`${homedir()}${sep}${path}`)),
 				].filter((path) => lstatSync(path, { throwIfNoEntry: false }) !== undefined),
 			],
 		};

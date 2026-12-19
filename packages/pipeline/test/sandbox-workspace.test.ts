@@ -268,15 +268,24 @@ describe("SandboxAdapter.find", () => {
 		}
 	}
 
-	it("denies the home directory $HOME names through the link before its parent segment, as the kernel resolves it", async () => {
+	it("denies the home directory $HOME names both folded and through the link before its parent segment", async () => {
 		mkdirSync(join(root, "vault", "inner"), { recursive: true });
 		mkdirSync(join(root, "vault", "home"));
 		mkdirSync(join(root, "home", "home"));
 		symlinkSync(join(root, "vault", "inner"), join(root, "home", "link"));
 		const database = realpathSync(mkdtempSync(join(root, "database-")));
 		const policy = await deniedWith(database, `${root}/home/link/../home`);
-		expect(policy.deny).toContain(join(root, "vault", "home"));
-		expect(policy.deny).not.toContain(join(root, "home", "home"));
+		expect(policy.deny).toEqual(expect.arrayContaining([join(root, "vault", "home"), join(root, "home", "home")]));
+	});
+
+	it("denies the home directory the password database names both folded and through the link before its parent segment", async () => {
+		mkdirSync(join(root, "vault", "inner"), { recursive: true });
+		mkdirSync(join(root, "vault", "home"));
+		mkdirSync(join(root, "db", "home"), { recursive: true });
+		symlinkSync(join(root, "vault", "inner"), join(root, "db", "link"));
+		const environment = realpathSync(mkdtempSync(join(root, "environment-")));
+		const policy = await deniedWith(`${root}/db/link/../home`, environment);
+		expect(policy.deny).toEqual(expect.arrayContaining([join(root, "vault", "home"), join(root, "db", "home")]));
 	});
 
 	it("denies the home directory $HOME names, and the list under it, where the password database names another", async () => {
@@ -488,6 +497,14 @@ describe("listedPaths", () => {
 			expect(paths).toContain(join(root, "vault", "gnupg"));
 			expect(paths).toContain(join(host.home, "gnupg"));
 		}
+	});
+
+	it("lists a variable's path through a link both as written and where the link leads", () => {
+		mkdirSync(join(root, "vault", "gnupg"), { recursive: true });
+		symlinkSync(join(root, "vault", "gnupg"), join(host.home, "keys"));
+		expect(pathsOf({ ...host, env: { GNUPGHOME: `${host.home}/keys` } })).toEqual(
+			expect.arrayContaining([join(host.home, "keys"), join(root, "vault", "gnupg")]),
+		);
 	});
 
 	it("lists MELIAN_STATE_DIR where Melian folds it, and where the kernel resolves it when that exists", () => {
@@ -1051,6 +1068,43 @@ describe("SandboxAdapter.start", () => {
 		const first = await started();
 		const second = await started();
 		expect(second.sandbox.policies[0]!.deny).toEqual(first.sandbox.policies[0]!.deny);
+	});
+
+	it("denies a listed path both folded and through the link before its parent segment", async () => {
+		mkdirSync(join(root, "vault", "inner"), { recursive: true });
+		mkdirSync(join(root, "vault", "secret"));
+		mkdirSync(join(root, "a", "secret"), { recursive: true });
+		symlinkSync(join(root, "vault", "inner"), join(root, "a", "link"));
+		const sandbox = new FakeSandbox();
+		const found = SandboxAdapter.find(["~/tools"], {
+			platform: "linux",
+			[hostSeam]: { host, uid: 1 },
+			sandbox,
+			listed: [`${root}/a/link/../secret`],
+			spawn: () => new FakeProcess(),
+			scratch: join(root, "scratch"),
+		});
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		found.start(request(), () => {});
+		await tick();
+		expect(sandbox.policies[0]!.deny).toEqual(
+			expect.arrayContaining([join(root, "a", "secret"), join(root, "vault", "secret")]),
+		);
+	});
+
+	it("denies writes to what sandbox-runtime would make writable under every spelling of the home directory", async () => {
+		mkdirSync(join(root, "vault", "inner"), { recursive: true });
+		mkdirSync(join(root, "vault", "home", ".npm", "_logs"), { recursive: true });
+		mkdirSync(join(root, "h", "home", ".npm", "_logs"), { recursive: true });
+		symlinkSync(join(root, "vault", "inner"), join(root, "h", "link"));
+		vi.stubEnv("HOME", `${root}/h/link/../home`);
+		const { sandbox } = await started();
+		expect(sandbox.policies[0]!.denyWrite).toEqual(
+			expect.arrayContaining([
+				join(root, "h", "home", ".npm", "_logs"),
+				join(root, "vault", "home", ".npm", "_logs"),
+			]),
+		);
 	});
 
 	it("denies writes to what sandbox-runtime would make writable under the home directory, where it exists", async () => {
