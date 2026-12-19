@@ -41,7 +41,8 @@ import type { LensRunOutcome } from "../src/review-records.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { baseAndHead, commit, gitIn, removeRepository } from "./fixtures/repo.ts";
 
-// Each file's object at the base and the head, by one hex digit, `null` where the side holds no such path.
+// Each file's object at the base and the head, by one hex digit, `null` where the side holds no such path; a digit
+// followed by `!` names an executable file.
 type World = Readonly<Record<string, readonly [string | null, string | null]>>;
 type Sides = { readonly base: string; readonly head: string };
 
@@ -50,7 +51,8 @@ const base = "0".repeat(40);
 const at = (head: string): Sides => ({ base, head: head.repeat(40) });
 const R1 = at("b");
 const R2 = at("c");
-const side = (digit: string | null) => (digit === null ? null : { mode: "100644", oid: digit.repeat(40) });
+const blob = (digit: string) => ({ mode: digit.endsWith("!") ? "100755" : "100644", oid: digit[0]!.repeat(40) });
+const side = (digit: string | null) => (digit === null ? null : blob(digit));
 const entries = (world: World, path: string): FileEntries => ({
 	path,
 	base: side(world[path]?.[0] ?? null),
@@ -66,7 +68,7 @@ const pairs = (world: World, paths: readonly string[], renamed: Readonly<Record<
 		Object.fromEntries(
 			paths.map((path) => {
 				const tree = (at: string, digit: string | null) =>
-					digit === null ? null : { path: at, mode: "100644", oid: digit.repeat(40) };
+					digit === null ? null : { path: at, ...blob(digit) };
 				const old = renamed[path] ?? path;
 				return [path, { base: tree(old, world[old]?.[0] ?? null), head: tree(path, world[path]?.[1] ?? null)! }];
 			}),
@@ -1896,6 +1898,12 @@ const payoffCases: Record<string, () => Case> = {
 			expected: ["a.ts correctness: changedFinding", "lib/y.ts correctness: fileChanged", "F: fallen"],
 		};
 	},
+	"841 T11: a cited file put back to its base object but left executable pays nothing off": () => ({
+		records: () => reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
+		now: { world: lib("5!"), sides: R2, keys: both },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: fileChanged", "F: fallen"],
+	}),
 	"841 T11: a revert pays the finding off with no read after the sighting's own": () => ({
 		records: () => reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
 		now: { world: lib("5"), sides: R2 },
