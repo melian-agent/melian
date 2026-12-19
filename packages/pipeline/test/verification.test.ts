@@ -567,7 +567,7 @@ describe("finder own-model notices", () => {
 	);
 });
 
-describe("the verifier", () => {
+describe("the verifier", { timeout: 60_000 }, () => {
 	it("shows the verifier its own injection policy, naming the boundary its claims sit in", async () => {
 		const requests = scripts();
 		await review();

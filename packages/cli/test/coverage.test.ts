@@ -72,8 +72,8 @@ afterEach(() => {
 const versionOf = async (name: string) =>
 	(await Lens.load(repo, { kind: "revision", commit: "main" }, ["a.ts"])).find((lens) => lens.name === name)!.version;
 
-// A counted correctness run that read each of `keys` whole at careful under the digest a band of `floor` gives it, with
-// its round, reporting `sightings` and ended by its tools budget when `budgetEnded` says so.
+// A counted correctness run, with its round, that read each of `keys` whole at careful under the digest `floor` gives it.
+// It reports `sightings`, and its tools budget ends it when `budgetEnded` says so.
 async function stage(
 	store: string,
 	floor: "quick" | "careful",
