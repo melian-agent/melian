@@ -1495,7 +1495,7 @@ const payoffCases: Record<string, () => Case> = {
 		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: covered", "F: fallen"],
 	}),
 	"841 T2: evidence outside the change, the fix in the finding's own file": () => {
-		const outside = finding("a.ts", { evidence: ["util.ts"] });
+		const outside = finding("a.ts", { causes: ["util.ts"] });
 		const then: World = { ...W1, "util.ts": ["5", "5"] };
 		const fixedThere: World = { ...W2, "util.ts": ["5", "5"] };
 		return {
@@ -1527,7 +1527,7 @@ const payoffCases: Record<string, () => Case> = {
 		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: fileChanged", "F: fallen"],
 	}),
 	"841 T3: a cited file that did not fall, shown at entries other than its present ones": () => {
-		const two = finding("a.ts", { evidence: ["lib/x.ts", "lib/y.ts"] });
+		const two = finding("a.ts", { evidence: ["lib/y.ts"], causes: ["lib/x.ts"] });
 		const keys = ["a.ts", "lib/x.ts", "lib/y.ts"];
 		return {
 			records: () => [
@@ -1659,7 +1659,7 @@ const payoffCases: Record<string, () => Case> = {
 		const injected = finding("a.ts", {
 			rule: "melian/injection-attempt",
 			lens: "trust-boundary",
-			evidence: ["lib/x.ts"],
+			causes: ["lib/x.ts"],
 		});
 		return {
 			records: () => [
@@ -1680,7 +1680,7 @@ const payoffCases: Record<string, () => Case> = {
 		const injected = finding("a.ts", {
 			rule: "melian/injection-attempt",
 			lens: "trust-boundary",
-			evidence: ["lib/x.ts"],
+			causes: ["lib/x.ts"],
 		});
 		const rewritten = lib("6", { "a.ts": ["1", "3"] });
 		return {
@@ -1763,7 +1763,7 @@ const payoffCases: Record<string, () => Case> = {
 		};
 	},
 	"841 T16: an unchanged cited file shown at its present entries but other diff rows": () => {
-		const two = finding("a.ts", { evidence: ["lib/x.ts", "lib/y.ts"] });
+		const two = finding("a.ts", { evidence: ["lib/y.ts"], causes: ["lib/x.ts"] });
 		const keys = ["a.ts", "lib/x.ts", "lib/y.ts"];
 		const world = (oid: string) => lib(oid, { "lib/y.ts": ["5", "8"] });
 		return {
@@ -1887,7 +1887,7 @@ const payoffCases: Record<string, () => Case> = {
 		expected: ["a.ts correctness: changedFinding", "lib/x.ts correctness: fileChanged", "F: fallen"],
 	}),
 	"841 T11: one cited file put back to its base and the other still changed pays nothing off": () => {
-		const two = finding("a.ts", { evidence: ["lib/x.ts", "lib/y.ts"] });
+		const two = finding("a.ts", { evidence: ["lib/y.ts"], causes: ["lib/x.ts"] });
 		const y = (oid: string): World => ({ "lib/y.ts": ["2", oid] });
 		return {
 			records: () => reviewed(run({ world: lib("6", y("3")), shown: [...both, "lib/y.ts"], sightings: [two] })),
@@ -1972,7 +1972,7 @@ const payoffCases: Record<string, () => Case> = {
 		};
 	},
 	"841 T11: a cited file the change added, since deleted, is no revert": () => {
-		const added = finding("a.ts", { evidence: ["lib/n.ts"] });
+		const added = finding("a.ts", { causes: ["lib/n.ts"] });
 		return {
 			records: () => reviewed(run({ world: { ...W1, "lib/n.ts": [null, "6"] }, sightings: [added] })),
 			now: { world: { ...W1, "lib/n.ts": [null, null] }, sides: R2 },
@@ -1981,7 +1981,7 @@ const payoffCases: Record<string, () => Case> = {
 		};
 	},
 	"841 T11: a cited file the change added, since renamed, is no revert": () => {
-		const added = finding("a.ts", { evidence: ["lib/n.ts"] });
+		const added = finding("a.ts", { causes: ["lib/n.ts"] });
 		return {
 			records: () => reviewed(run({ world: { ...W1, "lib/n.ts": [null, "6"] }, sightings: [added] })),
 			now: {
@@ -1997,7 +1997,7 @@ const payoffCases: Record<string, () => Case> = {
 		const cited = finding("a.ts", {
 			rule: "melian/injection-attempt",
 			lens: "trust-boundary",
-			evidence: ["lib/x.ts"],
+			causes: ["lib/x.ts"],
 		});
 		return {
 			records: () => [
@@ -2012,7 +2012,7 @@ const payoffCases: Record<string, () => Case> = {
 		};
 	},
 	"841 T11: a cited file outside the change that a merge of main moves": () => {
-		const outside = finding("a.ts", { evidence: ["util.ts"] });
+		const outside = finding("a.ts", { causes: ["util.ts"] });
 		const util = (oid: string): World => ({ ...W1, "util.ts": [oid, oid] });
 		return {
 			records: () => [
