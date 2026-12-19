@@ -14,6 +14,8 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
+import type * as nodeFsPromises from "node:fs/promises";
+import { lstat } from "node:fs/promises";
 import type * as nodeOs from "node:os";
 import { homedir, tmpdir, userInfo } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
@@ -43,6 +45,11 @@ import { WorkspaceTree } from "../src/workspace-files.ts";
 vi.mock("node:fs", async (importOriginal) => {
 	const fs = await importOriginal<typeof nodeFs>();
 	return { ...fs, lstatSync: vi.fn(fs.lstatSync) };
+});
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+	const fs = await importOriginal<typeof nodeFsPromises>();
+	return { ...fs, lstat: vi.fn(fs.lstat) };
 });
 
 vi.mock("node:os", async (importOriginal) => {
@@ -850,6 +857,27 @@ describe("openedDirectories", () => {
 	it.each(["env", "history.txt", "git", "npmrc.txt", ".gitignore"])("opens a directory holding %s", async (name) => {
 		writeFileSync(join(tools(), name), "x");
 		expect(await openedDirectories(["~/tools"], host, listed())).toEqual({ opened: [tools()] });
+	});
+
+	it("opens a file with a second link whose inode a listed file shares on another device", async () => {
+		writeFileSync(join(tools(), "a"), "x");
+		linkSync(join(tools(), "a"), join(tools(), "b"));
+		mkdirSync(join(host.home, ".ssh"));
+		writeFileSync(join(host.home, ".ssh", "id"), "x");
+		const tool = await lstat(join(tools(), "a"));
+		const listedFile = join(host.home, ".ssh", "id");
+		const original = vi.mocked(lstat).getMockImplementation()!;
+		vi.mocked(lstat).mockImplementation((async (path: string) => {
+			const stat = await original(path);
+			return path === listedFile
+				? Object.assign(Object.create(Object.getPrototypeOf(stat)), stat, { dev: tool.dev + 1, ino: tool.ino })
+				: stat;
+		}) as typeof original);
+		try {
+			expect(await openedDirectories(["~/tools"], host, listed())).toEqual({ opened: [tools()] });
+		} finally {
+			vi.mocked(lstat).mockImplementation(original);
+		}
 	});
 
 	it("refuses a hard link to a listed file, and opens a hard link to any other file or a symbolic link", async () => {
