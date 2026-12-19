@@ -162,7 +162,7 @@ The rule changes when the dismissal identity in [the identity guideline](../guid
 - **Inheritance.** A root passes nothing on when a region of it is touched, or when the restatement cites a region outside the root's.
 - **`RecordedRound`.**
   - A version 1 record holds nowhere.
-  - A version 2 record holds while each sighting since cites within its regions, and not when one cites outside them.
+  - A version 2 record holds while each sighting since cites regions that overlap its own, and not when one cites a file or side it never named.
 
 ## Why
 
