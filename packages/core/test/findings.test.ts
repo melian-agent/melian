@@ -77,6 +77,29 @@ describe("Finding.cited", () => {
 		});
 		expect(merged.cited()).toEqual(["a.ts", "lib/b.ts", evalInput.file, "z.ts"].sort());
 	});
+
+	it("gives as regions its own lines at the head, then each location of its evidence and each merged claim's, on its side", () => {
+		const finding = Finding.create(evalInput);
+		const [line, endLine] = finding.lines();
+		const claim = {
+			...finding.claimAs(),
+			source: { check: "lens.tests" },
+			evidence: [{ ...at("z.ts"), startLine: 4, endLine: 6, revision: "base" as const }],
+		};
+		const merged = Finding.from({
+			...finding.toJSON(),
+			properties: {
+				...finding.properties,
+				evidence: [{ ...at("lib/b.ts"), startLine: 2 }],
+				otherClaims: [claim, { ...claim, evidence: undefined }],
+			},
+		});
+		expect(merged.regions()).toEqual([
+			{ path: evalInput.file, side: "head", startLine: line, endLine },
+			{ path: "lib/b.ts", side: "head", startLine: 2, endLine: 2 },
+			{ path: "z.ts", side: "base", startLine: 4, endLine: 6 },
+		]);
+	});
 });
 
 describe("Finding.decision", () => {

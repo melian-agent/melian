@@ -1,0 +1,118 @@
+import { type CitedRegion, Revision } from "@melian-agent/core";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DismissedCode, RegionMaps } from "../src/dismissed-code.ts";
+import { commit, createRepository, gitIn, lines, removeRepository } from "./fixtures/repo.ts";
+
+const twenty = (name: string) => Array.from({ length: 20 }, (_, index) => `${name} ${index + 1}`);
+const edited = (name: string, line: number, text: string) =>
+	twenty(name).map((each, index) => (index === line - 1 ? text : each));
+const head = (path: string, startLine: number, endLine = startLine): CitedRegion => ({
+	path,
+	side: "head",
+	startLine,
+	endLine,
+});
+
+// A finding on `a.ts` 5 to 6 that cites `lib/x.ts` 10 to 14.
+const dismissed = [head("a.ts", 5, 6), head("lib/x.ts", 10, 14)];
+
+let repo: string;
+let base: string;
+let at: string;
+
+beforeEach(() => {
+	repo = createRepository();
+	base = commit(repo, { "a.ts": lines(...twenty("a")), "lib/x.ts": lines(...twenty("x")) });
+	at = commit(repo, { "a.ts": lines(...edited("a", 5, "a five")) });
+});
+
+afterEach(() => removeRepository(repo));
+
+async function now(files: Record<string, string>, remove: string[] = [], presentBase = base): Promise<DismissedCode> {
+	const present = commit(repo, files, remove);
+	return DismissedCode.read(
+		new RegionMaps(repo, { base: presentBase, head: present }),
+		Revision.key({ base, head: at }),
+		dismissed,
+	);
+}
+
+describe("DismissedCode", () => {
+	it("holds, and covers a sighting whose span drifts by a line, past an edit above its regions", async () => {
+		const code = await now({ "a.ts": lines("a 0", ...edited("a", 5, "a five")) });
+		expect(code.untouched()).toBe(true);
+		expect(code.covers([head("a.ts", 6, 8)])).toBe(true);
+		expect(code.covers([head("a.ts", 6, 7), head("lib/x.ts", 11, 12)])).toBe(true);
+		expect(code.covers([head("lib/x.ts", 10, 14)])).toBe(true);
+	});
+
+	it("ends when an edit touches a region", async () => {
+		expect((await now({ "lib/x.ts": lines(...edited("x", 12, "x changed")) })).untouched()).toBe(false);
+	});
+
+	it("ends when an edit sits on the line beside a region", async () => {
+		expect((await now({ "lib/x.ts": lines(...edited("x", 9, "x changed")) })).untouched()).toBe(false);
+	});
+
+	it("holds past an edit two lines from a region", async () => {
+		expect((await now({ "lib/x.ts": lines(...edited("x", 8, "x changed")) })).untouched()).toBe(true);
+	});
+
+	it("ends when the file a region names is renamed", async () => {
+		expect((await now({ "lib/y.ts": lines(...twenty("x")) }, ["lib/x.ts"])).untouched()).toBe(false);
+	});
+
+	it("does not cover a sighting region that widens into a changed line, though the dismissal's own regions hold", async () => {
+		const code = await now({ "lib/x.ts": lines(...edited("x", 2, "x changed")) });
+		expect(code.untouched()).toBe(true);
+		expect(code.covers([head("lib/x.ts", 10, 14)])).toBe(true);
+		expect(code.covers([head("lib/x.ts", 1, 10)])).toBe(false);
+	});
+
+	it("does not cover a region in a file or on a side the dismissal never named, or one on lines it does not overlap", async () => {
+		const code = await now({});
+		expect(code.covers([head("c.ts", 1)])).toBe(false);
+		expect(code.covers([{ ...head("a.ts", 5, 6), side: "base" }])).toBe(false);
+		expect(code.covers([head("a.ts", 15, 16)])).toBe(false);
+		expect(code.covers([head("a.ts", 6, 9)])).toBe(true);
+		expect(code.covers([head("a.ts", 7, 9)])).toBe(false);
+		expect(code.covers([head("a.ts", 5, 6), head("a.ts", 15, 16)])).toBe(false);
+	});
+
+	it("maps a base-side region from the dismissed base to the present one, so a merge of main that edits it ends the dismissal", async () => {
+		const onBase = [{ ...head("a.ts", 10, 11), side: "base" as const }];
+		const later = commit(repo, { "a.ts": lines(...edited("a", 10, "a ten")) });
+		const read = (presentBase: string) =>
+			DismissedCode.read(
+				new RegionMaps(repo, { base: presentBase, head: later }),
+				Revision.key({ base, head: at }),
+				onBase,
+			);
+		expect((await read(later)).untouched()).toBe(false);
+		expect((await read(at)).untouched()).toBe(true);
+		expect((await read(base)).untouched()).toBe(true);
+	});
+
+	it("holds nowhere when its revision cannot be read, or names commits git does not hold", async () => {
+		const present = gitIn(repo, "rev-parse", "HEAD");
+		const maps = new RegionMaps(repo, { base, head: present });
+		expect((await DismissedCode.read(maps, "not a revision", dismissed)).untouched()).toBe(false);
+		const gone = Revision.key({ base: "0".repeat(40), head: "1".repeat(40) });
+		expect((await DismissedCode.read(maps, gone, dismissed)).untouched()).toBe(false);
+	});
+
+	it("holds nowhere with no regions to rest on", async () => {
+		expect((await now({})).untouched()).toBe(true);
+		const maps = new RegionMaps(repo, { base, head: at });
+		expect((await DismissedCode.read(maps, Revision.key({ base, head: at }), [])).untouched()).toBe(false);
+	});
+
+	it("at its own revision, maps every region to itself and covers by overlap alone", () => {
+		const code = DismissedCode.atRevision(dismissed);
+		expect(code.untouched()).toBe(true);
+		expect(code.covers([head("a.ts", 6, 9), head("lib/x.ts", 14)])).toBe(true);
+		expect(code.covers([head("a.ts", 7, 9)])).toBe(false);
+		expect(code.covers([head("lib/y.ts", 10)])).toBe(false);
+		expect(DismissedCode.atRevision([]).untouched()).toBe(false);
+	});
+});

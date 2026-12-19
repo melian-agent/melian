@@ -128,6 +128,12 @@ export class LineMap {
 		);
 	}
 
+	/** Whether no hunk's newer side touches `current`, a span at the newer commit. Unmapped, it is never true. */
+	untouchedAt(current: LineSpan): boolean {
+		if (this.#hunks === undefined) return false;
+		return this.#hunks.every((hunk) => !touches({ start: hunk.newStart, count: hunk.newLines }, current));
+	}
+
 	/** Where `old`, a span at the older commit, sits at the newer one, or `undefined` when a hunk touches it or the map is unmapped. */
 	map(old: LineSpan): LineSpan | undefined {
 		if (this.#hunks === undefined) return undefined;
