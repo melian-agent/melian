@@ -1921,6 +1921,16 @@ const payoffCases: Record<string, () => Case> = {
 			expected: ["a.ts correctness: covered", "F: fallen"],
 		};
 	},
+	"841 T11: a cause file and a context file both put back pay the finding off": () => {
+		const mixed = () => finding("a.ts", { evidence: ["lib/y.ts"], causes: ["lib/x.ts"] });
+		const y = (oid: string): World => ({ "lib/y.ts": ["2", oid] });
+		return {
+			records: () => reviewed(run({ world: lib("6", y("3")), shown: [...both, "lib/y.ts"], sightings: [mixed()] })),
+			now: { world: lib("5", y("2")), sides: R2 },
+			ids: () => ({ F: mixed() }),
+			expected: ["a.ts correctness: covered", "F: fallen"],
+		};
+	},
 	"841 T11: a finding with no evidence counts its own file as cause, so its revert pays off": () => ({
 		records: () => [
 			...reviewed(run({ world: lib("6"), shown: both, sightings: [finding("lib/x.ts")] })),
