@@ -1,0 +1,7 @@
+# Issue 836: the maintainer's three answers in the Docker decision
+
+[`melian round` workflow run 50212912343](https://github.com/melian-agent/melian/actions/runs/50212912343) raised three findings on the decision at d087d126a, on [pull request #838](https://github.com/melian-agent/melian/pull/838) for [issue #836](https://github.com/melian-agent/melian/issues/836). The maintainer answered each on 2026-12-19, and [the coordinator's brief](https://github.com/melian-agent/melian/pull/838#issuecomment-7861373459) records his words. This pass writes them into the decision and `docs/design.md`, and changes no code.
+
+- 789299f50a4e91da: a `runsc` entry set up as a shim, whose options name a `runsc.toml`, can weaken gVisor without runtime arguments. The adapter neither refuses nor keys it, since the daemon's configuration is the machine's owner's. The refusal of runtime arguments stays, and the decision now says it catches a mistake, not the owner.
+- 2fa89703c806e844: the sentence that a round never falls back now covers a failed install alone. A refusal when a workspace opens, after the install, falls back for a trusted head and opens nothing for an untrusted one, as any open does.
+- 985632fbf6362657: a run resumed after a crash reopens under the adapter chosen then. Its request keeps the kind it first opened under, and its record names the adapter of each open, in order, so a change across a resume is visible. That is the record the decision already required of every open, held per open, not a new one.
