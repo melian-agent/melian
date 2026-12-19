@@ -7,6 +7,7 @@ import {
 	type LensPayload,
 	type RecordSet,
 	Revision,
+	type ScrutinyLevel,
 	type SharedRecord,
 	scrutinyLevels,
 	type VerificationPayload,
@@ -33,6 +34,10 @@ export type ReadReason =
 export interface ReadRow {
 	readonly key: string;
 	readonly lens: string;
+	/** The lens variant's version: a file moved between folders is covered by two variants of one name. */
+	readonly version: string;
+	/** The level the lens owes the file at, the floor of its band; `null` where the review stamps no policy. */
+	readonly level: ScrutinyLevel | null;
 	readonly owed: boolean;
 	readonly reasons: readonly ReadReason[];
 	readonly records: Readonly<Partial<Record<ReadReason, readonly string[]>>>;
@@ -50,6 +55,42 @@ export interface ReadFinding {
 	readonly candidate: boolean;
 }
 
+/** A finding the verifier would be asked about: each standing sighting, its finding as its lens record holds it. */
+export interface ReadCandidate {
+	readonly id: string;
+	readonly sightings: readonly {
+		readonly record: string;
+		readonly finding: unknown;
+		readonly cited: readonly FileEntries[];
+	}[];
+}
+
+/** What a plan was computed from, beside the answer: see {@link CoverageAnswer.plan}. */
+export interface PlanInputs {
+	readonly changeset: string;
+	readonly base: string;
+	readonly head: string;
+	readonly mergeBases: readonly string[];
+	/** The commit the policy was read from, the tier the pull-request stage names, and the triage floor. */
+	readonly policy: { readonly commit: string; readonly tier: string; readonly floor: string };
+	/** The store as `--records` named it, `null` for none; the `melian/state` commit a `git:` store was read at; and every record ID read. */
+	readonly records: {
+		readonly store: string | null;
+		readonly commit: string | null;
+		readonly read: readonly string[];
+	};
+}
+
+/** A plan as {@link CoverageAnswer.plan} writes it. */
+export type CoveragePlan = Omit<PlanInputs, "records"> & {
+	readonly v: 1;
+	readonly revision: string;
+	readonly records: PlanInputs["records"];
+	readonly rows: readonly ReadRow[];
+	readonly findings: readonly Omit<ReadFinding, "standing" | "sightings">[];
+	readonly candidates: readonly ReadCandidate[];
+};
+
 /**
  * The merge bases of a change now: `one`, the revision's base; `several`, or one that is not the revision's base, so
  * every file is owed; or `none`, a head that shares no history with its base, which nothing covers or owes.
@@ -62,24 +103,55 @@ export class CoverageAnswer {
 	readonly mergeBases: MergeBases;
 	readonly rows: readonly ReadRow[];
 	readonly findings: readonly ReadFinding[];
+	readonly candidates: readonly ReadCandidate[];
 	/** Covered reads whose run its budget ended, which count by the maintainer's ruling of 2026-12-12. */
 	readonly stoppedShort: number;
 	/** Version 1 dismissals of the changeset, which apply nowhere. */
 	readonly legacyDismissals: number;
 
-	constructor(fields: Omit<CoverageAnswer, "render">) {
+	constructor(fields: Omit<CoverageAnswer, "render" | "plan">) {
 		this.revision = fields.revision;
 		this.mergeBases = fields.mergeBases;
 		this.rows = fields.rows;
 		this.findings = fields.findings;
+		this.candidates = fields.candidates;
 		this.stoppedShort = fields.stoppedShort;
 		this.legacyDismissals = fields.legacyDismissals;
+	}
+
+	/**
+	 * The plan a round of this change acts on, by [the plan decision](../../../docs/decisions/2026-12-13-a-plan-names-what-it-was-computed-from.md):
+	 * what it was computed from, each row, the standing findings with the judgements that apply, and the candidates.
+	 * Every list is in a fixed order, so the same inputs give the same canonical JSON.
+	 */
+	plan(inputs: PlanInputs): CoveragePlan {
+		return {
+			v: 1,
+			changeset: inputs.changeset,
+			revision: this.revision,
+			base: inputs.base,
+			head: inputs.head,
+			mergeBases: [...inputs.mergeBases].sort(),
+			policy: inputs.policy,
+			records: { ...inputs.records, read: sorted(inputs.records.read) },
+			rows: this.rows,
+			findings: this.findings
+				.filter(({ standing }) => standing)
+				.map(({ id, verified, refuted, dismissed, candidate }) => ({
+					id,
+					verified,
+					refuted,
+					dismissed,
+					candidate,
+				})),
+			candidates: this.candidates,
+		};
 	}
 
 	/** The answer as text, one line per row and finding, each line as `visible` renders it for a terminal. */
 	render(visible: (text: string) => string): string {
 		const lines = this.rows.map((row) =>
-			visible(`${row.key}  ${row.lens}  ${row.owed ? `owed: ${row.reasons.join(", ")}` : "covered"}`),
+			visible(`${row.key}  ${row.lens} ${row.version}  ${row.owed ? `owed: ${row.reasons.join(", ")}` : "covered"}`),
 		);
 		for (const finding of this.findings) {
 			const state = !finding.standing
@@ -105,6 +177,7 @@ export class CoverageAnswer {
 
 type Shown = NonNullable<LensPayload["delivery"]>["shown"][number];
 type Lenses = Pick<FilePolicies, "lenses" | "digest">;
+type Variant = { readonly name: string; readonly version: string; readonly digest: string | undefined };
 
 const same = (left: FileEntries, right: FileEntries | undefined) =>
 	right !== undefined &&
@@ -125,6 +198,8 @@ export class PresentChange {
 	readonly revision: string;
 	readonly keys: readonly string[];
 	readonly mergeBases: MergeBases;
+	/** Every merge base of the base side and the head, sorted, as git answered. */
+	readonly bases: readonly string[];
 	readonly #changed: TreePairs;
 	readonly #rows: ReadonlyMap<string, string>;
 	readonly #cited: TreePairs;
@@ -133,6 +208,7 @@ export class PresentChange {
 		revision: string;
 		keys: readonly string[];
 		mergeBases: MergeBases;
+		bases: readonly string[];
 		changed: TreePairs;
 		rows: ReadonlyMap<string, string>;
 		cited: TreePairs;
@@ -140,6 +216,7 @@ export class PresentChange {
 		this.revision = fields.revision;
 		this.keys = fields.keys;
 		this.mergeBases = fields.mergeBases;
+		this.bases = fields.bases;
 		this.#changed = fields.changed;
 		this.#rows = fields.rows;
 		this.#cited = fields.cited;
@@ -172,6 +249,7 @@ export class PresentChange {
 			revision: Revision.key(revision),
 			keys: revision.files.map(({ path }) => path),
 			mergeBases: bases.length === 0 ? "none" : bases.length === 1 && bases[0] === revision.base ? "one" : "several",
+			bases,
 			changed,
 			rows: new Map(reviewFiles(revision.files).map((file) => [file.path, diffRowsDigest(file)])),
 			cited,
@@ -183,6 +261,7 @@ export class PresentChange {
 		readonly revision: string;
 		readonly keys: readonly string[];
 		readonly mergeBases: MergeBases;
+		readonly bases: readonly string[];
 		readonly changed: TreePairs;
 		readonly rows: Readonly<Record<string, string>>;
 		readonly cited: TreePairs;
@@ -225,17 +304,34 @@ class CountedRead {
 		const { outcome, check } = this.payload;
 		return outcome.status === "done" && outcome.capped === null && check?.status === "ran";
 	}
+
+	/**
+	 * Whether the record is `lens`'s at `key`, among the `variants` of its name there: the variant its version names, else
+	 * the one whose digest it was shown the file under. A record that names none is every variant's.
+	 */
+	speaksFor(lens: Variant, key: string, variants: readonly Variant[]): boolean {
+		if (this.payload.name !== lens.name) return false;
+		const policy = this.shown.find(({ path }) => path === key)?.policy;
+		const owner =
+			variants.find(({ version }) => version === this.payload.version) ??
+			variants.find(({ digest }) => digest !== undefined && digest === policy);
+		return owner === undefined || owner.version === lens.version;
+	}
 }
 
 /** A finding a counted record sighted, with the entries it states of each file it cites. */
 class Sighting {
 	readonly record: CountedRead;
 	readonly finding: Finding;
+	/** The finding as the record holds it. */
+	readonly stored: unknown;
 	readonly citation: FindingCitation;
 	readonly cited: readonly FileEntries[];
 
-	constructor(record: CountedRead, finding: Finding, cited: readonly FileEntries[]) {
+	constructor(record: CountedRead, stored: unknown, cited: readonly FileEntries[]) {
 		this.record = record;
+		this.stored = stored;
+		const finding = Finding.parse(stored);
 		this.finding = finding;
 		this.citation = FindingCitation.from(finding);
 		this.cited = cited;
@@ -289,8 +385,7 @@ class CountedRecords {
 				// A v4 record with no delivery has no read to cover from, and its sightings still stand.
 				const read = new CountedRead(record, lens, lens.delivery?.shown ?? []);
 				if (lens.delivery !== null) reads.push(read);
-				for (const { finding, cited } of lens.sightings)
-					sightings.push(new Sighting(read, Finding.parse(finding), cited));
+				for (const { finding, cited } of lens.sightings) sightings.push(new Sighting(read, finding, cited));
 			} else if (
 				record.kind === "verification" &&
 				named.has(canonicalJson([record.revision ?? null, record.key, record.id]))
@@ -444,28 +539,45 @@ export class CoverageReader {
 		const judgements = new Judgements(counted, present);
 		const voids = InjectionVoids.of(counted, judgements);
 		const ids = sorted(counted.sightings.map(({ finding }) => finding.id));
+		const candidates: ReadCandidate[] = [];
 		const findings = ids.map((id): ReadFinding => {
 			const standing = counted.sightings.filter((each) => each.finding.id === id && each.stands(present));
 			const judged = judgements.of(id, standing);
+			const candidate =
+				standing.length > 0 && judged.verified.length + judged.refuted.length + judged.dismissed.length === 0;
+			if (candidate)
+				candidates.push({
+					id,
+					sightings: standing.map(({ record, stored, cited }) => ({ record: record.id, finding: stored, cited })),
+				});
 			return {
 				id,
 				standing: standing.length > 0,
 				sightings: sorted(standing.map(({ record }) => record.id)),
 				...judged,
-				candidate:
-					standing.length > 0 && judged.verified.length + judged.refuted.length + judged.dismissed.length === 0,
+				candidate,
 			};
 		});
 		// A lens owes a finding's file while none of its own sightings of the finding stands, by the coordinator's tightening.
 		const stands = new Set(
 			counted.sightings
 				.filter((each) => each.stands(present))
-				.map((each) => canonicalJson([each.record.payload.name, each.finding.id])),
+				.map((each) => canonicalJson([each.record.payload.name, each.record.payload.version, each.finding.id])),
 		);
 		let stopped = 0;
-		const rows = (present.mergeBases === "none" ? [] : present.keys).flatMap((key) =>
-			lenses.lenses(key).map((lens): ReadRow => {
-				const digest = lenses.digest(key, lens);
+		const rows = (present.mergeBases === "none" ? [] : present.keys).flatMap((key) => {
+			const applying = lenses.lenses(key).map((lens) => ({
+				name: lens.name,
+				version: lens.version,
+				digest: lenses.digest(key, lens),
+			}));
+			const variants = applying.map(({ name, version, digest }) => ({ name, version, digest: digest?.value }));
+			return applying.flatMap(({ digest, ...lens }): ReadRow[] => {
+				const variant = { ...lens, digest: digest?.value };
+				const named = variants.filter(({ name }) => name === lens.name);
+				// A lens whose band's floor is `skip` owes the file nothing, so the owed set never turns on triage.
+				const required = digest?.required;
+				if (required === "skip") return [];
 				const given = new Map<ReadReason, Set<string>>();
 				const give = (reason: ReadReason, id?: string) => {
 					const ids = given.get(reason) ?? new Set<string>();
@@ -474,40 +586,46 @@ export class CoverageReader {
 				};
 				const covering: CountedRead[] = [];
 				for (const read of counted.reads) {
-					if (read.payload.name !== lens.name) continue;
+					if (!read.speaksFor(variant, key, named)) continue;
 					const shown = read.shown.find(({ path }) => path === key);
 					if (shown === undefined) continue;
-					const reasons = reasonsFor(read, shown, present, digest, voids);
+					const reasons = reasonsFor(read, shown, present, digest, required, voids);
 					for (const reason of reasons) give(reason, read.id);
 					if (reasons.length === 0) covering.push(read);
 				}
 				if (given.size === 0 && covering.length === 0) give("noRecord");
 				for (const sighting of counted.sightings)
 					if (
-						sighting.record.payload.name === lens.name &&
 						sighting.citation.path === key &&
-						!stands.has(canonicalJson([lens.name, sighting.finding.id]))
+						!sighting.stands(present) &&
+						sighting.record.speaksFor(variant, key, named) &&
+						!stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id]))
 					)
 						give("changedFinding", sighting.record.id);
 				if (present.mergeBases === "several") give("mergeBases");
 				const owed = covering.length === 0 || given.has("changedFinding") || present.mergeBases === "several";
 				if (!owed) stopped += covering.filter(stoppedShort).length;
 				const reasons = owed ? ([...given.keys()].sort() as ReadReason[]) : [];
-				return {
-					key,
-					lens: lens.name,
-					owed,
-					reasons,
-					records: Object.fromEntries(reasons.map((reason) => [reason, sorted(given.get(reason)!)])),
-					coveredBy: sorted(covering.map(({ id }) => id)),
-				};
-			}),
-		);
+				return [
+					{
+						key,
+						lens: lens.name,
+						version: lens.version,
+						level: required ?? null,
+						owed,
+						reasons,
+						records: Object.fromEntries(reasons.map((reason) => [reason, sorted(given.get(reason)!)])),
+						coveredBy: sorted(covering.map(({ id }) => id)),
+					},
+				];
+			});
+		});
 		return new CoverageAnswer({
 			revision: present.revision,
 			mergeBases: present.mergeBases,
 			rows,
 			findings,
+			candidates,
 			stoppedShort: stopped,
 			legacyDismissals: counted.legacyDismissals,
 		});
@@ -520,6 +638,7 @@ function reasonsFor(
 	shown: Shown,
 	present: PresentChange,
 	digest: ReturnType<Lenses["digest"]>,
+	required: ScrutinyLevel | undefined,
 	voids: InjectionVoids,
 ): ReadReason[] {
 	const { payload } = read;
@@ -533,7 +652,7 @@ function reasonsFor(
 	if (delivery.coverageVersion !== coverageVersion) reasons.push("version");
 	if (delivery.mergeBases !== 1) reasons.push("mergeBases");
 	if (digest === undefined || shown.policy !== digest.value) reasons.push("digest");
-	if (digest === undefined || rank(payload.level) < rank(digest.required)) reasons.push("level");
+	if (required === undefined || rank(payload.level) < rank(required)) reasons.push("level");
 	// A run on its committed route records no lineage; its outcome names the model that answered.
 	const model =
 		payload.check?.lineage?.model ?? (payload.outcome.status === "done" ? payload.outcome.model : null) ?? undefined;

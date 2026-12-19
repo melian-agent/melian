@@ -62,6 +62,7 @@ import { RelayBatch } from "../src/record-relay.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { publishedWalkthrough, publishedWalkthroughNote } from "../src/summarize.ts";
 import { provenRun } from "./fixtures/proven-run.ts";
+import { reviewedTier } from "./fixtures/read-exported.ts";
 import { baseAndHead, commit, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 import { twoLensTiers } from "./fixtures/review-scenario.ts";
 
@@ -229,6 +230,10 @@ function locked() {
 
 const roundOf = (stored: RecordEnvelope[]) =>
 	stored.find(({ kind }) => kind === "round")!.payload as { walkthrough: { key: string; id: string } | null };
+
+// The tier and lenses every review here reads, which a reader's tier account is built from.
+const reviewConfig: MelianConfig = { ...defaultConfig, tiers: twoLensTiers };
+const twoLenses = async () => (await Lens.builtins()).filter(({ name }) => ["correctness", "contracts"].includes(name));
 
 describe("a review that names a record store", () => {
 	it("exports each check, lens run and verification, the account, and a round that names them all", async () => {
@@ -1343,6 +1348,12 @@ describe("a dismissal shared across hosts that each hold some of its rounds", ()
 				config: defaultConfig,
 				repoRoot: repo,
 				policy: worktree,
+				tier: await reviewedTier({
+					changeset: last.changeset,
+					config: reviewConfig,
+					lenses: await twoLenses(),
+					policy: worktree,
+				}),
 			});
 			// The round reads not reviewed for its skipped checks alone; a refusal of its records is the reader's own.
 			const refused = read.notRun.find(({ name }) => name === "records");
@@ -1487,6 +1498,12 @@ describe("a dismissal shared across hosts that each hold some of its rounds", ()
 				config: defaultConfig,
 				repoRoot: repo,
 				policy: worktree,
+				tier: await reviewedTier({
+					changeset: last.latest!.changeset,
+					config: reviewConfig,
+					lenses: await twoLenses(),
+					policy: worktree,
+				}),
 			});
 			const refused = verdict.notRun.find(({ name }) => name === "records");
 			if (refused !== undefined) throw new Error(`the reader refused the round: ${refused.reason}`);

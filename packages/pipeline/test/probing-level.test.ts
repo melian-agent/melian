@@ -74,6 +74,7 @@ import { Predecessors } from "../src/restatement.ts";
 import { createReviewRegistry, probeRerunTask } from "../src/review.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { injectionPolicy } from "../src/untrusted.ts";
+import { reviewedTier } from "./fixtures/read-exported.ts";
 import { baseAndHead, gitIn, writeFiles } from "./fixtures/repo.ts";
 import { expectSharedVerdict } from "./fixtures/shared-verdict.ts";
 
@@ -293,7 +294,7 @@ async function review(
 		...(options.probeGap === undefined ? {} : { probeGap: options.probeGap }),
 		...(options.records === undefined ? {} : { records: options.records }),
 	});
-	return { run, requests, sandbox, heads, changeset, config };
+	return { run, requests, sandbox, heads, changeset, config, lenses };
 }
 
 // The trust-boundary lens with its deep level's probe set to `probe`, and its other fields as loaded.
@@ -619,7 +620,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		const records = new MemoryRecordStore({ payloads: reviewPayloads });
 		const base = gitIn(repo, "rev-parse", "main");
 		const policy = { kind: "revision", commit: base } as const;
-		const { run, changeset, config } = await review(
+		const { run, changeset, config, lenses } = await review(
 			{
 				planner: [call("record_plan", { attacks: [attack, { ...attack, target: "src/load.ts again" }] }), plan[1]!],
 				prober: [
@@ -639,7 +640,8 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		const round = SharedRecord.parseEnvelope(stored.filter(({ kind }) => kind === "round").at(-1)!).id;
 		const recorded = RecordedRound.of(stored, round, () => true);
 		expect(recorded.refusal()).toBeUndefined();
-		const read = await recorded.verdict({ revision: changeset.revision, config, repoRoot: repo, policy });
+		const tier = await reviewedTier({ changeset, config, lenses, policy });
+		const read = await recorded.verdict({ revision: changeset.revision, config, repoRoot: repo, policy, tier });
 		expectSharedVerdict(read.toJSON(), verdict.toJSON());
 	});
 
@@ -647,7 +649,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		withBasePolicy("lenses:\n  trust-boundary:\n    level:\n      floor: deep\n");
 		const records = new MemoryRecordStore({ payloads: reviewPayloads });
 		const policy = { kind: "revision", commit: gitIn(repo, "rev-parse", "main") } as const;
-		const { run, changeset, config } = await review(
+		const { run, changeset, config, lenses } = await review(
 			{
 				planner: [call("record_plan", { attacks: [attack, attack] }), fauxAssistantMessage("Planned 2 attacks.")],
 				prober: [
@@ -666,7 +668,8 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		const round = SharedRecord.parseEnvelope(stored.filter(({ kind }) => kind === "round").at(-1)!).id;
 		const recorded = RecordedRound.of(stored, round, () => true);
 		expect(recorded.refusal()).toBeUndefined();
-		const read = await recorded.verdict({ revision: changeset.revision, config, repoRoot: repo, policy });
+		const tier = await reviewedTier({ changeset, config, lenses, policy });
+		const read = await recorded.verdict({ revision: changeset.revision, config, repoRoot: repo, policy, tier });
 		expect(read.ran?.find(({ name }) => name === "lens.trust-boundary")).toMatchObject({ unreached: [2] });
 		expectSharedVerdict(read.toJSON(), verdict.toJSON());
 	});
@@ -7331,7 +7334,7 @@ describe("a sighting under a probing planner's own source", { timeout: 60_000 },
 		withBasePolicy("lenses:\n  trust-boundary:\n    level:\n      floor: deep\n");
 		const records = new MemoryRecordStore({ payloads: reviewPayloads });
 		const policy = { kind: "revision", commit: gitIn(repo, "rev-parse", "main") } as const;
-		const { run, changeset, config } = await review(
+		const { run, changeset, config, lenses } = await review(
 			{ planner: await plantedMidRun(), prober: skip },
 			{ records, policy },
 		);
@@ -7341,7 +7344,8 @@ describe("a sighting under a probing planner's own source", { timeout: 60_000 },
 		const round = SharedRecord.parseEnvelope(stored.filter(({ kind }) => kind === "round").at(-1)!).id;
 		const recorded = RecordedRound.of(stored, round, () => true);
 		expect(recorded.refusal()).toBeUndefined();
-		const read = await recorded.verdict({ revision: changeset.revision, config, repoRoot: repo, policy });
+		const tier = await reviewedTier({ changeset, config, lenses, policy });
+		const read = await recorded.verdict({ revision: changeset.revision, config, repoRoot: repo, policy, tier });
 		expectSharedVerdict(read.toJSON(), verdict.toJSON());
 	});
 

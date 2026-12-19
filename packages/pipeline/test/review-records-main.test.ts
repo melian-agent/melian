@@ -1,6 +1,8 @@
 import { readFileSync, rmSync } from "node:fs";
 import {
+	Changeset,
 	defaultConfig,
+	Lens,
 	type LensPayloadV3,
 	lensFindings,
 	type RecordEnvelope,
@@ -11,7 +13,9 @@ import {
 } from "@melian-agent/core";
 import { RecordedRound } from "@melian-agent/pipeline";
 import { describe, expect, it, vi } from "vitest";
+import { reviewedTier } from "./fixtures/read-exported.ts";
 import { baseAndHead, isolatedGitEnv, lines } from "./fixtures/repo.ts";
+import { twoLensTiers } from "./fixtures/review-scenario.ts";
 
 // Records main's build wrote at e6ed960bd, one of each shape, captured from its own tests that build records. Captures
 // from tests that handed `ReviewRecords` a lens version of their own, `1`, `abc`, `a` or `b`, were left out, since no
@@ -56,6 +60,51 @@ describe("a record main's build wrote", () => {
 			// A round's manifest has no payload version; core checks its shape apart from the payload checks.
 			if (record.kind !== "round") expect(record.payload).toMatchObject({ v: 1 });
 			expect(() => SharedRecord.parse(record, reviewPayloads)).not.toThrow();
+		},
+	);
+});
+
+describe("an account main's build wrote before a filled skip named its cause", () => {
+	const recorded = JSON.parse(
+		readFileSync(new URL("./fixtures/account-v2/recorded.json", import.meta.url), "utf8"),
+	) as { commit: string; records: RecordEnvelope[] };
+	const account = recorded.records.find(({ kind }) => kind === "account")!;
+
+	it("reads the account under version 2, whose filled skip names no cause", () => {
+		expect(recorded.commit).toBe("f95fd6e5a");
+		expect(account.payload).toMatchObject({ v: 2, filled: [{ name: "decisions.fast", status: "skipped" }] });
+		const { filled } = SharedRecord.parse(account, reviewPayloads).payload as { filled: object[] };
+		for (const entry of filled) expect(entry).not.toHaveProperty("cause");
+	});
+
+	it("stands the round those records make", () => {
+		const round = SharedRecord.parseEnvelope(recorded.records.find(({ kind }) => kind === "round")!).id;
+		expect(RecordedRound.of(recorded.records, round, () => true).refusal()).toBeUndefined();
+	});
+});
+
+describe("the accounts main's build wrote for a lens with a folder variant", () => {
+	const recorded = JSON.parse(
+		readFileSync(new URL("./fixtures/account-v2-variants/recorded.json", import.meta.url), "utf8"),
+	) as { commit: string; refused: { records: RecordEnvelope[] }; triaged: { records: RecordEnvelope[] } };
+
+	it.each([
+		["the plan refused", "refused", { name: "lens.correctness", status: "failed", level: "careful" }],
+		["triage skipped", "triaged", { name: "lens.correctness", status: "skipped" }],
+	] as const)(
+		"stands a round that fills the variant %s beside the record of the one that ran",
+		(_, scenario, filled) => {
+			expect(recorded.commit).toBe("f53409718");
+			const { records } = recorded[scenario];
+			const account = records.find(({ kind }) => kind === "account")!;
+			expect(account.payload).toMatchObject({ v: 2, filled: [filled] });
+			const ran = records.filter(
+				({ kind, payload }) =>
+					kind === "lens" && (payload as { check: { status: string } | null }).check?.status === "ran",
+			);
+			expect(ran).toHaveLength(1);
+			const round = SharedRecord.parseEnvelope(records.find(({ kind }) => kind === "round")!).id;
+			expect(RecordedRound.of(records, round, () => true).refusal()).toBeUndefined();
 		},
 	);
 });
@@ -289,6 +338,12 @@ describe("a verification record main's build wrote before an outcome named the c
 				config: defaultConfig,
 				repoRoot: repo,
 				policy: { kind: "worktree" },
+				// The fixture's review read the two-lens tier, which no file in this repository holds.
+				tier: await reviewedTier({
+					changeset: await Changeset.resolve(repo, "main...feature"),
+					config: { ...defaultConfig, tiers: twoLensTiers },
+					lenses: (await Lens.builtins()).filter(({ name }) => ["correctness", "contracts"].includes(name)),
+				}),
 			});
 			// The host's static checks wrote no proven run here, so only the verifier and the findings read as the host's.
 			expect(verdict.notRun.map(({ name }) => name)).not.toContain("verifier");

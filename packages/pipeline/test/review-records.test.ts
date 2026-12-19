@@ -11,7 +11,7 @@ import {
 } from "@melian-agent/core";
 import { describe, expect, it } from "vitest";
 import type { FindingsState } from "../src/findings.ts";
-import { type DismissalFacts, ReviewRecords, withheld } from "../src/review-records.ts";
+import { checkIdentity, type DismissalFacts, ReviewRecords, withheld } from "../src/review-records.ts";
 
 const base = "a".repeat(40);
 const head = "b".repeat(40);
@@ -686,13 +686,14 @@ describe("ReviewRecords", () => {
 		expect(SharedRecord.parse(account.toJSON(), reviewPayloads).id).toBe(account.id);
 		expect(account.revision).toBe(`${base}..${head}`);
 		expect(account.toJSON().payload).toEqual({
-			v: 2,
+			v: 3,
 			checks: ["static.biome", "lens.security", "decisions.triage"],
 			records: [check.id, lens.id].sort(),
 			filled: [
 				{
 					name: "decisions.triage",
 					status: "skipped",
+					cause: null,
 					reason: withheld,
 					error: null,
 					version: null,
@@ -735,6 +736,47 @@ describe("ReviewRecords", () => {
 		expect(none.toJSON().payload).toMatchObject({ resolutionPolicy: null });
 		const round = records().round([account, lens, check], undefined, [], []);
 		expect(round.manifest()?.read).toContainEqual({ kind: "account", key: account.key, id: account.id });
+	});
+
+	it.each(["noProductionLines", "headNotAllowed", "timeout", "unmutated", "covered", "triage"] as const)(
+		"keeps a filled skip's %s cause as it stood",
+		(cause) => {
+			const account = records().account({
+				checks: ["lens.security"],
+				records: [],
+				filled: [{ name: "lens.security", status: "skipped", reason: "skipped", cause }],
+				allowSkip: [],
+				producers: [],
+				resolutionPolicy: null,
+			});
+
+			expect(
+				(account.toJSON().payload as { filled: { cause: string | null }[] }).filled.map((each) => each.cause),
+			).toEqual([cause]);
+		},
+	);
+
+	it("keeps a filled skip's cause, and writes none for an unjudged one, which no skip states", () => {
+		const account = records().account({
+			checks: ["decisions.triage", "lens.tests"],
+			records: [],
+			filled: [
+				{ name: "decisions.triage", status: "skipped", reason: "triaged", cause: "triage" },
+				{ name: "lens.tests", status: "skipped", reason: "no verdict", cause: "unjudged" },
+			],
+			allowSkip: [],
+			producers: [],
+			resolutionPolicy: null,
+		});
+
+		expect(
+			(account.toJSON().payload as { filled: { name: string; cause: string | null }[] }).filled.map(
+				({ name, cause }) => [name, cause],
+			),
+		).toEqual([
+			["decisions.triage", "triage"],
+			["lens.tests", null],
+		]);
 	});
 
 	it("keys telemetry by its round's ID and writes cost in millionths", () => {
@@ -805,5 +847,62 @@ describe("ReviewRecords", () => {
 			failure: null,
 			inputCut: false,
 		});
+	});
+});
+
+describe("checkIdentity", () => {
+	const failed = {
+		name: "lens.correctness",
+		status: "failed",
+		version: "a".repeat(12),
+		level: "careful",
+		reason: "refused",
+	};
+
+	it("tells apart two failed lens variants that differ only by version", () => {
+		const other = { ...failed, version: "b".repeat(12) };
+		expect(checkIdentity(other)).not.toBe(checkIdentity(failed));
+	});
+
+	it("tells apart two failed lens variants that differ only by level", () => {
+		const other = { ...failed, level: "quick" };
+		expect(checkIdentity(other)).not.toBe(checkIdentity(failed));
+	});
+
+	it("gives two equal lens checks one identity whatever their key order, nested lineage included", () => {
+		const ran = {
+			name: "lens.correctness",
+			status: "ran",
+			version: "a".repeat(12),
+			level: "careful",
+			lineage: { model: "fake/heavy", by: "melian.yaml", outside: false },
+		};
+		const reordered = {
+			lineage: { outside: false, by: "melian.yaml", model: "fake/heavy" },
+			level: "careful",
+			version: "a".repeat(12),
+			status: "ran",
+			name: "lens.correctness",
+		};
+		expect(checkIdentity(reordered)).toBe(checkIdentity(ran));
+	});
+
+	// A stored check states `null` where the check it was written from left the field out or held `undefined`, so all
+	// three must match.
+	it("gives an absent field, an undefined one and a null one the same identity, at the top and inside lineage", () => {
+		const written = { ...failed, lineage: { model: "fake/heavy", by: "melian.yaml", outside: false } };
+		const stored = {
+			...failed,
+			error: null,
+			lineage: { model: "fake/heavy", by: "melian.yaml", outside: false, wanted: null, answeredAt: null },
+		};
+		expect(checkIdentity(stored)).toBe(checkIdentity(written));
+		const unset = { ...failed, error: undefined, lineage: { ...written.lineage, wanted: undefined } };
+		expect(checkIdentity(unset)).toBe(checkIdentity(written));
+	});
+
+	it("names any other check by its name alone", () => {
+		const guardrails = { name: "guardrails", status: "failed" };
+		expect(checkIdentity(guardrails)).toBe("guardrails");
 	});
 });

@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+	type AccountPayload,
 	blindCallers,
 	type Decider,
 	type DecisionRequest,
@@ -41,6 +42,7 @@ import * as pipelineTesting from "@melian-agent/pipeline/testing";
 import { afterAll, afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { pullRequestState } from "../../github/test/fixtures/scenario.ts";
+import { accountKey } from "../../pipeline/src/review-records.ts";
 import { dismiss as dismissIn, review as reviewIn } from "../src/commands.ts";
 import { doctor as doctorIn } from "../src/doctor.ts";
 import { main } from "../src/main.ts";
@@ -604,7 +606,7 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		const store = join(scratch, "records");
 		expect(melian(repo, ["review", target, "--records", `dir:${store}`], env).status).toBe(1);
 		const answer = melian(repo, ["coverage", target, "--records", `dir:${store}`, "--json"], env);
-		type Row = { key: string; lens: string; owed: boolean; reasons: string[] };
+		type Row = { key: string; lens: string; version: string; owed: boolean; reasons: string[] };
 		const rows = (JSON.parse(answer.stdout) as { rows: Row[] }).rows;
 		expect(answer.status).toBe(0);
 		// Scripted mode routes every tier as --model would, and the base commits no route, so none accepts its model.
@@ -625,9 +627,11 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		expect(again).toEqual(answer);
 		expect(none.status).toBe(0);
 		expect((JSON.parse(none.stdout) as { rows: Row[] }).rows).toEqual(
-			rows.map(({ key, lens }) => ({
+			rows.map(({ key, lens, version }) => ({
 				key,
 				lens,
+				version,
+				level: "careful",
 				owed: true,
 				reasons: ["noRecord"],
 				records: { noRecord: [] },
@@ -673,6 +677,119 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		expect(text.stdout).toBe(
 			`Round ${rounds[0]!.round}\n${Verdict.from(host).render(new Rendering({ ids: true, decided: true, target: "trusting" }))}`,
 		);
+	});
+
+	// Issue #810: the reader checks a round's account against the tier of the policy it reads, as the relay does.
+	it("reads a round whose account allows a skip its tier does not give as not reviewed", async () => {
+		const { repo, env } = goldenCheckout(goldens["clean-rename"]!, undefined, null);
+		policyBase(repo, "trusting", trustingPolicy);
+		const store = join(scratch, "records");
+		expect(melian(repo, ["review", "trusting", "--records", `dir:${store}`], env).status).toBe(0);
+		const [changeset] = readdirSync(join(store, "changesets"));
+		const records = await DirectoryRecordStore.open(store, reviewPayloads);
+		const exported = await records.list(changeset!);
+		const account = exported.find(({ kind }) => kind === "account")!;
+		const round = exported.find(({ kind }) => kind === "round")!;
+		const named = (envelope: typeof account) => {
+			const { kind, key, id } = SharedRecord.parseEnvelope(envelope);
+			return { kind, key, id };
+		};
+		const oldId = named(account).id;
+		// The forged round counts what the honest one does, and its account also allows the guardrails check to skip.
+		const payload = account.payload as AccountPayload;
+		const forgedPayload = { ...payload, allowSkip: [...payload.allowSkip, "guardrails"].sort() };
+		const forgedAccount = {
+			...account,
+			key: accountKey(round.revision ?? null, forgedPayload),
+			payload: forgedPayload,
+		};
+		const manifest = round.payload as { read: { id: string }[] };
+		const forgedRound = {
+			...round,
+			key: recordKey(`${round.key}-forged`),
+			payload: {
+				...manifest,
+				read: [...manifest.read.filter(({ id }) => id !== oldId), named(forgedAccount)].sort((a, b) =>
+					a.id < b.id ? -1 : 1,
+				),
+			},
+		};
+		await records.add([forgedAccount, forgedRound]);
+		await records.close();
+		const forgedId = named(forgedRound).id;
+
+		const json = melian(repo, ["findings", "trusting", "--records", `dir:${store}`, "--json"], env);
+
+		expect(json.status).toBe(0);
+		const rounds = JSON.parse(json.stdout) as { round: string; verdict: StoredVerdict }[];
+		const statuses = Object.fromEntries(rounds.map(({ round, verdict }) => [round, verdict.status]));
+		expect(statuses).toEqual({ [named(round).id]: "passed", [forgedId]: "not-reviewed" });
+		const forged = rounds.find(({ round }) => round === forgedId)!.verdict;
+		expect(forged.notRun.find(({ name }) => name === "records")?.reason).toBe(
+			`round ${forgedId} has an account that differs from what the tier of this checkout's policy and the round's own records give (otherSkips)`,
+		);
+	});
+
+	// Issue #810: the reader rebuilds each path's floor from the melian.yaml nearest it, so a skip a nested file allows
+	// still passes, though the root's floor would refuse it.
+	it("reads a round that triage skipped under a nested melian.yaml's skip floor as passed", async () => {
+		const repo = mkdtempSync(join(tmpdir(), "melian-cli-nested-"));
+		repos.push(repo);
+		git(repo, "init", "--quiet", "--initial-branch=main");
+		mkdirSync(join(repo, "services"));
+		writeFileSync(join(repo, "services/a.ts"), "export const a = 1;\n");
+		git(repo, "add", "--all");
+		git(repo, "commit", "--quiet", "-m", "base");
+		git(repo, "checkout", "--quiet", "-b", "feature");
+		writeFileSync(join(repo, "services/a.ts"), "export const a = 2;\n");
+		git(repo, "commit", "--quiet", "-am", "head");
+		const root = `tiers:\n  full: [guardrails, lens.correctness]\ntrust:\n  writers: true\nlenses:\n  correctness:\n    level: { floor: careful }\n`;
+		git(repo, "checkout", "--quiet", "-b", "trusting", "main");
+		writeFileSync(join(repo, "melian.yaml"), root);
+		writeFileSync(join(repo, "services/melian.yaml"), "lenses:\n  correctness:\n    level: { floor: skip }\n");
+		git(repo, "add", "--all");
+		git(repo, "commit", "--quiet", "-m", "trusting policy");
+		git(repo, "checkout", "--quiet", "feature");
+		git(repo, "merge", "--quiet", "--no-edit", "trusting");
+		const env = scriptFile({ correctness: [{ text: "Reported 0 findings." }] });
+		const store = join(scratch, "records");
+		const decider: Decider = {
+			name: "test-decider",
+			calibrated: false,
+			decide: async (request) => ({
+				answers: request.questions.map(({ id }) => ({ question: id, distribution: { skip: 1 } })),
+			}),
+		};
+		const code = await reviewIn(
+			{
+				cwd: repo,
+				env: { ...process.env, ...gitEnv, NO_COLOR: "1", XDG_CONFIG_HOME: noUserFiles, ...env },
+				stdout: () => undefined,
+				stderr: () => undefined,
+				color: false,
+				decide: async () => ({ decider, model: "test-model" }),
+			},
+			"trusting",
+			{ rerun: false, records: `dir:${store}` },
+		);
+		expect(code).toBe(0);
+		const host = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
+		expect(host.notRun).toEqual([
+			{
+				name: "lens.correctness",
+				status: "skipped",
+				reason: "triage skipped it, as its floor allows",
+				cause: "triage",
+			},
+		]);
+
+		const json = melian(repo, ["findings", "trusting", "--records", `dir:${store}`, "--json"], env);
+
+		expect(json.status).toBe(0);
+		const rounds = JSON.parse(json.stdout) as { round: string; verdict: StoredVerdict }[];
+		expect(
+			rounds.map(({ verdict }) => [verdict.status, verdict.notRun.find(({ name }) => name === "records")]),
+		).toEqual([["passed", undefined]]);
 	});
 
 	it("shows every round of the revision in ID order, and no round of another revision", async () => {

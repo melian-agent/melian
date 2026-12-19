@@ -40,7 +40,7 @@ describe("a record's classed fields as the producer writes them", () => {
 					records.account({
 						checks: [],
 						records: [],
-						filled: [{ name: "static.biome", status: "failed", version }],
+						filled: [{ name: "decisions.fast", status: "failed", version }],
 						allowSkip: [],
 						producers: [],
 						resolutionPolicy: null,

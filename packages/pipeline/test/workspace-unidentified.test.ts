@@ -41,17 +41,20 @@ describe("a workspace under an install Melian cannot identify", () => {
 		const requests: AdapterRequest[] = [];
 		const adapter: WorkspaceAdapter = {
 			kind: "fake 1",
+			reach: "internet",
 			unavailable: async () => undefined,
 			start: (request) => {
 				requests.push(request);
 				return { wait: async () => ({ exitCode: 0, signal: null }), end: async () => {} };
 			},
+			prepare: async () => ({ start: adapter.start, close: async () => {} }),
 		};
 		const keep = join(scratch, "keep");
 		const recipe = { image, prepare: ["npm ci"] };
 		const key = prepareRequest({
 			...recipe,
 			adapter: adapter.kind,
+			reach: adapter.reach,
 			tree: gitIn(checkout, "rev-parse", `${commit}^{tree}`),
 			build: builtBy("workspace"),
 		}).key;
@@ -66,7 +69,7 @@ describe("a workspace under an install Melian cannot identify", () => {
 			keep,
 			freeSpace: async () => 1024 ** 4,
 		});
-		expect(requests.filter((request) => request.network)).toHaveLength(1);
+		expect(requests.filter((request) => request.reach !== "none")).toHaveLength(1);
 		expect(readdirSync(workspace.path)).toEqual(["package.json"]);
 		await workspace.close();
 	});
@@ -75,11 +78,13 @@ describe("a workspace under an install Melian cannot identify", () => {
 		const requests: AdapterRequest[] = [];
 		const adapter: WorkspaceAdapter = {
 			kind: "fake 1",
+			reach: "internet",
 			unavailable: async () => undefined,
 			start: (request) => {
 				requests.push(request);
 				return { wait: async () => ({ exitCode: 0, signal: null }), end: async () => {} };
 			},
+			prepare: async () => ({ start: adapter.start, close: async () => {} }),
 		};
 		const keep = join(scratch, "keep");
 		for (let index = 0; index < 2; index++) {
@@ -94,7 +99,7 @@ describe("a workspace under an install Melian cannot identify", () => {
 			});
 			await workspace.close();
 		}
-		expect(requests.filter((request) => request.network)).toHaveLength(2);
+		expect(requests.filter((request) => request.reach !== "none")).toHaveLength(2);
 		expect(readdirSync(scratch)).toEqual(["checkout"]);
 	});
 });

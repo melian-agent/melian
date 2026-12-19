@@ -57,9 +57,15 @@ Commands:
                          refusing the whole batch unless the head's job may hand over every record in it. --check
                          checks the batch the same way and writes nothing.
   telemetry <range|#pr>  Read durable stage timings without running tasks. --json prints JSON.
-  coverage <range|#pr> [--records dir:<path>]
+  coverage <range|#pr> [--records dir:<path>|git:<remote>] [--plan <file>]
                          List each changed file and each lens of the review, as covered by the store's records or owed
                          a read, with why, then each finding and what judges it. Without --records every file is owed.
+                         git:<remote> reads melian/state from that remote of the clone, and never pushes.
+                         --plan <file> also writes the answer as a plan for a round, naming what it was computed
+                         from. It takes a three-dot range or a pull request, and a path outside any checkout,
+                         reached through no link a checkout holds. It refuses the plain cases of a path inside the
+                         checkout, and promises nothing more. It refuses a file that exists, and writes none when
+                         the head shares no history.
                          It runs nothing. --json prints JSON. Exits 0, or 2 when the head shares no history with
                          its base.
   dismiss <range|#pr> <id> --kind <kind> --reason <text> [--mitigated-by <path>]... [--only]
@@ -132,7 +138,9 @@ Options:
   --model <provider/id>  Route every tier to this model, over any route melian.yaml sets (review).
   --records dir:<path>   Export the review's records to a directory store as its tasks finish, when the base's
                          melian.yaml sets trust.writers: true; otherwise say so and export nothing (review). Read
-                         the rounds a directory store holds (findings).
+                         the rounds a directory store holds (findings). Read a directory store, or melian/state
+                         from a remote of the clone as git:<remote> (coverage).
+  --plan <file>          Write the answer as a plan for a round to that new file (coverage).
   --rerun                Run again the checks and lenses that failed in the last review of this base and head,
                          and ask triage again if its decision did not complete, rather than print what it
                          stored; a completed triage decision is never asked again (review).
@@ -254,6 +262,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				"require-probes": { type: "boolean", default: false },
 				"probe-gaps": { type: "string" },
 				records: { type: "string" },
+				plan: { type: "string" },
 				check: { type: "boolean", default: false },
 				cold: { type: "boolean", default: false },
 				all: { type: "boolean", default: false },
@@ -309,10 +318,20 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			throw new UsageError("--timeout is only available for probe");
 		if (name !== "dismiss" && (values.kind !== undefined || values["mitigated-by"] !== undefined))
 			throw new UsageError("--kind and --mitigated-by are only available for dismiss");
+		if (name !== "coverage" && values.plan !== undefined)
+			throw new UsageError("--plan is only available for coverage");
 		if (!["review", "findings", "dismiss", "coverage"].includes(name) && values.records !== undefined)
 			throw new UsageError("--records is only available for review, findings, dismiss and coverage");
-		if (values.records !== undefined && !/^dir:./.test(values.records))
-			throw new UsageError('--records takes a store such as "dir:<path>"');
+		// Git decides which names a remote may have, so only an empty one is refused here.
+		if (values.records !== undefined && name === "coverage" && values.records.startsWith("git:")) {
+			if (values.records === "git:")
+				throw new UsageError('coverage --records git: takes a remote of the clone, such as "git:origin"');
+		} else if (values.records !== undefined && !/^dir:./.test(values.records))
+			throw new UsageError(
+				name === "coverage"
+					? '--records takes a store such as "dir:<path>" or "git:origin"'
+					: '--records takes a store such as "dir:<path>"',
+			);
 		const expectBase = values["expect-base"];
 		const expectHead = values["expect-head"];
 		if (name !== "records" && values.check) throw new UsageError("--check is only available for records relay");
@@ -429,6 +448,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				return await coverage(scoped, one(rest, name, "range or pull request"), {
 					json: values.json,
 					...(values.records === undefined ? {} : { records: values.records }),
+					...(values.plan === undefined ? {} : { plan: values.plan }),
 				});
 			case "dismiss": {
 				if (rest.length !== 2) throw new UsageError("dismiss takes a range or pull request and a finding ID");

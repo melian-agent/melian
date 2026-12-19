@@ -1,0 +1,138 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "d030cfb91b0d5cc7d02175dfff5809fac938a3b7",
+    "head": "637ed8f13538d19f1d76b140c41a0a000e9fb148"
+  },
+  "claimsIn": [
+    "packages/cli/src/coverage.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "7f6cec736a4cf758b682132b88323b9bf3e7090c431521cd64af09049f36e333",
+  "mutants": [
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 159,
+      "column": 6,
+      "endLine": 159,
+      "endColumn": 56,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "780d04ae8f035abe9b035646cf22db1baaac857f9b075c930369923304bcfd8f",
+      "claim": "killed",
+      "survivorClasses": [],
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage",
+            "fails with the file system's error, not a refusal, when the plan's directory does not exist"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 159,
+      "column": 6,
+      "endLine": 159,
+      "endColumn": 56,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "94d59ba65e6b263e4ad70a65d663f6c63d29b8256f7c6fb20c39d1ccb66adc30",
+      "claim": "killed",
+      "survivorClasses": [],
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage",
+            "refuses to write a plan over a file that exists"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 159,
+      "column": 6,
+      "endLine": 159,
+      "endColumn": 56,
+      "mutatorName": "EqualityOperator",
+      "replacement": "(error as NodeJS.ErrnoException).code !== \"EEXIST\"",
+      "status": "generated",
+      "id": "a4520c3b30bb4feaf680916bbcf6dc6e692498124ddea0343f9e4a922ed2a1c2",
+      "claim": "killed",
+      "survivorClasses": [],
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage",
+            "refuses to write a plan over a file that exists"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 159,
+      "column": 48,
+      "endLine": 159,
+      "endColumn": 56,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "e01a3df25d6f6fe0319c8754960b29d16ed9639790708e9b4d55efcd57496e72"
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 160,
+      "column": 3,
+      "endLine": 162,
+      "endColumn": 5,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "03d89e7de326c12cf86e588bc02b7dfe1bd8ee115aa50b3576708570eed52964",
+      "claim": "killed",
+      "survivorClasses": [],
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage",
+            "refuses to write a plan over a file that exists"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 161,
+      "column": 4,
+      "endLine": 161,
+      "endColumn": 98,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "81f393418075698513945d4a4cec475a3ef8e8dcc4190a1e762a48764314089b"
+    }
+  ],
+  "total": 6,
+  "omitted": 0,
+  "unmutated": []
+}

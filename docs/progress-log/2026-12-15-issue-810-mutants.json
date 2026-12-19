@@ -1,0 +1,1589 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "6e6159d96ef814fb7aabfc3a15f1fe9ec4d10589",
+    "head": "ebe78f12c608fef259c2aea8ec7fb702125ad6f8"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/recorded-round.ts",
+    "packages/pipeline/src/record-relay.ts",
+    "packages/cli/src/commands.ts",
+    "packages/cli/src/relay.ts",
+    "packages/core/src/record-payloads.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "7f6cec736a4cf758b682132b88323b9bf3e7090c431521cd64af09049f36e333",
+  "mutants": [
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 743,
+      "column": 43,
+      "endLine": 750,
+      "endColumn": 2,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "4830475eaf6c81432d4fce2e6b2e08e4fff7c9498af20f327148662711d9d265",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/cli.test.ts",
+          "path": [
+            "melian review and findings",
+            "decides a round from the records a review exported, as the review decided it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 745,
+      "column": 66,
+      "endLine": 745,
+      "endColumn": 69,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "f0e5724f5a0134f580f7c3657f7e56e5b8ca5962e04bda3b385a5de07701e0e1"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 746,
+      "column": 15,
+      "endLine": 746,
+      "endColumn": 54,
+      "mutatorName": "LogicalOperator",
+      "replacement": "config.stages[\"pull-request\"] && \"full\"",
+      "status": "generated",
+      "id": "9513352dff491dd86fac16ec1ba7f18e9ed737240c9acab8fd583fc3ff5ff472",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/relay.test.ts",
+          "path": [
+            "melian records relay",
+            "checks the round against the tier the base's pull-request stage names"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 746,
+      "column": 29,
+      "endLine": 746,
+      "endColumn": 43,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "fe149c4707a8e375f9202cd3b32af0853794fc69062c152199e2ff8e9743cc87"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 746,
+      "column": 48,
+      "endLine": 746,
+      "endColumn": 54,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "680580d1edc12e81a263d50c4ddec15b70c850fce9c60d1dffeebff83ba339b5"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 748,
+      "column": 44,
+      "endLine": 748,
+      "endColumn": 111,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "7aef9955478116e2f89f9087f714f85dd077953a6c57c656231e33fb368081c6",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/cli.test.ts",
+          "path": [
+            "melian review and findings",
+            "decides a round from the records a review exported, as the review decided it"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 748,
+      "column": 102,
+      "endLine": 748,
+      "endColumn": 109,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "07db5ff6bedf375576b9975c38435397a03d053ae551052698998b31c5878513"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 893,
+      "column": 32,
+      "endLine": 893,
+      "endColumn": 104,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "39b45410ea2de9b1cb834d8249e6fdcc6ae629ad74cbe9e2a84e60c6fdb7031d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/cli.test.ts",
+          "path": [
+            "melian review and findings",
+            "decides a round from the records a review exported, as the review decided it"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "packages/cli/src/relay.ts",
+      "line": 33,
+      "column": 5,
+      "endLine": 33,
+      "endColumn": 38,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "await reviewed.trustsWriters()",
+      "status": "generated",
+      "id": "ea119ef3fa5f60b125249de891576cb19a00dab2ebdaa4a2c99814e5ae756912",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/relay.test.ts",
+          "path": [
+            "melian records relay",
+            "adds a writer's round and the records it reads to melian/state"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/relay.ts",
+      "line": 33,
+      "column": 5,
+      "endLine": 33,
+      "endColumn": 38,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "f8547f6632130f869efc869232a0f245aec20118551b55cf8653275e03e05991",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/relay.test.ts",
+          "path": [
+            "melian records relay",
+            "adds a writer's round and the records it reads to melian/state"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/relay.ts",
+      "line": 33,
+      "column": 5,
+      "endLine": 33,
+      "endColumn": 38,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "31d022b20ea1002bcc3d0bee49506695e4552dfb06aa39e3d69dd7de6a220a9c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/relay.test.ts",
+          "path": [
+            "melian records relay",
+            "refuses when the base does not trust writers"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 138,
+      "column": 111,
+      "endLine": 155,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "c20ad95a0df83af676fab6ca122c81a8bc7091db246703c94aef6feb2ba4ae4e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 141,
+      "column": 31,
+      "endLine": 153,
+      "endColumn": 2,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "e205ea364e7bfa5fb2e348f8423409e3a355951db833f3badb628343eb1e3652",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 142,
+      "column": 6,
+      "endLine": 142,
+      "endColumn": 29,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "ff06ce21658e2d07cebc22082a26f12ff349e62a1128a2f8994d2283e8b33697",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account names the verifier's check with no record of it as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 142,
+      "column": 6,
+      "endLine": 142,
+      "endColumn": 29,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "63d2a8e8490c481ac7aa6e6224bd0454feb453ae8f6c0387f80136d94cecdab1",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 142,
+      "column": 6,
+      "endLine": 142,
+      "endColumn": 29,
+      "mutatorName": "EqualityOperator",
+      "replacement": "record.kind !== \"check\"",
+      "status": "generated",
+      "id": "97d3947b2eb0f9f78235dfd805b35035e0f763b455656c042b4c802d38a86d64",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 142,
+      "column": 22,
+      "endLine": 142,
+      "endColumn": 29,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ce65c8b31b509e114d0cd836e4841a430b452b96df04d0c8ed7c8ea7354b02a9"
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 142,
+      "column": 31,
+      "endLine": 142,
+      "endColumn": 91,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "8aa9657c9502fd2924858476c22e8c0e47e06c5e6915015bec36fffb67a1bc31",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 143,
+      "column": 6,
+      "endLine": 143,
+      "endColumn": 62,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "791e5c027714b191ea88be8b2c9737a6a14ca40d1bb09348d73f3fa5cd8469e7",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 143,
+      "column": 6,
+      "endLine": 143,
+      "endColumn": 62,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "3dcc4aa031262e9e535735f4ecf7a8009926c23c0a67f256c64a94ef8c4861fe",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account names the verifier's check with no record of it as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 143,
+      "column": 6,
+      "endLine": 143,
+      "endColumn": 62,
+      "mutatorName": "LogicalOperator",
+      "replacement": "record.kind === \"lens\" && record.kind === \"verification\"",
+      "status": "generated",
+      "id": "01ca5adc9609c84bc89dbafbc089ae9a15729b9e996deef8cbf35d3b3a35a932",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account names the verifier's check with no record of it as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 143,
+      "column": 6,
+      "endLine": 143,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "b6a686376870962b9eb946fa97e4fd66ff93a19864f414fed3355909ff563524",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/record-relay.test.ts",
+          "path": [
+            "RelayBatch",
+            "with a tier of lenses",
+            "takes a round whose lens, triage and filled records give its account"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 143,
+      "column": 6,
+      "endLine": 143,
+      "endColumn": 28,
+      "mutatorName": "EqualityOperator",
+      "replacement": "record.kind !== \"lens\"",
+      "status": "generated",
+      "id": "7b4519bbb513e77c44f9d5a3bb96ed3cb3e5f50a30bd606b2dd5af2c491b8276",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 143,
+      "column": 22,
+      "endLine": 143,
+      "endColumn": 28,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "90b271faa9348d8510c491934ccd5348df267f9ea0ee46ed2ebb98e6c94f1034"
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 143,
+      "column": 32,
+      "endLine": 143,
+      "endColumn": 62,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "38d3950641969443402b2ac3bda26b8982722c0367f0e3595efc7593b1c92b91",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account names the verifier's check with no record of it as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 143,
+      "column": 32,
+      "endLine": 143,
+      "endColumn": 62,
+      "mutatorName": "EqualityOperator",
+      "replacement": "record.kind !== \"verification\"",
+      "status": "generated",
+      "id": "9d3cb6687b70e0407fa7752d0c96852a183e50690fee63576310dcafe7b7a8ab",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 143,
+      "column": 48,
+      "endLine": 143,
+      "endColumn": 62,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "d52fbb79ba53875696eba5288437b70732aacc171fd819f404a7df538810b454"
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 143,
+      "column": 64,
+      "endLine": 146,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "46c89b9c71e12b46dc845fe46976f92a653e3a9bc212df47ec6b3f8766cccfb4",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account names the verifier's check with no record of it as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 145,
+      "column": 7,
+      "endLine": 145,
+      "endColumn": 21,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "a13478ba4f54f7a4ec2103cdf1fdca2a44e2c9072572136aafac5158871199ba",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/record-relay.test.ts",
+          "path": [
+            "RelayBatch",
+            "with the verifier's check in the account",
+            "refuses the verifier's place in the account when the verification decided no check"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 145,
+      "column": 7,
+      "endLine": 145,
+      "endColumn": 21,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "0d673654170f4751543c476c3caab1266d7f1f193277a43c2b44932ca4a70ff4",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account names the verifier's check with no record of it as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 145,
+      "column": 7,
+      "endLine": 145,
+      "endColumn": 21,
+      "mutatorName": "EqualityOperator",
+      "replacement": "check === null",
+      "status": "generated",
+      "id": "fcf4163c040c721f4ea6da0ae65889270c03ebfe29c9b5dcd93e12b871c80980",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account names the verifier's check with no record of it as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 145,
+      "column": 23,
+      "endLine": 145,
+      "endColumn": 49,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "47a9e29e89dd292e5784cc7adff32e88310488546647ed6ebbd89e0356988991",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account names the verifier's check with no record of it as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 147,
+      "column": 19,
+      "endLine": 147,
+      "endColumn": 43,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "c778f30d5f6b8926192d6d8b0010ef26026636306e34d601b0c381bee49ca35a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 147,
+      "column": 19,
+      "endLine": 147,
+      "endColumn": 43,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "ac0c31a57d5061f992b12f93cd6ebfd7ea11cd3f14757f3e08e35e832b358886",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows triage a skip the lens's floor does not as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 147,
+      "column": 19,
+      "endLine": 147,
+      "endColumn": 43,
+      "mutatorName": "EqualityOperator",
+      "replacement": "record.kind !== \"triage\"",
+      "status": "generated",
+      "id": "b5c46344bb18015be625af95fae66b8bc6f6f45c23a9e338939078643c469513",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 147,
+      "column": 35,
+      "endLine": 147,
+      "endColumn": 43,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ac5a5c44b6ba71f342933a06c2177ae723175e48d0071e9edb59704419546b48"
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 148,
+      "column": 6,
+      "endLine": 148,
+      "endColumn": 23,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "e358093a0534e49bc5bc78f10cc070511fff06c3e65a7a7a10b190020e3f01d0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 148,
+      "column": 6,
+      "endLine": 148,
+      "endColumn": 23,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "9ad57155edef3115d3939c6e62647fef68f94ca5b55b44d03d79cdce47f09590",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows triage a skip the lens's floor does not as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 148,
+      "column": 6,
+      "endLine": 148,
+      "endColumn": 23,
+      "mutatorName": "EqualityOperator",
+      "replacement": "decision === null",
+      "status": "generated",
+      "id": "4ff305d21e3447ba508b679550021d79c5e9e469e327be08cf0efd3e1d1cad2e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 148,
+      "column": 25,
+      "endLine": 152,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "81e9eeb3c70d4c2722240dc6d08a64403bf61a78a3018afb56f9af77e62b2d2c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows triage a skip the lens's floor does not as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 149,
+      "column": 7,
+      "endLine": 149,
+      "endColumn": 27,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "749925aad37d360fb7b7ee11edaebf16402d28162b873437e86f12958e29d31c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows triage a skip the lens's floor does not as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 149,
+      "column": 7,
+      "endLine": 149,
+      "endColumn": 27,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "d8533c1f67c24a8ec9eadc36a4f20af17046de893af3569b29b7cb66d176633e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "every record reader's two answers",
+            "refuses a round that counts two triage decisions, in both orders, as the relay does"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 149,
+      "column": 7,
+      "endLine": 149,
+      "endColumn": 27,
+      "mutatorName": "EqualityOperator",
+      "replacement": "triage === undefined",
+      "status": "generated",
+      "id": "5fee5502ee6ae9961eea75c8563594dfe68aca85604b76f63e0727a5dde31207",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows triage a skip the lens's floor does not as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 150,
+      "column": 40,
+      "endLine": 150,
+      "endColumn": 88,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "86c3d39e062ab08bff4d213fd5658ac8f22a851574af16c30c2671ba31aaab4d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows triage a skip the lens's floor does not as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 150,
+      "column": 67,
+      "endLine": 150,
+      "endColumn": 87,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "f3f5976b0183d8c9de7dc33a739f660a1190450e6be27a026571aa024017ed44",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows triage a skip the lens's floor does not as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 151,
+      "column": 12,
+      "endLine": 151,
+      "endColumn": 77,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "7eace0c17480501ace0962f1faa4bec0b2a5d342f5fd4e9d510e407c81456be5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows triage a skip the lens's floor does not as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 154,
+      "column": 8,
+      "endLine": 154,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "42d43d1a1a3643e271cc1e77057c6a16953b612e88c91109b2db06af8eb0357a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows triage a skip the lens's floor does not as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 154,
+      "column": 8,
+      "endLine": 154,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "c3c4ec8d26decc82dfcffdcf563b9c97d0454cd9190a858af753146ed1a79060",
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "allowSkip reads triage only by destructuring, so a triage key holding undefined reads as no key."
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 154,
+      "column": 8,
+      "endLine": 154,
+      "endColumn": 28,
+      "mutatorName": "EqualityOperator",
+      "replacement": "triage !== undefined",
+      "status": "generated",
+      "id": "46fa9973f0b7994204bd7b90f1e65ec2f8b6abe3cdacc9cd2c27e6b13061c443",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows triage a skip the lens's floor does not as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 154,
+      "column": 31,
+      "endLine": 154,
+      "endColumn": 42,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "bf10372f78970c8c00fc5cd293e4a907366af34a84f5d8b318029be1767cf5ac",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 154,
+      "column": 45,
+      "endLine": 154,
+      "endColumn": 64,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "b896e29c7a6755d6e1a1153c0bdda762e839f8c340d9f455ba86a275585ef858",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows triage a skip the lens's floor does not as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 268,
+      "column": 6,
+      "endLine": 268,
+      "endColumn": 25,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "8e2b0ecb7af244c5e780c1d11291d413a11171077a47450b1c42e3e2654584d1",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "every record reader's two answers",
+            "refuses a round that counts two triage decisions, in both orders, as the relay does"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 268,
+      "column": 6,
+      "endLine": 268,
+      "endColumn": 25,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "a9c3f76c3563c5b0808f69377c9848fe1b1b53a44b39b0e38be116bedaf493d3",
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "Unreachable: the batch-wide check above refuses two decided triage records with triageCount, and the counted records are a subset of the batch, so roundFacts never returns undefined here."
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 268,
+      "column": 6,
+      "endLine": 268,
+      "endColumn": 25,
+      "mutatorName": "EqualityOperator",
+      "replacement": "facts !== undefined",
+      "status": "generated",
+      "id": "db9447e1b29bb8dfade593c4ac1b6549321cfe8501a3f1bdf7b70d06a279ab94",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "every record reader's two answers",
+            "refuses a round that counts two triage decisions, in both orders, as the relay does"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 268,
+      "column": 27,
+      "endLine": 268,
+      "endColumn": 79,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "d0a7ead82ee25e5c7644076a0d680d04d3e04a7f185342b3e3791b38518dd055",
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "Unreachable: the batch-wide check above refuses two decided triage records with triageCount, and the counted records are a subset of the batch, so roundFacts never returns undefined here."
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/record-relay.ts",
+      "line": 268,
+      "column": 50,
+      "endLine": 268,
+      "endColumn": 63,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "6dc8bf332d9dc8886a6835573876802e7703a5ecd94d5d4d58dbc346937a6f10"
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 229,
+      "column": 6,
+      "endLine": 229,
+      "endColumn": 27,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "49c4a39bb7825ee603b4573b8ecdcb1255f5573d35352581d4dc44e9e275ec27",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "passes the same round when the record's cause gives the skip"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 229,
+      "column": 6,
+      "endLine": 229,
+      "endColumn": 27,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "db1e12dee9163981c4f9ca16bddc3a6724b2d662c6a1df3001b6db326a9766ff",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 229,
+      "column": 6,
+      "endLine": 229,
+      "endColumn": 27,
+      "mutatorName": "EqualityOperator",
+      "replacement": "differs === undefined",
+      "status": "generated",
+      "id": "fa29348f8ced31f38ef7edb4a8f7d3e07c5e7b0228bf3b821e88787ec559f1e9",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 229,
+      "column": 29,
+      "endLine": 236,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "f11cc1cbd2b62724c3cb137059232c5f537ff16e18a2f41682ec378b8dfe260f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 230,
+      "column": 17,
+      "endLine": 230,
+      "endColumn": 43,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "6d8b84be372d56e2849def280aa553a3afe49fc2c8f6b5f77de6bb8bd16e923a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 230,
+      "column": 17,
+      "endLine": 230,
+      "endColumn": 43,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "dd7a944212b1bcad95cb74de31d08d49086f28fdbabfebd4c06ea91271accfa9",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "names the policy commit it read when it refuses under a revision"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 230,
+      "column": 17,
+      "endLine": 230,
+      "endColumn": 43,
+      "mutatorName": "EqualityOperator",
+      "replacement": "policy.kind !== \"revision\"",
+      "status": "generated",
+      "id": "d2ca1c54548591c03e07fae66c02de6bbc340e95d10dab0443173dfb73ffde5e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 230,
+      "column": 33,
+      "endLine": 230,
+      "endColumn": 43,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "be2037fa8e9858fe531b0c43cc3d6c91a52e87c8e8a0574814650d83b9568dc8"
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 230,
+      "column": 46,
+      "endLine": 230,
+      "endColumn": 78,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "178cb2ff1cd87443084c3a3be7e1f635245a7fcd74f3d81ca4dd75e1408e19f2"
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 230,
+      "column": 81,
+      "endLine": 230,
+      "endColumn": 105,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "6df8e0229a2bf6ec7dc6507181d4637bac6716d8f59df6ccc7e528f2d66788f9"
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 233,
+      "column": 4,
+      "endLine": 233,
+      "endColumn": 110,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "71e6822f7553461f09485b43891f0f59f489f0baad966555fd632d286cc661b3"
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 325,
+      "column": 22,
+      "endLine": 325,
+      "endColumn": 43,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "fa1becc6369a5fa7e83c7087ddf95fa059b462802463684c92b87d8c2a0505aa",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 328,
+      "column": 5,
+      "endLine": 328,
+      "endColumn": 24,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "78b4fc9d5c33fdd73a1c7af18ff4391d74037dbb7f188b24b3257f29353b7798",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 328,
+      "column": 5,
+      "endLine": 328,
+      "endColumn": 24,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "0488e12e05801ee888a9a2848f186440579a5bc0de03a2c995693354cd47bc5f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "every record reader's two answers",
+            "refuses a round that counts two triage decisions, in both orders, as the relay does"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 328,
+      "column": 5,
+      "endLine": 328,
+      "endColumn": 24,
+      "mutatorName": "EqualityOperator",
+      "replacement": "facts !== undefined",
+      "status": "generated",
+      "id": "07a7f72df81d0059a72b423d958c322431ebb131604e28d77bc4b4a766e8b531",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "RecordedRound.verdict checks the account against its tier",
+            "reads a round whose account allows a skip the tier does not give as not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 328,
+      "column": 33,
+      "endLine": 328,
+      "endColumn": 117,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "7fe8761230dd37e377ac958674b30493072c652bbd444f20dfb8cb61ea955c8b",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "every record reader's two answers",
+            "refuses a round that counts two triage decisions, in both orders, as the relay does"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 328,
+      "column": 44,
+      "endLine": 328,
+      "endColumn": 115,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ee670a70289b548ece822c088fae2787b2370a29506dc3ff3f0683dec0795d54"
+    },
+    {
+      "file": "packages/core/src/record-payloads.ts",
+      "line": 819,
+      "column": 6,
+      "endLine": 819,
+      "endColumn": 13,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "4beefe7a75992d65269a30277c60e099f35d3b18df276b51240e8cb24cd9f45c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/review-payloads.test.ts",
+          "path": [
+            "review payload checks",
+            "takes a version 1 account that fills static.enola"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/record-payloads.ts",
+      "line": 819,
+      "column": 6,
+      "endLine": 819,
+      "endColumn": 13,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "5c72b405c557232866155bdb65f13a64c91aaee0c2ee1aa82ce9c8f3ad9d76bf",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/review-payloads.test.ts",
+          "path": [
+            "review payload checks",
+            "refuses a version 2 account that fills static.tsc"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/record-payloads.ts",
+      "line": 819,
+      "column": 6,
+      "endLine": 819,
+      "endColumn": 13,
+      "mutatorName": "EqualityOperator",
+      "replacement": "v === 1",
+      "status": "generated",
+      "id": "a5b1879d095d99cde94022abf2c89275de553c8b40f015d3dfd610a19f6b2bc8",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/review-payloads.test.ts",
+          "path": [
+            "review payload checks",
+            "refuses a version 2 account that fills static.tsc"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 91,
+      "column": 41,
+      "endLine": 91,
+      "endColumn": 107,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "dd296458d79cb6349eb80e94c495754e2a5862146ad7fb197cddc8a25b6b1496"
+    }
+  ],
+  "total": 77,
+  "omitted": 0,
+  "unmutated": []
+}

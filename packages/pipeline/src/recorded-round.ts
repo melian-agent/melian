@@ -1,5 +1,6 @@
 import {
 	type AccountPayload,
+	type AccountPayloadV2,
 	Adjudication,
 	type ChangedFile,
 	type CheckPayload,
@@ -21,10 +22,12 @@ import {
 	RecordSet,
 	type RepositorySource,
 	Revision,
+	type RoundFacts,
 	reviewPayloads,
 	type SharedRecord,
 	type StoredFinding,
 	scrutinyLevels,
+	type TierAccount,
 	type Verdict,
 	type VerificationPayload,
 	type VerificationPayloadV4,
@@ -38,6 +41,7 @@ import {
 	type VerificationClaim,
 } from "./findings.ts";
 import { lensSources, provingHunk, reviewFiles } from "./lens-tools.ts";
+import { roundFacts } from "./record-relay.ts";
 import { accountKey, inManifestOrder } from "./review-records.ts";
 
 /** What a recorded round's verdict is decided under, which its records do not hold. */
@@ -52,6 +56,11 @@ export type RecordedRoundContext = {
 	 */
 	readonly repoRoot?: string;
 	readonly policy?: RepositorySource;
+	/**
+	 * The account of the tier the policy source names, which decides the skips a round may allow. A round whose account
+	 * differs from it, or from its own records, reads as not reviewed.
+	 */
+	readonly tier: TierAccount;
 	/** The IDs of findings an earlier revision sighted. Without them every finding reads as new. */
 	readonly seenBefore?: readonly string[];
 };
@@ -103,7 +112,8 @@ export type EndedDismissal = {
 type Pieces =
 	| {
 			readonly revision: string | undefined;
-			readonly account: AccountPayload;
+			readonly account: AccountPayload | AccountPayloadV2;
+			readonly facts: RoundFacts;
 			readonly checks: CheckRecord[];
 			readonly sightings: StoredFinding[];
 			readonly claims: VerificationClaim[];
@@ -214,13 +224,23 @@ export class RecordedRound {
 				`was decided under resolution policy ${decidedUnder}, and this checkout's reads ${policies.fingerprint}`,
 				context,
 			);
+		// The account says which skips its tier allows, and only the reader's own tier account may decide that.
+		const differs = context.tier.refusal(pieces.account, pieces.facts);
+		if (differs !== undefined) {
+			const under = policy.kind === "revision" ? `the policy at ${policy.commit}` : "this checkout's policy";
+			return notReviewed(
+				this.id,
+				`has an account that differs from what the tier of ${under} and the round's own records give (${differs})`,
+				context,
+			);
+		}
 		const verifies = await verifyingAt(repoRoot, policy);
 		return new Adjudication({
 			findings,
 			manifest: pieces.account.checks,
 			checks: pieces.checks,
 			config: policies,
-			allowSkip: pieces.account.allowSkip,
+			allowSkip: context.tier.allowSkip(pieces.facts),
 			// A finding the host asked its verifier about owes a judgement whatever its level, and the round is not reviewed
 			// without one. Any other report is capped at advisory only when its lens ran only at levels that do not verify,
 			// so a live finding the host's dismissal kept from the verifier blocks here as it would on the host.
@@ -295,12 +315,17 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 	if (accountRecord === undefined) return { refused: "names no account, or more than one" };
 	if ((accountRecord.payload as { v: number }).v === 1)
 		return { refused: "names an account written before accounts named their resolution policy" };
-	const account = accountRecord.payload as AccountPayload;
+	const account = accountRecord.payload as AccountPayload | AccountPayloadV2;
 	const named = round.manifest()!.read.filter((entry) => entry.kind !== "account");
 	const ids = named.map((entry) => entry.id).sort();
 	if (accountRecord.key !== accountKey(round.revision ?? null, account) || account.records.join() !== ids.join())
 		return { refused: "names an account of other records than its own" };
 	const byId = new Map(set.records().map((record) => [record.id, record]));
+	const facts = roundFacts(
+		account.records.map((id) => byId.get(id)!),
+		account,
+	);
+	if (facts === undefined) return { refused: "counts two triage decisions, and a review decides triage once a round" };
 	// A run that stands for its lens counts every finding; an escalated run's kept quick run counts only those it names.
 	const producers = new Set(
 		account.producers.filter(({ ids }) => ids === null).map(({ check, version }) => `${check}@${version ?? ""}`),
@@ -356,6 +381,7 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 	return {
 		revision: round.revision,
 		account,
+		facts,
 		checks: ordered,
 		sightings,
 		claims,

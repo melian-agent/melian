@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
-import { Lens, loadConfig, RecordError, Revision, reviewPayloads, TierAccount } from "@melian-agent/core";
-import { ChangeLenses, headCodeChecks, RelayBatch } from "@melian-agent/pipeline";
+import { RecordError, Revision, reviewPayloads } from "@melian-agent/core";
+import { headCodeChecks, RelayBatch } from "@melian-agent/pipeline";
 import { GitRecordStore } from "@melian-agent/state-git";
 import { type Io, ReviewSource, writerTrust } from "./commands.ts";
 import { CliError, fromCheckout, git, stateDirectory } from "./repository.ts";
@@ -29,20 +29,16 @@ export async function relayRecords(
 	const { repoRoot } = changeset;
 	// The records are judged under the policy that produced them: the approved base, which the round's review read.
 	const source = { kind: "revision", commit: options.expect.base } as const;
-	if (!(await ReviewSource.of(changeset, source).trustsWriters()))
+	const reviewed = ReviewSource.of(changeset, source);
+	if (!(await reviewed.trustsWriters()))
 		throw new CliError("the base's melian.yaml does not set trust.writers: true, so nothing was relayed");
 	// A head whose writer Melian cannot establish hands over what a fork's may, which is less.
 	const fork = !(await writerTrust(provider, pullRequest)).trusted;
-	const { config } = await loadConfig(repoRoot, source, ".");
-	const tier = config.stages["pull-request"] ?? "full";
-	const lenses = await Lens.load(repoRoot, source, changeset.revision.paths());
-	// The floor decides no skip, since neither floor is skip, so the head's trust need not choose it here.
-	const selection = await ChangeLenses.read({ changeset, lenses, config, tier, policy: source, floor: "quick" });
 	const batch = await RelayBatch.read(resolve(io.cwd, options.from.slice("dir:".length)), {
 		changeset: changeset.id,
 		revision: Revision.key(changeset.revision),
 		fork,
-		tier: TierAccount.of(config, tier, selection.tierLenses()),
+		tier: await reviewed.tierAccount(),
 		handedOver: headCodeChecks,
 	});
 	if (options.check === true) {
