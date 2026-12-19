@@ -267,6 +267,17 @@ describe("SandboxAdapter.find", () => {
 		}
 	}
 
+	it("denies the home directory $HOME names through the link before its parent segment, as the kernel resolves it", async () => {
+		mkdirSync(join(root, "vault", "inner"), { recursive: true });
+		mkdirSync(join(root, "vault", "home"));
+		mkdirSync(join(root, "home", "home"));
+		symlinkSync(join(root, "vault", "inner"), join(root, "home", "link"));
+		const database = realpathSync(mkdtempSync(join(root, "database-")));
+		const policy = await deniedWith(database, `${root}/home/link/../home`);
+		expect(policy.deny).toContain(join(root, "vault", "home"));
+		expect(policy.deny).not.toContain(join(root, "home", "home"));
+	});
+
 	it("denies the home directory $HOME names, and the list under it, where the password database names another", async () => {
 		const database = realpathSync(mkdtempSync(join(root, "database-")));
 		const environment = realpathSync(mkdtempSync(join(root, "environment-")));
