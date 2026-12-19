@@ -549,6 +549,13 @@ describe("listedPaths", () => {
 		expect(paths.filter((path) => /^\/[ugp]3/.test(path))).toEqual(["/u3", "/g3", "/p3/etc/npmrc"]);
 	});
 
+	it("splits KUBECONFIG's list on a colon, and lists any other variable's path holding one whole", () => {
+		const paths = pathsOf({ home: "/h", env: { KUBECONFIG: "/k:/l", GNUPGHOME: "/g:h" }, execPath: "/n/bin/node" });
+		expect(paths).toEqual(expect.arrayContaining(["/k", "/l", "/g:h"]));
+		expect(paths).not.toContain("/k:/l");
+		expect(paths).not.toContain("/g");
+	});
+
 	it("ignores an empty variable", () => {
 		const bare = pathsOf({ home: "/h", env: {}, execPath: "/n/bin/node" });
 		expect(pathsOf({ home: "/h", env: { CODEX_HOME: "", XDG_CONFIG_HOME: "" }, execPath: "/n/bin/node" })).toEqual(
