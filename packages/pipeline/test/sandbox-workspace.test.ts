@@ -311,7 +311,15 @@ describe("SandboxAdapter.find", () => {
 		const home = realpathSync(mkdtempSync(join(root, "home-")));
 		// Under `npm run`, npm's own variables name one file more than once, and the denials name each once.
 		expect((await deniedWith(home, home)).deny).toEqual([
-			...new Set([home, ...pathsOf({ home, env: { ...process.env, HOME: home }, execPath: process.execPath })]),
+			...new Set([
+				home,
+				...pathsOf({
+					home,
+					env: { ...process.env, HOME: home },
+					execPath: process.execPath,
+					uid: process.getuid?.(),
+				}),
+			]),
 		]);
 	});
 
@@ -435,9 +443,10 @@ describe("listedPaths", () => {
 			GIT_CONFIG_GLOBAL: "/gitconfig",
 			PIP_CONFIG_FILE: "/pip.conf",
 			MYSQL_HOME: "/mysql",
+			XDG_RUNTIME_DIR: "/runtime",
 		};
 		const h = "/h";
-		expect(pathsOf({ home: h, env, execPath: node })).toEqual([
+		expect(pathsOf({ home: h, env, execPath: node, uid: 7 })).toEqual([
 			...[".ssh", ".aws", ".gnupg", ".codex", ".claude", ".pi", ".npmrc", ".netrc"].map((name) => `/h/${name}`),
 			...[".bash_history", ".zsh_history", ".history", ".node_repl_history", ".python_history"].map(
 				(name) => `/h/${name}`,
@@ -445,6 +454,7 @@ describe("listedPaths", () => {
 			"/h/.config/gh",
 			"/h/.config/melian",
 			"/h/.local/share/keyrings",
+			"/h/.local/share/fish",
 			...[
 				".azure",
 				".config/gcloud",
@@ -536,6 +546,8 @@ describe("listedPaths", () => {
 			"/gitconfig",
 			"/pip.conf",
 			"/mysql/my.cnf",
+			"/runtime/containers/auth.json",
+			"/run/user/7/containers/auth.json",
 			join(root, "node", "etc", "npmrc"),
 			join(root, "node", "lib", "node_modules", "npm", "npmrc"),
 			"/etc/npmrc",

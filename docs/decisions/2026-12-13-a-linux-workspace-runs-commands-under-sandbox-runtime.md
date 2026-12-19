@@ -59,6 +59,7 @@ The variables, and why each is there:
 - `NPM_CONFIG_PREFIX`, in any letter case, moves npm's global configuration to its `etc/npmrc`.
 - `XDG_CONFIG_HOME` moves gh's and Melian's configuration to its `gh` and `melian`.
 - `XDG_DATA_HOME` moves the desktop keyring to its `keyrings`, and fish's history to its `fish`.
+- `XDG_RUNTIME_DIR` moves the container tools' default login to its `containers/auth.json`.
 - `GNUPGHOME` moves GnuPG's keys.
 - `AWS_SHARED_CREDENTIALS_FILE` and `AWS_CONFIG_FILE` move AWS's credentials and profiles.
 - `HISTFILE` moves a shell's history.
@@ -73,6 +74,8 @@ An empty variable counts as unset. A relative `MELIAN_STATE_DIR` is under the ch
 The issue lists `.ssh`, `.aws`, `.gnupg`, gh's and Melian's configuration and store, any `.git` outside the workspace, `.codex`, `.claude`, `.pi`, any `.env`, every npm configuration file, shell history and keychains.
 
 The maintainer widened it on 2026-12-19: no workspace policy can open a file that holds a secret, for any toolchain. He answered "all toolchains, all secrets" in the coordinator's session, and "802 list read" to [the list proposed on pull request #802](https://github.com/melian-agent/melian/pull/802#issuecomment-7870217638), as [recorded there](https://github.com/melian-agent/melian/pull/802#issuecomment-7872287607): `~/.gitconfig` stays out, since it holds no secret of its own, and `~/.claude.json` is in. Under the home directory the list adds the logins of Docker, Kubernetes, Helm, Google Cloud, Azure, DigitalOcean, GitLab and hub; the registry tokens of Cargo, Maven, Gradle, pip, Poetry, RubyGems, Bundler, Composer, NuGet, Yarn, Go and Terraform; git's stored credentials, `.pgpass`, `.my.cnf`, `.vault-token` and `pass`'s store. `listedUnderHome` in the adapter holds them all. A list of names cannot be complete: a toolchain Melian does not know keeps its secret where the list does not look, and the home directory's denial is what covers it until a policy opens that place.
+
+Two entries came after his read, within that ruling, as the coordinator read it on 2026-12-20: fish's history at its default place, `~/.local/share/fish`, and the container tools' login in the runtime directory, `$XDG_RUNTIME_DIR/containers/auth.json`, and `/run/user/<uid>/containers/auth.json`, where podman writes it when the variable is unset.
 
 A more specific allow wins in sandbox-runtime, and a hard link in an opened directory serves a listed file, so Melian enforces the list itself, every time a workspace opens, before any command runs:
 

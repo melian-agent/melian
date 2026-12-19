@@ -118,6 +118,7 @@ const listedUnderHome = [
 	join(".config", "gh"),
 	join(".config", "melian"),
 	join(".local", "share", "keyrings"),
+	join(".local", "share", "fish"),
 	// Every other well-known credential store: a whole directory where all of it is credentials, and only the credential
 	// file where the rest is a cache a workspace may open.
 	".azure",
@@ -209,6 +210,8 @@ const listedByVariable: Readonly<Record<string, readonly string[]>> = {
 	GIT_CONFIG_GLOBAL: [],
 	PIP_CONFIG_FILE: [],
 	MYSQL_HOME: ["my.cnf"],
+	// podman's, buildah's and skopeo's login.
+	XDG_RUNTIME_DIR: [join("containers", "auth.json")],
 };
 
 /** The host a Linux workspace is built for; a test passes its own. */
@@ -220,6 +223,8 @@ export interface SandboxHost {
 	readonly env: Readonly<Record<string, string | undefined>>;
 	/** The Node that runs Melian, whose prefix holds the global npmrc and npm's builtin one. */
 	readonly execPath: string;
+	/** Melian's user ID, whose runtime directory under `/run/user` holds podman's login when `XDG_RUNTIME_DIR` is unset. */
+	readonly uid?: number;
 }
 
 /**
@@ -269,6 +274,7 @@ export function listedPaths(
 		paths: [
 			...[host.home, ...(host.otherHomes ?? [])].flatMap((home) => listedUnderHome.map((path) => join(home, path))),
 			...variables,
+			...(host.uid === undefined ? [] : [join("/run", "user", String(host.uid), "containers", "auth.json")]),
 			join(prefix, "etc", "npmrc"),
 			join(prefix, "lib", "node_modules", "npm", "npmrc"),
 			"/etc/npmrc",
@@ -352,6 +358,7 @@ function ownHost(
 		),
 		env: process.env,
 		execPath: process.execPath,
+		uid: process.getuid?.(),
 	};
 }
 
