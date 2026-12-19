@@ -814,8 +814,9 @@ export const reviewPayloads: PayloadChecks = {
 		if (refused !== undefined) return refused;
 		const { checks, records, filled, allowSkip, producers } = payload as AnyAccountPayload;
 		// A review fills only the tier's lenses and questions and the verifier, so any other check arrives as its record,
-		// and an account cannot stand in for a record it left out. Main's versions filled none either.
-		if (v === 3) {
+		// and an account cannot stand in for a record it left out. Version 1 is exempt: main's version-1 accounts honestly
+		// filled static.enola, and no current code writes version 1.
+		if (v !== 1) {
 			const recordOnly = filled.findIndex(
 				({ name }) => !name.startsWith("lens.") && !name.startsWith("decisions.") && name !== "verifier",
 			);

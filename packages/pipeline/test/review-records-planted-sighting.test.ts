@@ -36,6 +36,7 @@ import { DismissError } from "../src/errors.ts";
 import { FindingsDocument, replaceCheckFindings, stampOf } from "../src/findings.ts";
 import { type DismissalFacts, ReviewRecords } from "../src/review-records.ts";
 import { StaticProof } from "../src/static-proof.ts";
+import { reviewedTier } from "./fixtures/read-exported.ts";
 import { commit, createRepository, lines, removeRepository } from "./fixtures/repo.ts";
 
 // Text an earlier build stored from Biome's output, such as a login it led Biome to read.
@@ -113,18 +114,20 @@ async function round(
 	const quiet = () => fauxAssistantMessage("No findings.");
 	scriptConversations(fake, [{ match: "You are the correctness reviewer", replies: [quiet, quiet] }]);
 	const store = new MemoryRecordStore({ payloads: reviewPayloads });
+	const lenses = (await Lens.builtins()).filter(({ name }) => name === "correctness");
 	const { verdict } = await reviewChangeset({
 		harness,
 		changeset,
 		config,
-		lenses: (await Lens.builtins()).filter(({ name }) => name === "correctness"),
+		lenses,
 		standards: [],
 		models: fake.review,
 		checkRun: handed,
 		policy: { kind: "worktree" },
 		records: store,
 	});
-	return { changeset, verdict, root, store, handed, stored: await store.list(changeset.id) };
+	const tier = await reviewedTier({ changeset, config, lenses, policy: { kind: "worktree" } });
+	return { changeset, tier, verdict, root, store, handed, stored: await store.list(changeset.id) };
 }
 
 const biome = (stored: readonly RecordEnvelope[]) =>
@@ -142,6 +145,13 @@ describe("a static check's sightings, beside the run a host made of the same rev
 	});
 
 	it("are withheld when a sighting an older build stored sits beside them", async () => {
+		// tsc's shared sighting on the same file lets the reader fingerprint the policy as the host did, so only the
+		// withheld record can leave the round not reviewed.
+		config = { ...config, tiers: { ...config.tiers, full: ["static.biome", "static.tsc", "lens.correctness"] } };
+		commit(repo, {
+			"tsconfig.json": '{ "compilerOptions": { "strict": true, "noEmit": true }, "include": ["src"] }\n',
+			"src/a.ts": lines("debugger;", 'export const a: number = "two";'),
+		});
 		const reviewed = await round(async (root, revision) => {
 			await root.commit((tx) => upsertFinding(tx, root.id, planted, revision), context);
 		});
@@ -159,8 +169,13 @@ describe("a static check's sightings, beside the run a host made of the same rev
 			config,
 			repoRoot: repo,
 			policy: { kind: "worktree" },
+			tier: reviewed.tier,
 		});
 		expect(read.status).toBe("not-reviewed");
+		expect(read.ran?.map(({ name }) => name)).toEqual(["static.tsc", "lens.correctness"]);
+		expect(read.notRun).toEqual([
+			{ name: "static.biome", status: "failed", reason: "withheld", error: expect.any(String) },
+		]);
 	});
 
 	// A caller can pair one run's records with another request, or a request can share a run's 16-character task key.
@@ -382,6 +397,7 @@ describe("a dismissal of a static finding whose sighting its run stamped", { tim
 			config,
 			repoRoot: repo,
 			policy: { kind: "worktree" },
+			tier: reviewed.tier,
 		});
 		expect(read.dismissed.map(({ properties }) => properties.id)).toEqual([facts.finding]);
 	});
