@@ -802,7 +802,7 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		expect(summary(read(records, { world: W1 }), { F, G }).slice(1)).toEqual(["F: dismissed", "G: candidate"]);
 	});
 
-	it("applies a dismissal only to a sighting whose cited entries equal its own, not to one that cites more", () => {
+	it("applies a dismissal only while every standing sighting cites exactly its entries, none of them more", () => {
 		const world: World = { ...W1, "x.ts": ["5", "5"] };
 		const narrow = finding("a.ts");
 		const wider = finding("a.ts", { evidence: ["x.ts"] });
@@ -813,7 +813,13 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 			...reviewed(run({ world, sightings: [narrow] }), run({ world, sightings: [wider] })),
 			dismissal(narrow, world),
 		];
-		expect(summary(read(both, { world }), { F: wider }).slice(1)).toEqual(["F: dismissed"]);
+		// A second run sights the finding citing a file the dismissal never saw, so the dismissal covers neither.
+		expect(summary(read(both, { world }), { F: wider }).slice(1)).toEqual(["F: candidate"]);
+		const twice = [
+			...reviewed(run({ world, sightings: [narrow] }), run({ world, sightings: [narrow] })),
+			dismissal(narrow, world),
+		];
+		expect(summary(read(twice, { world }), { F: narrow }).slice(1)).toEqual(["F: dismissed"]);
 	});
 
 	it("applies no dismissal that cites more than the standing sighting", () => {

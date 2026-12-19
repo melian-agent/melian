@@ -410,12 +410,16 @@ class Judgements {
 		this.#present = present;
 	}
 
-	// One standing sighting of the finding cites exactly the entries `cited` holds, no fewer and no more.
+	// The finding stands, and every standing sighting of it cites exactly the entries `cited` holds, no fewer and no
+	// more, so a sighting that cites another file is not covered by a dismissal of one that did not.
 	#rests(standing: readonly Sighting[], cited: readonly FileEntries[]): boolean {
-		return standing.some(
-			(sighting) =>
-				cited.every((entry) => sighting.cited.some((each) => same(each, entry))) &&
-				sighting.cited.every((each) => cited.some((entry) => same(each, entry))),
+		return (
+			standing.length > 0 &&
+			standing.every(
+				(sighting) =>
+					cited.every((entry) => sighting.cited.some((each) => same(each, entry))) &&
+					sighting.cited.every((each) => cited.some((entry) => same(each, entry))),
+			)
 		);
 	}
 
