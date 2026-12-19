@@ -2077,6 +2077,22 @@ describe("variants of one lens name each keep their own sightings", () => {
 		]);
 	});
 
+	it("tells a read to a variant by the digest it was shown that file under, not another file's", () => {
+		const A2 = variant("a", "c");
+		const B = variant("b", "b");
+		const edited = variant("a", "f");
+		const x = run({
+			world: { ...then, "b/w.ts": ["3", "4"] },
+			shown: ["b/w.ts", "b/x.ts"],
+			version: edited.version,
+			policy: (path) => (path === "b/x.ts" ? digestOf(A2).value : null),
+		});
+		expect(owing(readAt(reviewed(x), now, [A2, B], [A2, B]))).toEqual([
+			covered(A2),
+			{ version: B.version, owed: true, reasons: ["noRecord"], records: { noRecord: [] } },
+		]);
+	});
+
 	it("tells a record to no variant of another lens whose version it carries", () => {
 		const stray = run({
 			world: then,
