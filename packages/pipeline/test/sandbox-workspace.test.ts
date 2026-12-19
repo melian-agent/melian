@@ -418,6 +418,23 @@ describe("listedPaths", () => {
 			XDG_DATA_HOME: "/data",
 			NPM_CONFIG_PREFIX: "/p1",
 			npm_config_prefix: "/p2",
+			DOCKER_CONFIG: "/docker",
+			KUBECONFIG: "/kube/a:/kube/b",
+			CARGO_HOME: "/cargo",
+			GRADLE_USER_HOME: "/gradle",
+			CLOUDSDK_CONFIG: "/gcloud",
+			AZURE_CONFIG_DIR: "/azure",
+			HELM_CONFIG_HOME: "/helm",
+			GLAB_CONFIG_DIR: "/glab",
+			COMPOSER_HOME: "/composer",
+			NETRC: "/netrc",
+			PGPASSFILE: "/pgpass",
+			REGISTRY_AUTH_FILE: "/containers-auth.json",
+			TF_CLI_CONFIG_FILE: "/terraformrc",
+			BUNDLE_USER_CONFIG: "/bundle-config",
+			GIT_CONFIG_GLOBAL: "/gitconfig",
+			PIP_CONFIG_FILE: "/pip.conf",
+			MYSQL_HOME: "/mysql",
 		};
 		const h = "/h";
 		expect(pathsOf({ home: h, env, execPath: node })).toEqual([
@@ -428,6 +445,44 @@ describe("listedPaths", () => {
 			"/h/.config/gh",
 			"/h/.config/melian",
 			"/h/.local/share/keyrings",
+			...[
+				".azure",
+				".config/gcloud",
+				".config/doctl",
+				".terraform.d/credentials.tfrc.json",
+				".vault-token",
+				".cargo/credentials.toml",
+				".cargo/credentials",
+				".m2/settings.xml",
+				".m2/settings-security.xml",
+				".gradle/gradle.properties",
+				".pypirc",
+				".config/pip/pip.conf",
+				".pip/pip.conf",
+				".config/pypoetry/auth.toml",
+				".gem/credentials",
+				".local/share/gem/credentials",
+				".bundle/config",
+				".composer/auth.json",
+				".config/composer/auth.json",
+				".nuget/NuGet/NuGet.Config",
+				".config/NuGet/NuGet.Config",
+				".yarnrc",
+				".yarnrc.yml",
+				".config/go/env",
+				".git-credentials",
+				".config/git/credentials",
+				".config/glab-cli",
+				".config/hub",
+				".docker",
+				".config/containers/auth.json",
+				".kube",
+				".config/helm",
+				".pgpass",
+				".my.cnf",
+				".password-store",
+				".claude.json",
+			].map((name) => `/h/${name}`),
 			"/gh",
 			"/codex",
 			"/pi",
@@ -437,16 +492,50 @@ describe("listedPaths", () => {
 			"/u2",
 			"/g1",
 			"/g2",
-			"/xdg/gh",
-			"/xdg/melian",
+			...[
+				"gh",
+				"melian",
+				"gcloud",
+				"doctl",
+				"pip/pip.conf",
+				"pypoetry/auth.toml",
+				"composer/auth.json",
+				"NuGet/NuGet.Config",
+				"go/env",
+				"git/credentials",
+				"glab-cli",
+				"hub",
+				"containers/auth.json",
+				"helm",
+			].map((name) => `/xdg/${name}`),
 			"/gnupg",
 			"/aws/credentials",
 			"/aws/config",
 			"/history",
 			"/data/keyrings",
 			"/data/fish",
+			"/data/gem/credentials",
 			"/p1/etc/npmrc",
 			"/p2/etc/npmrc",
+			"/docker",
+			"/kube/a",
+			"/kube/b",
+			"/cargo/credentials.toml",
+			"/cargo/credentials",
+			"/gradle/gradle.properties",
+			"/gcloud",
+			"/azure",
+			"/helm",
+			"/glab",
+			"/composer/auth.json",
+			"/netrc",
+			"/pgpass",
+			"/containers-auth.json",
+			"/terraformrc",
+			"/bundle-config",
+			"/gitconfig",
+			"/pip.conf",
+			"/mysql/my.cnf",
 			join(root, "node", "etc", "npmrc"),
 			join(root, "node", "lib", "node_modules", "npm", "npmrc"),
 			"/etc/npmrc",
@@ -475,13 +564,15 @@ describe("listedPaths", () => {
 	});
 
 	it("places a value starting ~ under the home directory, and a relative MELIAN_STATE_DIR under the checkout", () => {
+		const fixed = pathsOf({ home: "/h", env: {}, execPath: "/n/bin/node" });
 		const at = (env: Record<string, string>, checkout?: string) =>
-			pathsOf({ home: "/h", env, execPath: "/n/bin/node" }, checkout).slice(16, -4);
+			pathsOf({ home: "/h", env, execPath: "/n/bin/node" }, checkout).filter((path) => !fixed.includes(path));
 		expect(at({ CODEX_HOME: "~/codex", GNUPGHOME: "~", XDG_DATA_HOME: "~/data" })).toEqual([
 			"/h/codex",
 			"/h",
 			"/h/data/keyrings",
 			"/h/data/fish",
+			"/h/data/gem/credentials",
 		]);
 		expect(at({ MELIAN_STATE_DIR: "../state" }, "/c/checkout")).toEqual(["/c/state"]);
 		expect(at({ MELIAN_STATE_DIR: "~/state" }, "/c/checkout")).toEqual(["/c/checkout/~/state"]);
@@ -579,6 +670,17 @@ describe("openedDirectories", () => {
 		mkdirSync(join(host.home, ".ssh/keys"), { recursive: true });
 		expect(await openedDirectories(["~/.ssh/keys"], host, listed())).toEqual({
 			refused: `the workspace reads ~/.ssh/keys, and ${join(host.home, ".ssh")}, which no workspace may read, is at or under it`,
+		});
+	});
+
+	it("refuses Cargo's home, which holds its credentials, and opens its registry beside them", async () => {
+		mkdirSync(join(host.home, ".cargo", "registry"), { recursive: true });
+		writeFileSync(join(host.home, ".cargo", "credentials.toml"), "x");
+		expect(await openedDirectories(["~/.cargo"], host, listed())).toEqual({
+			refused: `the workspace reads ~/.cargo, and ${join(host.home, ".cargo", "credentials.toml")}, which no workspace may read, is at or under it`,
+		});
+		expect(await openedDirectories(["~/.cargo/registry"], host, listed())).toEqual({
+			opened: [join(host.home, ".cargo", "registry")],
 		});
 	});
 
@@ -709,6 +811,15 @@ describe("openedDirectories", () => {
 		".bash_history",
 		".history",
 		"melian.secrets.yaml",
+		".docker",
+		".kube",
+		".Azure",
+		".git-credentials",
+		".pypirc",
+		".pgpass",
+		".vault-token",
+		".password-store",
+		"credentials.toml",
 	])("refuses an opened directory holding %s at any depth", async (name) => {
 		mkdirSync(join(tools(), "a", "b"), { recursive: true });
 		writeFileSync(join(tools(), "a", "b", name), "x");

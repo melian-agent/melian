@@ -83,6 +83,16 @@ const listedNames = new Set([
 	".netrc",
 	"keyrings",
 	"melian.secrets.yaml",
+	// Credential stores whose names nothing else uses.
+	".docker",
+	".kube",
+	".azure",
+	".git-credentials",
+	".pypirc",
+	".pgpass",
+	".vault-token",
+	".password-store",
+	"credentials.toml",
 ]);
 
 function listedName(name: string): boolean {
@@ -108,6 +118,44 @@ const listedUnderHome = [
 	join(".config", "gh"),
 	join(".config", "melian"),
 	join(".local", "share", "keyrings"),
+	// Every other well-known credential store: a whole directory where all of it is credentials, and only the credential
+	// file where the rest is a cache a workspace may open.
+	".azure",
+	join(".config", "gcloud"),
+	join(".config", "doctl"),
+	join(".terraform.d", "credentials.tfrc.json"),
+	".vault-token",
+	join(".cargo", "credentials.toml"),
+	join(".cargo", "credentials"),
+	join(".m2", "settings.xml"),
+	join(".m2", "settings-security.xml"),
+	join(".gradle", "gradle.properties"),
+	".pypirc",
+	join(".config", "pip", "pip.conf"),
+	join(".pip", "pip.conf"),
+	join(".config", "pypoetry", "auth.toml"),
+	join(".gem", "credentials"),
+	join(".local", "share", "gem", "credentials"),
+	join(".bundle", "config"),
+	join(".composer", "auth.json"),
+	join(".config", "composer", "auth.json"),
+	join(".nuget", "NuGet", "NuGet.Config"),
+	join(".config", "NuGet", "NuGet.Config"),
+	".yarnrc",
+	".yarnrc.yml",
+	join(".config", "go", "env"),
+	".git-credentials",
+	join(".config", "git", "credentials"),
+	join(".config", "glab-cli"),
+	join(".config", "hub"),
+	".docker",
+	join(".config", "containers", "auth.json"),
+	".kube",
+	join(".config", "helm"),
+	".pgpass",
+	".my.cnf",
+	".password-store",
+	".claude.json",
 ];
 
 // Variables that move a listed directory or file elsewhere, each with the listed paths under where it points; none
@@ -121,13 +169,46 @@ const listedByVariable: Readonly<Record<string, readonly string[]>> = {
 	MELIAN_STATE_DIR: [],
 	npm_config_userconfig: [],
 	npm_config_globalconfig: [],
-	XDG_CONFIG_HOME: ["gh", "melian"],
+	XDG_CONFIG_HOME: [
+		"gh",
+		"melian",
+		"gcloud",
+		"doctl",
+		join("pip", "pip.conf"),
+		join("pypoetry", "auth.toml"),
+		join("composer", "auth.json"),
+		join("NuGet", "NuGet.Config"),
+		join("go", "env"),
+		join("git", "credentials"),
+		"glab-cli",
+		"hub",
+		join("containers", "auth.json"),
+		"helm",
+	],
 	GNUPGHOME: [],
 	AWS_SHARED_CREDENTIALS_FILE: [],
 	AWS_CONFIG_FILE: [],
 	HISTFILE: [],
-	XDG_DATA_HOME: ["keyrings", "fish"],
+	XDG_DATA_HOME: ["keyrings", "fish", join("gem", "credentials")],
 	npm_config_prefix: [join("etc", "npmrc")],
+	DOCKER_CONFIG: [],
+	// A list of files, split on ":" as kubectl reads it.
+	KUBECONFIG: [],
+	CARGO_HOME: ["credentials.toml", "credentials"],
+	GRADLE_USER_HOME: ["gradle.properties"],
+	CLOUDSDK_CONFIG: [],
+	AZURE_CONFIG_DIR: [],
+	HELM_CONFIG_HOME: [],
+	GLAB_CONFIG_DIR: [],
+	COMPOSER_HOME: ["auth.json"],
+	NETRC: [],
+	PGPASSFILE: [],
+	REGISTRY_AUTH_FILE: [],
+	TF_CLI_CONFIG_FILE: [],
+	BUNDLE_USER_CONFIG: [],
+	GIT_CONFIG_GLOBAL: [],
+	PIP_CONFIG_FILE: [],
+	MYSQL_HOME: ["my.cnf"],
 };
 
 /** The host a Linux workspace is built for; a test passes its own. */
@@ -155,7 +236,9 @@ export function listedPaths(
 	for (const [variable, under] of Object.entries(listedByVariable)) {
 		const named = variable.startsWith("npm_config_")
 			? Object.entries(host.env).filter(([key]) => key.toLowerCase() === variable)
-			: [[variable, host.env[variable]] as const];
+			: variable === "KUBECONFIG"
+				? (host.env[variable] ?? "").split(":").map((value) => [variable, value] as const)
+				: [[variable, host.env[variable]] as const];
 		for (const [name, value] of named) {
 			if (value === undefined || value === "") continue;
 			const state = name === "MELIAN_STATE_DIR";
