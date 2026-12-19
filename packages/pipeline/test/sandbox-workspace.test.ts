@@ -149,7 +149,7 @@ afterEach(() => {
 
 function adapter(
 	read: readonly string[] = ["~/tools"],
-	more: { sandbox?: FakeSandbox; process?: FakeProcess; grace?: number } = {},
+	more: { sandbox?: FakeSandbox; process?: FakeProcess; grace?: number; checkout?: string } = {},
 ) {
 	const sandbox = more.sandbox ?? new FakeSandbox();
 	const child = more.process ?? new FakeProcess();
@@ -159,6 +159,7 @@ function adapter(
 		[hostSeam]: { host, uid: 1 },
 		sandbox,
 		listed: [join(root, "checkout")],
+		...(more.checkout === undefined ? {} : { checkout: more.checkout }),
 		spawn: (argv, env) => {
 			spawns.push({ argv, env });
 			return child;
@@ -966,6 +967,26 @@ describe("SandboxAdapter.start", () => {
 		expect(sandbox.policies[0]!.deny).toContain(join(host.home, ".npmrc"));
 		expect(sandbox.policies[0]!.deny).not.toContain(join(root, "decoy"));
 		expect(sandbox.policies[0]!.deny).not.toContain(join(root, "decoy-user"));
+	});
+
+	it("denies the user and global configuration a checkout's .npmrc moves elsewhere, as npm run there reads them", async () => {
+		const checkout = join(root, "checkout");
+		mkdirSync(checkout);
+		writeFileSync(
+			join(checkout, ".npmrc"),
+			`userconfig=${join(root, "company", "user")}\nglobalconfig=${join(root, "company", "global")}\n`,
+		);
+		const { found, sandbox } = adapter(["~/tools"], { checkout });
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		found.start(request(), () => {});
+		await tick();
+		expect(sandbox.policies[0]!.deny).toEqual(
+			expect.arrayContaining([
+				join(root, "company", "user"),
+				join(root, "company", "global"),
+				join(host.home, ".npmrc"),
+			]),
+		);
 	});
 
 	it("refuses to open a directory that holds a file npm's loader reads", async () => {

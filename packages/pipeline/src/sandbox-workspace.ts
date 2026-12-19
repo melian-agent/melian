@@ -201,31 +201,37 @@ export function listedPaths(
 }
 
 // The files npm's own loader reads its built-in, global and user configuration from on `host`, each of which can move
-// the next. It reads from an empty project Melian makes, since a project's .npmrc is the workspace's own. A loader that
-// throws leaves Melian unable to say which files to deny, so no workspace opens.
+// the next. It reads from an empty project Melian makes, and from the checkout when one is given, since npm run there
+// reads the checkout's .npmrc, which can move the user and global files. A loader that throws leaves Melian unable to
+// say which files to deny, so no workspace opens.
 async function npmFiles(
 	host: SandboxHost,
 	scratch: string,
+	checkout?: string,
 ): Promise<{ readonly paths: readonly string[] } | { readonly refused: string }> {
 	const project = await mkdtemp(join(scratch, "melian-npm-"));
 	try {
 		await writeFile(join(project, "package.json"), "{}\n");
 		const execPath = real(host.execPath);
-		const config = new NpmConfig({
-			...npmDefinitions,
-			npmPath: join(dirname(dirname(execPath)), "lib", "node_modules", "npm"),
-			execPath,
-			// A copy, since the loader writes `npm_config_*` variables into the environment it is given.
-			env: { ...host.env },
-			// Without it the loader walks up past the project to a workspace root that lists it, whose .npmrc would outrank
-			// the user's.
-			argv: [execPath, "melian", "--no-workspaces"],
-			cwd: project,
-			warn: false,
-		});
-		await config.load();
-		// The loader names each layer's file once it has read it, or found it missing.
-		return { paths: ["builtin", "global", "user"].map((where) => config.data.get(where)!.source!) };
+		const paths: string[] = [];
+		for (const cwd of checkout === undefined ? [project] : [project, checkout]) {
+			const config = new NpmConfig({
+				...npmDefinitions,
+				npmPath: join(dirname(dirname(execPath)), "lib", "node_modules", "npm"),
+				execPath,
+				// A copy, since the loader writes `npm_config_*` variables into the environment it is given.
+				env: { ...host.env },
+				// Without it the loader walks up past the project to a workspace root that lists it, whose .npmrc would
+				// outrank the user's.
+				argv: [execPath, "melian", "--no-workspaces"],
+				cwd,
+				warn: false,
+			});
+			await config.load();
+			// The loader names each layer's file once it has read it, or found it missing.
+			paths.push(...["builtin", "global", "user"].map((where) => config.data.get(where)!.source!));
+		}
+		return { paths };
 	} catch (error) {
 		return {
 			refused: `npm's configuration loader cannot say which files npm reads on this host: ${(error as Error).message}`,
@@ -468,6 +474,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 	readonly #walk: number;
 	readonly #grace: number;
 	readonly #scratch: string;
+	readonly #checkout: string | undefined;
 	#opened: { readonly directories: readonly string[]; readonly listed: readonly string[] } | undefined;
 	// Whether a check has started that no refusal ended; the opened directories it found belong to one workspace.
 	#claimed = false;
@@ -490,6 +497,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		this.#walk = options.walk ?? sandboxWorkspaceSettings.walk;
 		this.#grace = options.grace ?? sandboxWorkspaceSettings.grace;
 		this.#scratch = options.scratch ?? tmpdir();
+		this.#checkout = options.checkout;
 	}
 
 	/**
@@ -529,7 +537,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		let listed: readonly string[] = [];
 		let found: Awaited<ReturnType<typeof openedDirectories>>;
 		try {
-			const npm = await npmFiles(this.#host, this.#scratch);
+			const npm = await npmFiles(this.#host, this.#scratch, this.#checkout);
 			if ("paths" in npm) listed = [...new Set([...this.#listed, ...npm.paths])];
 			found = "refused" in npm ? npm : await openedDirectories(this.#read, this.#host, listed, this.#walk);
 		} catch (error) {
