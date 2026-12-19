@@ -1906,6 +1906,20 @@ const payoffCases: Record<string, () => Case> = {
 			expected: ["a.ts correctness: changedFinding", "F: fallen"],
 		};
 	},
+	"841 T11: one sighting of a finding reverted and another still changed keeps the file owed": () => {
+		const y = finding("a.ts", { evidence: ["lib/y.ts"] });
+		const world = lib("6", { "lib/y.ts": ["7", "8"] });
+		const keys = ["a.ts", "lib/x.ts", "lib/y.ts"];
+		return {
+			records: () => [
+				...reviewed(run({ world, shown: keys, sightings: [cites()] })),
+				...reviewed(run({ world, sides: R2, shown: keys, sightings: [y] })),
+			],
+			now: { world: lib("5", { "lib/y.ts": ["7", "9"] }), sides: R3, keys: ["a.ts", "lib/y.ts"] },
+			ids: () => ({ F: cites() }),
+			expected: ["a.ts correctness: changedFinding", "lib/y.ts correctness: fileChanged", "F: fallen"],
+		};
+	},
 	"841 T11: a cited file the change added, since deleted, is no revert": () => {
 		const added = finding("a.ts", { evidence: ["lib/n.ts"] });
 		return {
