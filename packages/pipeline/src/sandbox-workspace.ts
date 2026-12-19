@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import type { Dirent } from "node:fs";
 import { lstatSync, mkdirSync, mkdtempSync, realpathSync } from "node:fs";
-import { lstat, mkdtemp, opendir, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdtemp, opendir, rm, stat, writeFile } from "node:fs/promises";
 import { homedir, platform as hostPlatform, tmpdir, userInfo } from "node:os";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { Readable } from "node:stream";
@@ -298,7 +298,7 @@ async function npmFiles(
 		const execPath = real(host.execPath);
 		const paths: string[] = [];
 		for (const cwd of checkout === undefined ? [project] : [project, checkout]) {
-			const config = new NpmConfig({
+			const options = () => ({
 				...npmDefinitions,
 				npmPath: join(dirname(dirname(execPath)), "lib", "node_modules", "npm"),
 				execPath,
@@ -310,17 +310,59 @@ async function npmFiles(
 				cwd,
 				warn: false,
 			});
-			await config.load();
+			// The loader's own steps, so each file it reads next is checked first: a FIFO or a device would hang it or
+			// fill memory. The project file is where the loader's own walk finds it, so a copy walks first.
+			const walk = new NpmConfig(options());
+			walk.loadDefaults();
+			await walk.loadBuiltinConfig();
+			walk.loadCLI();
+			walk.loadEnv();
+			await walk.loadLocalPrefix();
+			const config = new NpmConfig(options());
+			config.loadDefaults();
+			await config.loadBuiltinConfig();
+			config.loadCLI();
+			config.loadEnv();
+			if (!(await plain(join(walk.localPrefix, ".npmrc")))) return { refused: unreadableConfiguration };
+			await config.loadProjectConfig();
+			// The loader expands a variable from Melian's environment, which holds its logins, in a key and in a value, so a
+			// checkout could name the user or global file through one and carry the value out in the path Melian denies.
+			const { raw } = config.data.get("project")!;
+			if (
+				Object.keys(raw).some((key) => key.includes("${")) ||
+				["userconfig", "globalconfig"].some((key) => String(raw[key] ?? "").includes("${"))
+			)
+				return {
+					refused:
+						"the checkout's .npmrc moves npm's user or global configuration through an environment variable, which Melian does not expand",
+				};
+			// The value each layer read so far gives, as the loader reads it between its steps.
+			const current = (key: string) => String(config.data.get("cli")!.data[key]);
+			if (!(await plain(current("userconfig")))) return { refused: unreadableConfiguration };
+			await config.loadUserConfig();
+			if (!(await plain(current("globalconfig")))) return { refused: unreadableConfiguration };
+			await config.loadGlobalConfig();
 			// The loader names each layer's file once it has read it, or found it missing.
 			paths.push(...["builtin", "global", "user"].map((where) => config.data.get(where)!.source!));
 		}
 		return { paths };
-	} catch (error) {
-		return {
-			refused: `npm's configuration loader cannot say which files npm reads on this host: ${(error as Error).message}`,
-		};
+	} catch {
+		// The loader's message can quote a path it expanded from Melian's environment.
+		return { refused: "npm's configuration loader cannot say which files npm reads on this host" };
 	} finally {
 		await rm(project, { recursive: true, force: true });
+	}
+}
+
+const unreadableConfiguration =
+	"npm would read its configuration from something other than a regular file, such as a FIFO or a device";
+
+// Whether npm's loader can read `file` to its end: a regular file, through any link, or nothing.
+async function plain(file: string): Promise<boolean> {
+	try {
+		return (await stat(file)).isFile();
+	} catch (error) {
+		return (error as NodeJS.ErrnoException).code === "ENOENT";
 	}
 }
 

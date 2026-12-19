@@ -1136,6 +1136,65 @@ describe("SandboxAdapter.start", () => {
 		);
 	});
 
+	it.for([
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
+		["refuses", "userconfig=/x/${MELIAN_CANARY}\nglobalconfig=/x/${MELIAN_CANARY}\n"],
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
+		["denies", "globalconfig=/tmp/g-${MELIAN_CANARY}\n"],
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
+		["names through a variable in a key, and denies", "${MELIAN_KIND}config=/tmp/g-${MELIAN_CANARY}\n"],
+	])(
+		"opens no workspace for a checkout's .npmrc that moves npm's configuration through a variable the loader %s",
+		async ([, npmrc]) => {
+			const checkout = join(root, "checkout");
+			mkdirSync(checkout);
+			writeFileSync(join(checkout, ".npmrc"), npmrc);
+			host = { ...host, env: { ...host.env, MELIAN_CANARY: "SECRETCANARY", MELIAN_KIND: "global" } };
+			const { found } = adapter(["~/tools"], { checkout });
+			expect(await found.unavailable(recipe)).toBe(
+				"the checkout's .npmrc moves npm's user or global configuration through an environment variable, which Melian does not expand",
+			);
+		},
+	);
+
+	it.for([
+		["the checkout's .npmrc", (fifo: string) => ({ link: fifo })],
+		["the user configuration it names", (fifo: string) => ({ npmrc: `userconfig=${fifo}\n` })],
+		["the global configuration it names", (fifo: string) => ({ npmrc: `globalconfig=${fifo}\n` })],
+	] as const)(
+		"opens no workspace when %s is not a regular file, before npm's loader reads it",
+		{ timeout: 10_000 },
+		async ([, layout]) => {
+			const checkout = join(root, "checkout");
+			mkdirSync(checkout);
+			const fifo = join(root, "fifo");
+			execFileSync("mkfifo", [fifo]);
+			const { link, npmrc } = { link: undefined, npmrc: undefined, ...layout(fifo) };
+			if (link !== undefined) symlinkSync(link, join(checkout, ".npmrc"));
+			if (npmrc !== undefined) writeFileSync(join(checkout, ".npmrc"), npmrc);
+			const { found } = adapter(["~/tools"], { checkout });
+			expect(await found.unavailable(recipe)).toBe(
+				"npm would read its configuration from something other than a regular file, such as a FIFO or a device",
+			);
+		},
+	);
+
+	it("opens a workspace for a checkout's .npmrc that reads a registry token from a variable", async () => {
+		const checkout = join(root, "checkout");
+		mkdirSync(checkout);
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
+		writeFileSync(join(checkout, ".npmrc"), "//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n");
+		const { found } = adapter(["~/tools"], { checkout });
+		expect(await found.unavailable(recipe)).toBeUndefined();
+	});
+
+	it("reads a user configuration that is a link to a regular file, as a dotfiles checkout makes", async () => {
+		writeFileSync(join(root, "dotfiles-npmrc"), `globalconfig=${join(root, "company", "npmrc")}\n`);
+		symlinkSync(join(root, "dotfiles-npmrc"), join(host.home, ".npmrc"));
+		const { sandbox } = await started();
+		expect(sandbox.policies[0]!.deny).toContain(join(root, "company", "npmrc"));
+	});
+
 	it("reads npm's configuration from no checkout but its own empty project when it is given none", async () => {
 		const elsewhere = join(root, "elsewhere");
 		mkdirSync(elsewhere);
@@ -1185,11 +1244,11 @@ describe("SandboxAdapter.start", () => {
 		expect(readdirSync(join(root, "scratch"))).toEqual([]);
 	});
 
-	it("opens no workspace when npm's configuration loader throws", async () => {
-		vi.spyOn(NpmConfig.prototype, "load").mockRejectedValueOnce(new Error("unreadable"));
+	it("opens no workspace when npm's configuration loader throws, and repeats none of its text", async () => {
+		vi.spyOn(NpmConfig.prototype, "loadUserConfig").mockRejectedValueOnce(new Error("unreadable SECRETCANARY"));
 		const { found } = adapter();
 		expect(await found.unavailable(recipe)).toBe(
-			"npm's configuration loader cannot say which files npm reads on this host: unreadable",
+			"npm's configuration loader cannot say which files npm reads on this host",
 		);
 	});
 
