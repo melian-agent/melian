@@ -887,8 +887,9 @@ describe("checkIdentity", () => {
 		expect(checkIdentity(reordered)).toBe(checkIdentity(ran));
 	});
 
-	// A stored check states `null` where the check it was written from left the field out, so the two must match.
-	it("gives an absent field and a null one the same identity, at the top and inside lineage", () => {
+	// A stored check states `null` where the check it was written from left the field out or held `undefined`, so all
+	// three must match.
+	it("gives an absent field, an undefined one and a null one the same identity, at the top and inside lineage", () => {
 		const written = { ...failed, lineage: { model: "fake/heavy", by: "melian.yaml", outside: false } };
 		const stored = {
 			...failed,
@@ -896,6 +897,8 @@ describe("checkIdentity", () => {
 			lineage: { model: "fake/heavy", by: "melian.yaml", outside: false, wanted: null, answeredAt: null },
 		};
 		expect(checkIdentity(stored)).toBe(checkIdentity(written));
+		const unset = { ...failed, error: undefined, lineage: { ...written.lineage, wanted: undefined } };
+		expect(checkIdentity(unset)).toBe(checkIdentity(written));
 	});
 
 	it("names any other check by its name alone", () => {
