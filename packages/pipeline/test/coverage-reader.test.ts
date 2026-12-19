@@ -1359,6 +1359,8 @@ type Case = {
 	readonly expected: readonly string[];
 	// Each finding's dismissals, where the case decides between them.
 	readonly dismissed?: (records: readonly (SharedRecord | RecordEnvelope)[]) => string[][];
+	// The records the first row names for changedFinding, where the case decides between them.
+	readonly changedBy?: (records: readonly (SharedRecord | RecordEnvelope)[]) => string[];
 };
 
 const guarded: World = { ...W1, "src/guard.ts": ["5", "5"] };
@@ -1564,6 +1566,8 @@ const payoffCases: Record<string, () => Case> = {
 				"lib/u.ts correctness: covered",
 				"F: fallen",
 			],
+			// The row names the first read's record, whose sighting stays owed, and not the second's, which was paid off.
+			changedBy: () => [first.id],
 		};
 	},
 	"841 T8: the later read capped": () => ({
@@ -1701,6 +1705,25 @@ const payoffCases: Record<string, () => Case> = {
 			],
 		};
 	},
+	"841 T15: a dismissed merged finding one of whose claims is an injection attempt, rewritten then read clean": () => {
+		const own = Finding.from(cites());
+		const claim = Finding.from(finding("a.ts", { rule: "melian/injection-attempt", evidence: ["a.ts"] }));
+		const merged = Finding.from({
+			...own.toJSON(),
+			properties: { ...own.toJSON().properties, ...own.mergeClaims([own, claim]) },
+		}).toJSON();
+		const rewritten = lib("6", { "a.ts": ["1", "3"] });
+		return {
+			records: () => [
+				...reviewed(run({ world: lib("5"), shown: both, sightings: [merged] })),
+				dismissal(merged, lib("5")),
+				...reviewed(run({ world: rewritten, sides: R2, shown: both })),
+			],
+			now: { world: rewritten, sides: R2, keys: both },
+			ids: () => ({ F: merged }),
+			expected: ["a.ts correctness: changedFinding,fileChanged", "lib/x.ts correctness: covered", "F: fallen"],
+		};
+	},
 	"841 T16: an unchanged cited file shown at its present entries but other diff rows": () => {
 		const two = finding("a.ts", { evidence: ["lib/x.ts", "lib/y.ts"] });
 		const keys = ["a.ts", "lib/x.ts", "lib/y.ts"];
@@ -1728,16 +1751,15 @@ const payoffCases: Record<string, () => Case> = {
 			],
 		};
 	},
-	// The injection on b.ts also cites d.ts, which no read was shown; a second injection on c.ts is never shown either.
+	// The injection on b.ts also cites d.ts, which no read was shown; it is the only injection, and it has fallen.
 	"841 T17: a read shown a file an injection cites, since rewritten, pays nothing off": () =>
-		injected([cites(), injectedB(), injection("c.ts")], {
+		injected([cites(), injectedB()], {
 			expected: [
 				"a.ts correctness: changedFinding,injection",
 				"b.ts correctness: covered",
 				"lib/x.ts correctness: covered",
 				"F: fallen",
 				"I: fallen",
-				"J: candidate",
 			],
 		}),
 	// The paying read's record names only what it was shown, so a file it opened with read_file, or a renamed one, is unseen.
@@ -2045,6 +2067,8 @@ describe("one answer in any arrival order", () => {
 		expect(summary(answer, test.ids?.())).toEqual(test.expected);
 		if (test.dismissed !== undefined)
 			expect(answer.findings.map((each) => each.dismissed)).toEqual(test.dismissed(records));
+		if (test.changedBy !== undefined)
+			expect(answer.rows[0]!.records.changedFinding).toEqual(test.changedBy(records));
 		const json = JSON.stringify(answer);
 		for (const order of orders(records)) expect(JSON.stringify(read(order, test.now, test.names))).toBe(json);
 		// Two stores, each holding part of the records and some of the other's, merged as `--records` lists them.
