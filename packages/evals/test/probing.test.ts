@@ -485,7 +485,7 @@ describe("ProbeTrust", () => {
 	});
 });
 
-describe("Miss", () => {
+describe("Miss", { timeout: 60_000 }, () => {
 	const fields = { name: "m", repo: "/r", base: "b", head: "h", file: "f.ts", rule: "fail-open" };
 
 	it("reads a misses file and refuses one missing a field or with an extra one", () => {

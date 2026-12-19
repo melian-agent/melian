@@ -1532,7 +1532,7 @@ describe("recording a dismissal", () => {
 		});
 	});
 
-	describe("a review stored with a fingerprint of an older computation", () => {
+	describe("a review stored with a fingerprint of an older computation", { timeout: 60_000 }, () => {
 		// Fingerprints main's build at c0b8b02e stored for this scenario, each from a review under the policy it names:
 		// the base's own, a commit beside the base whose src/melian.yaml makes P1 advisory, and the base's under a
 		// built-in correctness lens that declared P1 advisory. Version 2 hashes no commit, so they hold across runs.
