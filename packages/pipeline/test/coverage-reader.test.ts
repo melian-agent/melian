@@ -1710,6 +1710,28 @@ const payoffCases: Record<string, () => Case> = {
 			],
 		};
 	},
+	"841 T17: a read shown a file an injection cites, since rewritten, pays nothing off": () => {
+		const keys = ["a.ts", "b.ts", "lib/x.ts"];
+		const world = (oid: string, b: string) => lib(oid, { "b.ts": ["3", b] });
+		return {
+			records: () => [
+				...reviewed(run({ world: world("5", "4"), shown: keys, sightings: [cites()] })),
+				...reviewed(
+					run({ world: world("5", "4"), lens: "trust-boundary", shown: ["b.ts"], sightings: [injection("b.ts")] }),
+				),
+				...reviewed(run({ world: world("6", "9"), sides: R2, shown: keys })),
+			],
+			now: { world: world("6", "9"), sides: R2, keys },
+			ids: () => ({ F: cites(), I: injection("b.ts") }),
+			expected: [
+				"a.ts correctness: changedFinding,injection",
+				"b.ts correctness: covered",
+				"lib/x.ts correctness: covered",
+				"F: fallen",
+				"I: fallen",
+			],
+		};
+	},
 	"841 T11: a fixed file put back to its base, so no longer in the change": () => ({
 		records: () => [
 			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),

@@ -527,6 +527,13 @@ class InjectionVoids {
 				),
 		);
 	}
+
+	// Issue #841's payoff: a read shown any path an injection cites, at any entries, pays nothing off; a rewrite can hide it.
+	taints(read: CountedRead): boolean {
+		return this.#sightings.some((sighting) =>
+			sighting.cited.some((entry) => read.shown.some((shown) => entry.path === shown.path)),
+		);
+	}
 }
 
 /** Rule 8, by the maintainer's ruling of 2026-12-12 ("count it"): a run its budget ended covers, and is counted. */
@@ -629,10 +636,12 @@ export class CoverageReader {
 					!sighting.stands(present) &&
 					sighting.record.speaksFor(variant, key, named) &&
 					!stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id])) &&
-					!covering.some((read) =>
-						sighting.paidBy(read, present, counted.sightings, (path) =>
-							covered.has(canonicalJson([path, lens.name, read.id])),
-						),
+					!covering.some(
+						(read) =>
+							!voids.taints(read) &&
+							sighting.paidBy(read, present, counted.sightings, (path) =>
+								covered.has(canonicalJson([path, lens.name, read.id])),
+							),
 					)
 				)
 					give("changedFinding", sighting.record.id);
