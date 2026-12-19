@@ -2067,8 +2067,7 @@ describe("one answer in any arrival order", () => {
 		expect(summary(answer, test.ids?.())).toEqual(test.expected);
 		if (test.dismissed !== undefined)
 			expect(answer.findings.map((each) => each.dismissed)).toEqual(test.dismissed(records));
-		if (test.changedBy !== undefined)
-			expect(answer.rows[0]!.records.changedFinding).toEqual(test.changedBy(records));
+		if (test.changedBy !== undefined) expect(answer.rows[0]!.records.changedFinding).toEqual(test.changedBy(records));
 		const json = JSON.stringify(answer);
 		for (const order of orders(records)) expect(JSON.stringify(read(order, test.now, test.names))).toBe(json);
 		// Two stores, each holding part of the records and some of the other's, merged as `--records` lists them.
