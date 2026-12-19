@@ -2032,8 +2032,6 @@ function orders<T>(items: readonly T[]): T[][] {
 	return result;
 }
 
-const sorted = (values: readonly string[]) => [...values].sort();
-
 describe("one answer in any arrival order", () => {
 	const scratch: string[] = [];
 	afterAll(() => {
@@ -2807,7 +2805,7 @@ describe("a later clean read pays off a fallen sighting (issue #841)", () => {
 		expect(
 			plan.rows.map(({ key, owed, reasons, records, coveredBy }) => ({ key, owed, reasons, records, coveredBy })),
 		).toEqual([
-			{ key: "a.ts", owed: false, reasons: [], records: {}, coveredBy: sorted([records[0]!.id, records[2]!.id]) },
+			{ key: "a.ts", owed: false, reasons: [], records: {}, coveredBy: [records[0]!.id, records[2]!.id].sort() },
 			{ key: "lib/x.ts", owed: false, reasons: [], records: {}, coveredBy: [records[2]!.id] },
 		]);
 		expect(plan.findings).toEqual([]);
