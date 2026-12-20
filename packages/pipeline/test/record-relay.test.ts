@@ -475,14 +475,14 @@ describe("RelayBatch", () => {
 				expect(found.code).toBe("basisState");
 			});
 
-			it.each([
-				["names no basis", null],
-				["rests on a directory store", { policy: base, store: { dir: [] } }],
-			])("refuses a skip whose account %s, and asks the store nothing", async (_, basis) => {
-				const written = accounted([check(), triaged(false)], coveredClaim(basis));
-				const found = await refusal(RelayBatch.read(await artefact(...written), answering(["correctness"])));
-				expect([found.code, asked]).toEqual(["unbackedSkip", []]);
-			});
+			it.each([["names no basis", null]])(
+				"refuses a skip whose account %s, and asks the store nothing",
+				async (_, basis) => {
+					const written = accounted([check(), triaged(false)], coveredClaim(basis));
+					const found = await refusal(RelayBatch.read(await artefact(...written), answering(["correctness"])));
+					expect([found.code, asked]).toEqual(["unbackedSkip", []]);
+				},
+			);
 
 			it("refuses a version 3 account's skip, which names no basis", async () => {
 				const made = account([check(), triaged(false)], backed);
@@ -497,7 +497,13 @@ describe("RelayBatch", () => {
 			it("refuses a skip when the run can ask no store", async () => {
 				const written = accounted([check(), triaged(false)], backed);
 				const found = await refusal(RelayBatch.read(await artefact(...written), run));
-				expect(found.code).toBe("unbackedSkip");
+				expect(found.code).toBe("basisState");
+			});
+
+			it("refuses a skip whose basis lists a directory store's records, and asks the store nothing", async () => {
+				const written = accounted([check(), triaged(false)], coveredClaim({ policy: base, store: { dir: [] } }));
+				const found = await refusal(RelayBatch.read(await artefact(...written), answering(["correctness"])));
+				expect([found.code, asked]).toEqual(["directoryBasis", []]);
 			});
 
 			it("refuses a skip whose basis names another policy commit than the approved base", async () => {
@@ -522,12 +528,52 @@ describe("RelayBatch", () => {
 				expect(batch.records).toHaveLength(5);
 			});
 
-			it("takes a round with no skip as covered whatever its basis, and asks the store nothing", async () => {
-				const written = accounted([check(), lens(), triaged(false)], {
-					...claim,
-					basis: { policy, store: { dir: [] } },
-				});
-				const batch = await RelayBatch.read(await artefact(...written), answering(undefined));
+			// A round that read an answer leans on its basis whether or not it skips a lens, so the relay reads every basis.
+			const unskipped = (basis: AccountPayloadV4["basis"]) =>
+				accounted([check(), lens(), triaged(false)], { ...claim, basis });
+
+			it("reads a round with no skip as covered at its basis, asking about the basis and the batch", async () => {
+				const written = unskipped({ policy: base, store: { git: state } });
+				const batch = await RelayBatch.read(await artefact(...written), answering([]));
+				expect([batch.records.length, asked]).toEqual([
+					5,
+					[{ policy: base, commit: state, batch: written.map((record) => record.id).sort() }],
+				]);
+			});
+
+			it("refuses a round with no skip as covered whose basis lists a directory store's records", async () => {
+				const found = await refusal(
+					RelayBatch.read(await artefact(...unskipped({ policy: base, store: { dir: [] } })), answering([])),
+				);
+				expect([found.code, asked]).toEqual(["directoryBasis", []]);
+			});
+
+			it("refuses a round with no skip as covered whose basis names another policy commit", async () => {
+				const found = await refusal(
+					RelayBatch.read(await artefact(...unskipped({ policy, store: { git: state } })), answering([])),
+				);
+				expect([found.code, asked]).toEqual(["otherPolicy", []]);
+			});
+
+			it("refuses a round with no skip as covered whose basis the store's state does not match", async () => {
+				const found = await refusal(
+					RelayBatch.read(
+						await artefact(...unskipped({ policy: base, store: { git: state } })),
+						answering(undefined),
+					),
+				);
+				expect(found.code).toBe("basisState");
+			});
+
+			it("refuses a round with a basis when the run can ask no store", async () => {
+				const found = await refusal(
+					RelayBatch.read(await artefact(...unskipped({ policy: base, store: { git: state } })), run),
+				);
+				expect(found.code).toBe("basisState");
+			});
+
+			it("takes a round with no basis and no skip as covered, and asks the store nothing", async () => {
+				const batch = await RelayBatch.read(await artefact(...unskipped(null)), answering(undefined));
 				expect([batch.records.length, asked]).toEqual([5, []]);
 			});
 		});

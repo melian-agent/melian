@@ -58,6 +58,7 @@ export type RelayRefusalCode =
 	| "otherCheck"
 	| "notHeadCode"
 	| "unbackedSkip"
+	| "directoryBasis"
 	| "otherPolicy"
 	| "coveredLensRan"
 	| "basisState";
@@ -87,10 +88,11 @@ const says: Record<RelayRefusalCode, string> = {
 	otherCheck: "names a check the base's tier does not give",
 	notHeadCode: "is a check the job that holds the keys runs itself, so a fork's job may not hand it over",
 	unbackedSkip: "is a round that skips a lens as covered with no melian/state commit behind the skip",
-	otherPolicy: "is a round whose skip as covered rests on another policy commit than the approved base",
+	directoryBasis: "is a round whose basis is a list of a directory store's records, which no later reader trusts",
+	otherPolicy: "is a round whose basis names another policy commit than the approved base",
 	coveredLensRan: "is a lens record of a lens its round skips as covered",
 	basisState:
-		"is a round whose skip as covered rests on a melian/state commit off the branch's history, or whose records of the changeset differ from the tip's",
+		"is a round whose basis is a melian/state commit the relay cannot read or that is off the branch's history, or whose records of the changeset differ from the tip's",
 };
 
 const hex64 = /^[0-9a-f]{64}$/;
@@ -291,9 +293,9 @@ export class RelayBatch {
 		if (refusal !== undefined) throw new RelayRefusal("tierAccount", round.path, refusal);
 	}
 
-	// The lenses the store's answer at the account's basis says owe nothing, asked only when the round skips one as covered,
-	// by the policy commit section of the owed-only round decision. The answer comes from the store's state alone, never
-	// with the batch, so a batch's own lens record cannot back its skip.
+	// The lenses the store's answer at the account's basis says owe nothing. A round that read an answer leans on its basis
+	// whether or not it skips a lens, so every basis is read, by the policy commit section of the owed-only round decision.
+	// The answer comes from the store's state alone, never with the batch, so a batch's own lens record cannot back a skip.
 	static async #covered(
 		records: readonly SharedRecord[],
 		run: RelayRun,
@@ -303,17 +305,19 @@ export class RelayBatch {
 		const skipped = new Set(
 			claim.filled.filter((each) => "cause" in each && each.cause === "covered").map((each) => each.name),
 		);
-		if (skipped.size === 0) return [];
 		const basis = "basis" in claim ? claim.basis : null;
-		if (basis === null || !("git" in basis.store) || run.covered === undefined)
-			throw new RelayRefusal("unbackedSkip", account.path);
+		if (basis === null) {
+			if (skipped.size > 0) throw new RelayRefusal("unbackedSkip", account.path);
+			return [];
+		}
+		if (!("git" in basis.store)) throw new RelayRefusal("directoryBasis", account.path);
 		if (basis.policy !== run.base) throw new RelayRefusal("otherPolicy", account.path);
 		const ran = records.find(
 			(record) => record.kind === "lens" && skipped.has(`lens.${(record.payload as LensPayload).name}`),
 		);
 		if (ran !== undefined) throw new RelayRefusal("coveredLensRan", ran.path);
 		const batch = records.map((record) => record.id).sort();
-		const covered = await run.covered({ policy: basis.policy, commit: basis.store.git, batch });
+		const covered = await run.covered?.({ policy: basis.policy, commit: basis.store.git, batch });
 		if (covered === undefined) throw new RelayRefusal("basisState", account.path);
 		return covered;
 	}
