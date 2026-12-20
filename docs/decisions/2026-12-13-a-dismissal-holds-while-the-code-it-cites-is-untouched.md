@@ -85,6 +85,8 @@ One module derives a finding's regions and decides cover, and all four readers c
 
 Today `recordRevision` moves a revision to newest only in the commit that creates a lens task, so a review that attaches to an existing task never does. Reviewed at R1, then R2, then R1 again, R1 is newest; a review of R2 then attaches, and a dismissal on R1 would still be allowed. So the reopen commit also calls `recordRevision`, and every review makes its revision newest before it reopens anything.
 
+One race no longer comes through `melian dismiss`: a root's dismissal replaced at an older revision while a newer review's verifier wave runs. The newer review makes its revision newest in its lens-task commit, before any wave, so the command refuses that dismissal. The code that handles the replacement stays as a guard that fails closed, and its tests write the replacement to the store directly.
+
 The cost: while a newer revision is under review, and after it, the maintainer cannot dismiss on an older revision's verdict. He dismisses on the newest. A newest revision whose review has no verdict yet, because it is still running or failed, leaves nowhere to dismiss until a review of it finishes.
 
 ### Inheritance through restatement
