@@ -238,6 +238,15 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		}
 		const previous = JSON.parse(known.input) as AdjudicationTaskInput;
 		const findings = await tx.doc(FindingsDocument, root.id);
+		// A dismissal at an older revision could land after a newer review's reopen commit and escape its rule.
+		const newest = findings.revisions.at(-1);
+		if (newest !== revision) {
+			throw new DismissError(
+				"notNewest",
+				`Melian has reviewed ${newest} since ${revision}; dismiss the finding in the verdict of ${newest}`,
+				where,
+			);
+		}
 		const recorded = findings.items;
 		// A report's site at this revision, as the snippet pass groups by, among the producers the review selected. A
 		// member at another site joined the speaker only through a hunk, so its text was never the speaker's, and
