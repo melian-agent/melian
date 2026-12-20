@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Changeset, defaultConfig, Lens, type MelianConfig } from "@melian-agent/core";
@@ -175,6 +175,39 @@ describe("ChangeLenses", () => {
 
 			expect(lenses.covered()).toEqual(["contracts"]);
 			expect(stale.covered()).toEqual([]);
+		});
+
+		describe("over a file a lens covers by its old path alone", () => {
+			beforeEach(() => {
+				gitIn(repo, "checkout", "--quiet", "main");
+				writeFiles(repo, { "docs/b.md": "b\n" });
+				gitIn(repo, "add", "--all");
+				gitIn(repo, "commit", "--quiet", "-m", "base docs");
+				gitIn(repo, "checkout", "--quiet", "feature");
+				gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+				mkdirSync(join(repo, "notes"));
+				gitIn(repo, "mv", "docs/b.md", "notes/b.md");
+				gitIn(repo, "commit", "--quiet", "-m", "move");
+			});
+
+			it("runs the variant on the old path and the moved head path the answer owes", async () => {
+				const lenses = await owing([
+					{ key: "docs/a.md", lens: "contracts", owed: false },
+					{ key: "notes/b.md", lens: "contracts", owed: true },
+				]);
+
+				expect(covers(lenses).contracts).toEqual(["docs/b.md", "notes/b.md"]);
+			});
+
+			it("drops the moved head path the answer does not owe", async () => {
+				const lenses = await owing([
+					{ key: "docs/a.md", lens: "contracts", owed: false },
+					{ key: "notes/b.md", lens: "contracts", owed: false },
+				]);
+
+				expect(covers(lenses).contracts).toBeUndefined();
+				expect(lenses.covered()).toEqual(["contracts"]);
+			});
 		});
 
 		it("gives TierAccount and the digests every selected file, and keeps each band", async () => {

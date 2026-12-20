@@ -39,6 +39,10 @@ describe("review --owed-from, --plan and --expect-plan", () => {
 			'--owed-from takes a store such as "dir:<path>" or "git:origin"',
 		],
 		[
+			["review", "main...feature", "--owed-from", "xdir:a"],
+			'--owed-from takes a store such as "dir:<path>" or "git:origin"',
+		],
+		[
 			["review", "main...feature", "--owed-from", "origin"],
 			'--owed-from takes a store such as "dir:<path>" or "git:origin"',
 		],

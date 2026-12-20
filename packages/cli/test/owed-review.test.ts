@@ -33,6 +33,7 @@ import type { Io } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 import { OwedAnswer } from "../src/owed-answer.ts";
 import { RecordSource } from "../src/record-source.ts";
+import type * as Repository from "../src/repository.ts";
 
 // Counts every check run and review the CLI starts, and stops a review that gets that far, so a test can tell a refusal
 // before anything ran from one after.
@@ -54,6 +55,25 @@ vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 	};
 });
 
+// Counts each storage the CLI opens and closes, so a test can tell one left open.
+const storages = vi.hoisted(() => ({ opened: 0, closed: 0 }));
+vi.mock("../src/repository.ts", async (importOriginal) => {
+	const actual = await importOriginal<typeof Repository>();
+	return {
+		...actual,
+		openStorage: async (...args: Parameters<typeof actual.openStorage>) => {
+			const storage = await actual.openStorage(...args);
+			storages.opened += 1;
+			const close = storage.close.bind(storage);
+			storage.close = async (...closing: Parameters<typeof storage.close>) => {
+				storages.closed += 1;
+				return close(...closing);
+			};
+			return storage;
+		},
+	};
+});
+
 const policy =
 	"tiers:\n  full: [lens.correctness]\nmodels:\n  medium: { model: fake/medium }\n  heavy: { model: fake/heavy }\ntrust:\n  writers: true\n";
 
@@ -70,6 +90,8 @@ beforeEach(() => {
 	started.reviews = 0;
 	started.owed = [];
 	started.decide = false;
+	storages.opened = 0;
+	storages.closed = 0;
 	repo = createRepository();
 	outside = realpathSync(mkdtempSync(join(tmpdir(), "melian-owed-")));
 	commit(repo, { "melian.yaml": policy, "a.ts": "a\n", "b.ts": "b\n" });
@@ -115,8 +137,14 @@ const finding = (path: string) =>
 
 // A counted correctness run over a.ts and b.ts, reporting a finding in each of `found`, with its round, in `store`. Its
 // digests take `floor`, as the review's answer does: `careful` for a policy read from a revision, `quick` for a
-// checked-out range.
-async function stage(store: string, found: readonly string[], request = "a", floor: "careful" | "quick" = "careful") {
+// checked-out range. A sighting in `stale` cites a head entry the file no longer has, so it does not stand.
+async function stage(
+	store: string,
+	found: readonly string[],
+	request = "a",
+	floor: "careful" | "quick" = "careful",
+	stale: readonly string[] = [],
+) {
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const { revision } = changeset;
 	const source = { kind: "revision", commit: revision.base } as const;
@@ -141,7 +169,7 @@ async function stage(store: string, found: readonly string[], request = "a", flo
 			finding: stored,
 			cited: Finding.from(stored)
 				.cited()
-				.map((cited) => pairs.entries(cited)),
+				.map((cited) => (stale.includes(path) ? { ...pairs.entries(cited), head: null } : pairs.entries(cited))),
 		};
 	});
 	const run = records.lens(
@@ -271,6 +299,20 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 			expect(started.owed).toEqual([undefined]);
 		});
 
+		it("compares a plan's merge bases as a set, whatever order git lists them in", async () => {
+			crissCross();
+			const owed = join(repo, "owed");
+			mkdirSync(owed);
+			const plan = await planned(owed);
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const bases = await changeset.mergeBases();
+			const source = { kind: "revision", commit: changeset.revision.base } as const;
+			for (const order of [[...bases].sort(), [...bases].sort().reverse()])
+				expect((await OwedAnswer.checkPlan({ changeset, source, plan }, order)).plan.mergeBases).toEqual(
+					[...bases].sort(),
+				);
+		});
+
 		it("refuses a plan made for another revision, before any check", async () => {
 			const owed = join(repo, "owed");
 			mkdirSync(owed);
@@ -291,6 +333,58 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 			expect(errors()).not.toContain(line);
 			expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
 		});
+	});
+
+	it("decides a review without --owed-from, handing it no answer", async () => {
+		started.decide = true;
+		// The fake model is not the committed route's, so the review decides "not reviewed", with its summary.
+		expect(await main(["review", "main...feature"], io)).toBe(2);
+		expect(errors()).not.toContain("--owed-from");
+		expect(errors()).toContain("melian: Slowest stages:");
+		expect(io.stdout).toHaveBeenCalled();
+		expect(started.owed).toEqual([undefined]);
+	});
+
+	it("closes each directory store it opens", async () => {
+		const owed = join(repo, "owed");
+		await stage(owed, []);
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+		const open = vi.spyOn(DirectoryRecordStore, "open");
+		const close = vi.spyOn(DirectoryRecordStore.prototype, "close");
+		expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
+		expect(open).toHaveBeenCalled();
+		expect(close).toHaveBeenCalledTimes(open.mock.calls.length);
+	});
+
+	it("goes on to the review when a finding's sighting no longer stands", async () => {
+		const owed = join(repo, "owed");
+		await stage(owed, ["a.ts"], "a", "careful", ["a.ts"]);
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+		const read = vi.spyOn(OwedAnswer, "read");
+		expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
+		const answer = (await read.mock.results[0]!.value) as OwedAnswer;
+		expect(answer.answer.findings.map(({ standing }) => standing)).toEqual([false]);
+		expect(errors()).not.toContain("standing finding");
+		expect(started.reviews).toBe(1);
+	});
+
+	it("lets an error reading the plan that is not a refusal escape as itself", async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const path = join(outside, "plan.json");
+		writeFileSync(path, "{}");
+		vi.spyOn(PlanBytes, "parse").mockImplementation(() => {
+			throw new TypeError("not a refusal");
+		});
+		await expect(
+			OwedAnswer.checkPlan(
+				{
+					changeset,
+					source: { kind: "revision", commit: changeset.revision.base },
+					plan: { path, sha256: PlanBytes.hash("{}") },
+				},
+				await changeset.mergeBases(),
+			),
+		).rejects.toThrow(TypeError);
 	});
 
 	it("refuses a store when the base does not trust writers, before any check", async () => {
@@ -405,6 +499,87 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 
 		expect(owes()).toEqual([[true, true]]);
 	});
+
+	it("times reading the store as the review's owed step", async () => {
+		started.decide = true;
+		expect(await main(["review", "main...feature", "--owed-from", "git:state", "--json"], io)).toBe(2);
+		const output = JSON.parse(io.stdout.mock.calls.map(([text]) => text).join("")) as {
+			telemetry: { prepare: { spans: { name: string; parent?: string }[] } };
+		};
+		const names = output.telemetry.prepare.spans.filter((span) => span.parent === undefined).map(({ name }) => name);
+		expect(names.slice(0, 4)).toEqual(["startup", "resolve", "owed", "lenses.load"]);
+	});
+
+	it("closes the store it read and the storage it read the kept commit from", async () => {
+		const close = vi.spyOn(GitRecordStore.prototype, "close");
+		await review();
+
+		expect(close).toHaveBeenCalled();
+		expect(storages.opened).toBeGreaterThan(0);
+		expect(storages.closed).toBe(storages.opened);
+	});
+
+	it("reads the branch's tip on a resume after a first attempt found no branch", async () => {
+		const tip = remote.tip()!;
+		remote.git(["update-ref", "-d", "refs/heads/melian/state"]);
+		await review();
+		remote.git(["update-ref", "refs/heads/melian/state", covering]);
+		await review();
+		remote.git(["update-ref", "refs/heads/melian/state", tip]);
+
+		expect(owes()).toEqual([
+			[true, true],
+			[false, false],
+		]);
+	});
+
+	describe("with a plan", () => {
+		// The store a pull request names, by its GitHub repository, though the fixture's remote is a local path.
+		beforeEach(() => {
+			const resolve = RecordSource.resolve.bind(RecordSource);
+			vi.spyOn(RecordSource, "resolve").mockImplementation(async (text, root, cwd) => {
+				const store = await resolve(text, root, cwd);
+				if (store.kind === "git") Object.defineProperty(store, "name", { value: "github:melian-agent/example" });
+				return store;
+			});
+		});
+
+		async function plannedFromState() {
+			const path = join(outside, `plan-${Math.random().toString(16).slice(2)}.json`);
+			expect(await main(["coverage", "main...feature", "--records", "git:state", "--plan", path], io)).toBe(0);
+			io.stdout.mockClear();
+			return { path, sha256: PlanBytes.hash(readFileSync(path)) };
+		}
+		const reviewPlanned = (plan: { path: string; sha256: string }) =>
+			main(
+				["review", "main...feature", "--owed-from", "git:state", "--plan", plan.path, "--expect-plan", plan.sha256],
+				io,
+			);
+
+		it("reads the store at the plan's commit, and keeps it for no later review", async () => {
+			const tip = remote.tip()!;
+			remote.git(["update-ref", "refs/heads/melian/state", covering]);
+			const plan = await plannedFromState();
+			remote.git(["update-ref", "refs/heads/melian/state", tip]);
+			await reviewPlanned(plan);
+			await review();
+
+			expect(errors()).not.toContain("the plan");
+			expect(owes()).toEqual([
+				[false, false],
+				[true, true],
+			]);
+		});
+
+		it("reads a plan made when the store had no branch", async () => {
+			remote.git(["update-ref", "-d", "refs/heads/melian/state"]);
+			const plan = await plannedFromState();
+			await reviewPlanned(plan);
+
+			expect(errors()).not.toContain("the plan");
+			expect(owes()).toEqual([[true, true]]);
+		});
+	});
 });
 
 describe("melian review --plan", { timeout: 60_000 }, () => {
@@ -501,7 +676,9 @@ describe("melian review --plan", { timeout: 60_000 }, () => {
 		const plan = await planned(owed);
 		await stage(owed, [], "b");
 		expect(await reviewWith(owed, plan)).toBe(2);
-		expect(errors()).toContain("records the plan did not read");
+		expect(errors()).toContain(
+			"the store holds 2 records the plan did not read, so it is not the store the plan was computed from",
+		);
 	});
 
 	it("refuses a plan with one row flipped to covered and its hash recomputed", async () => {

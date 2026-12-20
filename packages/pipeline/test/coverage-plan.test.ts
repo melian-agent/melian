@@ -1,5 +1,5 @@
 import { canonicalJson, Finding } from "@melian-agent/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PlanBytes, PlanError } from "../src/coverage-plan.ts";
 import { CoverageAnswer, type CoveragePlan } from "../src/coverage-reader.ts";
 
@@ -51,6 +51,13 @@ const plan = (): CoveragePlan =>
 		policy: { commit: sha("a"), tier: "full", floor: "careful" },
 		records: { store: null, commit: null, read: [record("1"), record("2")] },
 	});
+
+type Plan = {
+	records: Record<string, unknown>;
+	rows: Record<string, unknown>[];
+	findings: Record<string, unknown>[];
+	candidates: { sightings: Record<string, unknown>[] }[];
+};
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 const refusal = (text: string | Uint8Array) => {
@@ -121,5 +128,50 @@ describe("PlanBytes", () => {
 			candidate!.sightings[0]!.finding = { ...candidate!.sightings[0]!.finding, ruleId: "" };
 		});
 		expect(refusal(broken)).toBe("invalidFinding");
+	});
+
+	it.each([
+		["an empty changeset", (value: Plan) => Object.assign(value, { changeset: "" })],
+		["a base that is no object ID", (value: Plan) => Object.assign(value, { base: "x" })],
+		["a record ID read that is no hash", (value: Plan) => Object.assign(value.records, { read: ["x"] })],
+		["a level the reader never gives", (value: Plan) => Object.assign(value.rows[0]!, { level: "bogus" })],
+		["a finding ID of the wrong shape", (value: Plan) => Object.assign(value.findings[0]!, { id: "x" })],
+		["a candidate ID of the wrong shape", (value: Plan) => Object.assign(value.candidates[0]!, { id: "x" })],
+		[
+			"a sighting record that is no hash",
+			(value: Plan) => Object.assign(value.candidates[0]!.sightings[0]!, { record: "x" }),
+		],
+	])("refuses %s", (_, change) => {
+		expect(refusal(edited((value) => change(value as unknown as Plan)))).toBe("invalidPlan");
+	});
+
+	it("names where the plan leaves its schema, the root as /", () => {
+		const message = (text: string) => {
+			try {
+				PlanBytes.parse(bytes(text));
+			} catch (error) {
+				return (error as Error).message;
+			}
+			return "accepted";
+		};
+		expect(message("[]")).toBe("the plan does not fit version 1 of its schema at /");
+		expect(message(edited((value) => Object.assign(value, { v: 2 })))).toBe(
+			"the plan does not fit version 1 of its schema at /v",
+		);
+	});
+
+	it("refuses bytes that start with a byte order mark", () => {
+		expect(refusal(new Uint8Array([0xef, 0xbb, 0xbf, ...bytes(canonicalJson(plan()))]))).toBe("notCanonical");
+	});
+
+	it("lets an error that is not core's refusal of a finding through", () => {
+		const parse = vi.spyOn(Finding, "parse").mockImplementation(() => {
+			throw new TypeError("not a refusal");
+		});
+		try {
+			expect(() => PlanBytes.parse(bytes(canonicalJson(plan())))).toThrow(TypeError);
+		} finally {
+			parse.mockRestore();
+		}
 	});
 });

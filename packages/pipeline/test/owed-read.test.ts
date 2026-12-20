@@ -99,4 +99,21 @@ describe("OwedRead", () => {
 
 		await expect(kept("b..h")).rejects.toThrow("melian.owed-read has version 2, which this Melian cannot read");
 	});
+
+	it("clears a revision on a store no review kept a commit in", async () => {
+		await withHarness(async (harness) => {
+			await OwedRead.of(harness, "b..h").clear();
+		});
+
+		expect(await kept("b..h")).toBeUndefined();
+	});
+
+	it("reads nothing when storage finds the document but no longer holds its value", async () => {
+		const storage = {
+			findDocument: async () => ({ id: "document" }),
+			document: async () => undefined,
+		} as unknown as Parameters<typeof OwedRead.kept>[0];
+
+		expect(await OwedRead.kept(storage, "b..h")).toBeUndefined();
+	});
 });
