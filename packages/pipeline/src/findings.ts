@@ -414,7 +414,9 @@ export function reopens(
  * Reopens each dismissal a sighting at `revision`, of the producers `producers` selects, no
  * longer meets: by the trigger the dismissal accepted, or, as `dismissed` read it before this commit, by the code it
  * cites, by the decision that a dismissal holds only while the code it cites is untouched. Returns the IDs of the
- * dismissed findings `dismissed` did not read, which this commit leaves as they are.
+ * dismissed findings `dismissed` did not read, which this commit leaves as they are. When a review of another revision
+ * started after this one, it reopens nothing and returns that revision as `newer`, since this review's code is older
+ * than the dismissals that review may have let through.
  */
 export async function reopenDismissals(
 	tx: Tx,
@@ -423,8 +425,10 @@ export async function reopenDismissals(
 	hunks: readonly ProvingHunk[],
 	dismissed: DismissedFindings,
 	producers?: readonly Producer[],
-): Promise<string[]> {
+): Promise<{ unread: string[]; newer?: string }> {
 	const state = await tx.doc(FindingsDocument, root);
+	const newest = state.revisions.at(-1);
+	if (newest !== undefined && newest !== revision) return { unread: [], newer: newest };
 	const wanted = selected(producers);
 	const unread: string[] = [];
 	for (const [id, record] of Object.entries(state.items)) {
@@ -446,7 +450,7 @@ export async function reopenDismissals(
 			}
 		}
 	}
-	return unread;
+	return { unread };
 }
 
 /**

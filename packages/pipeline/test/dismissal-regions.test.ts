@@ -12,7 +12,7 @@ import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DismissedFindings } from "../src/dismissed-code.ts";
 import { TreePairs } from "../src/file-coverage.ts";
-import { type Dismissal, FindingsDocument, reopenDismissals } from "../src/findings.ts";
+import { type Dismissal, FindingsDocument, recordRevision, reopenDismissals } from "../src/findings.ts";
 import { commit, createRepository, lines, removeRepository } from "./fixtures/repo.ts";
 
 const twenty = (name: string) => Array.from({ length: 20 }, (_, index) => `${name} ${index + 1}`);
@@ -102,10 +102,11 @@ async function review(options: {
 			(await harness.snapshot(FindingsDocument, root.id, context))!,
 		);
 		await options.between?.(harness, finding.id);
-		const unread = await root.commit(
+		const { unread, newer } = await root.commit(
 			(tx) => reopenDismissals(tx, root.id, present, [], dismissed, options.producers ?? [source]),
 			context,
 		);
+		expect(newer).toBeUndefined();
 		const [read] = await readFindings(harness, root.id, present, context);
 		return { status: read!.properties.status, unread };
 	} finally {
@@ -169,6 +170,7 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 					await dismissFinding(tx, root.id, finding.id, answer, dismissedAt, "P1", undefined, (path) =>
 						pairs.entries(path),
 					);
+					await recordRevision(tx, root.id, present);
 				}, context);
 				const state = (await harness.snapshot(FindingsDocument, root.id, context))!;
 				const dismissed = await DismissedFindings.read(repo, { base, head }, state);
@@ -209,22 +211,44 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 		expect(result.unread).toHaveLength(1);
 	});
 
-	it("leaves the order reviews started in as it is, since a review takes its place when it starts", async () => {
+	it("reopens nothing, and names the newer revision, when a review of another revision started after this one", async () => {
 		const fake = createFakeModels();
 		const harness = await openHarness(createMemoryStorage(), { models: fake.models, registry: createRegistry() });
 		try {
 			const root = await harness.root(context, { agent: { model: fake.ref() } });
+			const finding = report();
+			const sides = Revision.parseKey(dismissedAt)!;
+			const pairs = await TreePairs.ofPaths(repo, sides.base, sides.head, ["a.ts", "lib/x.ts"]);
+			const answer: Dismissal = {
+				by: "Maintainer",
+				at: "2026-12-20T00:00:00Z",
+				reason: "Constant.",
+				kind: "wont-fix",
+			};
+			// The present head touches a cited region, so only the newer start keeps the dismissal.
+			const head = commit(repo, { "lib/x.ts": edited("x", 12) });
+			const present = Revision.key({ base, head });
 			await root.commit(async (tx) => {
-				await upsertFinding(tx, root.id, report(), "base..first");
-				await upsertFinding(tx, root.id, report(), "base..second");
+				await upsertFinding(tx, root.id, finding, dismissedAt);
+				await dismissFinding(tx, root.id, finding.id, answer, dismissedAt, "P1", undefined, (path) =>
+					pairs.entries(path),
+				);
+				await upsertFinding(tx, root.id, finding, present);
+				await recordRevision(tx, root.id, "base..newer");
 			}, context);
 			const state = (await harness.snapshot(FindingsDocument, root.id, context))!;
-			const dismissed = await DismissedFindings.read(repo, { base, head: base }, state);
-			await root.commit((tx) => reopenDismissals(tx, root.id, "base..first", [], dismissed), context);
-			expect((await harness.snapshot(FindingsDocument, root.id, context))!.revisions).toEqual([
-				"base..first",
-				"base..second",
-			]);
+			const dismissed = await DismissedFindings.read(repo, { base, head }, state);
+			const reopen = () =>
+				root.commit((tx) => reopenDismissals(tx, root.id, present, [], dismissed, [source]), context);
+			expect(await reopen()).toEqual({ unread: [], newer: "base..newer" });
+			const after = (await harness.snapshot(FindingsDocument, root.id, context))!;
+			expect(after.revisions).toEqual([dismissedAt, present, "base..newer"]);
+			expect(after.items[finding.id]!.lifecycle.status).toBe("dismissed");
+			await root.commit((tx) => recordRevision(tx, root.id, present), context);
+			expect(await reopen()).toEqual({ unread: [] });
+			expect((await harness.snapshot(FindingsDocument, root.id, context))!.items[finding.id]!.lifecycle.status).toBe(
+				"new",
+			);
 		} finally {
 			await harness.close(context);
 		}

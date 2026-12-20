@@ -4261,7 +4261,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	// Git cannot run inside a commit, so the code each dismissal rests on is read first, and a dismissal made after this
 	// read leaves the review not reviewed rather than escape the rule.
 	const dismissed = await readDismissed();
-	const unread = await (await harness.root(context)).commit(
+	const { unread, newer } = await (await harness.root(context)).commit(
 		(tx) =>
 			reopenDismissals(
 				tx,
@@ -4273,6 +4273,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			),
 		context,
 	);
+	if (newer !== undefined)
+		throw new ReviewError(
+			"superseded",
+			`a review of ${newer} started after this review of ${reviewed}, so this one records no verdict; run melian review again for one`,
+			{ lenses: lenses.map((lens) => lens.name) },
+		);
 	if (unread.length > 0)
 		throw new ReviewError(
 			"adjudicationFailed",

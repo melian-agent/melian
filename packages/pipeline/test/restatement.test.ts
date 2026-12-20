@@ -1556,7 +1556,7 @@ describe("the order reviews start in", { timeout: 60_000 }, () => {
 		await owner.commit((tx) => recordRevision(tx, owner.id, later), context);
 	};
 
-	it("keeps a review that started later newest when one that started earlier finishes after it", async () => {
+	it("ends a review not reviewed, changing no lifecycle, when a newer revision's review started after it", async () => {
 		scriptConversations(fake, [
 			{
 				match: correctness,
@@ -1569,8 +1569,13 @@ describe("the order reviews start in", { timeout: 60_000 }, () => {
 			},
 			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
 		]);
-		await review();
-		expect(await order()).toEqual([Revision.key(await revision()), later]);
+		const reviewed = Revision.key(await revision());
+		await expect(review()).rejects.toMatchObject({
+			name: "ReviewError",
+			code: "superseded",
+			message: expect.stringContaining(`a review of ${later} started after this review of ${reviewed}`),
+		});
+		expect(await order()).toEqual([reviewed, later]);
 	});
 
 	it("moves a review's revision last when it starts again and attaches to its earlier lens task", async () => {

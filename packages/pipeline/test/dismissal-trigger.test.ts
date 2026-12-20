@@ -19,6 +19,7 @@ import { DismissedFindings } from "../src/dismissed-code.ts";
 import {
 	FindingsDocument,
 	findingsVersion,
+	recordRevision,
 	reopenDismissals,
 	replaceCheckFindings,
 	upsertVerification,
@@ -207,7 +208,10 @@ it("keeps version-8 dismissal behaviour through SQLite migration and a second re
 			const [a] = await readFindings(second, root.id, "A", context);
 			expect(a!.properties.dismissal).toEqual(answer);
 			const dismissed = await readDismissed(second, root.id);
-			await root.commit((tx) => reopenDismissals(tx, root.id, "absent", [], dismissed), context);
+			await root.commit(async (tx) => {
+				await recordRevision(tx, root.id, "absent");
+				return reopenDismissals(tx, root.id, "absent", [], dismissed);
+			}, context);
 			await root.commit((tx) => upsertFinding(tx, root.id, a!, "A"), context);
 			expect((await readFindings(second, root.id, "A", context))[0]!.properties.status).toBe("dismissed");
 			await root.commit((tx) => upsertFinding(tx, root.id, a!, "C"), context);
@@ -224,7 +228,10 @@ it("keeps version-8 dismissal behaviour through SQLite migration and a second re
 			]);
 			// A dismissal made with no kind holds nowhere, so the next review that sights its finding reopens it.
 			const dismissed = await readDismissed(third, root.id);
-			await root.commit((tx) => reopenDismissals(tx, root.id, "C", [], dismissed), context);
+			await root.commit(async (tx) => {
+				await recordRevision(tx, root.id, "C");
+				return reopenDismissals(tx, root.id, "C", [], dismissed);
+			}, context);
 			expect((await readFindings(third, root.id, "C", context))[0]!.properties.status).toBe("new");
 			const [b] = await readFindings(third, root.id, "B", context);
 			await root.commit((tx) => upsertFinding(tx, root.id, b!, "B"), context);
@@ -271,10 +278,10 @@ it.each([false, true])(
 			const beforeA = await findingsVersion(harness, root.id, "A", context);
 			const beforeB = await findingsVersion(harness, root.id, "B", context);
 			const dismissed = await readDismissed(harness, root.id);
-			await root.commit(
-				(tx) => reopenDismissals(tx, root.id, "A", a.properties.trigger!.proof ?? [], dismissed),
-				context,
-			);
+			await root.commit(async (tx) => {
+				await recordRevision(tx, root.id, "A");
+				return reopenDismissals(tx, root.id, "A", a.properties.trigger!.proof ?? [], dismissed);
+			}, context);
 			const record = (await harness.snapshot(FindingsDocument, root.id, context))!.items[a.id]!;
 			expect(record.lifecycle.status).toBe("new");
 			expect(record.lifecycle.history).toHaveLength(1);

@@ -10,6 +10,7 @@ Status:
   - "807 cited lines": the rule compares the lines a finding cites, mapped through the diff, not whole files;
   - "807 subset": a sighting that cites less than its dismissal is still covered;
   - "807 dismiss newest only".
+- **"807 stale review not reviewed"**, the maintainer's answer of 2026-12-20, given in the coordinator's session and [recorded on pull request #858](https://github.com/melian-agent/melian/pull/858#issuecomment-7879326906): a review that a newer revision's review started after ends not reviewed.
 - The mechanism for each reader below is the builder's, written before any code for the coordinator's review.
 
 ## Problem
@@ -89,6 +90,8 @@ Before this decision, `recordRevision` moved a revision to newest only in the co
 
 The record never moves when a review ends. Started at R1, then at R2, with R1 finishing last, a record at R1's end would make R1 newest again, so a dismissal on R1's verdict would pass the check after R2's reopen commit had run without it.
 
+A review whose revision is no longer the newest when it reaches its reopen commit ends not reviewed, and that commit changes nothing. Otherwise R1's review would judge dismissals made on R2 against R1's older code, mapping their regions backwards. The maintainer ruled "807 stale review not reviewed" on 2026-12-20, [recorded on the pull request](https://github.com/melian-agent/melian/pull/858#issuecomment-7879326906).
+
 One race no longer comes through `melian dismiss`: a root's dismissal replaced at an older revision while a newer review's verifier wave runs. The newer review makes its revision newest as it starts, before any wave, so the command refuses that dismissal. The code that handles the replacement stays as a guard that fails closed, and its tests write the replacement to the store directly.
 
 The cost: while a newer revision is under review, and after it, the maintainer cannot dismiss on an older revision's verdict. He dismisses on the newest. A newest revision whose review has no verdict yet, because it is still running or failed, leaves nowhere to dismiss until a review of it finishes.
@@ -161,7 +164,7 @@ The rule changes when the dismissal identity in [the identity guideline](../guid
   - A lens that drops an evidence location, narrows one, or widens its span by a line, on untouched code, keeps the dismissal.
   - A sighting region that widens into a changed line ends it, and so does one in a file the dismissal never named.
   - Two producers citing different spans at the dismissed revision keep it.
-- **`recordRevision`.** A review that attaches to an existing lens task makes its revision newest as it starts. A review that started earlier and finishes after a newer one leaves the newer revision newest.
+- **`recordRevision`.** A review that attaches to an existing lens task makes its revision newest as it starts. A review that started earlier and finishes after a newer one leaves the newer revision newest, ends not reviewed, and reopens nothing.
 - **`#rests`.** A second lens sighting the finding with a new file keeps the reader from applying the dismissal.
 - **The lifecycle.**
   - A dismissal with no kind reopens.
@@ -184,6 +187,7 @@ One rule decides whether a dismissal applies, so the host readers agree with eac
 - An edit beside a cited region, on the line next to it, ends the dismissal, since `LineMap` counts an adjacent line as touching.
 - A rename, a move or a file git cannot diff ends every dismissal that cites it.
 - The maintainer cannot dismiss on an older revision's verdict once a newer one is under review.
+- A late review of an old head, one that finishes after a review of a newer head started, gives no verdict, and is run again if one is wanted.
 - Until the second issue lands, the reader applies a dismissal whose sighting cites other lines of an unchanged cited file, which the host reopens.
 - After a revert, the host shows a finding live until it is dismissed again, while the reader applies the dismissal again.
 - A change that alters what the cited lines mean without touching them keeps the dismissal. A finding on `a.ts` line 20 that cites only that line keeps its dismissal when a push changes line 8, which sets a value line 20 uses. That is the cost of cited lines, and no worse than today's trigger rule.
