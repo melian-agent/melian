@@ -105,7 +105,7 @@ The cost: while a newer revision is under review, and after it, the maintainer c
 
 ## The coverage reader follows in a second issue
 
-The coverage reader's rule 5 compares a dismissal's whole-file `cited` entries with a standing sighting's. Moving it to regions, the overlap rule and the trigger rule touches `coverage-reader.ts`, which [pull request #847](https://github.com/melian-agent/melian/pull/847) is changing, so a second issue does it after #847 merges. That issue also makes the five cases [issue #762](https://github.com/melian-agent/melian/issues/762) moved from [issue #757](https://github.com/melian-agent/melian/issues/757) assert that the host's answer is the reader's.
+The coverage reader's rule 5 compares a dismissal's whole-file `cited` entries with a standing sighting's. Moving it to regions, the overlap rule and the trigger rule touches `coverage-reader.ts`, which [pull request #847](https://github.com/melian-agent/melian/pull/847) is changing, so a second issue, [issue #859](https://github.com/melian-agent/melian/issues/859), does it after #847 merges. That issue also makes the five cases [issue #762](https://github.com/melian-agent/melian/issues/762) moved from [issue #757](https://github.com/melian-agent/melian/issues/757) assert that the host's answer is the reader's.
 
 **One word moves here.** The reader applies a dismissal when *some* standing sighting cites exactly its entries. So when a second lens sights the same finding citing a new file, the reader keeps the dismissal while the host reopens it. That fails open against a host verdict that takes the reader's answer. This issue changes `some` to `every` in `#rests`, with a test, so every standing sighting must match. The one-word change touches no line #847 edits.
 
