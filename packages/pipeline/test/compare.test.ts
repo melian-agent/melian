@@ -105,6 +105,47 @@ async function memoryHarness(): Promise<CompareHarness> {
 	return harness;
 }
 
+// A review index naming a recorded adjudication task, as every review since reviews were indexed leaves it.
+async function reviewedWithTasks(path: string) {
+	const deciding = await DismissHarness.open(await openSqliteStorage(path), createFakeModels().review);
+	const { harness } = deciding;
+	const root = await harness.root(context);
+	const key = Revision.key(revision);
+	const input = (findingsVersion: number) =>
+		adjudicationInput({
+			root: root.id,
+			repoRoot: directory,
+			...revision,
+			policy: undefined,
+			config: defaultConfig,
+			manifest: [],
+			checks: [],
+			findingsVersion,
+			allowSkip: [],
+			producers: [],
+			origin: { kind: "range" },
+			lenses: [],
+		});
+	const create = (version: number) =>
+		root.commit(
+			(tx) => tx.createTask(AdjudicationTask, input(version), { ownership: { kind: "conversation" } }),
+			context,
+		);
+	const point = (task: TaskId) =>
+		root.commit(async (tx) => {
+			const index = await tx.doc(ReviewIndex, root.id);
+			index.reviews = {
+				...index.reviews,
+				[key]: { adjudication: { task, input: "{}" } },
+			} as typeof index.reviews;
+		}, context);
+	const run = async (task: TaskId) => {
+		harness.resume();
+		return (await harness.waitForTask(task, context)).state;
+	};
+	return { deciding, root, key, create, point, run, input };
+}
+
 describe("CompareHarness", () => {
 	it("keeps error causes optional and preserves a supplied cause", () => {
 		const absent = new CompareError("notReviewed", "no review");
@@ -169,46 +210,6 @@ describe("CompareHarness", () => {
 	);
 
 	describe("a verdict whose adjudication task is not the current decision", () => {
-		async function reviewedWithTasks(path: string) {
-			const deciding = await DismissHarness.open(await openSqliteStorage(path), createFakeModels().review);
-			const { harness } = deciding;
-			const root = await harness.root(context);
-			const key = Revision.key(revision);
-			const input = (findingsVersion: number) =>
-				adjudicationInput({
-					root: root.id,
-					repoRoot: directory,
-					...revision,
-					policy: undefined,
-					config: defaultConfig,
-					manifest: [],
-					checks: [],
-					findingsVersion,
-					allowSkip: [],
-					producers: [],
-					origin: { kind: "range" },
-					lenses: [],
-				});
-			const create = (version: number) =>
-				root.commit(
-					(tx) => tx.createTask(AdjudicationTask, input(version), { ownership: { kind: "conversation" } }),
-					context,
-				);
-			const point = (task: TaskId) =>
-				root.commit(async (tx) => {
-					const index = await tx.doc(ReviewIndex, root.id);
-					index.reviews = {
-						...index.reviews,
-						[key]: { adjudication: { task, input: "{}" } },
-					} as typeof index.reviews;
-				}, context);
-			const run = async (task: TaskId) => {
-				harness.resume();
-				return (await harness.waitForTask(task, context)).state;
-			};
-			return { deciding, root, key, create, point, run, input };
-		}
-
 		it("refuses one that ended superseded, which no decision record vouches for", async () => {
 			const path = join(directory, "changeset.sqlite");
 			const { deciding, root, key, create, point, run, input } = await reviewedWithTasks(path);
@@ -404,12 +405,19 @@ describe("CompareHarness", () => {
 	});
 
 	it("compares a version 5 verdict without changing its plan, run details or walkthrough state", async () => {
-		const harness = await memoryHarness();
-		await storeReview(harness);
-		const root = await harness.harness.root(context);
-		const key = Revision.key(revision);
+		const path = join(directory, "changeset.sqlite");
+		const { deciding, root, key, create, point, run } = await reviewedWithTasks(path);
+		const task = (await create(0)) as TaskId;
+		await point(task);
+		expect(await run(task)).toMatchObject({ outcome: { result: "recorded" } });
 		await root.commit(async (tx) => {
 			const document = await tx.doc(VerdictDocument, root.id);
+			const verdict = new Adjudication({ findings, manifest: [], checks: [], config: defaultConfig })
+				.adjudicate()
+				.toJSON();
+			document.verdicts = { [key]: verdict };
+			const rounds = await tx.doc(RoundsDocument, root.id);
+			if (rounds.current[key] !== undefined) rounds.items[rounds.current[key]!]!.verdict = verdict;
 			document.provenance = {
 				[key]: {
 					kind: "range",
@@ -424,14 +432,16 @@ describe("CompareHarness", () => {
 					},
 				},
 			};
-			document.decisions = { [key]: { task: 1, findingsVersion: 2 } };
-			(await tx.doc(FindingsDocument, root.id)).versions[key] = 2;
 			document.details = { [key]: { policy: "config", manifest: [], lenses: [], standards: ["AGENTS.md"] } };
 			document.walkthroughs = { [key]: { summary: "Changes the runner.", files: [] } };
 			document.walkthroughNotes = { [key]: "A previous attempt failed." };
 			document.walkthroughAttempts = { [key]: 1 };
 		}, context);
+		await deciding.close(context);
+		const harness = await CompareHarness.open(await openSqliteStorage(path), createFakeModels().review, "change");
+		open.push(harness);
 		const before = await harness.harness.snapshot(VerdictDocument, root.id, context);
+		expect(before!.decisions?.[key]).toEqual({ task, findingsVersion: 0 });
 		const near = codex(13, 0);
 
 		expect(await harness.reviewed(revision)).toBe(true);

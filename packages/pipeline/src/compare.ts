@@ -347,7 +347,9 @@ export class CompareHarness {
 		const now = (await tx.doc(FindingsDocument, root)).versions[key] ?? 0;
 		const decision = document.decisions?.[key];
 		if (deciding === undefined) {
-			if (decision !== undefined && decision.findingsVersion !== now) return undefined;
+			// No task decides while a review replaces this one's adjudication or verifier; only a verdict stored before
+			// reviews were indexed and decisions recorded stands without one.
+			if (decision !== undefined) return undefined;
 		} else {
 			const task = await tx.task(deciding.task as TaskId);
 			if (task?.state.status !== "terminal") return undefined;

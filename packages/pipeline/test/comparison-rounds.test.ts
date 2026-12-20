@@ -128,24 +128,32 @@ it("refuses a current frozen verdict whose live verdict disappeared, naming its 
 	expect(await harness.harness.snapshot(ComparisonDocument, root.id, context)).toEqual(before);
 });
 
-// A superseded adjudication leaves the review index, so the verdict an earlier task recorded is current only while
-// the revision's findings are what that task decided on.
-it.each([
-	["compares against it", 2, undefined],
-	["refuses it", 3, `Melian has no current, decided review of ${key} to compare against; run melian review again`],
-])("%s when no indexed adjudication decides and the findings version is %s", async (_, version, refusal) => {
+// A superseded adjudication, or a replacement verifier, leaves the review index while the revision's decision stays.
+// No task decides then, so the verdict an earlier task recorded is not current, whatever findings version it names.
+it.each([2, 3])(
+	"refuses a verdict whose decision no indexed adjudication backs, at findings version %s",
+	async (version) => {
+		const { harness } = await memory();
+		await mint(harness);
+		const root = await harness.harness.root(context);
+		await root.commit(async (tx) => {
+			const verdicts = await tx.doc(VerdictDocument, root.id);
+			verdicts.decisions = { ...verdicts.decisions, [key]: { task: 7, findingsVersion: 2 } };
+			const findings = await tx.doc(FindingsDocument, root.id);
+			findings.versions = { ...findings.versions, [key]: version };
+		}, context);
+		const before = structuredClone(await harness.harness.snapshot(ComparisonDocument, root.id, context));
+		await expect(harness.importFindings(revision, sources, at)).rejects.toThrow(
+			`Melian has no current, decided review of ${key} to compare against; run melian review again`,
+		);
+		expect(await harness.harness.snapshot(ComparisonDocument, root.id, context)).toEqual(before);
+	},
+);
+
+it("compares against a verdict stored before reviews were indexed or decisions recorded", async () => {
 	const { harness } = await memory();
 	await mint(harness);
-	const root = await harness.harness.root(context);
-	await root.commit(async (tx) => {
-		const verdicts = await tx.doc(VerdictDocument, root.id);
-		verdicts.decisions = { ...verdicts.decisions, [key]: { task: 7, findingsVersion: 2 } };
-		const findings = await tx.doc(FindingsDocument, root.id);
-		findings.versions = { ...findings.versions, [key]: version };
-	}, context);
-	const imported = harness.importFindings(revision, sources, at);
-	if (refusal === undefined) await expect(imported).resolves.toBeDefined();
-	else await expect(imported).rejects.toThrow(refusal);
+	await expect(harness.importFindings(revision, sources, at)).resolves.toBeDefined();
 });
 
 it("reads comparisons in round order whatever order they were recorded in", async () => {
