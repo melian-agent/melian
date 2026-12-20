@@ -679,17 +679,17 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 	}
 }
 
-// The path the filesystem resolves an absolute `path` to, links followed, walking down from its root; the parts from
-// the first that does not exist are kept as written.
+// The path the filesystem resolves an absolute `path` to, links followed. It walks down from the root and keeps, as
+// written, the parts from the first that does not exist.
 function realPath(path: string): string {
 	const { root } = parse(path);
 	const parts = path.slice(root.length).split(sep).filter(Boolean);
-	let real = realpathSync(root);
+	let real = root;
 	for (const [index, part] of parts.entries()) {
 		try {
 			real = realpathSync(join(real, part));
 		} catch {
-			return join(real, ...parts.slice(index));
+			return join(real, parts.slice(index).join(sep));
 		}
 	}
 	return real;

@@ -116,8 +116,15 @@ describe("review --owed-from, --plan and --expect-plan", () => {
 		expect(errors()).toContain("--owed-from and --records name one store");
 	});
 
+	it("tells two existing stores apart", async () => {
+		mkdirSync(join(cwd, "a"));
+		mkdirSync(join(cwd, "b"));
+		expect(await main(["review", "main...feature", "--owed-from", "dir:a", "--records", "dir:b"], io)).toBe(64);
+		expect(errors()).toContain("--owed-from cannot write --records until issue #860 lands");
+	});
+
 	it("reads a deep path that does not exist without running out of stack", async () => {
-		const deep = "a/".repeat(20_000);
+		const deep = "a/".repeat(200_000);
 		expect(
 			await main(["review", "main...feature", "--owed-from", `dir:${deep}x`, "--records", `dir:${deep}y`], io),
 		).toBe(64);
