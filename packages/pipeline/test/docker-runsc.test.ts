@@ -1,0 +1,166 @@
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { RunscRuntime, runscCauses } from "../src/docker-runsc.ts";
+
+const version = { code: 0, stdout: "runsc version release-20261207.4\nspec: 1.1.0\n", stderr: "" };
+
+// A fake that answers only the one request the check may make: `--version`, at the absolute path the entry names.
+function answering(path: string, result = version) {
+	const calls: { tool: string; args: readonly string[] }[] = [];
+	const call = async (tool: string, args: readonly string[]) => {
+		calls.push({ tool, args });
+		if (tool !== path || args.length !== 1 || args[0] !== "--version")
+			throw new Error(`unexpected call ${tool} ${args}`);
+		return result;
+	};
+	return { calls, call };
+}
+
+function info(runsc: unknown): unknown {
+	return { Runtimes: { runc: { path: "runc" }, ...(runsc === undefined ? {} : { runsc }) } };
+}
+
+describe("RunscRuntime.find", () => {
+	it("runs --version at an absolute path and keeps the path and release together", async () => {
+		const fake = answering("/usr/local/bin/runsc");
+		const found = await RunscRuntime.find(info({ path: "/usr/local/bin/runsc" }), { call: fake.call });
+		expect(found).toBeInstanceOf(RunscRuntime);
+		expect(found).toEqual(expect.objectContaining({ path: "/usr/local/bin/runsc", release: "release-20261207.4" }));
+		expect(fake.calls).toEqual([{ tool: "/usr/local/bin/runsc", args: ["--version"] }]);
+	});
+
+	it.each([
+		["a bare name", "runsc"],
+		["a relative path", "./runsc"],
+		["a path relative to a parent", "../bin/runsc"],
+		["an empty path", ""],
+	])("refuses %s, and runs nothing", async (_label, path) => {
+		const fake = answering(path);
+		const found = await RunscRuntime.find(info({ path }), { call: fake.call });
+		expect(found).toEqual({ cause: "runsc-relative-path", reason: expect.stringContaining("absolute") });
+		expect(fake.calls).toEqual([]);
+	});
+
+	it("refuses a shim entry with no path, and runs nothing", async () => {
+		const fake = answering("/usr/local/bin/runsc");
+		const found = await RunscRuntime.find(info({ runtimeType: "io.containerd.runsc.v1" }), { call: fake.call });
+		expect(found).toEqual({ cause: "runsc-no-path", reason: expect.stringContaining("runtimeType") });
+		expect(fake.calls).toEqual([]);
+	});
+
+	it.each([
+		["a number", 7],
+		["null", null],
+	])("refuses a path that is %s as no path", async (_label, path) => {
+		const fake = answering("/usr/local/bin/runsc");
+		const found = await RunscRuntime.find(info({ path }), { call: fake.call });
+		expect(found).toEqual({ cause: "runsc-no-path", reason: expect.any(String) });
+		expect(fake.calls).toEqual([]);
+	});
+
+	it.each([
+		["no runsc runtime", info(undefined)],
+		["a runsc entry that is not an object", info("runsc")],
+		["no runtimes", {}],
+		["runtimes that are not an object", { Runtimes: ["runsc"] }],
+		["an answer that is not an object", null],
+	])("reads %s as runsc missing, and runs nothing", async (_label, answer) => {
+		const fake = answering("/usr/local/bin/runsc");
+		const found = await RunscRuntime.find(answer, { call: fake.call });
+		expect(found).toEqual({ cause: "runsc-missing", reason: expect.stringContaining("runsc") });
+		expect(fake.calls).toEqual([]);
+	});
+
+	it.each([
+		["exits non-zero", { code: 1, stdout: version.stdout, stderr: "" }],
+		["prints no version line", { code: 0, stdout: "spec: 1.1.0\n", stderr: "" }],
+		["prints an empty version", { code: 0, stdout: "runsc version \n", stderr: "" }],
+		[
+			"prints the version on a later line only",
+			{ code: 0, stdout: "spec: 1.1.0\nrunsc version release-1\n", stderr: "" },
+		],
+		["prints a version with a space in it", { code: 0, stdout: "runsc version release-1 extra\n", stderr: "" }],
+	])("refuses a binary that %s", async (_label, result) => {
+		const fake = answering("/usr/local/bin/runsc", result);
+		const found = await RunscRuntime.find(info({ path: "/usr/local/bin/runsc" }), { call: fake.call });
+		expect(found).toEqual({ cause: "runsc-no-release", reason: expect.stringContaining("/usr/local/bin/runsc") });
+		expect(fake.calls).toHaveLength(1);
+	});
+
+	it("names each cause the decision names, and no other", () => {
+		expect([...runscCauses]).toEqual(["runsc-missing", "runsc-no-path", "runsc-relative-path", "runsc-no-release"]);
+	});
+
+	it("builds no runtime but through find", () => {
+		// The path and release come out of one object, so a caller cannot read the path without the check.
+		expect(() =>
+			Reflect.construct(RunscRuntime, [Symbol("RunscRuntime.find"), "/usr/local/bin/runsc", "release-1"]),
+		).toThrow();
+	});
+});
+
+describe("RunscRuntime.find with real binaries", () => {
+	let root: string;
+	const marker = "MELIAN_RUNSC_TEST_MARKER";
+
+	beforeAll(() => {
+		root = realpathSync(mkdtempSync(join(tmpdir(), "melian-runsc-")));
+		mkdirSync(join(root, "bin"));
+		mkdirSync(join(root, "sub"));
+		// It names a release only when neither HOME nor the marker reached it, so an environment of the reviewer's fails it.
+		const script = `#!/bin/sh\nif [ -z "\${HOME+x}" ] && [ -z "\${${marker}+x}" ]; then echo "runsc version release-20261207.4"; else echo "runsc version release-leaked"; fi\n`;
+		writeFileSync(join(root, "bin", "runsc"), script);
+		chmodSync(join(root, "bin", "runsc"), 0o755);
+		symlinkSync(join(root, "bin", "runsc"), join(root, "link"));
+		writeFileSync(join(root, "ran"), "");
+		process.env[marker] = "set";
+	});
+
+	afterAll(() => {
+		delete process.env[marker];
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	it("runs the binary with an empty environment", async () => {
+		const found = await RunscRuntime.find(info({ path: join(root, "bin", "runsc") }));
+		expect(found).toEqual(
+			expect.objectContaining({ path: join(root, "bin", "runsc"), release: "release-20261207.4" }),
+		);
+	});
+
+	it("runs a path with .. segments as the kernel resolves it, and keeps the text as given", async () => {
+		const path = `${root}/sub/../bin/runsc`;
+		const found = await RunscRuntime.find(info({ path }));
+		expect(found).toEqual(expect.objectContaining({ path, release: "release-20261207.4" }));
+	});
+
+	it("runs a symlink's target, and keeps the link's path as given", async () => {
+		const path = join(root, "link");
+		const found = await RunscRuntime.find(info({ path }));
+		expect(found).toEqual(expect.objectContaining({ path, release: "release-20261207.4" }));
+	});
+
+	it("never looks a bare name up on PATH", async () => {
+		const path = process.env.PATH;
+		process.env.PATH = `${join(root, "bin")}:${path ?? ""}`;
+		try {
+			expect(await RunscRuntime.find(info({ path: "runsc" }))).toEqual(
+				expect.objectContaining({ cause: "runsc-relative-path" }),
+			);
+		} finally {
+			process.env.PATH = path;
+		}
+	});
+
+	it("reads an absolute path that names nothing as no release", async () => {
+		const path = join(root, "absent");
+		expect(await RunscRuntime.find(info({ path }))).toEqual(expect.objectContaining({ cause: "runsc-no-release" }));
+	});
+
+	it("reads a path holding a NUL as no release, rather than throwing", async () => {
+		const path = `${root}/bin/runsc\u0000x`;
+		expect(await RunscRuntime.find(info({ path }))).toEqual(expect.objectContaining({ cause: "runsc-no-release" }));
+	});
+});
