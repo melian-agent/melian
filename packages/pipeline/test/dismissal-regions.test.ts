@@ -144,6 +144,48 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 		expect((await review({ files: {}, sighted: report(["c.ts"]) })).status).toBe("new");
 	});
 
+	it("reopens a dismissal whose regions hold when a sighting stored before it carries another trigger", async () => {
+		// An attached lens task's sighting at the present revision was stored before the dismissal, so only the reopen
+		// commit compares its trigger.
+		const status = async (sighted: Finding) => {
+			const fake = createFakeModels();
+			const harness = await openHarness(createMemoryStorage(), { models: fake.models, registry: createRegistry() });
+			try {
+				const root = await harness.root(context, { agent: { model: fake.ref() } });
+				const finding = report();
+				const head = commit(repo, { "c.ts": edited("c", 19) });
+				const present = Revision.key({ base, head });
+				const sides = Revision.parseKey(dismissedAt)!;
+				const pairs = await TreePairs.ofPaths(repo, sides.base, sides.head, ["a.ts", "lib/x.ts"]);
+				const answer: Dismissal = {
+					by: "Maintainer",
+					at: "2026-12-20T00:00:00Z",
+					reason: "Constant.",
+					kind: "wont-fix",
+				};
+				await root.commit(async (tx) => {
+					await upsertFinding(tx, root.id, sighted, present);
+					await upsertFinding(tx, root.id, finding, dismissedAt);
+					await dismissFinding(tx, root.id, finding.id, answer, dismissedAt, "P1", undefined, (path) =>
+						pairs.entries(path),
+					);
+				}, context);
+				const state = (await harness.snapshot(FindingsDocument, root.id, context))!;
+				const dismissed = await DismissedFindings.read(repo, { base, head }, state);
+				await root.commit((tx) => reopenDismissals(tx, root.id, present, [], dismissed, [source]), context);
+				return (await readFindings(harness, root.id, present, context))[0]!.properties.status;
+			} finally {
+				await harness.close(context);
+			}
+		};
+		const same = report();
+		const trigger = { file: "a.ts", index: 0, snippet: "a 5 again", hash: snippetHash("a 5 again") };
+		const retriggered = Finding.from({ ...same.toJSON(), properties: { ...same.properties, trigger } });
+		expect(retriggered.id).toBe(same.id);
+		expect(await status(retriggered)).toBe("new");
+		expect(await status(same)).toBe("dismissed");
+	});
+
 	it("tests only the sightings of the producers the review selected", async () => {
 		const files = { "lib/x.ts": edited("x", 12) };
 		expect((await review({ files, producers: [{ check: "lens.other" }] })).status).toBe("dismissed");
