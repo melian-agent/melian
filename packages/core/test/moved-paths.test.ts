@@ -18,7 +18,8 @@ const env = {
 const roots: string[] = [];
 // The lookup runs git under the process's environment, so it gets the fixtures' isolation too.
 beforeEach(() => {
-	for (const name of ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_COUNT"] as const) vi.stubEnv(name, env[name]);
+	for (const name of ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_COUNT"] as const)
+		vi.stubEnv(name, env[name]);
 });
 afterEach(() => {
 	vi.unstubAllEnvs();
@@ -123,7 +124,10 @@ describe("movedPaths", () => {
 		const lookup = async (rewritten: number) => {
 			const { root, from, to } = repository((root) => {
 				git(root, "mv", "src/cart.ts", "src/basket.ts");
-				const lines = Array.from({ length: 40 }, (_, line) => `${line < rewritten ? "rewritten" : "cart"} line ${line}`);
+				const lines = Array.from(
+					{ length: 40 },
+					(_, line) => `${line < rewritten ? "rewritten" : "cart"} line ${line}`,
+				);
 				writeFileSync(join(root, "src", "basket.ts"), `${lines.join("\n")}\n`);
 			});
 			return movedPaths(root, to, from, to);
