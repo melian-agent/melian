@@ -286,42 +286,50 @@ export async function review(
 			throw new CliError(
 				"--owed-from reads a record store, and the base's melian.yaml does not set trust.writers: true, so no record in it counts",
 			);
-		const store = await RecordSource.owedBy(options.owedFrom, owedReview, repoRoot, io.cwd);
-		const keeps = options.plan === undefined && store.kind === "git";
-		// A resume reads a git: store at the commit the first attempt read.
-		let resumeAt: string | undefined;
-		if (keeps) {
-			const kept = await openStorage(await storagePath(repoRoot, changeset.id, io.env, isScripted(io.env)));
-			try {
-				resumeAt = await OwedRead.kept(kept, Revision.key(changeset.revision));
-			} finally {
-				await kept.close(context);
+		// A checked-out range's lens records are written from the working tree with no policy, which no reader counts.
+		if (source.kind === "worktree")
+			throw new CliError(
+				"this range's head is checked out, so its lens records would be written from the working tree, which no reader counts; review it from another checkout, or without --owed-from",
+			);
+		// Several merge bases keep every row owed, so the answer could never clear: such a range is reviewed in full, and
+		// a head's author who makes several gains only a full review.
+		const bases = await changeset.mergeBases();
+		if (bases.length > 1)
+			io.stderr(
+				`melian: --owed-from: the range has ${bases.length} merge bases, so the owed answer would keep every file owed; reading no store and no plan, and reviewing every file\n`,
+			);
+		else {
+			const store = await RecordSource.owedBy(options.owedFrom, owedReview, repoRoot, io.cwd);
+			const keeps = options.plan === undefined && store.kind === "git";
+			// A resume reads a git: store at the commit the first attempt read.
+			let resumeAt: string | undefined;
+			if (keeps) {
+				const kept = await openStorage(await storagePath(repoRoot, changeset.id, io.env, isScripted(io.env)));
+				try {
+					resumeAt = await OwedRead.kept(kept, Revision.key(changeset.revision));
+				} finally {
+					await kept.close(context);
+				}
 			}
+			const owed = await OwedAnswer.forReview({
+				changeset,
+				source,
+				store,
+				env: io.env,
+				...(resumeAt === undefined ? {} : { resumeAt }),
+				...(options.plan === undefined
+					? {}
+					: { plan: { path: resolve(io.cwd, options.plan.path), sha256: options.plan.sha256 } }),
+			});
+			const standing = owed.standing();
+			// Until issue #861 carries an earlier round's findings into this one, a review that skipped a file would drop them.
+			if (standing > 0)
+				throw new CliError(
+					`the record store holds ${standing} standing ${standing === 1 ? "finding" : "findings"}, which a review with --owed-from cannot yet carry; review without --owed-from until issue #861 lands`,
+				);
+			owedAnswer = { rows: owed.answer.rows, hash: owed.hash() };
+			if (keeps && owed.read.commit !== null) owedCommit = owed.read.commit;
 		}
-		const owed = await OwedAnswer.forReview({
-			changeset,
-			source,
-			store,
-			env: io.env,
-			...(resumeAt === undefined ? {} : { resumeAt }),
-			...(options.plan === undefined
-				? {}
-				: { plan: { path: resolve(io.cwd, options.plan.path), sha256: options.plan.sha256 } }),
-		});
-		const standing = owed.standing();
-		// Until issue #861 carries an earlier round's findings into this one, a review that skipped a file would drop them.
-		if (standing > 0)
-			throw new CliError(
-				`the record store holds ${standing} standing ${standing === 1 ? "finding" : "findings"}, which a review with --owed-from cannot yet carry; review without --owed-from until issue #861 lands`,
-			);
-		owedAnswer = { rows: owed.answer.rows, hash: owed.hash() };
-		// The answer reads the base's lenses, and a checked-out range runs the working tree's, which must not be told
-		// what the base's covered.
-		if (source.kind === "worktree" && owedAnswer.rows.some((row) => !row.owed))
-			throw new CliError(
-				"this range's head is checked out, so its lenses come from the working tree, and the owed answer covers files under the base's lenses; review it from another checkout, or without --owed-from",
-			);
-		if (keeps && owed.read.commit !== null) owedCommit = owed.read.commit;
 	}
 	const paths = changeset.revision.paths();
 	spans.step("lenses.load");

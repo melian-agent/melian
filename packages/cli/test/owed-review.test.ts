@@ -177,6 +177,7 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 		const out = join(repo, "out");
 		mkdirSync(out);
 		await stage(owed, ["a.ts", "b.ts"]);
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
 		const code = await main(
 			["review", "main...feature", "--owed-from", `dir:${owed}`, "--records", `dir:${out}`],
 			io,
@@ -192,6 +193,7 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 	it("names one standing finding in the singular", async () => {
 		const owed = join(repo, "owed");
 		await stage(owed, ["a.ts"]);
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
 		expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
 		expect(errors()).toContain("the record store holds 1 standing finding, which");
 		expect(started.checks).toBe(0);
@@ -214,27 +216,55 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 		]);
 	});
 
-	it("refuses a checked-out range whose answer covers a file, since its lenses come from the working tree", async () => {
+	it.each([
+		["covers a file", (owed: string) => stage(owed, [], "a", "quick")],
+		["owes every file", async (owed: string) => mkdirSync(owed)],
+	])("refuses a checked-out range whose answer %s, before reading the store or running a check", async (_, fill) => {
 		const owed = join(repo, "owed");
-		await stage(owed, [], "a", "quick");
+		await fill(owed);
+		const read = vi.spyOn(OwedAnswer, "read");
 		expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
 		expect(errors()).toContain(
-			"melian: this range's head is checked out, so its lenses come from the working tree, and the owed answer covers files under the base's lenses; review it from another checkout, or without --owed-from\n",
+			"melian: this range's head is checked out, so its lens records would be written from the working tree, which no reader counts; review it from another checkout, or without --owed-from\n",
 		);
+		expect(read).not.toHaveBeenCalled();
 		expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
 	});
 
-	it("goes on with a checked-out range whose answer owes every file", async () => {
-		const owed = join(repo, "owed");
-		mkdirSync(owed);
-		expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
+	it("runs a full review, reading no store and no plan, when the range has several merge bases", async () => {
+		// A criss-cross: each branch merges the other's first commit, so main and feature have two merge bases.
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "c.ts": "c\n" });
+		const first = gitIn(repo, "rev-parse", "main").trim();
+		gitIn(repo, "merge", "--quiet", "--no-edit", "feature~0");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", first);
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+		const owedBy = vi.spyOn(RecordSource, "owedBy");
+		const read = vi.spyOn(OwedAnswer, "read");
+		const missing = join(outside, "no-plan.json");
+		expect(
+			await main(
+				[
+					"review",
+					"main...feature",
+					"--owed-from",
+					`dir:${join(outside, "no-store")}`,
+					"--plan",
+					missing,
+					"--expect-plan",
+					"0".repeat(64),
+				],
+				io,
+			),
+		).toBe(2);
+		expect(errors()).toContain(
+			"melian: --owed-from: the range has 2 merge bases, so the owed answer would keep every file owed; reading no store and no plan, and reviewing every file\n",
+		);
+		expect(owedBy).not.toHaveBeenCalled();
+		expect(read).not.toHaveBeenCalled();
 		expect(started.reviews).toBe(1);
-		expect(started.owed).toEqual([
-			{
-				rows: ["a.ts", "b.ts"].map((key) => expect.objectContaining({ key, owed: true })),
-				hash: expect.stringMatching(/^[0-9a-f]{64}$/),
-			},
-		]);
+		expect(started.owed).toEqual([undefined]);
 	});
 
 	it("refuses a store when the base does not trust writers, before any check", async () => {
@@ -420,7 +450,7 @@ describe("melian review --plan", { timeout: 60_000 }, () => {
 		const plan = await planned(owed);
 		gitIn(repo, "checkout", "--quiet", "feature");
 		expect(await reviewWith(owed, plan)).toBe(2);
-		expect(errors()).toContain("this range's head is checked out");
+		expect(errors()).toContain("this range's head is checked out, so its lens records would be written");
 	});
 
 	it("refuses another store than the plan's, though it holds the same records", async () => {

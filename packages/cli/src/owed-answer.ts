@@ -174,10 +174,6 @@ export class OwedAnswer {
 			throw error;
 		}
 		const { plan } = file;
-		if (source.kind === "worktree")
-			throw new CliError(
-				"this range's head is checked out, so its review reads policy from the working tree, which no plan names; review it from another checkout",
-			);
 		const { tier, floor, commit } = await OwedAnswer.#policyOf(changeset, source);
 		const differs = (field: string, planned: unknown, now: unknown) => {
 			if (canonicalJson(planned) !== canonicalJson(now))
