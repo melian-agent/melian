@@ -873,6 +873,26 @@ describe("openedDirectories", () => {
 		}
 		expect(Object.keys(genericNames).filter((name) => !names.includes(name))).toEqual([]);
 		expect(Object.entries(genericNames).filter(([, reason]) => reason === "")).toEqual([]);
+		expect(Object.keys(genericNames)).toEqual([
+			"gh",
+			"melian",
+			"fish",
+			"gcloud",
+			"doctl",
+			"credentials",
+			"settings.xml",
+			"gradle.properties",
+			"pip.conf",
+			"auth.toml",
+			"config",
+			"auth.json",
+			"nuget.config",
+			".yarnrc",
+			".yarnrc.yml",
+			"env",
+			"hub",
+			"helm",
+		]);
 	});
 
 	it("opens a directory holding a listed path that does not exist, and refuses it once that path exists", async () => {
