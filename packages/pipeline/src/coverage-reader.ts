@@ -344,8 +344,13 @@ class Sighting {
 
 	// Issue #841's payoff, narrowed to a revert by the maintainer's ruling of 2026-12-20: each changed cited path is back at the base the sighting saw, which it held.
 	// By his ruling of that day, "847 cause paths only", a path cited only as context counts towards no revert.
+	// By his ruling of that day, "847 own file back too", the finding's own file must be back too when the sighting saw it changed.
 	reverted(present: PresentChange): boolean {
-		const changed = this.cited.filter((entry) => !same(entry, present.cited(entry.path)));
+		const changed = this.cited.filter(
+			(entry) =>
+				!same(entry, present.cited(entry.path)) ||
+				(entry.path === this.citation.path && canonicalJson([entry.base]) !== canonicalJson([entry.head])),
+		);
 		return (
 			!this.citation.injection &&
 			changed.some((entry) => this.citation.causes.includes(entry.path)) &&

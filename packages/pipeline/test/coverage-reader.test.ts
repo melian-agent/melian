@@ -1445,6 +1445,8 @@ const R4 = at("e");
 const cites = () => finding("a.ts", { causes: ["lib/x.ts"] });
 const lib = (oid: string, more: World = {}): World => ({ ...W1, "lib/x.ts": ["5", oid], ...more });
 const both = ["a.ts", "lib/x.ts"];
+// F's own file a.ts put back to its base too, as the maintainer's ruling of 2026-12-20, "847 own file back too", requires of a revert.
+const back: World = { "a.ts": ["1", "1"] };
 // F sighted at the first head with lib/x.ts at 5, then a read at each later head given, as `fields` say.
 const fixed =
 	(later: readonly [Sides, World, Partial<Run>?][]): (() => SharedRecord[]) =>
@@ -1463,7 +1465,8 @@ const injected = (
 	stored: (record: SharedRecord) => SharedRecord[] = reviewed,
 ): Case => {
 	const keys = ["a.ts", "b.ts"];
-	const world = (oid: string, b: string) => lib(oid, { "b.ts": ["3", b], "c.ts": ["8", "8"], "d.ts": ["7", "7"] });
+	const world = (oid: string, b: string) =>
+		lib(oid, { "b.ts": ["3", b], "c.ts": ["8", "8"], "d.ts": ["7", "7"], ...(oid === "5" ? back : {}) });
 	return {
 		records: () => [
 			...reviewed(run({ world: world("6", "4"), shown: [...keys, "lib/x.ts"], sightings: [fixed] })),
@@ -1794,7 +1797,7 @@ const payoffCases: Record<string, () => Case> = {
 	"841 T17: a read shown a file an injection cites, since rewritten, pays nothing off": () =>
 		injected([cites(), injectedB()], {
 			expected: [
-				"a.ts correctness: changedFinding,injection",
+				"a.ts correctness: changedFinding,fileChanged,injection",
 				"b.ts correctness: covered",
 				"F: fallen",
 				"I: fallen",
@@ -1803,7 +1806,12 @@ const payoffCases: Record<string, () => Case> = {
 	// The paying read's record names only what it was shown, so a file it opened with read_file, or a renamed one, is unseen.
 	"841 T18: an injection on a file the paying read was never shown still blocks the payoff": () =>
 		injected([cites(), injection("c.ts")], {
-			expected: ["a.ts correctness: changedFinding", "b.ts correctness: covered", "F: fallen", "J: candidate"],
+			expected: [
+				"a.ts correctness: changedFinding,fileChanged",
+				"b.ts correctness: covered",
+				"F: fallen",
+				"J: candidate",
+			],
 		}),
 	"841 T19: an injection a dismissal lifts blocks no payoff": () =>
 		injected(
@@ -1839,7 +1847,7 @@ const payoffCases: Record<string, () => Case> = {
 	"841 T21: an injection in a lens record no complete round names still blocks the payoff": () =>
 		injected(
 			[cites(), finding("b.ts", { lens: "trust-boundary" }), injectedB()],
-			{ expected: unblocked("changedFinding") },
+			{ expected: unblocked("changedFinding,fileChanged") },
 			false,
 			(record) => [record],
 		),
@@ -1849,9 +1857,9 @@ const payoffCases: Record<string, () => Case> = {
 		injected([cites(), injectedB()], { expected: unblocked("covered") }, true, (record) => [record]),
 	// A lens record before payload version 4 states no cited entries, so the reader cannot tell what it sighted.
 	"841 T22: a version 3 lens record main wrote, sighting a finding, blocks the payoff": () =>
-		injected([cites()], { expected: unblocked("changedFinding") }, false, () => [mainV3(true)]),
+		injected([cites()], { expected: unblocked("changedFinding,fileChanged") }, false, () => [mainV3(true)]),
 	"841 T22: a version 3 lens record main wrote that sights nothing still blocks the payoff": () =>
-		injected([cites()], { expected: unblocked("changedFinding") }, false, () => [mainV3(false)]),
+		injected([cites()], { expected: unblocked("changedFinding,fileChanged") }, false, () => [mainV3(false)]),
 	// A retarget moves lib/x.ts's base from 5 to 7 and keeps its head, so F falls though the head never changed.
 	"841 T23: a cited file whose base alone moves, not shown to the later read": () => ({
 		records: () => [
@@ -1877,9 +1885,9 @@ const payoffCases: Record<string, () => Case> = {
 			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
 			...reviewed(run({ world: lib("7"), sides: R2, shown: both })),
 		],
-		now: { world: lib("5"), sides: R3 },
+		now: { world: lib("5", back), sides: R3 },
 		ids: () => ({ F: cites() }),
-		expected: ["a.ts correctness: covered", "F: fallen"],
+		expected: ["a.ts correctness: fileChanged", "F: fallen"],
 	}),
 	"841 T11: a cited file put back to the sighting's base at head alone, its base moved, pays nothing off": () => ({
 		records: () => reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
@@ -1905,10 +1913,38 @@ const payoffCases: Record<string, () => Case> = {
 	}),
 	"841 T11: a revert pays the finding off with no read after the sighting's own": () => ({
 		records: () => reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
+		now: { world: lib("5", back), sides: R2 },
+		ids: () => ({ F: cites() }),
+		expected: ["a.ts correctness: fileChanged", "F: fallen"],
+	}),
+	// The maintainer's ruling of 2026-12-20, "847 own file back too": a finding's own file the sighting saw changed must be back as well.
+	"841 T11: a cause file put back while the finding's own file stays changed keeps the finding owed": () => ({
+		records: () => reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
 		now: { world: lib("5"), sides: R2 },
 		ids: () => ({ F: cites() }),
-		expected: ["a.ts correctness: covered", "F: fallen"],
+		expected: ["a.ts correctness: changedFinding", "F: fallen"],
 	}),
+	// A finding on c.ts, which the change never touched, owes nothing of c.ts, so its cause's revert alone pays it off.
+	"841 T11: a cause put back pays off a finding whose own file the sighting saw unchanged": () => {
+		const untouched = () => finding("c.ts", { causes: ["lib/x.ts"] });
+		const c: World = { "c.ts": ["8", "8"] };
+		return {
+			records: () => reviewed(run({ world: lib("6", c), shown: [...both, "c.ts"], sightings: [untouched()] })),
+			now: { world: lib("5", c), sides: R2, keys: ["c.ts"] },
+			ids: () => ({ F: untouched() }),
+			expected: ["c.ts correctness: covered", "F: fallen"],
+		};
+	},
+	"841 T11: a context file put back pays nothing off for a finding whose own file the sighting saw unchanged": () => {
+		const untouched = () => finding("c.ts", { evidence: ["lib/x.ts"] });
+		const c: World = { "c.ts": ["8", "8"] };
+		return {
+			records: () => reviewed(run({ world: lib("6", c), shown: [...both, "c.ts"], sightings: [untouched()] })),
+			now: { world: lib("5", c), sides: R2, keys: ["c.ts"] },
+			ids: () => ({ F: untouched() }),
+			expected: ["c.ts correctness: changedFinding", "F: fallen"],
+		};
+	},
 	// The maintainer's ruling of 2026-12-20, "847 cause paths only": a path cited only as context never counts towards a revert.
 	"841 T11: a revert of a file the finding cites only as context keeps the finding owed": () => {
 		const context = () => finding("a.ts", { evidence: ["lib/x.ts"] });
@@ -1923,9 +1959,9 @@ const payoffCases: Record<string, () => Case> = {
 		const twice = () => finding("a.ts", { evidence: ["lib/x.ts"], causes: ["lib/x.ts"] });
 		return {
 			records: () => reviewed(run({ world: lib("6"), shown: both, sightings: [twice()] })),
-			now: { world: lib("5"), sides: R2 },
+			now: { world: lib("5", back), sides: R2 },
 			ids: () => ({ F: twice() }),
-			expected: ["a.ts correctness: covered", "F: fallen"],
+			expected: ["a.ts correctness: fileChanged", "F: fallen"],
 		};
 	},
 	"841 T11: a cause file and a context file both put back pay the finding off": () => {
@@ -1933,9 +1969,9 @@ const payoffCases: Record<string, () => Case> = {
 		const y = (oid: string): World => ({ "lib/y.ts": ["2", oid] });
 		return {
 			records: () => reviewed(run({ world: lib("6", y("3")), shown: [...both, "lib/y.ts"], sightings: [mixed()] })),
-			now: { world: lib("5", y("2")), sides: R2 },
+			now: { world: lib("5", { ...y("2"), ...back }), sides: R2 },
 			ids: () => ({ F: mixed() }),
-			expected: ["a.ts correctness: covered", "F: fallen"],
+			expected: ["a.ts correctness: fileChanged", "F: fallen"],
 		};
 	},
 	"841 T11: a finding with no evidence counts its own file as cause, so its revert pays off": () => ({
@@ -3022,9 +3058,9 @@ describe("a later clean read pays off no fallen sighting (issue #841)", () => {
 	it("writes a reverted row into the plan as covered, and counts its covering read that stopped short", () => {
 		const records = [
 			...reviewed(run({ world: lib("6"), shown: both, sightings: [cites()] })),
-			...reviewed(run({ world: lib("5"), sides: R2, shown: ["a.ts"], budgetEnded: true })),
+			...reviewed(run({ world: lib("5", back), sides: R2, shown: ["a.ts"], budgetEnded: true })),
 		];
-		const answer = read(records, { world: lib("5"), sides: R2, keys: ["a.ts"] });
+		const answer = read(records, { world: lib("5", back), sides: R2, keys: ["a.ts"] });
 		const plan = answer.plan({
 			changeset,
 			base,
@@ -3035,9 +3071,7 @@ describe("a later clean read pays off no fallen sighting (issue #841)", () => {
 		});
 		expect(
 			plan.rows.map(({ key, owed, reasons, records, coveredBy }) => ({ key, owed, reasons, records, coveredBy })),
-		).toEqual([
-			{ key: "a.ts", owed: false, reasons: [], records: {}, coveredBy: [records[0]!.id, records[2]!.id].sort() },
-		]);
+		).toEqual([{ key: "a.ts", owed: false, reasons: [], records: {}, coveredBy: [records[2]!.id] }]);
 		expect(plan.findings).toEqual([]);
 		expect(answer.stoppedShort).toBe(1);
 	});
