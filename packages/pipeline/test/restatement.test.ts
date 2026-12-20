@@ -41,7 +41,7 @@ import {
 	textOf,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { VerdictDocument } from "../src/adjudication.ts";
+import { AdjudicationTask, VerdictDocument } from "../src/adjudication.ts";
 import { TreePairs } from "../src/file-coverage.ts";
 import {
 	dismissedRoots,
@@ -153,6 +153,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
 	waves.off = false;
+	vi.restoreAllMocks();
 	await harness.close(context);
 	vi.unstubAllEnvs();
 	rmSync(repo, { recursive: true, force: true });
@@ -1583,6 +1584,9 @@ describe("the order reviews start in", { timeout: 60_000 }, () => {
 	it("ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges", async () => {
 		// With no wave, the verifier judges only after the reopen commit, so the newer review starts past that fence.
 		waves.off = true;
+		const owner = await harness.root(context);
+		// A first revision before this one, so the newest is the last of three and not the second.
+		await owner.commit((tx) => recordRevision(tx, owner.id, "first-base..first-head"), context);
 		let started = false;
 		const verify = async (messages: Messages) => {
 			// This review's reopen commit has passed; a newer review starts before its adjudication records.
@@ -1608,10 +1612,42 @@ describe("the order reviews start in", { timeout: 60_000 }, () => {
 			name: "ReviewError",
 			code: "superseded",
 			message: expect.stringContaining(`a review of ${later} started after this review of ${reviewed}`),
+			lenses: [],
+			findings: [expect.objectContaining({ ruleId: nullDeref.rule })],
 		});
 		expect(started).toBe(true);
-		const owner = await harness.root(context);
 		expect((await harness.snapshot(VerdictDocument, owner.id, context))?.verdicts[reviewed]).toBeUndefined();
+	});
+
+	it("names a replaced adjudication, not a newer revision, when a review of its own revision replaced it", async () => {
+		const adjudicate = AdjudicationTask.definition.phases.adjudicate;
+		vi.spyOn(AdjudicationTask.definition.phases, "adjudicate").mockImplementationOnce(
+			async (task, runtime, taskContext) => {
+				const owner = await harness.root(context);
+				const at = Revision.key(task.input);
+				// Another review of this revision has created its own adjudication task since.
+				await owner.commit(async (tx) => {
+					const index = await tx.doc(ReviewIndex, owner.id);
+					const entry = index.reviews[at]!;
+					index.reviews = {
+						...index.reviews,
+						[at]: { ...entry, adjudication: { ...entry.adjudication!, task: -1 } },
+					};
+				}, context);
+				await adjudicate(task, runtime, taskContext);
+			},
+		);
+		scriptConversations(fake, [
+			{ match: correctness, replies: [fauxAssistantMessage("Done.")] },
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+		]);
+		const reviewed = Revision.key(await revision());
+		await expect(review()).rejects.toMatchObject({
+			name: "ReviewError",
+			code: "adjudicationFailed",
+			message: `adjudication of ${reviewed} did not complete: a later review of the head with other input replaced it`,
+		});
+		expect(await order()).toEqual([reviewed]);
 	});
 
 	it("records the verdict of a review whose revision is the newest of three", async () => {

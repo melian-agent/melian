@@ -376,8 +376,8 @@ export const AdjudicationTask = defineTask<
 				}
 				// A review of another revision that started since may have had a dismissal made on it, which this verdict
 				// would read untested against this revision's code, so a stale review records none.
-				const newest = (await tx.doc(FindingsDocument, root)).revisions.at(-1);
-				if (newest !== undefined && newest !== revision) {
+				// Every review records its revision before this task starts, and `melian dismiss` decides only at the newest.
+				if ((await tx.doc(FindingsDocument, root)).revisions.at(-1) !== revision) {
 					return { status: "terminal", outcome: { status: "completed", result: "superseded" } };
 				}
 				const document = await tx.doc(VerdictDocument, root);
