@@ -1180,3 +1180,41 @@ describe("a version 6 verification", () => {
 		expect(check("verification", named)).toMatch(/^does not match its schema/);
 	});
 });
+
+describe("a version 4 account", () => {
+	const commit = (digit: string) => digit.repeat(40);
+	const v4 = (basis: RecordJson) => ({ ...account, v: 4, basis }) as RecordJson;
+	const ids = [hash("1"), hash("2")];
+
+	it("takes a basis of the policy commit and a melian/state commit, or of sorted record IDs, or none", () => {
+		expect(check("account", v4(null))).toBeUndefined();
+		expect(check("account", v4({ policy: commit("a"), store: { git: commit("b") } }))).toBeUndefined();
+		expect(check("account", v4({ policy: commit("a"), store: { dir: ids } }))).toBeUndefined();
+		expect(check("account", v4({ policy: commit("a"), store: { dir: [] } }))).toBeUndefined();
+	});
+
+	it("refuses an account that names no basis, or a basis that is not a commit and a store", () => {
+		const { basis: _, ...none } = v4(null) as Record<string, RecordJson>;
+		expect(check("account", none as RecordJson)).toMatch(/^does not match its schema/);
+		expect(check("account", v4({ policy: "main", store: { git: commit("b") } }))).toMatch(/schema at \/basis/);
+		expect(check("account", v4({ policy: commit("a"), store: { git: "melian/state" } }))).toMatch(
+			/schema at \/basis/,
+		);
+		expect(check("account", v4({ policy: commit("a"), store: { git: commit("b"), dir: ids } }))).toMatch(
+			/schema at \/basis/,
+		);
+		expect(check("account", v4({ policy: commit("a") }))).toMatch(/schema at \/basis/);
+	});
+
+	it("refuses a dir: basis whose IDs are out of order, or one twice", () => {
+		const [a, b] = ids;
+		const refusal = "lists the records at /basis/store/dir out of order, or one twice";
+		expect(check("account", v4({ policy: commit("a"), store: { dir: [b!, a!] } }))).toBe(refusal);
+		expect(check("account", v4({ policy: commit("a"), store: { dir: [a!, a!] } }))).toBe(refusal);
+	});
+
+	it("refuses a basis in a version 3 account", () => {
+		const v3 = { ...account, basis: null } as RecordJson;
+		expect(check("account", v3)).toMatch(/^does not match its schema/);
+	});
+});
