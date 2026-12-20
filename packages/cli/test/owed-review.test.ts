@@ -1,7 +1,19 @@
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import {
+	cpSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	unlinkSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	Changeset,
+	canonicalJson,
 	DirectoryRecordStore,
 	Finding,
 	Lens,
@@ -10,13 +22,14 @@ import {
 	Standards,
 } from "@melian-agent/core";
 import type * as Pipeline from "@melian-agent/pipeline";
-import { ChangeLenses, FilePolicies, TreePairs } from "@melian-agent/pipeline";
+import { ChangeLenses, type CoveragePlan, FilePolicies, PlanBytes, TreePairs } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { Io } from "../src/commands.ts";
 import { main } from "../src/main.ts";
+import { OwedAnswer } from "../src/owed-answer.ts";
 
 // Counts every check run and review the CLI starts, and stops a review that gets that far, so a test can tell a refusal
 // before anything ran from one after.
@@ -40,6 +53,8 @@ const policy =
 	"tiers:\n  full: [lens.correctness]\nmodels:\n  medium: { model: fake/medium }\n  heavy: { model: fake/heavy }\ntrust:\n  writers: true\n";
 
 let repo: string;
+// Plans are written outside the checkout, which holds the head's files.
+let outside: string;
 let io: Io & {
 	stdout: ReturnType<typeof vi.fn<(text: string) => void>>;
 	stderr: ReturnType<typeof vi.fn<(text: string) => void>>;
@@ -49,6 +64,7 @@ beforeEach(() => {
 	started.checks = 0;
 	started.reviews = 0;
 	repo = createRepository();
+	outside = realpathSync(mkdtempSync(join(tmpdir(), "melian-owed-")));
 	commit(repo, { "melian.yaml": policy, "a.ts": "a\n", "b.ts": "b\n" });
 	gitIn(repo, "checkout", "--quiet", "-b", "feature");
 	commit(repo, { "a.ts": "a2\n", "b.ts": "b2\n" });
@@ -70,6 +86,7 @@ beforeEach(() => {
 afterEach(() => {
 	vi.restoreAllMocks();
 	removeRepository(repo);
+	rmSync(outside, { recursive: true, force: true });
 });
 
 const errors = () => io.stderr.mock.calls.map(([text]) => text).join("");
@@ -90,7 +107,7 @@ const finding = (path: string) =>
 	}).toJSON();
 
 // A counted correctness run over a.ts and b.ts, reporting a finding in each of `found`, with its round, in `store`.
-async function stage(store: string, found: readonly string[]) {
+async function stage(store: string, found: readonly string[], request = "a") {
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const { revision } = changeset;
 	const source = { kind: "revision", commit: revision.base } as const;
@@ -119,7 +136,7 @@ async function stage(store: string, found: readonly string[]) {
 		};
 	});
 	const run = records.lens(
-		{ name: lens.name, version: lens.version, level: "careful", request: "a".repeat(64), probe: false },
+		{ name: lens.name, version: lens.version, level: "careful", request: request.repeat(64), probe: false },
 		{ status: "done", model: "fake/heavy" },
 		sightings,
 		{
@@ -189,5 +206,175 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 		expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
 		expect(errors()).toContain("does not set trust.writers: true");
 		expect(started.checks).toBe(0);
+	});
+});
+
+// The plan `melian coverage` writes for the store at `owed`, from a checkout whose head is not the range's, so the
+// review reads its policy from the base.
+async function planned(owed: string) {
+	gitIn(repo, "checkout", "--quiet", "--detach", "main");
+	const path = join(outside, "plan.json");
+	expect(await main(["coverage", "main...feature", "--records", `dir:${owed}`, "--plan", path], io)).toBe(0);
+	io.stdout.mockClear();
+	return { path, sha256: PlanBytes.hash(readFileSync(path)) };
+}
+
+type Editable<T> = { -readonly [K in keyof T]: Editable<T[K]> };
+type EditablePlan = Editable<CoveragePlan>;
+
+// A copy of the plan at `path` with `change` applied, written canonically beside it, and its hash.
+function rewritten(path: string, change: (plan: EditablePlan) => void, text?: (canonical: string) => string) {
+	const plan = JSON.parse(readFileSync(path, "utf8"));
+	change(plan);
+	const bytes = (text ?? ((canonical) => canonical))(canonicalJson(plan));
+	const copy = join(outside, `plan-${Math.random().toString(16).slice(2)}.json`);
+	writeFileSync(copy, bytes);
+	return { path: copy, sha256: PlanBytes.hash(bytes) };
+}
+
+const reviewWith = (owed: string, plan: { path: string; sha256: string }) =>
+	main(
+		["review", "main...feature", "--owed-from", `dir:${owed}`, "--plan", plan.path, "--expect-plan", plan.sha256],
+		io,
+	);
+
+describe("melian review --plan", { timeout: 60_000 }, () => {
+	let owed: string;
+	beforeEach(async () => {
+		owed = join(repo, "owed");
+		await stage(owed, []);
+	});
+
+	it("goes on to the review once the plan coverage wrote rebuilds from the store", async () => {
+		const plan = await planned(owed);
+		expect(await reviewWith(owed, plan)).toBe(2);
+		expect(errors()).not.toContain("plan");
+		expect(started.reviews).toBe(1);
+	});
+
+	it("refuses bytes one byte away from the hash it was given, before any check", async () => {
+		const plan = await planned(owed);
+		writeFileSync(plan.path, `${readFileSync(plan.path, "utf8")} `, { flag: "w" });
+		expect(await reviewWith(owed, plan)).toBe(2);
+		expect(errors()).toContain(
+			`hashes to ${PlanBytes.hash(readFileSync(plan.path))}, not to --expect-plan ${plan.sha256}`,
+		);
+		expect(started.checks).toBe(0);
+	});
+
+	it("refuses bytes that are not canonical, though they hash to what it was given", async () => {
+		const plan = await planned(owed);
+		const spaced = rewritten(
+			plan.path,
+			() => {},
+			(canonical) => `${canonical}\n`,
+		);
+		expect(await reviewWith(owed, spaced)).toBe(2);
+		expect(errors()).toContain("is refused: the plan is not canonical JSON");
+		expect(started.checks).toBe(0);
+	});
+
+	it("refuses a plan with a field its version does not hold", async () => {
+		const plan = await planned(owed);
+		expect(
+			await reviewWith(
+				owed,
+				rewritten(plan.path, (value) => Object.assign(value, { extra: true })),
+			),
+		).toBe(2);
+		expect(errors()).toContain("does not fit version 1 of its schema");
+	});
+
+	it.each([
+		["changeset", (plan: EditablePlan) => Object.assign(plan, { changeset: "range-0000000000000000" })],
+		["base", (plan: EditablePlan) => Object.assign(plan, { base: plan.head })],
+		["head", (plan: EditablePlan) => Object.assign(plan, { head: plan.base })],
+		[
+			"set of merge bases",
+			(plan: EditablePlan) => Object.assign(plan, { mergeBases: [plan.base, plan.head].sort() }),
+		],
+		["policy commit", (plan: EditablePlan) => Object.assign(plan.policy, { commit: plan.head })],
+		["tier", (plan: EditablePlan) => Object.assign(plan.policy, { tier: "fast" })],
+		["floor", (plan: EditablePlan) => Object.assign(plan.policy, { floor: "quick" })],
+	])("refuses a plan that names another %s than the review resolves", async (field, change) => {
+		const plan = await planned(owed);
+		expect(await reviewWith(owed, rewritten(plan.path, change))).toBe(2);
+		expect(errors()).toContain(`the plan names another ${field} than this review`);
+		expect(started.checks).toBe(0);
+	});
+
+	it("refuses any plan for a range whose head is checked out, since its review reads the working tree", async () => {
+		const plan = await planned(owed);
+		gitIn(repo, "checkout", "--quiet", "feature");
+		expect(await reviewWith(owed, plan)).toBe(2);
+		expect(errors()).toContain("this range's head is checked out");
+	});
+
+	it("refuses another store than the plan's, though it holds the same records", async () => {
+		const plan = await planned(owed);
+		const copy = join(repo, "copy");
+		cpSync(owed, copy, { recursive: true });
+		expect(await reviewWith(copy, plan)).toBe(2);
+		expect(errors()).toContain(`the plan names the store dir:${owed}, not dir:${copy}`);
+	});
+
+	it("refuses a store that lacks a record the plan read", async () => {
+		const plan = await planned(owed);
+		const [file] = readdirSync(owed, { recursive: true, withFileTypes: true }).filter(
+			(entry) => entry.isFile() && entry.name.endsWith(".json"),
+		);
+		unlinkSync(join(file!.parentPath, file!.name));
+		expect(await reviewWith(owed, plan)).toBe(2);
+		expect(errors()).toContain("the store lacks 1 of the records the plan read");
+	});
+
+	it("refuses a store holding a record the plan did not read", async () => {
+		const plan = await planned(owed);
+		await stage(owed, [], "b");
+		expect(await reviewWith(owed, plan)).toBe(2);
+		expect(errors()).toContain("records the plan did not read");
+	});
+
+	it("refuses a plan with one row flipped to covered and its hash recomputed", async () => {
+		const plan = await planned(owed);
+		const flipped = rewritten(plan.path, (value) => {
+			const row = value.rows.find((each) => each.owed) ?? value.rows[0];
+			Object.assign(
+				row,
+				row.owed ? { owed: false, reasons: [], records: {} } : { owed: true, reasons: ["noRecord"] },
+			);
+		});
+		expect(await reviewWith(owed, flipped)).toBe(2);
+		expect(errors()).toContain("the plan does not rebuild from the store");
+		expect(started.checks).toBe(0);
+	});
+
+	it("refuses a plan with a standing finding deleted and its hash recomputed", async () => {
+		await stage(owed, ["a.ts"], "c");
+		const plan = await planned(owed);
+		const deleted = rewritten(plan.path, (value) => {
+			expect(value.findings).toHaveLength(1);
+			value.findings = [];
+			value.candidates = [];
+		});
+		expect(await reviewWith(owed, deleted)).toBe(2);
+		expect(errors()).toContain("the plan does not rebuild from the store");
+	});
+
+	// Changeset.resolve refuses unrelated histories, so only history lost after the range resolved, such as a fetch that
+	// moved the base, reaches this refusal.
+	it("refuses, before it reads the plan, a head that shares no history with its base", async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		vi.spyOn(changeset, "mergeBases").mockResolvedValue([]);
+		const missing = join(outside, "missing.json");
+		await expect(
+			OwedAnswer.forReview({
+				changeset,
+				source: { kind: "revision", commit: changeset.revision.base },
+				store: undefined as never,
+				env: {},
+				plan: { path: missing, sha256: "0".repeat(64) },
+			}),
+		).rejects.toThrow("the head shares no history with its base");
 	});
 });

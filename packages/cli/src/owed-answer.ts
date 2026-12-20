@@ -1,5 +1,7 @@
+import { readFile } from "node:fs/promises";
 import {
 	type Changeset,
+	canonicalJson,
 	everyRecordCounts,
 	Lens,
 	loadConfig,
@@ -14,11 +16,13 @@ import {
 	type CoveragePlan,
 	CoverageReader,
 	FilePolicies,
+	PlanBytes,
+	PlanError,
 	PresentChange,
 	triageFloor,
 } from "@melian-agent/pipeline";
 import type { RecordSource, StoreRead } from "./record-source.ts";
-import { git } from "./repository.ts";
+import { CliError, git } from "./repository.ts";
 
 /**
  * What a store's records say each lens of a review still owes a read, under committed policy: the coverage answer, and
@@ -75,16 +79,8 @@ export class OwedAnswer {
 		readonly at?: string;
 	}): Promise<OwedAnswer> {
 		const { changeset, source, store, env, at } = options;
-		const policy =
-			source.kind === "revision"
-				? ({ kind: "revision", commit: source.commit } as const)
-				: ({ kind: "revision", commit: changeset.revision.base } as const);
+		const { policy, config, tier, floor, commit: policyCommit } = await OwedAnswer.#policyOf(changeset, source);
 		const paths = changeset.revision.paths();
-		const { config } = await loadConfig(changeset.repoRoot, policy, ".");
-		// The floor the review of this target takes. A pull request's policy is a revision, and no decider the CLI builds is
-		// calibrated, so where its policy comes from decides it.
-		const floor = triageFloor({ policy: source });
-		const tier = config.stages["pull-request"] ?? "full";
 		const lenses = await ChangeLenses.read({
 			changeset,
 			lenses: await Lens.load(changeset.repoRoot, policy, paths),
@@ -106,7 +102,6 @@ export class OwedAnswer {
 		const records = RecordSet.of(read.records, { counts: everyRecordCounts, payloads: reviewPayloads });
 		const present = await PresentChange.read(changeset, records);
 		const answer = CoverageReader.of(records, changeset.id).read(present, policies);
-		const policyCommit = await git(changeset.repoRoot, ["rev-parse", "--verify", `${policy.commit}^{commit}`]);
 		return new OwedAnswer({
 			changeset,
 			answer,
@@ -119,6 +114,102 @@ export class OwedAnswer {
 			store: store?.name ?? null,
 			policyCommit,
 		});
+	}
+
+	// The committed policy an answer for `changeset` reads, its commit in full, and the tier and floor it gives.
+	static async #policyOf(changeset: Changeset, source: RepositorySource) {
+		const policy =
+			source.kind === "revision"
+				? ({ kind: "revision", commit: source.commit } as const)
+				: ({ kind: "revision", commit: changeset.revision.base } as const);
+		const { config } = await loadConfig(changeset.repoRoot, policy, ".");
+		// The floor the review of this target takes. A pull request's policy is a revision, and no decider the CLI builds is
+		// calibrated, so where its policy comes from decides it.
+		const floor = triageFloor({ policy: source });
+		const tier = config.stages["pull-request"] ?? "full";
+		const commit = await git(changeset.repoRoot, ["rev-parse", "--verify", `${policy.commit}^{commit}`]);
+		return { policy, config, tier, floor, commit };
+	}
+
+	/**
+	 * The answer a review with `--owed-from` acts on, by [the rebuild decision](../../../docs/decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md).
+	 * It refuses a head with no history shared with its base. With a plan it then checks, in order: the plan's bytes hash
+	 * to `plan.sha256`; they are a canonical, strictly valid plan; it names this review's changeset, revision, merge bases
+	 * and policy; the store is the plan's and holds exactly the records it read, a `git:` store read at the plan's commit;
+	 * and the answer computed now writes the same bytes. The plan is a cache: the answer computed now is what is returned.
+	 */
+	static async forReview(options: {
+		readonly changeset: Changeset;
+		readonly source: RepositorySource;
+		readonly store: RecordSource;
+		readonly env: NodeJS.ProcessEnv;
+		readonly plan?: { readonly path: string; readonly sha256: string };
+	}): Promise<OwedAnswer> {
+		const { changeset, source, store, env } = options;
+		const bases = await changeset.mergeBases();
+		if (bases.length === 0)
+			throw new CliError(
+				"the head shares no history with its base, so no record covers or owes it; fetch the history or fix the base",
+			);
+		if (options.plan === undefined) return OwedAnswer.read({ changeset, source, store, env });
+		const { path, sha256 } = options.plan;
+		// The bytes are read once: the hash and the parse both read these, never the file again.
+		const bytes = await readFile(path);
+		const hash = PlanBytes.hash(bytes);
+		if (hash !== sha256) throw new CliError(`the plan at ${path} hashes to ${hash}, not to --expect-plan ${sha256}`);
+		let file: PlanBytes;
+		try {
+			file = PlanBytes.parse(bytes);
+		} catch (error) {
+			if (error instanceof PlanError) throw new CliError(`the plan at ${path} is refused: ${error.message}`);
+			throw error;
+		}
+		const { plan } = file;
+		if (source.kind === "worktree")
+			throw new CliError(
+				"this range's head is checked out, so its review reads policy from the working tree, which no plan names; review it from another checkout",
+			);
+		const { tier, floor, commit } = await OwedAnswer.#policyOf(changeset, source);
+		const differs = (field: string, planned: unknown, now: unknown) => {
+			if (canonicalJson(planned) !== canonicalJson(now))
+				throw new CliError(
+					`the plan names another ${field} than this review: ${canonicalJson(planned)}, not ${canonicalJson(now)}`,
+				);
+		};
+		differs("changeset", plan.changeset, changeset.id);
+		differs("base", plan.base, changeset.revision.base);
+		differs("head", plan.head, changeset.revision.head);
+		differs("set of merge bases", plan.mergeBases, [...bases].sort());
+		differs("policy commit", plan.policy.commit, commit);
+		differs("tier", plan.policy.tier, tier);
+		differs("floor", plan.policy.floor, floor);
+		if (plan.records.store !== store.name)
+			throw new CliError(
+				`the plan names the store ${plan.records.store ?? "none"}, not ${store.name ?? "this one"}`,
+			);
+		const owed = await OwedAnswer.read({
+			changeset,
+			source,
+			store,
+			env,
+			...(store.kind === "git" && plan.records.commit !== null ? { at: plan.records.commit } : {}),
+		});
+		const held = new Set(owed.records.records().map(({ id }) => id));
+		const missing = plan.records.read.filter((id) => !held.has(id));
+		if (missing.length > 0)
+			throw new CliError(`the store lacks ${missing.length} of the records the plan read, such as ${missing[0]}`);
+		if (held.size !== plan.records.read.length)
+			throw new CliError(
+				`the store holds ${held.size - plan.records.read.length} records the plan did not read, so it is not the store the plan was computed from`,
+			);
+		if (!file.matches(owed.plan()))
+			throw new CliError("the plan does not rebuild from the store: the answer computed now writes other bytes");
+		return owed;
+	}
+
+	/** The SHA-256 of the plan this answer writes, which names the answer in a review's working-state key. */
+	hash(): string {
+		return PlanBytes.hash(canonicalJson(this.plan()));
 	}
 
 	/**

@@ -282,7 +282,16 @@ export async function review(
 				"--owed-from reads a record store, and the base's melian.yaml does not set trust.writers: true, so no record in it counts",
 			);
 		const store = await RecordSource.owedBy(options.owedFrom, owedReview, repoRoot, io.cwd);
-		const standing = (await OwedAnswer.read({ changeset, source, store, env: io.env })).standing();
+		const owed = await OwedAnswer.forReview({
+			changeset,
+			source,
+			store,
+			env: io.env,
+			...(options.plan === undefined
+				? {}
+				: { plan: { path: resolve(io.cwd, options.plan.path), sha256: options.plan.sha256 } }),
+		});
+		const standing = owed.standing();
 		// Until issue #861 carries an earlier round's findings into this one, a review that skipped a file would drop them.
 		if (standing > 0)
 			throw new CliError(
