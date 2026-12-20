@@ -303,13 +303,14 @@ export class PresentChange {
 	}
 
 	/**
-	 * Whether `path`, as the head `from` held it, may be the key `key` now. Where git could not say where `from`'s files
-	 * went, every key, since a rewrite can move content into a file modified at its own path, and a debt is never lost.
+	 * Whether a debt on `path`, as the head `from` held it, falls on the key `key` now: `path` itself, and where git says
+	 * the file went. The old path keeps it, since the lenses that apply where the file went may not include the one that
+	 * owes it. Where git could not say, every key, since a rewrite can move content into a file modified at its own path.
 	 */
 	reaches(from: string, path: string, key: string): boolean {
-		if (!this.#moved.has(from)) return key === path;
+		if (key === path || !this.#moved.has(from)) return key === path;
 		const moved = this.#moved.get(from);
-		return moved === undefined || key === (moved.get(path) ?? path);
+		return moved === undefined || key === moved.get(path);
 	}
 
 	/** The entries of `path` now, as a record that cites it states them. */

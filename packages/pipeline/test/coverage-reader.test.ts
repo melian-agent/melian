@@ -2026,7 +2026,7 @@ describe("on real git", () => {
 		});
 
 		// git's base-to-head diff calls src/cart.ts modified here; only a diff that breaks rewrites sees the swap.
-		it("follows the content, not the path, when another file is renamed into the old path", async () => {
+		it("follows the content, and keeps the old path, when another file is renamed into it", async () => {
 			const repo = baseAndHead({ ...cart, "src/other.ts": body("other") }, h1);
 			const swap = () => {
 				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
@@ -2036,7 +2036,7 @@ describe("on real git", () => {
 			const { rows: answered, set, changeset } = await rows(repo, "src/cart.ts", swap);
 			const expected = [
 				"src/basket.ts correctness: changedFinding,noRecord",
-				"src/cart.ts correctness: fileChanged",
+				"src/cart.ts correctness: changedFinding,fileChanged",
 				"src/other.ts correctness: noRecord",
 				"src/price.ts correctness: covered",
 			];
@@ -2102,6 +2102,23 @@ describe("on real git", () => {
 			expect(answered.filter((row) => row.startsWith("src/"))).toEqual([
 				"src/basket.ts correctness: changedFinding,noRecord",
 				"src/price.ts correctness: covered",
+			]);
+		});
+
+		// The destination may lie outside the lens's paths, so the old path keeps the debt beside it.
+		it("keeps the debt on the old path when the content moves to a file outside the lens's paths", async () => {
+			const repo = baseAndHead({ ...cart, "src/other.ts": body("other") }, h1);
+			const { set, changeset } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				gitIn(repo, "mv", "src/other.ts", "src/cart.ts");
+				commit(repo, {});
+			});
+			const answered = CoverageReader.of(set, changeset.id).read(await PresentChange.read(changeset, set), {
+				...lenses(),
+				lenses: (key: string) => (key === "src/cart.ts" ? [correctness] : []),
+			});
+			expect(summary(answered).filter((row) => row.includes(" correctness: "))).toEqual([
+				"src/cart.ts correctness: changedFinding,fileChanged",
 			]);
 		});
 

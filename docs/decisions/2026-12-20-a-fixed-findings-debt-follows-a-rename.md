@@ -2,7 +2,7 @@
 
 Amends: [a fixed finding stays owed until a revert](2026-12-20-a-fixed-finding-stays-owed-until-a-revert.md), where the debt lands when the finding's file is renamed
 
-Choice: when a lens variant owes a finding's file because the finding's sighting fell, the debt goes to the row of the file's present path. Melian follows the file from the head the sighting's run read to the present head, with git's rename detection and rewrites broken, `git diff -B -M`. Where git cannot say, because that head is gone from the clone, git failed, it passed its deadline or its output did not read, the debt goes to every changed file.
+Choice: when a lens variant owes a finding's file because the finding's sighting fell, the debt goes to the row of the file's present path, and stays on the row of its old path. Melian follows the file from the head the sighting's run read to the present head, with git's rename detection and rewrites broken, `git diff -B -M`. Where git cannot say, because that head is gone from the clone, git failed, it passed its deadline or its output did not read, the debt goes to every changed file.
 
 Why: the review of [pull request #868](https://github.com/melian-agent/melian/pull/868#issuecomment-7882681259), its finding 3, showed a rename ends the debt [the decision of 2026-12-20](2026-12-20-a-fixed-finding-stays-owed-until-a-revert.md) keeps. The coordinator filed [issue #870](https://github.com/melian-agent/melian/issues/870) to close it, and agreed this approach on 2026-12-20, in a message to the builder's session; that is not a ruling.
 
@@ -18,6 +18,8 @@ The reader already holds each changed file's old path, from the base to the head
 - **A chain.** The base holds `src/a.ts`. The head the sighting's run read renamed it to `src/b.ts`, where the finding sits, and a later head renamed that to `src/c.ts`. The base-to-head diff shows `src/a.ts` to `src/c.ts` and never names `src/b.ts`.
 
 So the lookup starts at each sighting's own head. Its flags are its own and never core's `diffFlags`, which key coverage, so the coverage version stays as it is. It reads attributes from the change's base, as core's diff does, so a head's `.gitattributes` cannot mark a file binary and so hide a rename. Git warns, and still exits 0, when it skips its rename search past 1,000 candidates on a side; anything git prints on standard error therefore counts as no answer. The reader runs one diff per distinct head, in turn, under one deadline of 60 seconds for the whole pass; a head past it is looked up nowhere and owes the superset below. On 2026-12-20 the six changesets on `melian/state` with the most lens records had 288 records over 17 distinct heads, 252 over 14, 216 over 11, 192 over 11, 144 over 8 and 126 over 7, so the largest needs 17 diffs.
+
+The old path keeps the debt as well. Lenses are chosen by the base-to-head diff, which does not break rewrites, so the file's present path can lie outside the paths of the lens that owes the debt. Example: a lens limited to `a/**` sights F on `a/cart.ts`, and the author swaps that file's content with `b/other.ts`. The destination has no row for that lens, so a debt moved there alone would be lost. A swap therefore owes its old path to a file it did not sight, which costs one read.
 
 ## When git cannot say
 
