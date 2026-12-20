@@ -127,6 +127,7 @@ async function relayed(written: readonly SharedRecord[], tier: TierAccount): Pro
 		fork: false,
 		tier,
 		handedOver: [],
+		base: changeset.revision.base,
 	}).then(
 		() => [],
 		(error: unknown) => {

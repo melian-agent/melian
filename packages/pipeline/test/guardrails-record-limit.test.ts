@@ -46,7 +46,7 @@ const tier = TierAccount.of({ ...defaultConfig, tiers: { relay: ["guardrails"] }
 	loaded: [],
 	selected: [],
 });
-const writer = { changeset, revision, fork: false, tier, handedOver: [] };
+const writer = { changeset, revision, base, fork: false, tier, handedOver: [] };
 const records = () => ReviewRecords.of(changeset, { base, head });
 
 function sighting(pad: string): Finding {

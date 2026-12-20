@@ -37,6 +37,7 @@ import {
 	createNodeExecutionEnv,
 	DismissError,
 	DismissHarness,
+	FilePolicies,
 	NpmSource,
 	openPublishHarness,
 	openReviewHarness,
@@ -747,6 +748,36 @@ export class ReviewSource {
 		const lenses = await Lens.load(changeset.repoRoot, source, changeset.revision.paths());
 		const selection = await ChangeLenses.read({ changeset, lenses, config, tier, policy: source, floor: "quick" });
 		return TierAccount.of(config, tier, selection.tierLenses());
+	}
+
+	/**
+	 * The policy of each changed file and lens that a coverage answer reads under the source, at the review's `floor`,
+	 * with the tier the source names for a pull request.
+	 */
+	async filePolicies(floor: "careful" | "quick"): Promise<{ readonly policies: FilePolicies; readonly tier: string }> {
+		const { changeset, source } = this;
+		// Coverage holds only under committed policy, so a working tree's has none to give.
+		if (source.kind !== "revision") throw new CliError("coverage reads only a committed policy");
+		const paths = changeset.revision.paths();
+		const { config } = await loadConfig(changeset.repoRoot, source, ".");
+		const tier = config.stages["pull-request"] ?? "full";
+		const lenses = await ChangeLenses.read({
+			changeset,
+			lenses: await Lens.load(changeset.repoRoot, source, paths),
+			config,
+			tier,
+			policy: source,
+			floor,
+		});
+		const policies = await FilePolicies.read({
+			changeset,
+			policy: source,
+			lenses,
+			config,
+			standards: await Standards.load(changeset.repoRoot, source, paths),
+			floor,
+		});
+		return { policies, tier };
 	}
 }
 

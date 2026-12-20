@@ -67,28 +67,10 @@ export async function coverage(
 		reviewed.source.kind === "revision"
 			? reviewed.source
 			: ({ kind: "revision", commit: changeset.revision.base } as const);
-	const paths = changeset.revision.paths();
-	const { config } = await loadConfig(changeset.repoRoot, policy, ".");
 	// The floor the review of this target takes. A pull request's policy is a revision, and no decider the CLI builds is
 	// calibrated, so where its policy comes from decides it.
 	const floor = triageFloor({ policy: reviewed.source });
-	const tier = config.stages["pull-request"] ?? "full";
-	const lenses = await ChangeLenses.read({
-		changeset,
-		lenses: await Lens.load(changeset.repoRoot, policy, paths),
-		config,
-		tier,
-		policy,
-		floor,
-	});
-	const policies = await FilePolicies.read({
-		changeset,
-		policy,
-		lenses,
-		config,
-		standards: await Standards.load(changeset.repoRoot, policy, paths),
-		floor,
-	});
+	const { policies, tier } = await ReviewSource.of(changeset, policy).filePolicies(floor);
 	let listed: RecordEnvelope[] = [];
 	let stateCommit: string | null = null;
 	if (options.records !== undefined) {

@@ -109,7 +109,7 @@ export class CoverageAnswer {
 	/** Version 1 dismissals of the changeset, which apply nowhere. */
 	readonly legacyDismissals: number;
 
-	constructor(fields: Omit<CoverageAnswer, "render" | "plan">) {
+	constructor(fields: Omit<CoverageAnswer, "render" | "plan" | "covered">) {
 		this.revision = fields.revision;
 		this.mergeBases = fields.mergeBases;
 		this.rows = fields.rows;
@@ -146,6 +146,16 @@ export class CoverageAnswer {
 				})),
 			candidates: this.candidates,
 		};
+	}
+
+	/**
+	 * Which of `lenses` have no owed row, the meaning `covered` has everywhere. A head with no merge base has no rows, and
+	 * nothing covers it, so no lens is covered.
+	 */
+	covered(lenses: readonly string[]): string[] {
+		if (this.mergeBases === "none") return [];
+		const owed = new Set(this.rows.filter((row) => row.owed).map((row) => row.lens));
+		return lenses.filter((lens) => !owed.has(lens));
 	}
 
 	/** The answer as text, one line per row and finding, each line as `visible` renders it for a terminal. */

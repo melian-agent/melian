@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "node:fs/promise
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
+	type AccountPayloadV4,
 	type CheckRecord,
 	DirectoryRecordStore,
 	defaultConfig,
@@ -32,7 +33,7 @@ const tier = TierAccount.of({ ...defaultConfig, tiers: { relay: ["static.biome"]
 	selected: [],
 });
 // A writer's batch is judged by its round, so the checks a fork's job may hand over decide nothing for it.
-const writer = { changeset, revision, fork: false, tier, handedOver: [] };
+const writer = { changeset, revision, base, fork: false, tier, handedOver: [] };
 // A tier that gives a second check, for batches whose refusal comes before the account's.
 const wide = {
 	...writer,
@@ -45,6 +46,7 @@ const wide = {
 const fork = {
 	changeset,
 	revision,
+	base,
 	fork: true,
 	tier: TierAccount.of({ ...defaultConfig, tiers: { relay: ["static.biome", "static.mutation"] } }, "relay", {
 		loaded: [],
@@ -59,12 +61,13 @@ const check = (name = "static.biome") =>
 type Claim = {
 	checks?: string[];
 	allowSkip?: string[];
-	filled?: { name: string; status: "skipped" | "failed"; reason: string; cause?: "noProductionLines" }[];
+	filled?: { name: string; status: "skipped" | "failed"; reason: string; cause?: "noProductionLines" | "covered" }[];
 	producers?: { check: string; version?: string }[];
+	basis?: AccountPayloadV4["basis"];
 };
 const account = (counted: SharedRecord[], claim: Claim = {}) =>
 	records().account({
-		basis: null,
+		basis: claim.basis ?? null,
 		checks: claim.checks ?? ["static.biome"],
 		records: counted,
 		filled: claim.filled ?? [],
@@ -425,6 +428,98 @@ describe("RelayBatch", () => {
 			});
 			const batch = await RelayBatch.read(await artefact(...written), { ...writer, tier: skipOnly });
 			expect(batch.records.map((record) => record.kind).sort()).toEqual(["account", "check", "round", "triage"]);
+		});
+
+		describe("with a lens skipped as covered", () => {
+			const policy = "c".repeat(40);
+			const state = "e".repeat(40);
+			const coveredClaim = (basis: AccountPayloadV4["basis"]): Claim => ({
+				...claim,
+				allowSkip: ["lens.contracts", "lens.correctness"],
+				filled: [
+					...(claim.filled ?? []),
+					{ name: "lens.correctness", status: "skipped", reason: "owes nothing", cause: "covered" },
+				],
+				basis,
+			});
+			const backed = coveredClaim({ policy: base, store: { git: state } });
+			// The store's answer at the basis, as the CLI gives it, and every basis it was asked about.
+			const asked: unknown[] = [];
+			const answering = (covered: readonly string[] | undefined) => ({
+				...run,
+				covered: async (basis: unknown) => {
+					asked.push(basis);
+					return covered;
+				},
+			});
+			afterEach(() => {
+				asked.length = 0;
+			});
+
+			it("takes a skip the store's state at its basis backs, asking about the basis and the batch's own records", async () => {
+				const written = accounted([check(), triaged(false)], backed);
+				const batch = await RelayBatch.read(await artefact(...written), answering(["correctness"]));
+				expect(batch.records).toHaveLength(4);
+				expect(asked).toEqual([{ policy: base, commit: state, batch: written.map((record) => record.id).sort() }]);
+			});
+
+			it("refuses a skip the store's state at its basis does not back", async () => {
+				const written = accounted([check(), triaged(false)], backed);
+				const found = await refusal(RelayBatch.read(await artefact(...written), answering(["contracts"])));
+				expect([found.code, found.recordCode]).toEqual(["tierAccount", "otherSkips"]);
+			});
+
+			it("refuses a skip whose basis the store's state does not match", async () => {
+				const written = accounted([check(), triaged(false)], backed);
+				const found = await refusal(RelayBatch.read(await artefact(...written), answering(undefined)));
+				expect(found.code).toBe("basisState");
+			});
+
+			it.each([
+				["names no basis", null],
+				["rests on a directory store", { policy: base, store: { dir: [] } }],
+			])("refuses a skip whose account %s, and asks the store nothing", async (_, basis) => {
+				const written = accounted([check(), triaged(false)], coveredClaim(basis));
+				const found = await refusal(RelayBatch.read(await artefact(...written), answering(["correctness"])));
+				expect([found.code, asked]).toEqual(["unbackedSkip", []]);
+			});
+
+			it("refuses a version 3 account's skip, which names no basis", async () => {
+				const made = account([check(), triaged(false)], backed);
+				const { basis: _, ...stored } = made.payload as AccountPayloadV4;
+				const v3 = SharedRecord.parse({ ...made.toJSON(), payload: { ...stored, v: 3 } }, reviewPayloads);
+				const counted = [check(), triaged(false)];
+				const written = [...counted, v3, records().round([...counted, v3], undefined, [], [])];
+				const found = await refusal(RelayBatch.read(await artefact(...written), answering(["correctness"])));
+				expect([found.code, asked]).toEqual(["unbackedSkip", []]);
+			});
+
+			it("refuses a skip when the run can ask no store", async () => {
+				const written = accounted([check(), triaged(false)], backed);
+				const found = await refusal(RelayBatch.read(await artefact(...written), run));
+				expect(found.code).toBe("unbackedSkip");
+			});
+
+			it("refuses a skip whose basis names another policy commit than the approved base", async () => {
+				const written = accounted([check(), triaged(false)], coveredClaim({ policy, store: { git: state } }));
+				const found = await refusal(RelayBatch.read(await artefact(...written), answering(["correctness"])));
+				expect([found.code, asked]).toEqual(["otherPolicy", []]);
+			});
+
+			it("refuses a batch holding a lens record of a lens its round skips as covered", async () => {
+				const written = accounted([check(), lens(), triaged(false)], backed);
+				const found = await refusal(RelayBatch.read(await artefact(...written), answering(["correctness"])));
+				expect([found.code, asked]).toEqual(["coveredLensRan", []]);
+			});
+
+			it("takes a round with no skip as covered whatever its basis, and asks the store nothing", async () => {
+				const written = accounted([check(), lens(), triaged(false)], {
+					...claim,
+					basis: { policy, store: { dir: [] } },
+				});
+				const batch = await RelayBatch.read(await artefact(...written), answering(undefined));
+				expect([batch.records.length, asked]).toEqual([5, []]);
+			});
 		});
 
 		it.each([

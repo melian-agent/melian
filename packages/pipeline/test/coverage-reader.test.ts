@@ -1350,6 +1350,37 @@ describe("the answer whole", () => {
 	});
 });
 
+describe("covered: a lens name with no owed row", () => {
+	const row = (key: string, lens: string, owed: boolean): ReadRow => ({
+		key,
+		lens,
+		version: correctness.version,
+		level: "careful",
+		owed,
+		reasons: owed ? ["noRecord"] : [],
+		records: {},
+		coveredBy: [],
+	});
+	const answer = (mergeBases: MergeBases) =>
+		new CoverageAnswer({
+			revision: "r",
+			mergeBases,
+			rows: [row("a.ts", "correctness", false), row("a.ts", "contracts", false), row("b.ts", "contracts", true)],
+			findings: [],
+			candidates: [],
+			stoppedShort: 0,
+			legacyDismissals: 0,
+		});
+
+	it("names each lens asked about with no owed row, one with no row at all included, in the order asked", () => {
+		expect(answer("one").covered(["tests", "contracts", "correctness"])).toEqual(["tests", "correctness"]);
+	});
+
+	it("names none for a head with no merge base, which nothing covers", () => {
+		expect(answer("none").covered(["tests", "correctness"])).toEqual([]);
+	});
+});
+
 describe("rule 9: with several merge bases, or one that is not the revision's base, every file is owed", () => {
 	it("owes a covered file and says so once", () => {
 		const answer = read(reviewed(run({ world: W1 })), { world: W1, mergeBases: "several" });
