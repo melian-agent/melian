@@ -3,7 +3,7 @@ import type { Dirent } from "node:fs";
 import { lstatSync, mkdirSync, mkdtempSync, realpathSync } from "node:fs";
 import { lstat, mkdtemp, opendir, rm, writeFile } from "node:fs/promises";
 import { homedir, platform as hostPlatform, tmpdir, userInfo } from "node:os";
-import { dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { Readable } from "node:stream";
 import { finished } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
@@ -68,38 +68,6 @@ const seccompHelpers = join(
 	"seccomp",
 );
 
-// Names no opened directory may hold, at any depth, matched in any letter case.
-const listedNames = new Set([
-	".ssh",
-	".aws",
-	".gnupg",
-	".codex",
-	".claude",
-	".pi",
-	".git",
-	".npmrc",
-	// npm's global and builtin configuration, in a Node install other than the one running Melian.
-	"npmrc",
-	".netrc",
-	"keyrings",
-	"melian.secrets.yaml",
-	// Credential stores whose names nothing else uses.
-	".docker",
-	".kube",
-	".azure",
-	".git-credentials",
-	".pypirc",
-	".pgpass",
-	".vault-token",
-	".password-store",
-	"credentials.toml",
-]);
-
-function listedName(name: string): boolean {
-	const lower = name.toLowerCase();
-	return listedNames.has(lower) || lower.startsWith(".env") || lower === ".history" || lower.endsWith("_history");
-}
-
 // What the list names under the home directory: its credentials, configuration, stores and shell history.
 const listedUnderHome = [
 	".ssh",
@@ -157,7 +125,50 @@ const listedUnderHome = [
 	".my.cnf",
 	".password-store",
 	".claude.json",
+	".terraformrc",
+	".s3cfg",
+	".boto",
 ];
+
+/**
+ * The last names of `listedUnderHome` paths that no opened directory is refused for holding: each is a name projects and
+ * packages commit for their own use, so refusing it would close directories that hold no one's secret.
+ */
+export const genericNames: Readonly<Record<string, string>> = {
+	gh: "a directory of GitHub scripts or workflows in many projects",
+	melian: "Melian's own name, which its checkout and its packages carry",
+	fish: "fish's own source tree and many plugins' directories",
+	gcloud: "a directory of Google Cloud deployment files in many projects",
+	doctl: "DigitalOcean's own source tree and many projects' deployment directories",
+	credentials: "a directory Rails and many frameworks keep for encrypted files, and a common package name",
+	"settings.xml": "a file Android, IDEs and Maven projects commit",
+	"gradle.properties": "a file every Gradle project commits",
+	"pip.conf": "a file projects commit to name their package index",
+	"auth.toml": "a generic file name",
+	config: "a generic name, in almost every project",
+	"auth.json": "a generic file name, in many packages",
+	"nuget.config": "a file .NET projects commit to name their package sources",
+	".yarnrc": "a file Yarn projects commit",
+	".yarnrc.yml": "a file every Yarn 2 project commits",
+	env: "a generic name, such as a Python virtual environment's directory",
+	hub: "a generic name",
+	helm: "a directory of Helm charts in many projects",
+};
+
+// Names no opened directory may hold, at any depth, matched in any letter case: the last name of every path listed under
+// the home directory but the generic ones, and the names listed elsewhere.
+const listedNames = new Set([
+	...listedUnderHome.map((path) => basename(path).toLowerCase()).filter((name) => !(name in genericNames)),
+	".git",
+	// npm's global and builtin configuration, in a Node install other than the one running Melian.
+	"npmrc",
+	"melian.secrets.yaml",
+]);
+
+function listedName(name: string): boolean {
+	const lower = name.toLowerCase();
+	return listedNames.has(lower) || lower.startsWith(".env") || lower === ".history" || lower.endsWith("_history");
+}
 
 // Variables that move a listed directory or file elsewhere, each with the listed paths under where it points; none
 // names the value itself. Each is listed inside the home or not, as the decision says. npm reads its own in any letter
@@ -212,6 +223,16 @@ const listedByVariable: Readonly<Record<string, readonly string[]>> = {
 	MYSQL_HOME: ["my.cnf"],
 	// podman's, buildah's and skopeo's login.
 	XDG_RUNTIME_DIR: [join("containers", "auth.json")],
+	PASSWORD_STORE_DIR: [],
+	POETRY_CONFIG_DIR: ["auth.toml"],
+	GOENV: [],
+	BUNDLE_USER_HOME: ["config"],
+	HUB_CONFIG: [],
+	NODE_REPL_HISTORY: [],
+	PYTHON_HISTORY: [],
+	GOOGLE_APPLICATION_CREDENTIALS: [],
+	AWS_WEB_IDENTITY_TOKEN_FILE: [],
+	AZURE_FEDERATED_TOKEN_FILE: [],
 };
 
 /** The host a Linux workspace is built for; a test passes its own. */

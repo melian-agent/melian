@@ -18,7 +18,7 @@ import type * as nodeFsPromises from "node:fs/promises";
 import { lstat } from "node:fs/promises";
 import type * as nodeOs from "node:os";
 import { homedir, tmpdir, userInfo } from "node:os";
-import { dirname, isAbsolute, join } from "node:path";
+import { basename, dirname, isAbsolute, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
 import NpmConfig from "@npmcli/config";
@@ -30,6 +30,7 @@ import type { ProbePolicy, ProbeSandbox } from "../src/probe.ts";
 import {
 	asRoot,
 	deniedRegions,
+	genericNames,
 	hostSeam,
 	listedPaths,
 	openedDirectories,
@@ -467,6 +468,16 @@ describe("listedPaths", () => {
 			PIP_CONFIG_FILE: "/pip.conf",
 			MYSQL_HOME: "/mysql",
 			XDG_RUNTIME_DIR: "/runtime",
+			PASSWORD_STORE_DIR: "/pass",
+			POETRY_CONFIG_DIR: "/poetry",
+			GOENV: "/goenv",
+			BUNDLE_USER_HOME: "/bundle",
+			HUB_CONFIG: "/hub",
+			NODE_REPL_HISTORY: "/node-history",
+			PYTHON_HISTORY: "/python-history",
+			GOOGLE_APPLICATION_CREDENTIALS: "/adc.json",
+			AWS_WEB_IDENTITY_TOKEN_FILE: "/aws-token",
+			AZURE_FEDERATED_TOKEN_FILE: "/azure-token",
 		};
 		const h = "/h";
 		expect(pathsOf({ home: h, env, execPath: node, uid: 7 })).toEqual([
@@ -515,6 +526,9 @@ describe("listedPaths", () => {
 				".my.cnf",
 				".password-store",
 				".claude.json",
+				".terraformrc",
+				".s3cfg",
+				".boto",
 			].map((name) => `/h/${name}`),
 			"/gh",
 			"/codex",
@@ -570,6 +584,16 @@ describe("listedPaths", () => {
 			"/pip.conf",
 			"/mysql/my.cnf",
 			"/runtime/containers/auth.json",
+			"/pass",
+			"/poetry/auth.toml",
+			"/goenv",
+			"/bundle/config",
+			"/hub",
+			"/node-history",
+			"/python-history",
+			"/adc.json",
+			"/aws-token",
+			"/azure-token",
 			"/run/user/7/containers/auth.json",
 			join(root, "node", "etc", "npmrc"),
 			join(root, "node", "lib", "node_modules", "npm", "npmrc"),
@@ -810,6 +834,38 @@ describe("openedDirectories", () => {
 				refused: `the workspace reads ~/via, under ${named()}, a name no workspace may read`,
 			});
 		});
+	});
+
+	it("opens a Gradle project, whose gradle.properties the list names only under ~/.gradle", async () => {
+		mkdirSync(join(root, "project"));
+		writeFileSync(join(root, "project", "gradle.properties"), "");
+		expect(await openedDirectories([join(root, "project")], host, listed())).toEqual({
+			opened: [join(root, "project")],
+		});
+	});
+
+	it("refuses a directory holding the last name of any path listed under the home directory, but the generic ones", async () => {
+		const names = [
+			...new Set(
+				listed()
+					.filter((path) => path.startsWith(`${host.home}/`))
+					.map((path) => basename(path).toLowerCase()),
+			),
+		];
+		expect(names.length).toBeGreaterThan(40);
+		for (const [index, name] of names.entries()) {
+			const holder = join(root, "named", `holder${index}`);
+			mkdirSync(join(holder, "inner"), { recursive: true });
+			writeFileSync(join(holder, "inner", name), "");
+			const found = await openedDirectories([holder], host, listed());
+			if (name in genericNames) expect(found, name).toEqual({ opened: [holder] });
+			else
+				expect(found, name).toEqual({
+					refused: `the workspace reads ${join(holder, "inner", name)}, a name no workspace may read`,
+				});
+		}
+		expect(Object.keys(genericNames).filter((name) => !names.includes(name))).toEqual([]);
+		expect(Object.entries(genericNames).filter(([, reason]) => reason === "")).toEqual([]);
 	});
 
 	it("opens a directory holding a listed path that does not exist, and refuses it once that path exists", async () => {
