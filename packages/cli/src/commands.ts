@@ -38,6 +38,7 @@ import {
 	DismissError,
 	DismissHarness,
 	NpmSource,
+	OwedRead,
 	type OwedRow,
 	openPublishHarness,
 	openReviewHarness,
@@ -277,6 +278,8 @@ export async function review(
 	if (options.trustHead === true) writer = { trusted: true, by: "reviewer" };
 	const { repoRoot } = changeset;
 	let owedAnswer: { readonly rows: readonly OwedRow[]; readonly hash: string } | undefined;
+	// The store commit a review with no plan read from a git: store, kept as working state until the review decides.
+	let owedCommit: string | undefined;
 	if (options.owedFrom !== undefined) {
 		spans.step("owed");
 		if (!(await ReviewSource.of(changeset, source).trustsWriters()))
@@ -284,11 +287,23 @@ export async function review(
 				"--owed-from reads a record store, and the base's melian.yaml does not set trust.writers: true, so no record in it counts",
 			);
 		const store = await RecordSource.owedBy(options.owedFrom, owedReview, repoRoot, io.cwd);
+		const keeps = options.plan === undefined && store.kind === "git";
+		// A resume reads a git: store at the commit the first attempt read.
+		let resumeAt: string | undefined;
+		if (keeps) {
+			const kept = await openStorage(await storagePath(repoRoot, changeset.id, io.env, isScripted(io.env)));
+			try {
+				resumeAt = await OwedRead.kept(kept, Revision.key(changeset.revision));
+			} finally {
+				await kept.close(context);
+			}
+		}
 		const owed = await OwedAnswer.forReview({
 			changeset,
 			source,
 			store,
 			env: io.env,
+			...(resumeAt === undefined ? {} : { resumeAt }),
 			...(options.plan === undefined
 				? {}
 				: { plan: { path: resolve(io.cwd, options.plan.path), sha256: options.plan.sha256 } }),
@@ -306,6 +321,7 @@ export async function review(
 			throw new CliError(
 				"this range's head is checked out, so its lenses come from the working tree, and the owed answer covers files under the base's lenses; review it from another checkout, or without --owed-from",
 			);
+		if (keeps && owed.read.commit !== null) owedCommit = owed.read.commit;
 	}
 	const paths = changeset.revision.paths();
 	spans.step("lenses.load");
@@ -386,6 +402,8 @@ export async function review(
 				resolve(io.cwd, options.records.slice("dir:".length)),
 				reviewPayloads,
 			);
+		const owedRead = owedCommit === undefined ? undefined : OwedRead.of(harness, Revision.key(changeset.revision));
+		if (owedCommit !== undefined) await owedRead?.record(owedCommit);
 		spans.step("resume");
 		// A task a crash left unfinished resumes at the first wait below, so its commands run before it.
 		const resumed = await reviewHarness.resumedProviders(context);
@@ -509,6 +527,7 @@ export async function review(
 			decisionIndexWarning = error.decisionIndexWarning;
 			unshared = error.unshared;
 		}
+		await owedRead?.clear();
 		if (options.probeGaps !== undefined) await writeFile(options.probeGaps, `${JSON.stringify(gaps)}\n`, "utf8");
 		summarize();
 		spans.end();

@@ -23,17 +23,20 @@ import {
 } from "@melian-agent/core";
 import type * as Pipeline from "@melian-agent/pipeline";
 import { ChangeLenses, type CoveragePlan, FilePolicies, PlanBytes, TreePairs } from "@melian-agent/pipeline";
+import { GitRecordStore } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
+import { Remote } from "../../state-git/test/fixtures/remote.ts";
 import type { Io } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 import { OwedAnswer } from "../src/owed-answer.ts";
+import { RecordSource } from "../src/record-source.ts";
 
 // Counts every check run and review the CLI starts, and stops a review that gets that far, so a test can tell a refusal
 // before anything ran from one after.
-const started = vi.hoisted(() => ({ checks: 0, reviews: 0, owed: [] as unknown[] }));
+const started = vi.hoisted(() => ({ checks: 0, reviews: 0, owed: [] as unknown[], decide: false }));
 vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 	const actual = await importOriginal<typeof Pipeline>();
 	return {
@@ -45,6 +48,7 @@ vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 		reviewChangeset: async (options: Pipeline.ReviewOptions) => {
 			started.reviews += 1;
 			started.owed.push(options.owed);
+			if (started.decide) return actual.reviewChangeset(options);
 			throw new Error("the review started");
 		},
 	};
@@ -65,6 +69,7 @@ beforeEach(() => {
 	started.checks = 0;
 	started.reviews = 0;
 	started.owed = [];
+	started.decide = false;
 	repo = createRepository();
 	outside = realpathSync(mkdtempSync(join(tmpdir(), "melian-owed-")));
 	commit(repo, { "melian.yaml": policy, "a.ts": "a\n", "b.ts": "b\n" });
@@ -273,6 +278,78 @@ const reviewWith = (owed: string, plan: { path: string; sha256: string }) =>
 		["review", "main...feature", "--owed-from", `dir:${owed}`, "--plan", plan.path, "--expect-plan", plan.sha256],
 		io,
 	);
+
+describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () => {
+	let remote: Remote;
+	// The commit on melian/state that holds a run covering both files, and the one after it that removed them.
+	let covering: string;
+
+	beforeEach(async () => {
+		remote = await Remote.create();
+		const staged = join(outside, "staged");
+		await stage(staged, []);
+		const reader = await DirectoryRecordStore.open(staged, reviewPayloads);
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const records = await reader.list(changeset.id);
+		await reader.close();
+		const writer = await GitRecordStore.open({
+			directory: join(outside, "writer"),
+			remote: remote.url,
+			payloads: reviewPayloads,
+		});
+		await writer.add(records);
+		await writer.close();
+		covering = remote.tip()!;
+		remote.plant(Object.fromEntries(remote.files().map((path) => [path, null])));
+		gitIn(repo, "remote", "add", "state", remote.url);
+		// A range reads a dir: store alone, so the store a pull request would name is handed over here.
+		vi.spyOn(RecordSource, "owedBy").mockImplementation((_text, _review, root, cwd) =>
+			RecordSource.resolve("git:state", root, cwd),
+		);
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+	});
+
+	afterEach(async () => {
+		await remote.close();
+	});
+
+	const owes = () => (started.owed as { rows: { owed: boolean }[] }[]).map(({ rows }) => rows.map(({ owed }) => owed));
+	const review = () => main(["review", "main...feature", "--owed-from", "git:state"], io);
+
+	it("reads the store at the commit the first attempt read, though the branch moved since", async () => {
+		const tip = remote.tip()!;
+		remote.git(["update-ref", "refs/heads/melian/state", covering]);
+		await review();
+		remote.git(["update-ref", "refs/heads/melian/state", tip]);
+		await review();
+
+		expect(owes()).toEqual([
+			[false, false],
+			[false, false],
+		]);
+	});
+
+	it("reads the branch's tip again once a review decided", async () => {
+		const tip = remote.tip()!;
+		remote.git(["update-ref", "refs/heads/melian/state", covering]);
+		started.decide = true;
+		await review();
+		started.decide = false;
+		remote.git(["update-ref", "refs/heads/melian/state", tip]);
+		await review();
+
+		expect(owes()).toEqual([
+			[false, false],
+			[true, true],
+		]);
+	});
+
+	it("reads the tip on a first attempt", async () => {
+		await review();
+
+		expect(owes()).toEqual([[true, true]]);
+	});
+});
 
 describe("melian review --plan", { timeout: 60_000 }, () => {
 	let owed: string;

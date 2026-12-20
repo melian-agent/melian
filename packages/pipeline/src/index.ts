@@ -117,6 +117,7 @@ export {
 	maxPackagePathLength,
 	NpmSource,
 } from "./npm-source.ts";
+export { OwedRead } from "./owed-read.ts";
 export {
 	type AbandonedReview,
 	openPublishHarness,

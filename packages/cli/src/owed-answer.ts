@@ -137,6 +137,7 @@ export class OwedAnswer {
 	 * to `plan.sha256`; they are a canonical, strictly valid plan; it names this review's changeset, revision, merge bases
 	 * and policy; the store is the plan's and holds exactly the records it read, a `git:` store read at the plan's commit;
 	 * and the answer computed now writes the same bytes. The plan is a cache: the answer computed now is what is returned.
+	 * With no plan, a `git:` store is read at `resumeAt`, the commit an earlier attempt read, when given.
 	 */
 	static async forReview(options: {
 		readonly changeset: Changeset;
@@ -144,14 +145,22 @@ export class OwedAnswer {
 		readonly store: RecordSource;
 		readonly env: NodeJS.ProcessEnv;
 		readonly plan?: { readonly path: string; readonly sha256: string };
+		readonly resumeAt?: string;
 	}): Promise<OwedAnswer> {
-		const { changeset, source, store, env } = options;
+		const { changeset, source, store, env, resumeAt } = options;
 		const bases = await changeset.mergeBases();
 		if (bases.length === 0)
 			throw new CliError(
 				"the head shares no history with its base, so no record covers or owes it; fetch the history or fix the base",
 			);
-		if (options.plan === undefined) return OwedAnswer.read({ changeset, source, store, env });
+		if (options.plan === undefined)
+			return OwedAnswer.read({
+				changeset,
+				source,
+				store,
+				env,
+				...(store.kind === "git" && resumeAt !== undefined ? { at: resumeAt } : {}),
+			});
 		const { path, sha256 } = options.plan;
 		// The bytes are read once: the hash and the parse both read these, never the file again.
 		const bytes = await readFile(path);
