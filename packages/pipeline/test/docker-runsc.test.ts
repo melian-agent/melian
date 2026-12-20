@@ -234,7 +234,8 @@ describe("RunscRuntime.find with real binaries", () => {
 		mkdirSync(join(root, "bin"));
 		mkdirSync(join(root, "sub"));
 		// It names a release only when neither HOME nor the marker reached it, so an environment of the reviewer's fails it.
-		const script = `#!/bin/sh\nif [ -z "\${HOME+x}" ] && [ -z "\${${marker}+x}" ]; then echo "runsc version release-20261207.4"; else echo "runsc version release-leaked"; fi\n`;
+		// It also exits non-zero unless its one argument is `--version`, so a call that loses the argument names no release.
+		const script = `#!/bin/sh\n[ "$#" = 1 ] && [ "$1" = --version ] || exit 2\nif [ -z "\${HOME+x}" ] && [ -z "\${${marker}+x}" ]; then echo "runsc version release-20261207.4"; else echo "runsc version release-leaked"; fi\n`;
 		writeFileSync(join(root, "bin", "runsc"), script);
 		chmodSync(join(root, "bin", "runsc"), 0o755);
 		symlinkSync(join(root, "bin", "runsc"), join(root, "link"));
@@ -265,6 +266,8 @@ describe("RunscRuntime.find with real binaries", () => {
 				);
 				chmodSync(join(root, "bin", `${stream}-${size}`), 0o755);
 			}
+		writeFileSync(join(root, "bin", "slow"), '#!/bin/sh\nsleep 1\necho "runsc version release-20261207.4"\n');
+		chmodSync(join(root, "bin", "slow"), 0o755);
 		process.env[marker] = "set";
 	});
 
@@ -277,6 +280,19 @@ describe("RunscRuntime.find with real binaries", () => {
 		const found = await RunscRuntime.find(info({ path: join(root, "bin", "runsc") }));
 		expect(found).toEqual(
 			expect.objectContaining({ path: join(root, "bin", "runsc"), release: "release-20261207.4" }),
+		);
+	});
+
+	// The binary answers after a second, so a deadline shorter than the one given, or than the default, refuses it.
+	it("waits for a binary within the timeout it is given", async () => {
+		expect(await RunscRuntime.find(info({ path: join(root, "bin", "slow") }), { timeout: 3_000 })).toEqual(
+			expect.objectContaining({ release: "release-20261207.4" }),
+		);
+	});
+
+	it("waits for a binary within the default timeout", async () => {
+		expect(await RunscRuntime.find(info({ path: join(root, "bin", "slow") }))).toEqual(
+			expect.objectContaining({ release: "release-20261207.4" }),
 		);
 	});
 
