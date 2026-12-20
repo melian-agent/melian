@@ -148,6 +148,8 @@ With `--owed-from`, plan or not, the review computes the answer in its own proce
 - failure when a standing lens finding blocks, or a static or guardrail finding of this revision blocks;
 - success otherwise.
 
+A standing finding that resolves `acknowledge` is counted and listed for a read, and does not fail the verdict, as [the decision that an Actions round sets `melian/review`](2026-11-07-actions-round-sets-melian-review.md) rules.
+
 A missing answer is not reviewed. The local store's lifecycle never hides a finding the answer holds standing: a finding dismissed only in the local store still counts. A test dismisses a finding in the store, computes an answer that holds it standing, and shows the verdict counts it. A review with no `--owed-from` reviews as today.
 
 The verdict renders every standing finding it counts, carried findings included, so a review never fails on a finding it does not show. That holds in part (a), before publishing a carried finding lands.
@@ -256,4 +258,4 @@ Part (a) adds each key's row to the identity guideline's table with its code, si
 - A dismissal the host's own review inherits from a root finding lives only in the local store. In an `--owed-from` review the finding reads live until someone shares a dismissal at this revision with `melian dismiss --records`.
 - A record of the changeset that reaches `melian/state` by another route while a round runs, such as a host's dismissal once one can be shared there, makes that round's relay refuse its `covered` skip, since it landed after the basis. It fails closed, and the next round relays.
 - A claim of payload version 5 applies only where its round named every standing sighting's record, so some earlier judgements are asked again once, as carried candidates.
-- A change to the verifier's committed route or instructions asks every standing finding again once, and so does a lens payload migration for the findings it touches, except a probing lens's finding: its judgement lapses, it is never a candidate, and it reads not reviewed until its file changes, a dismissal applies or, from (b), its lens reruns with its probes, as the maintainer's ruling of 2026-12-20 requires.
+- A change to the verifier's committed route or instructions asks every standing finding again once, and so does a lens payload migration for the findings it touches, except a probing lens's finding: its judgement lapses, and it is a candidate only when a round holds a fresh sighting of it from its probing variant, as [A finding no verifier can judge](#a-finding-no-verifier-can-judge) says; until then it reads not reviewed until its file changes or a dismissal applies. From (b), its file is owed to its variant again, so a rerun can sight it afresh; a silent rerun ends it only once #855 lands, by the maintainer's ruling of 2026-12-20.
