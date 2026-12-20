@@ -18,7 +18,7 @@ import type * as nodeFsPromises from "node:fs/promises";
 import { lstat } from "node:fs/promises";
 import type * as nodeOs from "node:os";
 import { homedir, tmpdir, userInfo } from "node:os";
-import { basename, dirname, isAbsolute, join } from "node:path";
+import { basename, dirname, isAbsolute, join, sep } from "node:path";
 import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
 import NpmConfig from "@npmcli/config";
@@ -45,7 +45,7 @@ import { WorkspaceTree } from "../src/workspace-files.ts";
 
 vi.mock("node:fs", async (importOriginal) => {
 	const fs = await importOriginal<typeof nodeFs>();
-	return { ...fs, lstatSync: vi.fn(fs.lstatSync) };
+	return { ...fs, lstatSync: vi.fn(fs.lstatSync), mkdirSync: vi.fn(fs.mkdirSync) };
 });
 
 vi.mock("node:fs/promises", async (importOriginal) => {
@@ -1407,6 +1407,23 @@ describe("SandboxAdapter.start", () => {
 			expect(() => found.start(request(), () => {})).toThrow("EACCES: permission denied");
 		} finally {
 			vi.mocked(lstatSync).mockReset();
+		}
+		expect(readdirSync(join(root, "scratch"))).toEqual([]);
+	});
+
+	it("removes the scratch it made when it cannot make the command's home in it", async () => {
+		const { found } = adapter();
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		const real = vi.mocked(mkdirSync).getMockImplementation()!;
+		vi.mocked(mkdirSync).mockImplementation(((path, options) => {
+			if (String(path).endsWith(`${sep}home`) && String(path).includes("melian-sandbox-"))
+				throw new Error("ENOSPC: no space left on device");
+			return real(path, options);
+		}) as typeof mkdirSync);
+		try {
+			expect(() => found.start(request(), () => {})).toThrow("ENOSPC: no space left on device");
+		} finally {
+			vi.mocked(mkdirSync).mockReset();
 		}
 		expect(readdirSync(join(root, "scratch"))).toEqual([]);
 	});
