@@ -21,11 +21,9 @@ const still: Moves = { map: (span) => span, untouchedAt: () => true };
 const overlaps = (left: LineSpan, right: LineSpan) =>
 	left.startLine <= right.endLine && right.startLine <= left.endLine;
 
-/**
- * The line maps of a review from earlier revisions to its own, `present`, each read once and shared by every dismissal
- * the review tests. A head-side region maps between heads and a base-side one between bases, each diff under the
- * attributes of the present base, as restatement reads them.
- */
+// The line maps of a review from earlier revisions to its own, `present`, each read once and shared by every dismissal
+// the review tests. A head-side region maps between heads and a base-side one between bases, each diff under the
+// attributes of the present base, as restatement reads them.
 export class RegionMaps {
 	readonly #repoRoot: string;
 	readonly #present: { readonly base: string; readonly head: string };
@@ -36,7 +34,7 @@ export class RegionMaps {
 		this.#present = present;
 	}
 
-	/** How `path`'s lines on `side` moved since `from`, the dismissed revision's commit on that side. */
+	// How `path`'s lines on `side` moved since `from`, the dismissed revision's commit on that side.
 	moves(from: string, side: CitedRegion["side"], path: string): Promise<Moves> {
 		const to = this.#present[side];
 		const key = JSON.stringify([from, to, path]);
@@ -63,12 +61,10 @@ export class RegionMaps {
 	}
 }
 
-/**
- * The code a dismissal rests on, as the regions of the finding it dismissed, mapped to the present revision. It holds
- * only while every region is untouched, and covers a sighting only when each region the sighting cites overlaps one of
- * its mapped regions of the same path and side and is itself untouched since, by the decision that a dismissal holds
- * only while the code it cites is untouched.
- */
+// The code a dismissal rests on, as the regions of the finding it dismissed, mapped to the present revision. It holds
+// only while every region is untouched, and covers a sighting only when each region the sighting cites overlaps one of
+// its mapped regions of the same path and side and is itself untouched since, by the decision that a dismissal holds
+// only while the code it cites is untouched.
 export class DismissedCode {
 	readonly #regions: readonly { readonly region: CitedRegion; readonly moves: Moves }[];
 
@@ -76,7 +72,7 @@ export class DismissedCode {
 		this.#regions = regions;
 	}
 
-	/** Maps `regions`, seen at `revision`, a {@link Revision.key}, to the present revision `maps` reads toward. */
+	// Maps `regions`, seen at `revision`, a {@link Revision.key}, to the present revision `maps` reads toward.
 	static async read(maps: RegionMaps, revision: string, regions: readonly CitedRegion[]): Promise<DismissedCode> {
 		const sides = Revision.parseKey(revision);
 		// A revision no reader can split has no commits to map from, so nothing it rests on can be shown untouched.
@@ -91,17 +87,17 @@ export class DismissedCode {
 		);
 	}
 
-	/** `regions` at the revision they were seen at, which a reader with no clone tests a sighting of that revision against. */
+	// `regions` at the revision they were seen at, which a reader with no clone tests a sighting of that revision against.
 	static atRevision(regions: readonly CitedRegion[]): DismissedCode {
 		return new DismissedCode(regions.map((region) => ({ region, moves: still })));
 	}
 
-	/** Whether the dismissal rests on any region, and every one maps to the present untouched. */
+	// Whether the dismissal rests on any region, and every one maps to the present untouched.
 	untouched(): boolean {
 		return this.#regions.length > 0 && this.#regions.every(({ region, moves }) => moves.map(region) !== undefined);
 	}
 
-	/** Whether each of `cited`, a sighting's regions at the present revision, rests on untouched code this dismissal names. */
+	// Whether each of `cited`, a sighting's regions at the present revision, rests on untouched code this dismissal names.
 	covers(cited: readonly CitedRegion[]): boolean {
 		return cited.every((region) =>
 			this.#regions.some(({ region: own, moves }) => {
@@ -128,11 +124,9 @@ const dismissalOf = ({
 	...dismissal
 }: Lifecycle) => canonicalJson(dismissal);
 
-/**
- * What a review read, before its reopen commit, of the code each finding its findings document holds dismissed rests on,
- * since a commit cannot run git. A dismissal holds only with a kind and the sighting it froze, while every region of that
- * sighting is untouched and every mitigating file is at the entries it stated.
- */
+// What a review read, before its reopen commit, of the code each finding its findings document holds dismissed rests on,
+// since a commit cannot run git. A dismissal holds only with a kind and the sighting it froze, while every region of that
+// sighting is untouched and every mitigating file is at the entries it stated.
 export class DismissedFindings {
 	readonly #read: ReadonlyMap<string, Read>;
 
@@ -140,10 +134,8 @@ export class DismissedFindings {
 		this.#read = read;
 	}
 
-	/**
-	 * Reads, in `repoRoot`, the code `state`'s dismissed findings rest on, mapped to `present`. Throws when git cannot give a
-	 * mitigating file's entries; a region git cannot map is touched.
-	 */
+	// Reads, in `repoRoot`, the code `state`'s dismissed findings rest on, mapped to `present`. Throws when git cannot give a
+	// mitigating file's entries; a region git cannot map is touched.
 	static async read(
 		repoRoot: string,
 		present: { readonly base: string; readonly head: string },
@@ -171,7 +163,7 @@ export class DismissedFindings {
 		return new DismissedFindings(new Map(read));
 	}
 
-	/** The regions a stored sighting cites, read as a finding of no status. */
+	// The regions a stored sighting cites, read as a finding of no status.
 	static regionsOf(sighting: Omit<StoredFinding, "properties"> & { properties: object }): CitedRegion[] {
 		return Finding.from({
 			...sighting,
@@ -179,10 +171,8 @@ export class DismissedFindings {
 		} as StoredFinding).regions();
 	}
 
-	/**
-	 * Whether the dismissal `lifecycle` holds of `id` holds for a sighting that cites `cited`, or `undefined` when this read
-	 * did not see that dismissal, as when it was made after the read.
-	 */
+	// Whether the dismissal `lifecycle` holds of `id` holds for a sighting that cites `cited`, or `undefined` when this read
+	// did not see that dismissal, as when it was made after the read.
 	holds(id: string, lifecycle: Lifecycle, cited: readonly CitedRegion[]): boolean | undefined {
 		const read = this.#read.get(id);
 		if (read === undefined || read.dismissal !== dismissalOf(lifecycle)) return undefined;

@@ -53,10 +53,8 @@ export class Predecessors {
 		this.#review = review;
 	}
 
-	/**
-	 * Reads the roots the findings document holds now, for a review of `review`, stored under `revision`. `dismissed` is
-	 * the code each dismissed finding rests on, as the review read it.
-	 */
+	// Reads the roots the findings document holds now, for a review of `review`, stored under `revision`. `dismissed` is
+	// the code each dismissed finding rests on, as the review read it.
 	static async open(
 		reader: Pick<Harness, "snapshot">,
 		root: ConversationId,
