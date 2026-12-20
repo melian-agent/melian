@@ -611,6 +611,33 @@ export const accountPayloadSchema = Type.Object(
 	strict,
 );
 
+const commitId = Type.String({ pattern: objectIdPattern });
+
+/**
+ * An account record's payload at version 4, which also names the basis of the answer its round acted on: the policy
+ * commit, and the `melian/state` commit of a `git:` store or the sorted record IDs of a `dir:` store, or `null` for a
+ * round that read no answer.
+ */
+export const accountPayloadV4Schema = Type.Object(
+	{
+		...accountPayloadSchema.properties,
+		v: Type.Literal(4),
+		basis: nullable(
+			Type.Object(
+				{
+					policy: commitId,
+					store: Type.Union([
+						Type.Object({ git: commitId }, strict),
+						Type.Object({ dir: Type.Array(recordId) }, strict),
+					]),
+				},
+				strict,
+			),
+		),
+	},
+	strict,
+);
+
 /** An account record's payload at version 2, which main wrote before a filled skip stated its cause. */
 export const accountPayloadV2Schema = Type.Object({ v: Type.Literal(2), ...accountFields, resolutionPolicy }, strict);
 
@@ -643,7 +670,9 @@ export type FileEntries = Static<typeof fileEntriesSchema>;
 export type AccountPayload = Static<typeof accountPayloadSchema>;
 export type AccountPayloadV2 = Static<typeof accountPayloadV2Schema>;
 /** An account record's payload of any version a reader accepts. */
-export type AnyAccountPayload = AccountPayload | AccountPayloadV2 | LegacyAccountPayload;
+export type AnyAccountPayload = AccountPayloadV4 | AccountPayload | AccountPayloadV2 | LegacyAccountPayload;
+/** An account record's payload at version 4, which names the basis its round read. */
+export type AccountPayloadV4 = Static<typeof accountPayloadV4Schema>;
 export type LegacyAccountPayload = Static<typeof legacyAccountPayloadSchema>;
 
 function shape(schema: TSchema, payload: RecordJson): string | undefined {
@@ -848,9 +877,19 @@ export const reviewPayloads: PayloadChecks = {
 	telemetry: (payload) => shape(telemetryPayloadSchema, payload),
 	account: (payload) => {
 		const v = typeof payload === "object" && payload !== null && "v" in payload ? payload.v : undefined;
-		const schema = v === 1 ? legacyAccountPayloadSchema : v === 2 ? accountPayloadV2Schema : accountPayloadSchema;
+		const schema =
+			v === 1
+				? legacyAccountPayloadSchema
+				: v === 2
+					? accountPayloadV2Schema
+					: v === 3
+						? accountPayloadSchema
+						: accountPayloadV4Schema;
 		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
+		const { basis } = payload as Partial<AccountPayloadV4>;
+		if (basis && "dir" in basis.store && !ordered(basis.store.dir, byText))
+			return "lists the records at /basis/store/dir out of order, or one twice";
 		const { checks, records, filled, allowSkip, producers } = payload as AnyAccountPayload;
 		// A review fills only the tier's lenses and questions and the verifier, so any other check arrives as its record,
 		// and an account cannot stand in for a record it left out. Version 1 is exempt: main's version-1 accounts honestly
