@@ -7,6 +7,7 @@ import {
 	type LineSpan,
 	Revision,
 	type StoredFinding,
+	TreeEntries,
 } from "@melian-agent/core";
 import { TreePairs } from "./file-coverage.ts";
 import type { FindingsState } from "./findings.ts";
@@ -28,7 +29,7 @@ const overlaps = (left: LineSpan, right: LineSpan) =>
 export class RegionMaps {
 	readonly #repoRoot: string;
 	readonly #present: { readonly base: string; readonly head: string };
-	readonly #maps = new Map<string, Promise<LineMap>>();
+	readonly #maps = new Map<string, Promise<Moves>>();
 
 	constructor(repoRoot: string, present: { readonly base: string; readonly head: string }) {
 		this.#repoRoot = repoRoot;
@@ -36,15 +37,29 @@ export class RegionMaps {
 	}
 
 	/** How `path`'s lines on `side` moved since `from`, the dismissed revision's commit on that side. */
-	moves(from: string, side: CitedRegion["side"], path: string): Promise<LineMap> {
+	moves(from: string, side: CitedRegion["side"], path: string): Promise<Moves> {
 		const to = this.#present[side];
 		const key = JSON.stringify([from, to, path]);
 		let map = this.#maps.get(key);
 		if (map === undefined) {
-			map = LineMap.between(this.#repoRoot, { from, to, path, attributesFrom: this.#present.base });
+			map = this.#read(from, to, path);
 			this.#maps.set(key, map);
 		}
 		return map;
+	}
+
+	// A path whose tree entry is the same at both commits, both absent included, moved nowhere, whatever it is; only a
+	// changed one needs the line map, which leaves a changed path git cannot diff as text unmapped, so touched.
+	async #read(from: string, to: string, path: string): Promise<Moves> {
+		const entry = async (commit: string) => {
+			const found = (await TreeEntries.at(this.#repoRoot, commit, [path])).get(path);
+			return found === null ? null : { mode: found.mode, oid: found.oid };
+		};
+		const same = await Promise.all([entry(from), entry(to)]).then(
+			([older, newer]) => canonicalJson(older) === canonicalJson(newer),
+			() => false,
+		);
+		return same ? still : LineMap.between(this.#repoRoot, { from, to, path, attributesFrom: this.#present.base });
 	}
 }
 

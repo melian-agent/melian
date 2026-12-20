@@ -1,3 +1,5 @@
+import { rmSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
 import { type CitedRegion, LineMap, Revision } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DismissedCode, DismissedFindings, RegionMaps } from "../src/dismissed-code.ts";
@@ -94,6 +96,44 @@ describe("DismissedCode", () => {
 		expect((await read(base)).untouched()).toBe(true);
 	});
 
+	describe("a path git cannot diff as text", () => {
+		// The dismissal was made at `from`; `regions` are read at a present head of `to` over the same base.
+		const read = (from: string, to: string, regions: CitedRegion[], presentBase = base) =>
+			DismissedCode.read(
+				new RegionMaps(repo, { base: presentBase, head: to }),
+				Revision.key({ base, head: from }),
+				regions,
+			);
+		const link = (target: string) => {
+			rmSync(join(repo, "link.ts"), { force: true });
+			symlinkSync(target, join(repo, "link.ts"));
+			return commit(repo, {});
+		};
+
+		it("holds while a path absent at the dismissed head stays absent, and ends once it appears", async () => {
+			const later = commit(repo, { "c.ts": "c\n" });
+			expect((await read(at, later, [head("gone.ts", 1, 2)])).untouched()).toBe(true);
+			const appeared = commit(repo, { "gone.ts": lines(...twenty("g")) });
+			expect((await read(at, appeared, [head("gone.ts", 1, 2)])).untouched()).toBe(false);
+		});
+
+		it("holds while a symlink keeps its target, and ends once it changes", async () => {
+			const from = link("a.ts");
+			const same = commit(repo, { "c.ts": "c\n" });
+			expect((await read(from, same, [head("link.ts", 1)])).untouched()).toBe(true);
+			const moved = link("lib/x.ts");
+			expect((await read(from, moved, [head("link.ts", 1)])).untouched()).toBe(false);
+		});
+
+		it("holds while a file marked -diff is unchanged, and ends once it changes", async () => {
+			const marked = commit(repo, { ".gitattributes": "lib/x.ts -diff\n" });
+			const same = commit(repo, { "c.ts": "c\n" });
+			expect((await read(marked, same, [head("lib/x.ts", 10, 14)], marked)).untouched()).toBe(true);
+			const changed = commit(repo, { "lib/x.ts": lines(...edited("x", 2, "x changed")) });
+			expect((await read(marked, changed, [head("lib/x.ts", 10, 14)], marked)).untouched()).toBe(false);
+		});
+	});
+
 	it("holds nowhere when its revision cannot be read, or names commits git does not hold", async () => {
 		const present = gitIn(repo, "rev-parse", "HEAD");
 		const maps = new RegionMaps(repo, { base, head: present });
@@ -117,7 +157,11 @@ describe("DismissedCode", () => {
 	it("reads each file's line map once, however many regions name it", async () => {
 		const between = vi.spyOn(LineMap, "between");
 		try {
-			const present = commit(repo, {});
+			// Both files change, away from every region, so each needs its line map.
+			const present = commit(repo, {
+				"a.ts": lines(...edited("a", 5, "a five").slice(0, 19), "a changed"),
+				"lib/x.ts": lines(...edited("x", 1, "x changed")),
+			});
 			const twice = [head("a.ts", 5, 6), head("a.ts", 8), head("lib/x.ts", 10, 14), head("lib/x.ts", 16)];
 			await DismissedCode.read(
 				new RegionMaps(repo, { base, head: present }),
