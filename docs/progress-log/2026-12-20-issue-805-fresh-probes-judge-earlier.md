@@ -1,0 +1,3 @@
+# Issue #805: fresh probes judge an earlier probing sighting
+
+Codex's review and a Melian round of [pull request #857](https://github.com/melian-agent/melian/pull/857) both found that a probing lens's rerun could never end a finding its earlier sighting raised: a claim applied only to sightings whose own probes its verifier saw, and those probes die with their run's store. The maintainer ruled on 2026-12-20, "805 fresh probes judge earlier", recorded [on the pull request](https://github.com/melian-agent/melian/pull/857#issuecomment-7879326703). The decision's invariant now reads: a judgement ends a probing sighting only when its verifier had probes for that finding from the same lens name, version and variant. Its cost is listed under "What this gives up".

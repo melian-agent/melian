@@ -2354,4 +2354,45 @@ describe("rule 6 at later heads", () => {
 			records: { changedFinding: [records[0]!.id] },
 		});
 	});
+
+	// By the maintainer's ruling of 2026-12-20, "847 remove payoff": a fixed finding's file stays owed while it is in
+	// the change, and only a revert, which takes the file out of the change, ends what it owes.
+	it("keeps owing the file when a cited file goes back to its base and the finding's own file stays changed", () => {
+		const F = finding("a.ts", { evidence: ["lib/x.ts"] });
+		const records = reviewed(run({ world: { ...W1, "lib/x.ts": ["5", "6"] }, sightings: [F] }));
+		const now: Now = { world: { ...W1, "lib/x.ts": ["5", "5"] }, sides: R2 };
+		expect(summary(read([...records, ...reviewed(run({ world: now.world, sides: R2 }))], now))).toEqual([
+			"a.ts correctness: changedFinding",
+			`${F.properties.id}: fallen`,
+		]);
+	});
+
+	it("keeps owing the file when the base moves under it", () => {
+		const F = finding("a.ts");
+		const records = reviewed(run({ world: W1, sightings: [F] }));
+		const moved: World = { "a.ts": ["4", "2"] };
+		expect(
+			summary(read([...records, ...reviewed(run({ world: moved, sides: R2 }))], { world: moved, sides: R2 })),
+		).toEqual(["a.ts correctness: changedFinding,fileChanged", `${F.properties.id}: fallen`]);
+	});
+
+	it("keeps owing the file when the fixed finding is dismissed, since a dismissal applies only to a standing sighting", () => {
+		const F = finding("a.ts", { evidence: ["lib/x.ts"] });
+		const then: World = { ...W1, "lib/x.ts": ["5", "6"] };
+		const now: Now = { world: { ...W1, "lib/x.ts": ["5", "7"] }, sides: R2 };
+		const records = [
+			...reviewed(run({ world: then, sightings: [F] })),
+			dismissal(F, then),
+			...reviewed(run({ world: now.world, sides: R2 })),
+		];
+		expect(read(records, now).rows[0]).toMatchObject({ owed: true, reasons: ["changedFinding"] });
+	});
+
+	it("owes nothing once the finding's own file is reverted, since the file has left the change", () => {
+		const F = finding("a.ts");
+		const records = reviewed(run({ world: { ...W1, "b.ts": ["7", "8"] }, shown: ["a.ts", "b.ts"], sightings: [F] }));
+		const now: Now = { world: { "a.ts": ["1", "1"], "b.ts": ["7", "8"] }, keys: ["b.ts"], sides: R2 };
+		const answer = read([...records, ...reviewed(run({ world: now.world, shown: ["b.ts"], sides: R2 }))], now);
+		expect(summary(answer, { F })).toEqual(["b.ts correctness: covered", "F: fallen"]);
+	});
 });
