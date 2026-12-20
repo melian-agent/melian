@@ -5,7 +5,7 @@ import { CoverageAnswer, type CoveragePlan } from "@melian-agent/pipeline";
 import { type Io, ReviewSource, StoredReview } from "./commands.ts";
 import { OwedAnswer } from "./owed-answer.ts";
 import { RecordSource } from "./record-source.ts";
-import { CliError, git } from "./repository.ts";
+import { CliError } from "./repository.ts";
 
 /**
  * Prints, for each changed file of a range or pull request and each lens of the review's selection, whether the records
@@ -58,26 +58,8 @@ export async function coverage(
 		...(store === undefined ? {} : { store }),
 		env: io.env,
 	});
-	const { answer, read, records, present, policy, tier, floor } = owed;
-	if (plan !== undefined && answer.mergeBases !== "none") {
-		const written = answer.plan({
-			changeset: changeset.id,
-			base: changeset.revision.base,
-			head: changeset.revision.head,
-			mergeBases: present.bases,
-			policy: {
-				commit: await git(changeset.repoRoot, ["rev-parse", "--verify", `${policy.commit}^{commit}`]),
-				tier,
-				floor,
-			},
-			records: {
-				store: store?.name ?? null,
-				commit: read.commit,
-				read: records.records().map(({ id }) => id),
-			},
-		});
-		await writePlan(plan, written);
-	}
+	const { answer } = owed;
+	if (plan !== undefined && answer.mergeBases !== "none") await writePlan(plan, owed.plan());
 	return print(io, options.json, answer);
 }
 
