@@ -535,10 +535,10 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(existsSync(planPath)).toBe(false);
 	});
 
-	it("takes --plan for coverage alone", async () => {
+	it("takes --plan for coverage and review alone", async () => {
 		expect(await main(["findings", "main...feature", "--plan", planPath], io)).toBe(64);
 
-		expect(errors()).toContain("--plan is only available for coverage");
+		expect(errors()).toContain("--plan is only available for review and coverage");
 	});
 
 	it("takes one range or pull request", async () => {

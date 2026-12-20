@@ -71,6 +71,8 @@ import {
 	scriptVariable,
 	Triage,
 } from "./models.ts";
+import { OwedAnswer } from "./owed-answer.ts";
+import { RecordSource } from "./record-source.ts";
 import {
 	CliError,
 	git,
@@ -224,6 +226,11 @@ export async function review(
 		// level and cause to `probeGaps` as JSON, where the reason's text, which can name a path in the head, never goes.
 		readonly requireProbes?: boolean;
 		readonly probeGaps?: string;
+		// The store whose records say which files each lens still owes a read, as `dir:<path>` or `git:<remote>`, kept
+		// apart from `records`, where the review writes.
+		readonly owedFrom?: string;
+		// A plan `melian coverage --plan` wrote, and the sha256 the caller expects of its bytes.
+		readonly plan?: { readonly path: string; readonly sha256: string };
 	},
 ): Promise<number> {
 	const beganAt = Date.now();
@@ -238,6 +245,8 @@ export async function review(
 	// it was fetched from, says whose code it is, so a range runs only on the reviewer's word. Any other head, such as a
 	// fork's, runs its tests only in a credential-free job of the Actions host.
 	let writer: WriterTrust = { trusted: false, detail: committedRange };
+	// Which repositories the review's store may be: a pull request's own, and its head's, or none for a range.
+	let owedReview: Parameters<typeof RecordSource.owedBy>[1] = { kind: "range" };
 	if (target.kind === "pullRequest") {
 		const provider = await gitHubFor(io.cwd, io.env);
 		const { pullRequest, changeset: fetched } = await fetchedPullRequest(io.cwd, provider, target.number);
@@ -254,6 +263,11 @@ export async function review(
 			head: pullRequest.head.sha,
 		};
 		writer = await writerTrust(provider, pullRequest);
+		owedReview = {
+			kind: "pullRequest",
+			repository: pullRequest.repository,
+			...(pullRequest.head.repository === undefined ? {} : { head: pullRequest.head.repository }),
+		};
 	} else {
 		changeset = await Changeset.resolve(io.cwd, target.spec);
 		source = (await ReviewSource.ofRange(changeset, io.env)).source;
@@ -261,6 +275,20 @@ export async function review(
 	// The reviewer vouches for the head on the command line, never in a file the repository holds.
 	if (options.trustHead === true) writer = { trusted: true, by: "reviewer" };
 	const { repoRoot } = changeset;
+	if (options.owedFrom !== undefined) {
+		spans.step("owed");
+		if (!(await ReviewSource.of(changeset, source).trustsWriters()))
+			throw new CliError(
+				"--owed-from reads a record store, and the base's melian.yaml does not set trust.writers: true, so no record in it counts",
+			);
+		const store = await RecordSource.owedBy(options.owedFrom, owedReview, repoRoot, io.cwd);
+		const standing = (await OwedAnswer.read({ changeset, source, store, env: io.env })).standing();
+		// Until issue #861 carries an earlier round's findings into this one, a review that skipped a file would drop them.
+		if (standing > 0)
+			throw new CliError(
+				`the record store holds ${standing} standing ${standing === 1 ? "finding" : "findings"}, which a review with --owed-from cannot yet carry; review without --owed-from until issue #861 lands`,
+			);
+	}
 	const paths = changeset.revision.paths();
 	spans.step("lenses.load");
 	const lenses = await Lens.load(repoRoot, source, paths);
