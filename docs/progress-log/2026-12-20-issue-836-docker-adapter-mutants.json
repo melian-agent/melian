@@ -5003,7 +5003,7 @@
 					"file": "packages/pipeline/test/docker-workspace.test.ts",
 					"path": [
 						"ContainerSlots",
-						"withdraws a claim from the end of the queue, and leaves the queue alone for a claim already held"
+						"withdraws a waiting claim from the middle of the queue, and changes nothing for one granted after waiting"
 					]
 				}
 			},
@@ -5805,9 +5805,15 @@
 			"replacement": "false",
 			"status": "generated",
 			"id": "0bd9155c8ade171d38dc281e01fb899437a3ff624d3f21b9374d511e83b64611",
-			"claim": "equivalent",
+			"claim": "killed",
 			"evidence": {
-				"reason": "`force` matters only for a missing path, and the directory is Melian's own temporary directory, which still exists when Melian removes it."
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace-client.test.ts",
+					"path": [
+						"the Docker client as the adapter runs it",
+						"removes the configuration directory of a client that never started"
+					]
+				}
 			},
 			"survivorClasses": []
 		},
@@ -10721,7 +10727,7 @@
 					"file": "packages/pipeline/test/docker-workspace.test.ts",
 					"path": [
 						"start",
-						"refuses a container name Melian does not give"
+						"refuses the container name melian-ws-UPPER, which Melian does not give"
 					]
 				}
 			},
