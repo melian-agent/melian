@@ -33,6 +33,7 @@ import {
 	type VerificationPayloadV4,
 } from "@melian-agent/core";
 import { configsFor } from "./configurations.ts";
+import { DismissedCode, DismissedFindings } from "./dismissed-code.ts";
 import {
 	mergeSightings,
 	type Producer,
@@ -403,7 +404,8 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 		.filter((record) => record.kind === "dismissal" && record.changeset === round.changeset)
 		.flatMap((record): PendingDismissal[] => {
 			const { by, reason, at, trigger, sighting, frontier, ...judged } = record.payload as DismissalPayload;
-			if (frontier === undefined) return [];
+			// A version 1 record names no kind, so nothing says what its dismissal rested on.
+			if (frontier === undefined || !("kind" in judged)) return [];
 			const since = roundsSince(set, round, frontier);
 			if (since === undefined) return [];
 			const { id, key, supersedes } = record;
@@ -423,7 +425,7 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 				by,
 				reason,
 				at,
-				...("kind" in judged ? { kind: judged.kind } : {}),
+				kind: judged.kind,
 				// A version 2 payload writes `null` for no mitigating files, and version 1 has no field.
 				...(judged.mitigatedBy ? { mitigatedBy: judged.mitigatedBy } : {}),
 				trigger,
@@ -431,6 +433,10 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 			const sightings = since
 				.flatMap((each) => sightingsOf(set, each))
 				.filter(({ properties }) => properties.id === key);
+			// Every round since reviewed the dismissal's own revision, so its regions need no git to map.
+			// The record's own check parsed its sighting as a finding.
+			const dismissed = DismissedCode.atRevision(DismissedFindings.regionsOf(sighting.finding as StoredFinding));
+			if (!sightings.every((each) => dismissed.covers(DismissedFindings.regionsOf(each)))) return [];
 			return [{ dismissal, sightings }];
 		});
 }

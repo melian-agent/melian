@@ -519,7 +519,12 @@ describe("a round read back from its records", () => {
 			harness: harness!,
 			revision: reviewed.changeset.revision,
 			id: finding.properties.id,
-			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" },
+			dismissal: {
+				by: "maintainer",
+				reason: "a is meant to be 2",
+				at: "2026-11-16T00:00:00.000Z",
+				kind: "false-positive",
+			},
 			repoRoot: repo,
 		});
 		expect(dismissed.verdict.status).toBe("passed");
@@ -557,7 +562,13 @@ async function dismissedAndReviewedAgain(reported: object = changedReturn, judge
 		harness: harness!,
 		revision: first.changeset.revision,
 		id,
-		dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z", ...judged },
+		dismissal: {
+			by: "maintainer",
+			reason: "a is meant to be 2",
+			at: "2026-11-16T00:00:00.000Z",
+			kind: "false-positive",
+			...judged,
+		},
 		repoRoot: repo,
 		records: { store, changeset: first.changeset.id },
 	});
@@ -586,7 +597,11 @@ describe("a round read with the dismissals shared beside it", () => {
 			JSON.parse(JSON.stringify(each.toJSON(), (key, value) => (key === "verification" ? undefined : value)));
 		expectSharedVerdict(unverified(verdict), unverified(reviewed.verdict));
 		expect(standingOf(verdict)).toEqual([
-			[id, "dismissed", { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" }],
+			[
+				id,
+				"dismissed",
+				{ by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z", kind: "false-positive" },
+			],
 		]);
 	});
 
@@ -676,7 +691,12 @@ async function dismissedBesideAVerifiedFinding(shared: boolean) {
 		harness: harness!,
 		revision: first.changeset.revision,
 		id,
-		dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" },
+		dismissal: {
+			by: "maintainer",
+			reason: "a is meant to be 2",
+			at: "2026-11-16T00:00:00.000Z",
+			kind: "false-positive",
+		},
 		repoRoot: repo,
 		...(shared ? { records: { store, changeset: first.changeset.id } } : {}),
 	});
@@ -873,7 +893,12 @@ describe("a merged finding the verifier left partly unjudged, once a dismissal t
 			harness: harness!,
 			revision: first.changeset.revision,
 			id: shown.properties.id,
-			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" },
+			dismissal: {
+				by: "maintainer",
+				reason: "a is meant to be 2",
+				at: "2026-11-16T00:00:00.000Z",
+				kind: "false-positive",
+			},
 			only: true,
 			repoRoot: repo,
 			records: { store, changeset: first.changeset.id },
@@ -980,7 +1005,12 @@ describe("a lens finding the verifier was never asked about", () => {
 			harness: harness!,
 			revision: first.changeset.revision,
 			id: properties.id,
-			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" },
+			dismissal: {
+				by: "maintainer",
+				reason: "a is meant to be 2",
+				at: "2026-11-16T00:00:00.000Z",
+				kind: "false-positive",
+			},
 			repoRoot: repo,
 		});
 		const reviewed = await review(store, scenario);
@@ -999,7 +1029,12 @@ describe("a lens finding the verifier was never asked about", () => {
 			harness: harness!,
 			revision: first.changeset.revision,
 			id: properties.id,
-			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" },
+			dismissal: {
+				by: "maintainer",
+				reason: "a is meant to be 2",
+				at: "2026-11-16T00:00:00.000Z",
+				kind: "false-positive",
+			},
 			repoRoot: repo,
 		});
 		const reviewed = await review(store, scenario);
@@ -1116,7 +1151,7 @@ describe("what a round's records hold", () => {
 		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
 		const round = records.find(({ id: each }) => each === roundOf(reviewed.stored))!;
 		const dismissal = records.find(({ kind }) => kind === "dismissal")!;
-		const { by, reason, at, trigger, sighting: seen } = dismissal.payload as DismissalPayload;
+		const { by, reason, at, kind, trigger, sighting: seen } = dismissal.payload as DismissalPayload;
 		const contents = await RecordedRound.of(reviewed.stored, round.id, everyRecordCounts).contents(
 			reviewed.changeset.revision,
 		);
@@ -1133,6 +1168,7 @@ describe("what a round's records hold", () => {
 					by,
 					reason,
 					at,
+					kind,
 					trigger,
 				},
 			],
@@ -1181,6 +1217,40 @@ describe("the dismissal records a reader applies", () => {
 		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
 		const elsewhere = redismissed(reviewed, {}, { changeset: "f".repeat(64) });
 		expect((await read(reviewed, withDismissals(reviewed, [redismissed(reviewed)]))).status).toBe("passed");
+		const verdict = await read(reviewed, withDismissals(reviewed, [elsewhere]));
+		expect([verdict.status, verdict.blocking]).toEqual(["findings", true]);
+		expect(standingOf(verdict)).toEqual([[id, "new", undefined]]);
+	});
+
+	it("applies no version 1 dismissal record, which names no kind", async () => {
+		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
+		const envelope = reviewed.stored.find(isDismissal)!;
+		const {
+			kind: _,
+			mitigatedBy: __,
+			cited: ___,
+			mitigating: ____,
+			...legacy
+		} = envelope.payload as Record<string, unknown>;
+		const v1 = SharedRecord.parseEnvelope({ ...envelope, payload: { ...legacy, v: 1 } }).toJSON();
+		expect((await read(reviewed, withDismissals(reviewed, [redismissed(reviewed)]))).status).toBe("passed");
+		const verdict = await read(reviewed, withDismissals(reviewed, [v1]));
+		expect([verdict.status, verdict.blocking]).toEqual(["findings", true]);
+		expect(standingOf(verdict)).toEqual([[id, "new", undefined]]);
+	});
+
+	it("applies no dismissal record to a round since it that sights the finding on lines its sighting did not cite", async () => {
+		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
+		const envelope = reviewed.stored.find(isDismissal)!;
+		const payload = envelope.payload as { sighting: { finding: unknown } };
+		// The dismissed sighting's lines moved 50 down: the same finding ID, at code the round since never cited.
+		const moved = JSON.parse(JSON.stringify(payload.sighting.finding), (key, value) =>
+			(key === "startLine" || key === "endLine") && typeof value === "number" ? value + 50 : value,
+		);
+		const elsewhere = SharedRecord.parseEnvelope({
+			...envelope,
+			payload: { ...payload, sighting: { ...payload.sighting, finding: moved } },
+		}).toJSON();
 		const verdict = await read(reviewed, withDismissals(reviewed, [elsewhere]));
 		expect([verdict.status, verdict.blocking]).toEqual(["findings", true]);
 		expect(standingOf(verdict)).toEqual([[id, "new", undefined]]);
