@@ -156,6 +156,12 @@ describe("movedPaths", () => {
 		const started = Date.now();
 		expect(await movedPaths(root, to, from, to, 200)).toBeUndefined();
 		expect(Date.now() - started).toBeLessThan(4000);
+		// A caller that names no deadline still gets one of 30 seconds.
+		standIn("exit 0");
+		const timers = vi.spyOn(globalThis, "setTimeout");
+		expect(await movedPaths(root, to, from, to)).toEqual(new Map());
+		expect(timers.mock.calls.map(([, delay]) => delay)).toContain(30_000);
+		timers.mockRestore();
 	});
 
 	it("answers nothing once git skips its rename search, past 1,000 candidates on a side", async () => {

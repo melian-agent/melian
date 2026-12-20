@@ -329,7 +329,7 @@ export class PresentChange {
 /** A lens record a round of its own revision names: its reads, and whether they may cover (rules 1 and 2). */
 class CountedRead {
 	readonly id: string;
-	/** The head the run read: a round names the record, and a round names its revision. */
+	// The head the run read: a round names the record, and a round names its revision.
 	readonly head: string;
 	readonly payload: LensPayload;
 	readonly shown: readonly Shown[];
@@ -387,7 +387,7 @@ class Sighting {
 		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
 	}
 
-	/** Whether the sighting has fallen and its file, followed through renames from the run's head, is `key` now. */
+	// Whether the sighting has fallen and its file, followed through renames from the run's head, is `key` now.
 	fallenAt(present: PresentChange, key: string): boolean {
 		return present.reaches(this.record.head, this.citation.path, key) && !this.stands(present);
 	}

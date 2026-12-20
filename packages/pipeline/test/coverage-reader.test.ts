@@ -2313,8 +2313,8 @@ describe("on real git", () => {
 			expect(await lookups(60_000)).toEqual({ calls: [], price: true });
 		});
 
-		// A named limit: git's rename detection needs 50% similarity, so past it the rename reads as a deletion and an
-		// addition, the debt stays on the deleted path, and the new file is owed one first read.
+		// The named limit: git pairs content only into an added file or a rewrite past -B's threshold. Past 50% similarity a
+		// rename reads as a deletion and an addition, the debt stays on the deleted path, and the new file is owed one read.
 		it("leaves the debt on the deleted path when the rewrite passes git's rename threshold", async () => {
 			const repo = baseAndHead(cart, h1);
 			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
@@ -2325,6 +2325,33 @@ describe("on real git", () => {
 				"src/basket.ts correctness: noRecord",
 				"src/cart.ts correctness: changedFinding,fileChanged",
 				"src/price.ts correctness: covered",
+			]);
+		});
+
+		// The named limit. Both files are modified, so git pairs nothing, and the old path has left the change.
+		it("loses the debt when the content is written over an existing similar file and the old path restored", async () => {
+			const similar = `basket first\n${body("cart").split("\n").slice(1).join("\n")}`;
+			const repo = baseAndHead({ ...cart, "src/basket.ts": similar }, h1);
+			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+				commit(repo, { "src/basket.ts": `${body("cart")}h1\n`, "src/cart.ts": body("cart") });
+			});
+			expect(answered).toEqual(["src/basket.ts correctness: noRecord", "src/price.ts correctness: covered"]);
+		});
+
+		// The named limit. Git's -C weighs only changed files as sources, and the sighted file is unchanged.
+		it("owes nothing for a copy of an unchanged sighted file", async () => {
+			const repo = baseAndHead(cart, { "src/price.ts": "p2\n" });
+			repos.push(repo);
+			const set = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [
+				finding("src/cart.ts", { evidence: ["src/price.ts"] }),
+			]);
+			commit(repo, { "src/basket.ts": body("cart"), "src/price.ts": "p3\n" });
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const answered = await answer(changeset, set);
+			expect(answered.findings.map(({ standing }) => standing)).toEqual([false]);
+			expect(summary(answered).filter((row) => row.includes(" correctness: "))).toEqual([
+				"src/basket.ts correctness: noRecord",
+				"src/price.ts correctness: fileChanged",
 			]);
 		});
 	});
