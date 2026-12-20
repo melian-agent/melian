@@ -1331,8 +1331,8 @@ describe("a shared dismissal tested against what the round's account counts", { 
 		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
 	});
 
-	// A round between the dismissal and the round read, reading what the round read does but with its account changed
-	// by `change`: a run that account leaves out cites src/b.ts, which the dismissal never cited.
+	// A round between the dismissal and the round read, reading what the round read does, with its account changed by
+	// `change`. A run that account leaves out cites src/b.ts, which the dismissal never cited.
 	async function betweenWithAccount(change: (account: SharedRecord, round: SharedRecord) => SharedRecord) {
 		const { reviewed, id } = await dismissedAcrossEscalation([
 			reports(quickly),

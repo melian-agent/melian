@@ -479,7 +479,7 @@ function sightingsOf(set: RecordSet, round: SharedRecord): StoredFinding[] {
 }
 
 // `round`'s sightings of the finding `key` that its account counts, as the verdict and the host's `selected` count
-// them, so a run the account leaves out, such as an escalated lens's quick run, cites no region. Every sighting counts
+// them. A run the account leaves out, such as an escalated lens's quick run, cites no region. Every sighting counts
 // when `round` names no account of its own, which tests the dismissal against more and never lets it hold where the
 // host's would not.
 function countedOf(set: RecordSet, round: SharedRecord, key: string): StoredFinding[] {
