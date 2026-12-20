@@ -52,6 +52,8 @@ export async function relayRecords(
 		return store;
 	};
 	let relayed: number;
+	// The check of the tip the batch lands on, set when its round skips a lens as covered.
+	let onto: Parameters<GitRecordStore["add"]>[1];
 	try {
 		const tier = await reviewed.tierAccount();
 		const lenses = tier.checks.filter((name) => name.startsWith("lens.")).map((name) => name.slice("lens.".length));
@@ -62,7 +64,12 @@ export async function relayRecords(
 			tier,
 			handedOver: headCodeChecks,
 			base: options.expect.base,
-			covered: async (basis) => coveredAt(await open(), changeset, basis, lenses),
+			covered: async (basis) => {
+				const answer = await coveredAt(await open(), changeset, basis, lenses);
+				if (answer === undefined) return undefined;
+				onto = { changeset: changeset.id, holds: (ids) => sameRecords(ids, answer.held, basis.batch) };
+				return answer.covered;
+			},
 		});
 		if (options.check === true) {
 			io.stdout(
@@ -70,9 +77,18 @@ export async function relayRecords(
 			);
 			return 0;
 		}
-		await batch.into(await open());
+		if (onto === undefined) await batch.into(await open());
+		else
+			await (await open()).add(
+				batch.records.map((record) => record.toJSON()),
+				onto,
+			);
 		relayed = batch.records.length;
 	} catch (error) {
+		if (error instanceof RecordError && error.code === "ontoRefused")
+			throw new CliError(
+				"the changeset's records on melian/state changed since the round's basis, so its skip as covered backs nothing and nothing was relayed; a new round relays",
+			);
 		// A store's message can quote git's own words, which a public log must not carry.
 		if (error instanceof RecordError)
 			throw new CliError(
@@ -88,26 +104,37 @@ export async function relayRecords(
 
 /**
  * The lenses of `lenses` that owe nothing by the answer `store` gives for `changeset` at the basis's commit, under the
- * policy at its policy commit, read from the changeset's records there alone. `undefined` when the commit is off the
- * branch's history, or the changeset's records there are not the tip's leaving out the batch's own, so a record that
- * landed since the round began, or one the round never read, backs no skip.
+ * policy at its policy commit, read from the changeset's records there alone, with the IDs of those records. `undefined`
+ * when the commit is off the branch's history, or the changeset's records there are not the tip's leaving out the
+ * batch's own, so a record that landed since the round began, or one the round never read, backs no skip.
  */
 async function coveredAt(
 	store: GitRecordStore,
 	changeset: Changeset,
 	basis: CoveredBasis,
 	lenses: readonly string[],
-): Promise<readonly string[] | undefined> {
-	let held: Awaited<ReturnType<GitRecordStore["readAt"]>>;
+): Promise<{ readonly covered: readonly string[]; readonly held: readonly string[] } | undefined> {
+	let at: Awaited<ReturnType<GitRecordStore["readAt"]>>;
 	try {
-		held = await store.readAt(changeset.id, basis.commit);
+		at = await store.readAt(changeset.id, basis.commit);
 	} catch (error) {
 		if (error instanceof RecordError && error.code === "offBranch") return undefined;
 		throw error;
 	}
-	const own = new Set(basis.batch);
 	const ids = (records: readonly RecordEnvelope[]) => records.map((each) => SharedRecord.parseEnvelope(each).id);
-	const tip = ids((await store.read(changeset.id)).records).filter((id) => !own.has(id));
-	if (tip.sort().join("\n") !== ids(held.records).sort().join("\n")) return undefined;
-	return ReviewSource.of(changeset, { kind: "revision", commit: basis.policy }).covered(held.records, lenses);
+	const held = ids(at.records);
+	if (!sameRecords(ids((await store.read(changeset.id)).records), held, basis.batch)) return undefined;
+	const covered = await ReviewSource.of(changeset, { kind: "revision", commit: basis.policy }).covered(
+		at.records,
+		lenses,
+	);
+	return { covered, held };
+}
+
+// Whether the records `tip` names, leaving out the batch's own, are the records `held` names, so a repeated relay of a
+// batch that landed in part still matches.
+function sameRecords(tip: readonly string[], held: readonly string[], batch: readonly string[]): boolean {
+	const own = new Set(batch);
+	const left = tip.filter((id) => !own.has(id)).sort();
+	return left.join("\n") === [...held].sort().join("\n");
 }

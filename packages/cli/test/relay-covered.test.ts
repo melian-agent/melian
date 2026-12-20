@@ -128,6 +128,20 @@ async function pullRequest() {
 		});
 		return [account, records.round([account], undefined, [], [])];
 	};
+	// A round that ran correctness on `keys` and skips nothing.
+	const running = (keys: string[], request: string) => {
+		const [run] = earlier(keys, request);
+		const account = records.account({
+			basis: null,
+			checks: ["lens.correctness"],
+			records: [run!],
+			filled: [],
+			allowSkip: [],
+			producers: [{ check: "lens.correctness", version: (run!.payload as { version: string }).version }],
+			resolutionPolicy: null,
+		});
+		return [run!, account, records.round([run!, account], undefined, [], [])];
+	};
 	let stderr = "";
 	const io = {
 		cwd: repo,
@@ -161,7 +175,7 @@ async function pullRequest() {
 		);
 	};
 	const held = async () => (await store.read(changeset.id)).records.length;
-	return { earlier, land, skipping, relay, held, store, err: () => stderr };
+	return { earlier, running, land, skipping, relay, held, store, err: () => stderr };
 }
 
 describe("melian records relay, with a lens skipped as covered", { timeout: 60_000 }, () => {
@@ -197,6 +211,39 @@ describe("melian records relay, with a lens skipped as covered", { timeout: 60_0
 			await land(earlier(["a.ts"], "f".repeat(64)));
 			expect([await relay(skipping(basis)), await held()]).toEqual([1, 4]);
 			expect(err()).toContain("whose records of the changeset differ from the tip's");
+		} finally {
+			await store.close();
+		}
+	});
+
+	it("refuses a skip when a record of the changeset lands between the relay's read and its add, and lands nothing", async () => {
+		const { earlier, land, skipping, relay, held, store, err } = await pullRequest();
+		try {
+			const basis = await land(earlier(["a.ts", "b.ts"], "e".repeat(64)));
+			const add = GitRecordStore.prototype.add;
+			const late = earlier(["a.ts"], "f".repeat(64));
+			vi.spyOn(GitRecordStore.prototype, "add").mockImplementationOnce(async function (
+				this: GitRecordStore,
+				...args
+			) {
+				await store.add(late.map((record) => record.toJSON()));
+				return add.apply(this, args);
+			});
+			expect([await relay(skipping(basis)), await held()]).toEqual([1, 4]);
+			expect(err()).toContain("the changeset's records on melian/state changed since the round's basis");
+		} finally {
+			await store.close();
+		}
+	});
+
+	it("adds a batch with no skip as covered with no check of the tip", async () => {
+		const { earlier, running, land, relay, held, store, err } = await pullRequest();
+		try {
+			await land(earlier(["a.ts", "b.ts"], "e".repeat(64)));
+			const adds = vi.spyOn(GitRecordStore.prototype, "add");
+			const reads = vi.spyOn(GitRecordStore.prototype, "readAt");
+			expect([await relay(running(["a.ts", "b.ts"], "c".repeat(64))), await held(), err()]).toEqual([0, 5, ""]);
+			expect([adds.mock.calls.map((call) => call.length), reads.mock.calls.length]).toEqual([[1], 0]);
 		} finally {
 			await store.close();
 		}
