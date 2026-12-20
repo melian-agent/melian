@@ -104,6 +104,14 @@ describe("DismissedCode", () => {
 		expect((await read(merged)).untouched()).toBe(false);
 	});
 
+	it("does not cover a sighting that widens across a deletion beside its untouched region", async () => {
+		const code = await now({ "lib/x.ts": lines(...twenty("x").filter((_, index) => index !== 2)) });
+		// Deleting line 3 moves the region to 9 to 13; the deletion sits between new lines 2 and 3.
+		expect(code.untouched()).toBe(true);
+		expect(code.covers([head("lib/x.ts", 9, 13)])).toBe(true);
+		expect(code.covers([head("lib/x.ts", 2, 12)])).toBe(false);
+	});
+
 	describe("a path git cannot diff as text", () => {
 		// The dismissal was made at `from`; `regions` are read at a present head of `to` over the same base.
 		const read = (from: string, to: string, regions: CitedRegion[], presentBase = base) =>
@@ -131,6 +139,13 @@ describe("DismissedCode", () => {
 			expect((await read(from, same, [head("link.ts", 1)])).untouched()).toBe(true);
 			const moved = link("lib/x.ts");
 			expect((await read(from, moved, [head("link.ts", 1)])).untouched()).toBe(false);
+		});
+
+		it("reads whether a path is text from the present base's attributes, not the dismissed head's", async () => {
+			const marked = commit(repo, { ".gitattributes": "lib/x.ts -diff\n" });
+			const changed = commit(repo, { "lib/x.ts": lines(...edited("x", 2, "x changed")) });
+			expect((await read(at, changed, [head("lib/x.ts", 10, 14)])).untouched()).toBe(true);
+			expect((await read(at, changed, [head("lib/x.ts", 10, 14)], marked)).untouched()).toBe(false);
 		});
 
 		it("holds while a file marked -diff is unchanged, and ends once it changes", async () => {

@@ -122,6 +122,10 @@ describe("LineMap", () => {
 		expect(map.untouched({ startLine: 9, endLine: 9 }, { startLine: 3, endLine: 4 })).toBe(false);
 		expect(map.untouched({ startLine: 9, endLine: 9 }, { startLine: 6, endLine: 7 })).toBe(true);
 		expect(map.untouched({ startLine: 9, endLine: 9 }, { startLine: 2, endLine: 3 })).toBe(true);
+		expect(map.untouchedAt({ startLine: 5, endLine: 6 })).toBe(false);
+		expect(map.untouchedAt({ startLine: 3, endLine: 4 })).toBe(false);
+		expect(map.untouchedAt({ startLine: 6, endLine: 7 })).toBe(true);
+		expect(map.untouchedAt({ startLine: 2, endLine: 3 })).toBe(true);
 	});
 
 	it("reads an added line inside or beside the new span as touching it", async () => {
