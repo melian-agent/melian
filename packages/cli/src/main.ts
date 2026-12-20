@@ -1,4 +1,5 @@
-import { resolve } from "node:path";
+import { realpathSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
 	ComparisonAdjudication,
@@ -351,10 +352,14 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 		if (
 			owedFrom?.startsWith("dir:") &&
 			values.records?.startsWith("dir:") &&
-			resolve(io.cwd, owedFrom.slice(4)) === resolve(io.cwd, values.records.slice(4))
+			realPath(resolve(io.cwd, owedFrom.slice(4))) === realPath(resolve(io.cwd, values.records.slice(4)))
 		)
 			throw new UsageError(
 				"--owed-from and --records name one store; a review writes its records apart from the store it reads",
+			);
+		if (owedFrom !== undefined && values.records !== undefined)
+			throw new UsageError(
+				"--owed-from cannot write --records until issue #860 lands: a reader would refuse an owed-only round's records, which do not yet carry the answer its skipped lenses rest on",
 			);
 		if (!["review", "findings", "dismiss", "coverage"].includes(name) && values.records !== undefined)
 			throw new UsageError("--records is only available for review, findings, dismiss and coverage");
@@ -671,5 +676,15 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				`${JSON.stringify({ error: { message: error instanceof Error ? error.message : String(error) }, telemetry: null })}\n`,
 			);
 		return command === "review" ? reviewExitCodes.notReviewed : 1;
+	}
+}
+
+// The path the filesystem resolves `path` to, links followed; a part that does not exist yet is kept as written.
+function realPath(path: string): string {
+	try {
+		return realpathSync(path);
+	} catch {
+		const parent = dirname(path);
+		return parent === path ? path : join(realPath(parent), basename(path));
 	}
 }

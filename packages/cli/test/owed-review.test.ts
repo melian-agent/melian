@@ -201,22 +201,16 @@ async function stage(
 }
 
 describe("melian review --owed-from", { timeout: 60_000 }, () => {
-	it("refuses, before any check, lens or record, an answer that holds a standing finding, naming how many", async () => {
+	it("refuses, before any check or lens, an answer that holds a standing finding, naming how many", async () => {
 		const owed = join(repo, "owed");
-		const out = join(repo, "out");
-		mkdirSync(out);
 		await stage(owed, ["a.ts", "b.ts"]);
 		gitIn(repo, "checkout", "--quiet", "--detach", "main");
-		const code = await main(
-			["review", "main...feature", "--owed-from", `dir:${owed}`, "--records", `dir:${out}`],
-			io,
-		);
+		const code = await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io);
 		expect(errors()).toBe(
 			"melian: the record store holds 2 standing findings, which a review with --owed-from cannot yet carry; review without --owed-from until issue #861 lands\n",
 		);
 		expect(code).toBe(2);
 		expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
-		expect(readdirSync(out)).toEqual([]);
 	});
 
 	it("names one standing finding in the singular", async () => {

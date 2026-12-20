@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -88,7 +88,37 @@ describe("review --owed-from, --plan and --expect-plan", () => {
 		expect(errors()).not.toContain("--expect-plan");
 	});
 
-	it("accepts two different directories for the store it reads and the one it writes", async () => {
-		expect(await main(["review", "main...feature", "--owed-from", "dir:a", "--records", "dir:b"], io)).not.toBe(64);
+	it.each([
+		[["review", "main...feature", "--owed-from", "dir:a", "--records", "dir:b"]],
+		[["review", "main...feature", "--owed-from", "git:origin", "--records", "dir:b"]],
+	])("refuses %j until issue #860 lands, before it reads anything", async (args) => {
+		expect(await main(args, io)).toBe(64);
+		expect(errors()).toBe(
+			"melian: --owed-from cannot write --records until issue #860 lands: a reader would refuse an owed-only round's records, which do not yet carry the answer its skipped lenses rest on\nRun melian --help for usage.\n",
+		);
+	});
+
+	it("refuses one store named through a link, as one store", async () => {
+		mkdirSync(join(cwd, "store"));
+		symlinkSync(join(cwd, "store"), join(cwd, "link"));
+		expect(await main(["review", "main...feature", "--owed-from", "dir:link", "--records", "dir:store"], io)).toBe(
+			64,
+		);
+		expect(errors()).toContain("--owed-from and --records name one store");
+	});
+
+	it("refuses one store not made yet, named under a linked folder, as one store", async () => {
+		mkdirSync(join(cwd, "real"));
+		symlinkSync(join(cwd, "real"), join(cwd, "link"));
+		expect(await main(["review", "main...feature", "--owed-from", "dir:link/s", "--records", "dir:real/s"], io)).toBe(
+			64,
+		);
+		expect(errors()).toContain("--owed-from and --records name one store");
+	});
+
+	it("leaves --records alone on a review without --owed-from", async () => {
+		// Past parsing, a range outside a repository fails as not reviewed, never as usage.
+		expect(await main(["review", "main...feature", "--records", "dir:b"], io)).not.toBe(64);
+		expect(errors()).not.toContain("--records");
 	});
 });
