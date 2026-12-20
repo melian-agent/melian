@@ -834,8 +834,39 @@ describe("the kernel check at open", () => {
 			reason: "the kernel check waited past 50 ms for a slot",
 		});
 		expect(docker.runs).toEqual([]);
+		let granted = false;
+		void slots.claim().granted.then(() => {
+			granted = true;
+		});
+		await settled();
+		expect(granted).toBe(false);
 		slots.release();
-		expect(await slots.claim().granted).toBe(true);
+		await settled();
+		expect(granted).toBe(true);
+	});
+
+	it("gives back a slot granted just as its time passed", async () => {
+		const docker = new FakeDocker();
+		class LateSlots extends ContainerSlots {
+			released = 0;
+			override claim() {
+				return {
+					granted: new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 100)),
+					withdraw: () => undefined,
+				};
+			}
+			override release(): void {
+				this.released += 1;
+			}
+		}
+		const slots = new LateSlots(1);
+		const adapter = await DockerAdapter.find(docker.options({ slots, checkTimeout: 50 }));
+		expect(await adapter.refusal(recipe)).toEqual({
+			cause: "kernel-check-failed",
+			reason: "the kernel check waited past 50 ms for a slot",
+		});
+		expect(slots.released).toBe(1);
+		expect(docker.runs).toEqual([]);
 	});
 
 	it("frees its slot and its directory once a check's container is gone", async () => {
@@ -1304,6 +1335,28 @@ describe("a root Melian's copy", () => {
 		await until(() => docker.commands().length === 1);
 		expect(docker.walked).toEqual([request.directory]);
 		await second.end();
+	});
+
+	it("walks a copy again after a walk that failed", async () => {
+		const docker = new FakeDocker();
+		let fail = true;
+		const adapter = await DockerAdapter.find(
+			docker.options({
+				uid: 0,
+				gid: 0,
+				walk: async (path) => {
+					docker.walked.push(path);
+					if (fail) throw new Error("EPERM");
+				},
+			}),
+		);
+		await expect(adapter.start(request, () => {}).wait()).rejects.toThrow("EPERM");
+		fail = false;
+		await expect(runOnce(adapter, docker)).resolves.toEqual({
+			exit: { exitCode: 0, signal: null },
+			output: "done\n",
+		});
+		expect(docker.walked).toEqual([request.directory, request.directory]);
 	});
 
 	it("is not walked when Melian is not root", async () => {

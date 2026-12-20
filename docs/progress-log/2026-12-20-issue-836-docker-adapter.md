@@ -33,3 +33,14 @@ The adapter's changes guard trust, so this pass proved its own mutants by hand. 
 - Two are equivalent: `Number.isSafeInteger` is false for any value that is not a number, and the check's directory is removed once, so `force` never applies.
 
 `melian mutants list e18a372...5089bda` lists 3 more, on the rewritten line, and each fell to a named test. [The first inventory](2026-12-20-issue-836-docker-adapter-fix-1-mutants.json) holds 96 killed, 2 new-test and 5 equivalent claims; [the second](2026-12-20-issue-836-docker-adapter-fix-1b-mutants.json) holds 3 killed. A runner that wrote a mutant within a second of the last could be served a stale transform, so every killed claim was run again alone at `e18a372`, each mutant with a fresh modification time. All 96 failed their named tests again. The two new-test claims name tests from `5089bda`, and each fails its mutant there.
+
+## Fix pass 2
+
+A Melian round on the fix range, `fc3f48a...b497e69`, on the branch's own build, found no blocking finding, 7 acknowledge and 16 advisory, [reported on the pull request](https://github.com/melian-agent/melian/pull/878#issuecomment-7892188488). Four were defects, each reproduced by a failing test on `b497e69` first:
+
+- A command's ending left a root Melian's walk running, and the next command in the copy started a second walk, which could finish first and launch a container while the first still changed owners. Each copy now has one walk, which every command in it awaits (`103a3fdc`).
+- The kernel check's 60-second bound started only once its slot was granted, so an open on a one-slot host waited behind a long command without bound. The bound now covers the wait, and a claim that times out is given back.
+- Fix pass 1 removed the ended check before the launch as equivalent. It was not: an `end()` queued as a microtask can run after the inspection wins its race and before the launch resumes. Ending two to four microtasks after the inspection answered started a container on `b497e69`. The check is back.
+- The real suite expected four CPUs, which fails on a smaller host. It now expects the share the adapter's kind names.
+
+The docs now say the inspection counts against a command's deadline, and that the check's bound covers its slot wait (`9ac92f7`). `melian mutants list b497e69...9ac92f7 --claims-in packages/pipeline/src/docker-workspace.ts --json --all` lists 30 generated. The runner, which now gives each write a fresh modification time, killed 25. Four survivors were gaps: a walk that failed was never retried, and no test caught a slot given back wrongly after a timed-out claim. Tests now kill each. One is equivalent: `inspected` is undefined only once the ending has resolved, and `ended()` is true by then. [The inventory](2026-12-20-issue-836-docker-adapter-fix-2-mutants.json) holds 25 killed, 4 new-test and 1 equivalent claims.
