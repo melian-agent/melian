@@ -312,11 +312,9 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 	if (accountRecord === undefined) return { refused: "names no account, or more than one" };
 	if ((accountRecord.payload as { v: number }).v === 1)
 		return { refused: "names an account written before accounts named their resolution policy" };
-	const account = accountRecord.payload as AccountPayload | AccountPayloadV2;
+	const account = ownAccount(set, round);
+	if (account === undefined) return { refused: "names an account of other records than its own" };
 	const named = round.manifest()!.read.filter((entry) => entry.kind !== "account");
-	const ids = named.map((entry) => entry.id).sort();
-	if (accountRecord.key !== accountKey(round.revision ?? null, account) || account.records.join() !== ids.join())
-		return { refused: "names an account of other records than its own" };
 	const byId = new Map(set.records().map((record) => [record.id, record]));
 	const facts = roundFacts(
 		account.records.map((id) => byId.get(id)!),
@@ -482,15 +480,32 @@ function sightingsOf(set: RecordSet, round: SharedRecord): StoredFinding[] {
 
 // `round`'s sightings of the finding `key` that its account counts, as the verdict and the host's `selected` count
 // them, so a run the account leaves out, such as an escalated lens's quick run, cites no region. Every sighting counts
-// when `round` names no account, which tests the dismissal against more and never lets it hold where the host's would not.
+// when `round` names no account of its own, which tests the dismissal against more and never lets it hold where the
+// host's would not.
 function countedOf(set: RecordSet, round: SharedRecord, key: string): StoredFinding[] {
-	const account = set.account(round)?.payload as AccountPayload | AccountPayloadV2 | undefined;
-	const counts = selected(account?.producers === undefined ? undefined : producersOf(account));
+	const account = ownAccount(set, round);
+	const counts = selected(account === undefined ? undefined : producersOf(account));
 	return sightingsOf(set, round).filter(
 		(sighting) =>
 			sighting.properties.id === key &&
 			counts(`${sighting.properties.source.check}@${sighting.properties.source.version ?? ""}`, sighting),
 	);
+}
+
+// `round`'s account when it names its resolution policy and counts exactly the other records `round` reads, under the
+// key those decide.
+function ownAccount(set: RecordSet, round: SharedRecord): AccountPayload | AccountPayloadV2 | undefined {
+	const record = set.account(round);
+	if (record === undefined || (record.payload as { v: number }).v === 1) return undefined;
+	const account = record.payload as AccountPayload | AccountPayloadV2;
+	const ids = round
+		.manifest()!
+		.read.filter((entry) => entry.kind !== "account")
+		.map((entry) => entry.id)
+		.sort();
+	return record.key === accountKey(round.revision ?? null, account) && account.records.join() === ids.join()
+		? account
+		: undefined;
 }
 
 function producersOf(account: AccountPayload | AccountPayloadV2): Producer[] {

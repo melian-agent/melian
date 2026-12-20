@@ -1331,6 +1331,56 @@ describe("a shared dismissal tested against what the round's account counts", { 
 		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
 	});
 
+	// A round between the dismissal and the round read, reading what the round read does but with its account changed
+	// by `change`: a run that account leaves out cites src/b.ts, which the dismissal never cited.
+	async function betweenWithAccount(change: (account: SharedRecord, round: SharedRecord) => SharedRecord) {
+		const { reviewed, id } = await dismissedAcrossEscalation([
+			reports(quickly),
+			quiet,
+			reports(changedReturn),
+			quiet,
+			quiet,
+		]);
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ id: each }) => each === roundOf(reviewed.stored))!;
+		const account = namedOf(records, round, "account");
+		const changed = rebuiltWith(reviewed, records, round, account, change(account, round));
+		const held = new Set(records.map(({ id: each }) => each));
+		const added = changed.records.filter((each) => !held.has(SharedRecord.parseEnvelope(each).id));
+		expect(added).toHaveLength(2);
+		const verdict = await read(reviewed, [...reviewed.stored, ...added], round.id);
+		expect(verdict.notRun.filter(({ name }) => name === "records")).toEqual([]);
+		return { verdict, id };
+	}
+	const rekeyed = (account: SharedRecord, payload: AccountPayload, key?: string) =>
+		SharedRecord.parseEnvelope({
+			...account.toJSON(),
+			key: key ?? accountKey(account.revision ?? null, payload),
+			payload,
+		});
+
+	it("keeps it dismissed past a round between whose account names its own records", async () => {
+		const { verdict, id } = await betweenWithAccount((account) =>
+			rekeyed(account, { ...(account.payload as AccountPayload), resolutionPolicy: "3:0000000000000000" }),
+		);
+		expect(dismissedOf(verdict, id)).toEqual([[id, "dismissed", expect.objectContaining({ by: "maintainer" })]]);
+	});
+
+	it("counts every sighting of a round between whose account is keyed for another account", async () => {
+		const { verdict, id } = await betweenWithAccount((account) =>
+			rekeyed(account, account.payload as AccountPayload, "0".repeat(64)),
+		);
+		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
+	});
+
+	it("counts every sighting of a round between whose account counts other records than it reads", async () => {
+		const { verdict, id } = await betweenWithAccount((account) => {
+			const payload = account.payload as AccountPayload;
+			return rekeyed(account, { ...payload, records: payload.records.slice(1) });
+		});
+		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
+	});
+
 	it("keeps it dismissed when the account counts that run only for another finding it kept", async () => {
 		const kept = { ...changedReturn, rule: "changed-error" };
 		const { reviewed, id } = await dismissedAcrossEscalation([
