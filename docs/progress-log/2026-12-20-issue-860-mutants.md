@@ -1,4 +1,4 @@
-# Issue #860: the mutation proof
+# [Issue #860](https://github.com/melian-agent/melian/issues/860): the mutation proof
 
 [Issue #860](https://github.com/melian-agent/melian/issues/860), on [pull request #871](https://github.com/melian-agent/melian/pull/871).
 

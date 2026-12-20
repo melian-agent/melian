@@ -1735,13 +1735,17 @@
 			"replacement": "true",
 			"status": "generated",
 			"id": "d0a08f6ef497e902d71ac5fa1a4910f7cf4d5abe6b857f1936a5fa9545192b36",
-			"claim": "equivalent",
+			"claim": "killed",
 			"evidence": {
-				"reason": "only a RecordError carries the code offBranch, so dropping the class test changes no error's path"
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"fails with the store's own error when it cannot read the basis, and never reads it as off the history"
+					]
+				}
 			},
-			"survivorClasses": [
-				"compound-condition"
-			]
+			"survivorClasses": []
 		},
 		{
 			"file": "packages/cli/src/relay.ts",
@@ -8160,7 +8164,7 @@
 					"file": "packages/state-git/test/read-at.test.ts",
 					"path": [
 						"reading a changeset at a commit of the branch",
-						"refuses a commit that is not the tip or an ancestor of it"
+						"refuses a commit of another branch of the remote"
 					]
 				}
 			},
@@ -8204,7 +8208,7 @@
 					"file": "packages/state-git/test/read-at.test.ts",
 					"path": [
 						"reading a changeset at a commit of the branch",
-						"refuses a commit that is not the tip or an ancestor of it"
+						"refuses a commit of another branch of the remote"
 					]
 				}
 			},
@@ -8272,7 +8276,7 @@
 					"file": "packages/state-git/test/read-at.test.ts",
 					"path": [
 						"reading a changeset at a commit of the branch",
-						"refuses a commit that is not the tip or an ancestor of it"
+						"refuses a commit of another branch of the remote"
 					]
 				}
 			},
@@ -8332,7 +8336,7 @@
 					"file": "packages/state-git/test/read-at.test.ts",
 					"path": [
 						"reading a changeset at a commit of the branch",
-						"refuses a commit that is not the tip or an ancestor of it"
+						"refuses a commit of another branch of the remote"
 					]
 				}
 			},
@@ -8376,7 +8380,7 @@
 					"file": "packages/state-git/test/read-at.test.ts",
 					"path": [
 						"reading a changeset at a commit of the branch",
-						"refuses a commit that is not the tip or an ancestor of it"
+						"refuses a commit of another branch of the remote"
 					]
 				}
 			},
@@ -8398,7 +8402,7 @@
 					"file": "packages/state-git/test/read-at.test.ts",
 					"path": [
 						"reading a changeset at a commit of the branch",
-						"refuses a commit that is not the tip or an ancestor of it"
+						"refuses a commit of another branch of the remote"
 					]
 				}
 			},
