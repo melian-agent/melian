@@ -798,11 +798,18 @@ describe("openedDirectories", () => {
 		expect(await openedDirectories(["~/.sshx"], host, listed())).toEqual({ opened: [join(host.home, ".sshx")] });
 	});
 
-	it("refuses a name that is not UTF-8, whose decoded spelling can name a decoy beside it", async () => {
+	it("refuses a name that is not UTF-8, whose decoded spelling can name a decoy beside it", async (context) => {
 		const opened = join(root, "opt");
 		mkdirSync(join(opened, "\u{FFFD}"), { recursive: true });
 		const raw = Buffer.concat([Buffer.from(`${opened}/`), Buffer.from([0xff])]);
-		mkdirSync(raw);
+		try {
+			mkdirSync(raw);
+		} catch (error) {
+			// APFS, macOS's own filesystem, takes only names that are UTF-8.
+			if ((error as NodeJS.ErrnoException).code !== "EILSEQ") throw error;
+			process.stderr.write("skipped: this filesystem takes only names that are UTF-8\n");
+			return context.skip();
+		}
 		mkdirSync(Buffer.concat([raw, Buffer.from("/.ssh")]));
 		expect(await openedDirectories([opened], host, listed())).toEqual({
 			refused: `the name of ${join(opened, "\u{FFFD}")} holds U+FFFD, or bytes Melian cannot read as UTF-8`,
