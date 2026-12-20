@@ -172,10 +172,10 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 		expect((await review({ files: {}, sighted: report(["c.ts"]) })).status).toBe("new");
 	});
 
-	it("reopens a dismissal whose regions hold when a sighting stored before it carries another trigger", async () => {
+	it("reopens a dismissal whose regions hold when a sighting stored before it carries another trigger, whatever produced it", async () => {
 		// An attached lens task's sighting at the present revision was stored before the dismissal, so only the reopen
 		// commit compares its trigger.
-		const status = async (sighted: Finding) => {
+		const status = async (sighted: Finding, producers = [source]) => {
 			const fake = createFakeModels();
 			const harness = await openHarness(createMemoryStorage(), { models: fake.models, registry: createRegistry() });
 			try {
@@ -201,7 +201,7 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 				}, context);
 				const state = (await harness.snapshot(FindingsDocument, root.id, context))!;
 				const dismissed = await DismissedFindings.read(repo, { base, head }, state);
-				await root.commit((tx) => reopenDismissals(tx, root.id, present, [], dismissed, [source]), context);
+				await root.commit((tx) => reopenDismissals(tx, root.id, present, [], dismissed, producers), context);
 				return (await readFindings(harness, root.id, present, context))[0]!.properties.status;
 			} finally {
 				await harness.close(context);
@@ -213,6 +213,10 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 		expect(retriggered.id).toBe(same.id);
 		expect(await status(retriggered)).toBe("new");
 		expect(await status(same)).toBe("dismissed");
+		// The host's lifecycle reopens on any producer's trigger, as the shared-record reader does; only the regions a
+		// sighting cites are tested for the producers the review counts.
+		expect(await status(retriggered, [{ check: "lens.other", version: "1" }])).toBe("new");
+		expect(await status(same, [{ check: "lens.other", version: "1" }])).toBe("dismissed");
 	});
 
 	it("tests only the sightings of the producers the review selected", async () => {

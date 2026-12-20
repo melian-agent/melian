@@ -432,8 +432,10 @@ export async function reopenDismissals(
 	for (const [id, record] of Object.entries(state.items)) {
 		if (record.lifecycle.status !== "dismissed") continue;
 		for (const [key, sighting] of Object.entries(record.sightings[revision] ?? {})) {
-			if (!wanted(key, sighting)) continue;
-			const holds = dismissed.holds(id, record.lifecycle, DismissedFindings.regionsOf(sighting));
+			// Any producer's trigger reopens, as upsertFinding does; only the counted producers' cited regions are tested.
+			const holds = wanted(key, sighting)
+				? dismissed.holds(id, record.lifecycle, DismissedFindings.regionsOf(sighting))
+				: true;
 			if (holds === undefined) {
 				unread.push(id);
 				break;
