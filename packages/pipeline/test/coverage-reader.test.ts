@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -2169,6 +2169,29 @@ describe("on real git", () => {
 			expect(summary(answered).filter((row) => row.includes(" correctness: "))).toEqual([
 				"src/cart.ts correctness: changedFinding,fileChanged",
 			]);
+		});
+
+		// A named limit, issue #875: selection reads the base-to-head paths alone, so a chain that leaves the lens's paths
+		// takes the debt where the lens has no row, and no review runs it there.
+		it("loses the debt when a chain of renames leaves the lens's paths", async () => {
+			const repo = baseAndHead(
+				{ "outside/a.ts": body("a"), "outside/price.ts": "p1\n" },
+				{ "outside/price.ts": "p2\n" },
+			);
+			mkdirSync(join(repo, "inside"));
+			gitIn(repo, "mv", "outside/a.ts", "inside/b.ts");
+			commit(repo, {});
+			const { set, changeset } = await rows(repo, "inside/b.ts", () => {
+				gitIn(repo, "mv", "inside/b.ts", "outside/c.ts");
+				commit(repo, {});
+			});
+			const answered = CoverageReader.of(set, changeset.id).read(await PresentChange.read(changeset, set), {
+				...lenses(),
+				lenses: (key: string) => (key.startsWith("inside/") ? [correctness] : []),
+			});
+			expect(changeset.revision.files.map(({ path }) => path)).toEqual(["outside/c.ts", "outside/price.ts"]);
+			expect(answered.rows).toEqual([]);
+			expect(answered.findings.map(({ standing }) => standing)).toEqual([false]);
 		});
 
 		it("owes every file the change touches when the sighting's head is gone from the clone", async () => {
