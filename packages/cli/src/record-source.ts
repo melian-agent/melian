@@ -57,6 +57,50 @@ export class RecordSource {
 		return new RecordSource(text, name, { kind: "git", url: fromCheckout(repoRoot, url) });
 	}
 
+	/**
+	 * The store `text` names, as a review reads its owed files from it. A range reads a `dir:` store alone. A pull
+	 * request's head must sit in the pull request's own repository, and a `git:` store must name that repository, so a
+	 * round never reads another repository's records as its own.
+	 */
+	static async owedBy(
+		text: string,
+		review:
+			| { readonly kind: "range" }
+			| {
+					readonly kind: "pullRequest";
+					readonly repository: { readonly owner: string; readonly name: string };
+					readonly head?: { readonly owner: string; readonly name: string };
+			  },
+		repoRoot: string,
+		cwd: string,
+	): Promise<RecordSource> {
+		if (review.kind === "range") {
+			if (text.startsWith("git:"))
+				throw new CliError(
+					"a range reads its owed files from a dir: store alone; a git store holds a pull request's records",
+				);
+			return RecordSource.resolve(text, repoRoot, cwd);
+		}
+		const own = `github:${review.repository.owner}/${review.repository.name}`.toLowerCase();
+		const { head } = review;
+		if (head === undefined)
+			throw new CliError(
+				"--owed-from reads a pull request whose head is in its own repository, and the provider names no repository for this head",
+			);
+		if (`github:${head.owner}/${head.name}`.toLowerCase() !== own)
+			throw new CliError(
+				`--owed-from reads a pull request whose head is in its own repository, and this head is in ${head.owner}/${head.name}`,
+			);
+		const store = await RecordSource.resolve(text, repoRoot, cwd);
+		if (store.kind === "git" && store.name === undefined)
+			throw new CliError(
+				`--owed-from ${text} names no GitHub repository, so it cannot be the pull request's own repository ${own}`,
+			);
+		if (store.kind === "git" && store.name !== own)
+			throw new CliError(`--owed-from ${text} names ${store.name}, not the pull request's own repository ${own}`);
+		return store;
+	}
+
 	get kind(): "git" | "dir" {
 		return this.#location.kind;
 	}
