@@ -1381,6 +1381,18 @@ describe("a shared dismissal tested against what the round's account counts", { 
 		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
 	});
 
+	it("counts every sighting of a round between whose account was written before accounts named their resolution policy", async () => {
+		const { verdict, id } = await betweenWithAccount((account) => {
+			const { resolutionPolicy: _, filled, ...payload } = account.payload as AccountPayload;
+			// Version 1 names no skip's cause.
+			const causeless = filled.map((each) =>
+				Object.fromEntries(Object.entries(each).filter(([key]) => key !== "cause")),
+			);
+			return SharedRecord.parseEnvelope({ ...account.toJSON(), payload: { ...payload, filled: causeless, v: 1 } });
+		});
+		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
+	});
+
 	it("keeps it dismissed when the account counts that run only for another finding it kept", async () => {
 		const kept = { ...changedReturn, rule: "changed-error" };
 		const { reviewed, id } = await dismissedAcrossEscalation([
