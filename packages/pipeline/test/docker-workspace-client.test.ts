@@ -17,6 +17,10 @@ const versionJson = JSON.stringify({
 });
 const infoJson = JSON.stringify({
 	MemTotal: 16 * gib,
+	NCPU: 4,
+	MemoryLimit: true,
+	SwapLimit: true,
+	PidsLimit: true,
 	SecurityOptions: ["name=seccomp,profile=builtin"],
 	Runtimes: { runsc: { path: "/usr/bin/runsc" } },
 });
@@ -140,6 +144,7 @@ describe("the Docker client as the adapter runs it", () => {
 	it("starts a command with an empty environment, a configuration directory it removes, and no standard input", async () => {
 		const { path, log } = await client(runs);
 		const adapter = await DockerAdapter.find(options(path));
+		expect(await adapter.refusal({ image, prepare: [] })).toBeUndefined();
 		const chunks: Buffer[] = [];
 		const started = adapter.start(
 			{
@@ -162,6 +167,18 @@ describe("the Docker client as the adapter runs it", () => {
 			expect(each.dir).toBe(true);
 			expect(each.env).toEqual([]);
 		}
+		expect(await leftovers()).toEqual([]);
+	});
+
+	it("gives up on a client that never answers once its call's time has passed", async () => {
+		const { path } = await client("exec /bin/sleep 30");
+		const began = Date.now();
+		const adapter = await DockerAdapter.find(options(path, { call: undefined, callTimeout: 200 }));
+		expect(await adapter.refusal({ image, prepare: [] })).toEqual({
+			cause: "daemon-unanswered",
+			reason: "Docker's daemon did not answer: ",
+		});
+		expect(Date.now() - began).toBeLessThan(5_000);
 		expect(await leftovers()).toEqual([]);
 	});
 

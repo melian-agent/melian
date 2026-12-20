@@ -112,7 +112,7 @@ real("a workspace in Docker on gVisor", { timeout: 180_000 }, () => {
 	it("names runsc and its release in its kind, and runs on gVisor's kernel", async () => {
 		const adapter = await DockerAdapter.find({ name });
 		expect(adapter.kind).toMatch(
-			/^docker client \S+ server \S+ linux\/\S+ runsc \/\S+ release-\S+ seccomp \S+ user \d+:\d+$/,
+			/^docker client \S+ server \S+ linux\/\S+ runsc \/\S+ release-\S+ seccomp \S+ cpus [1-4] user \d+:\d+$/,
 		);
 		const workspace = await open();
 		const run = await workspace.run("uname -r; test -e /proc/keys && echo keys || echo no-keys");

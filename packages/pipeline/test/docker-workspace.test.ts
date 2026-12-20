@@ -50,6 +50,10 @@ function versionJson(components: unknown = [{ Name: "Engine", Version: "29.9.3" 
 function infoJson(more: Record<string, unknown> = {}): string {
 	return JSON.stringify({
 		MemTotal: 16 * gib,
+		NCPU: 8,
+		MemoryLimit: true,
+		SwapLimit: true,
+		PidsLimit: true,
 		SecurityOptions: ["name=seccomp,profile=builtin", "name=cgroupns"],
 		Runtimes: { runc: { path: "runc" }, runsc: { path: "/usr/bin/runsc" } },
 		...more,
@@ -124,6 +128,12 @@ class FakeDocker {
 	}
 }
 
+// The host directory a container's arguments mount.
+function mounted(args: readonly string[]): string {
+	const mount = args.find((arg) => arg.startsWith("type=bind,source="))!;
+	return mount.slice("type=bind,source=".length, mount.indexOf(",target="));
+}
+
 async function settled(): Promise<void> {
 	for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
 }
@@ -163,10 +173,10 @@ async function runOnce(adapter: DockerAdapter, docker: FakeDocker, output = "don
 }
 
 describe("find", () => {
-	it("names the client, the server, the platform, runsc, the seccomp profile and the user as its kind", async () => {
+	it("names the client, the server, the platform, runsc, the seccomp profile, the CPUs and the user as its kind", async () => {
 		const adapter = await DockerAdapter.find(new FakeDocker().options());
 		expect(adapter.kind).toBe(
-			"docker client 29.9.3 server 29.9.3 linux/amd64 runsc /usr/bin/runsc release-20261214.0 seccomp builtin user 1000:1001",
+			"docker client 29.9.3 server 29.9.3 linux/amd64 runsc /usr/bin/runsc release-20261214.0 seccomp builtin cpus 4 user 1000:1001",
 		);
 		expect(await adapter.unavailable(recipe)).toBeUndefined();
 	});
@@ -302,7 +312,7 @@ describe("find", () => {
 			stdout: infoJson({ SecurityOptions: ["name=apparmor", option] }),
 			stderr: "",
 		});
-		expect((await DockerAdapter.find(docker.options())).kind).toContain(` seccomp ${profile} user`);
+		expect((await DockerAdapter.find(docker.options())).kind).toContain(` seccomp ${profile} cpus 4 user`);
 	});
 
 	it("keys no seccomp profile where the daemon names none", async () => {
@@ -312,7 +322,7 @@ describe("find", () => {
 			stdout: infoJson({ SecurityOptions: [] }),
 			stderr: "",
 		});
-		expect((await DockerAdapter.find(docker.options())).kind).toContain(" seccomp none user");
+		expect((await DockerAdapter.find(docker.options())).kind).toContain(" seccomp none cpus 4 user");
 	});
 
 	it.each([
@@ -617,6 +627,7 @@ describe("start", () => {
 	it("runs the kernel check under the command's flags, in Melian's image, on a directory of its own", async () => {
 		const docker = new FakeDocker();
 		const adapter = await DockerAdapter.find(docker.options());
+		expect(await adapter.refusal(recipe)).toBeUndefined();
 		await runOnce(adapter, docker);
 		const check = docker.runs[0]!.args;
 		const command = docker.commands()[0]!.args;
@@ -654,9 +665,29 @@ describe("start", () => {
 		},
 	);
 
+	it("shares the process's own slots between adapters whose options give none", async () => {
+		vi.resetModules();
+		const fresh = await import("../src/docker-workspace.ts");
+		const docker = new FakeDocker();
+		docker.answers.set("info --format {{json .}}", { code: 0, stdout: infoJson({ MemTotal: 8 * gib }), stderr: "" });
+		const first = await fresh.DockerAdapter.find(docker.options({ slots: undefined }));
+		const second = await fresh.DockerAdapter.find(
+			docker.options({ slots: undefined, name: () => "melian-ws-other" }),
+		);
+		const one = first.start(request, () => {});
+		await until(() => docker.commands().length >= 1);
+		const two = second.start(request, () => {});
+		await settled();
+		expect(docker.commands()).toHaveLength(1);
+		await one.end();
+		await until(() => docker.commands().length >= 2);
+		await two.end();
+	});
+
 	it("names a container at random, and takes the process's own slots, when the options name neither", async () => {
 		const docker = new FakeDocker();
 		const adapter = await DockerAdapter.find(docker.options({ name: undefined, slots: undefined }));
+		expect(await adapter.refusal(recipe)).toBeUndefined();
 		await expect(runOnce(adapter, docker)).resolves.toEqual({
 			exit: { exitCode: 0, signal: null },
 			output: "done\n",
@@ -733,28 +764,108 @@ describe("start", () => {
 	});
 });
 
-describe("the kernel check", () => {
-	it("starts nothing for a command ended while its check ran, and frees its slot", async () => {
+describe("the kernel check at open", () => {
+	it.each([
+		[
+			{ output: "6.18.44-fc-v3140\nno-keys\n", code: 0 },
+			{ cause: "kernel-not-gvisor", reason: "the kernel check read the kernel 6.18.44-fc-v3140, not gVisor's" },
+		],
+		[
+			{ output: "4.19.0-gvisor\nkeys\n", code: 0 },
+			{ cause: "kernel-keys", reason: "the kernel check found /proc/keys, which gVisor has not" },
+		],
+		[
+			{ output: "4.19.0-gvisor\nno-keys\n", code: 1 },
+			{ cause: "kernel-check-failed", reason: "the kernel check exited 1" },
+		],
+	])("refuses the open where the check answers %j, and starts no other container", async (check, refusal) => {
 		const docker = new FakeDocker();
-		docker.check = "hang";
-		const adapter = await DockerAdapter.find(docker.options({ slots: new ContainerSlots(1) }));
-		const started = adapter.start(request, () => {});
-		await until(() => docker.runs.length >= 1);
-		const ending = started.end();
-		const check = docker.runs[0]!;
-		check.process.say(`${check.args.at(-2)}\n4.19.0-gvisor\nno-keys\n`);
-		check.process.close(0);
-		await ending;
-		expect(await started.wait()).toEqual({ exitCode: null, signal: null });
+		docker.check = check;
+		const adapter = await DockerAdapter.find(docker.options());
+		expect(await adapter.refusal(recipe)).toEqual(refusal);
+		expect(docker.checks()).toBe(1);
 		expect(docker.commands()).toEqual([]);
-		expect(docker.calls.filter((call) => call[0] === "image")).toEqual([]);
-		docker.check = { output: "4.19.0-gvisor\nno-keys\n", code: 0 };
-		await expect(runOnce(adapter, docker)).resolves.toEqual({
-			exit: { exitCode: 0, signal: null },
-			output: "done\n",
-		});
 	});
 
+	it("runs once for each open that passes the image, and never before a command", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(docker.options());
+		expect(await adapter.refusal(recipe)).toBeUndefined();
+		expect(docker.checks()).toBe(1);
+		await runOnce(adapter, docker);
+		await runOnce(adapter, docker);
+		expect(docker.checks()).toBe(1);
+		expect((await adapter.refusal({ image, prepare: ["npm ci"] }))?.cause).toBe("prepare-unsupported");
+		expect(docker.checks()).toBe(1);
+		expect(await adapter.refusal(recipe)).toBeUndefined();
+		expect(docker.checks()).toBe(2);
+	});
+
+	it("holds its slot, and keeps its directory, while a check's container outlives every kill", async () => {
+		const docker = new FakeDocker();
+		docker.check = "hang";
+		docker.killExits = false;
+		const slots = new ContainerSlots(1);
+		const adapter = await DockerAdapter.find(docker.options({ slots, checkTimeout: 50 }));
+		const refusal = await adapter.refusal(recipe);
+		expect(refusal?.cause).toBe("kernel-check-failed");
+		expect(refusal?.reason).toContain("did not stop after 5 kills");
+		expect((await stat(mounted(docker.runs[0]!.args))).isDirectory()).toBe(true);
+		let granted = false;
+		void slots.claim().granted.then(() => {
+			granted = true;
+		});
+		await settled();
+		expect(granted).toBe(false);
+	});
+
+	it("frees its slot and its directory once a check's container is gone", async () => {
+		const docker = new FakeDocker();
+		docker.check = "hang";
+		const slots = new ContainerSlots(1);
+		const adapter = await DockerAdapter.find(docker.options({ slots, checkTimeout: 50 }));
+		expect(await adapter.refusal(recipe)).toEqual({
+			cause: "kernel-check-failed",
+			reason: "the kernel check ran past 50 ms",
+		});
+		expect(docker.calls).toContainEqual(["kill", "melian-ws-test0"]);
+		await expect(stat(mounted(docker.runs[0]!.args))).rejects.toMatchObject({
+			code: "ENOENT",
+		});
+		expect(await slots.claim().granted).toBe(true);
+	});
+});
+
+describe("a command's deadline", () => {
+	it("ends a command at once while its image's inspection runs, and starts nothing after it", async () => {
+		const docker = new FakeDocker();
+		const base = docker.options();
+		let open: () => void = () => {};
+		const gate = new Promise<void>((resolve) => {
+			open = resolve;
+		});
+		let inspecting = false;
+		const adapter = await DockerAdapter.find({
+			...base,
+			call: async (tool, args) => {
+				if (args[0] === "image" && args.at(-1) === image && !inspecting) {
+					inspecting = true;
+					await gate;
+				}
+				return base.call!(tool, args, 0);
+			},
+		});
+		const started = adapter.start(request, () => {});
+		await until(() => inspecting);
+		await started.end();
+		expect(await started.wait()).toEqual({ exitCode: null, signal: null });
+		open();
+		await settled();
+		expect(docker.commands()).toEqual([]);
+	});
+});
+
+describe("the kernel check", () => {
 	it("starts nothing for a command ended while its image was inspected, and frees its slot", async () => {
 		const docker = new FakeDocker();
 		const base = docker.options({ slots: new ContainerSlots(1) });
@@ -792,7 +903,7 @@ describe("the kernel check", () => {
 		try {
 			const docker = new FakeDocker();
 			const adapter = await DockerAdapter.find(docker.options({ checkTimeout: 43_210 }));
-			await runOnce(adapter, docker);
+			expect(await adapter.refusal(recipe)).toBeUndefined();
 			const at = set.mock.calls.findIndex((call) => call[1] === 43_210);
 			expect(at).toBeGreaterThanOrEqual(0);
 			expect(clear).toHaveBeenCalledWith(set.mock.results[at]!.value);
@@ -802,92 +913,50 @@ describe("the kernel check", () => {
 		}
 	});
 
-	it("runs before the first command, and not again until another open", async () => {
-		const docker = new FakeDocker();
-		const adapter = await DockerAdapter.find(docker.options());
-		await runOnce(adapter, docker);
-		await runOnce(adapter, docker);
-		expect(docker.checks()).toBe(1);
-		expect(await adapter.refusal(recipe)).toBeUndefined();
-		await runOnce(adapter, docker);
-		expect(docker.checks()).toBe(2);
-		expect(docker.runs.map((run) => run.args.includes(dockerSettings.checkImage))).toEqual([
-			true,
-			false,
-			false,
-			true,
-			false,
-		]);
-	});
-
-	it("runs once for an open that refused, since it opened nothing", async () => {
-		const docker = new FakeDocker();
-		const adapter = await DockerAdapter.find(docker.options());
-		await runOnce(adapter, docker);
-		expect((await adapter.refusal({ image, prepare: ["npm ci"] }))?.cause).toBe("prepare-unsupported");
-		await runOnce(adapter, docker);
-		expect(docker.checks()).toBe(1);
-	});
-
 	it.each([
+		[{ output: "4.19.0-gvisor-extra\nno-keys\n", code: 0 }, "kernel-not-gvisor", "not gVisor's"],
 		[
-			{ output: "6.18.44-fc-v3140\nno-keys\n", code: 0 },
-			"the kernel check read the kernel 6.18.44-fc-v3140, not gVisor's (kernel-not-gvisor)",
+			{ output: "\u001b[2J4.19.0-gvisor\nno-keys\n", code: 0 },
+			"kernel-not-gvisor",
+			"the kernel \\u001b[2J4.19.0-gvisor, not gVisor's",
 		],
-		[{ output: "4.19.0-gvisor-extra\nno-keys\n", code: 0 }, "not gVisor's (kernel-not-gvisor)"],
-		[{ output: "\u001b[2J4.19.0-gvisor\nno-keys\n", code: 0 }, "the kernel \\u001b[2J4.19.0-gvisor, not gVisor's"],
-		[
-			{ output: "4.19.0-gvisor\nkeys\n", code: 0 },
-			"the kernel check found /proc/keys, which gVisor has not (kernel-keys)",
-		],
-		[{ output: "4.19.0-gvisor\n", code: 0 }, "(kernel-keys)"],
-		[{ output: "4.19.0-gvisor\nno-keys\n", code: 1 }, "the kernel check exited 1 (kernel-check-failed)"],
-	])("starts no command where the check answers %j", async (check, message) => {
+		[{ output: "4.19.0-gvisor\n", code: 0 }, "kernel-keys", "/proc/keys"],
+	])("refuses the open where the check answers %j", async (check, cause, reason) => {
 		const docker = new FakeDocker();
 		docker.check = check;
 		const adapter = await DockerAdapter.find(docker.options());
-		const started = adapter.start(request, () => {});
-		await refusedWith(started.wait(), message);
-		await started.end();
-		expect(docker.commands()).toEqual([]);
+		const refusal = await adapter.refusal(recipe);
+		expect(refusal?.cause).toBe(cause);
+		expect(refusal?.reason).toContain(reason);
 	});
 
 	it("passes for gVisor's kernel with no /proc/keys", async () => {
 		const docker = new FakeDocker();
 		docker.check = { output: "4.19.0-gvisor\nno-keys\n", code: 0 };
 		const adapter = await DockerAdapter.find(docker.options());
+		expect(await adapter.refusal(recipe)).toBeUndefined();
 		await expect(runOnce(adapter, docker)).resolves.toEqual({
 			exit: { exitCode: 0, signal: null },
 			output: "done\n",
 		});
 	});
 
-	it("checks again before the next command after a check that failed", async () => {
+	it("checks again at the next open after a check that failed", async () => {
 		const docker = new FakeDocker();
 		docker.check = { output: "6.0\nno-keys\n", code: 0 };
 		const adapter = await DockerAdapter.find(docker.options());
-		const first = adapter.start(request, () => {});
-		await refusedWith(first.wait(), "kernel-not-gvisor");
+		expect((await adapter.refusal(recipe))?.cause).toBe("kernel-not-gvisor");
 		docker.check = { output: "4.19.0-gvisor\nno-keys\n", code: 0 };
-		await runOnce(adapter, docker);
+		expect(await adapter.refusal(recipe)).toBeUndefined();
 		expect(docker.checks()).toBe(2);
-	});
-
-	it("ends a check that runs past its time by killing its container, and starts no command", async () => {
-		const docker = new FakeDocker();
-		docker.check = "hang";
-		const adapter = await DockerAdapter.find(docker.options({ checkTimeout: 50 }));
-		const started = adapter.start(request, () => {});
-		await refusedWith(started.wait(), "the kernel check ran past 50 ms (kernel-check-failed)");
-		expect(docker.calls).toContainEqual(["kill", "melian-ws-test1"]);
-		expect(docker.commands()).toEqual([]);
 	});
 
 	it("reads a check that never started as failed", async () => {
 		const docker = new FakeDocker();
-		docker.check = { output: "", code: 125 };
+		const slots = new ContainerSlots(1);
 		const adapter = await DockerAdapter.find(
 			docker.options({
+				slots,
 				spawn: (_, args) => {
 					const process = new FakeProcess();
 					docker.runs.push({ args, process });
@@ -899,15 +968,117 @@ describe("the kernel check", () => {
 				},
 			}),
 		);
-		const started = adapter.start(request, () => {});
-		await refusedWith(
-			started.wait(),
-			"the kernel check failed: the command never started: docker: Error response from daemon: No such image (kernel-check-failed)",
+		expect(await adapter.refusal(recipe)).toEqual({
+			cause: "kernel-check-failed",
+			reason:
+				"the kernel check failed: the command never started: docker: Error response from daemon: No such image",
+		});
+		expect(await slots.claim().granted).toBe(true);
+	});
+
+	it("refuses the open, and frees its slot, where its directory cannot be given away", async () => {
+		const docker = new FakeDocker();
+		const slots = new ContainerSlots(1);
+		const adapter = await DockerAdapter.find(
+			docker.options({
+				slots,
+				uid: 0,
+				gid: 0,
+				walk: () => Promise.reject(new Error("lchown failed")),
+			}),
 		);
+		expect(await adapter.refusal(recipe)).toEqual({
+			cause: "kernel-check-failed",
+			reason: "the kernel check failed: lchown failed",
+		});
+		expect(docker.runs).toEqual([]);
+		expect(await slots.claim().granted).toBe(true);
+	});
+});
+
+describe("the host's limits", () => {
+	it.each(["MemoryLimit", "SwapLimit", "PidsLimit"])(
+		"opens nothing where `docker info` reports %s false, since Docker would drop that bound",
+		async (flag) => {
+			const docker = new FakeDocker();
+			docker.answers.set("info --format {{json .}}", { code: 0, stdout: infoJson({ [flag]: false }), stderr: "" });
+			const adapter = await DockerAdapter.find(docker.options());
+			expect(await adapter.refusal(recipe)).toEqual({
+				cause: "limits-unenforced",
+				reason: `\`docker info\` reports ${flag} false, so Docker cannot enforce every bound a command gets here`,
+			});
+		},
+	);
+
+	it.each([
+		["no MemoryLimit", { MemoryLimit: undefined }],
+		["a SwapLimit that is not true or false", { SwapLimit: "yes" }],
+		["no PidsLimit", { PidsLimit: null }],
+		["no NCPU", { NCPU: undefined }],
+		["no CPU", { NCPU: 0 }],
+		["a fraction of a CPU", { NCPU: 2.5 }],
+		["a CPU count as text", { NCPU: "4" }],
+	])("opens nothing where `docker info` answers with %s", async (_, more) => {
+		const docker = new FakeDocker();
+		docker.answers.set("info --format {{json .}}", { code: 0, stdout: infoJson(more), stderr: "" });
+		const adapter = await DockerAdapter.find(docker.options());
+		expect(await adapter.refusal(recipe)).toEqual({
+			cause: "daemon-unanswered",
+			reason: "`docker info` did not answer in a shape Melian reads",
+		});
+	});
+
+	it.each([
+		[8, "4"],
+		[5, "4"],
+		[4, "4"],
+		[3, "3"],
+		[1, "1"],
+	])("caps a container's CPUs at the host's %i, as %s", async (cpus, flag) => {
+		const docker = new FakeDocker();
+		docker.answers.set("info --format {{json .}}", { code: 0, stdout: infoJson({ NCPU: cpus }), stderr: "" });
+		const adapter = await DockerAdapter.find(docker.options());
+		expect(adapter.kind).toContain(` cpus ${flag} `);
+		expect(await adapter.refusal(recipe)).toBeUndefined();
+		await runOnce(adapter, docker);
+		for (const run of docker.runs) expect(run.args[run.args.indexOf("--cpus") + 1]).toBe(flag);
 	});
 });
 
 describe("before each command", () => {
+	it("names an image removed after the open as missing, with the command that pulls it", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(docker.options());
+		expect(await adapter.refusal(recipe)).toBeUndefined();
+		docker.configs.delete(image);
+		const started = adapter.start(request, () => {});
+		await refusedWith(
+			started.wait(),
+			`the command never started: the image ${image} is not on this machine; pull it with \`docker pull ${image}\` (image-missing)`,
+		);
+		expect(docker.commands()).toEqual([]);
+	});
+
+	it("refuses an image whose inspection is not JSON, at open and before a command", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(docker.options());
+		docker.answers.set(`image inspect --format {{json .Config}} ${image}`, {
+			code: 0,
+			stdout: "not JSON",
+			stderr: "",
+		});
+		expect(await adapter.refusal(recipe)).toEqual({
+			cause: "image-config-key",
+			reason: "the image's configuration is not an object Melian reads",
+		});
+		const started = adapter.start(request, () => {});
+		await refusedWith(
+			started.wait(),
+			"the command never started: the image's configuration is not an object Melian reads (image-config-key)",
+		);
+		expect(docker.commands()).toEqual([]);
+	});
+
 	it("refuses an image that came to declare a volume after the open, and starts nothing", async () => {
 		const docker = new FakeDocker();
 		const adapter = await DockerAdapter.find(docker.options());
@@ -963,11 +1134,11 @@ describe("slots", () => {
 
 	it("frees the slot of a command that never started", async () => {
 		const docker = new FakeDocker();
-		docker.check = { output: "6.0\nno-keys\n", code: 0 };
+		docker.configs.delete(image);
 		const slots = new ContainerSlots(1);
 		const adapter = await DockerAdapter.find(docker.options({ slots }));
 		const started = adapter.start(request, () => {});
-		await refusedWith(started.wait(), "kernel-not-gvisor");
+		await refusedWith(started.wait(), "(image-missing)");
 		expect(await slots.claim().granted).toBe(true);
 	});
 
@@ -984,22 +1155,6 @@ describe("slots", () => {
 		await settled();
 		expect(granted).toBe(false);
 	});
-
-	it("starts nothing for a command ended while its check ran", async () => {
-		const docker = new FakeDocker();
-		docker.check = "hang";
-		const adapter = await DockerAdapter.find(docker.options({ checkTimeout: 2_000 }));
-		const started = adapter.start(request, () => {});
-		await until(() => docker.runs.length >= 1);
-		docker.check = { output: "", code: 0 };
-		const check = docker.runs[0]!;
-		check.process.say(`${check.args.at(-2)}\n4.19.0-gvisor\nno-keys\n`);
-		const ending = started.end();
-		check.process.close(0);
-		await ending;
-		expect(await started.wait()).toEqual({ exitCode: null, signal: null });
-		expect(docker.commands()).toEqual([]);
-	});
 });
 
 describe("a root Melian's copy", () => {
@@ -1014,6 +1169,7 @@ describe("a root Melian's copy", () => {
 	it("is given to nobody before its first command, once per copy, and the kernel check's directory too", async () => {
 		const docker = new FakeDocker();
 		const adapter = await DockerAdapter.find(docker.options({ uid: 0, gid: 0 }));
+		expect(await adapter.refusal(recipe)).toBeUndefined();
 		await runOnce(adapter, docker);
 		await runOnce(adapter, docker);
 		const second = { ...request, directory: "/scratch/copy-2" };
@@ -1021,8 +1177,8 @@ describe("a root Melian's copy", () => {
 		await until(() => docker.commands().length >= 3);
 		await started.end();
 		expect(docker.walked).toHaveLength(3);
-		expect(docker.walked[0]).toBe("/scratch/copy-1");
-		expect(docker.walked[1]).toMatch(/melian-docker-check-/);
+		expect(docker.walked[0]).toMatch(/melian-docker-check-/);
+		expect(docker.walked[1]).toBe("/scratch/copy-1");
 		expect(docker.walked[2]).toBe("/scratch/copy-2");
 		expect(docker.commands()[0]!.args).toContain("65534:65534");
 	});
@@ -1066,7 +1222,8 @@ describe("a root Melian's copy", () => {
 			run.process.say(`${run.args.at(-2)}\n`);
 			run.process.close(0);
 			await running;
-			expect(docker.walked[0]).toBe(workspace.path);
+			expect(docker.walked).toHaveLength(2);
+			expect(docker.walked[1]).toBe(workspace.path);
 			await expect(workspace.write([{ name: "b.txt", bytes: Buffer.from("b") }])).rejects.toThrow(
 				new WorkspaceError("refused", "a workspace takes named files only before any command has run in it"),
 			);

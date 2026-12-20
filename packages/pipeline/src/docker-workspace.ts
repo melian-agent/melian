@@ -36,7 +36,8 @@ export const dockerSettings = {
 	nobody: 65_534,
 	processes: 1280,
 	memory: "4g",
-	cpus: "4",
+	/** The most CPUs a container gets; a host with fewer gives each container all of its own. */
+	cpus: 4,
 	/** Each container's memory, and what the host keeps beside the containers. */
 	slotBytes: 4 * gib,
 	reserveBytes: 4 * gib,
@@ -58,6 +59,7 @@ export type DockerCause =
 	| "daemon-unanswered"
 	| "not-docker-engine"
 	| RunscCause
+	| "limits-unenforced"
 	| "memory-short"
 	| "prepare-unsupported"
 	| "check-image-missing"
@@ -208,6 +210,8 @@ export interface DockerAdapterOptions {
 	readonly slots?: ContainerSlots;
 	readonly grace?: number;
 	readonly checkTimeout?: number;
+	/** How long one call to the client may take, in place of {@link dockerSettings}' own. */
+	readonly callTimeout?: number;
 	/** Gives a copy to `nobody` when Melian runs as root, in place of {@link giveAway}. */
 	readonly walk?: (path: string) => Promise<void>;
 }
@@ -299,12 +303,19 @@ function refused(cause: DockerCause, reason: string): DockerRefusal {
 	return { cause, reason };
 }
 
+const limitFlags = ["MemoryLimit", "SwapLimit", "PidsLimit"] as const;
+
+// `work`'s value, or `undefined` once the command ends first.
+function unlessEnded<T>(work: Promise<T>, ending: Promise<void>): Promise<{ value: T } | undefined> {
+	return Promise.race([work.then((value) => ({ value })), ending.then(() => undefined)]);
+}
+
 /**
  * Docker on gVisor as a workspace adapter, for Linux. Each command runs in a container of its own under `runsc`, with
  * only the workspace copy mounted, no network, no capabilities, no new privileges, a read-only root, and process, memory
  * and CPU limits, and the image's own environment with `HOME` set to `/tmp`; nothing of the host's environment reaches
- * it. Before the first command after each open, a check in Melian's own image proves gVisor's kernel answers. Ending a
- * command kills its container by name, never by a signal to the client, which would leave the container running.
+ * it. Each open runs a check in Melian's own image that proves gVisor's kernel answers. Ending a command kills its
+ * container by name, never by a signal to the client, which would leave the container running.
  */
 export class DockerAdapter implements WorkspaceAdapter {
 	readonly kind: string;
@@ -322,9 +333,8 @@ export class DockerAdapter implements WorkspaceAdapter {
 	readonly #name: () => string;
 	readonly #grace: number;
 	readonly #checkTimeout: number;
-	// Each open owes a kernel check before its first command. The first command always runs one, opened or not.
-	#opened = 1;
-	#proven = 0;
+	readonly #callTimeout: number;
+	readonly #cpus: number;
 
 	private constructor(
 		kind: string,
@@ -332,6 +342,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 		refusal: DockerRefusal | undefined,
 		slots: ContainerSlots,
 		options: DockerAdapterOptions,
+		cpus: number = dockerSettings.cpus,
 	) {
 		this.kind = kind;
 		this.#tool = tool;
@@ -346,6 +357,8 @@ export class DockerAdapter implements WorkspaceAdapter {
 		this.#name = options.name ?? (() => `melian-ws-${randomBytes(8).toString("hex")}`);
 		this.#grace = options.grace ?? dockerSettings.grace;
 		this.#checkTimeout = options.checkTimeout ?? dockerSettings.checkTimeout;
+		this.#callTimeout = options.callTimeout ?? dockerSettings.callTimeout;
+		this.#cpus = cpus;
 	}
 
 	/**
@@ -361,7 +374,8 @@ export class DockerAdapter implements WorkspaceAdapter {
 		const tool = paths.find((path) => existsSync(path));
 		if (tool === undefined) return none(refused("docker-missing", `Docker's client is not at ${paths.join(" or ")}`));
 		const call = options.call ?? called;
-		const version = await call(tool, ["version", "--format", "{{json .}}"], dockerSettings.callTimeout);
+		const timeout = options.callTimeout ?? dockerSettings.callTimeout;
+		const version = await call(tool, ["version", "--format", "{{json .}}"], timeout);
 		if (version.code !== 0)
 			return none(
 				refused("daemon-unanswered", `Docker's daemon did not answer: ${visibleText(version.stderr.trim())}`),
@@ -369,7 +383,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 		const versions = dockerVersion(version.stdout);
 		if (versions === undefined)
 			return none(refused("not-docker-engine", "`docker version` does not name Docker Engine as the server"));
-		const answer = await call(tool, ["info", "--format", "{{json .}}"], dockerSettings.callTimeout);
+		const answer = await call(tool, ["info", "--format", "{{json .}}"], timeout);
 		let info: unknown;
 		try {
 			info = answer.code === 0 ? JSON.parse(answer.stdout) : undefined;
@@ -378,8 +392,26 @@ export class DockerAdapter implements WorkspaceAdapter {
 		}
 		const memory = isRecord(info) ? info.MemTotal : undefined;
 		const seccomp = isRecord(info) ? seccompProfile(info) : undefined;
-		if (!isRecord(info) || typeof memory !== "number" || seccomp === undefined)
+		const cpus = isRecord(info) ? info.NCPU : undefined;
+		if (
+			!isRecord(info) ||
+			typeof memory !== "number" ||
+			seccomp === undefined ||
+			!limitFlags.every((flag) => typeof info[flag] === "boolean") ||
+			typeof cpus !== "number" ||
+			!Number.isSafeInteger(cpus) ||
+			cpus < 1
+		)
 			return none(refused("daemon-unanswered", "`docker info` did not answer in a shape Melian reads"));
+		// Docker warns and drops a bound the kernel cannot enforce, and still runs the container.
+		const unenforced = limitFlags.filter((flag) => info[flag] === false);
+		if (unenforced.length > 0)
+			return none(
+				refused(
+					"limits-unenforced",
+					`\`docker info\` reports ${unenforced.join(", ")} false, so Docker cannot enforce every bound a command gets here`,
+				),
+			);
 		const runsc = await RunscRuntime.find(info, options.call === undefined ? {} : { call: options.call });
 		if (!(runsc instanceof RunscRuntime)) return none(refused(runsc.cause, runsc.reason));
 		const count = ContainerSlots.count(memory);
@@ -391,11 +423,15 @@ export class DockerAdapter implements WorkspaceAdapter {
 				),
 			);
 		processSlots ??= new ContainerSlots(count);
-		const kind = `docker client ${versions.client} server ${versions.server} ${versions.platform} runsc ${runsc.path} ${runsc.release} seccomp ${seccomp} user ${commandUser(options).user}`;
-		return new DockerAdapter(kind, tool, undefined, options.slots ?? processSlots, options);
+		const share = Math.min(dockerSettings.cpus, cpus);
+		const kind = `docker client ${versions.client} server ${versions.server} ${versions.platform} runsc ${runsc.path} ${runsc.release} seccomp ${seccomp} cpus ${share} user ${commandUser(options).user}`;
+		return new DockerAdapter(kind, tool, undefined, options.slots ?? processSlots, options, share);
 	}
 
-	/** Why no workspace can open here for `recipe`, or `undefined`. Runs no container; the kernel check runs later. */
+	/**
+	 * Why no workspace can open here for `recipe`, or `undefined`. Once the images pass, runs the kernel check in a
+	 * container of its own, which takes a slot as a command does.
+	 */
 	async refusal(recipe: WorkspaceRecipe): Promise<DockerRefusal | undefined> {
 		const tool = this.#tool;
 		if (tool === undefined) return this.#refusal;
@@ -416,10 +452,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 				"image-missing",
 				`the image ${recipe.image} is not on this machine; pull it with \`docker pull ${recipe.image}\``,
 			);
-		const config = configRefusal(image);
-		if (config !== undefined) return config;
-		this.#opened += 1;
-		return undefined;
+		return configRefusal(image) ?? (await this.#kernelCheck(tool));
 	}
 
 	async unavailable(recipe: WorkspaceRecipe): Promise<string | undefined> {
@@ -441,21 +474,27 @@ export class DockerAdapter implements WorkspaceAdapter {
 		const name = this.#name();
 		if (!/^melian-ws-[a-z0-9-]{1,64}$/.test(name))
 			throw new WorkspaceError("invalid", `${name} is not a name Melian gives a container`);
-		return new DockerCommand(this.#slots, async (ended) => {
+		// The walk and the inspection have bounds of their own, outside the command's deadline, which ending meets at once.
+		return new DockerCommand(this.#slots, async (ended, ending) => {
 			if (this.#walks && !this.#walked.has(request.directory)) {
-				await this.#walk(request.directory);
-				this.#walked.add(request.directory);
+				const walk = this.#walk(request.directory).then(() => {
+					this.#walked.add(request.directory);
+				});
+				if ((await unlessEnded(walk, ending)) === undefined) return undefined;
 			}
-			const owed = this.#opened;
-			if (this.#proven < owed) {
-				await this.#kernelCheck(tool);
-				this.#proven = Math.max(this.#proven, owed);
-			}
-			if (ended()) return undefined;
-			const config = configRefusal(await this.#inspect(tool, request.image));
-			if (config !== undefined)
-				throw new WorkspaceError("unavailable", `the command never started: ${config.reason} (${config.cause})`);
-			if (ended()) return undefined;
+			const inspected = await unlessEnded(this.#inspect(tool, request.image), ending);
+			if (inspected === undefined || ended()) return undefined;
+			const never = (refusal: DockerRefusal) =>
+				new WorkspaceError("unavailable", `the command never started: ${refusal.reason} (${refusal.cause})`);
+			if (inspected.value === "missing")
+				throw never(
+					refused(
+						"image-missing",
+						`the image ${request.image} is not on this machine; pull it with \`docker pull ${request.image}\``,
+					),
+				);
+			const config = configRefusal(inspected.value);
+			if (config !== undefined) throw never(config);
 			return this.#launch(tool, name, request.directory, request.image, request.command, output);
 		});
 	}
@@ -465,7 +504,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 		const result = await this.#call(
 			tool,
 			["image", "inspect", "--format", "{{json .Config}}", image],
-			dockerSettings.callTimeout,
+			this.#callTimeout,
 		);
 		if (result.code !== 0) return "missing";
 		try {
@@ -484,7 +523,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 		output: (chunk: Buffer) => void,
 	): ContainerCommand {
 		const marker = randomBytes(16).toString("hex");
-		const { mount, home, processes, memory, cpus } = dockerSettings;
+		const { mount, home, processes, memory } = dockerSettings;
 		const args = [
 			"run",
 			"--runtime=runsc",
@@ -532,7 +571,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 			"--memory-swap",
 			memory,
 			"--cpus",
-			cpus,
+			String(this.#cpus),
 			image,
 			"/bin/sh",
 			"-c",
@@ -549,22 +588,26 @@ export class DockerAdapter implements WorkspaceAdapter {
 			launchText: dockerSettings.launchText,
 			// `docker kill` names a container already gone "No such container", and `docker rm -f` exits 0 for one.
 			gone: (result) => result.code === 0 || result.stderr.includes("No such container"),
-			kill: (what) =>
-				this.#call(tool, what === "kill" ? ["kill", name] : ["rm", "-f", name], dockerSettings.callTimeout),
+			kill: (what) => this.#call(tool, what === "kill" ? ["kill", name] : ["rm", "-f", name], this.#callTimeout),
 		};
 		return new ContainerCommand(this.#spawn(tool, args), { name, marker, output, ending });
 	}
 
-	// Runs Melian's own image under every flag a command gets, and throws unless gVisor's kernel answered.
-	async #kernelCheck(tool: string): Promise<void> {
-		const directory = await mkdtemp(join(tmpdir(), "melian-docker-check-"));
+	// Runs Melian's own image under every flag a command gets, in a slot of its own, and refuses unless gVisor's kernel
+	// answered. A check whose container outlives every kill keeps its slot and its directory, as a command does.
+	async #kernelCheck(tool: string): Promise<DockerRefusal | undefined> {
+		await this.#slots.claim().granted;
+		let directory: string | undefined;
+		let kept = false;
+		const fail = (cause: DockerCause, reason: string) => refused(cause, reason);
+		const message = (failure: unknown) => visibleText(failure instanceof Error ? failure.message : String(failure));
 		try {
+			directory = await mkdtemp(join(tmpdir(), "melian-docker-check-"));
 			if (this.#walks) await this.#walk(directory);
 			const chunks: Buffer[] = [];
-			const name = this.#name();
 			const check = this.#launch(
 				tool,
-				name,
+				this.#name(),
 				directory,
 				dockerSettings.checkImage,
 				"uname -r; if [ -e /proc/keys ]; then echo keys; else echo no-keys; fi",
@@ -583,40 +626,57 @@ export class DockerAdapter implements WorkspaceAdapter {
 				]).catch((failure: unknown) => (failure instanceof Error ? failure : new Error(String(failure))));
 			} finally {
 				clearTimeout(timer);
-				await check.end();
 			}
-			const fail = (cause: DockerCause, reason: string) =>
-				new WorkspaceError("unavailable", `the command never started: ${reason} (${cause})`);
-			if (exit === "late") throw fail("kernel-check-failed", `the kernel check ran past ${this.#checkTimeout} ms`);
-			if (exit instanceof Error) throw fail("kernel-check-failed", `the kernel check failed: ${exit.message}`);
+			try {
+				await check.end();
+			} catch (failure) {
+				kept = true;
+				return fail("kernel-check-failed", `the kernel check failed: ${message(failure)}`);
+			}
+			if (exit === "late") return fail("kernel-check-failed", `the kernel check ran past ${this.#checkTimeout} ms`);
+			if (exit instanceof Error) return fail("kernel-check-failed", `the kernel check failed: ${message(exit)}`);
 			if (exit.exitCode !== 0)
-				throw fail("kernel-check-failed", `the kernel check exited ${exit.exitCode ?? exit.signal}`);
+				return fail("kernel-check-failed", `the kernel check exited ${exit.exitCode ?? exit.signal}`);
 			const [kernel = "", keys = ""] = Buffer.concat(chunks).toString("utf8").split("\n");
 			if (!/^[0-9][\x21-\x7e]*-gvisor$/.test(kernel))
-				throw fail("kernel-not-gvisor", `the kernel check read the kernel ${visibleText(kernel)}, not gVisor's`);
-			if (keys !== "no-keys") throw fail("kernel-keys", "the kernel check found /proc/keys, which gVisor has not");
+				return fail("kernel-not-gvisor", `the kernel check read the kernel ${visibleText(kernel)}, not gVisor's`);
+			if (keys !== "no-keys") return fail("kernel-keys", "the kernel check found /proc/keys, which gVisor has not");
+			return undefined;
+		} catch (failure) {
+			return fail("kernel-check-failed", `the kernel check failed: ${message(failure)}`);
 		} finally {
-			await rm(directory, { recursive: true, force: true });
+			if (!kept) {
+				this.#slots.release();
+				if (directory !== undefined) await rm(directory, { recursive: true, force: true });
+			}
 		}
 	}
 }
 
-// One command waiting for its slot, its kernel check and its image's inspection, then its container.
+// One command waiting for its slot and its image's inspection, then its container.
 class DockerCommand implements AdapterCommand {
 	readonly #ready: Promise<ContainerCommand | undefined>;
 	readonly #slots: ContainerSlots;
 	readonly #withdraw: () => void;
+	readonly #endingNow: Promise<void>;
+	#endNow: () => void = () => undefined;
 	#ended = false;
 	#ending: Promise<void> | undefined;
 
-	constructor(slots: ContainerSlots, launch: (ended: () => boolean) => Promise<ContainerCommand | undefined>) {
+	constructor(
+		slots: ContainerSlots,
+		launch: (ended: () => boolean, ending: Promise<void>) => Promise<ContainerCommand | undefined>,
+	) {
 		this.#slots = slots;
+		this.#endingNow = new Promise<void>((resolve) => {
+			this.#endNow = resolve;
+		});
 		const claim = slots.claim();
 		this.#withdraw = claim.withdraw;
 		this.#ready = claim.granted.then(async (held) => {
 			if (!held) return undefined;
 			try {
-				const command = this.#ended ? undefined : await launch(() => this.#ended);
+				const command = this.#ended ? undefined : await launch(() => this.#ended, this.#endingNow);
 				if (command === undefined) slots.release();
 				return command;
 			} catch (failure) {
@@ -640,6 +700,7 @@ class DockerCommand implements AdapterCommand {
 	// The slot frees once the container is gone. An ending that fails keeps it, since the container may still run.
 	async #end(): Promise<void> {
 		this.#ended = true;
+		this.#endNow();
 		this.#withdraw();
 		const command = await this.#ready.catch(() => undefined);
 		if (command === undefined) return;
