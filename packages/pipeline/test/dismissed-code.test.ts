@@ -83,17 +83,25 @@ describe("DismissedCode", () => {
 	});
 
 	it("maps a base-side region from the dismissed base to the present one, so a merge of main that edits it ends the dismissal", async () => {
-		const onBase = [{ ...head("a.ts", 10, 11), side: "base" as const }];
-		const later = commit(repo, { "a.ts": lines(...edited("a", 10, "a ten")) });
+		const onBase = (startLine: number, endLine = startLine) => [
+			{ ...head("a.ts", startLine, endLine), side: "base" as const },
+		];
+		// The dismissed head edits the lines the base-side region names, so only a map from the base keeps it.
+		const edits = commit(repo, { "a.ts": lines(...edited("a", 10, "a ten on the branch")) });
 		const read = (presentBase: string) =>
 			DismissedCode.read(
-				new RegionMaps(repo, { base: presentBase, head: later }),
-				Revision.key({ base, head: at }),
-				onBase,
+				new RegionMaps(repo, { base: presentBase, head: edits }),
+				Revision.key({ base, head: edits }),
+				onBase(10, 11),
 			);
-		expect((await read(later)).untouched()).toBe(false);
-		expect((await read(at)).untouched()).toBe(true);
 		expect((await read(base)).untouched()).toBe(true);
+		const shifted = commit(repo, { "a.ts": lines("a 0", ...twenty("a")) });
+		const moved = await read(shifted);
+		expect(moved.untouched()).toBe(true);
+		expect(moved.covers(onBase(12))).toBe(true);
+		expect(moved.covers(onBase(10))).toBe(false);
+		const merged = commit(repo, { "a.ts": lines(...edited("a", 10, "a ten on main")) });
+		expect((await read(merged)).untouched()).toBe(false);
 	});
 
 	describe("a path git cannot diff as text", () => {
@@ -150,7 +158,8 @@ describe("DismissedCode", () => {
 
 	it("does not cover an untouched line of a file whose dismissed region an edit touched", async () => {
 		const code = await now({ "lib/x.ts": lines(...edited("x", 12, "x changed")) });
-		expect(code.covers([head("lib/x.ts", 18)])).toBe(false);
+		// Line 10 is untouched and inside the region as it was dismissed, so only the region's own touch refuses it.
+		expect(code.covers([head("lib/x.ts", 10)])).toBe(false);
 		expect(code.covers([head("a.ts", 6)])).toBe(true);
 	});
 
