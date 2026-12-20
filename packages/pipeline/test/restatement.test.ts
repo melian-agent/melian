@@ -1619,6 +1619,49 @@ describe("the order reviews start in", { timeout: 60_000 }, () => {
 		expect((await harness.snapshot(VerdictDocument, owner.id, context))?.verdicts[reviewed]).toBeUndefined();
 	});
 
+	it("records a verdict when a review a newer revision superseded runs again with unchanged input", async () => {
+		waves.off = true;
+		const adjudicate = AdjudicationTask.definition.phases.adjudicate;
+		const ran: number[] = [];
+		vi.spyOn(AdjudicationTask.definition.phases, "adjudicate").mockImplementation(
+			async (task, runtime, taskContext) => {
+				ran.push(runtime.taskId);
+				await adjudicate(task, runtime, taskContext);
+			},
+		);
+		let started = false;
+		const verify = async (messages: Messages) => {
+			if (!started) {
+				started = true;
+				await startLater();
+			}
+			const claims = [...systemPromptOf(messages).matchAll(/Claim c[1-9][0-9]* finding ([0-9a-f]+)/g)].map(
+				(m) => m[1]!,
+			);
+			return scriptVerifier(
+				messages,
+				Object.fromEntries(claims.map((id) => [id, { verdict: "confirmed" as const, matches: {} }])),
+			);
+		};
+		scriptConversations(fake, [
+			{ match: correctness, replies: [report(nullDeref), fauxAssistantMessage("Done.")] },
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+			{ match: verifierMarker, replies: [verify, verify, verify, verify] },
+		]);
+		const reviewed = Revision.key(await revision());
+		await expect(review()).rejects.toMatchObject({ code: "superseded" });
+		// The same review again: its lenses and verifier attach, so only the adjudication can decide anew.
+		const again = await review();
+		expect(again.verdict.findings.block.map(({ ruleId }) => ruleId)).toEqual([nullDeref.rule]);
+		const owner = await harness.root(context);
+		const stored = (await harness.snapshot(VerdictDocument, owner.id, context))!;
+		expect(stored.verdicts[reviewed]).toBeDefined();
+		// The retry decided in a task of its own, not by attaching to the one the newer revision superseded.
+		expect(ran).toHaveLength(2);
+		expect(ran[1]).not.toBe(ran[0]);
+		expect(stored.decisions?.[reviewed]?.task).toBe(ran[1]);
+	});
+
 	it("names a replaced adjudication, not a newer revision, when a review of its own revision replaced it", async () => {
 		const adjudicate = AdjudicationTask.definition.phases.adjudicate;
 		vi.spyOn(AdjudicationTask.definition.phases, "adjudicate").mockImplementationOnce(

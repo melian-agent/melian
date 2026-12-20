@@ -379,6 +379,10 @@ export const AdjudicationTask = defineTask<
 				// A store that has recorded no revision has no newer one.
 				const newest = (await tx.doc(FindingsDocument, root)).revisions.at(-1);
 				if (newest !== undefined && newest !== revision) {
+					// This task never decides, so a review of the revision run again must start a fresh one, not attach here.
+					const index = await tx.doc(ReviewIndex, root);
+					const { adjudication: _, ...entry } = index.reviews[revision]!;
+					index.reviews = { ...index.reviews, [revision]: entry };
 					return { status: "terminal", outcome: { status: "completed", result: "superseded" } };
 				}
 				const document = await tx.doc(VerdictDocument, root);
