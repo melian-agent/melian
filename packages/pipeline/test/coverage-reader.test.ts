@@ -1968,10 +1968,26 @@ describe("on real git", () => {
 
 		it("follows a rename alone", async () => {
 			const repo = baseAndHead(cart, h1);
-			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+			const {
+				rows: answered,
+				set,
+				changeset,
+			} = await rows(repo, "src/cart.ts", () => {
 				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
 				commit(repo, {});
 			});
+			// A lens record that names no revision counts for nothing, so it neither breaks the lookup nor moves a debt.
+			const { revision: _, ...unnamed } = set
+				.records()
+				.find((each) => each.kind === "lens")!
+				.toJSON();
+			const more = RecordSet.of([...set.records(), SharedRecord.parse(unnamed, reviewPayloads)], {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			expect(summary(await answer(changeset, more)).filter((row) => row.includes(" correctness: "))).toEqual(
+				answered,
+			);
 			expect(answered).toEqual([
 				"src/basket.ts correctness: changedFinding,noRecord",
 				"src/price.ts correctness: covered",

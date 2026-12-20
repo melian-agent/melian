@@ -234,8 +234,8 @@ export class PresentChange {
 		for (const record of records.records()) {
 			if (record.changeset !== changeset.id) continue;
 			const payload = record.payload as { v?: unknown };
-			const head = Revision.parseKey(record.revision ?? "")?.head;
-			if (record.kind === "lens" && payload.v === 4 && head !== undefined && head !== revision.head) heads.add(head);
+			if (record.kind === "lens" && record.revision !== undefined)
+				heads.add(Revision.parseKey(record.revision)!.head);
 			const add = (entries: readonly FileEntries[]) => {
 				for (const { path } of entries) paths.add(path);
 			};
@@ -254,7 +254,7 @@ export class PresentChange {
 		]);
 		// One diff per distinct head, in turn, so a changeset of many rounds starts no flood of git processes.
 		const moved = new Map<string, ReadonlyMap<string, string> | undefined>();
-		for (const head of [...heads].sort()) moved.set(head, await movedPaths(repoRoot, head, revision.head));
+		for (const head of heads) moved.set(head, await movedPaths(repoRoot, head, revision.head));
 		return new PresentChange({
 			revision: Revision.key(revision),
 			keys: revision.files.map(({ path }) => path),
@@ -309,14 +309,14 @@ export class PresentChange {
 /** A lens record a round of its own revision names: its reads, and whether they may cover (rules 1 and 2). */
 class CountedRead {
 	readonly id: string;
-	/** The head the run read, by its record's revision; empty for a record that names none. */
+	/** The head the run read: a round names the record, and a round names its revision. */
 	readonly head: string;
 	readonly payload: LensPayload;
 	readonly shown: readonly Shown[];
 
 	constructor(record: SharedRecord, payload: LensPayload, shown: readonly Shown[]) {
 		this.id = record.id;
-		this.head = Revision.parseKey(record.revision ?? "")?.head ?? "";
+		this.head = Revision.parseKey(record.revision!)!.head;
 		this.payload = payload;
 		this.shown = shown;
 	}
@@ -627,7 +627,7 @@ export class CoverageReader {
 				for (const sighting of counted.sightings)
 					if (
 						sighting.fallenAt(present, key) &&
-						sighting.record.speaksFor(variant, sighting.citation.path, named) &&
+						sighting.record.speaksFor(variant, key, named) &&
 						!stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id]))
 					)
 						give("changedFinding", sighting.record.id);
