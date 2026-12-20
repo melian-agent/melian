@@ -1574,6 +1574,7 @@ describe("the order reviews start in", { timeout: 60_000 }, () => {
 			name: "ReviewError",
 			code: "superseded",
 			message: expect.stringContaining(`a review of ${later} started after this review of ${reviewed}`),
+			lenses: ["contracts", "correctness"],
 		});
 		expect(await order()).toEqual([reviewed, later]);
 	});
