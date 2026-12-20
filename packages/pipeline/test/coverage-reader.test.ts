@@ -2330,6 +2330,6 @@ describe("rule 6 at later heads", () => {
 		const records = reviewed(run({ world: { ...W1, "b.ts": ["7", "8"] }, shown: ["a.ts", "b.ts"], sightings: [F] }));
 		const now: Now = { world: { "a.ts": ["1", "1"], "b.ts": ["7", "8"] }, keys: ["b.ts"], sides: R2 };
 		const answer = read([...records, ...reviewed(run({ world: now.world, shown: ["b.ts"], sides: R2 }))], now);
-		expect(answer.rows.map((row) => row.key)).toEqual(["b.ts"]);
+		expect(summary(answer, { F })).toEqual(["b.ts correctness: covered", "F: fallen"]);
 	});
 });
