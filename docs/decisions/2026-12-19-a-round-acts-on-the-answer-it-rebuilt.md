@@ -104,7 +104,7 @@ A claim of payload version 5 or earlier carries no `from`. It closes the standin
 
 A finding's hash is of its canonical JSON as its lens record holds it, so a lens payload migration that changes that JSON lapses every judgement of the findings it touches, and they are asked again once.
 
-`from` changes the claim's strict schema, so the verification payload goes from version 5 to 6, and a build that knows version 5 refuses it. A claim on a finding no lens record of its round holds, such as a static check's, names no pair. A judgement stands on its own records, so a hand-made plan cannot make it apply to text no record holds, and step 6 refuses such a plan first.
+`from` changes the claim's strict schema, so the verification payload goes from version 5 to 6, and a build that knows version 5 refuses it. A claim on a finding no lens record of its round holds, such as a static check's, names no pair. Such a finding is decided by this revision's own run of its check and the adjudication of that run, as [A host review's verdict](#a-host-reviews-verdict) says, never by a stored claim: the reader reads lens sightings alone, and closes nothing with an empty `from`. The writer refuses to write a lens finding's claim with no pair, rather than store a judgement no reader could apply, and a claim that names a check in `checks` must name exactly one pair. Tests pin all three. A judgement stands on its own records, so a hand-made plan cannot make it apply to text no record holds, and step 6 refuses such a plan first.
 
 ### A finding no verifier can judge
 
@@ -234,6 +234,7 @@ Each part has its own issue: (a1) is [issue #860](https://github.com/melian-agen
 | Lapsed judgement | reader | carried candidate | A finding whose judgement lapsed is a carried candidate in the next round and is judged again |
 | Verification payload version 6 | reader | a build that knows version 5 | It refuses the record |
 | Probing sighting | reader | `CoverageReader` | A finding sighted unjudged by a probing lens in round 1 and by another lens in round 2 is a candidate in round 2 for round 2's sighting alone, and reads not reviewed while round 1's stays open; a claim whose `probed` lacks the sighting's own record applies to it nowhere; a claim in the sighting's own round whose `probed` names its record judges it; a claim naming a later record of the same lens and finding does not |
+| Empty `from` | writer and reader | verification record version 6, `CoverageReader` | A static finding's claim names no pair and closes nothing; a lens finding's claim with no pair is refused at write; a `checks` claim with no pair or two is refused |
 | `probed` | writer | verification record version 6 | A claim lists exactly the lens records whose probe evidence its verifier was shown |
 | 450a9c0a, lens left the policy | reader | `CoverageReader` | A standing finding of a lens no present variant applies to its file is no candidate and reads not reviewed, and still reads not reviewed after a change to its cited file; the test fails if the edit ends it |
 | 131a39ba, a fallen sighting dismissed | writer and reader | `melian dismiss`, `CoverageReader` | Edit the cited file, the lens stays silent, dismiss the fallen sighting by record and hash: not reviewed clears, and a dismissal naming another sighting clears nothing. This awaits the maintainer's answer |
