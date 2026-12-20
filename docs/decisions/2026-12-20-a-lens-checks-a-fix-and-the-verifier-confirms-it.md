@@ -33,7 +33,7 @@ Why each variant: a debt belongs to one variant, so its payment must too. Exampl
 
 ## Two lists, one mechanism
 
-A variant is handed two kinds of finding, by one mechanism:
+A variant is handed two kinds of sighting, by one mechanism:
 
 1. **Fallen sightings.** The debt for `changedFinding` above.
 2. **Standing probing sightings no claim judges.** Since "805 drop fresh probes", [pull request #857](https://github.com/melian-agent/melian/pull/857) owes their file nothing, and such a finding reads not reviewed. This decision owes it for a new reason, `probeCheck`: a variant owes the file of a standing probing sighting that is its by version or digest, never by the fallback, and that no claim judges. The variant is handed the sighting. Its code did not change, so "fixed" there means the finding does not hold at this head. A sighting held only by the fallback owes nothing, since no answer of that variant could end it, as [A probing finding](#a-probing-finding) says. `probeCheck` is a new `ReadReason` and a new row reason in the plan.
@@ -109,7 +109,7 @@ The check refuses it at four points:
 1. **What is handed.** The entry is round 1's sighting itself, by its record and hash, with its own text: the escape. Round 2's sighting, if it stands, is another entry with its own text. A lens is never handed one text for another's entry.
 2. **What is planned.** A probing variant's planner must record, for each probing entry it is handed, one attack that names the entry, `h1`, and the planner's attack names the claim it tests. `run_probe` already refuses an attack the plan does not hold.
 3. **What is reported.** A "fixed" for a probing entry comes from the run's own source, the prober, and names the `probe` that `run_probe` returned for it, of the attack that names that entry; `report_finding` refuses a probe of any other attack. A planner may not refute, and a refutation needs a probe that exited 0 and ended conclusively, as today. So a probe of the error message, planned for round 2's entry, cannot refute round 1's.
-4. **What is judged.** The verifier is shown round 1's text, pinned by its hash, the attack and the probe's result, and is told to confirm "fixed" only when the probe exercises that failure scenario; a probe that tests another claim is at most plausible. Its claim's `probed` names the checking lens record, and the reader takes it for a pair in `from` only where that record's `checked` holds a probed answer for that very entry.
+4. **What is judged.** The verifier is shown round 1's text, pinned by its hash, the attack and the probe's result, and is told to confirm "fixed" only when the probe exercises that failure scenario; a probe that tests another claim is at most plausible. Its claim's `probed` names the checking lens record, and the reader takes the claim only where that record's `checked` holds a probed answer for that very entry.
 
 The first three are Melian's checks and hold whatever the models write. The fourth is a judgement: whether an attack's probe really tests the escape is a model's reading, the planner's and then the verifier's. A planner that labels a probe of the error message as an attack on the escape gets past the first three and stops only at the verifier.
 
@@ -163,8 +163,8 @@ Keys, each with a row in [the identity guideline](../guidelines/identity.md) as 
 
 - **The lens request**, `lensRequest`, holds the handed sections as rendered under the fixed nonce, the handed list and the diffs, taken from the value the run is given. A run handed another list is another request. Nothing is excluded.
 - **The verification request** holds each fix candidate: the finding as its record holds it, the lens's report and the claim's `from` and `cited`. Its existing exclusions stand.
-- **A check's match**, new: a `checked` entry and a claim match on the entry, its record ID and hash, and on finding, `cited` and source. A match decides that the claim confirms that check. The entry, never the finding ID, is the key, so a probe planned for one sighting's text never confirms another sighting of the same ID.
-- **Claim identity**, amended: a claim with `checks` adds its entry to its identity, so two entries of one finding from one producer are two claims. Both of core's claim keys, listed under rule 10 as one thing with two keys, gain it alike. Left out: the explanation and evidence, since the verifier judged the report they belong to in the same round, and a reworded report is another run.
+- **A check's match**, new: a `checked` entry and a claim match on the entry, its record ID and hash, and on finding, `cited` and source. A match decides that the claim confirms that check. The entry, never the finding ID, is the key, so a probe planned for one sighting's text never confirms another sighting of the same ID. Left out: the explanation and evidence, since the verifier judged the report they belong to in the same round, and a reworded report is another run.
+- **Claim identity**, amended: a claim with `checks` adds its entry to its identity, so two entries of one finding from one producer are two claims. Both of core's claim keys, listed under rule 10 as one thing with two keys, gain it alike.
 - **A sighting's cited entries**, amended: its row's sentence that nothing pays the debt off gains "but a confirmed check, while what it was shown stands".
 
 ## Order and rebuild
@@ -194,7 +194,7 @@ Three pull requests, each under 3,000 changed lines, stacked in order.
 - **A restatement under another ID pays nothing.** A lens that finds the defect still there but reports it at a new snippet raises a new finding, and the old debt stays and is handed again.
 - **A cut diff cannot be fixed.** A finding whose cited change passes the diff bound can be answered only "still holds" or left.
 - **One injection blocks every check.** An unlifted injection sighting anywhere in the changeset stops every fix check, not only those near it, by "847 injection changeset".
-- **A probing finding held only by the fallback is stuck.** It reads not reviewed until its file changes back, a sighting of it with a probe stands, or a dismissal applies.
+- **A probing finding held only by the fallback is stuck.** It reads not reviewed until its file changes or a dismissal applies.
 - **A probe's aim rests on the models.** Melian binds a probe to the entry it was planned for, but whether the attack truly tests that entry's scenario is the planner's reading and then the verifier's.
 - **Two scenarios at one severity are not compared.** A re-report at the fallen sighting's severity with another scenario ends list 1's debt, and the verifier judges the new text, not the old.
 - **A probing finding that still holds stays not reviewed.** On list 2, "still holds" adds a sighting beside the earlier one and judges nothing of it, so the round reads not reviewed until the code changes or a dismissal applies. That is the price of "805 drop fresh probes".
