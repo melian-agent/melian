@@ -407,37 +407,45 @@ describe("CompareHarness", () => {
 	it("compares a version 5 verdict without changing its plan, run details or walkthrough state", async () => {
 		const path = join(directory, "changeset.sqlite");
 		const { deciding, root, key, create, point, run } = await reviewedWithTasks(path);
-		const task = (await create(0)) as TaskId;
-		await point(task);
-		expect(await run(task)).toMatchObject({ outcome: { result: "recorded" } });
-		await root.commit(async (tx) => {
-			const document = await tx.doc(VerdictDocument, root.id);
-			const verdict = new Adjudication({ findings, manifest: [], checks: [], config: defaultConfig })
-				.adjudicate()
-				.toJSON();
-			document.verdicts = { [key]: verdict };
-			const rounds = await tx.doc(RoundsDocument, root.id);
-			if (rounds.current[key] !== undefined) rounds.items[rounds.current[key]!]!.verdict = verdict;
-			document.provenance = {
-				[key]: {
-					kind: "range",
-					policy: "config",
-					manifest: [],
-					lenses: [],
-					plan: {
-						tiers: [
-							{ tier: "light", status: "routed", models: [{ model: "fake/scripted", credential: "test-key" }] },
-						],
+		let task: TaskId;
+		try {
+			task = (await create(0)) as TaskId;
+			await point(task);
+			expect(await run(task)).toMatchObject({ outcome: { result: "recorded" } });
+			await root.commit(async (tx) => {
+				const document = await tx.doc(VerdictDocument, root.id);
+				const verdict = new Adjudication({ findings, manifest: [], checks: [], config: defaultConfig })
+					.adjudicate()
+					.toJSON();
+				document.verdicts = { [key]: verdict };
+				const rounds = await tx.doc(RoundsDocument, root.id);
+				if (rounds.current[key] !== undefined) rounds.items[rounds.current[key]!]!.verdict = verdict;
+				document.provenance = {
+					[key]: {
+						kind: "range",
+						policy: "config",
+						manifest: [],
 						lenses: [],
+						plan: {
+							tiers: [
+								{
+									tier: "light",
+									status: "routed",
+									models: [{ model: "fake/scripted", credential: "test-key" }],
+								},
+							],
+							lenses: [],
+						},
 					},
-				},
-			};
-			document.details = { [key]: { policy: "config", manifest: [], lenses: [], standards: ["AGENTS.md"] } };
-			document.walkthroughs = { [key]: { summary: "Changes the runner.", files: [] } };
-			document.walkthroughNotes = { [key]: "A previous attempt failed." };
-			document.walkthroughAttempts = { [key]: 1 };
-		}, context);
-		await deciding.close(context);
+				};
+				document.details = { [key]: { policy: "config", manifest: [], lenses: [], standards: ["AGENTS.md"] } };
+				document.walkthroughs = { [key]: { summary: "Changes the runner.", files: [] } };
+				document.walkthroughNotes = { [key]: "A previous attempt failed." };
+				document.walkthroughAttempts = { [key]: 1 };
+			}, context);
+		} finally {
+			await deciding.close(context);
+		}
 		const harness = await CompareHarness.open(await openSqliteStorage(path), createFakeModels().review, "change");
 		open.push(harness);
 		const before = await harness.harness.snapshot(VerdictDocument, root.id, context);
