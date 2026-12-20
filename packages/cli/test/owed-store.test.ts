@@ -26,6 +26,7 @@ describe("the store a review reads its owed files from", () => {
 		git("remote", "add", "anonymous", "git://github.com/melian-agent/example.git");
 		git("remote", "add", "cleartext", "http://github.com/melian-agent/example.git");
 		git("remote", "add", "quoted", "https://github.com/melian-agent/example.git?http://x");
+		git("remote", "add", "anonymousShouted", "GIT://github.com/melian-agent/example.git");
 		git("remote", "add", "shouted", "HTTP://github.com/melian-agent/example.git");
 		git("remote", "add", "secure", "https://github.com/melian-agent/example.git");
 		git("remote", "add", "shell", "ssh://git@github.com/melian-agent/example.git");
@@ -66,6 +67,7 @@ describe("the store a review reads its owed files from", () => {
 		["anonymous", "git://"],
 		["cleartext", "http://"],
 		["shouted", "http://"],
+		["anonymousShouted", "git://"],
 	])("refuses a git store whose remote %s is %s, which authenticates no server", async (remote, scheme) => {
 		expect(
 			await refusal(

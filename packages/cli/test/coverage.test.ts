@@ -659,6 +659,29 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		expect(errors()).toContain("its remote names no GitHub repository");
 	});
 
+	it.each([
+		["git://github.com/melian-agent/example.git", "git://"],
+		["HTTP://github.com/melian-agent/example.git", "http://"],
+	])("refuses a plan for the unauthenticated remote %s, and writes none", async (url, scheme) => {
+		asGitHub(url);
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(1);
+
+		expect(existsSync(planPath)).toBe(false);
+		expect(errors()).toContain(
+			`--plan cannot name git:shared: it reads over ${scheme}, which authenticates no server; name an https:// or ssh remote`,
+		);
+	});
+
+	it("reads an unauthenticated remote without --plan, since that decides nothing", async () => {
+		// A refused port, so the read fails at once on its own terms, never on the scheme.
+		gitIn(repo, "remote", "set-url", "shared", "http://127.0.0.1:9/melian-agent/example.git");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(1);
+		expect(errors()).not.toContain("authenticates no server");
+		expect(errors()).not.toBe("");
+	});
+
 	it("owes every file when the remote has no melian/state", async () => {
 		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(0);
 

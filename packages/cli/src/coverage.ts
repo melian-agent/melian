@@ -47,6 +47,11 @@ export async function coverage(
 				"the base's melian.yaml does not set trust.writers: true, so no record in the store counts",
 			);
 		store = await RecordSource.resolve(options.records, changeset.repoRoot, io.cwd);
+		const scheme = store.unauthenticated();
+		if (plan !== undefined && scheme !== undefined)
+			throw new CliError(
+				`--plan cannot name ${options.records}: it reads over ${scheme}://, which authenticates no server; name an https:// or ssh remote`,
+			);
 		if (plan !== undefined && store.name === undefined)
 			throw new CliError(
 				`--plan cannot name ${options.records}: its remote names no GitHub repository, and a plan names a git store by its repository`,

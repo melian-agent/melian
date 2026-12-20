@@ -92,10 +92,10 @@ export class RecordSource {
 				`--owed-from reads a pull request whose head is in its own repository, and this head is in ${head.owner}/${head.name}`,
 			);
 		const store = await RecordSource.resolve(text, repoRoot, cwd);
-		const scheme = store.#location.kind === "git" ? /^(git|http):\/\//i.exec(store.#location.url)?.[1] : undefined;
+		const scheme = store.unauthenticated();
 		if (scheme !== undefined)
 			throw new CliError(
-				`--owed-from ${text} reads over ${scheme.toLowerCase()}://, which authenticates no server; name an https:// or ssh remote`,
+				`--owed-from ${text} reads over ${scheme}://, which authenticates no server; name an https:// or ssh remote`,
 			);
 		if (store.kind === "git" && store.name === undefined)
 			throw new CliError(
@@ -104,6 +104,13 @@ export class RecordSource {
 		if (store.kind === "git" && store.name !== own)
 			throw new CliError(`--owed-from ${text} names ${store.name}, not the pull request's own repository ${own}`);
 		return store;
+	}
+
+	/** The scheme of a `git:` store's remote when it authenticates no server, `git` or `http`, or `undefined`. */
+	unauthenticated(): "git" | "http" | undefined {
+		if (this.#location.kind !== "git") return undefined;
+		const scheme = /^(git|http):\/\//i.exec(this.#location.url)?.[1];
+		return scheme === undefined ? undefined : scheme.toLowerCase() === "git" ? "git" : "http";
 	}
 
 	get kind(): "git" | "dir" {
