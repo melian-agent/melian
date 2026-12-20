@@ -131,10 +131,12 @@ async function coveredAt(
 	return { covered, held };
 }
 
-// Whether the records `tip` names, leaving out the batch's own, are the records `held` names, so a repeated relay of a
-// batch that landed in part still matches.
+// Whether the tip still holds every record of the changeset the basis held, and every record it holds that the basis did
+// not is the batch's own, so no other round's record landed since the round began. A batch holds one round record, its own,
+// so a copy of another round's records leaves that round's round record on the tip and out of the batch.
 export function sameRecords(tip: readonly string[], held: readonly string[], batch: readonly string[]): boolean {
+	const onTip = new Set(tip);
+	const atBasis = new Set(held);
 	const own = new Set(batch);
-	const left = tip.filter((id) => !own.has(id)).sort();
-	return left.join("\n") === [...held].sort().join("\n");
+	return held.every((id) => onTip.has(id)) && tip.every((id) => atBasis.has(id) || own.has(id));
 }

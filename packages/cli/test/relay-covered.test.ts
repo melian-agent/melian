@@ -277,14 +277,30 @@ describe("melian records relay, with a lens skipped as covered", { timeout: 60_0
 	});
 });
 
+// The cases are the decision's: every record of the changeset at the tip and not at the basis is a record of the batch,
+// and a batch carrying a copy of a record another round landed after the basis is refused.
 describe("sameRecords", () => {
-	it("matches the records a tip and a basis name in any order, leaving out the batch's own", () => {
-		expect(sameRecords(["c", "b", "a"], ["a", "b"], ["c"])).toBe(true);
-		expect(sameRecords(["a", "b"], ["b", "a"], [])).toBe(true);
+	it("takes a tip with nothing since the basis, in any order", () => {
+		expect(sameRecords(["b", "a"], ["a", "b"], ["x", "round-a"])).toBe(true);
 	});
 
-	it("refuses a tip that holds a record the basis does not, or lacks one it does", () => {
-		expect(sameRecords(["b", "a", "d"], ["a", "b"], ["c"])).toBe(false);
-		expect(sameRecords(["a"], ["a", "b"], [])).toBe(false);
+	it("takes a batch that reuses a record the basis already held", () => {
+		expect(sameRecords(["a", "round-1"], ["round-1", "a"], ["a", "x", "round-a"])).toBe(true);
+	});
+
+	it("takes a repeat that finds part of its own batch landed since the basis", () => {
+		expect(sameRecords(["x", "a"], ["a"], ["x", "round-a"])).toBe(true);
+	});
+
+	it("refuses another round's record on the tip since the basis", () => {
+		expect(sameRecords(["a", "y", "round-b"], ["a"], ["x", "round-a"])).toBe(false);
+	});
+
+	it("refuses a batch carrying a copy of a record another round landed after the basis", () => {
+		expect(sameRecords(["a", "x", "round-b"], ["a"], ["x", "round-a"])).toBe(false);
+	});
+
+	it("refuses a tip that no longer holds a record the basis held", () => {
+		expect(sameRecords(["a", "x"], ["a", "b"], ["x", "round-a"])).toBe(false);
 	});
 });
