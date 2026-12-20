@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import {
 	chmodSync,
 	existsSync,
@@ -34,21 +35,27 @@ type Recorded = { pid: number; start: string; command?: string };
 // A stand-in writes its pids as it starts; reading them then, while each runs, records the start that guards cleanup
 // against a pid a later process took.
 // The records keep the file's order, shell first, and each process's command, which `terminateRecorded` also matches.
-async function recordWritten(file: string, list = () => new ProcessTable().list()): Promise<Recorded[]> {
+// A child can write its pid before it execs, so a pid is recorded only once it runs the program `settled` names for it.
+async function recordWritten(
+	file: string,
+	settled: readonly (string | undefined)[],
+	list = () => new ProcessTable().list(),
+): Promise<Recorded[]> {
 	for (let wait = 0; wait < 500; wait++) {
 		const text = existsSync(file) ? readFileSync(file, "utf8") : "";
 		if (text.endsWith("\n")) {
 			const table = list();
-			return text
+			const records = text
 				.trim()
 				.split(" ")
 				.map(Number)
 				.flatMap((pid) => table.filter((entry) => entry.pid === pid && entry.state?.startsWith("Z") !== true))
 				.map(({ pid, start, command }) => (command === undefined ? { pid, start } : { pid, start, command }));
+			if (records.every((record, at) => settled[at] === undefined || record.command === settled[at])) return records;
 		}
 		await new Promise((done) => setTimeout(done, 10));
 	}
-	throw new Error(`${file} was never written`);
+	throw new Error(`${file} was never written, or its processes never ran ${settled.join(" ")}`);
 }
 
 function stillRunning(records: Recorded[]): Recorded[] {
@@ -183,6 +190,29 @@ describe("RunscRuntime.find", () => {
 	});
 });
 
+describe("recordWritten", () => {
+	// A child that publishes its pid before it execs its final program must be recorded as that program, or the record
+	// stops matching the live process and neither the assertion nor the cleanup sees it.
+	it("records a child by the program it execs after its pid is written", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "melian-record-"));
+		const pids = join(dir, "pids");
+		const child = spawn("/bin/sh", ["-c", `(sleep 0.3; exec sleep 10) &\necho $$ $! > '${pids}'\nwait`], {
+			stdio: "ignore",
+		});
+		let records: Recorded[] = [];
+		try {
+			records = await recordWritten(pids, [undefined, "sleep"]);
+			await new Promise((done) => setTimeout(done, 600));
+			expect(records[1]?.command).toBe("sleep");
+			expect(stillRunning(records)).toHaveLength(2);
+		} finally {
+			await stopRecorded(records);
+			child.kill();
+			rmSync(dir, { recursive: true, force: true });
+		}
+	}, 10_000);
+});
+
 describe("RunscRuntime.find with real binaries", () => {
 	let root: string;
 	const marker = "MELIAN_RUNSC_TEST_MARKER";
@@ -304,7 +334,7 @@ describe("RunscRuntime.find with real binaries", () => {
 			const started = performance.now();
 			try {
 				const finding = RunscRuntime.find(info({ path: script }), { timeout: 500 });
-				records = await recordWritten(pids);
+				records = await recordWritten(pids, [undefined, "sleep"]);
 				expect(records).toHaveLength(2);
 				const found = await finding;
 				expect(performance.now() - started).toBeLessThan(5_000);
@@ -346,7 +376,7 @@ describe("RunscRuntime.find with real binaries", () => {
 			const running = () => stillRunning(records.slice(0, 1)).length > 0;
 			try {
 				const finding = RunscRuntime.find(info({ path: script }), { timeout: 500, processes });
-				records = await recordWritten(pids);
+				records = await recordWritten(pids, [undefined, "sleep"]);
 				expect(records).toHaveLength(2);
 				expect(await finding).toEqual(expect.objectContaining({ cause: "runsc-no-release" }));
 				expect(failed).toBe(1);
@@ -382,7 +412,7 @@ describe("RunscRuntime.find with real binaries", () => {
 		const started = performance.now();
 		try {
 			const finding = RunscRuntime.find(info({ path: script }), { timeout: 500, processes });
-			records = await recordWritten(pids, processes.list);
+			records = await recordWritten(pids, ["sleep"], processes.list);
 			expect(records).toHaveLength(1);
 			const found = await finding;
 			const took = performance.now() - started;
@@ -410,7 +440,7 @@ describe("RunscRuntime.find with real binaries", () => {
 			let records: Recorded[] = [];
 			try {
 				const finding = RunscRuntime.find(info({ path: script }), { timeout: 300 });
-				records = await recordWritten(pids);
+				records = await recordWritten(pids, [undefined]);
 				expect(records).toHaveLength(1);
 				expect(await finding).toEqual(expect.objectContaining({ cause: "runsc-no-release" }));
 				await new Promise((done) => setTimeout(done, 1_500));
@@ -444,7 +474,7 @@ describe("RunscRuntime.find with real binaries", () => {
 		const started = performance.now();
 		try {
 			const finding = RunscRuntime.find(info({ path: script }), { timeout: 500, processes });
-			records = await recordWritten(pids);
+			records = await recordWritten(pids, [undefined, "sleep"]);
 			expect(records).toHaveLength(2);
 			expect(await finding).toEqual(expect.objectContaining({ cause: "runsc-no-release" }));
 			expect(performance.now() - started).toBeLessThan(14_000);
@@ -493,7 +523,7 @@ describe("RunscRuntime.find with real binaries", () => {
 			let records: Recorded[] = [];
 			try {
 				const finding = RunscRuntime.find(info({ path: script }), { timeout: 500, processes });
-				records = await recordWritten(pids);
+				records = await recordWritten(pids, ["sleep"]);
 				expect(records).toHaveLength(1);
 				expect(await finding).toEqual(expect.objectContaining({ cause: "runsc-no-release" }));
 				expect(asked).toEqual([]);
