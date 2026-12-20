@@ -727,6 +727,7 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 // The owed-only round decision's policy commit section: a reader of one directory store decides a round's skip as
 // covered from the records its account's basis lists, alone, when that store holds them all.
 describe("melian findings --records, with a lens skipped as covered", { timeout: 60_000 }, () => {
+	// No reader of a round's records reads a store at a basis yet, issue #877, so every such round reads not reviewed.
 	// A round that skips correctness as covered, resting on `store` for the records of the store when it is written.
 	async function skipping(store: string, basis: (listed: string[], base: string) => AccountPayloadV4["basis"]) {
 		const changeset = await Changeset.resolve(repo, "main...feature");
@@ -765,24 +766,11 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
 	});
 
-	it("passes a skip the records its basis lists back", async () => {
-		const store = join(repo, "store");
-		await stage(store, "careful", "a.ts");
-		await stage(store, "careful", "b.ts");
-		const round = await skipping(store, (listed, base) => ({ policy: base, store: { dir: listed } }));
-
-		expect((await verdictOf(store, round)).status).toBe("passed");
-	});
-
-	it("reads a skip the records its basis lists do not back as not reviewed", async () => {
-		const store = join(repo, "store");
-		await stage(store, "careful", "a.ts");
-		const round = await skipping(store, (listed, base) => ({ policy: base, store: { dir: listed } }));
-
-		expect((await verdictOf(store, round)).status).toBe("not-reviewed");
-	});
-
 	it.each([
+		[
+			"lists every record the store holds",
+			(listed: string[], base: string) => ({ policy: base, store: { dir: listed } }),
+		],
 		[
 			"lists a record the store does not hold",
 			(listed: string[], base: string) => ({ policy: base, store: { dir: [...listed, "f".repeat(64)].sort() } }),
@@ -791,7 +779,7 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 			"names a melian/state commit",
 			(_: string[], base: string) => ({ policy: base, store: { git: "e".repeat(40) } }),
 		],
-	])("reads a skip whose basis %s as on a store state it cannot read", async (_, basis) => {
+	])("reads a round whose basis %s not reviewed", async (_, basis) => {
 		const store = join(repo, "store");
 		await stage(store, "careful", "a.ts");
 		await stage(store, "careful", "b.ts");
@@ -800,7 +788,15 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 		const verdict = await verdictOf(store, round);
 		expect([verdict.status, JSON.stringify(verdict.notRun)]).toEqual([
 			"not-reviewed",
-			expect.stringContaining("skips a lens as covered on a store state this reader cannot read"),
+			expect.stringContaining("names a basis, and no reader of a round's records reads a store at one yet"),
 		]);
+	});
+
+	it("reads a round whose basis leaves out a record that owes a file not reviewed", async () => {
+		const store = join(repo, "store");
+		await stage(store, "careful", "a.ts");
+		const round = await skipping(store, (listed, base) => ({ policy: base, store: { dir: listed } }));
+
+		expect((await verdictOf(store, round)).status).toBe("not-reviewed");
 	});
 });

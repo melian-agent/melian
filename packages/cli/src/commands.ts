@@ -51,7 +51,6 @@ import {
 	PublishError,
 	publishReview,
 	RecordedRound,
-	type RecordedRoundContext,
 	type Review,
 	ReviewError,
 	type ReviewHarness,
@@ -918,16 +917,6 @@ async function recordedFindings(
 		.sort((left, right) => (left.id < right.id ? -1 : 1));
 	if (rounds.length === 0) throw new CliError(`the record store holds no round of ${short(changeset.revision.head)}`);
 	const tier = await reviewed.tierAccount();
-	const lenses = tier.checks.filter((name) => name.startsWith("lens.")).map((name) => name.slice("lens.".length));
-	// This reader reads one directory store, so it honours only a basis that lists records of that store, and every one.
-	const covered: RecordedRoundContext["covered"] = async (basis) => {
-		if (!("dir" in basis.store)) return undefined;
-		const byId = new Map(stored.map((each) => [SharedRecord.parseEnvelope(each).id, each]));
-		const listed = basis.store.dir.map((id) => byId.get(id));
-		if (listed.some((each) => each === undefined)) return undefined;
-		const policy = { kind: "revision", commit: basis.policy } as const;
-		return ReviewSource.of(changeset, policy).covered(listed as RecordEnvelope[], lenses);
-	};
 	const emoji = await terminalEmoji(io, repoRoot);
 	const render = new Rendering({
 		color: io.color,
@@ -954,7 +943,6 @@ async function recordedFindings(
 				repoRoot,
 				policy: source,
 				tier,
-				covered,
 			}),
 		});
 	}

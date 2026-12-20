@@ -64,13 +64,6 @@ export type RecordedRoundContext = {
 	readonly tier: TierAccount;
 	/** The IDs of findings an earlier revision sighted. Without them every finding reads as new. */
 	readonly seenBefore?: readonly string[];
-	/**
-	 * The lenses that owe nothing by the answer the reader's own store gives at `basis`: from the changeset's records at
-	 * a `git:` basis's commit, when it is the tip the reader reads or an ancestor, or from the records a `dir:` basis lists,
-	 * when the reader reads that directory store and holds them all, alone either way and under the policy at
-	 * `basis.policy`. `undefined` when the reader cannot read that state. Without it, no skip as covered counts.
-	 */
-	readonly covered?: (basis: NonNullable<AccountPayloadV4["basis"]>) => Promise<readonly string[] | undefined>;
 };
 
 /** A dismissal record of a round's changeset, as a reader hands it over. */
@@ -122,8 +115,6 @@ type Pieces =
 			readonly revision: string | undefined;
 			readonly account: AccountPayloadV4 | AccountPayload | AccountPayloadV2;
 			readonly facts: RoundFacts;
-			// The lens of each lens record the round names.
-			readonly lenses: readonly string[];
 			readonly checks: CheckRecord[];
 			readonly sightings: StoredFinding[];
 			readonly claims: VerificationClaim[];
@@ -234,10 +225,16 @@ export class RecordedRound {
 				`was decided under resolution policy ${decidedUnder}, and this checkout's reads ${policies.fingerprint}`,
 				context,
 			);
-		const covered = await coveredOf(pieces, context);
-		if (typeof covered === "string") return notReviewed(this.id, covered, context);
+		// A round that read an answer leans on its basis whether or not it skips a lens, and this reader reads no store at
+		// one, so it reads every such round not reviewed, by the owed-only round decision; issue #877 reads them.
+		if ("basis" in pieces.account && pieces.account.basis !== null)
+			return notReviewed(
+				this.id,
+				"names a basis, and no reader of a round's records reads a store at one yet",
+				context,
+			);
 		// The account says which skips its tier allows, and only the reader's own tier account may decide that.
-		const differs = context.tier.refusal(pieces.account, pieces.facts, covered);
+		const differs = context.tier.refusal(pieces.account, pieces.facts);
 		if (differs !== undefined) {
 			const under = policy.kind === "revision" ? `the policy at ${policy.commit}` : "this checkout's policy";
 			return notReviewed(
@@ -252,7 +249,7 @@ export class RecordedRound {
 			manifest: pieces.account.checks,
 			checks: pieces.checks,
 			config: policies,
-			allowSkip: context.tier.allowSkip(pieces.facts, covered),
+			allowSkip: context.tier.allowSkip(pieces.facts),
 			// A finding the host asked its verifier about owes a judgement whatever its level, and the round is not reviewed
 			// without one. Any other report is capped at advisory only when its lens ran only at levels that do not verify,
 			// so a live finding the host's dismissal kept from the verifier blocks here as it would on the host.
@@ -297,23 +294,6 @@ async function verifyingAt(repoRoot: string, policy: RepositorySource): Promise<
 function unverifiedAt(verifies: ReadonlyMap<string, boolean>, report: Finding): boolean {
 	const { source, reportedBy = [source] } = report.properties;
 	return reportedBy.every(({ check, version }) => verifies.get(`${check}@${version}`) === false);
-}
-
-// The lenses the reader's store says owe nothing at the account's basis, asked only when the round skips one as covered,
-// or why the round cannot be read: by the policy commit section of the owed-only round decision, only the store's state
-// before the round began backs such a skip, never the round's own records.
-async function coveredOf(pieces: Decided, context: RecordedRoundContext): Promise<readonly string[] | string> {
-	const { account } = pieces;
-	const skipped = new Set(
-		account.filled.filter((each) => "cause" in each && each.cause === "covered").map((each) => each.name),
-	);
-	if (skipped.size === 0) return [];
-	const basis = "basis" in account ? account.basis : null;
-	if (basis === null || context.covered === undefined)
-		return "skips a lens as covered with no store state behind the skip";
-	const ran = pieces.lenses.find((name) => skipped.has(`lens.${name}`));
-	if (ran !== undefined) return `holds a lens record of lens.${ran}, which it skips as covered`;
-	return (await context.covered(basis)) ?? "skips a lens as covered on a store state this reader cannot read";
 }
 
 // A verdict of not reviewed that says why the round's records cannot stand for it.
@@ -364,7 +344,6 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 	const sightings: StoredFinding[] = [];
 	const claims: VerificationClaim[] = [];
 	const asked = new Set<string>();
-	const lenses: string[] = [];
 	for (const entry of named) {
 		const record = byId.get(entry.id)!;
 		if (record.kind === "check") {
@@ -374,7 +353,6 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 		} else if (record.kind === "lens") {
 			const payload = record.payload as LensPayload | LensPayloadV3;
 			const { name, version, level, outcome, check } = payload;
-			lenses.push(name);
 			// A run that stands for its lens is a producer, and its record holds what adjudication decided of it.
 			if (check === null && producers.has(`lens.${name}@${version}@${level}`))
 				return { refused: `names the record of lens.${name} at ${level} without the check its run decided` };
@@ -413,7 +391,6 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 		revision: round.revision,
 		account,
 		facts,
-		lenses,
 		checks: ordered,
 		sightings,
 		claims,
