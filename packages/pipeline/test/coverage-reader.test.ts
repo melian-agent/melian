@@ -2084,10 +2084,10 @@ describe("on real git", () => {
 			);
 			const lookups = async (elapsed: number) => {
 				rmSync(count, { force: true });
-				const times = [0, elapsed];
+				const times = [1_000, 1_000 + elapsed];
 				vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
 				try {
-					await PresentChange.read(changeset, set, { clock: () => times.shift() ?? elapsed });
+					await PresentChange.read(changeset, set, { clock: () => times.shift() ?? 1_000 + elapsed });
 				} finally {
 					vi.unstubAllEnvs();
 				}
@@ -2498,5 +2498,19 @@ describe("rule 6 at later heads", () => {
 		const now: Now = { world: { "a.ts": ["1", "1"], "b.ts": ["7", "8"] }, keys: ["b.ts"], sides: R2 };
 		const answer = read([...records, ...reviewed(run({ world: now.world, shown: ["b.ts"], sides: R2 }))], now);
 		expect(summary(answer, { F })).toEqual(["b.ts correctness: covered", "F: fallen"]);
+	});
+});
+
+describe("a change given whole", () => {
+	it("follows no rename, since no clone can be asked", () => {
+		const F = finding("a.ts");
+		const answered = read(reviewed(run({ world: W1, sightings: [F] })), {
+			world: { ...W2, "n.ts": [null, "4"] },
+			keys: ["a.ts", "n.ts"],
+		});
+		expect(summary(answered).filter((row) => row.includes(" correctness: "))).toEqual([
+			"a.ts correctness: changedFinding,fileChanged",
+			"n.ts correctness: noRecord",
+		]);
 	});
 });

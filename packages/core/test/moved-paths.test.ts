@@ -111,9 +111,9 @@ describe("movedPaths", () => {
 	it("answers nothing for output it does not read", async () => {
 		const { root, from, to } = repository(() => {});
 		// An unknown status, one with a letter before or after it, a pair cut short, a copy, a rename with no score, and a
-		// path that is not UTF-8 after a whole pair.
+		// status that is not UTF-8 after a whole pair.
 		const unread = ["Z\\0a\\0", "ZA\\0a\\0", "AZ\\0a\\0", "R100\\0a\\0", "M\\0a", "C100\\0a\\0b\\0", "R\\0a\\0b\\0"];
-		for (const output of [...unread, "R100\\0a\\0b\\0M\\0\\377\\0"]) {
+		for (const output of [...unread, "R100\\0a\\0b\\0\\377\\0x\\0"]) {
 			standIn(`printf '${output}'`);
 			expect(await movedPaths(root, from, to), output).toBeUndefined();
 		}

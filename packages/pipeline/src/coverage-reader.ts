@@ -241,8 +241,8 @@ export class PresentChange {
 		for (const record of records.records()) {
 			if (record.changeset !== changeset.id) continue;
 			const payload = record.payload as { v?: unknown };
-			if (record.kind === "lens" && record.revision !== undefined)
-				heads.add(Revision.parseKey(record.revision)!.head);
+			// Every record of a round shares its revision, so any of them names the head its lens records read.
+			if (record.revision !== undefined) heads.add(Revision.parseKey(record.revision)!.head);
 			const add = (entries: readonly FileEntries[]) => {
 				for (const { path } of entries) paths.add(path);
 			};
