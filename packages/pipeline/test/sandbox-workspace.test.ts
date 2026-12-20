@@ -392,6 +392,22 @@ describe("SandboxAdapter.find", () => {
 			"the workspace's directories hold more than 1 entries",
 		);
 	});
+
+	it("walks the opened directories to the settings' limit when it is given none", async () => {
+		writeFileSync(join(host.home, "tools", "a"), "a");
+		writeFileSync(join(host.home, "tools", "b"), "b");
+		const settings = sandboxWorkspaceSettings as { walk: number };
+		const walk = settings.walk;
+		settings.walk = 1;
+		try {
+			const options = { platform: "linux", [hostSeam]: { host, uid: 1 }, sandbox: new FakeSandbox(), listed: [] };
+			expect(await SandboxAdapter.find(["~/tools"], options).unavailable(recipe)).toBe(
+				"the workspace's directories hold more than 1 entries",
+			);
+		} finally {
+			settings.walk = walk;
+		}
+	});
 });
 
 describe("SandboxAdapter.unavailable", () => {
