@@ -71,7 +71,7 @@ async function review(options: {
 	files: Record<string, string>;
 	sighted?: Finding;
 	producers?: { check: string; version?: string }[];
-	between?: (harness: Awaited<ReturnType<typeof openHarness>>, id: string) => Promise<void>;
+	between?: (harness: Awaited<ReturnType<typeof openHarness>>, id: string, present: string) => Promise<void>;
 }): Promise<{ status: string; unread: string[] }> {
 	const fake = createFakeModels();
 	const harness = await openHarness(createMemoryStorage(), { models: fake.models, registry: createRegistry() });
@@ -101,7 +101,7 @@ async function review(options: {
 			{ base, head },
 			(await harness.snapshot(FindingsDocument, root.id, context))!,
 		);
-		await options.between?.(harness, finding.id);
+		await options.between?.(harness, finding.id, present);
 		const { unread, newer } = await root.commit(
 			(tx) => reopenDismissals(tx, root.id, present, [], dismissed, options.producers ?? [source]),
 			context,
@@ -222,6 +222,37 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 	it("tests only the sightings of the producers the review selected", async () => {
 		const files = { "lib/x.ts": edited("x", 12) };
 		expect((await review({ files, producers: [{ check: "lens.other" }] })).status).toBe("dismissed");
+	});
+
+	it("leaves a dismissal made again after its read, as it was but at another revision, as it is", async () => {
+		const finding = report();
+		const later = { ...finding.properties.evidence![0]!, startLine: 18, endLine: 19 };
+		const moved = Finding.from({ ...finding.toJSON(), properties: { ...finding.properties, evidence: [later] } });
+		expect(moved.id).toBe(finding.id);
+		const result = await review({
+			files: { "c.ts": edited("c", 19) },
+			sighted: moved,
+			between: async (harness, id, present) => {
+				const root = await harness.root(context);
+				const { head } = Revision.parseKey(present)!;
+				const pairs = await TreePairs.ofPaths(repo, base, head, ["a.ts", "lib/x.ts"]);
+				// Every field the first dismissal stored, so only the sighting it froze differs.
+				const answer: Dismissal = {
+					by: "Maintainer",
+					at: "2026-12-20T00:00:00Z",
+					reason: "Constant input.",
+					kind: "false-positive",
+				};
+				await root.commit(
+					(tx) =>
+						dismissFinding(tx, root.id, id, answer, present, "P1", undefined, (path) => pairs.entries(path)).then(
+							() => undefined,
+						),
+					context,
+				);
+			},
+		});
+		expect(result).toEqual({ status: "dismissed", unread: [finding.id] });
 	});
 
 	it("leaves a dismissal made after its read as it is, and names it", async () => {
