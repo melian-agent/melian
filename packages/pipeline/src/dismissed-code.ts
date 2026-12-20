@@ -174,8 +174,13 @@ export class DismissedFindings {
 	// Whether the dismissal `lifecycle` holds of `id` holds for a sighting that cites `cited`, or `undefined` when this read
 	// did not see that dismissal, as when it was made after the read.
 	holds(id: string, lifecycle: Lifecycle, cited: readonly CitedRegion[]): boolean | undefined {
-		const read = this.#read.get(id);
-		if (read === undefined || read.dismissal !== dismissalOf(lifecycle)) return undefined;
+		if (!this.saw(id, lifecycle)) return undefined;
+		const read = this.#read.get(id)!;
 		return read.holds && read.code.covers(cited);
+	}
+
+	// Whether this read saw the dismissal `lifecycle` of `id`.
+	saw(id: string, lifecycle: Lifecycle): boolean {
+		return this.#read.get(id)?.dismissal === dismissalOf(lifecycle);
 	}
 }

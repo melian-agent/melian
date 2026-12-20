@@ -219,6 +219,61 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 		expect(await status(same, [{ check: "lens.other", version: "1" }])).toBe("dismissed");
 	});
 
+	it("leaves a dismissal made after its read as it is, and names it, when only an uncounted producer sights it", async () => {
+		const same = report();
+		const trigger = { file: "a.ts", index: 0, snippet: "a 5 again", hash: snippetHash("a 5 again") };
+		const retriggered = Finding.from({ ...same.toJSON(), properties: { ...same.properties, trigger } });
+		const result = await review({
+			files: {},
+			sighted: retriggered,
+			producers: [{ check: "lens.other", version: "1" }],
+			between: async (harness, id) => {
+				const root = await harness.root(context);
+				const answer = {
+					by: "Maintainer",
+					at: "2026-12-20T01:00:00Z",
+					reason: "Again.",
+					kind: "wont-fix" as const,
+				};
+				await root.commit((tx) => dismissFinding(tx, root.id, id, answer).then(() => undefined), context);
+			},
+		});
+		expect(result).toEqual({ status: "dismissed", unread: [same.id] });
+	});
+
+	it("keeps a dismissal an older Melian stored with no trigger when only an uncounted producer sights it", async () => {
+		const fake = createFakeModels();
+		const harness = await openHarness(createMemoryStorage(), { models: fake.models, registry: createRegistry() });
+		try {
+			const root = await harness.root(context, { agent: { model: fake.ref() } });
+			const finding = report();
+			const head = commit(repo, { "c.ts": edited("c", 19) });
+			const present = Revision.key({ base, head });
+			const sides = Revision.parseKey(dismissedAt)!;
+			const pairs = await TreePairs.ofPaths(repo, sides.base, sides.head, ["a.ts", "lib/x.ts"]);
+			const answer: Dismissal = { by: "Maintainer", at: "2026-12-20T00:00:00Z", reason: "Old.", kind: "wont-fix" };
+			await root.commit(async (tx) => {
+				await upsertFinding(tx, root.id, finding, present);
+				await upsertFinding(tx, root.id, finding, dismissedAt);
+				await dismissFinding(tx, root.id, finding.id, answer, dismissedAt, "P1", undefined, (path) =>
+					pairs.entries(path),
+				);
+				const { dismissedTrigger: _, ...lifecycle } = (await tx.doc(FindingsDocument, root.id)).items[finding.id]!
+					.lifecycle as Record<string, unknown>;
+				(await tx.doc(FindingsDocument, root.id)).items[finding.id]!.lifecycle = lifecycle as never;
+				await recordRevision(tx, root.id, present);
+			}, context);
+			const state = (await harness.snapshot(FindingsDocument, root.id, context))!;
+			expect(state.items[finding.id]!.lifecycle).not.toHaveProperty("dismissedTrigger");
+			const dismissed = await DismissedFindings.read(repo, { base, head }, state);
+			const other = [{ check: "lens.other", version: "1" }];
+			await root.commit((tx) => reopenDismissals(tx, root.id, present, [], dismissed, other), context);
+			expect((await readFindings(harness, root.id, present, context))[0]!.properties.status).toBe("dismissed");
+		} finally {
+			await harness.close(context);
+		}
+	});
+
 	it("tests only the sightings of the producers the review selected", async () => {
 		const files = { "lib/x.ts": edited("x", 12) };
 		expect((await review({ files, producers: [{ check: "lens.other" }] })).status).toBe("dismissed");

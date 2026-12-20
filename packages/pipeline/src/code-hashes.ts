@@ -176,7 +176,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
-	"packages/pipeline/src/dismissed-code.ts": "fff3529e3a5013c1f6761fd053461ba601352bea31219af0e6657314c8a8d777",
+	"packages/pipeline/src/dismissed-code.ts": "c69e218a11f1f67618e120922d8284ebf436dde0a63f9a67172b8c8d7ddc105b",
 
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 
@@ -186,7 +186,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/file-coverage.ts": "e855f8c7fc140eee91c721c266259696efdc811965216b6bd468eb2854668d5f",
 
-	"packages/pipeline/src/findings.ts": "aad180e6b17f03b02a934214fdb4c8271666422f90e670ffae466c433ebaa19e",
+	"packages/pipeline/src/findings.ts": "381ab9fc02890cc8ef9a45cc8a3f2af555411eff058a74c681efae155449ae54",
 
 	"packages/pipeline/src/graph-cache.ts": "e1e730c5a1f86852d9159f67664b36abc5fc69fad4c9bf56595e99289d194039",
 

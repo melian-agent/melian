@@ -435,12 +435,13 @@ export async function reopenDismissals(
 			// Any producer's trigger reopens, as upsertFinding does; only the counted producers' cited regions are tested.
 			const holds = wanted(key, sighting)
 				? dismissed.holds(id, record.lifecycle, DismissedFindings.regionsOf(sighting))
-				: true;
+				: dismissed.saw(id, record.lifecycle) || undefined;
 			if (holds === undefined) {
 				unread.push(id);
 				break;
 			}
-			if (!holds || dismissalChanged(record.lifecycle, sighting.properties, hunks)) {
+			const accepted = record.lifecycle.dismissedTrigger !== undefined;
+			if (!holds || (accepted && dismissalChanged(record.lifecycle, sighting.properties, hunks))) {
 				record.lifecycle = {
 					...reopenedAt(record.lifecycle, revision),
 					proof: unionOf(proofOf(sighting.properties.cause, sighting.properties.trigger)),
