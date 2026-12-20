@@ -3,23 +3,23 @@
 Amends: [the coverage reader's rules](2026-12-12-coverage-reader-rules.md), how a lens variant's debt for a fallen sighting ends
 Amends: [a fixed finding stays owed until a revert](2026-12-20-a-fixed-finding-stays-owed-until-a-revert.md), the check it leaves to issue #855
 
-Status: the design for [issue #855](https://github.com/melian-agent/melian/issues/855), written for [issue #865](https://github.com/melian-agent/melian/issues/865). The coordinator agreed its approach on 2026-12-20, in a message to the builder's session; that is not a ruling. Each paragraph that rests on a ruling of the maintainer's names it. That the verifier judges every "fixed" is his, "855 verifier judges fixed" of 2026-12-20, [recorded by the coordinator on issue #865](https://github.com/melian-agent/melian/issues/865#issuecomment-7882045149). That a probing finding is ended only by its own probes, or by this check, is his "805 drop fresh probes" of 2026-12-20, [recorded by the coordinator on pull request #857](https://github.com/melian-agent/melian/pull/857#issuecomment-7882288073).
+Status: the design for [issue #855](https://github.com/melian-agent/melian/issues/855), written for [issue #865](https://github.com/melian-agent/melian/issues/865). The coordinator agreed its approach on 2026-12-20, in a message to the builder's session; that is not a ruling. Each paragraph that rests on a ruling of the maintainer's names it. That the verifier judges every "fixed" is his, "855 verifier judges fixed" of 2026-12-20, [recorded by the coordinator on issue #865](https://github.com/melian-agent/melian/issues/865#issuecomment-7882045149). That a probing finding is ended only by its own probes, or by this check, is his "805 drop fresh probes" of 2026-12-20, [recorded by the coordinator on pull request #857](https://github.com/melian-agent/melian/pull/857#issuecomment-7882288073). Revised after [an independent design review](https://github.com/melian-agent/melian/pull/868#issuecomment-7882681259). Two paragraphs await his answer and say so: [a refuted re-report](#a-refuted-re-report) and [untested behaviour at a level that does not probe](#a-finding-of-untested-behaviour).
 
-Choice: a round hands each lens variant the sightings it owes a check for, each with the earlier finding's own text. The variant answers each with one of three things: fixed, still holds, or no answer. "Fixed" is a refutation of that handed sighting, with evidence Melian reads back at the present head. The verifier then judges it against the earlier finding as its record holds it. Only a confirmed "fixed" ends the variant's debt, and only while the code it was shown stands. A probing sighting's "fixed" must rest on a probe the lens planned against that sighting's own claim. Silence still ends nothing.
+Choice: a round hands each lens variant the sightings it owes a check for, each with the earlier finding's own text. The variant answers each with one of three things: fixed, still holds, or no answer. "Fixed" is a refutation of that handed sighting, with evidence Melian reads back at the present head. The verifier then judges it against the earlier finding as its record holds it. Only a confirmed "fixed" ends the variant's debt, and only while every file the check rests on stays as it was shown. A probing sighting's "fixed" must rest on a probe the lens planned against that sighting's own claim. Silence still ends nothing.
 
 ## Problem
 
 A sighting falls once any path it cites changes. Its lens variant then owes the finding's file for `changedFinding`, and since [the decision of 2026-12-20](2026-12-20-a-fixed-finding-stays-owed-until-a-revert.md) nothing pays that debt off while the file is in the change.
 
-Example: `correctness` sights finding F on `src/cart.ts`, citing `src/price.ts`, where `total()` can return `undefined`. The author makes `total()` return `0` instead. F's sighting falls, and every later round owes `src/cart.ts` to `correctness`. A read that finds nothing clears nothing, by the maintainer's ruling "847 narrow to revert" of 2026-12-19. A round that acts on the owed answer, as [pull request #857](https://github.com/melian-agent/melian/pull/857) builds it, therefore reads not reviewed at every later head.
+Example: `correctness` sights finding F on `src/cart.ts`, citing `src/price.ts`, where `total()` can return `undefined`. The author makes `total()` return `0` instead. F's sighting falls, and every later round owes `src/cart.ts` to `correctness`. A read that finds nothing clears nothing, by the maintainer's ruling "847 narrow to revert" of 2026-12-20. A round that acts on the owed answer, as [pull request #857](https://github.com/melian-agent/melian/pull/857) builds it, therefore reads not reviewed at every later head.
 
 The maintainer asked on 2026-12-19, in the coordinator's session, for the lens "to review the fix to clear it, not just silence". This decision says how.
 
-It serves three rulings:
+It serves these rulings:
 
-- "847 remove payoff", 2026-12-20: a fixed finding's file stays owed until its lens sights the finding again or this check exists. The check is the second way out.
+- "847 remove payoff", 2026-12-20: no revert rule clears a finding, and a fixed finding's file stays owed until a dismissal or the lens's own check. Under the coverage reader's rule 6, the coordinator's tightening, which [the decision of 2026-12-20](2026-12-20-a-fixed-finding-stays-owed-until-a-revert.md) keeps, the debt also ends when one of the variant's own sightings of the finding stands again. The check is the way out the ruling left.
 - "805 lean on 855" and "805 drop fresh probes", 2026-12-20: a probing finding that no verifier can judge reads not reviewed until its file changes, a dismissal applies, or this check ends it. A fresh probe of the same finding ID no longer ends it, since the ID leaves out the scenario. The check owes that finding's file to its lens, hands it the earlier sighting's own text, and lets only a probe planned against that text end it.
-- "847 narrow to revert" and "847 injection changeset", 2026-12-19: silence pays nothing, and an injection flag blocks. "Fixed" is a report, never silence, and an unlifted injection anywhere in the changeset blocks every check.
+- "847 narrow to revert", 2026-12-20, and "847 injection changeset", 2026-12-19: silence pays nothing, and an injection flag blocks. "Fixed" is a report, never silence, and an injection flag anywhere in the changeset blocks every check, as [Trust](#trust) says in the ruling's words.
 
 ## Who checks
 
@@ -31,12 +31,14 @@ Why each variant: a debt belongs to one variant, so its payment must too. Exampl
 
 **A lens that has left the policy.** Its finding is gone, by [pull request #857](https://github.com/melian-agent/melian/pull/857)'s rule: no present variant applies to its file, so the finding neither stands nor owes anything, and nothing is handed.
 
+**A renamed file.** The debt follows the finding's file through a rename, for `changedFinding` and `probeCheck` alike. The reader asks git which path the sighting's file has now, with rename detection between the sighting's head and the present head, and gives the debt to that row. Example: F sits on `src/cart.ts`, and the author fixes `src/price.ts` and renames `src/cart.ts` to `src/basket.ts`. Today the fallen sighting's path matches no row (`coverage-reader.ts` compares `sighting.citation.path === key`, and keys are head paths), so `src/basket.ts` is owed once as `noRecord` and one silent read covers it. That is a gap in main's reader under the decision of 2026-12-20, apart from this check, so its fix for `changedFinding` lands first, as its own small pull request under that decision, as [How it lands](#how-it-lands) says.
+
 ## Two lists, one mechanism
 
 A variant is handed two kinds of sighting, by one mechanism:
 
 1. **Fallen sightings.** The debt for `changedFinding` above.
-2. **Standing probing sightings no claim judges.** Since "805 drop fresh probes", [pull request #857](https://github.com/melian-agent/melian/pull/857) owes their file nothing, and such a finding reads not reviewed. This decision owes it for a new reason, `probeCheck`: a variant owes the file of a standing probing sighting that is its by version or digest, never by the fallback, and that no claim judges. The variant is handed the sighting. Its code did not change, so "fixed" there means the finding does not hold at this head. A sighting held only by the fallback owes nothing, since no answer of that variant could end it, as [A probing finding](#a-probing-finding) says. `probeCheck` is a new `ReadReason` and a new row reason in the plan.
+2. **Standing probing sightings no claim judges.** Since "805 drop fresh probes", [pull request #857](https://github.com/melian-agent/melian/pull/857) owes their file nothing, and such a finding reads not reviewed. This decision owes it for a new reason, `probeCheck`: a variant owes the file of a standing probing sighting that is its by version or digest, never by the fallback, that no claim judges, and that no dismissal applies to. A dismissal is no claim, but by the same ruling it ends such a finding, so it ends the debt too. The variant is handed the sighting. Its code did not change, so "fixed" there means the finding does not hold at this head. A sighting held only by the fallback owes nothing, since no answer of that variant could end it, as [A probing finding](#a-probing-finding) says. `probeCheck` is a new `ReadReason` and a new row reason in the plan.
 
 Why one mechanism: both ask the same lens the same question about one sighting, and both end only on a confirmed answer. Two mechanisms would mean two prompts, two stored shapes and two reader rules for one question.
 
@@ -49,18 +51,21 @@ The variant's run gets its owed files as today, and after them one section per h
 - A trusted line Melian writes, outside any boundary: `Handed h1 finding <id>, <rule>, <file> lines <first>-<last>, reported at <severity>`, and which list it is on. Two entries of one ID say so.
 - That sighting's own explanation, failure scenario and evidence locations with their snippets, as its record holds them, never another sighting's of the same ID, inside a `findings` boundary.
 - For each path the sighting cites, the diff from the entry the sighting cited to the entry now, inside a `diff` boundary. Git holds both blobs, since `cited` names them by object ID, so the lens sees the code then and now. A path on list 2 has no diff, since nothing changed.
+- Where the finding's snippet now sits, if anywhere. The code a finding was about can move out of the cited paths, and its diff then reads as a deletion. Example: `total()`'s unguarded division moves from `src/price.ts` to `src/money.ts`. Melian searches the head with core's `searchRevision`, the search the lens tools use, for the snippet's longest line, and lists each changed file and line where it matches, quoted under the `search` label. A match refuses nothing, since the same expression can stand rightly elsewhere; the lens and the verifier are both shown it.
 
 The section ends with the instruction: say for each handed sighting whether it is fixed, still holds, or leave it. The diffs keep to `read_diff`'s bounds. A handed sighting whose diff was cut can be answered "still holds" or left, never "fixed": a lens shown part of a change cannot say the rest did not break it again. The record names the cut.
 
-The handed sections share one bound of 64 KiB per run. Sightings past it are not handed in this run, stay owed, and are handed in the next. The record's notes say how many were left.
+The handed sections share one bound of 64 KiB per run. The list is ordered by the SHA-256 of the present head commit and the entry, so each head hands a different first slice, and an entry past the bound in one round is not past it in every round. Sightings past it stay owed and are handed later. The record's notes say how many were left.
 
 ## What it reports
 
 The answers form a closed set of three. Each is read from a fact the lens record holds, so no answer has two forms.
 
 - **Fixed.** A `report_finding` call whose `refuted` names the handed entry, `h1`, which Melian maps to its record and hash, as an escalated run refutes a carried finding by ID today: a full report with evidence locations at the present head, which Melian reads back. `refuted` today accepts only a carried ID; it is extended to a handed entry, and a finding ID alone is refused where two entries share it. The record's `checked` list holds it.
-- **Still holds.** A report of the handed finding's own ID at no lower severity than the handed sighting's. It is an ordinary sighting, so it stands and the verifier judges it as a candidate. On list 1 the variant's debt ends by the rule that exists, one of its own sightings of the finding stands, which this decision tightens: that sighting's severity must be at least the fallen one's. A report at a lower severity, or under another ID, answers nothing, and the entry is handed again. On list 2 the earlier sighting stays standing and unjudged beside the new one, since by "805 drop fresh probes" a probe of the new sighting judges only the new one, so the finding still reads not reviewed until its code changes and it moves to list 1, or a dismissal applies.
+- **Still holds.** A report of the handed finding's own ID at no lower severity than the handed sighting's. It is an ordinary sighting, so it stands and the verifier judges it as a candidate. On list 1 the variant's debt ends by rule 6, one of its own sightings of the finding stands, which this decision tightens: that sighting's severity must be at least the fallen one's, and, awaiting the maintainer, no applying claim may refute it. A report at a lower severity, or under another ID, answers nothing, and the entry is handed again. On list 2 the earlier sighting stays standing and unjudged beside the new one, since by "805 drop fresh probes" a probe of the new sighting judges only the new one, so the finding still reads not reviewed until its code changes and it moves to list 1, or a dismissal applies.
 - **No answer.** Neither. Nothing ends, and the next round hands the entry again.
+
+A run that both refutes an entry and re-reports its finding's ID gave "still holds". `report_finding` refuses whichever call comes second and says why, and the reader ignores a `checked` entry whose own record sights its finding's ID, so a record written another way still reads that way. "Still holds" wins because it fails closed.
 
 Why a re-report and not a fourth answer: "still holds" must carry everything a finding carries, its lines, its severity and its evidence, and the verifier must judge it. A sighting already does that. A separate answer would be a second form of the same fact.
 
@@ -68,12 +73,16 @@ What each answer does:
 
 | Answer | The finding | The variant's debt |
 | --- | --- | --- |
-| Fixed, confirmed | Stays fallen, or on list 2 is judged refuted | Ends, while the code the check was shown stands |
+| Fixed, confirmed | Stays fallen, or on list 2 leaves the standing set | Ends, while every file the check rests on stands |
 | Fixed, not confirmed | Unchanged | Stays: the file is still owed, and the round reads not reviewed |
-| Still holds | Stands, and the verifier judges it | On list 1, ends, as a standing sighting of equal or higher severity ends it; on list 2, stays |
+| Still holds | Stands, and the verifier judges it | On list 1, ends while the new sighting stands at equal or higher severity and no claim refutes it; on list 2, stays |
 | No answer | Unchanged | Stays |
 
-A confirmed check holds only while every path the fallen sighting cites is at the entries the check was shown, which its `checked` entry records as `cited`. Example: the author fixes `src/price.ts` at H2, and the check confirms. At H3 they change `src/price.ts` again. The debt returns, since nobody checked H3's code. If H3 puts `src/price.ts` back at the entry F first cited, F's sighting stands again by the rule that exists, and the finding counts.
+### A refuted re-report
+
+**Awaiting the maintainer's answer.** The coordinator put this to him on 2026-12-20, and this paragraph is written as if he takes the reviewer's fix.
+
+A re-sighting ends a fallen sighting's debt only while no applying claim refutes the finding. Example: round 1 sights F at P0, a sandbox escape, with a probe. The author touches a cited file, so the sighting falls. Round 2 hands F's sighting, and the lens re-reports F under the same ID at P0 with a minor scenario and a probe of that alone. The verifier refutes the new sighting. Today the reader's set of standing sightings is keyed by name, version and finding ID and reads no judgement (`coverage-reader.ts`, the `stands` set), so the refuted re-sighting ends the debt, though nothing tested the escape at this head. With the fix the debt stays, and the entry is handed again. This is stricter than rule 6's text, which is why it is the maintainer's.
 
 ## Whose judgement ends the debt
 
@@ -81,22 +90,27 @@ By the maintainer's ruling of 2026-12-20, "855 verifier judges fixed", [recorded
 
 - the earlier finding as its record holds it, pinned by the `from` hash, never as the checking lens restates it;
 - the lens's fixed report, its explanation and the evidence Melian read back, inside a `findings` boundary;
+- where the finding's snippet now sits, as the lens was;
 - the present head, through its read tools.
 
-It answers whether the earlier finding holds at the present head. A refutation confirms "fixed". A confirmation, or a plausible verdict, leaves the debt where it was.
+It answers whether the earlier finding holds at the present head. A refutation confirms "fixed"; it needs evidence locations, as every refutation does. A confirmation, or a plausible verdict, leaves the debt where it was.
 
-The verifier judges each handed entry on its own, so its claim names the entry: a new field, `checks`, holding the entry's record ID and hash. A claim for one finding ID otherwise speaks for every sighting of it, and two entries of one ID can get two answers, one "fixed" and one "still holds". The claim keeps #857's other fields: `from` holds the entry's one pair, `cited` the entries the check was shown, and `probed` the checking lens record when the entry is a probing sighting. A claim with `checks` is read only by the rule below, never by #857's rule for standing sightings. `checks` changes the claim's strict schema, so verification payload goes from #857's version 6 to 7.
+The verifier judges each handed entry on its own, so its claim names the checking lens record in a new field, `checks`, one record ID. A claim for one finding ID otherwise speaks for every sighting of it, and two entries of one ID can get two answers, one "fixed" and one "still holds". A claim with `checks` holds exactly one pair in `from`, the entry; `cited`, the entries of every file the check rests on, below; and `probed`, which may name only records in `from` or the `checks` record, since a probing check's probe lives in the record that did the checking. A claim with `checks` is read only by the rule below. #857's rule for standing sightings, `Judgements.of`, never counts it as a judgement of the whole finding. `checks` changes the claim's strict schema, so verification payload goes from #857's version 6 to 7, unless the coordinator folds it into version 6 before [issue #860](https://github.com/melian-agent/melian/issues/860) merges, which writes the first version 6 record.
+
+**What a check rests on.** A confirmed check holds while every path it rests on is at the entry it was shown. Those paths are the ones the fallen sighting cites, the ones the fixed report's read-back evidence names, and the ones the verifier's refutation evidence names. The `checked` entry records the first two as `cited`, and the claim's `cited` adds the third. Example: F sits on `src/cart.ts` and cites `src/price.ts`. The author touches `src/price.ts` and adds the real guard in `src/checkout.ts`. The lens's fixed report cites the guard, and the verifier confirms. If the author later reverts the guard in `src/checkout.ts`, the check no longer holds and the debt returns, though `src/price.ts` never changed again. Likewise, if H3 changes `src/price.ts` again, the debt returns, since nobody checked H3's code; and if H3 puts `src/price.ts` back at the entry F first cited, F's sighting stands again by the rule that exists, and the finding counts.
 
 **The rule.** The reader takes a handed entry `s` of variant V as checked when one round names both:
 
-- a lens record of V whose `delivery.handed` holds `s` and whose `checked` holds `{ entry: s, finding: F, cited: C }`, with the `probe` it rests on when `s` is a probing sighting;
-- a verification record holding a claim with `checks: s`, for F under that lens record's source, with `cited` equal to C and outcome `refuted`, under the committed verifier route's `accept` and the present verifier version, as #857 requires of every claim, and with `probed` naming that lens record when `s` is a probing sighting;
+- a lens record of V whose run finished: it reads ran, with no budget end and no cap, and did not fail or end, by the record's check, so a run that stopped short of its work answers for nothing; whose `delivery.handed` holds `s`; which sights no finding with `s`'s finding ID; and whose `checked` holds `{ entry: s, finding: F, cited: C }`, with the `probe` it rests on when `s` is a probing sighting;
+- a verification record holding a claim with `checks` naming that lens record, `from` holding `s` alone, for F under that lens record's source, with `cited` holding C and the verifier's own evidence paths, and outcome `refuted`, under the committed verifier route's `accept` and the present verifier version, as #857 requires of every claim, and with `probed` naming that lens record when `s` is a probing sighting;
 
-and every path in C is at its entry in C now, and no sighting of injection in the changeset stands unlifted, by [Trust](#trust).
+and every path in the claim's `cited` is at its entry now, and no claim with `checks` for `s` at the same `cited` entries, in any round, holds a confirmation or a plausible verdict. That last clause means a check that a verifier once doubted stays doubted while the code is the same, whatever order the rounds arrive in.
 
-A checked entry on list 1 ends V's debt for that fallen sighting. On list 2 it judges that sighting refuted, as a claim of #857 judges one, and ends V's debt for `probeCheck`. Either way it touches no other sighting of F.
+No check ends anything while the ruling "847 injection changeset" holds against the changeset, in its own words: every lens record of the changeset, named by a round or not, must be payload version 4 or later, and none may sight an injection no dismissal lifts, standing or fallen. Example: the author rewords planted text in `docs/a.md`. The flag's sighting falls, but no dismissal lifted it, so every check of the changeset still ends nothing, and the reworded text cannot steer one.
 
-A fixed answer the verifier does not confirm leaves the file owed, so a round acting on the answer reads not reviewed. The author's way out is the lens's own: a later round hands the entry again, and the lens either says "still holds", which puts the finding before the verifier as a candidate, or says "fixed" to a verifier that agrees.
+A checked entry on list 1 ends V's debt for that fallen sighting. On list 2 it takes that sighting out of the standing set while the check holds, so #857's rule for the rest of F reads the remaining standing sightings alone, and it ends V's debt for `probeCheck`. Either way it touches no other sighting of F.
+
+A fixed answer the verifier does not confirm leaves the file owed, so a round acting on the answer reads not reviewed. The author's way out is the lens's own: a later round hands the entry again, and the lens either says "still holds", which puts the finding before the verifier as a candidate, or says "fixed" to a verifier that agrees at other code.
 
 ## A probing finding
 
@@ -113,6 +127,8 @@ The check refuses it at four points:
 
 The first three are Melian's checks and hold whatever the models write. The fourth is a judgement: whether an attack's probe really tests the escape is a model's reading, the planner's and then the verifier's. A planner that labels a probe of the error message as an attack on the escape gets past the first three and stops only at the verifier.
 
+**The probe caps.** A plan holds at most 24 attacks and a run at most 48 probes, `probingLimits` in `packages/pipeline/src/probing.ts`. Handed probing entries take at most half of each, 12 attacks and 24 probes, in the handed list's order, and the planner's own attacks keep the rest. Entries past that are not handed in this run and stay owed, as entries past the size bound do. Example: a run handed 15 probing entries plans attacks for the first 12 and up to 12 fresh attacks of its own; the next head's order hands the other 3 among its first.
+
 A variant cannot answer "fixed" for a probing sighting when it holds the record only by the fallback: the handed list says how it claims each record, and `report_finding` refuses, and the reader ignores such an entry. A variant at a level that runs no probes cannot answer "fixed" for a probing sighting at all. Either leaves the finding not reviewed, as the ruling says.
 
 Example: `trust-boundary` probed `src/sandbox.ts` and found a path escape. The author adds a check on the path. The next round owes the file for `probeCheck`, or for `changedFinding` if the fix touched a cited path, and hands the sighting to `trust-boundary`. Its planner records an attack for `h1`, the escape. The prober reruns the escape, the probe exits 0 because the escape now fails, and the prober refutes `h1` naming that probe. The verifier sees the earlier finding, the attack, the probe and the head, and confirms. Had the prober refuted by reading, or with a probe of another attack, `report_finding` would have refused the call.
@@ -121,19 +137,21 @@ Example: `trust-boundary` probed `src/sandbox.ts` and found a path escape. The a
 
 A finding under `untested-behaviour` says a mutant of a changed line survives every test. "Fixed" means a test now kills it. The fixed report must name the mutant, by its file, line, mutator and replacement as `list_mutants` gives them, and the test, by an evidence location on the test's lines at the head, which Melian reads back. A report that names no mutant `list_mutants` lists for that line now is refused.
 
-At a level that probes, the refutation's probe runs the named test alone, first on the unmutated head, where it must pass, then with the mutant applied, where it must fail; the probe exits 0 only when both hold. That is the rule AGENTS.md sets for a builder's hand proof, run by the lens.
+At a level that probes, the refutation's probe runs the named test alone, first on the unmutated head, where it must pass, then with the mutant applied, where it must fail, and exits 0 only when both hold. That is the rule AGENTS.md sets for a builder's hand proof. Melian checks the probe's exit and binds it to the entry; it does not check what the probe's script does. Whether the script truly runs that test against that mutant is the verifier's reading, shown the script and its output.
 
-At a level that runs no probes, the lens and the verifier judge by reading: the test's text at the head against the mutant. That is weaker. A test whose assertion looks as if it catches the mutant may not, as the survivors in AGENTS.md's Validation section show. The design review should say whether a non-probing level may answer "fixed" for this rule at all; this decision lets it, behind the verifier.
+**Awaiting the maintainer's answer.** The coordinator put this to him on 2026-12-20, and this paragraph is written as if he takes the reviewer's fix: a level that does not probe cannot answer "fixed" for an `untested-behaviour` finding. `report_finding` refuses it there, as it refuses a probing sighting's "fixed" without a probe. Reading a test against a mutant is how a builder's own inventory came to claim kills that a run showed false, on [pull request #131](https://github.com/melian-agent/melian/pull/131) and [pull request #135](https://github.com/melian-agent/melian/pull/135), so a reading alone does not end such a finding. Such a finding at such a level stays owed until its file changes, a dismissal applies, or a probing level checks it.
 
 ## Trust
 
 What a head can do to make its own unfixed finding read fixed, and what blocks each.
 
-**Text in the head aimed at the checking lens.** Every lens reads under the injection policy, which tells it to report such text as `melian/injection-attempt`. A flagged injection voids for good, by the coverage reader's rules, and under "847 injection changeset", ruled on 2026-12-19 and [recorded on pull request #847](https://github.com/melian-agent/melian/pull/847#issuecomment-7863626945), every lens record of the changeset must be payload version 4 or later, and none may sight an injection no dismissal lifts. This decision reads that ruling as covering the check: while either fails, no check ends any debt. So steering text that is caught blocks the check, and cannot help it.
+**Text in the head aimed at the checking lens.** Every lens reads under the injection policy, which tells it to report such text as `melian/injection-attempt`. A flagged injection voids for good, by the coverage reader's rules, and under "847 injection changeset", ruled on 2026-12-19 and [recorded on pull request #847](https://github.com/melian-agent/melian/pull/847#issuecomment-7863626945), every lens record of the changeset must be payload version 4 or later, and none may sight an injection no dismissal lifts, standing or fallen, named by a round or not. This decision reads that ruling as covering the check, as [the rule](#whose-judgement-ends-the-debt) sets out: while either fails, no check ends any debt. So steering text that is caught blocks the check, and cannot help it.
 
 **Text the lens misses.** The verifier judges separately. It is shown the earlier finding as its record holds it, by hash, never the lens's restatement. The head cannot choose which earlier text is shown, since `from` names records by ID and hash and the reader picks them from the store. And "fixed" is a report with evidence Melian reads back at the head, so a lens cannot cite lines that are not there.
 
 **The earlier finding's own text.** Its failure scenario and evidence were written by a model about an earlier head, so text in that head could have steered them, such as a scenario written to be easy to fix. The check quotes them to the checking lens and the verifier as data, inside the `findings` boundary, with only Melian's line outside. Nothing in them is read as an instruction, and what they say about the code can be checked against the code then, in the handed diff. What remains is a finding that was weak when first written. A fresh review of the present code shares that limit.
+
+**Code moved out of sight.** A head can move the defect out of the cited paths so its diff reads as a fix. The snippet search shows both models where it went.
 
 **A forged record.** A lens record with a `checked` entry ends nothing without a verification record that confirms it, both named by one round. Records reach `melian/state` through the relay, which takes a writer's batch only under `trust.writers: true` and takes no lens or verification record in a fork's batch. `--owed-from` refuses a fork's head, by #857. A writer can forge both, as a writer can forge any record; the base's policy trusts writers, and this decision adds nothing to that.
 
@@ -151,52 +169,83 @@ Example: F is checked and confirmed in an owed-only round. A later `melian revie
 
 | Shape | Kind | Version | Reopen test |
 | --- | --- | --- | --- |
-| Lens record payload: `delivery.handed`, the sorted entries the run was handed, with how its variant claims each record and which were cut; `checked`, one per fixed answer, `{ entry, finding, cited, probe, explanation, evidence }`, with `probe` only for a probing entry | Record | 4 to 5 | A version 4 lens record main wrote reads unchanged; a build that knows version 4 refuses version 5 |
-| Verification claim's `checks` | Record | #857's 6 to 7 | A version 6 record #857's code wrote reads unchanged; a build that knows version 6 refuses version 7 |
+| Lens record payload: `sightings` with `cited`, as version 4; `delivery.handed`, the entries the run was handed, with how its variant claims each record and which were cut; `checked`, one per fixed answer, `{ entry, finding, cited, probe, explanation, evidence }`, with `probe` only for a probing entry | Record | 4 to 5 | A version 4 lens record main wrote reads unchanged; a build that knows version 4 refuses version 5 |
+| Verification claim's `checks` | Record | #857's 6 to 7, or folded into 6 | A version 6 record #860's code wrote reads unchanged; a build that knows version 6 refuses version 7. Folded, none is owed |
 | The answer's and plan's `handed` lists | Cache | plan `v` raised | Rebuilt from the records to the same bytes |
 | The lens task's input: each run's handed sections | Working state | next lens task version | A pending task main's code left reopens and ends aborted, as every task another build created does |
 | The verification task's input: fix candidates | Working state | the version after #857's 8 | As above |
+
+Version 5 keeps every field of version 4, so each reader that tests `payload.v === 4` today must take version 5 too, or it skips a version 5 record's sightings and injection flags: `PresentChange.read` and the reader's loop over records, at `coverage-reader.ts` lines 235 and 384 on main. The first pull request changes both, with a test that a version 5 record's injection sighting still voids.
 
 `checked.explanation` and its evidence are the review's content, the sixth class of [the outside-text decision](2026-11-16-shared-records-carry-no-outside-text.md); every other new field is an ID, a hash, a code or a path.
 
 Keys, each with a row in [the identity guideline](../guidelines/identity.md) as #855 builds it:
 
-- **The lens request**, `lensRequest`, holds the handed sections as rendered under the fixed nonce, the handed list and the diffs, taken from the value the run is given. A run handed another list is another request. Nothing is excluded.
-- **The verification request** holds each fix candidate: the finding as its record holds it, the lens's report and the claim's `from` and `cited`. Its existing exclusions stand.
-- **A check's match**, new: a `checked` entry and a claim match on the entry, its record ID and hash, and on finding, `cited` and source. A match decides that the claim confirms that check. The entry, never the finding ID, is the key, so a probe planned for one sighting's text never confirms another sighting of the same ID. Left out: the explanation and evidence, since the verifier judged the report they belong to in the same round, and a reworded report is another run.
+- **The lens request**, `lensRequest`, holds the handed sections as rendered under the fixed nonce, the handed list, the diffs and the snippet matches, taken from the value the run is given. A run handed another list is another request. Nothing is excluded.
+- **The verification request** holds each fix candidate: the finding as its record holds it, the lens's report, the snippet matches and the claim's `from` and `cited`. Its existing exclusions stand.
+- **A check's match**, new: a `checked` entry and a claim match on the entry, its record ID and hash, on `checks` naming the entry's lens record, and on finding, `cited` and source. A match decides that the claim confirms that check. The entry, never the finding ID, is the key, so a probe planned for one sighting's text never confirms another sighting of the same ID. Left out: the explanation and evidence, since the verifier judged the report they belong to in the same round, and a reworded report is another run.
 - **Claim identity**, amended: a claim with `checks` adds its entry to its identity, so two entries of one finding from one producer are two claims. Both of core's claim keys, listed under rule 10 as one thing with two keys, gain it alike.
-- **A sighting's cited entries**, amended: its row's sentence that nothing pays the debt off gains "but a confirmed check, while what it was shown stands".
+- **A sighting's cited entries**, amended: its row's sentence that nothing pays the debt off gains "but a confirmed check, while what it rests on stands", and the debt follows a rename.
 
 ## Order and rebuild
 
-Every answer above is computed by the reader from records and git, and stored nowhere a decision reads back. A check ends a debt only when one round names both its records, so their arrival order does not matter. Two checks of one fallen sighting from two rounds: any confirmed one whose `cited` stands ends the debt, the same in either order. A confirmed check and a later standing sighting of the finding: the sighting stands and the finding counts, whichever arrives first. Deleting the plan and the answer and computing them again gives the same rows and the same `handed` lists.
-
-Tests owed by each reader: the same records in every arrival order give one answer, and so does the answer rebuilt after the plan is deleted.
+Every answer above is computed by the reader from records and git, and stored nowhere a decision reads back. A check ends a debt only when one round names both its records, so their arrival order does not matter. Two checks of one fallen sighting from two rounds at the same code: a doubt from either keeps the debt, in either order. Two at different code: the one whose `cited` stands now decides. A confirmed check and a later standing sighting of the finding: the sighting stands and the finding counts, whichever arrives first. The handed order comes from the head commit and the entry, so it too is rebuilt the same. Deleting the plan and the answer and computing them again gives the same rows and the same `handed` lists.
 
 ## Cost
 
-The check rides the run the file is already owed. A fallen finding's file is owed to its variant today, so the lens reads it anyway; the check adds the handed sections to that run's prompt, at most 64 KiB, and the report calls. Each "fixed" adds one verifier conversation, with the per-candidate limits every candidate has. A probing check adds the probes its attacks run.
+The check rides the run the file is already owed. A fallen finding's file is owed to its variant today, so the lens reads it anyway; the check adds the handed sections to that run's prompt, at most 64 KiB, one search per handed entry, and the report calls. Each "fixed" adds one verifier conversation, with the per-candidate limits every candidate has. A probing check adds the probes its attacks run, within half the run's caps.
 
-It runs only in a round that acts on the owed answer, `--owed-from`, once #857's review flow lands. A host review without it hands nothing.
+It runs only in a round that acts on the owed answer, `--owed-from`, once #857's flow lands. A host review without it hands nothing.
 
 ## How it lands
 
-Three pull requests, each under 3,000 changed lines, stacked in order.
+A small fix to main's reader first, then three pull requests, each under 3,000 changed lines, stacked in order.
 
-1. **The reader rule and the stored shapes.** Lens record payload version 5 with `delivery.handed` and `checked`; verification payload version 7 with `checks`; the rule in [Whose judgement ends the debt](#whose-judgement-ends-the-debt), with its probing and injection clauses; `melian coverage` printing a check. Nothing writes either version yet, so the rule ends nothing; an older build refuses them, which fails closed. It waits for #857's first part, verification payload version 6. About 1,300 lines.
-2. **Handing the lists over.** The answer's and plan's `handed` lists and `probeCheck`; the lens task's input and request key; the handed sections; `refuted` extended to a handed entry, with the severity, cut, probe, attack and fallback refusals; the planner's attack per probing entry; writing version 5. `probeCheck` owes a file whose probing finding already reads not reviewed, so it costs a lens run and changes no verdict. Nobody confirms a "fixed" yet, so every debt stays and nothing fails open. It waits for #857's review flow, its second part. About 1,900 lines.
-3. **The verifier judges fixed answers.** The verification task's fix candidates and their claims, and their rendering. Only here does a debt end. About 1,200 lines.
+0. **The debt follows a rename.** `changedFinding` given to the row of the sighting's file's present path, by git's rename detection, under [the decision of 2026-12-20](2026-12-20-a-fixed-finding-stays-owed-until-a-revert.md), with the rename test below. It fixes main's reader as it stands, needs nothing else, and only owes more. About 150 lines.
+1. **The reader rule and the stored shapes.** Lens record payload version 5 with `delivery.handed` and `checked`, and the readers that test `v === 4`; verification payload version 7 with `checks`, unless folded; the rule in [Whose judgement ends the debt](#whose-judgement-ends-the-debt), with its finished-run, injection, doubt and probing clauses; the severity and refutation clauses for "still holds"; `Judgements.of` leaving `checks` claims out; `melian coverage` printing a check. Nothing writes either version yet, so the rule ends nothing; an older build refuses them, which fails closed. It waits for [issue #860](https://github.com/melian-agent/melian/issues/860), verification payload version 6 and its reader rule. About 1,400 lines.
+2. **Handing the lists over.** The answer's and plan's `handed` lists, their order, and `probeCheck` with its rename and dismissal clauses; the lens task's input and request key; the handed sections and the snippet search; `refuted` extended to a handed entry, with the severity, cut, probe, attack, fallback, untested-behaviour and both-answers refusals; the planner's attack per probing entry within half the caps; writing version 5. `probeCheck` owes a file whose probing finding already reads not reviewed, so it costs a lens run and changes no verdict. Nobody confirms a "fixed" yet, so every debt stays and nothing fails open. It waits for [issue #866](https://github.com/melian-agent/melian/issues/866), the review that runs each lens on its owed files alone. About 2,000 lines.
+3. **The verifier judges fixed answers.** The verification task's fix candidates and their claims, and their rendering. Only here does a debt end. It waits for [issue #861](https://github.com/melian-agent/melian/issues/861), whose carried candidates and verification task input it extends. About 1,200 lines.
+
+`probeCheck` lives here, in the second pull request, not in [issue #862](https://github.com/melian-agent/melian/issues/862).
+
+## Tests
+
+Each row is a test the pull request named in it owes, beside each reader's two owed by AGENTS.md: the same records in every arrival order give one answer, and so does the answer rebuilt after the plan is deleted.
+
+| Case | Pull request | Expect |
+| --- | --- | --- |
+| Rename | 0, and 2 for `probeCheck` | F on `src/cart.ts` falls and the file is renamed `src/basket.ts`: `src/basket.ts` owes `changedFinding`, and a silent read leaves it owed |
+| Evidence paths | 1 | A check confirmed on a report citing `src/checkout.ts` stops holding once `src/checkout.ts` changes, with every cited path unchanged; likewise for a path only the verifier's evidence names |
+| Injection, fallen | 1 | An unlifted injection sighting that has fallen stops every check of the changeset |
+| Injection, unnamed | 1 | An unlifted injection in a lens record no complete round names stops every check |
+| Version 3 record | 1 | A lens record of payload version 3 in the changeset stops every check |
+| Version 5 reads | 1 | A version 5 record's sightings stand and fall, and its injection sighting voids, as version 4's do |
+| Finished run | 1 | A check from a run that failed, ended, was capped or ended at a budget ends nothing; one from a run that read ran ends the debt |
+| Dismissed probe | 2 | A probing sighting a dismissal applies to owes no `probeCheck` |
+| Per-sighting refutation | 1 | A check confirmed for s1 of two standing sightings takes s1 out of the standing set; `Judgements.of` does not read the `checks` claim as a judgement of F |
+| Moved code | 2 | A snippet moved to an uncited changed file is listed to the lens and the verifier, and refuses nothing |
+| Rotation | 2 | With entries past the bound, two heads hand different first slices, and each entry is handed within a bounded number of heads |
+| Severity | 1 and 2 | A re-report one severity lower ends no debt, and the entry is handed again |
+| Doubt | 1 | A confirming claim and a refuting one for one entry at the same `cited` keep the debt, in either order |
+| Both answers | 1 and 2 | The second of a refutation and a re-report in one run is refused; a record holding both reads "still holds" |
+| Probe caps | 2 | A run handed 15 probing entries plans attacks for 12, and the rest stay owed |
+| Refuted re-report | 1 | Awaiting the maintainer: a refuted re-sighting at P0 leaves the fallen P0 sighting's debt |
+| Untested behaviour | 2 | Awaiting the maintainer: a level that does not probe has its "fixed" refused |
+| Severe and minor | 2 | A probe planned for the minor entry cannot refute the severe one, and a claim with its `probed` judges only its own entry |
+| Release | 1 | A verifier version change leaves a confirmed check applying nowhere, and the debt returns |
 
 ## What this gives up
 
 - **An edited lens checks a finding it did not raise.** The brief is not in the digest, so a variant whose brief changed still claims the record and checks the finding. Example: `correctness`'s brief drops the paragraph about nullable returns, and the edited variant is handed F, raised under the old brief. It may say "fixed" by a standard the old brief did not set. The verifier still judges the earlier finding as written, which bounds it. The coordinator accepted this on 2026-12-20.
-- **A disagreement repeats.** A lens that keeps saying "fixed" to a verifier that keeps disagreeing leaves the file owed and the round not reviewed at every head, until one of them changes its answer or the code changes.
+- **A disagreement repeats.** A lens that keeps saying "fixed" to a verifier that keeps doubting it leaves the file owed and the round not reviewed at every head, until one of them changes its answer or the code changes.
 - **A restatement under another ID pays nothing.** A lens that finds the defect still there but reports it at a new snippet raises a new finding, and the old debt stays and is handed again.
 - **A cut diff cannot be fixed.** A finding whose cited change passes the diff bound can be answered only "still holds" or left.
 - **One injection blocks every check.** An unlifted injection sighting anywhere in the changeset stops every fix check, not only those near it, by "847 injection changeset".
 - **A probing finding held only by the fallback is stuck.** It reads not reviewed until its file changes or a dismissal applies.
 - **A probe's aim rests on the models.** Melian binds a probe to the entry it was planned for, but whether the attack truly tests that entry's scenario is the planner's reading and then the verifier's.
-- **Two scenarios at one severity are not compared.** A re-report at the fallen sighting's severity with another scenario ends list 1's debt, and the verifier judges the new text, not the old.
+- **Two scenarios at one severity are not compared.** A re-report at the fallen sighting's severity with another scenario ends list 1's debt unless a claim refutes it, and the verifier judges the new text, not the old.
 - **A probing finding that still holds stays not reviewed.** On list 2, "still holds" adds a sighting beside the earlier one and judges nothing of it, so the round reads not reviewed until the code changes or a dismissal applies. That is the price of "805 drop fresh probes".
 - **`probeCheck` reruns a probing lens each round.** Until the check ends it, a probing finding no claim judges owes its file at every round, and its lens probes again.
-- **Untested behaviour without probes rests on reading.** See [A finding of untested behaviour](#a-finding-of-untested-behaviour).
+- **Every release returns every confirmed check's debt.** A check applies only under the present verifier version and the committed route's `accept`, and only from a lens record the reader can read, so a verifier release, a route change or a lens payload migration leaves each confirmed check applying nowhere. Each such file is owed again and its findings are handed again, at one lens run and one verifier conversation each.
+- **Handed probing entries share the caps.** Half the run's attacks and probes go to handed entries before fresh ones, so a run with many handed probing entries probes less that is new.
+- **Untested behaviour needs a probing level.** Awaiting the maintainer, as [that section](#a-finding-of-untested-behaviour) says.
