@@ -63,6 +63,12 @@ describe("movedPaths", () => {
 		expect(await movedPaths(root, from, to)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
 	});
 
+	it("keeps a byte-order mark that begins a path", async () => {
+		const marked = `${String.fromCharCode(0xfeff)}basket.ts`;
+		const { root, from, to } = repository((root) => git(root, "mv", "src/cart.ts", marked));
+		expect(await movedPaths(root, from, to)).toEqual(new Map([["src/cart.ts", marked]]));
+	});
+
 	it("follows content when a file is renamed away and another renamed into its path", async () => {
 		const { root, from, to } = repository((root) => {
 			git(root, "mv", "src/cart.ts", "src/basket.ts");

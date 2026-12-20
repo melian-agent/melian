@@ -216,7 +216,8 @@ export async function movedPaths(
 	];
 	const result = await git(repoRoot, args, { deadlineMs }).catch(() => undefined);
 	if (result === undefined || result.code !== 0 || result.timedOut) return undefined;
-	const decoder = new TextDecoder("utf-8", { fatal: true });
+	// A path may begin with U+FEFF, which a decoder that strips a byte-order mark would drop.
+	const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 	const fields: string[] = [];
 	try {
 		for (let start = 0; start < result.stdoutBytes.length; ) {
