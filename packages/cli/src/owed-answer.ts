@@ -132,6 +132,50 @@ export class OwedAnswer {
 	}
 
 	/**
+	 * Checks the first four steps of a plan against this review: its bytes hash to `plan.sha256`, they are a canonical,
+	 * strictly valid plan, and it names this review's changeset, revision, merge bases `bases` and policy. It reads no
+	 * store. Returns the parsed plan.
+	 */
+	static async checkPlan(
+		options: {
+			readonly changeset: Changeset;
+			readonly source: RepositorySource;
+			readonly plan: { readonly path: string; readonly sha256: string };
+		},
+		bases: readonly string[],
+	): Promise<PlanBytes> {
+		const { changeset, source } = options;
+		const { path, sha256 } = options.plan;
+		// The bytes are read once: the hash and the parse both read these, never the file again.
+		const bytes = await readFile(path);
+		const hash = PlanBytes.hash(bytes);
+		if (hash !== sha256) throw new CliError(`the plan at ${path} hashes to ${hash}, not to --expect-plan ${sha256}`);
+		let file: PlanBytes;
+		try {
+			file = PlanBytes.parse(bytes);
+		} catch (error) {
+			if (error instanceof PlanError) throw new CliError(`the plan at ${path} is refused: ${error.message}`);
+			throw error;
+		}
+		const { plan } = file;
+		const { tier, floor, commit } = await OwedAnswer.#policyOf(changeset, source);
+		const differs = (field: string, planned: unknown, now: unknown) => {
+			if (canonicalJson(planned) !== canonicalJson(now))
+				throw new CliError(
+					`the plan names another ${field} than this review: ${canonicalJson(planned)}, not ${canonicalJson(now)}`,
+				);
+		};
+		differs("changeset", plan.changeset, changeset.id);
+		differs("base", plan.base, changeset.revision.base);
+		differs("head", plan.head, changeset.revision.head);
+		differs("set of merge bases", plan.mergeBases, [...bases].sort());
+		differs("policy commit", plan.policy.commit, commit);
+		differs("tier", plan.policy.tier, tier);
+		differs("floor", plan.policy.floor, floor);
+		return file;
+	}
+
+	/**
 	 * The answer a review with `--owed-from` acts on, by [the rebuild decision](../../../docs/decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md).
 	 * It refuses a head with no history shared with its base. With a plan it then checks, in order: the plan's bytes hash
 	 * to `plan.sha256`; they are a canonical, strictly valid plan; it names this review's changeset, revision, merge bases
@@ -161,33 +205,8 @@ export class OwedAnswer {
 				env,
 				...(store.kind === "git" && resumeAt !== undefined ? { at: resumeAt } : {}),
 			});
-		const { path, sha256 } = options.plan;
-		// The bytes are read once: the hash and the parse both read these, never the file again.
-		const bytes = await readFile(path);
-		const hash = PlanBytes.hash(bytes);
-		if (hash !== sha256) throw new CliError(`the plan at ${path} hashes to ${hash}, not to --expect-plan ${sha256}`);
-		let file: PlanBytes;
-		try {
-			file = PlanBytes.parse(bytes);
-		} catch (error) {
-			if (error instanceof PlanError) throw new CliError(`the plan at ${path} is refused: ${error.message}`);
-			throw error;
-		}
+		const file = await OwedAnswer.checkPlan({ changeset, source, plan: options.plan }, bases);
 		const { plan } = file;
-		const { tier, floor, commit } = await OwedAnswer.#policyOf(changeset, source);
-		const differs = (field: string, planned: unknown, now: unknown) => {
-			if (canonicalJson(planned) !== canonicalJson(now))
-				throw new CliError(
-					`the plan names another ${field} than this review: ${canonicalJson(planned)}, not ${canonicalJson(now)}`,
-				);
-		};
-		differs("changeset", plan.changeset, changeset.id);
-		differs("base", plan.base, changeset.revision.base);
-		differs("head", plan.head, changeset.revision.head);
-		differs("set of merge bases", plan.mergeBases, [...bases].sort());
-		differs("policy commit", plan.policy.commit, commit);
-		differs("tier", plan.policy.tier, tier);
-		differs("floor", plan.policy.floor, floor);
 		if (plan.records.store !== store.name)
 			throw new CliError(
 				`the plan names the store ${plan.records.store ?? "none"}, not ${store.name ?? "this one"}`,

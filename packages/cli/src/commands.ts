@@ -294,11 +294,17 @@ export async function review(
 		// Several merge bases keep every row owed, so the answer could never clear: such a range is reviewed in full, and
 		// a head's author who makes several gains only a full review.
 		const bases = await changeset.mergeBases();
-		if (bases.length > 1)
+		if (bases.length > 1) {
+			// A named plan must still be this revision's.
+			if (options.plan !== undefined)
+				await OwedAnswer.checkPlan(
+					{ changeset, source, plan: { path: resolve(io.cwd, options.plan.path), sha256: options.plan.sha256 } },
+					bases,
+				);
 			io.stderr(
-				`melian: --owed-from: the range has ${bases.length} merge bases, so the owed answer would keep every file owed; reading no store and no plan, and reviewing every file\n`,
+				`melian: --owed-from: the range has ${bases.length} merge bases, so the owed answer would keep every file owed; reading no store, and reviewing every file\n`,
 			);
-		else {
+		} else {
 			const store = await RecordSource.owedBy(options.owedFrom, owedReview, repoRoot, io.cwd);
 			const keeps = options.plan === undefined && store.kind === "git";
 			// A resume reads a git: store at the commit the first attempt read.

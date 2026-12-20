@@ -231,40 +231,66 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 		expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
 	});
 
-	it("runs a full review, reading no store and no plan, when the range has several merge bases", async () => {
+	describe("on a range with several merge bases", () => {
 		// A criss-cross: each branch merges the other's first commit, so main and feature have two merge bases.
-		gitIn(repo, "checkout", "--quiet", "main");
-		commit(repo, { "c.ts": "c\n" });
-		const first = gitIn(repo, "rev-parse", "main").trim();
-		gitIn(repo, "merge", "--quiet", "--no-edit", "feature~0");
-		gitIn(repo, "checkout", "--quiet", "feature");
-		gitIn(repo, "merge", "--quiet", "--no-edit", first);
-		gitIn(repo, "checkout", "--quiet", "--detach", "main");
-		const owedBy = vi.spyOn(RecordSource, "owedBy");
-		const read = vi.spyOn(OwedAnswer, "read");
-		const missing = join(outside, "no-plan.json");
-		expect(
-			await main(
-				[
-					"review",
-					"main...feature",
-					"--owed-from",
-					`dir:${join(outside, "no-store")}`,
-					"--plan",
-					missing,
-					"--expect-plan",
-					"0".repeat(64),
-				],
-				io,
-			),
-		).toBe(2);
-		expect(errors()).toContain(
-			"melian: --owed-from: the range has 2 merge bases, so the owed answer would keep every file owed; reading no store and no plan, and reviewing every file\n",
-		);
-		expect(owedBy).not.toHaveBeenCalled();
-		expect(read).not.toHaveBeenCalled();
-		expect(started.reviews).toBe(1);
-		expect(started.owed).toEqual([undefined]);
+		const crissCross = () => {
+			gitIn(repo, "checkout", "--quiet", "main");
+			commit(repo, { "c.ts": "c\n" });
+			const first = gitIn(repo, "rev-parse", "main");
+			gitIn(repo, "merge", "--quiet", "--no-edit", "feature~0");
+			gitIn(repo, "checkout", "--quiet", "feature");
+			gitIn(repo, "merge", "--quiet", "--no-edit", first);
+			gitIn(repo, "checkout", "--quiet", "--detach", "main");
+		};
+		const line =
+			"melian: --owed-from: the range has 2 merge bases, so the owed answer would keep every file owed; reading no store, and reviewing every file\n";
+
+		it("runs a full review and reads no store", async () => {
+			crissCross();
+			const owedBy = vi.spyOn(RecordSource, "owedBy");
+			const read = vi.spyOn(OwedAnswer, "read");
+			expect(await main(["review", "main...feature", "--owed-from", `dir:${join(outside, "no-store")}`], io)).toBe(
+				2,
+			);
+			expect(errors()).toContain(line);
+			expect(owedBy).not.toHaveBeenCalled();
+			expect(read).not.toHaveBeenCalled();
+			expect(started.reviews).toBe(1);
+			expect(started.owed).toEqual([undefined]);
+		});
+
+		it("checks a named plan against this revision, then reviews in full without reading the store", async () => {
+			crissCross();
+			const owed = join(repo, "owed");
+			mkdirSync(owed);
+			const plan = await planned(owed);
+			const read = vi.spyOn(OwedAnswer, "read");
+			expect(await reviewWith(owed, plan)).toBe(2);
+			expect(errors()).toContain(line);
+			expect(read).not.toHaveBeenCalled();
+			expect(started.owed).toEqual([undefined]);
+		});
+
+		it("refuses a plan made for another revision, before any check", async () => {
+			const owed = join(repo, "owed");
+			mkdirSync(owed);
+			const plan = await planned(owed);
+			crissCross();
+			expect(await reviewWith(owed, plan)).toBe(2);
+			expect(errors()).toContain("the plan names another base than this review");
+			expect(errors()).not.toContain(line);
+			expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
+		});
+
+		it("refuses a named plan that is missing, before any check", async () => {
+			crissCross();
+			const owed = join(repo, "owed");
+			mkdirSync(owed);
+			expect(await reviewWith(owed, { path: join(outside, "no-plan.json"), sha256: "0".repeat(64) })).toBe(2);
+			expect(errors()).toContain("no-plan.json");
+			expect(errors()).not.toContain(line);
+			expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
+		});
 	});
 
 	it("refuses a store when the base does not trust writers, before any check", async () => {
