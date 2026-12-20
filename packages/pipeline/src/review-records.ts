@@ -47,6 +47,7 @@ import type { CheckRunRecord } from "./checks.ts";
 import { DismissError } from "./errors.ts";
 import type { FindingsState } from "./findings.ts";
 import type { StoredBudgetEnd } from "./lens-tools.ts";
+import { probeClaimKey } from "./probing.ts";
 import type { StaticProof } from "./static-proof.ts";
 
 type DecidedCheck = NonNullable<VerificationPayload["check"]>;
@@ -101,8 +102,10 @@ export type VerificationFacts = {
 	readonly outcomes: readonly { candidate: string; members: readonly string[]; outcome: VerificationOutcome }[];
 	// The verifier's check as the review decided it, or none while its run has not ended.
 	readonly check?: CheckRecord;
-	// The lens records whose findings, and whose probes where they probe, the verifier was shown.
+	// The lens records whose findings the verifier was shown.
 	readonly shown: readonly SharedRecord[];
+	// The `probeClaimKey` of each claim whose verifier was shown its probe; none when absent.
+	readonly probed?: ReadonlySet<string>;
 };
 
 /** A dismissal as the findings document's lifecycle keeps it, with what a dismissal record needs present. */
@@ -256,6 +259,7 @@ export class ReviewRecords {
 				record,
 				probe: (payload as LensPayload).probe,
 				id: (finding as StoredFinding).properties.id,
+				source: (finding as StoredFinding).properties.source,
 				finding: canonicalHash(finding),
 			}));
 		});
@@ -264,7 +268,11 @@ export class ReviewRecords {
 			claims: [...facts.claims]
 				.sort((a, b) => compare(claimOrder(a), claimOrder(b)))
 				.map(({ id, source, verification, cited }) => {
-					const own = texts.filter((text) => text.id === id);
+					// A verifier is shown a claim's text under the claim's own source, never another level's sighting of the finding.
+					const own = texts.filter(
+						(text) =>
+							text.id === id && text.source.check === source.check && text.source.version === source.version,
+					);
 					// A claim with no text closes nothing, so a lens finding's claim without one would be a judgement lost unseen.
 					if (own.length === 0 && source.check.startsWith("lens."))
 						throw new TypeError(`the claim on lens finding ${id} names no text its verifier was shown`);
@@ -278,7 +286,9 @@ export class ReviewRecords {
 								own.map(({ record, finding }) => [`${record} ${finding}`, { record, finding }]),
 							).values(),
 						].sort((a, b) => compare(a.record, b.record) || compare(a.finding, b.finding)),
-						probed: [...new Set(own.filter(({ probe }) => probe).map(({ record }) => record))].sort(compare),
+						probed: facts.probed?.has(probeClaimKey({ id, source }))
+							? [...new Set(own.filter(({ probe }) => probe).map(({ record }) => record))].sort(compare)
+							: [],
 					};
 				}),
 			dismissals: [...facts.dismissals].sort((a, b) => compare(a.finding, b.finding)),

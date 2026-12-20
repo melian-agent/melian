@@ -13,6 +13,7 @@ import {
 } from "@melian-agent/core";
 import { describe, expect, it } from "vitest";
 import type { FindingsState } from "../src/findings.ts";
+import { probeClaimKey } from "../src/probing.ts";
 import { checkIdentity, type DismissalFacts, ReviewRecords, withheld } from "../src/review-records.ts";
 
 const base = "a".repeat(40);
@@ -181,6 +182,7 @@ describe("ReviewRecords", () => {
 			dismissals: [],
 			outcomes: [],
 			shown: [probing, reading],
+			probed: new Set([probeClaimKey(claim(severe.properties.id, "lens.security"))]),
 		});
 		const payload = SharedRecord.parse(record.toJSON(), reviewPayloads).toJSON().payload as {
 			v: number;
@@ -228,11 +230,102 @@ describe("ReviewRecords", () => {
 			dismissals: [],
 			outcomes: [],
 			shown,
+			probed: new Set([
+				probeClaimKey({
+					id: severe.properties.id,
+					source: { check: "lens.security", version: "0123456789ab@careful" },
+				}),
+			]),
 		});
 		const payload = SharedRecord.parse(record.toJSON(), reviewPayloads).toJSON().payload as {
 			claims: { probed: unknown }[];
 		};
 		expect(payload.claims[0]?.probed).toEqual(shown.map(({ id }) => id).reverse());
+	});
+
+	it("names only the texts of the claim's own source, never another level's or lens's sighting of the finding", () => {
+		const deep = finding("lens.security", "0123456789ab@careful", "one");
+		const quick = finding("lens.security", "0123456789ab@quick", "one");
+		const design = finding("lens.design", "0123456789ab@careful", "one");
+		const beside = records().lens(
+			{ ...lensRun, name: "design", request: "7".repeat(64) },
+			{ status: "unanswered", reason: "no reply" },
+			[cited(design)],
+		);
+		const careful = records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [cited(deep)]);
+		const escalated = records().lens(
+			{ ...lensRun, level: "quick", request: "8".repeat(64) },
+			{ status: "unanswered", reason: "no reply" },
+			[cited(quick)],
+		);
+		const record = records().verification(request, {
+			claims: [
+				{
+					id: deep.properties.id,
+					source: { check: "lens.security", version: "0123456789ab@careful" },
+					verification: {
+						verdict: "refuted",
+						reason: "Traced it.",
+						executor: "llm",
+						model: "openai/sol",
+						version: "0123456789abcdef",
+						choice: "none",
+					},
+					cited: [{ path: "src/run.ts", base: { mode: "100644", oid: "e".repeat(40) }, head: null }],
+				},
+			],
+			dismissals: [],
+			outcomes: [],
+			shown: [escalated, beside, careful],
+			probed: new Set(),
+		});
+		const payload = SharedRecord.parse(record.toJSON(), reviewPayloads).toJSON().payload as {
+			claims: { from: unknown }[];
+		};
+		expect([quick.properties.id, design.properties.id]).toEqual([deep.properties.id, deep.properties.id]);
+		expect(payload.claims.map(({ from }) => from)).toEqual([[{ record: careful.id, finding: canonicalHash(deep) }]]);
+	});
+
+	it("lists no probing run for a claim whose verifier was shown none of its probes", () => {
+		const severe = finding("lens.security", "0123456789ab@careful", "one");
+		const probing = records().lens({ ...lensRun, probe: true }, { status: "unanswered", reason: "no reply" }, [
+			cited(severe),
+		]);
+		const source = { check: "lens.security", version: "0123456789ab@careful" };
+		const write = (probed: ReadonlySet<string>) =>
+			SharedRecord.parse(
+				records()
+					.verification(request, {
+						claims: [
+							{
+								id: severe.properties.id,
+								source,
+								verification: {
+									verdict: "refuted",
+									reason: "Traced it.",
+									executor: "llm",
+									model: "openai/sol",
+									version: "0123456789abcdef",
+									choice: "none",
+								},
+								cited: [{ path: "src/run.ts", base: { mode: "100644", oid: "e".repeat(40) }, head: null }],
+							},
+						],
+						dismissals: [],
+						outcomes: [],
+						shown: [probing],
+						probed,
+					})
+					.toJSON(),
+				reviewPayloads,
+			).toJSON().payload as { claims: { from: unknown[]; probed: unknown }[] };
+		const unprobed = write(new Set());
+		expect(unprobed.claims.map(({ from, probed }) => ({ from: from.length, probed }))).toEqual([
+			{ from: 1, probed: [] },
+		]);
+		expect(write(new Set([probeClaimKey({ id: severe.properties.id, source })])).claims[0]?.probed).toEqual([
+			probing.id,
+		]);
 	});
 
 	it("refuses to write a lens finding's claim that names no text its verifier was shown", () => {

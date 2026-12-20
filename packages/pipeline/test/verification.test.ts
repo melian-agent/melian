@@ -1301,6 +1301,40 @@ describe("the verifier", () => {
 		expect(kinds.sort()).toEqual(["account", "round"]);
 	});
 
+	it("writes no verification record when git fails for the lens records alone", async () => {
+		const ofPaths = TreePairs.ofPaths.bind(TreePairs);
+		vi.spyOn(TreePairs, "ofPaths").mockImplementation((...args) =>
+			(new Error().stack ?? "").includes("lensRecords")
+				? Promise.reject(new ChangesetError("gitFailed", "git failed"))
+				: ofPaths(...args),
+		);
+		scripts();
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		const result = await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: {
+					heavy: { model: `${finder.provider}/${finder.modelId}` },
+					verifier: { model: `${judge.provider}/${judge.modelId}` },
+				},
+			},
+		});
+		expect(result.verdict.attention()).toHaveLength(1);
+		const kinds = (await records.list(changeset.id)).map(({ kind }) => kind);
+		expect(kinds.sort()).toEqual(["account", "round"]);
+	});
+
 	it.each([
 		["a lens record's", (stack: string) => stack.includes("lensRecords")],
 		["the verification record's", (stack: string) => !stack.includes("lensRecords")],
