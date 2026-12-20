@@ -2218,6 +2218,44 @@ describe("on real git", () => {
 			expect(answered.findings.map(({ standing }) => standing)).toEqual([false]);
 		});
 
+		// A named limit. A finding's ID hashes its path, so the same defect sighted again after a rename is another finding.
+		it("keeps the debt when the variant sights the same defect again at the renamed path", async () => {
+			const repo = baseAndHead(cart, h1);
+			const { set, changeset } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				commit(repo, {});
+			});
+			const [before, after] = [finding("src/cart.ts"), finding("src/basket.ts")];
+			const again = await reviewedNow(changeset, [after]);
+			const both = RecordSet.of([...set.records(), ...again.records()], {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			const answered = await answer(changeset, both);
+			expect(answered.findings.map(({ id, standing }) => [id, standing])).toEqual([
+				[after.properties.id, true],
+				[before.properties.id, false],
+			]);
+			expect(summary(answered).filter((row) => row.includes(" correctness: "))).toEqual([
+				"src/basket.ts correctness: changedFinding",
+				"src/price.ts correctness: covered",
+			]);
+		});
+
+		// A named limit, issue #875. Git pairs a deleted file with one of two identical additions, here bag.ts; the other reads as a new file.
+		it("owes the debt on one copy alone when the content is duplicated into two additions", async () => {
+			const repo = baseAndHead(cart, h1);
+			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				commit(repo, { "src/bag.ts": `${body("cart")}h1\n` });
+			});
+			expect(answered).toEqual([
+				"src/bag.ts correctness: changedFinding,noRecord",
+				"src/basket.ts correctness: noRecord",
+				"src/price.ts correctness: covered",
+			]);
+		});
+
 		it("owes every file the change touches when the sighting's head is gone from the clone", async () => {
 			const repo = baseAndHead(cart, h1);
 			const gone = gitIn(repo, "rev-parse", "HEAD");
