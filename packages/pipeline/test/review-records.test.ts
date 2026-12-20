@@ -286,6 +286,46 @@ describe("ReviewRecords", () => {
 		expect(payload.claims.map(({ from }) => from)).toEqual([[{ record: careful.id, finding: canonicalHash(deep) }]]);
 	});
 
+	it("writes a claim for each member of a candidate under its own source, each naming its own text alone", () => {
+		const careful = finding("lens.security", "0123456789ab@careful", "one");
+		const quick = finding("lens.security", "0123456789ab@quick", "one");
+		const deep = records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [cited(careful)]);
+		const kept = records().lens(
+			{ ...lensRun, level: "quick", request: "8".repeat(64) },
+			{ status: "unanswered", reason: "no reply" },
+			[cited(quick)],
+		);
+		const claim = (version: string) => ({
+			id: careful.properties.id,
+			source: { check: "lens.security", version },
+			verification: {
+				verdict: "refuted",
+				reason: "Traced it.",
+				executor: "llm",
+				model: "openai/sol",
+				version: "0123456789abcdef",
+				choice: "none",
+			} as const,
+			cited: [{ path: "src/run.ts", base: { mode: "100644", oid: "e".repeat(40) }, head: null }],
+		});
+		// One candidate: its verifier was shown both members' texts.
+		const record = records().verification(request, {
+			claims: [claim("0123456789ab@careful"), claim("0123456789ab@quick")],
+			dismissals: [],
+			outcomes: [],
+			shown: [deep, kept],
+		});
+		const payload = SharedRecord.parse(record.toJSON(), reviewPayloads).toJSON().payload as {
+			claims: { source: { version: string }; from: unknown }[];
+		};
+		expect(payload.claims.map(({ source, from }) => ({ version: source.version, from }))).toEqual(
+			[
+				{ version: "0123456789ab@careful", from: [{ record: deep.id, finding: canonicalHash(careful) }] },
+				{ version: "0123456789ab@quick", from: [{ record: kept.id, finding: canonicalHash(quick) }] },
+			].sort((a, b) => (a.version < b.version ? -1 : 1)),
+		);
+	});
+
 	it("lists no probing run for a claim whose verifier was shown none of its probes", () => {
 		const severe = finding("lens.security", "0123456789ab@careful", "one");
 		const probing = records().lens({ ...lensRun, probe: true }, { status: "unanswered", reason: "no reply" }, [
