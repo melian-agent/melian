@@ -657,6 +657,32 @@ describe("finding the roots a defect may restate", () => {
 		expect(await predecessorsAt(h2, restated)).toEqual([]);
 	});
 
+	it("offers nothing when another check's report of the restatement spans lines no region of the root overlaps", async () => {
+		// One hunk changes lines 5 to 9, so reports anywhere on it join one defect.
+		const rows = ten.map((row, index) => (index >= 4 && index <= 8 ? `changed ${index + 1}` : row));
+		const wide = step(rows);
+		const trigger = { file: "a.ts", index: 0, snippet: rows.slice(4, 9).join("\n") };
+		const found = introduced("changed 5\nchanged 6", 5, 6, { trigger });
+		const { key } = await reviewOf(wide);
+		await commit(async (tx) => {
+			await upsertFinding(tx, root, found, key);
+			await dismissFinding(tx, root, found.id, kinded, key, "P2", undefined, entries);
+		});
+		const h2 = step(rows, { "b.ts": "other\n" });
+		const restated = introduced(rows.slice(4, 9).join("\n"), 5, 9, { trigger });
+		// Its evidence cites line 5 alone, which the speaker's claims carry; its own span is what reaches further.
+		const member = (startLine: number, endLine: number) =>
+			introduced(rows.slice(startLine - 1, endLine).join("\n"), startLine, endLine, {
+				source: contracts,
+				severity: "P3",
+				trigger,
+				evidence: [{ file: "a.ts", startLine: 5, role: "cause", revision: "head", snippet: "changed 5" }],
+			});
+		expect(await predecessorsAt(h2, restated, [member(6, 7)])).toEqual([found.id]);
+		const h3 = step(rows, { "b.ts": "another\n" });
+		expect(await predecessorsAt(h3, restated, [member(8, 9)])).toEqual([]);
+	});
+
 	it("offers nothing from a root dismissed with no kind", async () => {
 		const found = introduced("changed 5\nline 6", 5, 6);
 		const { key } = await reviewOf(h1);

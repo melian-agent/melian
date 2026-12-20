@@ -114,7 +114,8 @@ export class Predecessors {
 		const [line, endLine] = speaker.lines();
 		const current = { startLine: line, endLine };
 		const path = speaker.properties.path;
-		const cited = speaker.regions();
+		// The merged speaker keeps its own span alone, so each report's own regions count too.
+		const cited = defect.reports.flatMap((report) => report.regions());
 		const proof = this.#proof(members);
 		const found: DismissedRoot[] = [];
 		for (const root of this.#roots) {
