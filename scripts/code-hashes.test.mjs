@@ -47,7 +47,8 @@ describe("the recorded code hashes", () => {
 
 	it("keeps the workspace adapter the host injects in the kept prepare result's reach", { timeout: 60_000 }, () => {
 		// The adapter shapes each prepare machine and its network, so a change to it must prepare again.
-		expect(reachedModules(committed.workspace)).toContain("packages/pipeline/src/container-workspace.ts");
+		for (const adapter of ["container-workspace.ts", "docker-workspace.ts"])
+			expect(reachedModules(committed.workspace)).toContain(`packages/pipeline/src/${adapter}`);
 	});
 });
 

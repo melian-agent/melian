@@ -1,0 +1,935 @@
+import { EventEmitter } from "node:events";
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { PassThrough } from "node:stream";
+import { afterEach, describe, expect, it } from "vitest";
+import type { ToolProcess, ToolResult } from "../src/container-command.ts";
+import {
+	ContainerSlots,
+	configRefusal,
+	DockerAdapter,
+	type DockerAdapterOptions,
+	dockerSettings,
+	giveAway,
+} from "../src/docker-workspace.ts";
+import { Workspace, WorkspaceError } from "../src/workspace.ts";
+
+// The adapter against a fake client. The fake process has no kill method, as ToolProcess has none: the adapter ends a
+// command only by asking the daemon to kill its container by name.
+
+const image = `example.invalid/image@sha256:${"a".repeat(64)}`;
+const recipe = { image, prepare: [] };
+const request = { directory: "/scratch/copy-1", command: "npm test", image, reach: "none" as const };
+const gib = 1024 ** 3;
+
+class FakeProcess extends EventEmitter implements ToolProcess {
+	readonly stdout = new PassThrough();
+	readonly stderr = new PassThrough();
+
+	say(text: string): void {
+		this.stdout.write(text);
+	}
+
+	close(code: number | null): void {
+		this.stdout.end();
+		this.stderr.end();
+		setImmediate(() => this.emit("close", code, null));
+	}
+}
+
+const ok: ToolResult = { code: 0, stdout: "", stderr: "" };
+
+function versionJson(components: unknown = [{ Name: "Engine", Version: "29.9.3" }]): string {
+	return JSON.stringify({
+		Client: { Version: "29.9.3" },
+		Server: { Version: "29.9.3", Os: "linux", Arch: "amd64", Components: components },
+	});
+}
+
+function infoJson(more: Record<string, unknown> = {}): string {
+	return JSON.stringify({
+		MemTotal: 16 * gib,
+		SecurityOptions: ["name=seccomp,profile=builtin", "name=cgroupns"],
+		Runtimes: { runc: { path: "runc" }, runsc: { path: "/usr/bin/runsc" } },
+		...more,
+	});
+}
+
+class FakeDocker {
+	readonly calls: (readonly string[])[] = [];
+	readonly runs: { args: readonly string[]; process: FakeProcess }[] = [];
+	readonly answers = new Map<string, ToolResult>();
+	readonly configs = new Map<string, unknown>([
+		[image, { Cmd: ["sh"], Env: ["PATH=/bin"] }],
+		[dockerSettings.checkImage, { Cmd: ["sh"], Env: ["PATH=/bin"] }],
+	]);
+	// What the kernel check's container prints and how it exits, or `hang` for one that never ends.
+	check: { output: string; code: number } | "hang" = { output: "4.19.0-gvisor\nno-keys\n", code: 0 };
+	killExits = true;
+	readonly walked: string[] = [];
+
+	options(more: Partial<DockerAdapterOptions> = {}): DockerAdapterOptions {
+		let names = 0;
+		return {
+			platform: "linux",
+			paths: [process.execPath],
+			uid: 1000,
+			gid: 1001,
+			grace: 20,
+			slots: new ContainerSlots(4),
+			name: () => `melian-ws-test${names++}`,
+			walk: async (path) => {
+				this.walked.push(path);
+			},
+			call: async (tool, args) => {
+				this.calls.push(tool === "/usr/bin/runsc" ? [tool, ...args] : args);
+				const answer = this.answers.get(args.join(" "));
+				if (answer !== undefined) return answer;
+				if (tool === "/usr/bin/runsc") return { code: 0, stdout: "runsc version release-20261214.0\n", stderr: "" };
+				if (args[0] === "version") return { code: 0, stdout: versionJson(), stderr: "" };
+				if (args[0] === "info") return { code: 0, stdout: infoJson(), stderr: "" };
+				if (args[0] === "image") {
+					const config = this.configs.get(args.at(-1)!);
+					return config === undefined
+						? { code: 1, stdout: "", stderr: "Error response from daemon: No such image" }
+						: { code: 0, stdout: `${JSON.stringify(config)}\n`, stderr: "" };
+				}
+				if (args[0] === "kill" && this.killExits)
+					for (const run of this.runs) if (run.args.includes(args[1]!)) run.process.close(137);
+				return ok;
+			},
+			spawn: (_, args) => {
+				const process = new FakeProcess();
+				this.runs.push({ args, process });
+				if (args.includes(dockerSettings.checkImage) && this.check !== "hang") {
+					const { output, code } = this.check;
+					setImmediate(() => {
+						process.say(`${args.at(-2)}\n${output}`);
+						process.close(code);
+					});
+				}
+				return process;
+			},
+			...more,
+		};
+	}
+
+	commands(): { args: readonly string[]; process: FakeProcess }[] {
+		return this.runs.filter((run) => !run.args.includes(dockerSettings.checkImage));
+	}
+
+	checks(): number {
+		return this.runs.length - this.commands().length;
+	}
+}
+
+async function settled(): Promise<void> {
+	for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
+}
+
+// The kernel check makes a real directory, so the command's container starts after file system calls, not a tick.
+async function until(ready: () => boolean): Promise<void> {
+	const deadline = Date.now() + 5_000;
+	while (!ready()) {
+		if (Date.now() > deadline) throw new Error("timed out waiting");
+		await new Promise((resolve) => setTimeout(resolve, 2));
+	}
+	await settled();
+}
+
+// Starts `command` and answers it as a container that printed its marker and `output`, then exited `code`.
+async function runOnce(adapter: DockerAdapter, docker: FakeDocker, output = "done\n", code = 0) {
+	const chunks: Buffer[] = [];
+	const before = docker.commands().length;
+	const started = adapter.start(request, (chunk) => chunks.push(chunk));
+	await until(() => docker.commands().length > before);
+	const run = docker.commands().at(-1)!;
+	run.process.say(`${run.args.at(-2)}\n${output}`);
+	run.process.close(code);
+	const exit = await started.wait();
+	await started.end();
+	return { exit, output: Buffer.concat(chunks).toString() };
+}
+
+describe("find", () => {
+	it("names the client, the server, the platform, runsc, the seccomp profile and the user as its kind", async () => {
+		const adapter = await DockerAdapter.find(new FakeDocker().options());
+		expect(adapter.kind).toBe(
+			"docker client 29.9.3 server 29.9.3 linux/amd64 runsc /usr/bin/runsc release-20261214.0 seccomp builtin user 1000:1001",
+		);
+		expect(await adapter.unavailable(recipe)).toBeUndefined();
+	});
+
+	it("names nobody as the user when Melian runs as root", async () => {
+		const adapter = await DockerAdapter.find(new FakeDocker().options({ uid: 0, gid: 0 }));
+		expect(adapter.kind).toMatch(/ user 65534:65534$/);
+	});
+
+	it("asks the client for its version and the daemon's information, as JSON", async () => {
+		const docker = new FakeDocker();
+		await DockerAdapter.find(docker.options());
+		expect(docker.calls).toEqual([
+			["version", "--format", "{{json .}}"],
+			["info", "--format", "{{json .}}"],
+			["/usr/bin/runsc", "--version"],
+		]);
+	});
+
+	it("opens nothing off Linux, without asking the client", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(docker.options({ platform: "darwin" }));
+		expect(await adapter.refusal(recipe)).toEqual({
+			cause: "linux-only",
+			reason: "the Docker adapter runs on Linux",
+		});
+		expect(adapter.kind).toBe("docker");
+		expect(docker.calls).toEqual([]);
+		expect(() => adapter.start(request, () => {})).toThrow("the Docker adapter runs on Linux");
+	});
+
+	it("looks for the client at Docker's packages' paths, never on PATH", async () => {
+		expect(dockerSettings.paths).toEqual(["/usr/bin/docker", "/usr/local/bin/docker"]);
+		const adapter = await DockerAdapter.find({ platform: "linux", paths: ["/absent/one", "/absent/two"] });
+		expect(await adapter.refusal(recipe)).toEqual({
+			cause: "docker-missing",
+			reason: "Docker's client is not at /absent/one or /absent/two",
+		});
+	});
+
+	it("opens nothing where the daemon does not answer", async () => {
+		const docker = new FakeDocker();
+		docker.answers.set("version --format {{json .}}", {
+			code: 1,
+			stdout: versionJson(),
+			stderr: "Cannot connect to the Docker daemon\n",
+		});
+		const adapter = await DockerAdapter.find(docker.options());
+		expect(await adapter.refusal(recipe)).toEqual({
+			cause: "daemon-unanswered",
+			reason: "Docker's daemon did not answer: Cannot connect to the Docker daemon",
+		});
+	});
+
+	it.each([
+		["Podman's engine", versionJson([{ Name: "Podman Engine", Version: "5.0.0" }])],
+		["no components", versionJson(null)],
+		["an engine whose name differs in case", versionJson([{ Name: "engine" }])],
+		["text that is not JSON", "Docker version 29.9.3"],
+		["a server version holding a space", versionJson().replace('"Version":"29.9.3","Os"', '"Version":"29 9","Os"')],
+		["no client", JSON.stringify({ Server: JSON.parse(versionJson()).Server })],
+		["no platform", versionJson().replace('"Arch":"amd64",', "")],
+	])("takes no server with %s for Docker Engine", async (_, stdout) => {
+		const docker = new FakeDocker();
+		docker.answers.set("version --format {{json .}}", { code: 0, stdout, stderr: "" });
+		const adapter = await DockerAdapter.find(docker.options());
+		expect((await adapter.refusal(recipe))?.cause).toBe("not-docker-engine");
+	});
+
+	it.each([
+		["a failed call", { code: 1, stdout: infoJson(), stderr: "" }],
+		["text that is not JSON", { code: 0, stdout: "Client: Docker", stderr: "" }],
+		["no memory", { code: 0, stdout: infoJson({ MemTotal: "16G" }), stderr: "" }],
+		[
+			"security options that are not a list",
+			{ code: 0, stdout: infoJson({ SecurityOptions: "seccomp" }), stderr: "" },
+		],
+		["a security option that is not text", { code: 0, stdout: infoJson({ SecurityOptions: [1] }), stderr: "" }],
+		["a list", { code: 0, stdout: "[]", stderr: "" }],
+	])("opens nothing where `docker info` answers with %s", async (_, answer) => {
+		const docker = new FakeDocker();
+		docker.answers.set("info --format {{json .}}", answer);
+		const adapter = await DockerAdapter.find(docker.options());
+		expect(await adapter.refusal(recipe)).toEqual({
+			cause: "daemon-unanswered",
+			reason: "`docker info` did not answer in a shape Melian reads",
+		});
+	});
+
+	it.each([
+		["name=seccomp,profile=unconfined", "unconfined"],
+		["name=seccomp,profile=/etc/docker/seccomp.json", "/etc/docker/seccomp.json"],
+		["name=seccomp", "none"],
+	])("keys the seccomp profile %s", async (option, profile) => {
+		const docker = new FakeDocker();
+		docker.answers.set("info --format {{json .}}", {
+			code: 0,
+			stdout: infoJson({ SecurityOptions: ["name=apparmor", option] }),
+			stderr: "",
+		});
+		expect((await DockerAdapter.find(docker.options())).kind).toContain(` seccomp ${profile} user`);
+	});
+
+	it("keys no seccomp profile where the daemon names none", async () => {
+		const docker = new FakeDocker();
+		docker.answers.set("info --format {{json .}}", {
+			code: 0,
+			stdout: infoJson({ SecurityOptions: [] }),
+			stderr: "",
+		});
+		expect((await DockerAdapter.find(docker.options())).kind).toContain(" seccomp none user");
+	});
+
+	it.each([
+		[{ runc: { path: "runc" } }, "runsc-missing"],
+		[{ runsc: { runtimeType: "io.containerd.runsc.v1" } }, "runsc-no-path"],
+		[{ runsc: { path: "runsc" } }, "runsc-relative-path"],
+	])("opens nothing, and builds no kind, for the runtimes %j", async (runtimes, cause) => {
+		const docker = new FakeDocker();
+		docker.answers.set("info --format {{json .}}", { code: 0, stdout: infoJson({ Runtimes: runtimes }), stderr: "" });
+		const adapter = await DockerAdapter.find(docker.options());
+		expect((await adapter.refusal(recipe))?.cause).toBe(cause);
+		expect(adapter.kind).toBe("docker");
+	});
+
+	it("opens nothing where runsc names no release", async () => {
+		const docker = new FakeDocker();
+		docker.answers.set("--version", { code: 0, stdout: "something else\n", stderr: "" });
+		const adapter = await DockerAdapter.find(docker.options());
+		expect((await adapter.refusal(recipe))?.cause).toBe("runsc-no-release");
+	});
+
+	it("opens on a host with 8 GiB, and nothing on one with a byte less", async () => {
+		const at = new FakeDocker();
+		at.answers.set("info --format {{json .}}", { code: 0, stdout: infoJson({ MemTotal: 8 * gib }), stderr: "" });
+		expect(await (await DockerAdapter.find(at.options())).refusal(recipe)).toBeUndefined();
+		const under = new FakeDocker();
+		under.answers.set("info --format {{json .}}", {
+			code: 0,
+			stdout: infoJson({ MemTotal: 8 * gib - 1 }),
+			stderr: "",
+		});
+		expect(await (await DockerAdapter.find(under.options())).refusal(recipe)).toEqual({
+			cause: "memory-short",
+			reason: "the host has 8191 MiB of memory, and a container needs 8 GiB with the reserve",
+		});
+	});
+});
+
+describe("ContainerSlots", () => {
+	it("holds one container per 4 GiB past a 4 GiB reserve", () => {
+		expect(ContainerSlots.count(8 * gib)).toBe(1);
+		expect(ContainerSlots.count(8 * gib - 1)).toBe(0);
+		expect(ContainerSlots.count(12 * gib - 1)).toBe(1);
+		expect(ContainerSlots.count(12 * gib)).toBe(2);
+		expect(ContainerSlots.count(2 * gib)).toBe(0);
+	});
+
+	it("grants waiting claims in the order they asked, and skips one withdrawn", async () => {
+		const slots = new ContainerSlots(1);
+		const order: string[] = [];
+		const first = slots.claim();
+		const second = slots.claim();
+		const third = slots.claim();
+		const fourth = slots.claim();
+		for (const [name, claim] of [
+			["first", first],
+			["second", second],
+			["third", third],
+			["fourth", fourth],
+		] as const)
+			void claim.granted.then((held) => order.push(`${name} ${held}`));
+		await settled();
+		expect(order).toEqual(["first true"]);
+		second.withdraw();
+		await settled();
+		expect(order).toEqual(["first true", "second false"]);
+		slots.release();
+		await settled();
+		expect(order).toEqual(["first true", "second false", "third true"]);
+		slots.release();
+		await settled();
+		expect(order).toEqual(["first true", "second false", "third true", "fourth true"]);
+	});
+
+	it("frees a released slot for the next claim, and withdrawing a held claim changes nothing", async () => {
+		const slots = new ContainerSlots(1);
+		const held = slots.claim();
+		expect(await held.granted).toBe(true);
+		held.withdraw();
+		const next = slots.claim();
+		let granted: boolean | undefined;
+		void next.granted.then((value) => {
+			granted = value;
+		});
+		await settled();
+		expect(granted).toBeUndefined();
+		slots.release();
+		await settled();
+		expect(granted).toBe(true);
+	});
+});
+
+describe("the image's configuration", () => {
+	it("refuses an image that declares a volume, naming the volume only in its detail, escaped", () => {
+		const path = "/data\u009b31m\u202eevil";
+		expect(configRefusal({ Volumes: { [path]: {} }, Cmd: ["sh"] })).toEqual({
+			cause: "image-volumes",
+			reason: "the image declares a volume, which Docker would make writable on the host's disk",
+			detail: "volumes: /data\\u009b31m\\u202eevil",
+		});
+	});
+
+	it("refuses a key it does not know, naming the key only in its detail, escaped", () => {
+		expect(configRefusal({ Cmd: ["sh"], MacAddress: "02:42:ac:11:00:02", "Run\u202eNow": true })).toEqual({
+			cause: "image-config-key",
+			reason: "the image's configuration sets a key Melian does not know how to turn off",
+			detail: "keys: MacAddress, Run\\u202eNow",
+		});
+	});
+
+	it.each([
+		"Entrypoint",
+		"Cmd",
+		"Healthcheck",
+		"User",
+		"WorkingDir",
+		"Env",
+		"StopSignal",
+		"StopTimeout",
+		"ExposedPorts",
+		"Labels",
+		"Shell",
+		"OnBuild",
+		"Hostname",
+		"Domainname",
+		"AttachStdin",
+		"AttachStdout",
+		"AttachStderr",
+		"Tty",
+		"OpenStdin",
+		"StdinOnce",
+		"ArgsEscaped",
+		"Image",
+	])("takes an image that sets %s, which a flag turns off or docker run never reads", (key) => {
+		expect(configRefusal({ [key]: ["set"] })).toBeUndefined();
+	});
+
+	it.each([null, "", [], {}])(
+		"takes an unknown key holding the empty value %j, and a volume list holding it",
+		(value) => {
+			expect(configRefusal({ NetworkDisabled: value, Volumes: value })).toBeUndefined();
+		},
+	);
+
+	it("refuses a value that is not empty, though false", () => {
+		expect(configRefusal({ NetworkDisabled: false })?.cause).toBe("image-config-key");
+	});
+
+	it("takes an image with no configuration, and refuses one whose configuration is no object", () => {
+		expect(configRefusal(null)).toBeUndefined();
+		expect(configRefusal(["Volumes"])).toEqual({
+			cause: "image-config-key",
+			reason: "the image's configuration is not an object Melian reads",
+		});
+		expect(configRefusal(undefined)?.cause).toBe("image-config-key");
+	});
+});
+
+describe("refusal", () => {
+	it("refuses a recipe with prepare commands until issue #800", async () => {
+		const adapter = await DockerAdapter.find(new FakeDocker().options());
+		expect(await adapter.refusal({ image, prepare: ["npm ci"] })).toEqual({
+			cause: "prepare-unsupported",
+			reason: "a recipe with prepare commands opens no Docker workspace until issue #800",
+		});
+		await expect(adapter.prepare()).rejects.toThrow("prepare runs nothing under Docker until issue #800");
+	});
+
+	it("names the pull for a missing kernel-check image, before the recipe's", async () => {
+		const docker = new FakeDocker();
+		docker.configs.delete(dockerSettings.checkImage);
+		docker.configs.delete(image);
+		const adapter = await DockerAdapter.find(docker.options());
+		expect(await adapter.refusal(recipe)).toEqual({
+			cause: "check-image-missing",
+			reason: `Melian's kernel-check image is not on this machine; pull it with \`docker pull ${dockerSettings.checkImage}\``,
+		});
+	});
+
+	it("names the pull for a missing recipe image", async () => {
+		const docker = new FakeDocker();
+		docker.configs.delete(image);
+		const adapter = await DockerAdapter.find(docker.options());
+		expect(await adapter.refusal(recipe)).toEqual({
+			cause: "image-missing",
+			reason: `the image ${image} is not on this machine; pull it with \`docker pull ${image}\``,
+		});
+	});
+
+	it("inspects each image by the name the recipe gives, and refuses one that declares a volume", async () => {
+		const docker = new FakeDocker();
+		docker.configs.set(image, { Volumes: { "/data": {} } });
+		const adapter = await DockerAdapter.find(docker.options());
+		expect((await adapter.unavailable(recipe)) ?? "").toBe(
+			"the image declares a volume, which Docker would make writable on the host's disk",
+		);
+		expect(docker.calls.slice(3)).toEqual([
+			["image", "inspect", "--format", "{{json .Config}}", dockerSettings.checkImage],
+			["image", "inspect", "--format", "{{json .Config}}", image],
+		]);
+	});
+
+	it("pins the kernel-check image by digest", () => {
+		expect(dockerSettings.checkImage).toMatch(/^busybox@sha256:[0-9a-f]{64}$/);
+	});
+});
+
+describe("start", () => {
+	it("runs each command in a container of its own under runsc, with every flag the decision names", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(docker.options());
+		const { exit, output } = await runOnce(adapter, docker);
+		expect(exit).toEqual({ exitCode: 0, signal: null });
+		expect(output).toBe("done\n");
+		const { args } = docker.commands()[0]!;
+		const marker = args.at(-2)!;
+		expect(marker).toMatch(/^[0-9a-f]{32}$/);
+		expect(args).toEqual([
+			"run",
+			"--runtime=runsc",
+			"--rm",
+			"--pull",
+			"never",
+			"--name",
+			"melian-ws-test0",
+			"--network",
+			"none",
+			"--user",
+			"1000:1001",
+			"--cap-drop",
+			"ALL",
+			"--security-opt",
+			"no-new-privileges",
+			"--read-only",
+			"--tmpfs",
+			"/tmp:size=1g,exec",
+			"--shm-size",
+			"16m",
+			"--log-driver",
+			"none",
+			"--mount",
+			"type=bind,source=/scratch/copy-1,target=/work",
+			"--workdir",
+			"/work",
+			"--env",
+			"HOME=/tmp",
+			"--hostname",
+			"melian-ws",
+			"--dns",
+			"127.0.0.1",
+			"--dns-search",
+			".",
+			"--dns-option",
+			"ndots:0",
+			"--entrypoint",
+			"",
+			"--no-healthcheck",
+			"--pids-limit",
+			"1280",
+			"--memory",
+			"4g",
+			"--memory-swap",
+			"4g",
+			"--cpus",
+			"4",
+			image,
+			"/bin/sh",
+			"-c",
+			'printf "%s\\n" "$0" && exec /bin/sh -c "$1"',
+			marker,
+			"npm test",
+		]);
+	});
+
+	it("runs the kernel check under the command's flags, in Melian's image, on a directory of its own", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(docker.options());
+		await runOnce(adapter, docker);
+		const check = docker.runs[0]!.args;
+		const command = docker.commands()[0]!.args;
+		const at = check.indexOf(dockerSettings.checkImage);
+		expect(check.slice(at + 1, -2)).toEqual(command.slice(command.indexOf(image) + 1, -2));
+		expect(check.at(-1)).toBe("uname -r; if [ -e /proc/keys ]; then echo keys; else echo no-keys; fi");
+		const flags = (args: readonly string[], end: number) =>
+			args.slice(0, end).filter((arg) => !arg.startsWith("melian-ws-") && !arg.startsWith("type=bind"));
+		expect(flags(check, at)).toEqual(flags(command, command.indexOf(image)));
+		expect(check[check.indexOf("--mount") + 1]).toMatch(
+			/^type=bind,source=.*melian-docker-check-[^,]*,target=\/work$/,
+		);
+	});
+
+	it("refuses a network for a command", async () => {
+		const adapter = await DockerAdapter.find(new FakeDocker().options());
+		expect(() => adapter.start({ ...request, reach: "internet" }, () => {})).toThrow(
+			"a Docker command has no network, not internet",
+		);
+	});
+
+	it.each(["scratch/copy-1", "/scratch/a,b", "/scratch/a=b", '/scratch/a"b', "/scratch/a\nb"])(
+		"refuses to mount the path %j",
+		async (directory) => {
+			const adapter = await DockerAdapter.find(new FakeDocker().options());
+			expect(() => adapter.start({ ...request, directory }, () => {})).toThrow("cannot be mounted");
+		},
+	);
+
+	it("refuses a container name Melian does not give", async () => {
+		const adapter = await DockerAdapter.find(new FakeDocker().options({ name: () => "melian-ws-UPPER" }));
+		expect(() => adapter.start(request, () => {})).toThrow("melian-ws-UPPER is not a name Melian gives a container");
+	});
+
+	it("reads a command that never printed its marker as one that never started, with Docker's words", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(docker.options());
+		const started = adapter.start(request, () => {});
+		await until(() => docker.commands().length >= 1);
+		const run = docker.commands()[0]!;
+		run.process.say("docker: Error response from daemon: unknown or invalid runtime name: runsc\n");
+		run.process.close(125);
+		await expect(started.wait()).rejects.toThrow(
+			"the command never started: docker: Error response from daemon: unknown or invalid runtime name: runsc",
+		);
+	});
+
+	it("ends a command by killing its container by name, then removing it", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(docker.options());
+		const started = adapter.start(request, () => {});
+		await until(() => docker.commands().length >= 1);
+		const run = docker.commands()[0]!;
+		run.process.say(`${run.args.at(-2)}\n`);
+		const calls = docker.calls.length;
+		await started.end();
+		await started.end();
+		expect(docker.calls.slice(calls)).toEqual([
+			["kill", "melian-ws-test0"],
+			["rm", "-f", "melian-ws-test0"],
+		]);
+		expect(await started.wait()).toEqual({ exitCode: 137, signal: null });
+	});
+
+	it("takes a kill that finds no container as one already gone", async () => {
+		const docker = new FakeDocker();
+		docker.answers.set("kill melian-ws-test0", {
+			code: 1,
+			stdout: "",
+			stderr:
+				"Error response from daemon: cannot kill container: melian-ws-test0: No such container: melian-ws-test0",
+		});
+		const adapter = await DockerAdapter.find(docker.options());
+		await expect(runOnce(adapter, docker)).resolves.toEqual({
+			exit: { exitCode: 0, signal: null },
+			output: "done\n",
+		});
+	});
+
+	it("says a container it could not remove may still run", async () => {
+		const docker = new FakeDocker();
+		docker.answers.set("rm -f melian-ws-test0", { code: 1, stdout: "", stderr: "daemon gone" });
+		const adapter = await DockerAdapter.find(docker.options());
+		await expect(runOnce(adapter, docker)).rejects.toThrow(
+			"the container melian-ws-test0 could not be deleted: daemon gone",
+		);
+	});
+});
+
+describe("the kernel check", () => {
+	it("runs before the first command, and not again until another open", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(docker.options());
+		await runOnce(adapter, docker);
+		await runOnce(adapter, docker);
+		expect(docker.checks()).toBe(1);
+		expect(await adapter.refusal(recipe)).toBeUndefined();
+		await runOnce(adapter, docker);
+		expect(docker.checks()).toBe(2);
+		expect(docker.runs.map((run) => run.args.includes(dockerSettings.checkImage))).toEqual([
+			true,
+			false,
+			false,
+			true,
+			false,
+		]);
+	});
+
+	it("runs once for an open that refused, since it opened nothing", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(docker.options());
+		await runOnce(adapter, docker);
+		expect((await adapter.refusal({ image, prepare: ["npm ci"] }))?.cause).toBe("prepare-unsupported");
+		await runOnce(adapter, docker);
+		expect(docker.checks()).toBe(1);
+	});
+
+	it.each([
+		[
+			{ output: "6.18.44-fc-v3140\nno-keys\n", code: 0 },
+			"the kernel check read the kernel 6.18.44-fc-v3140, not gVisor's (kernel-not-gvisor)",
+		],
+		[{ output: "4.19.0-gvisor-extra\nno-keys\n", code: 0 }, "not gVisor's (kernel-not-gvisor)"],
+		[{ output: "\u001b[2J4.19.0-gvisor\nno-keys\n", code: 0 }, "the kernel \\u001b[2J4.19.0-gvisor, not gVisor's"],
+		[
+			{ output: "4.19.0-gvisor\nkeys\n", code: 0 },
+			"the kernel check found /proc/keys, which gVisor has not (kernel-keys)",
+		],
+		[{ output: "4.19.0-gvisor\n", code: 0 }, "(kernel-keys)"],
+		[{ output: "4.19.0-gvisor\nno-keys\n", code: 1 }, "the kernel check exited 1 (kernel-check-failed)"],
+	])("starts no command where the check answers %j", async (check, message) => {
+		const docker = new FakeDocker();
+		docker.check = check;
+		const adapter = await DockerAdapter.find(docker.options());
+		const started = adapter.start(request, () => {});
+		await expect(started.wait()).rejects.toThrow(message);
+		await started.end();
+		expect(docker.commands()).toEqual([]);
+	});
+
+	it("passes for gVisor's kernel with no /proc/keys", async () => {
+		const docker = new FakeDocker();
+		docker.check = { output: "4.19.0-gvisor\nno-keys\n", code: 0 };
+		const adapter = await DockerAdapter.find(docker.options());
+		await expect(runOnce(adapter, docker)).resolves.toEqual({
+			exit: { exitCode: 0, signal: null },
+			output: "done\n",
+		});
+	});
+
+	it("checks again before the next command after a check that failed", async () => {
+		const docker = new FakeDocker();
+		docker.check = { output: "6.0\nno-keys\n", code: 0 };
+		const adapter = await DockerAdapter.find(docker.options());
+		const first = adapter.start(request, () => {});
+		await expect(first.wait()).rejects.toThrow("kernel-not-gvisor");
+		docker.check = { output: "4.19.0-gvisor\nno-keys\n", code: 0 };
+		await runOnce(adapter, docker);
+		expect(docker.checks()).toBe(2);
+	});
+
+	it("ends a check that runs past its time by killing its container, and starts no command", async () => {
+		const docker = new FakeDocker();
+		docker.check = "hang";
+		const adapter = await DockerAdapter.find(docker.options({ checkTimeout: 50 }));
+		const started = adapter.start(request, () => {});
+		await expect(started.wait()).rejects.toThrow("the kernel check ran past 50 ms (kernel-check-failed)");
+		expect(docker.calls).toContainEqual(["kill", "melian-ws-test1"]);
+		expect(docker.commands()).toEqual([]);
+	});
+
+	it("reads a check that never started as failed", async () => {
+		const docker = new FakeDocker();
+		docker.check = { output: "", code: 125 };
+		const adapter = await DockerAdapter.find(
+			docker.options({
+				spawn: (_, args) => {
+					const process = new FakeProcess();
+					docker.runs.push({ args, process });
+					setImmediate(() => {
+						process.say("docker: Error response from daemon: No such image\n");
+						process.close(125);
+					});
+					return process;
+				},
+			}),
+		);
+		const started = adapter.start(request, () => {});
+		await expect(started.wait()).rejects.toThrow(
+			"the kernel check failed: the command never started: docker: Error response from daemon: No such image (kernel-check-failed)",
+		);
+	});
+});
+
+describe("before each command", () => {
+	it("refuses an image that came to declare a volume after the open, and starts nothing", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(docker.options());
+		expect(await adapter.refusal(recipe)).toBeUndefined();
+		docker.configs.set(image, { Volumes: { "/data\u202e": {} } });
+		const started = adapter.start(request, () => {});
+		await expect(started.wait()).rejects.toThrow(
+			"the command never started: the image declares a volume, which Docker would make writable on the host's disk (image-volumes)",
+		);
+		expect(docker.commands()).toEqual([]);
+	});
+});
+
+describe("slots", () => {
+	it("starts no more containers than the slots hold, and the next once one is gone", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(docker.options({ slots: new ContainerSlots(1) }));
+		const first = adapter.start(request, () => {});
+		await until(() => docker.commands().length >= 1);
+		const second = adapter.start(request, () => {});
+		await settled();
+		expect(docker.commands()).toHaveLength(1);
+		const run = docker.commands()[0]!;
+		run.process.say(`${run.args.at(-2)}\n`);
+		run.process.close(0);
+		await first.wait();
+		await settled();
+		expect(docker.commands()).toHaveLength(1);
+		await first.end();
+		await until(() => docker.commands().length >= 2);
+		await second.end();
+	});
+
+	it("ends a command still waiting for a slot as a timed-out command, starting nothing and freeing nothing", async () => {
+		const docker = new FakeDocker();
+		const slots = new ContainerSlots(1);
+		const adapter = await DockerAdapter.find(docker.options({ slots }));
+		const first = adapter.start(request, () => {});
+		await until(() => docker.commands().length >= 1);
+		const waiting = adapter.start(request, () => {});
+		await waiting.end();
+		expect(await waiting.wait()).toEqual({ exitCode: null, signal: null });
+		const third = adapter.start(request, () => {});
+		await settled();
+		expect(docker.commands()).toHaveLength(1);
+		await first.end();
+		await until(() => docker.commands().length >= 2);
+		await third.end();
+		await settled();
+		expect(await slots.claim().granted).toBe(true);
+	});
+
+	it("frees the slot of a command that never started", async () => {
+		const docker = new FakeDocker();
+		docker.check = { output: "6.0\nno-keys\n", code: 0 };
+		const slots = new ContainerSlots(1);
+		const adapter = await DockerAdapter.find(docker.options({ slots }));
+		const started = adapter.start(request, () => {});
+		await expect(started.wait()).rejects.toThrow("kernel-not-gvisor");
+		expect(await slots.claim().granted).toBe(true);
+	});
+
+	it("keeps the slot of a container whose ending failed, since it may still run", async () => {
+		const docker = new FakeDocker();
+		docker.answers.set("rm -f melian-ws-test0", { code: 1, stdout: "", stderr: "daemon gone" });
+		const slots = new ContainerSlots(1);
+		const adapter = await DockerAdapter.find(docker.options({ slots }));
+		await expect(runOnce(adapter, docker)).rejects.toThrow("could not be deleted");
+		let granted = false;
+		void slots.claim().granted.then(() => {
+			granted = true;
+		});
+		await settled();
+		expect(granted).toBe(false);
+	});
+
+	it("starts nothing for a command ended while its check ran", async () => {
+		const docker = new FakeDocker();
+		docker.check = "hang";
+		const adapter = await DockerAdapter.find(docker.options({ checkTimeout: 2_000 }));
+		const started = adapter.start(request, () => {});
+		await until(() => docker.runs.length >= 1);
+		docker.check = { output: "", code: 0 };
+		const check = docker.runs[0]!;
+		check.process.say(`${check.args.at(-2)}\n4.19.0-gvisor\nno-keys\n`);
+		const ending = started.end();
+		check.process.close(0);
+		await ending;
+		expect(await started.wait()).toEqual({ exitCode: null, signal: null });
+		expect(docker.commands()).toEqual([]);
+	});
+});
+
+describe("a root Melian's copy", () => {
+	const directories: string[] = [];
+	afterEach(async () => {
+		for (const directory of directories.splice(0)) {
+			await chmod(directory, 0o700).catch(() => undefined);
+			await rm(directory, { recursive: true, force: true });
+		}
+	});
+
+	it("is given to nobody before its first command, once per copy, and the kernel check's directory too", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(docker.options({ uid: 0, gid: 0 }));
+		await runOnce(adapter, docker);
+		await runOnce(adapter, docker);
+		const second = { ...request, directory: "/scratch/copy-2" };
+		const started = adapter.start(second, () => {});
+		await until(() => docker.commands().length >= 3);
+		await started.end();
+		expect(docker.walked).toHaveLength(3);
+		expect(docker.walked[0]).toBe("/scratch/copy-1");
+		expect(docker.walked[1]).toMatch(/melian-docker-check-/);
+		expect(docker.walked[2]).toBe("/scratch/copy-2");
+		expect(docker.commands()[0]!.args).toContain("65534:65534");
+	});
+
+	it("is not walked when Melian is not root", async () => {
+		const docker = new FakeDocker();
+		await runOnce(await DockerAdapter.find(docker.options()), docker);
+		expect(docker.walked).toEqual([]);
+	});
+
+	it("starts no command whose walk failed", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(
+			docker.options({
+				uid: 0,
+				walk: async (path) => {
+					if (path === request.directory) throw new Error("EPERM");
+				},
+			}),
+		);
+		await expect(adapter.start(request, () => {}).wait()).rejects.toThrow("EPERM");
+		expect(docker.commands()).toEqual([]);
+	});
+
+	// Workspace.write refuses once a command has run, so every write lands before the walk that precedes a copy's first
+	// command. If that refusal goes, a file written later would stay root's, and this test fails.
+	it("takes no write once a command has run, so the walk before the first command covers every write", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(docker.options({ uid: 0, gid: 0 }));
+		const workspace = await Workspace.open({
+			recipe,
+			adapter,
+			writer: { trusted: true, by: "reviewer" },
+			trustWriters: true,
+		});
+		try {
+			await workspace.write([{ name: "a.txt", bytes: Buffer.from("a") }]);
+			const running = workspace.run("true", { timeout: 10_000 });
+			await until(() => docker.commands().length >= 1);
+			const run = docker.commands()[0]!;
+			run.process.say(`${run.args.at(-2)}\n`);
+			run.process.close(0);
+			await running;
+			expect(docker.walked[0]).toBe(workspace.path);
+			await expect(workspace.write([{ name: "b.txt", bytes: Buffer.from("b") }])).rejects.toThrow(
+				new WorkspaceError("refused", "a workspace takes named files only before any command has run in it"),
+			);
+		} finally {
+			await workspace.close();
+		}
+	});
+
+	it("never follows a link, to a file or a directory outside the copy", async () => {
+		const outside = await mkdtemp(join(tmpdir(), "melian-walk-outside-"));
+		const copy = await mkdtemp(join(tmpdir(), "melian-walk-copy-"));
+		directories.push(outside, copy);
+		await writeFile(join(outside, "secret"), "s");
+		await mkdir(join(outside, "dir"));
+		await writeFile(join(outside, "dir", "inner"), "i");
+		await mkdir(join(copy, "sub"));
+		await writeFile(join(copy, "sub", "file"), "f");
+		await symlink(join(outside, "secret"), join(copy, "file-link"));
+		await symlink(join(outside, "dir"), join(copy, "sub", "dir-link"));
+		await symlink("/nonexistent/target", join(copy, "dangling"));
+		const uid = process.getuid?.() ?? 0;
+		if (uid === 0) {
+			await giveAway(copy, 65_534, 65_534);
+			expect((await stat(join(copy, "sub", "file"))).uid).toBe(65_534);
+			expect((await stat(join(outside, "secret"))).uid).toBe(0);
+			expect((await stat(join(outside, "dir", "inner"))).uid).toBe(0);
+		} else {
+			// Not root, the walk can give the copy only to its own owner, so a directory it may not read stands in: a walk
+			// that followed the link would read it and fail.
+			await chmod(join(outside, "dir"), 0o000);
+			await giveAway(copy, uid, process.getgid?.() ?? 0);
+		}
+		expect(await readFile(join(copy, "sub", "file"), "utf8")).toBe("f");
+	});
+});
