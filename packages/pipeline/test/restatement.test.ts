@@ -1,6 +1,7 @@
 import { rmSync } from "node:fs";
 import {
 	Changeset,
+	type DismissalKind,
 	defaultConfig,
 	everyRecordCounts,
 	Finding,
@@ -12,6 +13,7 @@ import {
 	Revision,
 	reviewPayloads,
 	SharedRecord,
+	type StoredFinding,
 } from "@melian-agent/core";
 import {
 	backgroundContext as context,
@@ -38,8 +40,10 @@ import {
 	textOf,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TreePairs } from "../src/file-coverage.ts";
 import {
 	dismissedRoots,
+	dismissFinding,
 	FindingsDocument,
 	findingsVersion,
 	replaceCheckFindings,
@@ -108,6 +112,7 @@ const dismissal = {
 	by: "Tal <tal@melian.invalid>",
 	reason: "Every user here has a manager.",
 	at: "2026-10-04T01:00:00.000Z",
+	kind: "false-positive" as DismissalKind,
 };
 
 const deterministicRan = [
@@ -182,6 +187,26 @@ function script(
 	]);
 }
 
+// Replaces `root`'s dismissal at `at` in the store, as a dismissal that landed before a newer review moved its revision
+// to newest would. `melian dismiss` refuses an older revision once a newer review has, so it cannot reach this race.
+async function redismiss(target: Harness, root: string, at: Revision, replaced: typeof dismissal) {
+	const owner = await target.root(context);
+	const state = (await target.snapshot(FindingsDocument, owner.id, context))!;
+	const { dismissedSeverity, dismissedSighting } = state.items[root]!.lifecycle;
+	const cited = Finding.from({
+		...dismissedSighting!.sighting,
+		properties: { ...dismissedSighting!.sighting.properties, status: "new" },
+	} as StoredFinding).cited();
+	const pairs = await TreePairs.ofPaths(repo, at.base, at.head, cited);
+	await owner.commit(
+		(tx) =>
+			dismissFinding(tx, owner.id, root, replaced, Revision.key(at), dismissedSeverity, undefined, (path) =>
+				pairs.entries(path),
+			),
+		context,
+	);
+}
+
 // A verifier that confirms every claim as the same as `root`, and replaces `root`'s dismissal during its first
 // judgement; `judged` settles once that judgement has its replacement.
 function replacingVerifier(root: string, at: Revision, replaced: typeof dismissal) {
@@ -193,7 +218,7 @@ function replacingVerifier(root: string, at: Revision, replaced: typeof dismissa
 	const verify = async (messages: Messages) => {
 		if (pending) {
 			pending = false;
-			await recordDismissal({ harness, revision: at, id: root, dismissal: replaced, repoRoot: repo });
+			await redismiss(harness, root, at, replaced);
 			settle();
 		}
 		const claims = [...systemPromptOf(messages).matchAll(/Claim c[1-9][0-9]* finding ([0-9a-f]+)/g)].map(
@@ -296,6 +321,7 @@ describe("a dismissal carrying to a restatement", () => {
 			by: "melian",
 			reason: dismissal.reason,
 			at: dismissal.at,
+			kind: dismissal.kind,
 			inheritedFrom: root,
 		});
 		expect(JSON.stringify(second.verdict.toJSON())).not.toContain("Tal");
@@ -350,6 +376,7 @@ describe("a dismissal carrying to a restatement", () => {
 			by: "melian",
 			reason: dismissal.reason,
 			at: dismissal.at,
+			kind: dismissal.kind,
 			inheritedFrom: root,
 		});
 	});
@@ -525,7 +552,16 @@ describe("a dismissal carrying to a restatement", () => {
 		expect(judgements(asked[verifierMarker]!)).toBe(2);
 		expect(second.verdict.attention()).toEqual([]);
 		expect(second.verdict.dismissed.map((each) => [each.id, each.properties.dismissal])).toEqual([
-			[restated!.id, { by: "melian", reason: replaced.reason, at: replaced.at, inheritedFrom: root }],
+			[
+				restated!.id,
+				{
+					by: "melian",
+					reason: replaced.reason,
+					at: replaced.at,
+					inheritedFrom: root,
+					kind: "false-positive" as const,
+				},
+			],
 		]);
 		const owner = (await harness.root(context)).id;
 		const links = (await harness.snapshot(FindingsDocument, owner, context))!.inherited?.[
@@ -752,14 +788,7 @@ describe("a dismissal carrying to a restatement", () => {
 						entry?.verification === undefined &&
 						lensTask?.state.status === "terminal"
 					) {
-						if (!crashed)
-							await recordDismissal({
-								harness: target,
-								revision: first,
-								id: root,
-								dismissal: replaced,
-								repoRoot: repo,
-							});
+						if (!crashed) await redismiss(target, root, first, replaced);
 						crashed = true;
 						throw new Error("the process died");
 					}
@@ -775,7 +804,16 @@ describe("a dismissal carrying to a restatement", () => {
 		const [restated] = retry.findings;
 		expect(retry.verdict.attention()).toEqual([]);
 		expect(retry.verdict.dismissed.map((each) => [each.id, each.properties.dismissal])).toEqual([
-			[restated!.id, { by: "melian", reason: replaced.reason, at: replaced.at, inheritedFrom: root }],
+			[
+				restated!.id,
+				{
+					by: "melian",
+					reason: replaced.reason,
+					at: replaced.at,
+					inheritedFrom: root,
+					kind: "false-positive" as const,
+				},
+			],
 		]);
 		expect((await harness.snapshot(FindingsDocument, owner, context))!.inherited?.[at]?.[restated!.id]).toMatchObject(
 			{
@@ -1129,7 +1167,7 @@ describe("a dismissal carrying to a restatement", () => {
 			at: "2026-10-05T01:00:00.000Z",
 		};
 		const first = await Changeset.resolve(repo, "main...feature~1");
-		await recordDismissal({ harness, revision: first.revision, id: root, dismissal: replaced, repoRoot: repo });
+		await redismiss(harness, root, first.revision, replaced);
 		// The link names the old dismissal, which no longer stands, so a read shows the restatement live.
 		const at = Revision.key(await revision());
 		const owner = (await harness.root(context)).id;
@@ -1143,6 +1181,7 @@ describe("a dismissal carrying to a restatement", () => {
 			by: "melian",
 			reason: replaced.reason,
 			at: replaced.at,
+			kind: replaced.kind,
 			inheritedFrom: root,
 		});
 	});
@@ -1480,7 +1519,7 @@ describe("showing a carried dismissal", () => {
 		const { verdict } = await review();
 		const text = verdict.render(new Rendering({ all: true }));
 		expect(text.split("\n").filter((line) => line.startsWith("    Dismissed"))).toEqual([
-			`    Dismissed, inherited from ${root}, at ${dismissal.at}: ${dismissal.reason}`,
+			`    Dismissed, inherited from ${root}, at ${dismissal.at}, a false positive: ${dismissal.reason}`,
 		]);
 		expect(text).not.toContain("Tal");
 		expect(verdict.reviewStatus()).toEqual({

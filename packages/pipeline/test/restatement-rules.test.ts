@@ -527,7 +527,7 @@ describe("finding the roots a defect may restate", () => {
 	const ten = Array.from({ length: 10 }, (_, index) => `line ${index + 1}`);
 	const text = (rows: readonly string[]) => `${rows.join("\n")}\n`;
 	const kinded = { ...dismissal, kind: "false-positive" as const };
-	// No finding here is dismissed as mitigated elsewhere, so nothing reads the entries a dismissal records.
+	// No record store shares a dismissal here and none is mitigated elsewhere, so nothing reads the entries it records.
 	const entries = (path: string) => ({ path, base: null, head: null });
 
 	const step = (rows: readonly string[], extra: Record<string, string> = {}) => {

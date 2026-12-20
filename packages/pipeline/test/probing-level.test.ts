@@ -1755,7 +1755,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 					tx,
 					owner,
 					id,
-					{ by: "reviewer", reason: "the caller bounds the path", at: "now" },
+					{ by: "reviewer", reason: "the caller bounds the path", at: "now", kind: "false-positive" as const },
 					at,
 				);
 				await upsertFinding(
@@ -2991,7 +2991,12 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			harness: reviewer,
 			revision: first.changeset.revision,
 			id: root!.id,
-			dismissal: { by: "Tal <tal@melian.invalid>", reason: "Only tests call load.", at: "2026-10-04T01:00:00Z" },
+			dismissal: {
+				by: "Tal <tal@melian.invalid>",
+				reason: "Only tests call load.",
+				at: "2026-10-04T01:00:00Z",
+				kind: "false-positive" as const,
+			},
 			repoRoot: repo,
 		});
 		writeFiles(repo, { "src/other.ts": "export const other = 1;\n" });
