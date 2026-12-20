@@ -1,0 +1,3 @@
+# Issue #805: two rules stated as invariants
+
+[Pull request #857](https://github.com/melian-agent/melian/pull/857)'s decision now states two rules as invariants and shows every path obeys them. No verifier's judgement ends a probing sighting it had no probes for: a version 6 claim records `probed`, the lens records whose probes its verifier saw, and candidates are formed per finding. A `covered` skip is backed only by records that were in the shared store before the round began, all of them: the relay requires the basis commit's changeset records to equal the tip's, computes `covered` from the basis alone, and refuses a batch with a lens record for a lens it skips as `covered`, which `RelayBatch` does not refuse today. No code yet.
