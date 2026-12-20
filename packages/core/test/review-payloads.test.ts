@@ -1110,3 +1110,73 @@ describe("review payload checks", () => {
 		expect((error as Error).message).toMatch(/a walkthrough record's payload does not match its schema/);
 	});
 });
+
+describe("a version 6 verification", () => {
+	const lensRecord = (digit: string) => digit.repeat(64);
+	const pair = (record: string, digit: string) => ({ record, finding: hash(digit) });
+	const v4 = samples.find(([kind, each]) => kind === "verification" && (each as { v: number }).v === 4)?.[1] as {
+		claims: Record<string, RecordJson>[];
+	} & Record<string, RecordJson>;
+	const payload = (claim: Record<string, RecordJson>) =>
+		({
+			...v4,
+			v: 6,
+			claims: [{ ...v4.claims[0], ...claim }],
+			outcomes: [
+				{
+					candidate: "1111111111111111",
+					members: [dismissed],
+					outcome: { status: "done", model: "anthropic/opus" },
+				},
+			],
+		}) as RecordJson;
+	const from = [pair(lensRecord("1"), "7"), pair(lensRecord("2"), "6")];
+
+	it("takes a claim naming the texts and the probes its verifier was shown", () => {
+		expect(check("verification", payload({ from, probed: [lensRecord("2")] }))).toBeUndefined();
+		expect(check("verification", payload({ from, probed: [] }))).toBeUndefined();
+	});
+
+	it("refuses a claim that names no texts, or leaves out either list", () => {
+		expect(check("verification", payload({ from: [], probed: [] }))).toMatch(/schema at \/claims\/0\/from/);
+		expect(check("verification", payload({ probed: [] }))).toMatch(/^does not match its schema/);
+		expect(check("verification", payload({ from }))).toMatch(/^does not match its schema/);
+	});
+
+	it("refuses texts or probes out of order, or one twice", () => {
+		const [a, b] = from;
+		expect(check("verification", payload({ from: [b!, a!], probed: [] }))).toBe(
+			"lists the texts at /claims/0/from out of order, or one twice",
+		);
+		expect(check("verification", payload({ from: [a!, a!], probed: [] }))).toBe(
+			"lists the texts at /claims/0/from out of order, or one twice",
+		);
+		expect(check("verification", payload({ from, probed: [lensRecord("2"), lensRecord("1")] }))).toBe(
+			"lists the probed records at /claims/0/probed out of order, or one twice",
+		);
+		expect(check("verification", payload({ from, probed: [lensRecord("1"), lensRecord("1")] }))).toBe(
+			"lists the probed records at /claims/0/probed out of order, or one twice",
+		);
+	});
+
+	it("orders texts by record, then by finding hash", () => {
+		const same = [pair(lensRecord("1"), "6"), pair(lensRecord("1"), "7")];
+		expect(check("verification", payload({ from: same, probed: [] }))).toBeUndefined();
+		expect(check("verification", payload({ from: [same[1]!, same[0]!], probed: [] }))).toBe(
+			"lists the texts at /claims/0/from out of order, or one twice",
+		);
+	});
+
+	it("refuses a probed record its texts do not name", () => {
+		expect(check("verification", payload({ from, probed: [lensRecord("3")] }))).toBe(
+			"names a probed record at /claims/0/probed that its texts at /claims/0/from do not",
+		);
+	});
+
+	it("refuses texts and probes in a version 5 claim", () => {
+		const v5 = { ...(payload({}) as Record<string, RecordJson>), v: 5 } as RecordJson;
+		expect(check("verification", v5)).toBeUndefined();
+		const named = { ...(payload({ from, probed: [] }) as Record<string, RecordJson>), v: 5 } as RecordJson;
+		expect(check("verification", named)).toMatch(/^does not match its schema/);
+	});
+});
