@@ -13,4 +13,9 @@
 
 Out of scope, as the brief sets: the verifier's `carried` and `relied`, the account's basis, and the host verdict.
 
-Every claimed mutant of this pass's trust and durability code was run by hand against its named test. The pull request's report lists them.
+The inventory, [2026-12-20-issue-866-mutants.json](2026-12-20-issue-866-mutants.json), lists the range from #857's head 11dc00e to this branch's head. It claims every generated mutant in ten files: `commands.ts`, `coverage.ts`, `main.ts`, `owed-answer.ts` and `record-source.ts` in the CLI, and `change-lenses.ts`, `coverage-plan.ts`, `lens-request.ts`, `owed-read.ts` and `review.ts` in the pipeline. `git-record-store.ts` and `repository.ts` are left to [issue #860](https://github.com/melian-agent/melian/issues/860), which owns the proof of `readAt`.
+
+- Of 541 claim-owing mutants, a scratch runner first found 467 killed by an existing test.
+- Of the 74 that survived, 48 now fail a test written for them: the pull request path's store check, a `git:` store read with a plan or with no branch, the closing of each store, the plan schema's field shapes, a renamed file's head path, and the load of the plan's schema and of the owed-read document.
+- 26 are equivalent, each with a one-line reason.
+- At head 1c19c7d, each of the 515 kills was run against its named test alone: exactly one test collected, passing unmutated and failing mutated.
