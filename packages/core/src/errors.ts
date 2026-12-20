@@ -340,7 +340,8 @@ export type RecordErrorCode =
 	| "unknownFile"
 	| "closed"
 	| "trustUnstated"
-	| "recordTooLarge";
+	| "recordTooLarge"
+	| "offBranch";
 
 /**
  * A shared record was refused, or a record store could not answer. `invalidRecord`, `unknownKind` and

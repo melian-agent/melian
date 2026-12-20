@@ -40,7 +40,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/enola.ts": "1e9265cd95cdfb8909288a385e5e6868ff720ec4dd365cd61de124e2bf4e4e0e",
 
-	"packages/core/src/errors.ts": "d2aa7d273e960c7ad65e890af9695817a1a8eca0fe7c07799866807c6c69d26b",
+	"packages/core/src/errors.ts": "700d9e0c9d11f2927daeb314582ab295619f050da972dfd31cc6fadddef04034",
 
 	"packages/core/src/evidence.ts": "65751e0a862d45e26897ab76048736b48505b386fcd27f5c46eb0e1f2e47365b",
 
