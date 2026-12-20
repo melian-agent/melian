@@ -79,7 +79,7 @@ async function review(options: {
 		const root = await harness.root(context, { agent: { model: fake.ref() } });
 		const finding = report();
 		const sides = Revision.parseKey(dismissedAt)!;
-		const pairs = await TreePairs.ofPaths(repo, sides.base, sides.head, ["a.ts", "lib/x.ts", "m.ts"]);
+		const pairs = await TreePairs.ofPaths(repo, sides.base, sides.head, ["a.ts", "lib/x.ts", "m.ts", "c.ts"]);
 		const answer: Dismissal = {
 			by: "Maintainer",
 			at: "2026-12-20T00:00:00Z",
@@ -135,6 +135,16 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 	it("keeps a dismissal whose mitigating file is unchanged", async () => {
 		const dismissal = { kind: "mitigated-elsewhere" as const, mitigatedBy: ["m.ts"] };
 		expect((await review({ dismissal, files: { "c.ts": edited("c", 19) } })).status).toBe("dismissed");
+	});
+
+	it("reopens a dismissal when one of two files that mitigate it changes", async () => {
+		const dismissal = { kind: "mitigated-elsewhere" as const, mitigatedBy: ["m.ts", "c.ts"] };
+		expect((await review({ dismissal, files: { "c.ts": edited("c", 19) } })).status).toBe("new");
+	});
+
+	it("keeps a dismissal while neither of two files that mitigate it changes", async () => {
+		const dismissal = { kind: "mitigated-elsewhere" as const, mitigatedBy: ["m.ts", "c.ts"] };
+		expect((await review({ dismissal, files: { "lib/x.ts": edited("x", 2) } })).status).toBe("dismissed");
 	});
 
 	it("reopens a dismissal made with no kind, wherever its code stands", async () => {
