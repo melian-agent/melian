@@ -104,6 +104,8 @@ describe("RunscRuntime.find", () => {
 		["a relative path", "./runsc"],
 		["a path relative to a parent", "../bin/runsc"],
 		["an empty path", ""],
+		["a Windows path with a drive", "C:\\runsc"],
+		["a Windows path from the drive's root", "\\runsc"],
 	])("refuses %s, and runs nothing", async (_label, path) => {
 		const fake = answering(path);
 		const found = await RunscRuntime.find(info({ path }), { call: fake.call });

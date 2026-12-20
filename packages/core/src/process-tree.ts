@@ -124,9 +124,9 @@ export function stopTree(
 const stopBudgetMs = 10_000;
 
 /**
- * Stops `root` and every process below it as {@link stopTree} does, within a budget of ten seconds from the call by
- * `now`: once it is spent, every read of the table throws, so the stop signals nothing more and its completion rejects,
- * which says programs below `root` may still run.
+ * Stops `root` and every process below it as {@link stopTree} does, within ten seconds of the call by `now`. Once the
+ * budget is spent, every read of the table throws, so the stop signals nothing more. Its completion then rejects, which
+ * says programs below `root` may still run.
  */
 export function stopTreeWithin(
 	root: number,

@@ -82,7 +82,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/probing-wording.ts": "ed03a72a3b16b0952b5d6aa4da436630d15be75be2b188fd17fcaa7ad63f7eb8",
 
-	"packages/core/src/process-tree.ts": "7335bf41c61a703548f6047d21bb867adbc546057029f32f1e04e628d18bce2f",
+	"packages/core/src/process-tree.ts": "2768b96f214c0aac96e612eff5aed3215c286cbf0b894d98e64c662c453b260f",
 
 	"packages/core/src/publication.ts": "5890d7701cb0aa9e5632b7b4c784a8f9ce63946da6d5604de4b93aba666a4d8b",
 
