@@ -40,10 +40,11 @@ const available = reason === undefined;
 const required = process.env.MELIAN_WORKSPACE_DOCKER === "1";
 const root = process.getuid?.() === 0;
 
+// Vitest runs no hook of a file whose every suite it skips, so the reason for a skip is written as the file loads.
+if (!available && !required) process.stderr.write(`skipped: Docker on gVisor cannot run here: ${reason}\n`);
+
 beforeAll(() => {
-	if (available) return;
-	if (required) throw new Error(`MELIAN_WORKSPACE_DOCKER=1, and Docker on gVisor cannot run here: ${reason}`);
-	process.stderr.write(`skipped: Docker on gVisor cannot run here: ${reason}\n`);
+	if (!available) throw new Error(`MELIAN_WORKSPACE_DOCKER=1, and Docker on gVisor cannot run here: ${reason}`);
 });
 
 const workspaces: Workspace[] = [];
@@ -105,7 +106,7 @@ async function until<T>(read: () => T | undefined, timeout = 30_000): Promise<T>
 	}
 }
 
-const real = describe.skipIf(!available);
+const real = describe.skipIf(!available && !required);
 
 real("a workspace in Docker on gVisor", { timeout: 180_000 }, () => {
 	it("names runsc and its release in its kind, and runs on gVisor's kernel", async () => {
@@ -271,7 +272,7 @@ real("a workspace in Docker on gVisor", { timeout: 180_000 }, () => {
 	});
 });
 
-const asRoot = describe.skipIf(!available || !root);
+const asRoot = describe.skipIf((!available && !required) || !root);
 
 asRoot("a root Melian's copy in Docker on gVisor", { timeout: 180_000 }, () => {
 	it("lets nobody write the copy after a reset and after a write", async () => {
