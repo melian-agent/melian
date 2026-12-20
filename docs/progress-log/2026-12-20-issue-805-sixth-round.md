@@ -1,0 +1,3 @@
+# Issue #805: fixes from the decision's sixth round
+
+The rerun on [pull request #857](https://github.com/melian-agent/melian/pull/857)'s head b8a4b892 found that the rule for a finding whose lens left the policy sat in part (b), after (a2) starts sending carried findings to a verifier; it moves to (a1), [issue #860](https://github.com/melian-agent/melian/issues/860), where candidates form, as the coordinator agreed on 2026-12-20. "What this gives up" names that a judgement keeps deciding through a route reorder or a thinking change, a limit awaiting the maintainer's answer. The round's blocking finding on the host limit restates his ruling, and the coordinator dismisses it on the host.
