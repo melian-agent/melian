@@ -17,11 +17,11 @@ The reader already holds each changed file's old path, from the base to the head
 - **A swap.** `src/cart.ts` is renamed to `src/basket.ts`, and `src/other.ts` to `src/cart.ts`. Core's pinned flags detect renames but do not break rewrites, so git reports `src/cart.ts` modified, `src/basket.ts` added and `src/other.ts` deleted. The debt would land on the newcomer. With `-B`, git reports both renames.
 - **A chain.** The base holds `src/a.ts`. The head the sighting's run read renamed it to `src/b.ts`, where the finding sits, and a later head renamed that to `src/c.ts`. The base-to-head diff shows `src/a.ts` to `src/c.ts` and never names `src/b.ts`.
 
-So the lookup starts at each sighting's own head. Its flags are its own and never core's `diffFlags`, which key coverage, so the coverage version stays as it is. The reader runs one diff per distinct head, in turn, each under a 30-second deadline.
+So the lookup starts at each sighting's own head. Its flags are its own and never core's `diffFlags`, which key coverage, so the coverage version stays as it is. The reader runs one diff per distinct head, in turn, under one deadline of 60 seconds for the whole pass; a head past it is looked up nowhere and owes the superset below. On 2026-12-20 the six changesets on `melian/state` with the most lens records had 288 records over 17 distinct heads, 252 over 14, 216 over 11, 192 over 11, 144 over 8 and 126 over 7, so the largest needs 17 diffs.
 
 ## When git cannot say
 
-A sighting's head can be missing from the clone, as after a force push. The debt then goes to a superset of where the file could be now: its old path if that is a changed file, and every file the change adds or renames into, by the base-to-head diff. A failure, a passed deadline and output that does not read count the same. The plain path match would fail open, so it is never the fallback.
+A sighting's head can be missing from the clone, as after a force push. The debt then goes to a superset of where the file could be now: its old path if that is a changed file, and every file the change adds or renames into, by the base-to-head diff. A failure, a passed deadline, a head the pass had no time left for, and output that does not read count the same. The plain path match would fail open, so it is never the fallback.
 
 ## What this gives up
 

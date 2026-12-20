@@ -1,5 +1,6 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -24,7 +25,7 @@ import {
 	type StoredFinding,
 	snippetHash,
 } from "@melian-agent/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
 	CoverageAnswer,
 	CoverageReader,
@@ -2063,6 +2064,37 @@ describe("on real git", () => {
 				"src/new.ts correctness: changedFinding,noRecord",
 				"src/price.ts correctness: fileChanged",
 			]);
+		});
+
+		it("looks up no head once the pass's one deadline of 60 seconds has gone", async () => {
+			const repo = baseAndHead(cart, h1);
+			const { set, changeset } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				commit(repo, {});
+			});
+			// A stand-in for git, first on PATH, that counts each rename lookup and hands every call to the real git.
+			const bin = mkdtempSync(join(tmpdir(), "melian-git-"));
+			repos.push(bin);
+			const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+			const count = join(bin, "lookups");
+			writeFileSync(
+				join(bin, "git"),
+				`#!/bin/sh\ncase " $* " in *" -B "*) echo >> '${count}' ;; esac\nexec '${real}' "$@"\n`,
+				{ mode: 0o755 },
+			);
+			const lookups = async (elapsed: number) => {
+				rmSync(count, { force: true });
+				const times = [0, elapsed];
+				vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+				try {
+					await PresentChange.read(changeset, set, { clock: () => times.shift() ?? elapsed });
+				} finally {
+					vi.unstubAllEnvs();
+				}
+				return existsSync(count) ? readFileSync(count, "utf8").length : 0;
+			};
+			expect(await lookups(59_999)).toBe(1);
+			expect(await lookups(60_000)).toBe(0);
 		});
 
 		// A named limit: git's rename detection needs 50% similarity, so past it the rename reads as a deletion and an

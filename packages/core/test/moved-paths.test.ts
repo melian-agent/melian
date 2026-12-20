@@ -97,6 +97,9 @@ describe("movedPaths", () => {
 
 	it("answers nothing once git fails or passes its deadline", async () => {
 		const { root, from, to } = repository(() => {});
+		vi.stubEnv("PATH", scratch());
+		expect(await movedPaths(root, from, to)).toBeUndefined();
+		vi.unstubAllEnvs();
 		standIn("exit 1");
 		expect(await movedPaths(root, from, to)).toBeUndefined();
 		standIn("exec sleep 5");
@@ -107,7 +110,10 @@ describe("movedPaths", () => {
 
 	it("answers nothing for output it does not read", async () => {
 		const { root, from, to } = repository(() => {});
-		for (const output of ["Z\\0a\\0", "R100\\0a\\0", "M\\0a", "C100\\0a\\0b\\0", "R\\0a\\0b\\0", "M\\0\\377\\0"]) {
+		// An unknown status, one with a letter before or after it, a pair cut short, a copy, a rename with no score, and a
+		// path that is not UTF-8 after a whole pair.
+		const unread = ["Z\\0a\\0", "ZA\\0a\\0", "AZ\\0a\\0", "R100\\0a\\0", "M\\0a", "C100\\0a\\0b\\0", "R\\0a\\0b\\0"];
+		for (const output of [...unread, "R100\\0a\\0b\\0M\\0\\377\\0"]) {
 			standIn(`printf '${output}'`);
 			expect(await movedPaths(root, from, to), output).toBeUndefined();
 		}

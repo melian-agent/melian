@@ -226,8 +226,15 @@ export class PresentChange {
 		this.#moved = fields.moved;
 	}
 
-	/** Reads `changeset` now from its clone, with the entries of every path a record of it in `records` cites. */
-	static async read(changeset: Changeset, records: RecordSet): Promise<PresentChange> {
+	/**
+	 * Reads `changeset` now from its clone, with the entries of every path a record of it in `records` cites. The lookup
+	 * of where each run's files moved shares one deadline, `deadlineMs` by `clock`; a head past it is looked up nowhere.
+	 */
+	static async read(
+		changeset: Changeset,
+		records: RecordSet,
+		lookup: { readonly deadlineMs?: number; readonly clock?: () => number } = {},
+	): Promise<PresentChange> {
 		const { repoRoot, revision } = changeset;
 		const paths = new Set<string>();
 		const heads = new Set<string>();
@@ -252,9 +259,15 @@ export class PresentChange {
 			TreePairs.ofChange(changeset),
 			TreePairs.ofPaths(repoRoot, revision.base, revision.head, [...paths]),
 		]);
-		// One diff per distinct head, in turn, so a changeset of many rounds starts no flood of git processes.
+		// One diff per distinct head, in turn, so a changeset of many rounds starts no flood of git processes. The most
+		// heads a changeset on melian/state had on 2026-12-20 was 17, so 60 seconds for all of them is ample.
+		const { deadlineMs = 60_000, clock = () => performance.now() } = lookup;
+		const started = clock();
 		const moved = new Map<string, ReadonlyMap<string, string> | undefined>();
-		for (const head of heads) moved.set(head, await movedPaths(repoRoot, head, revision.head));
+		for (const head of heads) {
+			const left = deadlineMs - (clock() - started);
+			moved.set(head, left > 0 ? await movedPaths(repoRoot, head, revision.head, left) : undefined);
+		}
 		return new PresentChange({
 			revision: Revision.key(revision),
 			keys: revision.files.map(({ path }) => path),
