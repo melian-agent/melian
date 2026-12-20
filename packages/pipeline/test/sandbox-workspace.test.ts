@@ -1324,6 +1324,7 @@ describe("SandboxAdapter.start", () => {
 		expect(await found.unavailable(recipe)).toBe(
 			"npm's configuration loader cannot say which files npm reads on this host",
 		);
+		expect(readdirSync(join(root, "scratch"))).toEqual([]);
 	});
 
 	it("gives two opens on one host the same denials", async () => {
