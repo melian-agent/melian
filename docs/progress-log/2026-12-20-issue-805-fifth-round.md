@@ -1,0 +1,3 @@
+# Issue #805: fixes from the decision's fifth round
+
+The round on [pull request #857](https://github.com/melian-agent/melian/pull/857)'s head abd9ce20 found a stale readers-table row that still called a removed lens's finding gone, contradicting the rule above it; the row is removed. The decision now refuses a `git://` or `http://` store remote, since nothing authenticates the server that answers one. It declares that it amends [the shared-record decision](../decisions/2026-11-13-shared-record-behind-a-store-port.md) for the one case of a host relay refused beside an Actions round, which the maintainer accepted on 2026-12-20; the round's blocking finding on that limit restates his ruling, so it goes to the coordinator to dismiss.
