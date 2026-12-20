@@ -22,6 +22,7 @@ export {
 } from "./compare.ts";
 export { ComparisonCauses } from "./comparison-causes.ts";
 export { configsFor, type PolicyLookup } from "./configurations.ts";
+export { PlanBytes, PlanError, type PlanErrorCode } from "./coverage-plan.ts";
 export {
 	CoverageAnswer,
 	type CoveragePlan,

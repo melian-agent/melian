@@ -1,0 +1,125 @@
+import { canonicalJson, Finding } from "@melian-agent/core";
+import { describe, expect, it } from "vitest";
+import { PlanBytes, PlanError } from "../src/coverage-plan.ts";
+import { CoverageAnswer, type CoveragePlan } from "../src/coverage-reader.ts";
+
+const sha = (digit: string) => digit.repeat(40);
+const record = (digit: string) => digit.repeat(64);
+
+const finding = Finding.create({
+	rule: "wrong-result",
+	message: "Wrong result",
+	file: "a.ts",
+	startLine: 1,
+	snippet: "x",
+	occurrence: 0,
+	severity: "P1",
+	cause: "introduced",
+	source: { check: "lens.correctness", version: "v@careful" },
+	explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
+}).toJSON();
+const id = finding.properties.id;
+
+// A plan as `melian coverage --plan` writes one, with a row, a standing finding and its candidate.
+const plan = (): CoveragePlan =>
+	new CoverageAnswer({
+		revision: `${sha("a")}..${sha("b")}`,
+		mergeBases: "one",
+		rows: [
+			{
+				key: "a.ts",
+				lens: "correctness",
+				version: "0123456789abcdef",
+				level: "careful",
+				owed: true,
+				reasons: ["noRecord"],
+				records: { digest: [record("1")] },
+				coveredBy: [],
+			},
+		],
+		findings: [{ id, standing: true, sightings: [], verified: [], refuted: [], dismissed: [], candidate: true }],
+		candidates: [
+			{ id, sightings: [{ record: record("2"), finding, cited: [{ path: "a.ts", base: null, head: null }] }] },
+		],
+		stoppedShort: 0,
+		legacyDismissals: 0,
+	}).plan({
+		changeset: "range-0123456789abcdef",
+		base: sha("a"),
+		head: sha("b"),
+		mergeBases: [sha("a")],
+		policy: { commit: sha("a"), tier: "full", floor: "careful" },
+		records: { store: null, commit: null, read: [record("1"), record("2")] },
+	});
+
+const bytes = (text: string) => new TextEncoder().encode(text);
+const refusal = (text: string | Uint8Array) => {
+	try {
+		PlanBytes.parse(typeof text === "string" ? bytes(text) : text);
+	} catch (error) {
+		if (error instanceof PlanError) return error.code;
+		throw error;
+	}
+	return "accepted";
+};
+// The canonical bytes of the plan with `change` applied to a copy of it.
+const edited = (change: (value: Record<string, unknown>) => void) => {
+	const value = JSON.parse(canonicalJson(plan())) as Record<string, unknown>;
+	change(value);
+	return canonicalJson(value);
+};
+
+describe("PlanBytes", () => {
+	it("parses the bytes a plan writer writes, and matches the plan it was written from", () => {
+		const text = canonicalJson(plan());
+		const parsed = PlanBytes.parse(bytes(text));
+		expect(parsed.plan).toEqual(plan());
+		expect(parsed.text).toBe(text);
+		expect(parsed.matches(plan())).toBe(true);
+	});
+
+	it("does not match a plan one field away", () => {
+		const parsed = PlanBytes.parse(bytes(canonicalJson(plan())));
+		const other = plan();
+		expect(parsed.matches({ ...other, rows: [{ ...other.rows[0]!, owed: false, reasons: [] }] })).toBe(false);
+	});
+
+	it("hashes bytes as SHA-256 in lowercase hex", () => {
+		expect(PlanBytes.hash("abc")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+	});
+
+	it("refuses bytes that are not canonical: indented, reordered, not JSON, or not UTF-8", () => {
+		expect(refusal(JSON.stringify(plan(), null, 2))).toBe("notCanonical");
+		expect(refusal(`${canonicalJson(plan())}\n`)).toBe("notCanonical");
+		expect(refusal(JSON.stringify({ v: 1, ...(({ v: _, ...rest }) => rest)(plan()) }))).toBe("notCanonical");
+		expect(refusal("{")).toBe("notCanonical");
+		expect(refusal(new Uint8Array([0x22, 0xff, 0x22]))).toBe("notCanonical");
+	});
+
+	it("refuses an unknown field, at the top and in a row", () => {
+		expect(refusal(edited((value) => Object.assign(value, { extra: 1 })))).toBe("invalidPlan");
+		expect(
+			refusal(edited((value) => Object.assign((value.rows as Record<string, unknown>[])[0]!, { extra: 1 }))),
+		).toBe("invalidPlan");
+	});
+
+	it("refuses another version", () => {
+		expect(refusal(edited((value) => Object.assign(value, { v: 2 })))).toBe("invalidPlan");
+	});
+
+	it("refuses a row reason the reader never gives", () => {
+		expect(
+			refusal(
+				edited((value) => Object.assign((value.rows as Record<string, unknown>[])[0]!, { reasons: ["other"] })),
+			),
+		).toBe("invalidPlan");
+	});
+
+	it("refuses a candidate whose finding core refuses", () => {
+		const broken = edited((value) => {
+			const [candidate] = value.candidates as { sightings: { finding: Record<string, unknown> }[] }[];
+			candidate!.sightings[0]!.finding = { ...candidate!.sightings[0]!.finding, ruleId: "" };
+		});
+		expect(refusal(broken)).toBe("invalidFinding");
+	});
+});
