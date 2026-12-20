@@ -816,6 +816,30 @@ describe("openedDirectories", () => {
 		});
 	});
 
+	it("refuses a UTF-8 name that holds U+FFFD among other characters", async () => {
+		const opened = join(root, "opt");
+		mkdirSync(join(opened, "a-\u{FFFD}-b"), { recursive: true });
+		expect(await openedDirectories([opened], host, listed())).toEqual({
+			refused: `the name of ${join(opened, "a-\u{FFFD}-b")} holds U+FFFD, or bytes Melian cannot read as UTF-8`,
+		});
+	});
+
+	it("refuses a name with a byte that is not UTF-8 among other characters", async (context) => {
+		const opened = join(root, "opt");
+		mkdirSync(opened, { recursive: true });
+		const raw = Buffer.concat([Buffer.from(`${opened}/a-`), Buffer.from([0xff]), Buffer.from("-b")]);
+		try {
+			mkdirSync(raw);
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "EILSEQ") throw error;
+			process.stderr.write("skipped: this filesystem takes only names that are UTF-8\n");
+			return context.skip();
+		}
+		expect(await openedDirectories([opened], host, listed())).toEqual({
+			refused: `the name of ${join(opened, "a-\u{FFFD}-b")} holds U+FFFD, or bytes Melian cannot read as UTF-8`,
+		});
+	});
+
 	it("refuses an opened directory that a link resolves into a listed one", async () => {
 		mkdirSync(join(host.home, ".aws"));
 		symlinkSync(join(host.home, ".aws"), join(host.home, "innocent"));
