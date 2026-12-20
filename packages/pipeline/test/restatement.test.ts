@@ -25,6 +25,7 @@ import {
 	type Review,
 	readFindings,
 	recordDismissal,
+	recordRevision,
 	reviewChangeset,
 	type TaskId,
 } from "@melian-agent/pipeline";
@@ -1542,5 +1543,44 @@ describe("showing a carried dismissal", () => {
 		const text = verdict.render(new Rendering({ all: true, ids: true }));
 		expect(text.split("\n").filter((line) => /inherited|Likely the same|Dismissed/.test(line))).toEqual([]);
 		expect(verdict.dismissed).toEqual([]);
+	});
+});
+
+describe("the order reviews start in", { timeout: 60_000 }, () => {
+	const order = async () =>
+		(await harness.snapshot(FindingsDocument, (await harness.root(context)).id, context))!.revisions;
+	// A newer review starts while this one's lens runs, as a push and a second `melian review` would.
+	const later = "later-base..later-head";
+	const startLater = async () => {
+		const owner = await harness.root(context);
+		await owner.commit((tx) => recordRevision(tx, owner.id, later), context);
+	};
+
+	it("keeps a review that started later newest when one that started earlier finishes after it", async () => {
+		scriptConversations(fake, [
+			{
+				match: correctness,
+				replies: [
+					async () => {
+						await startLater();
+						return fauxAssistantMessage("Done.");
+					},
+				],
+			},
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+		]);
+		await review();
+		expect(await order()).toEqual([Revision.key(await revision()), later]);
+	});
+
+	it("moves a review's revision last when it starts again and attaches to its earlier lens task", async () => {
+		scriptConversations(fake, [
+			{ match: correctness, replies: [fauxAssistantMessage("Done.")] },
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+		]);
+		await review();
+		await startLater();
+		await review();
+		expect(await order()).toEqual([later, Revision.key(await revision())]);
 	});
 });

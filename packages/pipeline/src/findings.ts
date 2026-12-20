@@ -328,7 +328,8 @@ export function siteAt(
 
 /**
  * Marks `revision` as the newest the changeset has been reviewed at, moving it last if it was reviewed before. Call it
- * in the commit that starts a review, so a review of an older revision that resumes afterwards counts as older.
+ * in a commit at the start of a review, before its lenses run, and never when it ends, so a review that started earlier
+ * counts as older however late it finishes.
  * `revision` is a {@link Revision.key}, as every revision this module takes is.
  */
 export async function recordRevision(tx: Tx, rootConversationId: ConversationId, revision: string): Promise<void> {
@@ -410,7 +411,7 @@ export function reopens(
 }
 
 /**
- * Makes `revision` the newest, and reopens each dismissal a sighting there, of the producers `producers` selects, no
+ * Reopens each dismissal a sighting at `revision`, of the producers `producers` selects, no
  * longer meets: by the trigger the dismissal accepted, or, as `dismissed` read it before this commit, by the code it
  * cites, by the decision that a dismissal holds only while the code it cites is untouched. Returns the IDs of the
  * dismissed findings `dismissed` did not read, which this commit leaves as they are.
@@ -423,7 +424,6 @@ export async function reopenDismissals(
 	dismissed: DismissedFindings,
 	producers?: readonly Producer[],
 ): Promise<string[]> {
-	await recordRevision(tx, root, revision);
 	const state = await tx.doc(FindingsDocument, root);
 	const wanted = selected(producers);
 	const unread: string[] = [];

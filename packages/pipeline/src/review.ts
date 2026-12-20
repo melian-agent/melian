@@ -2285,7 +2285,6 @@ async function runLenses(
 			? await copiesFrom(previous, input.lenses, input.callers, refused, (id) => tx.doc(ProbingDocument, id))
 			: {};
 		if (checked && Object.keys(reused).join("\n") !== unlockedFor) return undefined;
-		await recordRevision(tx, root.id, revision);
 		// A copied lens keeps the caller notes of the task it came from, which say what its model was shown.
 		const copiedNotes = new Set(
 			input.lenses.filter((lens) => reused[lens.key] !== undefined).map((lens) => `${lens.name}@${lens.version}`),
@@ -4056,6 +4055,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const reusable =
 		melianInstall().identified && (listed === undefined || listed === "unavailable" || listed.identified);
 	spans.end();
+	// A review takes its place in the changeset's order before its lenses run, in a commit of its own, so one that
+	// started earlier stays older however late it finishes, whether its lenses attach, copy or run afresh.
+	await (await harness.root(context)).commit((tx) => recordRevision(tx, root, reviewed), context);
 	if (lenses.length === 0) startWalkthrough?.();
 	const {
 		result: lensResult,

@@ -167,7 +167,7 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 		expect(result.unread).toHaveLength(1);
 	});
 
-	it("makes its revision the newest, so a review that attached to an earlier revision's task moves it last", async () => {
+	it("leaves the order reviews started in as it is, since a review takes its place when it starts", async () => {
 		const fake = createFakeModels();
 		const harness = await openHarness(createMemoryStorage(), { models: fake.models, registry: createRegistry() });
 		try {
@@ -180,8 +180,8 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 			const dismissed = await DismissedFindings.read(repo, { base, head: base }, state);
 			await root.commit((tx) => reopenDismissals(tx, root.id, "base..first", [], dismissed), context);
 			expect((await harness.snapshot(FindingsDocument, root.id, context))!.revisions).toEqual([
-				"base..second",
 				"base..first",
+				"base..second",
 			]);
 		} finally {
 			await harness.close(context);
