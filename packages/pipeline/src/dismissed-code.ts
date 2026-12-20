@@ -113,9 +113,20 @@ export class DismissedCode {
 	}
 }
 
-// What a review read of one dismissed finding: the dismissal it read, by when it was made, and whether that dismissal
-// holds before any sighting is compared with it.
-type Read = { readonly at: string | undefined; readonly holds: boolean; readonly code: DismissedCode };
+type Lifecycle = FindingsState["items"][string]["lifecycle"];
+
+// What a review read of one dismissed finding: the dismissal it read, as every field it stored, since two can share a
+// time, and whether that dismissal holds before any sighting is compared with it.
+type Read = { readonly dismissal: string; readonly holds: boolean; readonly code: DismissedCode };
+
+const dismissalOf = ({
+	status: _,
+	firstSeenRevision: __,
+	lastSeenRevision: ___,
+	history: ____,
+	proof: _____,
+	...dismissal
+}: Lifecycle) => canonicalJson(dismissal);
 
 /**
  * What a review read, before its reopen commit, of the code each finding its findings document holds dismissed rests on,
@@ -154,7 +165,7 @@ export class DismissedFindings {
 						? DismissedCode.atRevision([])
 						: await DismissedCode.read(maps, frozen.revision, regions);
 				const holds = code.untouched() && (lifecycle.dismissedMitigating ?? []).every(unchanged);
-				return [id, { at: lifecycle.dismissedAt, holds, code }];
+				return [id, { dismissal: dismissalOf(lifecycle), holds, code }];
 			}),
 		);
 		return new DismissedFindings(new Map(read));
@@ -169,12 +180,12 @@ export class DismissedFindings {
 	}
 
 	/**
-	 * Whether the dismissal of `id` made at `at` holds for a sighting that cites `cited`, or `undefined` when this read did
-	 * not see that dismissal, as when it was made after the read.
+	 * Whether the dismissal `lifecycle` holds of `id` holds for a sighting that cites `cited`, or `undefined` when this read
+	 * did not see that dismissal, as when it was made after the read.
 	 */
-	holds(id: string, at: string | undefined, cited: readonly CitedRegion[]): boolean | undefined {
+	holds(id: string, lifecycle: Lifecycle, cited: readonly CitedRegion[]): boolean | undefined {
 		const read = this.#read.get(id);
-		if (read === undefined || read.at !== at) return undefined;
+		if (read === undefined || read.dismissal !== dismissalOf(lifecycle)) return undefined;
 		return read.holds && read.code.covers(cited);
 	}
 }

@@ -502,7 +502,7 @@ describe("recording a dismissal", () => {
 		const spy = vi
 			.spyOn(harness, "snapshot")
 			.mockImplementation(((...args: Parameters<typeof snapshot>) =>
-				args[0] === FindingsDocument && new Error().stack?.includes("readDismissed")
+				(args[0] as unknown) === FindingsDocument && new Error().stack?.includes("readDismissed")
 					? Promise.reject(new Error("storage died"))
 					: snapshot(...args)) as typeof snapshot);
 		try {

@@ -435,7 +435,7 @@ export async function reopenDismissals(
 		if (record.lifecycle.status !== "dismissed") continue;
 		for (const [key, sighting] of Object.entries(record.sightings[revision] ?? {})) {
 			if (!wanted(key, sighting)) continue;
-			const holds = dismissed.holds(id, record.lifecycle.dismissedAt, DismissedFindings.regionsOf(sighting));
+			const holds = dismissed.holds(id, record.lifecycle, DismissedFindings.regionsOf(sighting));
 			if (holds === undefined) {
 				unread.push(id);
 				break;

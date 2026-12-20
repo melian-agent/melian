@@ -208,6 +208,6 @@ describe("DismissedFindings", () => {
 			versions: {},
 		} as unknown as FindingsState;
 		const read = await DismissedFindings.read(repo, { base, head: at }, state);
-		expect(read.holds("live", undefined, [head("a.ts", 5)])).toBeUndefined();
+		expect(read.holds("live", state.items.live!.lifecycle, [head("a.ts", 5)])).toBeUndefined();
 	});
 });

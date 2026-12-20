@@ -211,6 +211,24 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 		expect(result.unread).toHaveLength(1);
 	});
 
+	it("leaves a dismissal replaced after its read at the same time as it is, and names it", async () => {
+		const result = await review({
+			files: { "lib/x.ts": edited("x", 12) },
+			between: async (harness, id) => {
+				const root = await harness.root(context);
+				// The helper's own time, so only what the dismissal says tells the two apart.
+				const answer = {
+					by: "Maintainer",
+					at: "2026-12-20T00:00:00Z",
+					reason: "Other.",
+					kind: "wont-fix" as const,
+				};
+				await root.commit((tx) => dismissFinding(tx, root.id, id, answer).then(() => undefined), context);
+			},
+		});
+		expect(result).toEqual({ status: "dismissed", unread: [expect.any(String)] });
+	});
+
 	it("reopens nothing, and names the newer revision, when a review of another revision started after this one", async () => {
 		const fake = createFakeModels();
 		const harness = await openHarness(createMemoryStorage(), { models: fake.models, registry: createRegistry() });

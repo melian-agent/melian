@@ -128,7 +128,8 @@ export class Predecessors {
 			if (map === undefined || mapped === undefined || !map.untouched(old, current)) continue;
 			if (!this.#stands(root, mapped)) continue;
 			// A root passes its dismissal on only while the code it cites is untouched and holds every region the restatement cites.
-			if (this.#dismissed.holds(root.id, root.dismissedAt, cited) !== true) continue;
+			const lifecycle = this.#state.items[root.id]?.lifecycle;
+			if (lifecycle === undefined || this.#dismissed.holds(root.id, lifecycle, cited) !== true) continue;
 			const at = (span: LineSpan) => ({ path, ruleId: first.ruleId, line: span.startLine, endLine: span.endLine });
 			if (!overlapsSite(at(mapped), at(current))) continue;
 			found.push(root);
