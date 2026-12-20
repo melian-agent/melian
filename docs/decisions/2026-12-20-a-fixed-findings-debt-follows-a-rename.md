@@ -2,7 +2,7 @@
 
 Amends: [a fixed finding stays owed until a revert](2026-12-20-a-fixed-finding-stays-owed-until-a-revert.md), where the debt lands when the finding's file is renamed
 
-Choice: when a lens variant owes a finding's file because the finding's sighting fell, the debt goes to the row of the file's present path. Melian follows the file from the head the sighting's run read to the present head, with git's rename detection and rewrites broken, `git diff -B -M`. Where git cannot say, because that head is gone from the clone, git failed, it passed its deadline or its output did not read, the debt goes to the old path if it is still changed and to every file the change adds or renames into.
+Choice: when a lens variant owes a finding's file because the finding's sighting fell, the debt goes to the row of the file's present path. Melian follows the file from the head the sighting's run read to the present head, with git's rename detection and rewrites broken, `git diff -B -M`. Where git cannot say, because that head is gone from the clone, git failed, it passed its deadline or its output did not read, the debt goes to every changed file.
 
 Why: the review of [pull request #868](https://github.com/melian-agent/melian/pull/868#issuecomment-7882681259), its finding 3, showed a rename ends the debt [the decision of 2026-12-20](2026-12-20-a-fixed-finding-stays-owed-until-a-revert.md) keeps. The coordinator filed [issue #870](https://github.com/melian-agent/melian/issues/870) to close it, and agreed this approach on 2026-12-20, in a message to the builder's session; that is not a ruling.
 
@@ -21,9 +21,9 @@ So the lookup starts at each sighting's own head. Its flags are its own and neve
 
 ## When git cannot say
 
-A sighting's head can be missing from the clone, as after a force push. The debt then goes to a superset of where the file could be now: its old path if that is a changed file, and every file the change adds or renames into, by the base-to-head diff. A failure, a passed deadline, a head the pass had no time left for, and output that does not read count the same. The plain path match would fail open, so it is never the fallback.
+A sighting's head can be missing from the clone, as after a force push. The debt then goes to every changed file, the one set sure to hold wherever the file is now. A narrower set, the old path and the files the change adds or renames into, misses a file modified at its own path that a rewrite moved the content into, as the swap above shows: the base-to-head diff calls the destination modified. A failure, a passed deadline, a head the pass had no time left for, and output that does not read count the same. The plain path match would fail open, so it is never the fallback.
 
 ## What this gives up
 
 - **A rewrite past git's threshold.** Rename detection is a similarity heuristic, and git counts a rename only at 50% similarity or more, its default for `-M`. A file renamed and rewritten past that reads as a deletion and an addition. The debt stays on the deleted path, and the new file is owed one first read, which a silent read covers. Owing every added file when a fallen sighting's file is deleted would close it; that is a different rule and its own issue, if the maintainer wants it.
-- **A missing head owes more.** Each file the change adds or renames into is owed for every such sighting until the variant sights the finding again or a check ends it.
+- **A missing head owes more.** Every changed file is owed for each such sighting until the variant sights the finding again or a check ends it.

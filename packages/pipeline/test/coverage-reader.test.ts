@@ -2048,7 +2048,8 @@ describe("on real git", () => {
 				);
 		});
 
-		it("owes every file the change adds or renames into when the sighting's head is gone from the clone", async () => {
+		// The superset takes in a file modified at its path, which a rewrite may have moved the content into.
+		it("owes every file the change touches when the sighting's head is gone from the clone", async () => {
 			const repo = baseAndHead(cart, h1);
 			const gone = gitIn(repo, "rev-parse", "HEAD");
 			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
@@ -2062,7 +2063,7 @@ describe("on real git", () => {
 			expect(answered).toEqual([
 				"src/basket.ts correctness: changedFinding,noRecord",
 				"src/new.ts correctness: changedFinding,noRecord",
-				"src/price.ts correctness: fileChanged",
+				"src/price.ts correctness: changedFinding,fileChanged",
 			]);
 		});
 

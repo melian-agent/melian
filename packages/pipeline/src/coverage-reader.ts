@@ -303,14 +303,13 @@ export class PresentChange {
 	}
 
 	/**
-	 * The keys `path`, as the head `from` held it, may be now. Where git could not say where `from`'s files went, every
-	 * key the change adds or renames into, beside `path` itself, so a debt is never lost to a missing commit.
+	 * Whether `path`, as the head `from` held it, may be the key `key` now. Where git could not say where `from`'s files
+	 * went, every key, since a rewrite can move content into a file modified at its own path, and a debt is never lost.
 	 */
-	follows(from: string, path: string): readonly string[] {
-		if (!this.#moved.has(from)) return [path];
+	reaches(from: string, path: string, key: string): boolean {
+		if (!this.#moved.has(from)) return key === path;
 		const moved = this.#moved.get(from);
-		if (moved !== undefined) return [moved.get(path) ?? path];
-		return [path, ...this.keys.filter((key) => this.#changed.get(key)!.base?.path !== key)];
+		return moved === undefined || key === (moved.get(path) ?? path);
 	}
 
 	/** The entries of `path` now, as a record that cites it states them. */
@@ -382,7 +381,7 @@ class Sighting {
 
 	/** Whether the sighting has fallen and its file, followed through renames from the run's head, is `key` now. */
 	fallenAt(present: PresentChange, key: string): boolean {
-		return present.follows(this.record.head, this.citation.path).includes(key) && !this.stands(present);
+		return present.reaches(this.record.head, this.citation.path, key) && !this.stands(present);
 	}
 }
 
