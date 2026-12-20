@@ -472,7 +472,7 @@ describe("melian review --plan", { timeout: 60_000 }, () => {
 		expect(started.checks).toBe(0);
 	});
 
-	it("refuses any plan for a range whose head is checked out, since its review reads the working tree", async () => {
+	it("refuses any plan for a range whose head is checked out, since its lens records come from the working tree", async () => {
 		const plan = await planned(owed);
 		gitIn(repo, "checkout", "--quiet", "feature");
 		expect(await reviewWith(owed, plan)).toBe(2);
