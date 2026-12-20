@@ -254,7 +254,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
-	"packages/pipeline/src/sandbox-workspace.ts": "049f3106e75de5b643f900525b98aa74baba84cf81671638fe688bed6d9ad208",
+	"packages/pipeline/src/sandbox-workspace.ts": "39d54a27cbd0d8de767d3455b183a931779b3c6202067fc20ab203319fd10500",
 
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 

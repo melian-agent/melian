@@ -805,7 +805,7 @@ describe("openedDirectories", () => {
 		mkdirSync(raw);
 		mkdirSync(Buffer.concat([raw, Buffer.from("/.ssh")]));
 		expect(await openedDirectories([opened], host, listed())).toEqual({
-			refused: `Melian cannot read the name of ${join(opened, "\u{FFFD}")} as UTF-8`,
+			refused: `the name of ${join(opened, "\u{FFFD}")} holds U+FFFD, or bytes Melian cannot read as UTF-8`,
 		});
 	});
 
