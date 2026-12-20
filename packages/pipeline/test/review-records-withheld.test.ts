@@ -92,6 +92,7 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 
 	it("as a verification whose candidate failed with a provider's message", () => {
 		const record = records.verification("f".repeat(64), {
+			shown: [],
 			claims: [],
 			dismissals: [],
 			outcomes: [
@@ -108,6 +109,7 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 
 	it("save the code that the verifier left a claim unjudged, which its failed check carries", () => {
 		const record = records.verification("f".repeat(64), {
+			shown: [],
 			claims: [],
 			dismissals: [],
 			outcomes: [],
@@ -129,9 +131,9 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 				cited: [{ path: finding.properties.path, base: null, head: { mode: "100644", oid: "c".repeat(40) } }],
 			},
 		];
-		expect(bytes(records.verification("f".repeat(64), { claims, dismissals: [], outcomes: [] }))).not.toContain(
-			token,
-		);
+		expect(
+			bytes(records.verification("f".repeat(64), { shown: [], claims, dismissals: [], outcomes: [] })),
+		).not.toContain(token);
 		const producers = [{ check: "static.biome", version: token }];
 		const account = {
 			checks: ["static.biome"],
@@ -283,7 +285,7 @@ describe("an exported record keeps what Melian defines", () => {
 				cited: [{ path: finding.properties.path, base: null, head: { mode: "100644", oid: "c".repeat(40) } }],
 			},
 		];
-		const record = records.verification("f".repeat(64), { claims, dismissals: [], outcomes: [] });
+		const record = records.verification("f".repeat(64), { shown: [], claims, dismissals: [], outcomes: [] });
 		expect((payload(record).claims as { source: unknown }[])[0]!.source).toEqual({
 			check: "lens.security",
 			version: "0123456789ab@careful",
@@ -391,6 +393,7 @@ describe("an exported record keeps what Melian defines", () => {
 
 	it("withholds a verifier candidate's reason and a triage failure, and keeps their codes", () => {
 		const record = records.verification("f".repeat(64), {
+			shown: [],
 			claims: [],
 			dismissals: [],
 			outcomes: [

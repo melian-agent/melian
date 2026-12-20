@@ -507,7 +507,7 @@ describe("RelayBatch", () => {
 
 		it("refuses a verification with no check under the key of a lens run the round reads", async () => {
 			const written = accounted([check(), lens(), triaged(false)], claim);
-			const stray = records().verification("e".repeat(64), { claims: [], dismissals: [], outcomes: [] });
+			const stray = records().verification("e".repeat(64), { shown: [], claims: [], dismissals: [], outcomes: [] });
 			const found = await refusal(RelayBatch.read(await artefact(...written, stray), run));
 			expect([found.code, found.file]).toEqual(["unnamedRecord", `${stray.id}.json`]);
 		});
@@ -516,6 +516,7 @@ describe("RelayBatch", () => {
 	describe("with the verifier's check in the account", () => {
 		const verified = (ran: boolean) =>
 			records().verification("f".repeat(64), {
+				shown: [],
 				claims: [],
 				dismissals: [],
 				outcomes: [],
@@ -657,6 +658,7 @@ describe("RelayBatch", () => {
 		const noVerifier = { name: "verifier", status: "failed", reason: "no route" } as const;
 		const verified = () =>
 			records().verification("f".repeat(64), {
+				shown: [],
 				claims: [],
 				dismissals: [],
 				outcomes: [],
@@ -847,6 +849,7 @@ describe("RelayBatch", () => {
 		});
 		const verification = (source: string) =>
 			records().verification("f".repeat(64), {
+				shown: [],
 				claims: [claim(source)],
 				dismissals: [],
 				outcomes: [],
@@ -954,7 +957,7 @@ describe("RelayBatch", () => {
 	it("refuses a record keyed by its round's ID that is not the round's telemetry", async () => {
 		const written = accounted([check()]);
 		const round = written[2]!;
-		const stray = records().verification(round.id, { claims: [], dismissals: [], outcomes: [] });
+		const stray = records().verification(round.id, { shown: [], claims: [], dismissals: [], outcomes: [] });
 		const found = await refusal(RelayBatch.read(await artefact(...written, stray), writer));
 		expect([found.code, found.file]).toEqual(["unnamedRecord", `${stray.id}.json`]);
 	});

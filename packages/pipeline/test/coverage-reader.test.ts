@@ -230,7 +230,14 @@ const round = (sides: Sides, read: readonly SharedRecord[]) =>
 // Lens runs with the round of their revision that names them.
 const reviewed = (...runs: SharedRecord[]) => [...runs, round(Revision.parseKey(runs[0]!.revision!)!, runs)];
 
-// A verification with one claim for each sighting given, each citing `cited`, or the first sighting's files.
+// A version 5 verification, whose claims name no texts and no probes.
+const verificationV5 = (record: SharedRecord) =>
+	older(record, (stored) => ({
+		v: 5,
+		claims: (stored.claims as { from: unknown; probed: unknown }[]).map(({ from: _, probed: __, ...claim }) => claim),
+	}));
+
+// A version 5 verification with one claim for each sighting given, each citing `cited`, or the first sighting's files.
 function verdict(
 	sightings: StoredFinding | readonly StoredFinding[],
 	world: World,
@@ -238,7 +245,8 @@ function verdict(
 	cited?: readonly string[],
 ) {
 	const each = [sightings].flat();
-	return ReviewRecords.of(changeset, R1).verification((++requests).toString(16).padStart(64, "0"), {
+	const written = ReviewRecords.of(changeset, R1).verification((++requests).toString(16).padStart(64, "0"), {
+		shown: [],
 		claims: each.map((sighting) => ({
 			id: sighting.properties.id,
 			source: sighting.properties.source,
@@ -254,6 +262,7 @@ function verdict(
 		dismissals: [],
 		outcomes: [],
 	});
+	return verificationV5(written);
 }
 
 function dismissal(
@@ -913,7 +922,7 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 	});
 
 	it("refuses a verification of a version past the newest, and never reads it as judging nothing", () => {
-		expect(() => older(verdict(finding("a.ts"), W1, "refuted"), () => ({ v: 6 }))).toThrow(
+		expect(() => older(verdict(finding("a.ts"), W1, "refuted"), () => ({ v: 7 }))).toThrow(
 			/at \/v: must be equal to constant/,
 		);
 	});

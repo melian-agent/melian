@@ -3858,7 +3858,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		checks: readonly CheckRecord[],
 		adjudicated: readonly CheckRecord[],
 		decided: ReadonlyMap<string, CheckRecord>,
-		verification: SharedRecord | undefined,
+		verify: ((shown: readonly SharedRecord[]) => SharedRecord) | undefined,
 		accounted: Manifest,
 		producers: readonly Producer[],
 		walkthrough: SharedRecord | undefined,
@@ -3913,6 +3913,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			return [{ name: check.name, record: records.check(request, result, sightings) }];
 		});
 		const lenses = await lensRecords(ran.lenses, lensResult ?? {}, decided, state);
+		// The verifier was shown every lens run of the round, fresh or reused, with the probes each run stored.
+		const verification = verify?.(lenses.map(({ record }) => record));
 		const counted = [
 			...exported,
 			...lenses,
@@ -4580,19 +4582,21 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const verification =
 			verified === undefined || verificationCheck === undefined || entries === undefined
 				? undefined
-				: ReviewRecords.of(changeset.id, { base, head }).verification(verified.key, {
-						claims: claims.map((claim) => ({
-							...claim,
-							cited: [...citing.get(claim.id)!].sort().map((path) => entries.entries(path)),
-						})),
-						dismissals: verified.dismissals,
-						outcomes: Object.entries(verified.result).map(([candidate, outcome]) => ({
-							candidate,
-							members: sentAbout(candidate, outcome),
-							outcome: verificationOutcome(outcome),
-						})),
-						check: verificationCheck,
-					});
+				: (shown: readonly SharedRecord[]) =>
+						ReviewRecords.of(changeset.id, { base, head }).verification(verified.key, {
+							claims: claims.map((claim) => ({
+								...claim,
+								cited: [...citing.get(claim.id)!].sort().map((path) => entries.entries(path)),
+							})),
+							dismissals: verified.dismissals,
+							outcomes: Object.entries(verified.result).map(([candidate, outcome]) => ({
+								candidate,
+								members: sentAbout(candidate, outcome),
+								outcome: verificationOutcome(outcome),
+							})),
+							check: verificationCheck,
+							shown,
+						});
 		// The round waits for the walkthrough for what is left of the wait, and a walkthrough that has not settled by then,
 		// or that failed or is not the one publication posts, leaves it with none.
 		const written =

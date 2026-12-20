@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import {
+	canonicalHash,
 	everyRecordCounts,
 	Finding,
 	type RecordEnvelope,
@@ -19,7 +20,12 @@ const changeset = "c".repeat(64);
 const request = "d".repeat(64);
 const lensRun = { name: "security", version: "0123456789ab", level: "careful", request, probe: false } as const;
 
-function finding(check: string, version: string | undefined, rule: string): StoredFinding {
+function finding(
+	check: string,
+	version: string | undefined,
+	rule: string,
+	severity: "P1" | "P3" = "P1",
+): StoredFinding {
 	return Finding.create({
 		rule,
 		message: "Unsafe input",
@@ -27,7 +33,7 @@ function finding(check: string, version: string | undefined, rule: string): Stor
 		startLine: 7,
 		snippet: "run(input)",
 		occurrence: 0,
-		severity: "P1",
+		severity,
 		cause: "introduced",
 		source: { check, version },
 		explanation: { what: "Unsafe input", whyHere: "New input", whatToDo: "Validate it" },
@@ -98,6 +104,7 @@ describe("ReviewRecords", () => {
 		expect(written("high")).toEqual({ ...expected, answeredAt: "high" });
 		expect(written()).toEqual({ ...expected, answeredAt: null });
 		const verification = records().verification(request, {
+			shown: [],
 			claims: [],
 			dismissals: [],
 			outcomes: [],
@@ -105,7 +112,7 @@ describe("ReviewRecords", () => {
 		});
 		expect(SharedRecord.parse(verification.toJSON(), reviewPayloads).id).toBe(verification.id);
 		expect(verification.toJSON().payload).toMatchObject({
-			v: 5,
+			v: 6,
 			check: { lineage: { ...expected, answeredAt: "high" } },
 		});
 	});
@@ -125,6 +132,7 @@ describe("ReviewRecords", () => {
 			{ id: "3".repeat(16), verification: { ...judged, choice: "refused" } },
 		] as const;
 		const record = records().verification(request, {
+			shown: [],
 			claims: claims.map((claim) => ({
 				...claim,
 				source: { check: "lens.security", version: "0123456789ab@careful" },
@@ -137,6 +145,63 @@ describe("ReviewRecords", () => {
 			claims: { id: string; verification: unknown }[];
 		};
 		expect(read.claims.map(({ id, verification }) => ({ id, verification }))).toEqual(claims);
+	});
+
+	it("names in each claim every lens text its verifier was shown, and the probing runs among them", () => {
+		const judged = {
+			verdict: "refuted",
+			reason: "Traced it.",
+			executor: "llm",
+			model: "openai/sol",
+			version: "0123456789abcdef",
+			choice: "none",
+		} as const;
+		const severe = finding("lens.security", "0123456789ab@careful", "one");
+		const minor = finding("lens.security", "0123456789ab@careful", "one", "P3");
+		const other = finding("lens.security", "0123456789ab@careful", "two");
+		const reading = records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [
+			cited(severe),
+			cited(other),
+		]);
+		const probing = records().lens(
+			{ ...lensRun, request: "9".repeat(64), probe: true },
+			{ status: "unanswered", reason: "no reply" },
+			[cited(minor)],
+		);
+		const claim = (id: string, check: string) => ({
+			id,
+			source: { check, version: "0123456789ab@careful" },
+			verification: judged,
+			cited: [{ path: "src/run.ts", base: { mode: "100644", oid: "e".repeat(40) }, head: null }],
+		});
+		const record = records().verification(request, {
+			claims: [claim(severe.properties.id, "lens.security"), claim("f".repeat(16), "static.biome")],
+			dismissals: [],
+			outcomes: [],
+			shown: [probing, reading],
+		});
+		const payload = SharedRecord.parse(record.toJSON(), reviewPayloads).toJSON().payload as {
+			v: number;
+			claims: { id: string; from: unknown; probed: unknown }[];
+		};
+		const pairs = [
+			{ record: reading.id, finding: canonicalHash(severe) },
+			{ record: probing.id, finding: canonicalHash(minor) },
+		].sort((a, b) => (a.record < b.record ? -1 : 1));
+		expect(minor.properties.id).toBe(severe.properties.id);
+		expect(canonicalHash(minor)).not.toBe(canonicalHash(severe));
+		expect(payload.v).toBe(6);
+		expect(payload.claims.map(({ id, from, probed }) => ({ id, from, probed }))).toEqual([
+			{ id: severe.properties.id, from: pairs, probed: [probing.id] },
+			{ id: "f".repeat(16), from: [], probed: [] },
+		]);
+	});
+
+	it("refuses to name a record other than a lens run's as shown to the verifier", () => {
+		const walkthrough = records().walkthrough("9".repeat(64), "openai/sol", { summary: "S", files: [] });
+		expect(() =>
+			records().verification(request, { claims: [], dismissals: [], outcomes: [], shown: [walkthrough] }),
+		).toThrow("a verifier is shown lens records, not a walkthrough record");
 	});
 
 	it("writes an account's lineage as version 1 did, and refuses one that names the level its model answered at", () => {

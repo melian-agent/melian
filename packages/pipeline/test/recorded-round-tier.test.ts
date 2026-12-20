@@ -174,6 +174,7 @@ const cases = (): [string, SharedRecord[], SharedRecord[], TierAccount, string, 
 	const leave = mutation("noProductionLines");
 	const biome = ran("static.biome");
 	const verified = records().verification("f".repeat(64), {
+		shown: [],
 		claims: [],
 		dismissals: [],
 		outcomes: [],

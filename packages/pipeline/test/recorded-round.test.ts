@@ -2571,6 +2571,7 @@ describe("a round whose account fills a check it already records", () => {
 		...(verified
 			? [
 					shared.verification("f".repeat(64), {
+						shown: [],
 						claims: [],
 						dismissals: [],
 						outcomes: [],

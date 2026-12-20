@@ -2,6 +2,7 @@ import {
 	type AccountPayload,
 	type CheckPayload,
 	type CheckRecord,
+	canonicalHash,
 	canonicalJson,
 	type DismissalKind,
 	type DismissalPayload,
@@ -35,6 +36,7 @@ import {
 	telemetryOutcomes,
 	type Verification,
 	type VerificationPayload,
+	type VerificationPayloadV6,
 	type Walkthrough,
 	type WalkthroughPayload,
 	withheld,
@@ -98,6 +100,8 @@ export type VerificationFacts = {
 	readonly outcomes: readonly { candidate: string; members: readonly string[]; outcome: VerificationOutcome }[];
 	// The verifier's check as the review decided it, or none while its run has not ended.
 	readonly check?: CheckRecord;
+	// The lens records whose findings, and whose probes where they probe, the verifier was shown.
+	readonly shown: readonly SharedRecord[];
 };
 
 /** A dismissal as the findings document's lifecycle keeps it, with what a dismissal record needs present. */
@@ -245,16 +249,34 @@ export class ReviewRecords {
 
 	/** A verification's record, keyed by its request's key. */
 	verification(key: string, facts: VerificationFacts): SharedRecord {
-		const payload: VerificationPayload = {
-			v: 5,
+		const texts = facts.shown.flatMap(({ id: record, kind, payload }) => {
+			if (kind !== "lens") throw new TypeError(`a verifier is shown lens records, not a ${kind} record`);
+			return (payload as LensPayload).sightings.map(({ finding }) => ({
+				record,
+				probe: (payload as LensPayload).probe,
+				id: (finding as StoredFinding).properties.id,
+				finding: canonicalHash(finding),
+			}));
+		});
+		const payload: VerificationPayloadV6 = {
+			v: 6,
 			claims: [...facts.claims]
 				.sort((a, b) => compare(claimOrder(a), claimOrder(b)))
-				.map(({ id, source, verification, cited }) => ({
-					id,
-					source: { check: source.check, version: sharedVersion(source) },
-					verification,
-					cited: cited.map(entriesOf),
-				})),
+				.map(({ id, source, verification, cited }) => {
+					const own = texts.filter((text) => text.id === id);
+					return {
+						id,
+						source: { check: source.check, version: sharedVersion(source) },
+						verification,
+						cited: cited.map(entriesOf),
+						from: [
+							...new Map(
+								own.map(({ record, finding }) => [`${record} ${finding}`, { record, finding }]),
+							).values(),
+						].sort((a, b) => compare(a.record, b.record) || compare(a.finding, b.finding)),
+						probed: [...new Set(own.filter(({ probe }) => probe).map(({ record }) => record))].sort(compare),
+					};
+				}),
 			dismissals: [...facts.dismissals].sort((a, b) => compare(a.finding, b.finding)),
 			outcomes: [...facts.outcomes]
 				.sort((a, b) => compare(a.candidate, b.candidate))
