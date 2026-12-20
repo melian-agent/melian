@@ -1218,3 +1218,56 @@ describe("a version 4 account", () => {
 		expect(check("account", v3)).toMatch(/^does not match its schema/);
 	});
 });
+
+describe("a version 6 claim that names the check that made it", () => {
+	const lensRecord = (digit: string) => digit.repeat(64);
+	const v4 = samples.find(([kind, each]) => kind === "verification" && (each as { v: number }).v === 4)?.[1] as {
+		claims: Record<string, RecordJson>[];
+	} & Record<string, RecordJson>;
+	const payload = (claim: Record<string, RecordJson>) =>
+		({
+			...v4,
+			v: 6,
+			claims: [{ ...v4.claims[0], ...claim }],
+			outcomes: [
+				{
+					candidate: "1111111111111111",
+					members: [dismissed],
+					outcome: { status: "done", model: "anthropic/opus" },
+				},
+			],
+		}) as RecordJson;
+	const one = [{ record: lensRecord("1"), finding: hash("7") }];
+
+	it("takes one text and probes from that text or the checking record", () => {
+		expect(check("verification", payload({ from: one, probed: [], checks: lensRecord("5") }))).toBeUndefined();
+		expect(
+			check(
+				"verification",
+				payload({ from: one, probed: [lensRecord("1"), lensRecord("5")], checks: lensRecord("5") }),
+			),
+		).toBeUndefined();
+	});
+
+	it("refuses a check claim with more than one text", () => {
+		const two = [...one, { record: lensRecord("2"), finding: hash("6") }];
+		expect(check("verification", payload({ from: two, probed: [], checks: lensRecord("5") }))).toBe(
+			"names a check at /claims/0/checks beside more than one text at /claims/0/from",
+		);
+	});
+
+	it("refuses a probed record that is neither a text's nor the checking record", () => {
+		expect(check("verification", payload({ from: one, probed: [lensRecord("3")], checks: lensRecord("5") }))).toBe(
+			"names a probed record at /claims/0/probed that its texts at /claims/0/from do not",
+		);
+	});
+
+	it("refuses a check that is not one record ID", () => {
+		expect(check("verification", payload({ from: one, probed: [], checks: [lensRecord("5")] }))).toMatch(
+			/^does not match its schema/,
+		);
+		expect(check("verification", payload({ from: one, probed: [], checks: "x" }))).toMatch(
+			/^does not match its schema/,
+		);
+	});
+});
