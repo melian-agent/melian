@@ -10,4 +10,6 @@ The coordinator asked for five commits that change no behaviour, from the own-bu
 - 44b521c answers 5e5781944ccb7e6f: a test that `start` removes its scratch when making the command's home fails. Moving the `try` after the two `mkdir` calls fails it with `expected [ 'melian-sandbox-j1DNup' ] to deeply equal []`.
 - The last commit answers 4687c11749a8760d: the test that makes a name with byte 0xff skips, with its reason on standard error, where the filesystem refuses such a name with `EILSEQ`, as APFS does. The file is not on the macOS list, and Linux skips none of its tests, so none needs listing.
 
+The fix-range round over f72fbf1...e812ca0 found that the grace test had no upper bound (8dfc839491010f1e), so a fallback to a literal 2,000 ms passed. It now also requires the wait to stay under a second, and that mutant, `options.grace ?? 2_000`, fails it.
+
 The race in which `~/.npm/_logs` or `~/.claude/debug` appears between Melian's check and sandbox-runtime's (037b6befc6f90a80, cebec059abddadca) is not fixed here: the coordinator has put it to the maintainer as a fix here or a follow-up issue.

@@ -1573,7 +1573,9 @@ describe("SandboxAdapter.start", () => {
 			expect(await rejection(command.wait(), WorkspaceError)).toMatchObject({
 				message: "the command never started",
 			});
-			expect(Date.now() - begun).toBeGreaterThanOrEqual(140);
+			const waited = Date.now() - begun;
+			expect(waited).toBeGreaterThanOrEqual(140);
+			expect(waited).toBeLessThan(1_000);
 		} finally {
 			settings.grace = grace;
 		}
