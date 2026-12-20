@@ -2171,8 +2171,8 @@ describe("on real git", () => {
 			]);
 		});
 
-		// A named limit, issue #875: selection reads the base-to-head paths alone, so a chain that leaves the lens's paths
-		// takes the debt where the lens has no row, and no review runs it there.
+		// A named limit, issue #875. Selection reads the base-to-head paths alone. A chain that leaves the lens's paths takes
+		// the debt where the lens has no row, and no review runs it there.
 		it("loses the debt when a chain of renames leaves the lens's paths", async () => {
 			const repo = baseAndHead(
 				{ "outside/a.ts": body("a"), "outside/price.ts": "p1\n" },
