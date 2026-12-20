@@ -1,5 +1,5 @@
 import { realpathSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { join, parse, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import {
 	ComparisonAdjudication,
@@ -150,8 +150,8 @@ Options:
                          from a remote of the clone as git:<remote> (coverage).
   --plan <file>          Write the answer as a plan for a round to that new file (coverage). Act on that plan,
                          which needs --expect-plan and --owed-from (review).
-  --owed-from <store>    Read which files each lens owes from dir:<path> or git:<remote>, apart from the store
-                         --records writes (review).
+  --owed-from <store>    Read which files each lens owes from dir:<path> or git:<remote>; it writes no
+                         --records yet (review).
   --expect-plan <sha256> The sha256 of the plan's bytes, as 64 lowercase hex digits (review).
   --rerun                Run again the checks and lenses that failed in the last review of this base and head,
                          and ask triage again if its decision did not complete, rather than print what it
@@ -679,12 +679,18 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 	}
 }
 
-// The path the filesystem resolves `path` to, links followed; a part that does not exist yet is kept as written.
+// The path the filesystem resolves an absolute `path` to, links followed, walking down from its root; the parts from
+// the first that does not exist are kept as written.
 function realPath(path: string): string {
-	try {
-		return realpathSync(path);
-	} catch {
-		const parent = dirname(path);
-		return parent === path ? path : join(realPath(parent), basename(path));
+	const { root } = parse(path);
+	const parts = path.slice(root.length).split(sep).filter(Boolean);
+	let real = realpathSync(root);
+	for (const [index, part] of parts.entries()) {
+		try {
+			real = realpathSync(join(real, part));
+		} catch {
+			return join(real, ...parts.slice(index));
+		}
 	}
+	return real;
 }

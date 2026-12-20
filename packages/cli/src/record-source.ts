@@ -12,7 +12,7 @@ import { GitHubError, parseGitHubRemote } from "@melian-agent/github";
 import { GitRecordStore } from "@melian-agent/state-git";
 import { CliError, fromCheckout, git, stateDirectory } from "./repository.ts";
 
-/** A `git:` store's commit was asked for after records of the changeset landed on the branch's tip. */
+// A `git:` store's commit was asked for after records of the changeset landed on the branch's tip.
 export class StaleRead extends Error {
 	readonly commit: string;
 	readonly landed: number;

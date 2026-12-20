@@ -43,7 +43,7 @@ export class OwedAnswer {
 	readonly store: string | null;
 	/** The policy's commit as git names it in full. */
 	readonly policyCommit: string;
-	/** The review's own lens selection, from the same policy, tier and floor. */
+	// The review's own lens selection, from the same policy, tier and floor.
 	readonly lenses: ChangeLenses;
 
 	private constructor(fields: {
@@ -273,7 +273,7 @@ export class OwedAnswer {
 		});
 	}
 
-	/** The rows that owe a read no lens the review selects covers, so no narrowed run would read them. */
+	// The rows that owe a read no lens the review selects covers, so no narrowed run would read them.
 	unselected(): OwedRow[] {
 		return this.lenses.unselected(this.answer.rows);
 	}
