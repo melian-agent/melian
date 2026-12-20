@@ -1075,6 +1075,24 @@ describe("a root Melian's copy", () => {
 		}
 	});
 
+	it("gives each directory away only after everything in it, so nothing is nobody's while the walk is inside", async () => {
+		const copy = await mkdtemp(join(tmpdir(), "melian-walk-order-"));
+		directories.push(copy);
+		await mkdir(join(copy, "a", "b"), { recursive: true });
+		await writeFile(join(copy, "a", "b", "file"), "f");
+		await writeFile(join(copy, "top"), "t");
+		const order: string[] = [];
+		await giveAway(copy, 65_534, 65_534, async (path) => {
+			order.push(path.slice(copy.length) || "/");
+		});
+		expect(order.indexOf("/a/b/file")).toBeLessThan(order.indexOf("/a/b"));
+		expect(order.indexOf("/a/b")).toBeLessThan(order.indexOf("/a"));
+		expect(order.indexOf("/a")).toBeLessThan(order.indexOf("/"));
+		expect(order.indexOf("/top")).toBeLessThan(order.indexOf("/"));
+		expect(order).toHaveLength(5);
+		expect(order.at(-1)).toBe("/");
+	});
+
 	it("never follows a link, to a file or a directory outside the copy", async () => {
 		const outside = await mkdtemp(join(tmpdir(), "melian-walk-outside-"));
 		const copy = await mkdtemp(join(tmpdir(), "melian-walk-copy-"));

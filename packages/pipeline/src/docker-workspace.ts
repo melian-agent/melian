@@ -243,13 +243,19 @@ function spawned(tool: string, args: readonly string[]): ToolProcess {
 }
 
 /**
- * Gives `path` and everything below it to `uid` and `gid`, changing each link itself and following none. Nothing has
- * run in a copy when Melian walks it, so nothing races the walk.
+ * Gives `path` and everything below it to `uid` and `gid`, changing each link itself and following none, with `change`
+ * in place of `lchown`. A directory changes owner only after everything in it, so no directory is `nobody`'s while the
+ * walk still reads inside it. Nothing has run in a copy when Melian walks it, so nothing races the walk.
  */
-export async function giveAway(path: string, uid: number, gid: number): Promise<void> {
-	await lchown(path, uid, gid);
-	if (!(await lstat(path)).isDirectory()) return;
-	for (const entry of await readdir(path)) await giveAway(join(path, entry), uid, gid);
+export async function giveAway(
+	path: string,
+	uid: number,
+	gid: number,
+	change: (path: string, uid: number, gid: number) => Promise<void> = lchown,
+): Promise<void> {
+	if ((await lstat(path)).isDirectory())
+		for (const entry of await readdir(path)) await giveAway(join(path, entry), uid, gid, change);
+	await change(path, uid, gid);
 }
 
 function dockerVersion(stdout: string): { client: string; server: string; platform: string } | undefined {
