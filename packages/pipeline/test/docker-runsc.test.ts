@@ -97,6 +97,24 @@ describe("RunscRuntime.find", () => {
 		expect(fake.calls).toHaveLength(1);
 	});
 
+	it.each([
+		["a terminal escape", "runsc version \u001b[31mrelease-1\n"],
+		["a control character", "runsc version rel\u0001ease\n"],
+		["a character past ASCII", "runsc version release-\u00e9\n"],
+		["129 characters", `runsc version ${"r".repeat(129)}\n`],
+	])("refuses a release holding %s", async (_label, stdout) => {
+		const fake = answering("/usr/local/bin/runsc", { code: 0, stdout, stderr: "" });
+		const found = await RunscRuntime.find(info({ path: "/usr/local/bin/runsc" }), { call: fake.call });
+		expect(found).toEqual({ cause: "runsc-no-release", reason: expect.stringContaining("/usr/local/bin/runsc") });
+	});
+
+	it("keeps a release of 128 printable characters", async () => {
+		const release = `!${"r".repeat(125)}~=`;
+		const fake = answering("/usr/local/bin/runsc", { code: 0, stdout: `runsc version ${release}\n`, stderr: "" });
+		const found = await RunscRuntime.find(info({ path: "/usr/local/bin/runsc" }), { call: fake.call });
+		expect(found).toEqual(expect.objectContaining({ release }));
+	});
+
 	it("names each cause the decision names, and no other", () => {
 		expect([...runscCauses]).toEqual(["runsc-missing", "runsc-no-path", "runsc-relative-path", "runsc-no-release"]);
 	});

@@ -86,7 +86,7 @@ export class RunscRuntime {
 				reason: `Docker's runsc runtime names ${JSON.stringify(path)}, not an absolute path`,
 			};
 		const result = await (options.call ?? called)(path, ["--version"], options.timeout ?? callTimeout);
-		const release = /^runsc version (\S+)$/.exec(result.stdout.split("\n")[0] ?? "")?.[1];
+		const release = /^runsc version ([\x21-\x7e]{1,128})$/.exec(result.stdout.split("\n")[0] ?? "")?.[1];
 		if (result.code !== 0 || release === undefined)
 			return { cause: "runsc-no-release", reason: `${JSON.stringify(path)} --version did not name a release` };
 		return new RunscRuntime(minted, path, release);
