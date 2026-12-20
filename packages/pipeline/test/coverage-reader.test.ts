@@ -306,7 +306,7 @@ type Now = {
 	readonly keys?: readonly string[];
 	readonly sides?: Sides;
 	readonly mergeBases?: MergeBases;
-	/** Where each head's files went; by default every fixture head's stayed where they were. */
+	// Where each head's files went; by default every fixture head's stayed where they were.
 	readonly moved?: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
 };
 const present = (now: Now) => {
@@ -2117,13 +2117,16 @@ describe("on real git", () => {
 				counts: everyRecordCounts,
 				payloads: reviewPayloads,
 			});
-			const deadlines = async (times: number[]) => {
+			const deadlines = async (times: number[], deadlineMs?: number) => {
 				vi.mocked(core.movedPaths).mockClear();
-				await PresentChange.read(changeset, set, { clock: () => times.shift() ?? 61_000 });
+				const clock = () => times.shift() ?? 61_000;
+				await PresentChange.read(changeset, set, deadlineMs === undefined ? { clock } : { clock, deadlineMs });
 				return vi.mocked(core.movedPaths).mock.calls.map((call) => call[4]);
 			};
 			expect(await deadlines([1_000, 1_000, 31_000])).toEqual([60_000, 30_000]);
 			expect(await deadlines([1_000, 1_000, 61_000])).toEqual([60_000]);
+			expect(await deadlines([1_000, 1_000, 1_050], 100)).toEqual([100, 50]);
+			expect(await deadlines([1_000, 1_000, 1_100], 100)).toEqual([100]);
 		});
 
 		it("tells a moved file's debt to a variant by the digest the sighting's own path was shown under", async () => {
@@ -2242,8 +2245,8 @@ describe("on real git", () => {
 			]);
 		});
 
-		// A named limit, issue #875. Git pairs a deleted file with one of two identical additions, here bag.ts; the other reads as a new file.
-		it("owes the debt on one copy alone when the content is duplicated into two additions", async () => {
+		// Git calls the second copy a copy, and a copy leaves the destination unknown, so every changed file is owed.
+		it("owes every changed file when the content is duplicated into two additions", async () => {
 			const repo = baseAndHead(cart, h1);
 			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
 				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
@@ -2251,8 +2254,20 @@ describe("on real git", () => {
 			});
 			expect(answered).toEqual([
 				"src/bag.ts correctness: changedFinding,noRecord",
-				"src/basket.ts correctness: noRecord",
-				"src/price.ts correctness: covered",
+				"src/basket.ts correctness: changedFinding,noRecord",
+				"src/price.ts correctness: changedFinding",
+			]);
+		});
+
+		// The old path leaves the change, so without the copy the debt would land on no row.
+		it("owes every changed file when the content is copied away and the old path restored to the base", async () => {
+			const repo = baseAndHead(cart, h1);
+			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+				commit(repo, { "src/basket.ts": `${body("cart")}h1\n`, "src/cart.ts": body("cart") });
+			});
+			expect(answered).toEqual([
+				"src/basket.ts correctness: changedFinding,noRecord",
+				"src/price.ts correctness: changedFinding",
 			]);
 		});
 
@@ -2718,6 +2733,11 @@ describe("a change given whole", () => {
 			"n.ts correctness: noRecord",
 		]);
 		expect(rows({ [R1.head]: { "a.ts": "n.ts" } })).toEqual([
+			"a.ts correctness: changedFinding,fileChanged",
+			"n.ts correctness: changedFinding,noRecord",
+		]);
+		// Another head, named first, says its files went elsewhere; the sighting's own head decides.
+		expect(rows({ [R2.head]: { "a.ts": "m.ts" }, [R1.head]: { "a.ts": "n.ts" } })).toEqual([
 			"a.ts correctness: changedFinding,fileChanged",
 			"n.ts correctness: changedFinding,noRecord",
 		]);

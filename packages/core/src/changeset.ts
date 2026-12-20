@@ -185,13 +185,13 @@ const commitShape = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const moveStatus = /^(?:[ADMT]|[MR]\d{3})$/;
 
 /**
- * Where each path that moved between commits `from` and `to` sits at `to`, by git's rename detection with rewrites
- * broken (`-B -M`), so a file renamed away while another takes its path is followed by content. These flags are this
+ * Where each path that moved between commits `from` and `to` sits at `to`, by git's rename and copy detection with
+ * rewrites broken (`-B -M -C`), so a file renamed away while another takes its path is followed by content. These flags are this
  * lookup's alone, never {@link diffFlags}, which key coverage. Git reads attributes from the commit `attributes`, which
  * the caller trusts, as {@link diff} reads them from its base. `undefined` when git cannot answer: a commit missing
  * from the clone, a failure, `deadlineMs` passed, a note on standard error such as a skipped rename search, or output
- * this does not read. A copy is output this does not read: `-B` prints one where a rewritten file's old text went to a
- * new file, and a copy names no single place the file went.
+ * this does not read. A copy is output this does not read: git prints one where a changed or deleted file's text also
+ * went to a new file, and a copy names no single place the file went.
  */
 export async function movedPaths(
 	repoRoot: string,
@@ -213,6 +213,8 @@ export async function movedPaths(
 		"--ignore-submodules=none",
 		"-B",
 		"--find-renames",
+		// Copies only to refuse them: content copied away while its old path changes or goes has no single destination.
+		"--find-copies",
 		"-l1000",
 		"--name-status",
 		"-z",

@@ -114,6 +114,17 @@ describe("movedPaths", () => {
 		);
 	});
 
+	it("answers nothing when content is copied away while its old path changes", async () => {
+		const { root, from, to } = repository((root) => {
+			writeFileSync(join(root, "src", "basket.ts"), body("cart"));
+			writeFileSync(join(root, "src", "cart.ts"), `${body("cart")}edit\n`);
+		});
+		expect(git(root, "diff", "-B", "-M", "-C", "--name-status", from, to)).toBe(
+			"C100\tsrc/cart.ts\tsrc/basket.ts\nM\tsrc/cart.ts",
+		);
+		expect(await movedPaths(root, to, from, to)).toBeUndefined();
+	});
+
 	it("answers nothing for a commit the clone does not hold", async () => {
 		const { root, to } = repository(() => {});
 		expect(await movedPaths(root, to, "e".repeat(40), to)).toBeUndefined();
@@ -124,7 +135,7 @@ describe("movedPaths", () => {
 		const { root, to } = repository(() => {});
 		const marker = join(root, "ran");
 		standIn(`touch '${marker}'`);
-		for (const from of ["--output=/tmp/x", "E".repeat(40), "e".repeat(39)])
+		for (const from of ["--output=/tmp/x", "E".repeat(40), "e".repeat(39), "e".repeat(63), "e".repeat(65)])
 			expect(await movedPaths(root, to, from, to)).toBeUndefined();
 		expect(await movedPaths(root, to, to, "e".repeat(41))).toBeUndefined();
 		expect(await movedPaths(root, "--output=/tmp/x", to, to)).toBeUndefined();
@@ -149,7 +160,7 @@ describe("movedPaths", () => {
 
 	it("answers nothing once git skips its rename search, past 1,000 candidates on a side", async () => {
 		// Each side holds the renamed file and `others` more, none a copy of another, so git weighs (others + 1)².
-		const lookup = async (others: number) => {
+		const lookup = async (others: number, renameLimit?: string) => {
 			const { root, from, to } = repository(
 				(root) => {
 					git(root, "mv", "src/cart.ts", "src/basket.ts");
@@ -165,8 +176,11 @@ describe("movedPaths", () => {
 						writeFileSync(join(root, "gone", `${index}`), `gone ${index}\n`);
 				},
 			);
+			if (renameLimit !== undefined) git(root, "config", "diff.renameLimit", renameLimit);
 			return movedPaths(root, to, from, to);
 		};
+		// The clone's own limit does not apply: the lookup sets git's default itself.
+		expect(await lookup(2, "1")).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
 		expect(await lookup(999)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
 		expect(await lookup(1000)).toBeUndefined();
 		// Anything git says on standard error beside an answer leaves the answer in doubt.
