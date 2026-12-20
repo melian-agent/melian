@@ -1,28 +1,10 @@
 import { realpath, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import {
-	type Changeset,
-	ChangesetError,
-	canonicalJson,
-	everyRecordCounts,
-	Lens,
-	loadConfig,
-	RecordSet,
-	reviewPayloads,
-	Standards,
-	visibleText,
-} from "@melian-agent/core";
-import {
-	ChangeLenses,
-	CoverageAnswer,
-	type CoveragePlan,
-	CoverageReader,
-	FilePolicies,
-	PresentChange,
-	triageFloor,
-} from "@melian-agent/pipeline";
+import { type Changeset, ChangesetError, canonicalJson, visibleText } from "@melian-agent/core";
+import { CoverageAnswer, type CoveragePlan } from "@melian-agent/pipeline";
 import { type Io, ReviewSource, StoredReview } from "./commands.ts";
-import { RecordSource, type StoreRead } from "./record-source.ts";
+import { OwedAnswer } from "./owed-answer.ts";
+import { RecordSource } from "./record-source.ts";
 import { CliError, git } from "./repository.ts";
 
 /**
@@ -58,34 +40,6 @@ export async function coverage(
 	const { changeset } = stored;
 	const plan = options.plan === undefined ? undefined : await planPath(io.cwd, options.plan, changeset);
 	const reviewed = await ReviewSource.ofStored(stored, io.env);
-	// Coverage holds only under committed policy, so a range whose head is checked out reads its base, not the tree.
-	const policy =
-		reviewed.source.kind === "revision"
-			? reviewed.source
-			: ({ kind: "revision", commit: changeset.revision.base } as const);
-	const paths = changeset.revision.paths();
-	const { config } = await loadConfig(changeset.repoRoot, policy, ".");
-	// The floor the review of this target takes. A pull request's policy is a revision, and no decider the CLI builds is
-	// calibrated, so where its policy comes from decides it.
-	const floor = triageFloor({ policy: reviewed.source });
-	const tier = config.stages["pull-request"] ?? "full";
-	const lenses = await ChangeLenses.read({
-		changeset,
-		lenses: await Lens.load(changeset.repoRoot, policy, paths),
-		config,
-		tier,
-		policy,
-		floor,
-	});
-	const policies = await FilePolicies.read({
-		changeset,
-		policy,
-		lenses,
-		config,
-		standards: await Standards.load(changeset.repoRoot, policy, paths),
-		floor,
-	});
-	let read: StoreRead = { commit: null, records: [] };
 	let store: RecordSource | undefined;
 	if (options.records !== undefined) {
 		if (!(await reviewed.trustsWriters()))
@@ -97,11 +51,14 @@ export async function coverage(
 			throw new CliError(
 				`--plan cannot name ${options.records}: its remote names no GitHub repository, and a plan names a git store by its repository`,
 			);
-		read = await store.read(changeset, io.env);
 	}
-	const records = RecordSet.of(read.records, { counts: everyRecordCounts, payloads: reviewPayloads });
-	const present = await PresentChange.read(changeset, records);
-	const answer = CoverageReader.of(records, changeset.id).read(present, policies);
+	const owed = await OwedAnswer.read({
+		changeset,
+		source: reviewed.source,
+		...(store === undefined ? {} : { store }),
+		env: io.env,
+	});
+	const { answer, read, records, present, policy, tier, floor } = owed;
 	if (plan !== undefined && answer.mergeBases !== "none") {
 		const written = answer.plan({
 			changeset: changeset.id,
