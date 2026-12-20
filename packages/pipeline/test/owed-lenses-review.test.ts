@@ -27,10 +27,12 @@ import {
 	fauxAssistantMessage,
 	fauxToolCall,
 	scriptConversations,
+	scriptVerifier,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdjudicationTaskInput } from "../src/adjudication.ts";
 import { ReviewIndex } from "../src/review-index.ts";
+import { verifierMarker } from "../src/verification-instructions.ts";
 import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
 
 // A review handed an owed answer runs each lens on the files the answer owes it, and skips a lens owed nothing as
@@ -70,17 +72,33 @@ afterEach(async () => {
 	rmSync(repo, { recursive: true, force: true });
 });
 
-async function review(owed: (version: string) => OwedRow[] | undefined, replies = [fauxAssistantMessage("Done.")]) {
+async function review(
+	owed: (version: string) => OwedRow[] | undefined,
+	replies = [fauxAssistantMessage("Done.")],
+	hash = "e".repeat(64),
+	again = false,
+) {
 	const route = (id: string) => ({ model: `${fake.ref(id).provider}/${id}` });
 	const config: MelianConfig = {
 		...defaultConfig,
 		tiers: { ...defaultConfig.tiers, full: ["guardrails", "static", "lens.correctness"] },
 		models: { light: route("light"), medium: route("medium"), heavy: route("heavy") },
 	};
-	reviewHarness = await ReviewHarness.open(createMemoryStorage(), fake.review, { retry: false });
-	harness = reviewHarness.harness;
-	await harness.root(context, { agent: { model: fake.ref("orchestrator") } });
-	const requests = scriptConversations(fake, [{ match: correctness, replies }]);
+	if (!again) {
+		reviewHarness = await ReviewHarness.open(createMemoryStorage(), fake.review, { retry: false });
+		harness = reviewHarness.harness;
+		await harness.root(context, { agent: { model: fake.ref("orchestrator") } });
+	}
+	const requests = scriptConversations(fake, [
+		{ match: correctness, replies },
+		{
+			match: verifierMarker,
+			replies: Array.from(
+				{ length: 4 },
+				() => (messages: Parameters<typeof scriptVerifier>[0]) => scriptVerifier(messages),
+			),
+		},
+	]);
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const policy = { kind: "revision", commit: changeset.revision.base } as const;
 	const lenses = await Lens.load(repo, policy, changeset.revision.paths());
@@ -98,9 +116,9 @@ async function review(owed: (version: string) => OwedRow[] | undefined, replies 
 		checks: ran,
 		policy,
 		records,
-		...(rows === undefined ? {} : { owed: { rows } }),
+		...(rows === undefined ? {} : { owed: { rows, hash } }),
 	});
-	return { result, requests: requests[correctness]!, changeset };
+	return { result, requests: requests[correctness]!, verifier: requests[verifierMarker]!, changeset };
 }
 
 async function account() {
@@ -161,6 +179,38 @@ describe("a review with an owed answer", () => {
 			cause: "covered",
 		});
 		expect(result.verdict.status).toBe("passed");
+	});
+
+	it("asks a lens again under another answer's hash, and attaches under the same", async () => {
+		const rows = (version: string) => [{ key: "src/a.ts", lens: "correctness", version, owed: true }];
+		const first = await review(rows, undefined, "e".repeat(64));
+		const same = await review(rows, undefined, "e".repeat(64), true);
+		const other = await review(rows, undefined, "f".repeat(64), true);
+		const none = await review(() => undefined, undefined, undefined, true);
+
+		expect([first, same, other, none].map(({ requests }) => requests.length)).toEqual([1, 0, 1, 1]);
+	});
+
+	it("asks the verifier again under another answer's hash", async () => {
+		const rows = (version: string) => [{ key: "src/a.ts", lens: "correctness", version, owed: true }];
+		const finding = fauxAssistantMessage(
+			fauxToolCall("report_finding", {
+				file: "src/a.ts",
+				line: 1,
+				rule: "null-dereference",
+				severity: "P1",
+				explanation: { what: "a is wrong.", why: "The change set it to 2.", fix: "Set it back." },
+				failureScenario: "Reading a gives 2 where callers expect 1.",
+				evidence: [{ file: "src/a.ts", line: 1, role: "cause" }],
+			}),
+			{ stopReason: "toolUse" },
+		);
+		const replies = () => [finding, fauxAssistantMessage("Done.")];
+		const first = await review(rows, replies(), "e".repeat(64));
+		const other = await review(rows, replies(), "f".repeat(64), true);
+
+		expect(first.result.findings.map(({ ruleId }) => ruleId)).toEqual(["null-dereference"]);
+		expect([first, other].map(({ verifier }) => verifier.length > 0)).toEqual([true, true]);
 	});
 
 	it("runs every lens over every file without an answer", async () => {

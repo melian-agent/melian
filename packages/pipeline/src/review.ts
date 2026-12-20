@@ -1804,9 +1804,10 @@ interface ReviewSettings {
 	readonly records?: RecordStore;
 	/**
 	 * The answer of what the review owes, from the host's store: each lens variant runs on only the files a row owes it,
-	 * and a lens owed nothing is skipped as `covered`, which the tier lets pass. Static checks run whatever it says.
+	 * and a lens owed nothing is skipped as `covered`, which the tier lets pass. Static checks run whatever it says. Its
+	 * canonical `hash` keys every lens run and verification, so none is reused across answers.
 	 */
-	readonly owed?: { readonly rows: readonly OwedRow[] };
+	readonly owed?: { readonly rows: readonly OwedRow[]; readonly hash: string };
 	/** The host's spans, which the review's own steps between tasks join; the host stores them. */
 	readonly spans?: PrepareSpans;
 	/**
@@ -3411,6 +3412,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				base,
 				head,
 				tree,
+				...(options.owed === undefined ? {} : { owed: options.owed.hash }),
 				standards: quoted,
 				...(lens.tools.includes("list_mutants") ? { mutants: await mutantLister() } : {}),
 				...(config.triage.escalateAt === undefined ? {} : { escalateAt: config.triage.escalateAt }),

@@ -204,6 +204,7 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 				rows: ["a.ts", "b.ts"].map((key) =>
 					expect.objectContaining({ key, lens: "correctness", version: expect.any(String), owed: false }),
 				),
+				hash: expect.stringMatching(/^[0-9a-f]{64}$/),
 			},
 		]);
 	});
@@ -224,7 +225,10 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 		expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
 		expect(started.reviews).toBe(1);
 		expect(started.owed).toEqual([
-			{ rows: ["a.ts", "b.ts"].map((key) => expect.objectContaining({ key, owed: true })) },
+			{
+				rows: ["a.ts", "b.ts"].map((key) => expect.objectContaining({ key, owed: true })),
+				hash: expect.stringMatching(/^[0-9a-f]{64}$/),
+			},
 		]);
 	});
 
