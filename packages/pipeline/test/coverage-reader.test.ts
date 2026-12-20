@@ -2053,6 +2053,55 @@ describe("on real git", () => {
 		});
 
 		// The superset takes in a file modified at its path, which a rewrite may have moved the content into.
+		it("follows each sighting through its own head's renames, one head's lookup at a time", async () => {
+			// H1 sights F on cart.ts; H2 moves it to basket.ts, writes a new cart.ts and sights G there; H3 moves that to bag.ts.
+			const repo = baseAndHead(cart, h1);
+			repos.push(repo);
+			const first = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [finding("src/cart.ts")]);
+			gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+			commit(repo, { "src/cart.ts": body("bag") });
+			const second = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [
+				finding("src/cart.ts", { rule: "other" }),
+			]);
+			gitIn(repo, "mv", "src/cart.ts", "src/bag.ts");
+			commit(repo, {});
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const [f, g] = [first, second].map((set) => set.records().find((each) => each.kind === "lens")!.id);
+			// A stand-in for git, first on PATH, that logs when each rename lookup starts and ends.
+			const bin = mkdtempSync(join(tmpdir(), "melian-git-"));
+			repos.push(bin);
+			const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+			const log = join(bin, "log");
+			writeFileSync(
+				join(bin, "git"),
+				`#!/bin/sh\ncase " $* " in *" -B "*) echo start >> '${log}'; sleep 0.3; '${real}' "$@"; code=$?; echo end >> '${log}'; exit $code ;; esac\nexec '${real}' "$@"\n`,
+				{ mode: 0o755 },
+			);
+			for (const records of [
+				[...first.records(), ...second.records()],
+				[...second.records(), ...first.records()],
+			]) {
+				const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
+				rmSync(log, { force: true });
+				vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+				let now: PresentChange;
+				try {
+					now = await PresentChange.read(changeset, set);
+				} finally {
+					vi.unstubAllEnvs();
+				}
+				expect(readFileSync(log, "utf8")).toBe("start\nend\nstart\nend\n");
+				const owed = CoverageReader.of(set, changeset.id)
+					.read(now, lenses())
+					.rows.filter(({ records }) => records.changedFinding !== undefined)
+					.map(({ key, records }) => [key, records.changedFinding]);
+				expect(owed).toEqual([
+					["src/bag.ts", [g]],
+					["src/basket.ts", [f]],
+				]);
+			}
+		});
+
 		it("tells a moved file's debt to a variant by the digest the sighting's own path was shown under", async () => {
 			// A1 sighted the finding and is gone; A2 shares its scope and so its digest, and B has its own.
 			const variant = (scope: string, digit: string) =>
