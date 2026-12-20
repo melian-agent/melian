@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { posix } from "node:path";
-import { ProcessTable, stopTree } from "@melian-agent/core";
+import { type ProcessControl, ProcessTable, stopTree } from "@melian-agent/core";
 import type { ToolResult } from "./container-workspace.ts";
 
 // The closed causes the Docker decision names for its fourth availability condition.
@@ -14,8 +14,15 @@ export interface RunscUnavailable {
 }
 
 export interface RunscOptions {
-	readonly call?: (tool: string, args: readonly string[], timeout: number) => Promise<ToolResult>;
+	readonly call?: (
+		tool: string,
+		args: readonly string[],
+		timeout: number,
+		processes?: ProcessControl,
+	) => Promise<ToolResult>;
 	readonly timeout?: number;
+	// Only tests pass it, to see which pids the deadline would stop.
+	readonly processes?: ProcessControl;
 }
 
 const callTimeout = 30_000;
@@ -26,7 +33,12 @@ const minted = Symbol("RunscRuntime.find");
 // `execFile` looks a name with no slash up on PATH, so only an absolute path reaches it, and with an empty environment.
 // A NUL in the path makes `execFile` throw before it starts anything, which reads as a binary that answered nothing.
 // At the deadline the binary and every program below it are stopped by recorded pid, and a run past it names no release.
-function called(tool: string, args: readonly string[], timeout: number): Promise<ToolResult> {
+function called(
+	tool: string,
+	args: readonly string[],
+	timeout: number,
+	processes: ProcessControl = new ProcessTable(),
+): Promise<ToolResult> {
 	return new Promise((resolve) => {
 		let expired = false;
 		const settle = (result: ToolResult) => {
@@ -45,7 +57,7 @@ function called(tool: string, args: readonly string[], timeout: number): Promise
 				const stopping =
 					child.pid === undefined || child.exitCode !== null || child.signalCode !== null
 						? undefined
-						: stopTree(child.pid, new ProcessTable());
+						: stopTree(child.pid, processes);
 				child.kill();
 				child.stdout?.destroy();
 				child.stderr?.destroy();
@@ -93,7 +105,12 @@ export class RunscRuntime {
 				cause: "runsc-relative-path",
 				reason: `Docker's runsc runtime names ${JSON.stringify(path)}, not an absolute path`,
 			};
-		const result = await (options.call ?? called)(path, ["--version"], options.timeout ?? callTimeout);
+		const result = await (options.call ?? called)(
+			path,
+			["--version"],
+			options.timeout ?? callTimeout,
+			options.processes,
+		);
 		const release = /^runsc version ([\x21-\x7e]{1,128})$/.exec(result.stdout.split("\n")[0] ?? "")?.[1];
 		if (result.code !== 0 || release === undefined)
 			return { cause: "runsc-no-release", reason: `${JSON.stringify(path)} --version did not name a release` };

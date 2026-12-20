@@ -269,24 +269,47 @@ describe("RunscRuntime.find with real binaries", () => {
 		30_000,
 	);
 
-	it("names no release from a binary that exited but left a child holding its output past the deadline", async () => {
-		const script = join(root, "bin", "deadline-exited");
-		const pids = join(root, "exited.pids");
-		writeFileSync(script, `#!/bin/sh\necho "runsc version release-20261207.4"\nsleep 10 &\necho $! > '${pids}'\n`);
-		chmodSync(script, 0o755);
-		try {
-			expect(await RunscRuntime.find(info({ path: script }), { timeout: 500 })).toEqual(
-				expect.objectContaining({ cause: "runsc-no-release" }),
+	// Once Node has reaped the binary its pid can be a stranger's, so the deadline asks the table nothing and stops none.
+	it.each([
+		["exited", ""],
+		["ended by a signal", "kill -KILL $$\n"],
+	])(
+		"names no release and stops nothing for a binary that %s but left a child holding its output",
+		async (_, end) => {
+			const name = _.split(" ")[0];
+			const script = join(root, "bin", `deadline-${name}`);
+			const pids = join(root, `${name}.pids`);
+			writeFileSync(
+				script,
+				`#!/bin/sh\necho "runsc version release-20261207.4"\nsleep 10 &\necho $! > '${pids}'\n${end}`,
 			);
-		} finally {
-			const wanted = Number(readFileSync(pids, "utf8").trim());
-			const left = new ProcessTable()
-				.list()
-				.filter((entry) => entry.pid === wanted)
-				.map(({ pid, start }) => ({ pid, start }));
-			await terminateRecorded(left, new ProcessTable(), (ms) => new Promise((done) => setTimeout(done, ms)), []);
-		}
-	}, 30_000);
+			chmodSync(script, 0o755);
+			const asked: string[] = [];
+			const processes = {
+				list: () => {
+					asked.push("list");
+					return new ProcessTable().list();
+				},
+				kill: () => {
+					asked.push("kill");
+				},
+			};
+			try {
+				expect(await RunscRuntime.find(info({ path: script }), { timeout: 500, processes })).toEqual(
+					expect.objectContaining({ cause: "runsc-no-release" }),
+				);
+				expect(asked).toEqual([]);
+			} finally {
+				const wanted = Number(readFileSync(pids, "utf8").trim());
+				const left = new ProcessTable()
+					.list()
+					.filter((entry) => entry.pid === wanted)
+					.map(({ pid, start }) => ({ pid, start }));
+				await terminateRecorded(left, new ProcessTable(), (ms) => new Promise((done) => setTimeout(done, ms)), []);
+			}
+		},
+		30_000,
+	);
 
 	// Node copies the parent's NODE_V8_COVERAGE into every child it starts, an explicit environment included.
 	it.each([
@@ -294,7 +317,7 @@ describe("RunscRuntime.find with real binaries", () => {
 		["set", "/melian-coverage", "release-/melian-coverage"],
 	])("passes the child NODE_V8_COVERAGE only as the parent holds it, here %s", async (_, value, release) => {
 		const script = join(root, "bin", "coverage");
-		writeFileSync(script, '#!/bin/sh\necho "runsc version release-${NODE_V8_COVERAGE:-none}"\n');
+		writeFileSync(script, `#!/bin/sh\necho "runsc version release-\${NODE_V8_COVERAGE:-none}"\n`);
 		chmodSync(script, 0o755);
 		const before = process.env.NODE_V8_COVERAGE;
 		if (value === undefined) delete process.env.NODE_V8_COVERAGE;
