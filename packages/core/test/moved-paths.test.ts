@@ -1,0 +1,114 @@
+import { execFileSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { movedPaths } from "@melian-agent/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const env = {
+	...process.env,
+	GIT_CONFIG_GLOBAL: "/dev/null",
+	GIT_CONFIG_NOSYSTEM: "1",
+	GIT_CONFIG_COUNT: "0",
+	GIT_AUTHOR_NAME: "t",
+	GIT_AUTHOR_EMAIL: "t@example.com",
+	GIT_COMMITTER_NAME: "t",
+	GIT_COMMITTER_EMAIL: "t@example.com",
+};
+const roots: string[] = [];
+afterEach(() => {
+	vi.unstubAllEnvs();
+	for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+const scratch = () => {
+	const root = realpathSync(mkdtempSync(join(tmpdir(), "melian-moved-")));
+	roots.push(root);
+	return root;
+};
+const git = (root: string, ...args: string[]) => execFileSync("git", args, { cwd: root, env, encoding: "utf8" }).trim();
+const body = (name: string) => `${Array.from({ length: 40 }, (_, line) => `${name} line ${line}`).join("\n")}\n`;
+
+// A repository whose first commit holds cart, other and price, and whose second moves files as `move` does.
+function repository(move: (root: string) => void): { root: string; from: string; to: string } {
+	const root = scratch();
+	git(root, "init", "--quiet", "--initial-branch=main");
+	mkdirSync(join(root, "src"));
+	for (const name of ["cart", "other"]) writeFileSync(join(root, "src", `${name}.ts`), body(name));
+	writeFileSync(join(root, "src", "price.ts"), "p1\n");
+	git(root, "add", "--all");
+	git(root, "commit", "--quiet", "-m", "from");
+	const from = git(root, "rev-parse", "HEAD");
+	move(root);
+	git(root, "add", "--all");
+	git(root, "commit", "--quiet", "--allow-empty", "-m", "to");
+	return { root, from, to: git(root, "rev-parse", "HEAD") };
+}
+
+// A stand-in for git, first on PATH, that runs `script` for the rename lookup and the real git for anything else.
+function standIn(script: string) {
+	const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+	const bin = scratch();
+	writeFileSync(join(bin, "git"), `#!/bin/sh\ncase " $* " in *" -B "*) ${script} ;; *) exec '${real}' "$@" ;; esac\n`);
+	chmodSync(join(bin, "git"), 0o755);
+	vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+}
+
+describe("movedPaths", () => {
+	it("maps each renamed path to its path now, and nothing else", async () => {
+		const { root, from, to } = repository((root) => {
+			git(root, "mv", "src/cart.ts", "src/basket.ts");
+			writeFileSync(join(root, "src", "price.ts"), "p2\n");
+			writeFileSync(join(root, "src", "new.ts"), "n\n");
+		});
+		expect(await movedPaths(root, from, to)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
+	});
+
+	it("follows content when a file is renamed away and another renamed into its path", async () => {
+		const { root, from, to } = repository((root) => {
+			git(root, "mv", "src/cart.ts", "src/basket.ts");
+			git(root, "mv", "src/other.ts", "src/cart.ts");
+		});
+		expect(await movedPaths(root, from, to)).toEqual(
+			new Map([
+				["src/cart.ts", "src/basket.ts"],
+				["src/other.ts", "src/cart.ts"],
+			]),
+		);
+	});
+
+	it("answers nothing for a commit the clone does not hold", async () => {
+		const { root, to } = repository(() => {});
+		expect(await movedPaths(root, "e".repeat(40), to)).toBeUndefined();
+		expect(await movedPaths(root, to, to)).toEqual(new Map());
+	});
+
+	it("runs no git for a side that is not a commit ID", async () => {
+		const { root, to } = repository(() => {});
+		const marker = join(root, "ran");
+		standIn(`touch '${marker}'`);
+		for (const from of ["--output=/tmp/x", "E".repeat(40), "e".repeat(39)])
+			expect(await movedPaths(root, from, to)).toBeUndefined();
+		expect(await movedPaths(root, to, "e".repeat(41))).toBeUndefined();
+		expect(existsSync(marker)).toBe(false);
+	});
+
+	it("answers nothing once git fails or passes its deadline", async () => {
+		const { root, from, to } = repository(() => {});
+		standIn("exit 1");
+		expect(await movedPaths(root, from, to)).toBeUndefined();
+		standIn("exec sleep 5");
+		const started = Date.now();
+		expect(await movedPaths(root, from, to, 200)).toBeUndefined();
+		expect(Date.now() - started).toBeLessThan(4000);
+	});
+
+	it("answers nothing for output it does not read", async () => {
+		const { root, from, to } = repository(() => {});
+		for (const output of ["Z\\0a\\0", "R100\\0a\\0", "M\\0a", "C100\\0a\\0b\\0", "R\\0a\\0b\\0", "M\\0\\377\\0"]) {
+			standIn(`printf '${output}'`);
+			expect(await movedPaths(root, from, to), output).toBeUndefined();
+		}
+		standIn("printf 'M100\\0a\\0R087\\0b\\0c\\0A\\0d\\0D\\0e\\0'");
+		expect(await movedPaths(root, from, to)).toEqual(new Map([["b", "c"]]));
+	});
+});

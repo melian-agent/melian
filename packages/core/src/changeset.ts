@@ -181,6 +181,65 @@ export async function diff(repoRoot: string, base: string, head: string): Promis
 	return joinDiff(parseRaw(raw), parseNumstatBinary(numstat), parsePatchHunks(patch));
 }
 
+const commitShape = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+const moveStatus = /^(?:[ADMTUX]|[MR]\d{3})$/;
+
+/**
+ * Where each path that moved between commits `from` and `to` sits at `to`, by git's rename detection with rewrites
+ * broken (`-B -M`), so a file renamed away while another takes its path is followed by content. These flags are this
+ * lookup's alone, never {@link diffFlags}, which key coverage. `undefined` when git cannot answer: a commit missing
+ * from the clone, a failure, `deadlineMs` passed, or output this does not read.
+ */
+export async function movedPaths(
+	repoRoot: string,
+	from: string,
+	to: string,
+	deadlineMs = 30_000,
+): Promise<Map<string, string> | undefined> {
+	if (!commitShape.test(from) || !commitShape.test(to)) return undefined;
+	const args = [
+		"-c",
+		"diff.renames=true",
+		"diff",
+		"--no-color",
+		"--no-ext-diff",
+		"--no-relative",
+		"--ignore-submodules=none",
+		"-B",
+		"--find-renames",
+		"-l1000",
+		"--name-status",
+		"-z",
+		from,
+		to,
+		"--",
+	];
+	const result = await git(repoRoot, args, { deadlineMs }).catch(() => undefined);
+	if (result === undefined || result.code !== 0 || result.timedOut) return undefined;
+	const decoder = new TextDecoder("utf-8", { fatal: true });
+	const fields: string[] = [];
+	try {
+		for (let start = 0; start < result.stdoutBytes.length; ) {
+			const end = result.stdoutBytes.indexOf(0, start);
+			if (end === -1) return undefined;
+			fields.push(decoder.decode(result.stdoutBytes.subarray(start, end)));
+			start = end + 1;
+		}
+	} catch {
+		return undefined;
+	}
+	const moved = new Map<string, string>();
+	for (let index = 0; index < fields.length; ) {
+		const status = fields[index]!;
+		if (!moveStatus.test(status)) return undefined;
+		const width = status.startsWith("R") ? 3 : 2;
+		if (index + width > fields.length) return undefined;
+		if (width === 3) moved.set(fields[index + 1]!, fields[index + 2]!);
+		index += width;
+	}
+	return moved;
+}
+
 const idDigits = 16;
 const idShape = new RegExp(`^(?:pull|range)-[0-9a-f]{${idDigits}}$`);
 

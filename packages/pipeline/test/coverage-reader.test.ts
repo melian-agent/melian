@@ -1945,6 +1945,125 @@ describe("on real git", () => {
 		commit(repo, {});
 		await expect(Changeset.resolve(repo, "main...feature")).rejects.toThrow(/not UTF-8/);
 	});
+
+	describe("a fallen sighting's debt follows its file through a rename (issue #870)", () => {
+		const body = (name: string, from = 0) =>
+			`${Array.from({ length: 40 }, (_, line) => `${line < from ? "rewritten" : name} line ${line}`).join("\n")}\n`;
+		const cart = { "src/cart.ts": body("cart"), "src/price.ts": "p1\n" };
+		const h1 = { "src/cart.ts": `${body("cart")}h1\n`, "src/price.ts": "p2\n" };
+
+		// A review at H1 of `main...feature` sighting a finding on `sighted`, then `move` makes H2: each row at H2.
+		async function rows(
+			repo: string,
+			sighted: string,
+			move: () => void,
+		): Promise<{ rows: string[]; set: RecordSet; changeset: Changeset }> {
+			repos.push(repo);
+			const set = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [finding(sighted)]);
+			move();
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const answered = summary(await answer(changeset, set)).filter((row) => row.includes(" correctness: "));
+			return { rows: answered, set, changeset };
+		}
+
+		it("follows a rename alone", async () => {
+			const repo = baseAndHead(cart, h1);
+			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				commit(repo, {});
+			});
+			expect(answered).toEqual([
+				"src/basket.ts correctness: changedFinding,noRecord",
+				"src/price.ts correctness: covered",
+			]);
+		});
+
+		it("follows a rename with an edit", async () => {
+			const repo = baseAndHead(cart, h1);
+			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				commit(repo, { "src/basket.ts": `${body("cart")}h2\n` });
+			});
+			expect(answered).toEqual([
+				"src/basket.ts correctness: changedFinding,noRecord",
+				"src/price.ts correctness: covered",
+			]);
+		});
+
+		it("follows a chain of renames across two revisions", async () => {
+			const repo = baseAndHead({ "src/a.ts": body("a"), "src/price.ts": "p1\n" }, { "src/price.ts": "p2\n" });
+			gitIn(repo, "mv", "src/a.ts", "src/b.ts");
+			commit(repo, {});
+			const { rows: answered } = await rows(repo, "src/b.ts", () => {
+				gitIn(repo, "mv", "src/b.ts", "src/c.ts");
+				commit(repo, {});
+			});
+			expect(answered).toEqual([
+				"src/c.ts correctness: changedFinding,noRecord",
+				"src/price.ts correctness: covered",
+			]);
+		});
+
+		// git's base-to-head diff calls src/cart.ts modified here; only a diff that breaks rewrites sees the swap.
+		it("follows the content, not the path, when another file is renamed into the old path", async () => {
+			const repo = baseAndHead({ ...cart, "src/other.ts": body("other") }, h1);
+			const swap = () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				gitIn(repo, "mv", "src/other.ts", "src/cart.ts");
+				commit(repo, {});
+			};
+			const { rows: answered, set, changeset } = await rows(repo, "src/cart.ts", swap);
+			const expected = [
+				"src/basket.ts correctness: changedFinding,noRecord",
+				"src/cart.ts correctness: fileChanged",
+				"src/other.ts correctness: noRecord",
+				"src/price.ts correctness: covered",
+			];
+			expect(answered).toEqual(expected);
+			// The same records in the other arrival order, and the answer computed again from nothing stored, agree.
+			const reversed = RecordSet.of([...set.records()].reverse(), {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			for (const records of [reversed, set])
+				expect(summary(await answer(changeset, records)).filter((row) => row.includes(" correctness: "))).toEqual(
+					expected,
+				);
+		});
+
+		it("owes every file the change adds or renames into when the sighting's head is gone from the clone", async () => {
+			const repo = baseAndHead(cart, h1);
+			const gone = gitIn(repo, "rev-parse", "HEAD");
+			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "reset", "--quiet", "--hard", "main");
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				commit(repo, { "src/basket.ts": `${body("cart")}h2\n`, "src/new.ts": "n\n", "src/price.ts": "p3\n" });
+				gitIn(repo, "reflog", "expire", "--expire=now", "--all");
+				gitIn(repo, "gc", "--quiet", "--prune=now");
+				expect(() => gitIn(repo, "cat-file", "-e", gone)).toThrow();
+			});
+			expect(answered).toEqual([
+				"src/basket.ts correctness: changedFinding,noRecord",
+				"src/new.ts correctness: changedFinding,noRecord",
+				"src/price.ts correctness: fileChanged",
+			]);
+		});
+
+		// A named limit: git's rename detection needs 50% similarity, so past it the rename reads as a deletion and an
+		// addition, the debt stays on the deleted path, and the new file is owed one first read.
+		it("leaves the debt on the deleted path when the rewrite passes git's rename threshold", async () => {
+			const repo = baseAndHead(cart, h1);
+			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				commit(repo, { "src/basket.ts": body("cart", 30) });
+			});
+			expect(answered).toEqual([
+				"src/basket.ts correctness: noRecord",
+				"src/cart.ts correctness: changedFinding,fileChanged",
+				"src/price.ts correctness: covered",
+			]);
+		});
+	});
 });
 
 describe("variants of one lens name each keep their own sightings", () => {

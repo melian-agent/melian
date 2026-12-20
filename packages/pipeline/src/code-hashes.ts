@@ -8,7 +8,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/cause.ts": "1e75ff44ddce3c8f244dd812c23972a993c8b7be49f51241316af2a08e858dd8",
 
-	"packages/core/src/changeset.ts": "f1963400292f448530c4fc4839cdec38cbd8ce542e8ddbb711daad300ba72ea1",
+	"packages/core/src/changeset.ts": "a66d91584f06f98512ecc1c85891580e021273fe88bce6a6424ba46308ea366b",
 
 	"packages/core/src/checks.ts": "e7481774eeb3141a6b9e5f063cffba1e7e04b959a14818594b4ebccb80d45429",
 
@@ -56,7 +56,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "4619e0f8a7273b303d1baef139d8d1b0f29115a72da3bbd4d7fcf5a7355cbb8f",
+	"packages/core/src/index.ts": "99a98c803dfe837bb19683f1d168ad8d517a5c688190b67fc35ac5aadbfdc2ad",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 

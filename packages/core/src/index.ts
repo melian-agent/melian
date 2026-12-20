@@ -30,6 +30,7 @@ export {
 	type ChangesetFields,
 	diffFlags,
 	isChangesetId,
+	movedPaths,
 	parseRangeSpec,
 	pullRequestChangesetId,
 	type RangeMode,
