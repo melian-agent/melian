@@ -288,6 +288,25 @@ describe("RunscRuntime.find with real binaries", () => {
 		}
 	}, 30_000);
 
+	// Node copies the parent's NODE_V8_COVERAGE into every child it starts, an explicit environment included.
+	it.each([
+		["unset", undefined, "release-none"],
+		["set", "/melian-coverage", "release-/melian-coverage"],
+	])("passes the child NODE_V8_COVERAGE only as the parent holds it, here %s", async (_, value, release) => {
+		const script = join(root, "bin", "coverage");
+		writeFileSync(script, '#!/bin/sh\necho "runsc version release-${NODE_V8_COVERAGE:-none}"\n');
+		chmodSync(script, 0o755);
+		const before = process.env.NODE_V8_COVERAGE;
+		if (value === undefined) delete process.env.NODE_V8_COVERAGE;
+		else process.env.NODE_V8_COVERAGE = value;
+		try {
+			expect(await RunscRuntime.find(info({ path: script }))).toEqual(expect.objectContaining({ release }));
+		} finally {
+			if (before === undefined) delete process.env.NODE_V8_COVERAGE;
+			else process.env.NODE_V8_COVERAGE = before;
+		}
+	});
+
 	it("never looks a bare name up on PATH", async () => {
 		const path = process.env.PATH;
 		process.env.PATH = `${join(root, "bin")}:${path ?? ""}`;
