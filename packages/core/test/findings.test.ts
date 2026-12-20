@@ -100,6 +100,14 @@ describe("Finding.cited", () => {
 			{ path: "z.ts", side: "base", startLine: 4, endLine: 6 },
 		]);
 	});
+
+	it("gives as regions its own lines alone when it holds no evidence and no merged claims", () => {
+		const finding = Finding.create(evalInput);
+		const [line, endLine] = finding.lines();
+		const { evidence: _, otherClaims: __, ...rest } = finding.properties;
+		const bare = Finding.from({ ...finding.toJSON(), properties: rest });
+		expect(bare.regions()).toEqual([{ path: evalInput.file, side: "head", startLine: line, endLine }]);
+	});
 });
 
 describe("Finding.decision", () => {

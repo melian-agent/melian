@@ -1239,6 +1239,16 @@ describe("the dismissal records a reader applies", () => {
 		expect(standingOf(verdict)).toEqual([[id, "new", undefined]]);
 	});
 
+	it("applies no dismissal record that names no frontier, though every round reviewed its revision", async () => {
+		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
+		const envelope = reviewed.stored.find(isDismissal)!;
+		const { frontier: _, ...unbounded } = envelope.payload as Record<string, unknown>;
+		const record = SharedRecord.parseEnvelope({ ...envelope, payload: unbounded }).toJSON();
+		const verdict = await read(reviewed, withDismissals(reviewed, [record]));
+		expect([verdict.status, verdict.blocking]).toEqual(["findings", true]);
+		expect(standingOf(verdict)).toEqual([[id, "new", undefined]]);
+	});
+
 	it("applies no dismissal record to a round since it that sights the finding on lines its sighting did not cite", async () => {
 		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
 		const envelope = reviewed.stored.find(isDismissal)!;

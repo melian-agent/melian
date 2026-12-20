@@ -1,6 +1,7 @@
-import { type CitedRegion, Revision } from "@melian-agent/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DismissedCode, RegionMaps } from "../src/dismissed-code.ts";
+import { type CitedRegion, LineMap, Revision } from "@melian-agent/core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DismissedCode, DismissedFindings, RegionMaps } from "../src/dismissed-code.ts";
+import type { FindingsState } from "../src/findings.ts";
 import { commit, createRepository, gitIn, lines, removeRepository } from "./fixtures/repo.ts";
 
 const twenty = (name: string) => Array.from({ length: 20 }, (_, index) => `${name} ${index + 1}`);
@@ -107,6 +108,34 @@ describe("DismissedCode", () => {
 		expect((await DismissedCode.read(maps, Revision.key({ base, head: at }), [])).untouched()).toBe(false);
 	});
 
+	it("does not cover an untouched line of a file whose dismissed region an edit touched", async () => {
+		const code = await now({ "lib/x.ts": lines(...edited("x", 12, "x changed")) });
+		expect(code.covers([head("lib/x.ts", 18)])).toBe(false);
+		expect(code.covers([head("a.ts", 6)])).toBe(true);
+	});
+
+	it("reads each file's line map once, however many regions name it", async () => {
+		const between = vi.spyOn(LineMap, "between");
+		try {
+			const present = commit(repo, {});
+			const twice = [head("a.ts", 5, 6), head("a.ts", 8), head("lib/x.ts", 10, 14), head("lib/x.ts", 16)];
+			await DismissedCode.read(
+				new RegionMaps(repo, { base, head: present }),
+				Revision.key({ base, head: at }),
+				twice,
+			);
+			expect(between.mock.calls.map(([, { path }]) => path).sort()).toEqual(["a.ts", "lib/x.ts"]);
+		} finally {
+			between.mockRestore();
+		}
+	});
+
+	it("covers a region that ends on the dismissal's first line, and none that ends before it", () => {
+		const code = DismissedCode.atRevision(dismissed);
+		expect(code.covers([head("a.ts", 3, 5)])).toBe(true);
+		expect(code.covers([head("a.ts", 1, 3)])).toBe(false);
+	});
+
 	it("at its own revision, maps every region to itself and covers by overlap alone", () => {
 		const code = DismissedCode.atRevision(dismissed);
 		expect(code.untouched()).toBe(true);
@@ -114,5 +143,18 @@ describe("DismissedCode", () => {
 		expect(code.covers([head("a.ts", 7, 9)])).toBe(false);
 		expect(code.covers([head("lib/y.ts", 10)])).toBe(false);
 		expect(DismissedCode.atRevision([]).untouched()).toBe(false);
+	});
+});
+
+describe("DismissedFindings", () => {
+	it("reads only the findings its state holds dismissed, so it answers nothing of a live one", async () => {
+		// A finding the state holds live, with none of a dismissal's fields.
+		const state = {
+			revisions: [],
+			items: { live: { lifecycle: { status: "new" }, sightings: {} } },
+			versions: {},
+		} as unknown as FindingsState;
+		const read = await DismissedFindings.read(repo, { base, head: at }, state);
+		expect(read.holds("live", undefined, [head("a.ts", 5)])).toBeUndefined();
 	});
 });

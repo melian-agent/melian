@@ -484,6 +484,7 @@ describe("recording a dismissal", () => {
 				name: "ReviewError",
 				code: "adjudicationFailed",
 				message: expect.stringContaining("git could not read the code a dismissed finding rests on: git died"),
+				lenses: ["contracts", "correctness"],
 			});
 		} finally {
 			read.mockRestore();
@@ -507,6 +508,7 @@ describe("recording a dismissal", () => {
 				name: "ReviewError",
 				code: "adjudicationFailed",
 				message: expect.stringContaining(`${id} was dismissed while this review read`),
+				lenses: ["contracts", "correctness"],
 			});
 		} finally {
 			read.mockRestore();
