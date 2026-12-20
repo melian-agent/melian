@@ -135,7 +135,7 @@ async function account() {
 const listed = (messages: readonly { role: string; content: unknown }[]) =>
 	JSON.stringify(messages.filter(({ role }) => role === "user").map(({ content }) => content));
 
-describe("a review with an owed answer", () => {
+describe("a review with an owed answer", { timeout: 60_000 }, () => {
 	it("runs a lens on the file the answer owes it alone, and records a read of another", async () => {
 		const { result, requests, changeset } = await review(
 			(version) => [

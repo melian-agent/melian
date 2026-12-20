@@ -9,13 +9,29 @@
 - With no plan, a resume reads a `git:` store at the commit its first attempt read. The commit is kept in `melian.owed-read`, a working-state document, until the review decides.
 - It refuses a range whose head is checked out, before any check or record, since that range's lens records name no policy commit.
 - A range with several merge bases reads no store and is reviewed in full. A named plan is still checked against the revision first, and the output names how many merge bases there are.
-- Until [issue #861](https://github.com/melian-agent/melian/issues/861) carries standing findings into a round, a store holding one is refused, by option (c) of the guard question. Issue #861 removes that refusal.
+- Until [issue #861](https://github.com/melian-agent/melian/issues/861) carries standing findings into a round, a store holding one is refused, by option (c) of the guard question. That issue removes the refusal.
 
 Out of scope, as the brief sets: the verifier's `carried` and `relied`, the account's basis, and the host verdict.
 
-The inventory, [2026-12-20-issue-866-mutants.json](2026-12-20-issue-866-mutants.json), lists the range from #857's head 11dc00e to this branch's head. It claims every generated mutant in ten files: `commands.ts`, `coverage.ts`, `main.ts`, `owed-answer.ts` and `record-source.ts` in the CLI, and `change-lenses.ts`, `coverage-plan.ts`, `lens-request.ts`, `owed-read.ts` and `review.ts` in the pipeline. `git-record-store.ts` and `repository.ts` are left to [issue #860](https://github.com/melian-agent/melian/issues/860), which owns the proof of `readAt`.
+The inventory, [2026-12-20-issue-866-mutants.json](2026-12-20-issue-866-mutants.json), lists the range from [pull request #857](https://github.com/melian-agent/melian/pull/857)'s head 11dc00e to this branch's head. It claims every generated mutant in ten files: `commands.ts`, `coverage.ts`, `main.ts`, `owed-answer.ts` and `record-source.ts` in the CLI, and `change-lenses.ts`, `coverage-plan.ts`, `lens-request.ts`, `owed-read.ts` and `review.ts` in the pipeline. `git-record-store.ts` and `repository.ts` are left to [issue #860](https://github.com/melian-agent/melian/issues/860), which owns the proof of `readAt`.
 
 - Of 541 claim-owing mutants, a scratch runner first found 467 killed by an existing test.
-- Of the 74 that survived, 48 now fail a test written for them: the pull request path's store check, a `git:` store read with a plan or with no branch, the closing of each store, the plan schema's field shapes, a renamed file's head path, and the load of the plan's schema and of the owed-read document.
+- Of the 74 that survived, 48 now fail a test written for them. They cover the pull request path's store check, a `git:` store read with a plan or with no branch, the closing of each store, the plan schema's field shapes, a renamed file's head path, and the load of the plan's schema and of the owed-read document.
 - 26 are equivalent, each with a one-line reason.
 - At head 1c19c7d, each of the 515 kills was run against its named test alone: exactly one test collected, passing unmutated and failing mutated.
+
+## Fix pass on the first reviewed head
+
+The three reviews of f8bae3a ran together: Codex's adversarial review, the Opus review of record, and a full own-build round. The fixes:
+
+- 44dfe0247: a `git:` store is read at a plan's commit, or a kept one, only while the branch's tip holds no record of the changeset that commit lacks. A plan is refused otherwise, and a resume reads the tip. Before, a plan or resume replayed after a blocking finding landed read the old commit and passed beside it.
+- d240a8991: every review that decides drops the kept commit, one without `--owed-from` included.
+- 00525bbbb: `--owed-from` refuses `--records` until [issue #860](https://github.com/melian-agent/melian/issues/860)'s account names the answer's basis, since a reader and the relay refuse a covered skip with no basis. The one-store check follows links.
+- 29c898ec5: a test pins that a moved file's old path is never another changed file's head path, so two renames cannot collide in `narrowed`.
+
+Each fix began with a failing test, run at f8bae3a first.
+
+What this gives up:
+
+- A finding that fell while its lens variant still owes a check, by the coverage reader's `changedFinding` debt, is not enforced by the review. Its lens reruns on the owed file, as a full review's would, but nothing checks the round's records clear the debt. The host verdict, out of this issue's scope, closes it, under "One rule for every sighting" in [the decision's judgement section](../decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md#what-a-judgement-applies-to).
+- A review whose every lens is covered runs no lens task, as a review with no lenses always has. No new path reaches it.
