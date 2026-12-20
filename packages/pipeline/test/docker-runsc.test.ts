@@ -29,19 +29,22 @@ function answering(path: string, result = version) {
 	return { calls, call };
 }
 
-type Recorded = { pid: number; start: string };
+type Recorded = { pid: number; start: string; command?: string };
 
 // A stand-in writes its pids as it starts; reading them then, while each runs, records the start that guards cleanup
 // against a pid a later process took.
-async function recordWritten(file: string): Promise<Recorded[]> {
+// The records keep the file's order, shell first, and each process's command, which `terminateRecorded` also matches.
+async function recordWritten(file: string, list = () => new ProcessTable().list()): Promise<Recorded[]> {
 	for (let wait = 0; wait < 500; wait++) {
 		const text = existsSync(file) ? readFileSync(file, "utf8") : "";
 		if (text.endsWith("\n")) {
-			const wanted = text.trim().split(" ").map(Number);
-			return new ProcessTable()
-				.list()
-				.filter((entry) => wanted.includes(entry.pid) && entry.state?.startsWith("Z") !== true)
-				.map(({ pid, start }) => ({ pid, start }));
+			const table = list();
+			return text
+				.trim()
+				.split(" ")
+				.map(Number)
+				.flatMap((pid) => table.filter((entry) => entry.pid === pid && entry.state?.startsWith("Z") !== true))
+				.map(({ pid, start, command }) => (command === undefined ? { pid, start } : { pid, start, command }));
 		}
 		await new Promise((done) => setTimeout(done, 10));
 	}
@@ -52,7 +55,11 @@ function stillRunning(records: Recorded[]): Recorded[] {
 	const table = new ProcessTable().list();
 	return records.filter((record) =>
 		table.some(
-			(entry) => entry.pid === record.pid && entry.start === record.start && entry.state?.startsWith("Z") !== true,
+			(entry) =>
+				entry.pid === record.pid &&
+				entry.start === record.start &&
+				(record.command === undefined || entry.command === record.command) &&
+				entry.state?.startsWith("Z") !== true,
 		),
 	);
 }
@@ -375,7 +382,7 @@ describe("RunscRuntime.find with real binaries", () => {
 		const started = performance.now();
 		try {
 			const finding = RunscRuntime.find(info({ path: script }), { timeout: 500, processes });
-			records = await recordWritten(pids);
+			records = await recordWritten(pids, processes.list);
 			expect(records).toHaveLength(1);
 			const found = await finding;
 			const took = performance.now() - started;
