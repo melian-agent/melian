@@ -204,9 +204,15 @@ export class OwedAnswer {
 				"the head shares no history with its base, so no record covers or owes it; fetch the history or fix the base",
 			);
 		if (options.plan === undefined) {
-			if (store.kind !== "git" || resumeAt === undefined) return OwedAnswer.read({ changeset, source, store, env });
+			// Only a git: store's review keeps a commit, and a dir: store reads no commit.
 			try {
-				return await OwedAnswer.read({ changeset, source, store, env, at: resumeAt });
+				return await OwedAnswer.read({
+					changeset,
+					source,
+					store,
+					env,
+					...(resumeAt === undefined ? {} : { at: resumeAt }),
+				});
 			} catch (error) {
 				// Records that landed since the earlier attempt change its answer, so the resume reads the tip instead.
 				if (!(error instanceof StaleRead)) throw error;

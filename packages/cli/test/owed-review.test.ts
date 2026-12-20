@@ -507,8 +507,12 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 			.map(({ rows }) => rows.map(({ owed }) => owed));
 	const review = () => main(["review", "main...feature", "--owed-from", "git:state"], io);
 	// Another round lands the covering run's records again, on top of the branch's tip.
-	const landCovering = () => {
-		const paths = remote.git(["ls-tree", "-r", "--name-only", "--full-tree", covering]).split("\n").filter(Boolean);
+	const landCovering = (count?: number) => {
+		const paths = remote
+			.git(["ls-tree", "-r", "--name-only", "--full-tree", covering])
+			.split("\n")
+			.filter(Boolean)
+			.slice(0, count);
 		remote.plant(
 			Object.fromEntries(
 				paths.map((path) => [
@@ -613,6 +617,17 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 		]);
 	});
 
+	it("lets a failure to read the kept commit escape, and never reads the tip in its place", async () => {
+		remote.git(["update-ref", "refs/heads/melian/state", covering]);
+		await review();
+		remote.git(["update-ref", "-d", "refs/heads/melian/state"]);
+		started.checks = 0;
+		expect(await review()).toBe(2);
+
+		expect(errors()).toContain("melian/state could not be read from state (offBranch)");
+		expect(started.checks).toBe(0);
+	});
+
 	describe("with a plan", () => {
 		// The store a pull request names, by its GitHub repository, though the fixture's remote is a local path.
 		beforeEach(() => {
@@ -651,14 +666,40 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 			]);
 		});
 
-		it("refuses a plan, before any check, once a record of the changeset landed after the plan's commit", async () => {
+		it.each([
+			[1, "1 record"],
+			[2, "2 records"],
+		])(
+			"refuses a plan, before any check, once %i record of the changeset landed after the plan's commit",
+			async (count, landed) => {
+				const plan = await plannedFromState();
+				landCovering(count);
+				expect(await reviewPlanned(plan)).toBe(2);
+				expect(errors()).toMatch(
+					new RegExp(
+						`the plan is stale: ${landed} of the changeset landed on melian/state after [0-9a-f]{40}, the plan's commit`,
+					),
+				);
+				expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
+			},
+		);
+
+		it("reads a plan made at the tip, which holds every record the plan's commit holds", async () => {
+			remote.git(["update-ref", "refs/heads/melian/state", covering]);
 			const plan = await plannedFromState();
-			landCovering();
 			expect(await reviewPlanned(plan)).toBe(2);
-			expect(errors()).toMatch(
-				/the plan is stale: 2 records of the changeset landed on melian\/state after [0-9a-f]{40}, the plan's commit/,
-			);
-			expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
+
+			expect(errors()).not.toContain("the plan");
+			expect(owes()).toEqual([[false, false]]);
+		});
+
+		it("lets a failure to read the plan's commit escape as itself, never as a stale plan", async () => {
+			const plan = await plannedFromState();
+			remote.git(["update-ref", "-d", "refs/heads/melian/state"]);
+			expect(await reviewPlanned(plan)).toBe(2);
+
+			expect(errors()).toContain("melian/state could not be read from state (offBranch)");
+			expect(errors()).not.toContain("stale");
 		});
 
 		it("reads a plan made when the store had no branch", async () => {
