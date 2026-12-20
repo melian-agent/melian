@@ -433,10 +433,12 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 			const sightings = since
 				.flatMap((each) => sightingsOf(set, each))
 				.filter(({ properties }) => properties.id === key);
-			// Every round since reviewed the dismissal's own revision, so its regions need no git to map.
+			// Every round since reviewed the dismissal's own revision, so its regions need no git to map. The round read is
+			// tested too, though its writer held it: the dismissal answered only the lines its own sighting cited.
 			// The record's own check parsed its sighting as a finding.
 			const dismissed = DismissedCode.atRevision(DismissedFindings.regionsOf(sighting.finding as StoredFinding));
-			if (!sightings.every((each) => dismissed.covers(DismissedFindings.regionsOf(each)))) return [];
+			const cited = [...sightingsOf(set, round).filter(({ properties }) => properties.id === key), ...sightings];
+			if (!cited.every((each) => dismissed.covers(DismissedFindings.regionsOf(each)))) return [];
 			return [{ dismissal, sightings }];
 		});
 }

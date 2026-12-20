@@ -721,6 +721,14 @@ describe("a dismissed finding the host's verifier never judged, beside one it di
 		expect(verdict.blocking).toBe(true);
 	});
 
+	it("keeps a shared dismissal whatever another finding of the round read cites", async () => {
+		const { reviewed, id } = await dismissedBesideAVerifiedFinding(true);
+		// The other finding cites src/b.ts, which the dismissed finding's sighting never cited.
+		const verdict = await read(reviewed);
+		expect(verdict.dismissed.map(({ properties }) => properties.id)).toEqual([id]);
+		expect(resolutions(verdict).map(([each]) => each)).not.toContain(id);
+	});
+
 	it("blocks on the reader when the shared dismissal no longer holds there, as the host would were it live", async () => {
 		const { reviewed, id } = await dismissedBesideAVerifiedFinding(true);
 		expect(reviewed.verdict.ran?.map(({ name }) => name)).toContain("verifier");
@@ -1263,6 +1271,31 @@ describe("the dismissal records a reader applies", () => {
 		}).toJSON();
 		const verdict = await read(reviewed, withDismissals(reviewed, [elsewhere]));
 		expect([verdict.status, verdict.blocking]).toEqual(["findings", true]);
+		expect(standingOf(verdict)).toEqual([[id, "new", undefined]]);
+	});
+
+	it("applies no dismissal record to a round its writer held that sights the finding on lines its sighting did not cite", async () => {
+		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
+		const envelope = reviewed.stored.find(isDismissal)!;
+		const payload = envelope.payload as { sighting: { finding: unknown }; frontier: string[] };
+		const rounds = reviewed.stored
+			.filter(({ kind }) => kind === "round")
+			.map((each) => SharedRecord.parseEnvelope(each).id)
+			.sort();
+		// The writer held every round, the one read among them, so no round since tests the dismissal's regions.
+		const held = { ...payload, frontier: rounds };
+		const at = (finding: unknown) =>
+			SharedRecord.parseEnvelope({
+				...envelope,
+				payload: { ...held, sighting: { ...held.sighting, finding } },
+			}).toJSON();
+		expect(standingOf(await read(reviewed, withDismissals(reviewed, [at(payload.sighting.finding)])))).toEqual([
+			[id, "dismissed", expect.objectContaining({ by: "maintainer" })],
+		]);
+		const moved = JSON.parse(JSON.stringify(payload.sighting.finding), (key, value) =>
+			(key === "startLine" || key === "endLine") && typeof value === "number" ? value + 50 : value,
+		);
+		const verdict = await read(reviewed, withDismissals(reviewed, [at(moved)]));
 		expect(standingOf(verdict)).toEqual([[id, "new", undefined]]);
 	});
 
