@@ -1526,6 +1526,35 @@ describe("SandboxAdapter.start", () => {
 		expect(Date.now() - begun).toBeGreaterThanOrEqual(40);
 	});
 
+	it("waits the settings' grace period for a marker when it is given none", async () => {
+		const settings = sandboxWorkspaceSettings as { grace: number };
+		const grace = settings.grace;
+		settings.grace = 150;
+		try {
+			const child = new FakeProcess();
+			const found = SandboxAdapter.find(["~/tools"], {
+				platform: "linux",
+				[hostSeam]: { host, uid: 1 },
+				sandbox: new FakeSandbox(),
+				listed: [],
+				spawn: () => child,
+				scratch: join(root, "scratch"),
+			});
+			expect(await found.unavailable(recipe)).toBeUndefined();
+			const command = found.start(request(), () => {});
+			await tick();
+			child.exitCode = 1;
+			child.emit("exit", 1, null);
+			const begun = Date.now();
+			expect(await rejection(command.wait(), WorkspaceError)).toMatchObject({
+				message: "the command never started",
+			});
+			expect(Date.now() - begun).toBeGreaterThanOrEqual(140);
+		} finally {
+			settings.grace = grace;
+		}
+	});
+
 	it("reads the command as never started as soon as the marker's pipe closes, not after the grace period", async () => {
 		const made = adapter(["~/tools"], { grace: 60_000 });
 		await made.found.unavailable(recipe);
