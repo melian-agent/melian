@@ -1,5 +1,6 @@
 import {
 	type AccountPayload,
+	type AccountPayloadV4,
 	type CheckPayload,
 	type CheckRecord,
 	canonicalHash,
@@ -356,6 +357,8 @@ export class ReviewRecords {
 		readonly allowSkip: readonly string[];
 		readonly producers: readonly (FindingSource & { readonly ids?: readonly string[] })[];
 		readonly resolutionPolicy: string | null;
+		// The policy commit and the store state the round's answer read, or none for a round that read no answer.
+		readonly basis: AccountPayloadV4["basis"];
 	}): SharedRecord {
 		const records = [...new Set(facts.records.map((record) => record.id))].sort(compare);
 		// Two versions withheld alike name one producer, whose findings are both producers' findings.
@@ -374,8 +377,19 @@ export class ReviewRecords {
 			(a, b) =>
 				compare(a.check, b.check) || compare(`${a.check}@${a.version ?? ""}`, `${b.check}@${b.version ?? ""}`),
 		);
-		const payload: AccountPayload = {
-			v: 3,
+		const basis = facts.basis;
+		const payload: AccountPayloadV4 = {
+			v: 4,
+			basis:
+				basis === null
+					? null
+					: {
+							policy: basis.policy,
+							store:
+								"git" in basis.store
+									? { git: basis.store.git }
+									: { dir: [...new Set(basis.store.dir)].sort(compare) },
+						},
 			checks: [...new Set(facts.checks)],
 			records,
 			// Two records alike in every field fill one entry, since an account names each once.
@@ -637,14 +651,19 @@ export function checkIdentity(check: { readonly name: string }): string {
 }
 
 /**
- * An account's key: a request of its revision, the IDs of the records it counts, and the fingerprint of the policy it
- * decided under. The rest of its payload follows from those records and that policy.
+ * An account's key: a request of its revision, the IDs of the records it counts, the fingerprint of the policy it
+ * decided under, and the basis its answer read, where it read one. The rest of its payload follows from those.
  */
 export function accountKey(
 	revision: string | null,
-	{ records, resolutionPolicy }: Pick<AccountPayload, "records" | "resolutionPolicy">,
+	{
+		records,
+		resolutionPolicy,
+		basis = null,
+	}: Pick<AccountPayload, "records" | "resolutionPolicy"> & { readonly basis?: AccountPayloadV4["basis"] },
 ): string {
-	return KeyedRequest.of("account", { revision, records, resolutionPolicy }).key;
+	// A round that read no answer keys as version 3 did, since its account means what a version 3 account meant.
+	return KeyedRequest.of("account", { revision, records, resolutionPolicy, ...(basis === null ? {} : { basis }) }).key;
 }
 
 /**

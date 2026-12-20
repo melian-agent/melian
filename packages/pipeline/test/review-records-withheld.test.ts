@@ -136,6 +136,7 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 		).not.toContain(token);
 		const producers = [{ check: "static.biome", version: token }];
 		const account = {
+			basis: null,
 			checks: ["static.biome"],
 			records: [],
 			filled: [],
@@ -167,6 +168,7 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 
 	it("as an account that filled a check with a reason and an error", () => {
 		const record = records.account({
+			basis: null,
 			checks: ["lens.tests"],
 			records: [],
 			filled: [{ name: "lens.tests", status: "failed", reason: token, error: token }],
@@ -292,7 +294,15 @@ describe("an exported record keeps what Melian defines", () => {
 		});
 		const producers = [{ check: "lens.security", version: "0123456789ab@careful" }];
 		const account = payload(
-			records.account({ checks: [], records: [], filled: [], allowSkip: [], producers, resolutionPolicy: null }),
+			records.account({
+				basis: null,
+				checks: [],
+				records: [],
+				filled: [],
+				allowSkip: [],
+				producers,
+				resolutionPolicy: null,
+			}),
 		);
 		expect((account.producers as { version: string }[])[0]!.version).toBe("0123456789ab@careful");
 	});
@@ -307,7 +317,15 @@ describe("an exported record keeps what Melian defines", () => {
 			{ check: "static.biome", version: "v2", ...(second === undefined ? {} : { ids: second }) },
 		];
 		const account = payload(
-			records.account({ checks: [], records: [], filled: [], allowSkip: [], producers, resolutionPolicy: null }),
+			records.account({
+				basis: null,
+				checks: [],
+				records: [],
+				filled: [],
+				allowSkip: [],
+				producers,
+				resolutionPolicy: null,
+			}),
 		);
 		expect(account.producers).toEqual([{ check: "static.biome", version: withheld, ids }]);
 	});
@@ -318,7 +336,15 @@ describe("an exported record keeps what Melian defines", () => {
 			{ check: "lens.security", version: "aaaaaaaaaaaa@careful" },
 		];
 		const account = payload(
-			records.account({ checks: [], records: [], filled: [], allowSkip: [], producers, resolutionPolicy: null }),
+			records.account({
+				basis: null,
+				checks: [],
+				records: [],
+				filled: [],
+				allowSkip: [],
+				producers,
+				resolutionPolicy: null,
+			}),
 		);
 		expect(account.producers).toEqual([
 			{ check: "lens.security", version: "aaaaaaaaaaaa@careful", ids: null },
@@ -354,6 +380,7 @@ describe("an exported record keeps what Melian defines", () => {
 
 	it("keeps the code of a check no record holds", () => {
 		const record = records.account({
+			basis: null,
 			checks: ["lens.tests"],
 			records: [],
 			filled: [{ name: "lens.tests", status: "skipped", reason: "no record" }],

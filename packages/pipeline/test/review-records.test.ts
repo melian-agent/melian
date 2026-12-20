@@ -3,6 +3,7 @@ import {
 	canonicalHash,
 	everyRecordCounts,
 	Finding,
+	KeyedRequest,
 	type RecordEnvelope,
 	RecordError,
 	RecordSet,
@@ -204,6 +205,45 @@ describe("ReviewRecords", () => {
 		).toThrow("a verifier is shown lens records, not a walkthrough record");
 	});
 
+	it("writes an account's basis, the policy commit and the store state its answer read", () => {
+		const facts = { checks: [], records: [], filled: [], allowSkip: [], producers: [], resolutionPolicy: null };
+		const policy = "5".repeat(40);
+		const basis = (store: { git: string } | { dir: string[] }) => {
+			const account = records().account({ ...facts, basis: { policy, store } });
+			expect(SharedRecord.parse(account.toJSON(), reviewPayloads).id).toBe(account.id);
+			return (account.toJSON().payload as { basis: unknown }).basis;
+		};
+		expect(basis({ git: "6".repeat(40) })).toEqual({ policy, store: { git: "6".repeat(40) } });
+		expect(basis({ dir: ["8".repeat(64), "7".repeat(64), "8".repeat(64)] })).toEqual({
+			policy,
+			store: { dir: ["7".repeat(64), "8".repeat(64)] },
+		});
+		expect(
+			(
+				records()
+					.account({ ...facts, basis: null })
+					.toJSON().payload as { basis: unknown }
+			).basis,
+		).toBeNull();
+	});
+
+	it("keys an account by its basis too, and one with none as version 3 keyed it", () => {
+		const facts = { checks: [], records: [], filled: [], allowSkip: [], producers: [], resolutionPolicy: null };
+		const policy = "5".repeat(40);
+		const key = (basis: Parameters<ReturnType<typeof records>["account"]>[0]["basis"]) =>
+			records().account({ ...facts, basis }).key;
+		const keys = [
+			key(null),
+			key({ policy, store: { git: "6".repeat(40) } }),
+			key({ policy, store: { git: "7".repeat(40) } }),
+			key({ policy: "4".repeat(40), store: { git: "6".repeat(40) } }),
+			key({ policy, store: { dir: [] } }),
+		];
+		expect(new Set(keys).size).toBe(keys.length);
+		const revision = `${base}..${head}`;
+		expect(key(null)).toBe(KeyedRequest.of("account", { revision, records: [], resolutionPolicy: null }).key);
+	});
+
 	it("writes an account's lineage as version 1 did, and refuses one that names the level its model answered at", () => {
 		const lineage = { model: "openai/terra", by: "melian.local.yaml", outside: true } as const;
 		const filled = (answeredAt?: "high") => [
@@ -216,6 +256,7 @@ describe("ReviewRecords", () => {
 		];
 		const account = (answeredAt?: "high") =>
 			records().account({
+				basis: null,
 				checks: ["lens.design"],
 				records: [],
 				filled: filled(answeredAt),
@@ -730,6 +771,7 @@ describe("ReviewRecords", () => {
 		);
 		const kept = ["fedcba9876543210", "0123456789abcdef", "fedcba9876543210"];
 		const facts = {
+			basis: null,
 			checks: ["static.biome", "lens.security", "decisions.triage", "static.biome"],
 			records: [lens, check, lens],
 			filled: [
@@ -751,7 +793,8 @@ describe("ReviewRecords", () => {
 		expect(SharedRecord.parse(account.toJSON(), reviewPayloads).id).toBe(account.id);
 		expect(account.revision).toBe(`${base}..${head}`);
 		expect(account.toJSON().payload).toEqual({
-			v: 3,
+			v: 4,
+			basis: null,
 			checks: ["static.biome", "lens.security", "decisions.triage"],
 			records: [check.id, lens.id].sort(),
 			filled: [
@@ -807,6 +850,7 @@ describe("ReviewRecords", () => {
 		"keeps a filled skip's %s cause as it stood",
 		(cause) => {
 			const account = records().account({
+				basis: null,
 				checks: ["lens.security"],
 				records: [],
 				filled: [{ name: "lens.security", status: "skipped", reason: "skipped", cause }],
@@ -823,6 +867,7 @@ describe("ReviewRecords", () => {
 
 	it("keeps a filled skip's cause, and writes none for an unjudged one, which no skip states", () => {
 		const account = records().account({
+			basis: null,
 			checks: ["decisions.triage", "lens.tests"],
 			records: [],
 			filled: [

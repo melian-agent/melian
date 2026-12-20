@@ -68,6 +68,7 @@ type Claim = {
 // A round as a review writes it: the records its account counts, the account, and the round that reads them.
 function accounted(counted: SharedRecord[], claim: Claim = {}): SharedRecord[] {
 	const made = records().account({
+		basis: null,
 		checks: claim.checks ?? ["static.mutation"],
 		records: counted,
 		filled: claim.filled ?? [],

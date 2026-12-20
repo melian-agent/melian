@@ -380,6 +380,7 @@ describe("rule 1: a lens record counts when a round of its own revision names it
 	it("counts a round that names an account record beside its lens record", () => {
 		const record = run({ world: W1 });
 		const account = ReviewRecords.of(changeset, R1).account({
+			basis: null,
 			checks: ["lens.correctness"],
 			records: [record],
 			filled: [],

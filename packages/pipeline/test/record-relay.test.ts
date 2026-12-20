@@ -64,6 +64,7 @@ type Claim = {
 };
 const account = (counted: SharedRecord[], claim: Claim = {}) =>
 	records().account({
+		basis: null,
 		checks: claim.checks ?? ["static.biome"],
 		records: counted,
 		filled: claim.filled ?? [],

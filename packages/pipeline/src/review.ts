@@ -3948,6 +3948,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			allowSkip: accounted.skippable(),
 			producers,
 			resolutionPolicy,
+			// A round reads no answer until --owed-from is built, so no covered skip leans on a basis.
+			basis: null,
 		});
 		const dismissals: SharedRecord[] = [];
 		const unsharedDismissals: UnsharedDismissal[] = [];

@@ -78,6 +78,7 @@ function checkOf(size: number): SharedRecord {
 
 const accounted = (counted: SharedRecord[]) => {
 	const made = records().account({
+		basis: null,
 		checks: ["guardrails"],
 		records: counted,
 		filled: [],
