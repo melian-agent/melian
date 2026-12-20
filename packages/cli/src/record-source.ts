@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
 	type Changeset,
+	canonicalJson,
 	DirectoryRecordStore,
 	type RecordEnvelope,
 	RecordError,
@@ -10,6 +11,18 @@ import {
 import { GitHubError, parseGitHubRemote } from "@melian-agent/github";
 import { GitRecordStore } from "@melian-agent/state-git";
 import { CliError, fromCheckout, git, stateDirectory } from "./repository.ts";
+
+/** A `git:` store's commit was asked for after records of the changeset landed on the branch's tip. */
+export class StaleRead extends Error {
+	readonly commit: string;
+	readonly landed: number;
+
+	constructor(commit: string, landed: number) {
+		super(`${landed} ${landed === 1 ? "record" : "records"} of the changeset landed on melian/state after ${commit}`);
+		this.commit = commit;
+		this.landed = landed;
+	}
+}
 
 /** A record store a command reads, as `--records` or `--owed-from` named it, and the records read from it. */
 export interface StoreRead {
@@ -140,7 +153,14 @@ export class RecordSource {
 				remote: location.url,
 				payloads: reviewPayloads,
 			});
-			return at === undefined ? await store.read(changeset.id) : await store.readAt(changeset.id, at);
+			if (at === undefined) return await store.read(changeset.id);
+			const pinned = await store.readAt(changeset.id, at);
+			// Step 5 of the rebuild decision: a commit is read only while the tip holds no record of the changeset it lacks.
+			const held = new Set(pinned.records.map((record) => canonicalJson(record)));
+			const { records } = await store.read(changeset.id);
+			const landed = records.filter((record) => !held.has(canonicalJson(record))).length;
+			if (landed > 0) throw new StaleRead(at, landed);
+			return pinned;
 		} catch (error) {
 			// A store's message can quote git's own words, which a public log must not carry.
 			if (error instanceof RecordError)

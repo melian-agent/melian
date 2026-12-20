@@ -21,7 +21,7 @@ import {
 	PresentChange,
 	triageFloor,
 } from "@melian-agent/pipeline";
-import type { RecordSource, StoreRead } from "./record-source.ts";
+import { type RecordSource, StaleRead, type StoreRead } from "./record-source.ts";
 import { CliError, git } from "./repository.ts";
 
 /**
@@ -197,27 +197,36 @@ export class OwedAnswer {
 			throw new CliError(
 				"the head shares no history with its base, so no record covers or owes it; fetch the history or fix the base",
 			);
-		if (options.plan === undefined)
-			return OwedAnswer.read({
-				changeset,
-				source,
-				store,
-				env,
-				...(store.kind === "git" && resumeAt !== undefined ? { at: resumeAt } : {}),
-			});
+		if (options.plan === undefined) {
+			if (store.kind !== "git" || resumeAt === undefined) return OwedAnswer.read({ changeset, source, store, env });
+			try {
+				return await OwedAnswer.read({ changeset, source, store, env, at: resumeAt });
+			} catch (error) {
+				// Records that landed since the earlier attempt change its answer, so the resume reads the tip instead.
+				if (!(error instanceof StaleRead)) throw error;
+				return OwedAnswer.read({ changeset, source, store, env });
+			}
+		}
 		const file = await OwedAnswer.checkPlan({ changeset, source, plan: options.plan }, bases);
 		const { plan } = file;
 		if (plan.records.store !== store.name)
 			throw new CliError(
 				`the plan names the store ${plan.records.store ?? "none"}, not ${store.name ?? "this one"}`,
 			);
-		const owed = await OwedAnswer.read({
-			changeset,
-			source,
-			store,
-			env,
-			...(store.kind === "git" && plan.records.commit !== null ? { at: plan.records.commit } : {}),
-		});
+		let owed: OwedAnswer;
+		try {
+			owed = await OwedAnswer.read({
+				changeset,
+				source,
+				store,
+				env,
+				...(store.kind === "git" && plan.records.commit !== null ? { at: plan.records.commit } : {}),
+			});
+		} catch (error) {
+			if (error instanceof StaleRead)
+				throw new CliError(`the plan is stale: ${error.message}, the plan's commit; compute the plan again`);
+			throw error;
+		}
 		const held = new Set(owed.records.records().map(({ id }) => id));
 		const missing = plan.records.read.filter((id) => !held.has(id));
 		if (missing.length > 0)

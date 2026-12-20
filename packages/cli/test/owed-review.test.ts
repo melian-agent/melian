@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
 	cpSync,
 	mkdirSync,
@@ -465,6 +466,18 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 
 	const owes = () => (started.owed as { rows: { owed: boolean }[] }[]).map(({ rows }) => rows.map(({ owed }) => owed));
 	const review = () => main(["review", "main...feature", "--owed-from", "git:state"], io);
+	// Another round lands the covering run's records again, on top of the branch's tip.
+	const landCovering = () => {
+		const paths = remote.git(["ls-tree", "-r", "--name-only", "--full-tree", covering]).split("\n").filter(Boolean);
+		remote.plant(
+			Object.fromEntries(
+				paths.map((path) => [
+					path,
+					{ bytes: execFileSync("git", ["-C", remote.path, "cat-file", "blob", `${covering}:${path}`]) },
+				]),
+			),
+		);
+	};
 
 	it("reads the store at the commit the first attempt read, though the branch moved since", async () => {
 		const tip = remote.tip()!;
@@ -475,6 +488,17 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 
 		expect(owes()).toEqual([
 			[false, false],
+			[false, false],
+		]);
+	});
+
+	it("reads the branch's tip on a resume once a record of the changeset landed after the commit kept", async () => {
+		await review();
+		landCovering();
+		await review();
+
+		expect(owes()).toEqual([
+			[true, true],
 			[false, false],
 		]);
 	});
@@ -569,6 +593,16 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 				[false, false],
 				[true, true],
 			]);
+		});
+
+		it("refuses a plan, before any check, once a record of the changeset landed after the plan's commit", async () => {
+			const plan = await plannedFromState();
+			landCovering();
+			expect(await reviewPlanned(plan)).toBe(2);
+			expect(errors()).toMatch(
+				/the plan is stale: 2 records of the changeset landed on melian\/state after [0-9a-f]{40}, the plan's commit/,
+			);
+			expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
 		});
 
 		it("reads a plan made when the store had no branch", async () => {
