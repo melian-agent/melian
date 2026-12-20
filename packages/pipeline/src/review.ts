@@ -3487,18 +3487,21 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		: undefined;
 	// The verification candidates of what `producers` sighted, each with the finder its lens run and outcome name. A
 	// wave asks for the lenses that have ended, and the final step for every lens.
-	const readDismissed = async () =>
-		DismissedFindings.read(
-			repoRoot,
-			changeset.revision,
-			(await harness.snapshot(FindingsDocument, root, context)) ?? FindingsDocument.definition.initial(),
-		).catch((error: unknown) => {
+	const readDismissed = async () => {
+		const failed = (what: string) => (error: unknown) => {
 			throw new ReviewError(
 				"adjudicationFailed",
-				`git could not read the code a dismissed finding rests on: ${error instanceof Error ? error.message : String(error)}`,
+				`${what}: ${error instanceof Error ? error.message : String(error)}`,
 				{ lenses: lenses.map((lens) => lens.name) },
 			);
-		});
+		};
+		const state = await harness
+			.snapshot(FindingsDocument, root, context)
+			.catch(failed("Melian could not read the findings whose dismissals this review tests"));
+		return DismissedFindings.read(repoRoot, changeset.revision, state ?? FindingsDocument.definition.initial()).catch(
+			failed("git could not read the code a dismissed finding rests on"),
+		);
+	};
 	// `dismissed` is what the review read before its reopen commit; an earlier wave reads its own.
 	const candidatesFor = async (
 		producers: Producer[],

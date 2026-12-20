@@ -491,6 +491,33 @@ describe("recording a dismissal", () => {
 		}
 	});
 
+	it("reviews nothing when the findings it tests dismissals against cannot be read", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		await dismiss(harness, (await reviewed(harness)).findings[0]!.properties.id);
+		push("boss", unsafe, { "src/other.ts": "export const other = 1;\n" });
+		scriptFinding();
+		const snapshot = harness.snapshot.bind(harness);
+		// Only the read that feeds the dismissal test fails, as a storage fault there would.
+		const spy = vi
+			.spyOn(harness, "snapshot")
+			.mockImplementation(((...args: Parameters<typeof snapshot>) =>
+				args[0] === FindingsDocument && new Error().stack?.includes("readDismissed")
+					? Promise.reject(new Error("storage died"))
+					: snapshot(...args)) as typeof snapshot);
+		try {
+			await expect(reviewed(harness)).rejects.toMatchObject({
+				name: "ReviewError",
+				code: "adjudicationFailed",
+				message: expect.stringContaining(
+					"could not read the findings whose dismissals this review tests: storage died",
+				),
+			});
+		} finally {
+			spy.mockRestore();
+		}
+	});
+
 	it("reviews nothing when a finding was dismissed after the review read what dismissals rest on", async () => {
 		const harness = await reviewHarness(createMemoryStorage());
 		scriptFinding();
