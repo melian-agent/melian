@@ -9,7 +9,7 @@ import {
 	upsertFinding,
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DismissedFindings } from "../src/dismissed-code.ts";
 import { TreePairs } from "../src/file-coverage.ts";
 import { type Dismissal, FindingsDocument, recordRevision, reopenDismissals } from "../src/findings.ts";
@@ -113,6 +113,23 @@ async function review(options: {
 		await harness.close(context);
 	}
 }
+
+describe("a review's read of the files that mitigate a dismissal", { timeout: 60_000 }, () => {
+	afterEach(() => vi.restoreAllMocks());
+
+	it("fails, and reopens nothing, when git cannot give a mitigating file's entries", async () => {
+		const original = TreePairs.ofPaths.bind(TreePairs);
+		vi.spyOn(TreePairs, "ofPaths").mockImplementation((root, from, to, paths) =>
+			paths.length === 1 && paths[0] === "m.ts"
+				? Promise.reject(new Error("git could not read m.ts"))
+				: original(root, from, to, paths),
+		);
+		const dismissal = { kind: "mitigated-elsewhere" as const, mitigatedBy: ["m.ts"] };
+		await expect(review({ dismissal, files: { "m.ts": edited("m", 19) } })).rejects.toThrow(
+			"git could not read m.ts",
+		);
+	});
+});
 
 describe("a review's reopen commit, by the code a dismissal cites", { timeout: 60_000 }, () => {
 	it("keeps a dismissal when a cited file changes outside the lines the finding cites", async () => {
@@ -238,6 +255,23 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 		});
 		expect(result).toEqual({ status: "dismissed", unread: [expect.any(String)] });
 	});
+
+	it.each(["dismissedReason", "dismissedBy"] as const)(
+		"leaves a dismissal whose %s alone changed after its read as it is, and names it",
+		async (field) => {
+			const result = await review({
+				files: { "lib/x.ts": edited("x", 12) },
+				between: async (harness, id) => {
+					const root = await harness.root(context);
+					await root.commit(async (tx) => {
+						const { lifecycle } = (await tx.doc(FindingsDocument, root.id)).items[id]!;
+						lifecycle[field] = "Other.";
+					}, context);
+				},
+			});
+			expect(result).toEqual({ status: "dismissed", unread: [report().id] });
+		},
+	);
 
 	it("reopens nothing, and names the newer revision, when a review of another revision started after this one", async () => {
 		const fake = createFakeModels();
