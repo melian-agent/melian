@@ -34,7 +34,7 @@ function called(tool: string, args: readonly string[], timeout: number): Promise
 	return new Promise((resolve) => {
 		try {
 			execFile(tool, args, { env: {}, timeout, maxBuffer: 65_536 }, (error, stdout, stderr) => {
-				const code = error === null ? 0 : typeof error.code === "number" ? error.code : 1;
+				const code = error === null ? 0 : 1;
 				resolve({ code, stdout, stderr });
 			});
 		} catch (error) {

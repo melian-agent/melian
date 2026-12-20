@@ -8,9 +8,9 @@ const version = { code: 0, stdout: "runsc version release-20261207.4\nspec: 1.1.
 
 // A fake that answers only the one request the check may make: `--version`, at the absolute path the entry names.
 function answering(path: string, result = version) {
-	const calls: { tool: string; args: readonly string[] }[] = [];
-	const call = async (tool: string, args: readonly string[]) => {
-		calls.push({ tool, args });
+	const calls: { tool: string; args: readonly string[]; timeout: number }[] = [];
+	const call = async (tool: string, args: readonly string[], timeout: number) => {
+		calls.push({ tool, args, timeout });
 		if (tool !== path || args.length !== 1 || args[0] !== "--version")
 			throw new Error(`unexpected call ${tool} ${args}`);
 		return result;
@@ -28,7 +28,13 @@ describe("RunscRuntime.find", () => {
 		const found = await RunscRuntime.find(info({ path: "/usr/local/bin/runsc" }), { call: fake.call });
 		expect(found).toBeInstanceOf(RunscRuntime);
 		expect(found).toEqual(expect.objectContaining({ path: "/usr/local/bin/runsc", release: "release-20261207.4" }));
-		expect(fake.calls).toEqual([{ tool: "/usr/local/bin/runsc", args: ["--version"] }]);
+		expect(fake.calls).toEqual([{ tool: "/usr/local/bin/runsc", args: ["--version"], timeout: 30_000 }]);
+	});
+
+	it("passes the timeout it is given", async () => {
+		const fake = answering("/usr/local/bin/runsc");
+		await RunscRuntime.find(info({ path: "/usr/local/bin/runsc" }), { call: fake.call, timeout: 5 });
+		expect(fake.calls).toEqual([{ tool: "/usr/local/bin/runsc", args: ["--version"], timeout: 5 }]);
 	});
 
 	it.each([
@@ -56,13 +62,14 @@ describe("RunscRuntime.find", () => {
 	])("refuses a path that is %s as no path", async (_label, path) => {
 		const fake = answering("/usr/local/bin/runsc");
 		const found = await RunscRuntime.find(info({ path }), { call: fake.call });
-		expect(found).toEqual({ cause: "runsc-no-path", reason: expect.any(String) });
+		expect(found).toEqual({ cause: "runsc-no-path", reason: "Docker's runsc runtime names no path" });
 		expect(fake.calls).toEqual([]);
 	});
 
 	it.each([
 		["no runsc runtime", info(undefined)],
 		["a runsc entry that is not an object", info("runsc")],
+		["a runsc entry that is a list", info(["/usr/local/bin/runsc"])],
 		["no runtimes", {}],
 		["runtimes that are not an object", { Runtimes: ["runsc"] }],
 		["an answer that is not an object", null],
@@ -82,6 +89,7 @@ describe("RunscRuntime.find", () => {
 			{ code: 0, stdout: "spec: 1.1.0\nrunsc version release-1\n", stderr: "" },
 		],
 		["prints a version with a space in it", { code: 0, stdout: "runsc version release-1 extra\n", stderr: "" }],
+		["prints the version after other text", { code: 0, stdout: "xrunsc version release-1\n", stderr: "" }],
 	])("refuses a binary that %s", async (_label, result) => {
 		const fake = answering("/usr/local/bin/runsc", result);
 		const found = await RunscRuntime.find(info({ path: "/usr/local/bin/runsc" }), { call: fake.call });
@@ -114,7 +122,8 @@ describe("RunscRuntime.find with real binaries", () => {
 		writeFileSync(join(root, "bin", "runsc"), script);
 		chmodSync(join(root, "bin", "runsc"), 0o755);
 		symlinkSync(join(root, "bin", "runsc"), join(root, "link"));
-		writeFileSync(join(root, "ran"), "");
+		writeFileSync(join(root, "bin", "failing"), '#!/bin/sh\necho "runsc version release-20261207.4"\nexit 3\n');
+		chmodSync(join(root, "bin", "failing"), 0o755);
 		process.env[marker] = "set";
 	});
 
@@ -152,6 +161,11 @@ describe("RunscRuntime.find with real binaries", () => {
 		} finally {
 			process.env.PATH = path;
 		}
+	});
+
+	it("reads a binary that prints a release and exits non-zero as no release", async () => {
+		const path = join(root, "bin", "failing");
+		expect(await RunscRuntime.find(info({ path }))).toEqual(expect.objectContaining({ cause: "runsc-no-release" }));
 	});
 
 	it("reads an absolute path that names nothing as no release", async () => {
