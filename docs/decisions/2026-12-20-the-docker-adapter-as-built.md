@@ -1,8 +1,8 @@
 # The Docker adapter as built
 
-Amends: [A Linux workspace runs commands in Docker on gVisor](2026-12-16-a-linux-workspace-runs-commands-in-docker-on-gvisor.md), the kernel check's image, the third availability condition, the platform in its Keys section, and the process limit's measurement
+Amends: [A Linux workspace runs commands in Docker on gVisor](2026-12-16-a-linux-workspace-runs-commands-in-docker-on-gvisor.md), the kernel check's image, the third availability condition, the platform in its Keys section, the process limit's measurement, when the kernel check runs, the CPU bound, and the bounds Docker must enforce
 
-Status: the kernel check's image awaits the maintainer's answer. He has the choice between a pinned public image and one Melian publishes. Until he answers, the coordinator chose, as an approach, on 2026-12-20, to build on busybox named by digest and keep it in one constant. Every other clause records what [issue #836](https://github.com/melian-agent/melian/issues/836)'s first pull request built and measured. That pull request adds `DockerAdapter` in `packages/pipeline/src/docker-workspace.ts`, and nothing chooses it until the second.
+Status: the kernel check's image, and the CPU bound, await the maintainer's answers. He has the choice between a pinned public image and one Melian publishes. Until he answers, the coordinator chose, as an approach, on 2026-12-20, to build on busybox named by digest and keep it in one constant. Every other clause records what [issue #836](https://github.com/melian-agent/melian/issues/836) built and measured. Its pull request adds `DockerAdapter` in `packages/pipeline/src/docker-workspace.ts`, and nothing chooses it until [issue #879](https://github.com/melian-agent/melian/issues/879) adds the choice between Docker and sandbox-runtime, `--workspace` and `melian doctor`'s line.
 
 ## The kernel check's image
 
@@ -34,3 +34,28 @@ A caller cannot tell that ending from a command that exits 2 itself. The adapter
 ## The memory limit, measured
 
 The real suite brackets the memory bound and does not hit it to the byte, since the shell and gVisor's own pages count against it. Three processes holding 1,250 MiB each ran. Three holding 1,450 MiB each ended with code 137. The exact values, 4 GiB of memory, no swap past it and four CPUs, are read from the container's cgroup on the host.
+
+## When the kernel check runs
+
+The decision proves gVisor "each time a workspace opens, before the workspace's first command". The first build ran the check inside the first command, under that command's deadline and outside the slots: a check that took 50 seconds left a 60-second command ten. The adapter now runs it in `refusal()`, at open, after both images pass, by the coordinator's choice of approach on 2026-12-20. It takes a slot as a command does, and has its own bound of 60 seconds. A failed check refuses the open with a closed cause, `kernel-check-failed`, `kernel-not-gvisor` or `kernel-keys`, so no command starts and a trusted head can fall back. A check whose container outlives every kill keeps its slot and its scratch directory, as a command's container does, since it may still run.
+
+The decision also reads the image's `Config` before each command, and the adapter still does. That read is one client call, bounded by its own 30 seconds, outside the command's deadline. Ending a command does not wait for it, or for a root Melian's walk of the copy, and a command ended during either starts nothing. An image removed since the open refuses the command with `image-missing`, naming the `docker pull` that fetches it.
+
+## The bounds Docker must enforce
+
+Docker drops `--memory`, `--memory-swap` or `--pids-limit` with a warning when the host's kernel cannot account for it, and still runs the container. `docker info` reports each as `MemoryLimit`, `SwapLimit` and `PidsLimit`. The adapter opens nothing, with the cause `limits-unenforced`, where one is false, by the coordinator's choice of approach on 2026-12-20. It fails closed on a shape it does not read: a flag that is not `true` or `false`, or an `NCPU` that is not a whole number of at least one, reads as `daemon-unanswered`.
+
+## The CPU bound
+
+Status: awaiting the maintainer's answer.
+
+The decision bounds a container at 4 CPUs. Docker refuses `--cpus` above the host's count before any container exists: on a 4-CPU host, `--cpus 64` exited 125 with "range of CPUs is from 0.01 to 4.00". So on a host with two CPUs the first build opened, then failed every command's kernel check, and a trusted head never fell back. The adapter now gives each container the host's CPUs up to four, `min(4, NCPU)` from `docker info`, and names the share in its `kind` as `cpus N`, so a run on a 2-CPU host keys apart from one on an 8-CPU host. The coordinator chose this on 2026-12-20 as an approach.
+
+The maintainer has two options:
+
+- **Cap at the host's count, as built.** Every Linux host with Docker on gVisor opens. A container on a host with four CPUs or fewer may take every one of them, so a busy command slows the host's other work, Melian included, until its deadline ends it.
+- **Refuse a host with fewer than four CPUs,** with a closed cause, as a host short of memory is refused. Every container then gets exactly the bound the decision names. It shuts out 2-CPU runners and small virtual machines: a trusted head there falls back to sandbox-runtime, and an untrusted head gets no review.
+
+## A container that outlives a crashed Melian
+
+Nothing ends it. Melian bounds a command's time by killing its container by name, from the Melian process. When that process dies, by a crash, a `kill -9` or a lost machine, no one sends the kill. `--rm` removes the container only once it exits by itself, so a command that never exits runs until a person stops it. Its memory, processes and CPUs stay bounded by its flags, and it still has no network; only its time is unbounded. The decision names this as "No deadline inside the container". Each container's name starts `melian-ws-`, so `docker ps --filter name=melian-ws-` finds what a crash left. A follow-up issue, which the coordinator files, asks for a bound that does not depend on Melian's process.
