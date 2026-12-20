@@ -7,3 +7,14 @@ Builder agent: the coverage reader now gives a fallen sighting's debt to its fil
 Each new reader test failed on `main` for the reported reason before the fix: a rename alone, a rename with an edit, a chain across two revisions, a swap, and a missing head. A test pins the threshold's limit, and one the pass's deadline at its last millisecond and past it. `moved-paths.test.ts` covers a failure, git missing, a deadline, output it does not read, and a side that is not a commit ID.
 
 Mutation proof, at 6c3ee73f1: `melian mutants list origin/main...HEAD --claims-in packages/core/src/changeset.ts --claims-in packages/pipeline/src/coverage-reader.ts --json --all` lists 98 generated mutants in those two files. A scratch runner applied each one and ran its named test alone; that test passed unmutated and failed mutated, with exactly one test collected. Two mutants empty a parsing loop's body, and their named test hangs alone until the runner stops it; they are recorded as killed by the timeout. The first two runs found eight survivors, and each got a test: both anchors of the status pattern, git missing, decoding that is not fatal, a decode failure after a whole pair, a clock that starts away from zero, and a change given whole. Two survivors were equivalent, a filter on record kind and a lookup for a record with no revision, and the code that held them was removed. The claims are in [the inventory](2026-12-20-issue-870-mutants.json).
+
+Builder agent: a fix pass answered the three reviews of the first reviewed head, `207efa4be`. Each fix started with a test that failed at that head for the reported reason.
+
+- `36eedb1ef`: a path that begins with U+FEFF kept its mark. This was the round's P1.
+- `e74eb6faa`: anything git prints on standard error counts as no answer. Past 1,000 candidates on a side, git skips its rename search and still exits 0. Tests pin 1,000 and 1,001.
+- `08bfd1cf9`: when git cannot answer, every changed file is owed, not only the old path and the files added or renamed into. A file modified at its own path can hold the moved content.
+- `58ea8ffff`: the lookup reads attributes from the change's base, so a head's `.gitattributes` cannot hide a rename.
+- `2bc12c079`: a moved file's debt goes to the variant named by the digest under which the sighting's own path was shown.
+- `d89c4802e`: the docstring says why a copy reads as no answer.
+
+The pass's mutation proof is in [its inventory](2026-12-20-issue-870-fix-mutants.json), over `207efa4be...` the fix commits. Its 49 generated mutants in `changeset.ts` and `coverage-reader.ts` were each run alone against the named test. Each test passed unmutated and failed mutated, so all 49 were killed.
