@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import * as core from "@melian-agent/core";
 import {
 	Changeset,
 	canonicalJson,
@@ -41,6 +42,12 @@ import { PolicyDigest } from "../src/policy-digest.ts";
 import type { LensRunOutcome } from "../src/review-records.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { baseAndHead, commit, gitIn, removeRepository } from "./fixtures/repo.ts";
+
+// The rename lookup, spied on and run as it is, so a test can see what each lookup was asked.
+vi.mock("@melian-agent/core", async (original) => {
+	const actual = await original<typeof core>();
+	return { ...actual, movedPaths: vi.fn(actual.movedPaths) };
+});
 
 // Each file's object at the base and the head, by one hex digit, `null` where the side holds no such path.
 type World = Readonly<Record<string, readonly [string | null, string | null]>>;
@@ -2105,6 +2112,18 @@ describe("on real git", () => {
 					["src/basket.ts", [f]],
 				]);
 			}
+			// The second head has what the first lookup left of the pass's deadline, and no lookup once it is spent.
+			const set = RecordSet.of([...first.records(), ...second.records()], {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			const deadlines = async (times: number[]) => {
+				vi.mocked(core.movedPaths).mockClear();
+				await PresentChange.read(changeset, set, { clock: () => times.shift() ?? 61_000 });
+				return vi.mocked(core.movedPaths).mock.calls.map((call) => call[4]);
+			};
+			expect(await deadlines([1_000, 1_000, 31_000])).toEqual([60_000, 30_000]);
+			expect(await deadlines([1_000, 1_000, 61_000])).toEqual([60_000]);
 		});
 
 		it("tells a moved file's debt to a variant by the digest the sighting's own path was shown under", async () => {
@@ -2223,42 +2242,22 @@ describe("on real git", () => {
 				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
 				commit(repo, {});
 			});
-			// A stand-in for git, first on PATH, that counts each rename lookup and hands every call to the real git.
-			const bin = mkdtempSync(join(tmpdir(), "melian-git-"));
-			repos.push(bin);
-			const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
-			const count = join(bin, "lookups");
-			writeFileSync(
-				join(bin, "git"),
-				`#!/bin/sh\ncase " $* " in *" -B "*) echo >> '${count}' ;; esac\nexec '${real}' "$@"\n`,
-				{ mode: 0o755 },
-			);
+			const { base, head } = changeset.revision;
 			const sightedAt = Revision.parseKey(set.records().find((each) => each.kind === "lens")!.revision!)!.head;
 			const lookups = async (elapsed: number) => {
-				rmSync(count, { force: true });
+				vi.mocked(core.movedPaths).mockClear();
 				const times = [1_000, 1_000 + elapsed];
-				vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
-				try {
-					const now = await PresentChange.read(changeset, set, { clock: () => times.shift() ?? 1_000 + elapsed });
-					// A head looked up nowhere owes every changed file.
-					return {
-						count: existsSync(count) ? readFileSync(count, "utf8").length : 0,
-						price: now.reaches(sightedAt, "src/cart.ts", "src/price.ts"),
-					};
-				} finally {
-					vi.unstubAllEnvs();
-				}
+				const now = await PresentChange.read(changeset, set, { clock: () => times.shift() ?? 1_000 + elapsed });
+				// Each lookup reads attributes from the change's base and has what is left of the pass; a head looked up
+				// nowhere owes every changed file.
+				return {
+					calls: vi.mocked(core.movedPaths).mock.calls,
+					price: now.reaches(sightedAt, "src/cart.ts", "src/price.ts"),
+				};
 			};
-			expect(await lookups(0)).toEqual({ count: 1, price: false });
-			expect((await lookups(59_999)).count).toBe(1);
-			expect(await lookups(60_000)).toEqual({ count: 0, price: true });
-			// A lookup started late has only what is left of the pass: here 1 second, against a git that takes 5.
-			writeFileSync(join(bin, "git"), `#!/bin/sh\ncase " $* " in *" -B "*) sleep 5 ;; esac\nexec '${real}' "$@"\n`, {
-				mode: 0o755,
-			});
-			const started = performance.now();
-			expect(await lookups(59_000)).toEqual({ count: 0, price: true });
-			expect(performance.now() - started).toBeLessThan(4_000);
+			expect(await lookups(0)).toEqual({ calls: [[repo, base, sightedAt, head, 60_000]], price: false });
+			expect((await lookups(59_999)).calls).toEqual([[repo, base, sightedAt, head, 1]]);
+			expect(await lookups(60_000)).toEqual({ calls: [], price: true });
 		});
 
 		// A named limit: git's rename detection needs 50% similarity, so past it the rename reads as a deletion and an
