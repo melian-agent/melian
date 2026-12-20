@@ -427,7 +427,10 @@ describe('melian compare "#N"', { timeout: 60_000 }, () => {
 		expect(review, review.stdout + review.stderr).toMatchObject({ status: 1 });
 		expect(melian(repo, ["findings", "#7"], env).status).toBe(0);
 	});
-	it("decides a pull request's round from its records under the policy its base commits", () => {
+	// Reviews pull request #7 with its round's records written to a store, lets `change` edit the checked-out head's
+	// working tree, and reads the round back from the store. A pull request reads its policy from its base, so the
+	// records' verdict must still be the host's.
+	function readBack(change: (repo: string) => void) {
 		const guardrails = "tiers:\n  fast: [guardrails]\n";
 		const { repo, files, env } = pullRequest(false, false, `${guardrails}trust:\n  writers: true\n`);
 		const base = git(repo, "rev-parse", "main");
@@ -450,13 +453,29 @@ describe('melian compare "#N"', { timeout: 60_000 }, () => {
 		);
 		expect(review, review.stdout + review.stderr).toMatchObject({ status: 1 });
 		const host = JSON.parse(melian(repo, ["findings", "#7", "--json"], env).stdout) as StoredVerdict;
-		// The checked-out head's working tree silences the P1, and a pull request never reads it.
-		writeFileSync(join(repo, "melian.yaml"), `${guardrails}resolution:\n  P1: silent\n`);
-
+		change(repo);
 		const json = melian(repo, ["findings", "#7", "--records", `dir:${store}`, "--json"], env);
-
 		expect(json, json.stderr).toMatchObject({ status: 0 });
 		expect(JSON.parse(json.stdout)).toEqual([{ round: expect.any(String), verdict: host }]);
+	}
+	it("decides a pull request's round from its records under the policy its base commits", () => {
+		// The working tree runs pull requests at a tier of one check and silences the P1.
+		readBack((repo) =>
+			writeFileSync(
+				join(repo, "melian.yaml"),
+				"tiers:\n  fast: [guardrails]\nstages:\n  pull-request: fast\nresolution:\n  P1: silent\n",
+			),
+		);
+	});
+	it("decides a pull request's round from its records under the lenses its base commits", () => {
+		// The working tree's correctness lens covers no file the pull request changes.
+		readBack((repo) => {
+			mkdirSync(join(repo, ".melian/lenses/correctness"), { recursive: true });
+			writeFileSync(
+				join(repo, ".melian/lenses/correctness/LENS.md"),
+				"---\nname: correctness\nextends: correctness\npaths: [docs/**]\n---\n",
+			);
+		});
 	});
 	it("reviews a pull request at the base and head it expects", () => {
 		const { repo, env } = pullRequest();

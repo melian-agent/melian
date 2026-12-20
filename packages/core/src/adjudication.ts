@@ -378,12 +378,12 @@ export const noRecord = "no record";
 export class Manifest {
 	readonly checks: readonly string[];
 	readonly #records: CheckRecord[];
-	readonly #allowSkip: string[];
+	readonly #allowSkip: readonly string[];
 
 	constructor(checks: readonly string[], records: readonly CheckRecord[] = [], allowSkip: readonly string[] = []) {
 		this.checks = checks;
 		this.#records = [...records];
-		this.#allowSkip = [...allowSkip];
+		this.#allowSkip = Object.freeze([...allowSkip]);
 	}
 
 	/** Records what one check did. Any check may have a record, named here or not. */
@@ -408,11 +408,6 @@ export class Manifest {
 				: [...records, { name, status: "failed", reason, cause }],
 			this.#allowSkip,
 		);
-	}
-
-	/** Lets the review pass with the named check skipped. */
-	allowSkip(name: string): void {
-		this.#allowSkip.push(name);
 	}
 
 	/** What each check did, in the order recorded. */

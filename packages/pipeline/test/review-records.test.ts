@@ -869,6 +869,38 @@ describe("checkIdentity", () => {
 		expect(checkIdentity(other)).not.toBe(checkIdentity(failed));
 	});
 
+	it("gives two equal lens checks one identity whatever their key order, nested lineage included", () => {
+		const ran = {
+			name: "lens.correctness",
+			status: "ran",
+			version: "a".repeat(12),
+			level: "careful",
+			lineage: { model: "fake/heavy", by: "melian.yaml", outside: false },
+		};
+		const reordered = {
+			lineage: { outside: false, by: "melian.yaml", model: "fake/heavy" },
+			level: "careful",
+			version: "a".repeat(12),
+			status: "ran",
+			name: "lens.correctness",
+		};
+		expect(checkIdentity(reordered)).toBe(checkIdentity(ran));
+	});
+
+	// A stored check states `null` where the check it was written from left the field out or held `undefined`, so all
+	// three must match.
+	it("gives an absent field, an undefined one and a null one the same identity, at the top and inside lineage", () => {
+		const written = { ...failed, lineage: { model: "fake/heavy", by: "melian.yaml", outside: false } };
+		const stored = {
+			...failed,
+			error: null,
+			lineage: { model: "fake/heavy", by: "melian.yaml", outside: false, wanted: null, answeredAt: null },
+		};
+		expect(checkIdentity(stored)).toBe(checkIdentity(written));
+		const unset = { ...failed, error: undefined, lineage: { ...written.lineage, wanted: undefined } };
+		expect(checkIdentity(unset)).toBe(checkIdentity(written));
+	});
+
 	it("names any other check by its name alone", () => {
 		const guardrails = { name: "guardrails", status: "failed" };
 		expect(checkIdentity(guardrails)).toBe("guardrails");

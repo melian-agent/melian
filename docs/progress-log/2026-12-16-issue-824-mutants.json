@@ -1,0 +1,61 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "f534097187ff9b1035f0934bfeb876496dcf8696",
+		"head": "b33c0f77bcb769951383c7358adb044d5ae0a0f7"
+	},
+	"claimsIn": [
+		"packages/core/src/adjudication.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "7f6cec736a4cf758b682132b88323b9bf3e7090c431521cd64af09049f36e333",
+	"mutants": [
+		{
+			"file": "packages/core/src/adjudication.ts",
+			"line": 386,
+			"column": 34,
+			"endLine": 386,
+			"endColumn": 48,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "c7266a4c22169353cc7540a959224af31ffe84fa7701688443ccdced8db4ab85",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/manifest.test.ts",
+					"path": [
+						"Manifest",
+						"passes a skip its constructor allowed"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 5,
+			"column": 38,
+			"endLine": 5,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "004f10bd86e46e77323294053cfac56c1952be09cc9a053016a11fa5fdb660ba"
+		}
+	],
+	"total": 2,
+	"omitted": 0,
+	"unmutated": []
+}

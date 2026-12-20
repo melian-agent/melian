@@ -1,0 +1,9 @@
+# Issue #828: a read is told to its variant by the file it is judged at
+
+The Actions round on [pull request #837](https://github.com/melian-agent/melian/pull/837) at 9d15ffcc2 raised finding 3717da0327f58d80. No test checked which file a read is told to its lens variant at. The maintainer read it as a test gap on 2026-12-16, and #837 merged without the test, so its head did not move.
+
+This adds the test. Rows K12 and K13 of #837's key table, in [comment 7756330931](https://github.com/melian-agent/melian/pull/837#issuecomment-7756330931), swap the file each caller passes to `speaksFor` for the first file the record was shown. K12, for reads, fails only the new test. K13, for sightings, fails an existing one. Each test, run alone, collected one test, passed on the unmutated code, and failed with its swap. No source changed.
+
+It also adds the test that finding 539cfd2aafbf1e76, from the round on [pull request #808](https://github.com/melian-agent/melian/pull/808), asked for, which #837 did not add. Two equal lens checks get one `checkIdentity` whatever their key order, nested lineage included, and an absent field matches a `null` one, at the top and inside lineage. Three mutants of `sortedJson` and its caller each fail a new test run alone, and passed before: `JSON.stringify` in place of `sortedJson` fails both, dropping the `!= null` filter fails the second, and dropping the sort fails the first.
+
+The review of record at 6c86ad622 found that the second test covered an absent field and a `null` one, but not a field set to `undefined`, though `sortedJson`'s comment says it leaves out both. With `!= null` changed to `!== null` in `sortedJson`, both new tests passed. The test now also gives a check whose `error` and lineage `wanted` are `undefined` the identity of the check that leaves them out. Run alone at the new head, it passed on the unmutated code and failed with that mutant, on the new assertion.
