@@ -1,5 +1,6 @@
 import {
 	chmodSync,
+	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -111,11 +112,18 @@ describe("RunscRuntime.find", () => {
 		["a terminal escape", "runsc version \u001b[31mrelease-1\n"],
 		["a control character", "runsc version rel\u0001ease\n"],
 		["a character past ASCII", "runsc version release-\u00e9\n"],
+		["the delete character", "runsc version rel\u007fease\n"],
 		["129 characters", `runsc version ${"r".repeat(129)}\n`],
 	])("refuses a release holding %s", async (_label, stdout) => {
 		const fake = answering("/usr/local/bin/runsc", { code: 0, stdout, stderr: "" });
 		const found = await RunscRuntime.find(info({ path: "/usr/local/bin/runsc" }), { call: fake.call });
 		expect(found).toEqual({ cause: "runsc-no-release", reason: expect.stringContaining("/usr/local/bin/runsc") });
+	});
+
+	it("keeps a release of one character", async () => {
+		const fake = answering("/usr/local/bin/runsc", { code: 0, stdout: "runsc version !\n", stderr: "" });
+		const found = await RunscRuntime.find(info({ path: "/usr/local/bin/runsc" }), { call: fake.call });
+		expect(found).toEqual(expect.objectContaining({ release: "!" }));
 	});
 
 	it("keeps a release of 128 printable characters", async () => {
@@ -287,9 +295,13 @@ describe("RunscRuntime.find with real binaries", () => {
 			);
 			chmodSync(script, 0o755);
 			let left = reads;
+			let failed = 0;
 			const processes = {
 				list: () => {
-					if (left-- <= 0) throw new Error("ps is unavailable");
+					if (left-- <= 0) {
+						failed++;
+						throw new Error("ps is unavailable");
+					}
 					return new ProcessTable().list();
 				},
 				kill: () => {},
@@ -304,6 +316,7 @@ describe("RunscRuntime.find with real binaries", () => {
 				expect(await RunscRuntime.find(info({ path: script }), { timeout: 500, processes })).toEqual(
 					expect.objectContaining({ cause: "runsc-no-release" }),
 				);
+				expect(failed).toBe(1);
 				for (let wait = 0; wait < 40 && running(); wait++) await new Promise((done) => setTimeout(done, 50));
 				expect(running()).toBe(false);
 			} finally {
@@ -311,6 +324,63 @@ describe("RunscRuntime.find with real binaries", () => {
 				const stray = new ProcessTable()
 					.list()
 					.filter((entry) => wanted.includes(entry.pid))
+					.map(({ pid, start }) => ({ pid, start }));
+				await terminateRecorded(stray, new ProcessTable(), (ms) => new Promise((done) => setTimeout(done, ms)), []);
+			}
+		},
+		10_000,
+	);
+
+	// The stop's own table reads take what a loaded host gives them, so they are measured and left out of the bound.
+	it("stops the binary at its deadline, not before and not long after", async () => {
+		const script = join(root, "bin", "deadline-plain");
+		writeFileSync(script, '#!/bin/sh\necho "runsc version release-20261207.4"\nexec sleep 5\n');
+		chmodSync(script, 0o755);
+		let reading = 0;
+		const table = new ProcessTable();
+		const processes = {
+			list: () => {
+				const started = performance.now();
+				try {
+					return table.list();
+				} finally {
+					reading += performance.now() - started;
+				}
+			},
+			kill: (pid: number, signal: "SIGTERM" | "SIGKILL") => table.kill(pid, signal),
+		};
+		const started = performance.now();
+		const found = await RunscRuntime.find(info({ path: script }), { timeout: 500, processes });
+		const took = performance.now() - started;
+		expect(found).toEqual(expect.objectContaining({ cause: "runsc-no-release" }));
+		expect(took).toBeGreaterThanOrEqual(500);
+		expect(took - reading).toBeLessThan(900);
+	});
+
+	// A child that writes after the deadline dies of SIGPIPE only once Melian has closed its end of the pipe.
+	it.each(["", " >&2"])(
+		"closes its end of each pipe at the deadline, here%s",
+		async (target) => {
+			const name = target === "" ? "stdout" : "stderr";
+			const wrote = join(root, `wrote-${name}`);
+			const pids = join(root, `pipe-${name}.pids`);
+			const script = join(root, "bin", `deadline-pipe-${name}`);
+			writeFileSync(
+				script,
+				`#!/bin/sh\necho "runsc version release-20261207.4"\n(sleep 1; echo more${target}; touch '${wrote}') &\necho $! > '${pids}'\n`,
+			);
+			chmodSync(script, 0o755);
+			try {
+				expect(await RunscRuntime.find(info({ path: script }), { timeout: 300 })).toEqual(
+					expect.objectContaining({ cause: "runsc-no-release" }),
+				);
+				await new Promise((done) => setTimeout(done, 1_500));
+				expect(existsSync(wrote)).toBe(false);
+			} finally {
+				const wanted = Number(readFileSync(pids, "utf8").trim());
+				const stray = new ProcessTable()
+					.list()
+					.filter((entry) => entry.pid === wanted)
 					.map(({ pid, start }) => ({ pid, start }));
 				await terminateRecorded(stray, new ProcessTable(), (ms) => new Promise((done) => setTimeout(done, ms)), []);
 			}
