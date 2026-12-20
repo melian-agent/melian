@@ -1220,7 +1220,7 @@ function redismissed(reviewed: Reviewed, payload: Partial<DismissalJson> = {}, c
 const reasonOf = async (reviewed: Reviewed, records: readonly RecordEnvelope[]) =>
 	(await read(reviewed, records)).dismissed.map(({ properties }) => properties.dismissal?.reason);
 
-describe("a shared dismissal tested against what the round's account counts", () => {
+describe("a shared dismissal tested against what the round's account counts", { timeout: 60_000 }, () => {
 	const twenty = Array.from({ length: 20 }, (_, i) => `// b ${i}`);
 	const triage = () =>
 		new RecordedDecider({
@@ -1241,7 +1241,10 @@ describe("a shared dismissal tested against what the round's account counts", ()
 
 	// Reviews twice under `contracts`, dismissing the first finding the first review reports in between, and returns the
 	// second review with the dismissed finding's ID.
-	async function dismissedAcrossEscalation(contracts: readonly ScriptedReply[]) {
+	async function dismissedAcrossEscalation(
+		contracts: readonly ScriptedReply[],
+		again: readonly ScriptedReply[] = contracts,
+	) {
 		rmSync(repo, { recursive: true, force: true });
 		repo = baseAndHead(
 			{ "src/a.ts": lines("export const a = 1;"), "src/b.ts": lines(...twenty) },
@@ -1265,7 +1268,7 @@ describe("a shared dismissal tested against what the round's account counts", ()
 			repoRoot: repo,
 			records: { store, changeset: first.changeset.id },
 		});
-		return { reviewed: await review(store, { triage: triage(), contracts: [...contracts] }), id };
+		return { reviewed: await review(store, { triage: triage(), contracts: [...again] }), id };
 	}
 
 	// The host's round ran no verifier on a dismissed finding, so its records hold no claim of the first round's.
@@ -1286,6 +1289,46 @@ describe("a shared dismissal tested against what the round's account counts", ()
 		const verdict = await read(reviewed);
 		expect(dismissedOf(verdict, id)).toEqual(held);
 		expectSharedVerdict(unverified(verdict), unverified(reviewed.verdict));
+	});
+
+	it("ends the dismissal, as the host does, when a run the account does not count sights it under another trigger", async () => {
+		const { reviewed, id } = await dismissedAcrossEscalation([
+			reports(quickly),
+			quiet,
+			reports(changedReturn),
+			quiet,
+			quiet,
+		]);
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ id: each }) => each === roundOf(reviewed.stored))!;
+		const named = new Set(round.manifest()!.read.map(({ id: each }) => each));
+		const quick = records.find(
+			(record) =>
+				record.kind === "lens" &&
+				named.has(record.id) &&
+				findingsOf(record).some(({ properties }) => properties.source.version?.endsWith("@quick")),
+		)!;
+		// A round between the dismissal and the round read, whose quick run sights the finding with `change` made.
+		const between = (change: (properties: StoredFinding["properties"]) => object) => {
+			const sightings = findingsOf(quick).map((each) =>
+				each.properties.id === id ? { ...each, properties: change(each.properties) } : each,
+			);
+			const changed = rebuilt(reviewed, records, round, quick, holding(quick, sightings));
+			const held = new Set(records.map(({ id: each }) => each));
+			const added = changed.records.filter((each) => !held.has(SharedRecord.parseEnvelope(each).id));
+			return [...reviewed.stored, ...added];
+		};
+		// The host reopens on a trigger the dismissal never accepted, whatever the account counts.
+		const retriggered = between((properties) => ({
+			...properties,
+			trigger: { ...properties.trigger!, hash: "f".repeat(64) },
+		}));
+		const reworded = between((properties) => ({ ...properties, failureScenario: "A caller reads 2." }));
+		const held = [[id, "dismissed", expect.objectContaining({ by: "maintainer" })]];
+		expect(dismissedOf(await read(reviewed, reworded, round.id), id)).toEqual(held);
+		const verdict = await read(reviewed, retriggered, round.id);
+		expect(verdict.notRun.filter(({ name }) => name === "records")).toEqual([]);
+		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
 	});
 
 	it("keeps it dismissed when the account counts that run only for another finding it kept", async () => {

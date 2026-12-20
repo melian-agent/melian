@@ -426,12 +426,15 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 				...(judged.mitigatedBy ? { mitigatedBy: judged.mitigatedBy } : {}),
 				trigger,
 			};
-			const sightings = since.flatMap((each) => countedOf(set, each, key));
+			// The host reopens on any producer's trigger, and on regions only for the runs the account counts.
+			const sightings = since.flatMap((each) =>
+				sightingsOf(set, each).filter(({ properties }) => properties.id === key),
+			);
 			// Every round since reviewed the dismissal's own revision, so its regions need no git to map. The round read is
 			// tested too, though its writer held it: the dismissal answered only the lines its own sighting cited.
 			// The record's own check parsed its sighting as a finding.
 			const dismissed = DismissedCode.atRevision(DismissedFindings.regionsOf(sighting.finding as StoredFinding));
-			const cited = [...countedOf(set, round, key), ...sightings];
+			const cited = [round, ...since].flatMap((each) => countedOf(set, each, key));
 			if (!cited.every((each) => dismissed.covers(DismissedFindings.regionsOf(each)))) return [];
 			return [{ dismissal, sightings }];
 		});
@@ -478,7 +481,7 @@ function sightingsOf(set: RecordSet, round: SharedRecord): StoredFinding[] {
 }
 
 // `round`'s sightings of the finding `key` that its account counts, as the verdict and the host's `selected` count
-// them, so a run the account leaves out, such as an escalated lens's quick run, ends no dismissal. Every sighting counts
+// them, so a run the account leaves out, such as an escalated lens's quick run, cites no region. Every sighting counts
 // when `round` names no account, which tests the dismissal against more and never lets it hold where the host's would not.
 function countedOf(set: RecordSet, round: SharedRecord, key: string): StoredFinding[] {
 	const account = set.account(round)?.payload as AccountPayload | AccountPayloadV2 | undefined;
