@@ -26,7 +26,7 @@ import {
 import { verdictWithLegacyCaveats, withLegacyCaveats } from "./caveats.ts";
 import { codeVersion, melianInstall } from "./code-version.ts";
 import { configsFor } from "./configurations.ts";
-import { findingsVersion, type Producer, readFindings, seenBefore } from "./findings.ts";
+import { FindingsDocument, findingsVersion, type Producer, readFindings, seenBefore } from "./findings.ts";
 import { type Context, type ConversationId, type DocumentReader, defineDoc, defineTask } from "./harness.ts";
 import type { StoredBudgetEnd } from "./lens-tools.ts";
 import { ReviewIndex } from "./review-index.ts";
@@ -263,7 +263,8 @@ export function adjudicationKey(input: AdjudicationTaskInput): string {
 	return canonicalJson(JSON.parse(JSON.stringify(input)));
 }
 
-// `superseded` when a later review of the revision created another adjudication task before this one recorded.
+// `superseded` when a later review of the revision created another adjudication task before this one recorded, or a
+// review of another revision started since.
 export type AdjudicationResult = "recorded" | "superseded";
 
 // Adjudicates the findings the root conversation holds at the revision under review and records the verdict in
@@ -371,6 +372,12 @@ export const AdjudicationTask = defineTask<
 				const current = (await tx.doc(ReviewIndex, root)).reviews[revision]?.adjudication?.task;
 				// An entry without an adjudication task was replaced by a review that has not created one yet.
 				if (current !== runtime.taskId) {
+					return { status: "terminal", outcome: { status: "completed", result: "superseded" } };
+				}
+				// A review of another revision that started since may have had a dismissal made on it, which this verdict
+				// would read untested against this revision's code, so a stale review records none.
+				const newest = (await tx.doc(FindingsDocument, root)).revisions.at(-1);
+				if (newest !== undefined && newest !== revision) {
 					return { status: "terminal", outcome: { status: "completed", result: "superseded" } };
 				}
 				const document = await tx.doc(VerdictDocument, root);

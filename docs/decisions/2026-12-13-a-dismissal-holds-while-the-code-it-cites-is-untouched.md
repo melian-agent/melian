@@ -92,6 +92,8 @@ The record never moves when a review ends. Started at R1, then at R2, with R1 fi
 
 A review whose revision is no longer the newest when it reaches its reopen commit ends not reviewed, and that commit changes nothing. Otherwise R1's review would judge dismissals made on R2 against R1's older code, mapping their regions backwards. The maintainer ruled "807 stale review not reviewed" on 2026-12-20, [recorded on the pull request](https://github.com/melian-agent/melian/pull/858#issuecomment-7879326906).
 
+The adjudication task checks the same thing in the commit that records its verdict, and records none when another revision is newest. R1 can pass its reopen commit and then wait on its verifier while R2's review starts, finishes, and has a dismissal made on it. Without the second check R1 would record a verdict that reads that dismissal untested against R1's code. The coordinator took this as the ruling applied to the second place a stale review records a verdict, on 2026-12-20, in its session, not as a ruling.
+
 One race no longer comes through `melian dismiss`: a root's dismissal replaced at an older revision while a newer review's verifier wave runs. The newer review makes its revision newest as it starts, before any wave, so the command refuses that dismissal. The code that handles the replacement stays as a guard that fails closed, and its tests write the replacement to the store directly.
 
 The cost: while a newer revision is under review, and after it, the maintainer cannot dismiss on an older revision's verdict. He dismisses on the newest. A newest revision whose review has no verdict yet, because it is still running or failed, leaves nowhere to dismiss until a review of it finishes.
@@ -110,6 +112,7 @@ The cost: while a newer revision is under review, and after it, the maintainer c
 
 - **Why.** A shared dismissal already holds only at the revision it was made at; any round since, at another revision, ends it. At that revision every region maps to itself, so condition 2 holds by construction for regions. Mitigating entries were read at that revision too.
 - **The rule.** A version 1 record holds nowhere. A version 2 record holds only while every sighting of its finding, in the rounds since it, cites regions that overlap the dismissal's regions, compared directly. Every region is untouched at one revision. The trigger rule stays.
+- **Which sightings.** Only those each round's account counts, as the verdict and the host's reopen commit count them. An escalated lens's quick run, whose findings the next level restated, stays in the round's records but out of its account, and the host never tests its sightings either. A round since that names no account has every sighting counted, which tests the dismissal against more, so it never holds where the host's would not. The coordinator agreed this choice on 2026-12-20, in its session, not as a ruling.
 - **When records cannot answer.** A sighting whose regions cannot be read holds nothing. A record set that cannot place the rounds since a dismissal already leaves the finding live.
 
 ## The coverage reader follows in a second issue
@@ -188,6 +191,8 @@ One rule decides whether a dismissal applies, so the host readers agree with eac
 - A rename, a move or a file git cannot diff ends every dismissal that cites it.
 - The maintainer cannot dismiss on an older revision's verdict once a newer one is under review.
 - A late review of an old head, one that finishes after a review of a newer head started, gives no verdict, and is run again if one is wanted.
+- A stale review's lens reports can still reopen a newer revision's dismissal before its reopen commit refuses it. R1's lens reports F after R2's review finished and F was dismissed there, and F's trigger at R1 differs from the one R2's dismissal accepted. `upsertFinding` reopens F, and R1 then ends not reviewed without undoing it. This fails toward blocking: F shows live until it is dismissed again.
+- The reopen commit does not check that this review still owns its lens task. A second run of the same revision at another level can leave the first run's sightings stored, and the first run's reopen commit tests them under its own producers, so it can reopen a dismissal the second run's verdict held. This also fails toward blocking.
 - Until the second issue lands, the reader applies a dismissal whose sighting cites other lines of an unchanged cited file, which the host reopens.
 - After a revert, the host shows a finding live until it is dismissed again, while the reader applies the dismissal again.
 - A change that alters what the cited lines mean without touching them keeps the dismissal. A finding on `a.ts` line 20 that cites only that line keeps its dismissal when a push changes line 8, which sets a value line 20 uses. That is the cost of cited lines, and no worse than today's trigger rule.

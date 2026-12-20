@@ -41,6 +41,7 @@ import {
 	textOf,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { VerdictDocument } from "../src/adjudication.ts";
 import { TreePairs } from "../src/file-coverage.ts";
 import {
 	dismissedRoots,
@@ -1577,6 +1578,40 @@ describe("the order reviews start in", { timeout: 60_000 }, () => {
 			lenses: ["contracts", "correctness"],
 		});
 		expect(await order()).toEqual([reviewed, later]);
+	});
+
+	it("ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges", async () => {
+		// With no wave, the verifier judges only after the reopen commit, so the newer review starts past that fence.
+		waves.off = true;
+		let started = false;
+		const verify = async (messages: Messages) => {
+			// This review's reopen commit has passed; a newer review starts before its adjudication records.
+			if (!started) {
+				started = true;
+				await startLater();
+			}
+			const claims = [...systemPromptOf(messages).matchAll(/Claim c[1-9][0-9]* finding ([0-9a-f]+)/g)].map(
+				(m) => m[1]!,
+			);
+			return scriptVerifier(
+				messages,
+				Object.fromEntries(claims.map((id) => [id, { verdict: "confirmed" as const, matches: {} }])),
+			);
+		};
+		scriptConversations(fake, [
+			{ match: correctness, replies: [report(nullDeref), fauxAssistantMessage("Done.")] },
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+			{ match: verifierMarker, replies: [verify, verify, verify, verify] },
+		]);
+		const reviewed = Revision.key(await revision());
+		await expect(review()).rejects.toMatchObject({
+			name: "ReviewError",
+			code: "superseded",
+			message: expect.stringContaining(`a review of ${later} started after this review of ${reviewed}`),
+		});
+		expect(started).toBe(true);
+		const owner = await harness.root(context);
+		expect((await harness.snapshot(VerdictDocument, owner.id, context))?.verdicts[reviewed]).toBeUndefined();
 	});
 
 	it("moves a review's revision last when it starts again and attaches to its earlier lens task", async () => {

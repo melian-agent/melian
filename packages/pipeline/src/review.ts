@@ -4589,6 +4589,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const findings = await readFindings(harness, root, reviewed, context, { producers });
 	const verdict = await readVerdict(harness, root, reviewed, context);
 	const superseded = adjudicated.status === "completed" && adjudicated.result === "superseded";
+	const newest = superseded ? (await harness.snapshot(FindingsDocument, root, context))?.revisions.at(-1) : undefined;
+	if (newest !== undefined && newest !== reviewed)
+		throw new ReviewError(
+			"superseded",
+			`a review of ${newest} started after this review of ${reviewed}, so this one records no verdict; run melian review again for one`,
+			{ lenses: [], findings },
+		);
 	if (adjudicated.status !== "completed" || superseded || verdict === undefined) {
 		const why =
 			adjudicated.status === "failed"
