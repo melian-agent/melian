@@ -38,6 +38,7 @@ import {
 	mergeSightings,
 	type Producer,
 	type SharedDismissal,
+	selected,
 	sharedDismissalHolds,
 	type VerificationClaim,
 } from "./findings.ts";
@@ -199,15 +200,10 @@ export class RecordedRound {
 		if ("refused" in contents) return notReviewed(this.id, contents.refused, context);
 		// `contents` refuses whatever the pieces refuse.
 		const pieces = this.#pieces as Decided;
-		const producers: Producer[] = pieces.account.producers.map(({ check, version, ids }) => ({
-			check,
-			...(version === null ? {} : { version }),
-			...(ids === null ? {} : { ids }),
-		}));
 		const findings = mergeSightings(
 			contents.sightings,
 			pieces.claims,
-			producers,
+			producersOf(pieces.account),
 			byFinding(contents.dismissals),
 			contents.hunks,
 		);
@@ -430,14 +426,12 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 				...(judged.mitigatedBy ? { mitigatedBy: judged.mitigatedBy } : {}),
 				trigger,
 			};
-			const sightings = since
-				.flatMap((each) => sightingsOf(set, each))
-				.filter(({ properties }) => properties.id === key);
+			const sightings = since.flatMap((each) => countedOf(set, each, key));
 			// Every round since reviewed the dismissal's own revision, so its regions need no git to map. The round read is
 			// tested too, though its writer held it: the dismissal answered only the lines its own sighting cited.
 			// The record's own check parsed its sighting as a finding.
 			const dismissed = DismissedCode.atRevision(DismissedFindings.regionsOf(sighting.finding as StoredFinding));
-			const cited = [...sightingsOf(set, round).filter(({ properties }) => properties.id === key), ...sightings];
+			const cited = [...countedOf(set, round, key), ...sightings];
 			if (!cited.every((each) => dismissed.covers(DismissedFindings.regionsOf(each)))) return [];
 			return [{ dismissal, sightings }];
 		});
@@ -481,6 +475,27 @@ function sightingsOf(set: RecordSet, round: SharedRecord): StoredFinding[] {
 					? lensFindings(record.payload as LensPayload | LensPayloadV3)
 					: (record.payload as CheckPayload).sightings) as StoredFinding[],
 		);
+}
+
+// `round`'s sightings of the finding `key` that its account counts, as the verdict and the host's `selected` count
+// them, so a run the account leaves out, such as an escalated lens's quick run, ends no dismissal. Every sighting counts
+// when `round` names no account, which tests the dismissal against more and never lets it hold where the host's would not.
+function countedOf(set: RecordSet, round: SharedRecord, key: string): StoredFinding[] {
+	const account = set.account(round)?.payload as AccountPayload | AccountPayloadV2 | undefined;
+	const counts = selected(account?.producers === undefined ? undefined : producersOf(account));
+	return sightingsOf(set, round).filter(
+		(sighting) =>
+			sighting.properties.id === key &&
+			counts(`${sighting.properties.source.check}@${sighting.properties.source.version ?? ""}`, sighting),
+	);
+}
+
+function producersOf(account: AccountPayload | AccountPayloadV2): Producer[] {
+	return account.producers.map(({ check, version, ids }) => ({
+		check,
+		...(version === null ? {} : { version }),
+		...(ids === null ? {} : { ids }),
+	}));
 }
 
 // The standing dismissals of each finding, in ID order, so of two made at one time the greater ID stands.

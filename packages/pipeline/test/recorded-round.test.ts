@@ -1220,6 +1220,58 @@ function redismissed(reviewed: Reviewed, payload: Partial<DismissalJson> = {}, c
 const reasonOf = async (reviewed: Reviewed, records: readonly RecordEnvelope[]) =>
 	(await read(reviewed, records)).dismissed.map(({ properties }) => properties.dismissal?.reason);
 
+describe("a shared dismissal tested against what the round's account counts", () => {
+	it("keeps the finding dismissed, as the host does, when a run the account does not count cites other code", async () => {
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{
+				"src/a.ts": lines("export const a = 1;"),
+				"src/b.ts": lines(...Array.from({ length: 20 }, (_, i) => `// b ${i}`)),
+			},
+			{
+				"src/a.ts": lines("export const a = 2;"),
+				"src/b.ts": lines(...Array.from({ length: 20 }, (_, i) => `// b ${i}`)),
+			},
+		);
+		const triage = new RecordedDecider({
+			triage: {
+				version: "1",
+				answers: { contracts: { distribution: { quick: 1 } }, correctness: { distribution: { careful: 1 } } },
+			},
+		});
+		// The quick run cites src/b.ts too. Careful restates the finding without it, so the account leaves the quick run out.
+		const quickly = {
+			...changedReturn,
+			evidence: [...changedReturn.evidence, { file: "src/b.ts", line: 10, role: "context" }],
+		};
+		const contracts = [reports(quickly), quiet, reports(changedReturn), quiet, quiet];
+		const store = exported();
+		const first = await review(store, { triage, contracts });
+		const { id } = Object.values(first.verdict.findings).flat()[0]!.properties;
+		await recordDismissal({
+			harness: harness!,
+			revision: first.changeset.revision,
+			id,
+			dismissal: {
+				by: "maintainer",
+				reason: "a is meant to be 2",
+				at: "2026-11-16T00:00:00.000Z",
+				kind: "false-positive",
+			},
+			repoRoot: repo,
+			records: { store, changeset: first.changeset.id },
+		});
+		const reviewed = await review(store, { triage, contracts: [...contracts] });
+		expect(standingOf(reviewed.verdict)).toEqual([[id, "dismissed", expect.objectContaining({ by: "maintainer" })]]);
+		const verdict = await read(reviewed);
+		expect(standingOf(verdict)).toEqual([[id, "dismissed", expect.objectContaining({ by: "maintainer" })]]);
+		// The host's round ran no verifier on a dismissed finding, so its records hold no claim of the first round's.
+		const unverified = (each: Verdict) =>
+			JSON.parse(JSON.stringify(each.toJSON(), (key, value) => (key === "verification" ? undefined : value)));
+		expectSharedVerdict(unverified(verdict), unverified(reviewed.verdict));
+	});
+});
+
 describe("the dismissal records a reader applies", () => {
 	it("applies no dismissal record of another changeset", async () => {
 		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);

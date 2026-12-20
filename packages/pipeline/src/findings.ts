@@ -291,7 +291,7 @@ function adjudicate(sightings: Readonly<Record<string, ProducerFinding>>, judged
 }
 
 // Whether a review that selected `producers` counts a sighting, stored under `key`; every sighting when absent.
-function selected(producers: readonly Producer[] | undefined) {
+export function selected(producers: readonly Producer[] | undefined) {
 	const wanted =
 		producers === undefined
 			? undefined
