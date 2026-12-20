@@ -474,8 +474,8 @@ export class DockerAdapter implements WorkspaceAdapter {
 		const name = this.#name();
 		if (!/^melian-ws-[a-z0-9-]{1,64}$/.test(name))
 			throw new WorkspaceError("invalid", `${name} is not a name Melian gives a container`);
-		// The walk and the inspection have bounds of their own, outside the command's deadline, which ending meets at once.
-		return new DockerCommand(this.#slots, async (ended, ending) => {
+		// Ending a command does not wait for its walk or its inspection, which has a bound of its own outside the deadline.
+		return new DockerCommand(this.#slots, async (ending) => {
 			if (this.#walks && !this.#walked.has(request.directory)) {
 				const walk = this.#walk(request.directory).then(() => {
 					this.#walked.add(request.directory);
@@ -483,7 +483,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 				if ((await unlessEnded(walk, ending)) === undefined) return undefined;
 			}
 			const inspected = await unlessEnded(this.#inspect(tool, request.image), ending);
-			if (inspected === undefined || ended()) return undefined;
+			if (inspected === undefined) return undefined;
 			const never = (refusal: DockerRefusal) =>
 				new WorkspaceError("unavailable", `the command never started: ${refusal.reason} (${refusal.cause})`);
 			if (inspected.value === "missing")
@@ -663,10 +663,7 @@ class DockerCommand implements AdapterCommand {
 	#ended = false;
 	#ending: Promise<void> | undefined;
 
-	constructor(
-		slots: ContainerSlots,
-		launch: (ended: () => boolean, ending: Promise<void>) => Promise<ContainerCommand | undefined>,
-	) {
+	constructor(slots: ContainerSlots, launch: (ending: Promise<void>) => Promise<ContainerCommand | undefined>) {
 		this.#slots = slots;
 		this.#endingNow = new Promise<void>((resolve) => {
 			this.#endNow = resolve;
@@ -676,7 +673,7 @@ class DockerCommand implements AdapterCommand {
 		this.#ready = claim.granted.then(async (held) => {
 			if (!held) return undefined;
 			try {
-				const command = this.#ended ? undefined : await launch(() => this.#ended, this.#endingNow);
+				const command = this.#ended ? undefined : await launch(this.#endingNow);
 				if (command === undefined) slots.release();
 				return command;
 			} catch (failure) {

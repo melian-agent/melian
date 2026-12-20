@@ -837,6 +837,27 @@ describe("the kernel check at open", () => {
 });
 
 describe("a command's deadline", () => {
+	it("gives every call to the client 30 seconds, or the time its options give", async () => {
+		for (const [more, timeout] of [
+			[{}, 30_000],
+			[{ callTimeout: 1_234 }, 1_234],
+		] as const) {
+			const docker = new FakeDocker();
+			const base = docker.options(more);
+			const timeouts = new Set<number>();
+			const adapter = await DockerAdapter.find({
+				...base,
+				call: (tool, args, given) => {
+					if (tool !== "/usr/bin/runsc") timeouts.add(given);
+					return base.call!(tool, args, given);
+				},
+			});
+			expect(await adapter.refusal(recipe)).toBeUndefined();
+			await runOnce(adapter, docker);
+			expect([...timeouts]).toEqual([timeout]);
+		}
+	});
+
 	it("ends a command at once while its image's inspection runs, and starts nothing after it", async () => {
 		const docker = new FakeDocker();
 		const base = docker.options();
@@ -973,6 +994,24 @@ describe("the kernel check", () => {
 			reason:
 				"the kernel check failed: the command never started: docker: Error response from daemon: No such image",
 		});
+		expect(await slots.claim().granted).toBe(true);
+	});
+
+	it("refuses the open, and frees its slot, where it cannot make its directory", async () => {
+		const docker = new FakeDocker();
+		const slots = new ContainerSlots(1);
+		const adapter = await DockerAdapter.find(docker.options({ slots }));
+		const before = process.env.TMPDIR;
+		process.env.TMPDIR = join(tmpdir(), "melian-no-such-directory-8c1d");
+		try {
+			const refusal = await adapter.refusal(recipe);
+			expect(refusal?.cause).toBe("kernel-check-failed");
+			expect(refusal?.reason).toMatch(/^the kernel check failed: ENOENT/);
+		} finally {
+			if (before === undefined) delete process.env.TMPDIR;
+			else process.env.TMPDIR = before;
+		}
+		expect(docker.runs).toEqual([]);
 		expect(await slots.claim().granted).toBe(true);
 	});
 
