@@ -1,4 +1,3 @@
-import { spawn } from "node:child_process";
 import {
 	chmodSync,
 	existsSync,
@@ -11,7 +10,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { ProcessTable, terminateRecorded } from "@melian-agent/core";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { RunscRuntime, runscCauses } from "../src/docker-runsc.ts";
@@ -35,7 +34,8 @@ type Recorded = { pid: number; start: string; command?: string };
 // A stand-in writes its pids as it starts; reading them then, while each runs, records the start that guards cleanup
 // against a pid a later process took.
 // The records keep the file's order, shell first, and each process's command, which `terminateRecorded` also matches.
-// A child can write its pid before it execs, so a pid is recorded only once it runs the program `settled` names for it.
+// A child can write its pid before it execs, so a pid is recorded only once it runs the program `settled` names for it,
+// by base name, since macOS's ps gives a program's path.
 async function recordWritten(
 	file: string,
 	settled: readonly (string | undefined)[],
@@ -51,7 +51,8 @@ async function recordWritten(
 				.map(Number)
 				.flatMap((pid) => table.filter((entry) => entry.pid === pid && entry.state?.startsWith("Z") !== true))
 				.map(({ pid, start, command }) => (command === undefined ? { pid, start } : { pid, start, command }));
-			if (records.every((record, at) => settled[at] === undefined || record.command === settled[at])) return records;
+			if (records.every((record, at) => settled[at] === undefined || basename(record.command ?? "") === settled[at]))
+				return records;
 		}
 		await new Promise((done) => setTimeout(done, 10));
 	}
@@ -191,23 +192,29 @@ describe("RunscRuntime.find", () => {
 });
 
 describe("recordWritten", () => {
-	// A child that publishes its pid before it execs its final program must be recorded as that program, or the record
-	// stops matching the live process and neither the assertion nor the cleanup sees it.
-	it("records a child by the program it execs after its pid is written", async () => {
+	// A child can publish its pid before it execs, and macOS's ps names a program by its path, so the helper reads until
+	// the pid runs the program by name and keeps the command as ps gave it, which cleanup matches.
+	it("records a child once it runs the program named, by ps's own name for it", async () => {
 		const dir = mkdtempSync(join(tmpdir(), "melian-record-"));
 		const pids = join(dir, "pids");
-		const child = spawn("/bin/sh", ["-c", `(sleep 0.3; exec sleep 10) &\necho $$ $! > '${pids}'\nwait`], {
-			stdio: "ignore",
-		});
-		let records: Recorded[] = [];
+		writeFileSync(pids, "101 102\n");
+		const start = "Mon Dec 21 00:00:00 2026";
+		const commands = ["sh", "/bin/sleep"];
+		let reads = 0;
+		const list = () => {
+			const command = commands[Math.min(reads++, commands.length - 1)];
+			return [
+				{ pid: 101, ppid: 1, start, state: "S", command: "sh" },
+				{ pid: 102, ppid: 101, start, state: "S", command },
+			];
+		};
 		try {
-			records = await recordWritten(pids, [undefined, "sleep"]);
-			await new Promise((done) => setTimeout(done, 600));
-			expect(records[1]?.command).toBe("sleep");
-			expect(stillRunning(records)).toHaveLength(2);
+			expect(await recordWritten(pids, [undefined, "sleep"], list)).toEqual([
+				{ pid: 101, start, command: "sh" },
+				{ pid: 102, start, command: "/bin/sleep" },
+			]);
+			expect(reads).toBe(2);
 		} finally {
-			await stopRecorded(records);
-			child.kill();
 			rmSync(dir, { recursive: true, force: true });
 		}
 	}, 10_000);
