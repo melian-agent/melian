@@ -1221,33 +1221,37 @@ const reasonOf = async (reviewed: Reviewed, records: readonly RecordEnvelope[]) 
 	(await read(reviewed, records)).dismissed.map(({ properties }) => properties.dismissal?.reason);
 
 describe("a shared dismissal tested against what the round's account counts", () => {
-	it("keeps the finding dismissed, as the host does, when a run the account does not count cites other code", async () => {
-		rmSync(repo, { recursive: true, force: true });
-		repo = baseAndHead(
-			{
-				"src/a.ts": lines("export const a = 1;"),
-				"src/b.ts": lines(...Array.from({ length: 20 }, (_, i) => `// b ${i}`)),
-			},
-			{
-				"src/a.ts": lines("export const a = 2;"),
-				"src/b.ts": lines(...Array.from({ length: 20 }, (_, i) => `// b ${i}`)),
-			},
-		);
-		const triage = new RecordedDecider({
+	const twenty = Array.from({ length: 20 }, (_, i) => `// b ${i}`);
+	const triage = () =>
+		new RecordedDecider({
 			triage: {
 				version: "1",
 				answers: { contracts: { distribution: { quick: 1 } }, correctness: { distribution: { careful: 1 } } },
 			},
 		});
-		// The quick run cites src/b.ts too. Careful restates the finding without it, so the account leaves the quick run out.
-		const quickly = {
-			...changedReturn,
-			evidence: [...changedReturn.evidence, { file: "src/b.ts", line: 10, role: "context" }],
-		};
-		const contracts = [reports(quickly), quiet, reports(changedReturn), quiet, quiet];
+	// The quick run cites src/b.ts too. Careful restates the finding without it, so no producer the account counts for
+	// that finding is the quick run.
+	const quickly = {
+		...changedReturn,
+		evidence: [...changedReturn.evidence, { file: "src/b.ts", line: 10, role: "context" }],
+	};
+	const call = (finding: object) =>
+		fauxAssistantMessage(fauxToolCall("report_finding", finding as never), { stopReason: "toolUse" });
+	const done = () => fauxAssistantMessage("Done.");
+
+	// Reviews twice under `contracts`, dismissing the first finding the first review reports in between, and returns the
+	// second review with the dismissed finding's ID.
+	async function dismissedAcrossEscalation(contracts: readonly ScriptedReply[]) {
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{ "src/a.ts": lines("export const a = 1;"), "src/b.ts": lines(...twenty) },
+			{ "src/a.ts": lines("export const a = 2;"), "src/b.ts": lines(...twenty) },
+		);
 		const store = exported();
-		const first = await review(store, { triage, contracts });
-		const { id } = Object.values(first.verdict.findings).flat()[0]!.properties;
+		const first = await review(store, { triage: triage(), contracts: [...contracts] });
+		const id = Object.values(first.verdict.findings)
+			.flat()
+			.find(({ ruleId }) => ruleId === changedReturn.rule)!.properties.id;
 		await recordDismissal({
 			harness: harness!,
 			revision: first.changeset.revision,
@@ -1261,14 +1265,53 @@ describe("a shared dismissal tested against what the round's account counts", ()
 			repoRoot: repo,
 			records: { store, changeset: first.changeset.id },
 		});
-		const reviewed = await review(store, { triage, contracts: [...contracts] });
-		expect(standingOf(reviewed.verdict)).toEqual([[id, "dismissed", expect.objectContaining({ by: "maintainer" })]]);
+		return { reviewed: await review(store, { triage: triage(), contracts: [...contracts] }), id };
+	}
+
+	// The host's round ran no verifier on a dismissed finding, so its records hold no claim of the first round's.
+	const unverified = (each: Verdict) =>
+		JSON.parse(JSON.stringify(each.toJSON(), (key, value) => (key === "verification" ? undefined : value)));
+	const dismissedOf = (verdict: Verdict, id: string) => standingOf(verdict).filter(([each]) => each === id);
+
+	it("keeps the finding dismissed, as the host does, when a run the account does not count cites other code", async () => {
+		const { reviewed, id } = await dismissedAcrossEscalation([
+			reports(quickly),
+			quiet,
+			reports(changedReturn),
+			quiet,
+			quiet,
+		]);
+		const held = [[id, "dismissed", expect.objectContaining({ by: "maintainer" })]];
+		expect(dismissedOf(reviewed.verdict, id)).toEqual(held);
 		const verdict = await read(reviewed);
-		expect(standingOf(verdict)).toEqual([[id, "dismissed", expect.objectContaining({ by: "maintainer" })]]);
-		// The host's round ran no verifier on a dismissed finding, so its records hold no claim of the first round's.
-		const unverified = (each: Verdict) =>
-			JSON.parse(JSON.stringify(each.toJSON(), (key, value) => (key === "verification" ? undefined : value)));
+		expect(dismissedOf(verdict, id)).toEqual(held);
 		expectSharedVerdict(unverified(verdict), unverified(reviewed.verdict));
+	});
+
+	it("keeps it dismissed when the account counts that run only for another finding it kept", async () => {
+		const kept = { ...changedReturn, rule: "changed-error" };
+		const { reviewed, id } = await dismissedAcrossEscalation([
+			call(quickly),
+			call(kept),
+			done,
+			reports(changedReturn),
+			quiet,
+			quiet,
+		]);
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const named = new Set(
+			records
+				.find(({ id }) => id === roundOf(reviewed.stored))!
+				.manifest()!
+				.read.map(({ id }) => id),
+		);
+		const account = records.find(({ kind, id }) => kind === "account" && named.has(id))!.payload as AccountPayload;
+		const quick = account.producers.filter(({ version }) => version?.includes("@quick"));
+		expect(quick.length).toBeGreaterThan(0);
+		expect(quick.every(({ ids }) => ids?.length === 1 && !ids.includes(id))).toBe(true);
+		const held = [[id, "dismissed", expect.objectContaining({ by: "maintainer" })]];
+		expect(dismissedOf(reviewed.verdict, id)).toEqual(held);
+		expect(dismissedOf(await read(reviewed), id)).toEqual(held);
 	});
 });
 
