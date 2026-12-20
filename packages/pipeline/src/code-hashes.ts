@@ -176,7 +176,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
-	"packages/pipeline/src/dismissed-code.ts": "b8abb5c62c4d9c730d1fa4bbb05914087a85079c3fe99249ae3ada31867ee7d6",
+	"packages/pipeline/src/dismissed-code.ts": "fff3529e3a5013c1f6761fd053461ba601352bea31219af0e6657314c8a8d777",
 
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 
@@ -186,7 +186,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/file-coverage.ts": "e855f8c7fc140eee91c721c266259696efdc811965216b6bd468eb2854668d5f",
 
-	"packages/pipeline/src/findings.ts": "f39a815fa3ca3741bea3a2d2ec6fae824f0c5917804238d8253f7f24ac7701c8",
+	"packages/pipeline/src/findings.ts": "2036f05147660a545a5906e1e199c12448597061efb7e1c5049c9d860f30f6be",
 
 	"packages/pipeline/src/graph-cache.ts": "e1e730c5a1f86852d9159f67664b36abc5fc69fad4c9bf56595e99289d194039",
 
@@ -244,7 +244,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/reasoning.ts": "fa1d55fd64f338400837c4fe49c0bf10da91ddfd487cdd0b9b8bd5d1cd2234e9",
 
-	"packages/pipeline/src/restatement.ts": "28a4ac4296d5e783b2bc051e05b0f0f2704c7be0bde76720ab88ee7935699016",
+	"packages/pipeline/src/restatement.ts": "c08eb34cf356323d14abc7833202c15e741a11b0b52a6daa0076a104a5d4d1a2",
 
 	"packages/pipeline/src/review-coverage.ts": "bba1d78e7058f20b8858623758a14807e5ec06aaeeffbca169129755786dfc4c",
 
@@ -252,7 +252,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "db8b55e0a5e05bae5025becaabbdb25dee635a5c15a4a2605340bb28c4448af7",
 
-	"packages/pipeline/src/review.ts": "454f63a5df93fdbef7b2d06de9ecec0f0ff9896f81533fbebdd2c1aaee33c772",
+	"packages/pipeline/src/review.ts": "29986d3095c826caf077c282eb31ac4dca3e4f1c7dfca150865590affb969c5d",
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
