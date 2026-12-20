@@ -1,4 +1,5 @@
 import {
+	chmodSync,
 	existsSync,
 	mkdtempSync,
 	readdirSync,
@@ -62,6 +63,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.restoreAllMocks();
+	vi.unstubAllEnvs();
 	removeRepository(repo);
 	rmSync(outside, { recursive: true, force: true });
 });
@@ -597,10 +599,21 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		);
 	});
 
-	it("names the melian/state commit and every record it read in the plan", async () => {
+	// Names the remote `shared` by `url`, a GitHub URL, which a stand-in for ssh serves from the bare remote whatever
+	// host and path git asks for. A URL that names a GitHub repository is what lets a plan name the store.
+	function asGitHub(url: string) {
+		const ssh = join(repo, "ssh");
+		writeFileSync(ssh, `#!/bin/sh\nexec git upload-pack '${remote}'\n`);
+		chmodSync(ssh, 0o755);
+		vi.stubEnv("GIT_SSH_COMMAND", ssh);
+		gitIn(repo, "remote", "set-url", "shared", url);
+	}
+
+	it("names the melian/state commit and every record it read in the plan, and the store by its repository", async () => {
 		const store = join(repo, "store");
 		await stage(store, "quick", "a.ts");
 		await share(store);
+		asGitHub("git@github.com:Melian-Agent/Example.git");
 		const listed = await DirectoryRecordStore.open(store, reviewPayloads);
 		const ids = (await listed.list((await Changeset.resolve(repo, "main...feature")).id))
 			.map((record) => SharedRecord.parseEnvelope(record).id)
@@ -610,11 +623,40 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(0);
 
 		expect(JSON.parse(readFileSync(planPath, "utf8")).records).toEqual({
-			store: "git:shared",
+			store: "github:melian-agent/example",
 			commit: gitIn(repo, "--git-dir", remote, "rev-parse", "refs/heads/melian/state"),
 			read: ids,
 		});
 		expect(ids).toHaveLength(2);
+	});
+
+	it.each([
+		["an scp-style URL", "git@github.com:melian-agent/example.git"],
+		["an ssh URL in another case", "ssh://git@GitHub.com/Melian-Agent/Example"],
+		["a URL holding a credential", "ssh://oauth2:secret-token@github.com/melian-agent/example.git"],
+	])("names one store for %s, and no credential reaches the plan", async (_, url) => {
+		asGitHub(url);
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(0);
+
+		const written = readFileSync(planPath, "utf8");
+		expect(JSON.parse(written).records.store).toBe("github:melian-agent/example");
+		expect(written).not.toContain("secret-token");
+	});
+
+	it("names two repositories as two stores", async () => {
+		asGitHub("git@github.com:melian-agent/other.git");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(0);
+
+		expect(JSON.parse(readFileSync(planPath, "utf8")).records.store).toBe("github:melian-agent/other");
+	});
+
+	it("refuses a plan for a remote that names no GitHub repository, and writes none", async () => {
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(1);
+
+		expect(existsSync(planPath)).toBe(false);
+		expect(errors()).toContain("its remote names no GitHub repository");
 	});
 
 	it("owes every file when the remote has no melian/state", async () => {

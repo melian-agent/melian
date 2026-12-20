@@ -1,16 +1,12 @@
-import { existsSync } from "node:fs";
 import { realpath, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
 	type Changeset,
 	ChangesetError,
 	canonicalJson,
-	DirectoryRecordStore,
 	everyRecordCounts,
 	Lens,
 	loadConfig,
-	type RecordEnvelope,
-	RecordError,
 	RecordSet,
 	reviewPayloads,
 	Standards,
@@ -25,9 +21,9 @@ import {
 	PresentChange,
 	triageFloor,
 } from "@melian-agent/pipeline";
-import { GitRecordStore } from "@melian-agent/state-git";
 import { type Io, ReviewSource, StoredReview } from "./commands.ts";
-import { CliError, fromCheckout, git, stateDirectory } from "./repository.ts";
+import { RecordSource, type StoreRead } from "./record-source.ts";
+import { CliError, git } from "./repository.ts";
 
 /**
  * Prints, for each changed file of a range or pull request and each lens of the review's selection, whether the records
@@ -89,22 +85,21 @@ export async function coverage(
 		standards: await Standards.load(changeset.repoRoot, policy, paths),
 		floor,
 	});
-	let listed: RecordEnvelope[] = [];
-	let stateCommit: string | null = null;
+	let read: StoreRead = { commit: null, records: [] };
+	let store: RecordSource | undefined;
 	if (options.records !== undefined) {
 		if (!(await reviewed.trustsWriters()))
 			throw new CliError(
 				"the base's melian.yaml does not set trust.writers: true, so no record in the store counts",
 			);
-		if (options.records.startsWith("git:"))
-			({ commit: stateCommit, records: listed } = await fromGit(
-				io,
-				changeset,
-				options.records.slice("git:".length),
-			));
-		else listed = await fromDirectory(resolve(io.cwd, options.records.slice("dir:".length)), changeset.id);
+		store = await RecordSource.resolve(options.records, changeset.repoRoot, io.cwd);
+		if (plan !== undefined && store.name === undefined)
+			throw new CliError(
+				`--plan cannot name ${options.records}: its remote names no GitHub repository, and a plan names a git store by its repository`,
+			);
+		read = await store.read(changeset, io.env);
 	}
-	const records = RecordSet.of(listed, { counts: everyRecordCounts, payloads: reviewPayloads });
+	const records = RecordSet.of(read.records, { counts: everyRecordCounts, payloads: reviewPayloads });
 	const present = await PresentChange.read(changeset, records);
 	const answer = CoverageReader.of(records, changeset.id).read(present, policies);
 	if (plan !== undefined && answer.mergeBases !== "none") {
@@ -118,7 +113,11 @@ export async function coverage(
 				tier,
 				floor,
 			},
-			records: { store: options.records ?? null, commit: stateCommit, read: records.records().map(({ id }) => id) },
+			records: {
+				store: store?.name ?? null,
+				commit: read.commit,
+				read: records.records().map(({ id }) => id),
+			},
 		});
 		await writePlan(plan, written);
 	}
@@ -161,44 +160,6 @@ async function writePlan(path: string, plan: CoveragePlan): Promise<void> {
 				`a file already exists at ${path}; delete it, or name another path, and run the command again`,
 			);
 		throw error;
-	}
-}
-
-async function fromDirectory(path: string, changeset: string): Promise<RecordEnvelope[]> {
-	if (!existsSync(path)) throw new CliError(`no record store at ${path}`);
-	const store = await DirectoryRecordStore.open(path, reviewPayloads);
-	try {
-		return await store.list(changeset);
-	} finally {
-		await store.close();
-	}
-}
-
-// Reads `melian/state` from the clone's remote into the store's own repository. A missing branch is an empty store; any
-// other failure fails the command, since an unread store would owe everything without saying why.
-async function fromGit(
-	io: Io,
-	changeset: Changeset,
-	remote: string,
-): Promise<{ commit: string | null; records: RecordEnvelope[] }> {
-	const { repoRoot } = changeset;
-	// The name is the caller's text, so it follows `--` and git never reads it as an option.
-	const url = await git(repoRoot, ["remote", "get-url", "--", remote]);
-	let store: GitRecordStore | undefined;
-	try {
-		store = await GitRecordStore.open({
-			directory: await stateDirectory(repoRoot, io.env),
-			remote: fromCheckout(repoRoot, url),
-			payloads: reviewPayloads,
-		});
-		return await store.read(changeset.id);
-	} catch (error) {
-		// A store's message can quote git's own words, which a public log must not carry.
-		if (error instanceof RecordError)
-			throw new CliError(`melian/state could not be read from ${remote} (${error.code})`);
-		throw error;
-	} finally {
-		await store?.close();
 	}
 }
 
