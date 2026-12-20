@@ -798,6 +798,17 @@ describe("openedDirectories", () => {
 		expect(await openedDirectories(["~/.sshx"], host, listed())).toEqual({ opened: [join(host.home, ".sshx")] });
 	});
 
+	it("refuses a name that is not UTF-8, whose decoded spelling can name a decoy beside it", async () => {
+		const opened = join(root, "opt");
+		mkdirSync(join(opened, "\u{FFFD}"), { recursive: true });
+		const raw = Buffer.concat([Buffer.from(`${opened}/`), Buffer.from([0xff])]);
+		mkdirSync(raw);
+		mkdirSync(Buffer.concat([raw, Buffer.from("/.ssh")]));
+		expect(await openedDirectories([opened], host, listed())).toEqual({
+			refused: `Melian cannot read the name of ${join(opened, "\u{FFFD}")} as UTF-8`,
+		});
+	});
+
 	it("refuses an opened directory that a link resolves into a listed one", async () => {
 		mkdirSync(join(host.home, ".aws"));
 		symlinkSync(join(host.home, ".aws"), join(host.home, "innocent"));

@@ -518,6 +518,8 @@ async function walk(
 			entries += 1;
 			if (entries > limit) return { refused: undefined };
 			const path = join(directory, entry.name);
+			// opendir decodes a name as UTF-8, so a name that is not reads as U+FFFD and can spell a decoy beside it.
+			if (entry.name.includes("\u{FFFD}")) return { refused: `Melian cannot read the name of ${path} as UTF-8` };
 			const refused = await visit(path, entry);
 			if (refused !== undefined) return { refused };
 			if (entry.isDirectory()) stack.push(path);
