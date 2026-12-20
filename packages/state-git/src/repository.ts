@@ -582,9 +582,10 @@ export class RecordRepository {
 	}
 
 	// Whether `ancestor` is `descendant` or an ancestor of it, in the history this repository holds.
-	/** Whether `id` names a commit this repository holds. */
 	async hasCommit(id: string, deadline: Deadline): Promise<boolean> {
-		return (await this.run(["cat-file", "-e", `${id}^{commit}`], deadline)).code === 0;
+		const result = await this.run(["cat-file", "-e", `${id}^{commit}`], deadline);
+		if (result.timedOut) throw unreachable(`looking for ${id} in ${this.path} ran past its deadline`);
+		return result.code === 0;
 	}
 
 	async isAncestor(ancestor: string, descendant: string, deadline: Deadline): Promise<boolean> {

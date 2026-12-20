@@ -41,6 +41,20 @@ describe("reading a changeset at a commit of the branch", { timeout: 60_000 }, (
 		expect(keys(await store.list(changeset))).toEqual(["a", "b"]);
 	});
 
+	it("fails as unreachable when git cannot say whether it holds the commit, and never reads it as off the branch", async () => {
+		const store = await remote.open();
+		await store.add([check("a")]);
+		const earlier = remote.tip()!;
+		await store.add([check("b")]);
+		const run = RecordRepository.prototype.run;
+		vi.spyOn(RecordRepository.prototype, "run").mockImplementation(function (this: RecordRepository, args, ...rest) {
+			return args[0] === "cat-file" && args[1] === "-e"
+				? Promise.resolve({ code: -1, stdout: "", stdoutBytes: Buffer.alloc(0), stderr: "", timedOut: true })
+				: run.call(this, args, ...rest);
+		});
+		await expect(store.readAt(changeset, earlier)).rejects.toMatchObject({ code: "unreachable" });
+	});
+
 	it("reads the tip itself", async () => {
 		const store = await remote.open();
 		await store.add([check("a"), check("b")]);
