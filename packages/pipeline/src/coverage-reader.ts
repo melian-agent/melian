@@ -280,7 +280,10 @@ export class PresentChange {
 		});
 	}
 
-	/** A change given whole, for a reader with no clone. */
+	/**
+	 * A change given whole, for a reader with no clone. `moved` gives, for each head a record names, where each of its
+	 * files that moved is now, or `null` where the caller cannot say; a head it leaves out counts as `null`.
+	 */
 	static of(fields: {
 		readonly revision: string;
 		readonly keys: readonly string[];
@@ -289,8 +292,12 @@ export class PresentChange {
 		readonly changed: TreePairs;
 		readonly rows: Readonly<Record<string, string>>;
 		readonly cited: TreePairs;
+		readonly moved: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
 	}): PresentChange {
-		return new PresentChange({ ...fields, rows: new Map(Object.entries(fields.rows)), moved: new Map() });
+		const moved = Object.entries(fields.moved).map(
+			([head, paths]) => [head, paths === null ? undefined : new Map(Object.entries(paths))] as const,
+		);
+		return new PresentChange({ ...fields, rows: new Map(Object.entries(fields.rows)), moved: new Map(moved) });
 	}
 
 	/** The entries of the changed file keyed `key` now, `undefined` for one with no pair. */
@@ -305,12 +312,12 @@ export class PresentChange {
 	/**
 	 * Whether a debt on `path`, as the head `from` held it, falls on the key `key` now: `path` itself, and where git says
 	 * the file went. The old path keeps it, since the lenses that apply where the file went may not include the one that
-	 * owes it. Where git could not say, every key, since a rewrite can move content into a file modified at its own path.
+	 * owes it. Where git could not say, or `from` was looked up nowhere, every key, since a rewrite can move content into a
+	 * file modified at its own path.
 	 */
 	reaches(from: string, path: string, key: string): boolean {
-		if (key === path || !this.#moved.has(from)) return key === path;
 		const moved = this.#moved.get(from);
-		return moved === undefined || key === moved.get(path);
+		return key === path || moved === undefined || key === moved.get(path);
 	}
 
 	/** The entries of `path` now, as a record that cites it states them. */

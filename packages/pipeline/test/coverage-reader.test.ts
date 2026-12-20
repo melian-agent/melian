@@ -299,10 +299,13 @@ type Now = {
 	readonly keys?: readonly string[];
 	readonly sides?: Sides;
 	readonly mergeBases?: MergeBases;
+	/** Where each head's files went; by default every fixture head's stayed where they were. */
+	readonly moved?: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
 };
 const present = (now: Now) => {
 	const keys = now.keys ?? ["a.ts"];
 	return PresentChange.of({
+		moved: now.moved ?? Object.fromEntries(["b", "c", "d"].map((digit) => [at(digit).head, {}])),
 		revision: Revision.key(now.sides ?? R1),
 		keys,
 		mergeBases: now.mergeBases ?? "one",
@@ -491,6 +494,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			changed: pairs(W1, ["a.ts"]),
 			rows: { "a.ts": "e".repeat(64) },
 			cited: pairs(W1, ["a.ts"]),
+			moved: {},
 		});
 		const set = RecordSet.of(reviewed(record), { counts: everyRecordCounts, payloads: reviewPayloads });
 		expect(CoverageReader.of(set, changeset).read(now, lenses()).rows[0]!.reasons).toEqual(["fileChanged"]);
@@ -511,6 +515,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			}),
 			rows: { "a.ts": rowsOf(W1, "a.ts") },
 			cited: pairs(W1, ["a.ts"]),
+			moved: {},
 		});
 		const set = RecordSet.of(reviewed(record), { counts: everyRecordCounts, payloads: reviewPayloads });
 		expect(CoverageReader.of(set, changeset).read(now, lenses()).rows[0]!.reasons).toEqual(["fileChanged"]);
@@ -2661,15 +2666,29 @@ describe("rule 6 at later heads", () => {
 });
 
 describe("a change given whole", () => {
-	it("follows no rename, since no clone can be asked", () => {
-		const F = finding("a.ts");
-		const answered = read(reviewed(run({ world: W1, sightings: [F] })), {
-			world: { ...W2, "n.ts": [null, "4"] },
-			keys: ["a.ts", "n.ts"],
-		});
-		expect(summary(answered).filter((row) => row.includes(" correctness: "))).toEqual([
+	const rows = (moved: Now["moved"]) =>
+		summary(
+			read(reviewed(run({ world: W1, sightings: [finding("a.ts")] })), {
+				world: { ...W2, "n.ts": [null, "4"] },
+				keys: ["a.ts", "n.ts"],
+				moved,
+			}),
+		).filter((row) => row.includes(" correctness: "));
+
+	it("follows each head's files where the caller says they went", () => {
+		expect(rows({ [R1.head]: {} })).toEqual([
 			"a.ts correctness: changedFinding,fileChanged",
 			"n.ts correctness: noRecord",
 		]);
+		expect(rows({ [R1.head]: { "a.ts": "n.ts" } })).toEqual([
+			"a.ts correctness: changedFinding,fileChanged",
+			"n.ts correctness: changedFinding,noRecord",
+		]);
+	});
+
+	it("owes every key for a head the caller cannot place, or does not name", () => {
+		const every = ["a.ts correctness: changedFinding,fileChanged", "n.ts correctness: changedFinding,noRecord"];
+		expect(rows({ [R1.head]: null })).toEqual(every);
+		expect(rows({})).toEqual(every);
 	});
 });
