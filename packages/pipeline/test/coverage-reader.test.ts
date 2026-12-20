@@ -2156,19 +2156,32 @@ describe("on real git", () => {
 				`#!/bin/sh\ncase " $* " in *" -B "*) echo >> '${count}' ;; esac\nexec '${real}' "$@"\n`,
 				{ mode: 0o755 },
 			);
+			const sightedAt = Revision.parseKey(set.records().find((each) => each.kind === "lens")!.revision!)!.head;
 			const lookups = async (elapsed: number) => {
 				rmSync(count, { force: true });
 				const times = [1_000, 1_000 + elapsed];
 				vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
 				try {
-					await PresentChange.read(changeset, set, { clock: () => times.shift() ?? 1_000 + elapsed });
+					const now = await PresentChange.read(changeset, set, { clock: () => times.shift() ?? 1_000 + elapsed });
+					// A head looked up nowhere owes every changed file.
+					return {
+						count: existsSync(count) ? readFileSync(count, "utf8").length : 0,
+						price: now.reaches(sightedAt, "src/cart.ts", "src/price.ts"),
+					};
 				} finally {
 					vi.unstubAllEnvs();
 				}
-				return existsSync(count) ? readFileSync(count, "utf8").length : 0;
 			};
-			expect(await lookups(59_999)).toBe(1);
-			expect(await lookups(60_000)).toBe(0);
+			expect(await lookups(0)).toEqual({ count: 1, price: false });
+			expect((await lookups(59_999)).count).toBe(1);
+			expect(await lookups(60_000)).toEqual({ count: 0, price: true });
+			// A lookup started late has only what is left of the pass: here 1 second, against a git that takes 5.
+			writeFileSync(join(bin, "git"), `#!/bin/sh\ncase " $* " in *" -B "*) sleep 5 ;; esac\nexec '${real}' "$@"\n`, {
+				mode: 0o755,
+			});
+			const started = performance.now();
+			expect(await lookups(59_000)).toEqual({ count: 0, price: true });
+			expect(performance.now() - started).toBeLessThan(4_000);
 		});
 
 		// A named limit: git's rename detection needs 50% similarity, so past it the rename reads as a deletion and an
