@@ -323,6 +323,8 @@ describe("ReviewRecords", () => {
 		expect(unprobed.claims.map(({ from, probed }) => ({ from: from.length, probed }))).toEqual([
 			{ from: 1, probed: [] },
 		]);
+		// Another claim's probe was shown, not this one's.
+		expect(write(new Set([probeClaimKey({ id: "f".repeat(16), source })])).claims[0]?.probed).toEqual([]);
 		expect(write(new Set([probeClaimKey({ id: severe.properties.id, source })])).claims[0]?.probed).toEqual([
 			probing.id,
 		]);
