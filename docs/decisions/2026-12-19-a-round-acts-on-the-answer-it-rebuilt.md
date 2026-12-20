@@ -176,6 +176,8 @@ Part (a) itself splits into two stacked pull requests along one seam, and nothin
 - **(a1) The reader rules and payload versions.** Verification payload version 6 with `from` and `probed`, written for the texts and probes each verifier was shown; the rules in [What a judgement applies to](#what-a-judgement-applies-to); account payload version 4 and its basis; `covered` in the relay and `RecordedRound` from the basis. Nothing acts on the answer yet: `melian coverage` prints it, a stricter reader only owes more, and every account (a1) writes has `basis: null`. After (a1), an older build that lists a changeset holding verification payload version 6 or account version 4 refuses those records, which fails closed. Its reader edits wait for #847. About 1,400 lines.
 - **(a2) The review flow.** `--owed-from`, the plan as a cache, each lens reading what it owes, `covered` in the review, the working-state key, `relied`, carried candidates with the verification task's `carried` input and version 8, and the host verdict. It is the first pull request that acts on the answer, so it carries the merge that lets every candidate be judged, and it waits for #807. About 1,900 lines.
 
+Each part has its own issue: (a1) is [issue #860](https://github.com/melian-agent/melian/issues/860), (a2) is [issue #861](https://github.com/melian-agent/melian/issues/861), and (b) is [issue #862](https://github.com/melian-agent/melian/issues/862).
+
 ## Readers and writers
 
 | Fact | Writer or reader | Who | Test |

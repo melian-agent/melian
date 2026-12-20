@@ -1,0 +1,3 @@
+# Issue #805: the decision links its three parts
+
+The coordinator filed the three parts of the owed-only round as issues: [issue #860](https://github.com/melian-agent/melian/issues/860) for the reader rules and payload versions, [issue #861](https://github.com/melian-agent/melian/issues/861) for the review flow, and [issue #862](https://github.com/melian-agent/melian/issues/862) for owing a probing finding's file and publishing carried findings. The decision's "How it lands" now names each. [Pull request #857](https://github.com/melian-agent/melian/pull/857) stays the decision alone and closes [issue #805](https://github.com/melian-agent/melian/issues/805).
