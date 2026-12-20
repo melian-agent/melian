@@ -574,6 +574,7 @@ export {
 	type RoundMembership,
 } from "./pull-request-rounds.ts";
 export {
+	canonicalHash,
 	canonicalJson,
 	everyRecordCounts,
 	hashPattern,

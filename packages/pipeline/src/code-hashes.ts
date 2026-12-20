@@ -56,7 +56,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "4619e0f8a7273b303d1baef139d8d1b0f29115a72da3bbd4d7fcf5a7355cbb8f",
+	"packages/core/src/index.ts": "0a71213d69e4374788c1f18486eb0368cf22a4ae78d1dd51c2c097460c22b6e2",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -88,11 +88,11 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "3673a2d0b2b6095b5f6f55b76dedb1187d55f08ae47bf87b64f9d607b9d2ae3a",
+	"packages/core/src/record-payloads.ts": "12658e7d45ac94291ac8488cae5cd4013c4f8424bde4d70ff0f77d3feec991de",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
-	"packages/core/src/record.ts": "f1129113d040c60fba8eee29abaa50f86a9c520f99cc0b95e00e2ec8d712a2b2",
+	"packages/core/src/record.ts": "87c4d0d05a250c6c315f7a8d67bec1473e18128bfad02859122964990bb1c26b",
 
 	"packages/core/src/render.ts": "edcd7bb135575dcb21f38490059f40a25626d9af5e34a0b10235ff20ac6e1fe0",
 

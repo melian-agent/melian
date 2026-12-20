@@ -1137,8 +1137,14 @@ describe("a version 6 verification", () => {
 		expect(check("verification", payload({ from, probed: [] }))).toBeUndefined();
 	});
 
-	it("refuses a claim that names no texts, or leaves out either list", () => {
-		expect(check("verification", payload({ from: [], probed: [] }))).toMatch(/schema at \/claims\/0\/from/);
+	it("takes a claim naming no lens text, as a claim on a static check's finding does", () => {
+		expect(check("verification", payload({ from: [], probed: [] }))).toBeUndefined();
+		expect(check("verification", payload({ from: [], probed: [lensRecord("2")] }))).toBe(
+			"names a probed record at /claims/0/probed that its texts at /claims/0/from do not",
+		);
+	});
+
+	it("refuses a claim that leaves out either list", () => {
 		expect(check("verification", payload({ probed: [] }))).toMatch(/^does not match its schema/);
 		expect(check("verification", payload({ from }))).toMatch(/^does not match its schema/);
 	});
