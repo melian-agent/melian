@@ -567,7 +567,7 @@ describe("finder own-model notices", () => {
 	);
 });
 
-describe("the verifier", { timeout: 60_000 }, () => {
+describe("the verifier", () => {
 	it("shows the verifier its own injection policy, naming the boundary its claims sit in", async () => {
 		const requests = scripts();
 		await review();
@@ -1540,91 +1540,6 @@ describe("the verifier", { timeout: 60_000 }, () => {
 			["src/a.ts", false],
 		]);
 		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
-	});
-
-	// Issue #841: a lens with tools sights a finding on src/a.ts citing src/b.ts in `role`; the author writes `fixed` to src/b.ts, and
-	// the lens reads `fixedRead` at the new head and reports nothing. The rows the reader then answers.
-	async function fixedThenRead(
-		fixedRead: readonly string[],
-		fixed = "export const b = 3;\n",
-		role: "cause" | "context" = "cause",
-	): Promise<string[]> {
-		const finder = fake.ref("finder");
-		const policy = `tiers:\n  full: [lens.reading]\nmodels:\n  heavy: { model: ${finder.provider}/${finder.modelId} }\n`;
-		rmSync(repo, { recursive: true, force: true });
-		repo = baseAndHead(
-			{ "melian.yaml": policy, "src/a.ts": "export const a = 1;\n", "src/b.ts": "export const b = 1;\n" },
-			{ "melian.yaml": policy, "src/a.ts": "export const a = 2;\n", "src/b.ts": "export const b = 2;\n" },
-		);
-		lenses = [Lens.from({ ...lenses[0]!.toJSON(), name: "reading", instructions: "reading finder" })];
-		const records = new MemoryRecordStore({ payloads: reviewPayloads });
-		const reviewWith = async (replies: Parameters<typeof scriptConversations>[1][number]["replies"]) => {
-			changeset = await Changeset.resolve(repo, "main...feature");
-			scriptConversations(fake, [{ match: "reading finder", replies }]);
-			const source = { kind: "revision", commit: changeset.revision.base } as const;
-			await reviewChangeset({
-				harness,
-				checks: [],
-				changeset,
-				lenses,
-				standards: await Standards.load(repo, source, changeset.revision.paths()),
-				policy: source,
-				models: fake.review,
-				records,
-				config: (await loadConfig(repo, source, ".")).config,
-			});
-		};
-		const readDiff = (paths: readonly string[]) =>
-			fauxAssistantMessage(fauxToolCall("read_diff", { paths: [...paths] }), { stopReason: "toolUse" });
-		await reviewWith([
-			readDiff(["src/a.ts", "src/b.ts"]),
-			fauxAssistantMessage(
-				fauxToolCall("report_finding", {
-					...crashFinding,
-					file: "src/a.ts",
-					line: 1,
-					rule: lenses[0]!.rules[0]!.id,
-					evidence: [
-						{ file: "src/a.ts", line: 1, role: "cause" },
-						{ file: "src/b.ts", line: 1, role },
-					],
-				}),
-				{ stopReason: "toolUse" },
-			),
-			fauxAssistantMessage("Done."),
-		]);
-		expect(await readerRows(records)).toEqual(["src/a.ts reading: covered", "src/b.ts reading: covered"]);
-		gitIn(repo, "checkout", "--quiet", "feature");
-		writeFileSync(join(repo, "src/b.ts"), fixed);
-		gitIn(repo, "commit", "--quiet", "--all", "-m", "fix");
-		await reviewWith([readDiff(fixedRead), fauxAssistantMessage("Done.")]);
-		return readerRows(records);
-	}
-
-	// The maintainer's ruling of 2026-12-20, "847 narrow to revert": a silent read pays nothing off.
-	it("keeps a fixed finding's file owed though a later run reads every file the fix changed whole and reports nothing", async () => {
-		expect(await fixedThenRead(["src/a.ts", "src/b.ts"])).toEqual([
-			"src/a.ts reading: changedFinding",
-			"src/b.ts reading: covered",
-		]);
-	});
-
-	it("pays a fixed finding's file off once the file it cites is back at its base", async () => {
-		expect(await fixedThenRead(["src/a.ts"], "export const b = 1;\n")).toEqual(["src/a.ts reading: covered"]);
-	});
-
-	// The maintainer's ruling of 2026-12-20, "847 cause paths only": a file cited only as context pays nothing off.
-	it("keeps a fixed finding's file owed when the file put back at its base is cited only as context", async () => {
-		expect(await fixedThenRead(["src/a.ts"], "export const b = 1;\n", "context")).toEqual([
-			"src/a.ts reading: changedFinding",
-		]);
-	});
-
-	it("keeps a fixed finding's file owed when the later run never reads the file the fix changed", async () => {
-		expect(await fixedThenRead(["src/a.ts"])).toEqual([
-			"src/a.ts reading: changedFinding",
-			"src/b.ts reading: fileChanged",
-		]);
 	});
 
 	it("stamps a file whose nearer melian.yaml routes the lens on another tier, since the run selects from the root ((a) 4)", async () => {

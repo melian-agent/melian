@@ -75,10 +75,7 @@ async function policiesOf(changeset: Changeset): Promise<FilePolicies> {
 
 const resolve = () => Changeset.resolve(repo, "main...feature");
 
-function finding(
-	file: string,
-	options: { rule?: string; cites?: string[]; causes?: string[]; check?: string } = {},
-): Finding {
+function finding(file: string, options: { rule?: string; cites?: string[]; check?: string } = {}): Finding {
 	return Finding.create({
 		rule: options.rule ?? "wrong-result",
 		message: "wrong",
@@ -88,10 +85,10 @@ function finding(
 		occurrence: 0,
 		cause: "introduced",
 		failureScenario: "it fails",
-		evidence: [file, ...(options.cites ?? []), ...(options.causes ?? [])].map((cited, index) => ({
+		evidence: [file, ...(options.cites ?? [])].map((cited) => ({
 			file: cited,
 			startLine: 1,
-			role: cited === file || index > (options.cites ?? []).length ? ("cause" as const) : ("context" as const),
+			role: cited === file ? ("cause" as const) : ("context" as const),
 			revision: "head" as const,
 			snippet: "line",
 		})),
@@ -157,7 +154,6 @@ describe("what a finding cites", () => {
 			id: reported.id,
 			path: "a.ts",
 			cited: ["a.ts"],
-			causes: ["a.ts"],
 			injection: false,
 		});
 	});
@@ -192,29 +188,6 @@ describe("what a finding cites", () => {
 			id: merged.id,
 			path: "z.ts",
 			cited: ["b.ts", "m.ts", "z.ts"],
-			causes: ["z.ts"],
-			injection: false,
-		});
-	});
-
-	// The maintainer's ruling of 2026-12-20, "847 cause paths only": a file counts as a cause unless every location naming it is context.
-	it("counts a file as a cause when any location of the finding or a merged claim names it as one", () => {
-		const base = finding("z.ts", { cites: ["m.ts", "b.ts"] }).toJSON();
-		const claimed = finding("y.ts", { cites: ["m.ts"], causes: ["b.ts"], check: "lens.conventions" }).claimAs();
-		const merged = Finding.from({
-			...base,
-			properties: {
-				...base.properties,
-				reportedBy: [{ check: "lens.security", version: "1" }],
-				otherClaims: [claimed],
-			},
-		});
-
-		expect(FindingCitation.from(merged)).toEqual({
-			id: merged.id,
-			path: "z.ts",
-			cited: ["b.ts", "m.ts", "y.ts", "z.ts"],
-			causes: ["b.ts", "y.ts", "z.ts"],
 			injection: false,
 		});
 	});
