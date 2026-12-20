@@ -266,7 +266,7 @@ export class PresentChange {
 		const moved = new Map<string, ReadonlyMap<string, string> | undefined>();
 		for (const head of heads) {
 			const left = deadlineMs - (clock() - started);
-			moved.set(head, left > 0 ? await movedPaths(repoRoot, head, revision.head, left) : undefined);
+			moved.set(head, left > 0 ? await movedPaths(repoRoot, revision.base, head, revision.head, left) : undefined);
 		}
 		return new PresentChange({
 			revision: Revision.key(revision),

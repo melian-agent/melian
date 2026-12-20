@@ -65,13 +65,27 @@ describe("movedPaths", () => {
 			writeFileSync(join(root, "src", "price.ts"), "p2\n");
 			writeFileSync(join(root, "src", "new.ts"), "n\n");
 		});
-		expect(await movedPaths(root, from, to)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
+		expect(await movedPaths(root, to, from, to)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
 	});
 
 	it("keeps a byte-order mark that begins a path", async () => {
 		const marked = `${String.fromCharCode(0xfeff)}basket.ts`;
 		const { root, from, to } = repository((root) => git(root, "mv", "src/cart.ts", marked));
-		expect(await movedPaths(root, from, to)).toEqual(new Map([["src/cart.ts", marked]]));
+		expect(await movedPaths(root, to, from, to)).toEqual(new Map([["src/cart.ts", marked]]));
+	});
+
+	it("reads attributes from the commit it is given, never the checkout", async () => {
+		// Git ignores a CR before LF when it weighs text, but not in a file marked binary.
+		const lines = (end: string) => Array.from({ length: 40 }, (_, line) => `cart line ${line}${end}`).join("");
+		const { root, from, to } = repository(
+			(root) => {
+				rmSync(join(root, "src", "cart.ts"));
+				writeFileSync(join(root, "src", "basket.ts"), lines("\n"));
+			},
+			(root) => writeFileSync(join(root, "src", "cart.ts"), lines("\r\n")),
+		);
+		writeFileSync(join(root, ".gitattributes"), "*.ts -diff\n");
+		expect(await movedPaths(root, to, from, to)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
 	});
 
 	it("follows content when a file is renamed away and another renamed into its path", async () => {
@@ -79,7 +93,7 @@ describe("movedPaths", () => {
 			git(root, "mv", "src/cart.ts", "src/basket.ts");
 			git(root, "mv", "src/other.ts", "src/cart.ts");
 		});
-		expect(await movedPaths(root, from, to)).toEqual(
+		expect(await movedPaths(root, to, from, to)).toEqual(
 			new Map([
 				["src/cart.ts", "src/basket.ts"],
 				["src/other.ts", "src/cart.ts"],
@@ -89,8 +103,8 @@ describe("movedPaths", () => {
 
 	it("answers nothing for a commit the clone does not hold", async () => {
 		const { root, to } = repository(() => {});
-		expect(await movedPaths(root, "e".repeat(40), to)).toBeUndefined();
-		expect(await movedPaths(root, to, to)).toEqual(new Map());
+		expect(await movedPaths(root, to, "e".repeat(40), to)).toBeUndefined();
+		expect(await movedPaths(root, to, to, to)).toEqual(new Map());
 	});
 
 	it("runs no git for a side that is not a commit ID", async () => {
@@ -98,24 +112,25 @@ describe("movedPaths", () => {
 		const marker = join(root, "ran");
 		standIn(`touch '${marker}'`);
 		for (const from of ["--output=/tmp/x", "E".repeat(40), "e".repeat(39)])
-			expect(await movedPaths(root, from, to)).toBeUndefined();
-		expect(await movedPaths(root, to, "e".repeat(41))).toBeUndefined();
+			expect(await movedPaths(root, to, from, to)).toBeUndefined();
+		expect(await movedPaths(root, to, to, "e".repeat(41))).toBeUndefined();
+		expect(await movedPaths(root, "--output=/tmp/x", to, to)).toBeUndefined();
 		expect(existsSync(marker)).toBe(false);
 		// A SHA-256 repository names commits by 64 digits, so such a side runs git.
-		expect(await movedPaths(root, "e".repeat(64), to)).toEqual(new Map());
+		expect(await movedPaths(root, to, "e".repeat(64), to)).toEqual(new Map());
 		expect(existsSync(marker)).toBe(true);
 	});
 
 	it("answers nothing once git fails or passes its deadline", async () => {
 		const { root, from, to } = repository(() => {});
 		vi.stubEnv("PATH", scratch());
-		expect(await movedPaths(root, from, to)).toBeUndefined();
+		expect(await movedPaths(root, to, from, to)).toBeUndefined();
 		vi.unstubAllEnvs();
 		standIn("exit 1");
-		expect(await movedPaths(root, from, to)).toBeUndefined();
+		expect(await movedPaths(root, to, from, to)).toBeUndefined();
 		standIn("exec sleep 5");
 		const started = Date.now();
-		expect(await movedPaths(root, from, to, 200)).toBeUndefined();
+		expect(await movedPaths(root, to, from, to, 200)).toBeUndefined();
 		expect(Date.now() - started).toBeLessThan(4000);
 	});
 
@@ -137,14 +152,14 @@ describe("movedPaths", () => {
 						writeFileSync(join(root, "gone", `${index}`), `gone ${index}\n`);
 				},
 			);
-			return movedPaths(root, from, to);
+			return movedPaths(root, to, from, to);
 		};
 		expect(await lookup(999)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
 		expect(await lookup(1000)).toBeUndefined();
 		// Anything git says on standard error beside an answer leaves the answer in doubt.
 		const { root, from, to } = repository(() => {});
 		standIn("printf 'R100\\0a\\0b\\0'; echo note >&2");
-		expect(await movedPaths(root, from, to)).toBeUndefined();
+		expect(await movedPaths(root, to, from, to)).toBeUndefined();
 	});
 
 	it("answers nothing for output it does not read", async () => {
@@ -154,9 +169,9 @@ describe("movedPaths", () => {
 		const unread = ["Z\\0a\\0", "ZA\\0a\\0", "AZ\\0a\\0", "R100\\0a\\0", "M\\0a", "C100\\0a\\0b\\0", "R\\0a\\0b\\0"];
 		for (const output of [...unread, "R100\\0a\\0b\\0\\377\\0x\\0", "R100\\0\\377\\0b\\0"]) {
 			standIn(`printf '${output}'`);
-			expect(await movedPaths(root, from, to), output).toBeUndefined();
+			expect(await movedPaths(root, to, from, to), output).toBeUndefined();
 		}
 		standIn("printf 'M100\\0a\\0R087\\0b\\0c\\0A\\0d\\0D\\0e\\0T\\0f\\0M\\0g\\0'");
-		expect(await movedPaths(root, from, to)).toEqual(new Map([["b", "c"]]));
+		expect(await movedPaths(root, to, from, to)).toEqual(new Map([["b", "c"]]));
 	});
 });

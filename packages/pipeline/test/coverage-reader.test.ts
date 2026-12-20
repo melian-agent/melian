@@ -2049,6 +2049,23 @@ describe("on real git", () => {
 		});
 
 		// The superset takes in a file modified at its path, which a rewrite may have moved the content into.
+		// Git ignores a CR before LF when it weighs text, but not in a file the head marks binary.
+		it("reads attributes from the change's base, never from a head", async () => {
+			const lines = (end: string) => Array.from({ length: 40 }, (_, line) => `cart line ${line}${end}`).join("");
+			const repo = baseAndHead(
+				{ "src/cart.ts": lines("\r\n"), "src/price.ts": "p1\n" },
+				{ "src/cart.ts": `${lines("\r\n")}h1\r\n`, "src/price.ts": "p2\n" },
+			);
+			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "rm", "--quiet", "src/cart.ts");
+				commit(repo, { ".gitattributes": "*.ts -diff\n", "src/basket.ts": `${lines("\n")}h1\n` });
+			});
+			expect(answered.filter((row) => row.startsWith("src/"))).toEqual([
+				"src/basket.ts correctness: changedFinding,noRecord",
+				"src/price.ts correctness: covered",
+			]);
+		});
+
 		it("owes every file the change touches when the sighting's head is gone from the clone", async () => {
 			const repo = baseAndHead(cart, h1);
 			const gone = gitIn(repo, "rev-parse", "HEAD");

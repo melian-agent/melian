@@ -187,18 +187,22 @@ const moveStatus = /^(?:[ADMT]|[MR]\d{3})$/;
 /**
  * Where each path that moved between commits `from` and `to` sits at `to`, by git's rename detection with rewrites
  * broken (`-B -M`), so a file renamed away while another takes its path is followed by content. These flags are this
- * lookup's alone, never {@link diffFlags}, which key coverage. `undefined` when git cannot answer: a commit missing
+ * lookup's alone, never {@link diffFlags}, which key coverage. Git reads attributes from the commit `attributes`, which
+ * the caller trusts, as {@link diff} reads them from its base. `undefined` when git cannot answer: a commit missing
  * from the clone, a failure, `deadlineMs` passed, a note on standard error such as a skipped rename search, or output
  * this does not read.
  */
 export async function movedPaths(
 	repoRoot: string,
+	attributes: string,
 	from: string,
 	to: string,
 	deadlineMs = 30_000,
 ): Promise<Map<string, string> | undefined> {
-	if (!commitShape.test(from) || !commitShape.test(to)) return undefined;
+	if (![attributes, from, to].every((side) => commitShape.test(side))) return undefined;
+	// A head's .gitattributes, checked out or committed, could mark files binary and so change what git calls a rename.
 	const args = [
+		`--attr-source=${attributes}`,
 		"-c",
 		"diff.renames=true",
 		"diff",
