@@ -396,6 +396,29 @@ export const verificationPayloadSchema = Type.Object(
 	strict,
 );
 
+/**
+ * A verification record's payload at version 6: each claim also names, in `from`, the lens record and finding hash of
+ * every text its verifier was shown, and in `probed`, the lens records whose probe evidence its verifier was shown.
+ */
+export const verificationPayloadV6Schema = Type.Object(
+	{
+		...verificationPayloadSchema.properties,
+		v: Type.Literal(6),
+		claims: Type.Array(
+			Type.Object(
+				{
+					...claim,
+					cited: Type.Array(fileEntriesSchema, { minItems: 1 }),
+					from: Type.Array(Type.Object({ record: recordId, finding: hash }, strict), { minItems: 1 }),
+					probed: Type.Array(recordId),
+				},
+				strict,
+			),
+		),
+	},
+	strict,
+);
+
 /** A verification record's payload as version 4 wrote it, whose outcomes name no members. */
 const verificationPayloadV4Schema = Type.Object(
 	{
@@ -605,6 +628,9 @@ export function lensFindings(payload: LensPayload | LensPayloadV3 | LegacyLensPa
 	return payload.v === 4 ? payload.sightings.map(({ finding }) => finding) : payload.sightings;
 }
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;
+/** A verification record's payload at version 6, whose claims name the texts and probes their verifier was shown. */
+export type VerificationPayloadV6 = Static<typeof verificationPayloadV6Schema>;
+type VerificationClaimV6 = VerificationPayloadV6["claims"][number];
 /** A verification record's payload as version 4 wrote it, whose outcomes name no members. */
 export type VerificationPayloadV4 = Static<typeof verificationPayloadV4Schema>;
 export type LegacyVerificationPayload = Static<typeof legacyVerificationPayloadSchema>;
@@ -776,7 +802,9 @@ export const reviewPayloads: PayloadChecks = {
 						? verificationPayloadV3Schema
 						: named === 4
 							? verificationPayloadV4Schema
-							: verificationPayloadSchema;
+							: named === 5
+								? verificationPayloadSchema
+								: verificationPayloadV6Schema;
 		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
 		const { claims, dismissals, check, outcomes } = payload as VerificationPayload | LegacyVerificationPayload;
@@ -802,6 +830,17 @@ export const reviewPayloads: PayloadChecks = {
 			({ members }) => members !== undefined && !ordered(members, byText),
 		);
 		if (unordered !== -1) return `lists the members at /outcomes/${unordered}/members out of order, or one twice`;
+		for (const [index, claim] of (claims as readonly Partial<VerificationClaimV6>[]).entries()) {
+			const { from, probed } = claim;
+			if (from === undefined || probed === undefined) continue;
+			if (!ordered(from, (a, b) => byText(a.record, b.record) || byText(a.finding, b.finding)))
+				return `lists the texts at /claims/${index}/from out of order, or one twice`;
+			if (!ordered(probed, byText))
+				return `lists the probed records at /claims/${index}/probed out of order, or one twice`;
+			const shown = new Set(from.map((each) => each.record));
+			if (!probed.every((record) => shown.has(record)))
+				return `names a probed record at /claims/${index}/probed that its texts at /claims/${index}/from do not`;
+		}
 		return undefined;
 	},
 	walkthrough: (payload) => shape(walkthroughPayloadSchema, payload),
