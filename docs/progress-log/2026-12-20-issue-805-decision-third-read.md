@@ -1,0 +1,3 @@
+# Issue #805: the decision after its third read
+
+[Pull request #857](https://github.com/melian-agent/melian/pull/857)'s decision now takes in the third read. A probing lens's unjudged sighting is never a verification candidate, so no verifier without its probes can refute it, and it keeps the answer not reviewed, as the maintainer's ruling of 2026-12-20 requires. For a `git:` store the account's basis names a `melian/state` commit, so the relay and `RecordedRound` read a whole store state and a batch cannot leave a record out. A `dir:` basis backs a skip only for a reader of that directory. No code yet.
