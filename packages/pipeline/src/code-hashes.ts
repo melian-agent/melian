@@ -180,7 +180,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/docker-runsc.ts": "d409807dedcf34e0a66e3ab574b338862c31bfbcbef59e1b29b042b922efd07e",
 
-	"packages/pipeline/src/docker-workspace.ts": "e82bd785742efdcf5396adee39250b8a732a7a0123383e3fd535bffc2944e4f3",
+	"packages/pipeline/src/docker-workspace.ts": "681e684b2a9fee46881858fc1fe1661365b6b95bf6497b7a1b1fdffc80fbd822",
 
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 
@@ -291,7 +291,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/workspace-files.ts": "f4632c16316c30653329ed03d2a70ad68578a3aac9d38fca7b96f54d2eed89cd",
 
-	"packages/pipeline/src/workspace.ts": "08d249ba4b223393cb3f6aa5bf647e7b4e319862f3d861783cd8b2f5046b64b0",
+	"packages/pipeline/src/workspace.ts": "257f3c23420c8853e893c4da2c2ead8a142c2aa2ad20d92e92cef01cbb6308bc",
 };
 
 export const producerModules: Readonly<Record<string, readonly string[]>> = {

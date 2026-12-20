@@ -231,7 +231,10 @@ real("a workspace in Docker on gVisor", { timeout: 180_000 }, () => {
 		expect(past.exitCode).toBe(137);
 		if (limits === "unreadable")
 			process.stderr.write("skipped part: the host's memory or cpu cgroup of a container cannot be read here\n");
-		else expect(limits).toEqual({ memory: 4 * 1024 ** 3, swap: 0, cpus: 4 });
+		else {
+			const share = / cpus ([1-4]) /.exec((await DockerAdapter.find({ name })).kind)?.[1];
+			expect(limits).toEqual({ memory: 4 * 1024 ** 3, swap: 0, cpus: Number(share) });
+		}
 	});
 
 	// Under runsc each process in the sandbox costs the host about two pids, so the decision measures what a command

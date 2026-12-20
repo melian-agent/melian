@@ -326,7 +326,8 @@ export class DockerAdapter implements WorkspaceAdapter {
 	readonly #user: string;
 	readonly #walks: boolean;
 	readonly #walk: (path: string) => Promise<void>;
-	readonly #walked = new Set<string>();
+	// Each copy's walk, shared by every command in it, so no command starts while a walk an ended one began still runs.
+	readonly #walking = new Map<string, Promise<void>>();
 	readonly #slots: ContainerSlots;
 	readonly #call: (tool: string, args: readonly string[], timeout: number) => Promise<ToolResult>;
 	readonly #spawn: (tool: string, args: readonly string[]) => ToolProcess;
@@ -474,16 +475,20 @@ export class DockerAdapter implements WorkspaceAdapter {
 		const name = this.#name();
 		if (!/^melian-ws-[a-z0-9-]{1,64}$/.test(name))
 			throw new WorkspaceError("invalid", `${name} is not a name Melian gives a container`);
-		// Ending a command does not wait for its walk or its inspection, which has a bound of its own outside the deadline.
-		return new DockerCommand(this.#slots, async (ending) => {
-			if (this.#walks && !this.#walked.has(request.directory)) {
-				const walk = this.#walk(request.directory).then(() => {
-					this.#walked.add(request.directory);
-				});
+		// Ending a command does not wait for its walk or its inspection, which counts against the deadline and has its own bound.
+		return new DockerCommand(this.#slots, async (ended, ending) => {
+			if (this.#walks) {
+				let walk = this.#walking.get(request.directory);
+				if (walk === undefined) {
+					walk = this.#walk(request.directory);
+					this.#walking.set(request.directory, walk);
+					walk.catch(() => this.#walking.delete(request.directory));
+				}
 				if ((await unlessEnded(walk, ending)) === undefined) return undefined;
 			}
 			const inspected = await unlessEnded(this.#inspect(tool, request.image), ending);
-			if (inspected === undefined) return undefined;
+			// The race settles a job before this resumes, and an end() can run between them.
+			if (inspected === undefined || ended()) return undefined;
 			const never = (refusal: DockerRefusal) =>
 				new WorkspaceError("unavailable", `the command never started: ${refusal.reason} (${refusal.cause})`);
 			if (inspected.value === "missing")
@@ -595,8 +600,26 @@ export class DockerAdapter implements WorkspaceAdapter {
 
 	// Runs Melian's own image under every flag a command gets, in a slot of its own, and refuses unless gVisor's kernel
 	// answered. A check whose container outlives every kill keeps its slot and its directory, as a command does.
+	// Its bound covers the wait for a slot as well as the check's container.
 	async #kernelCheck(tool: string): Promise<DockerRefusal | undefined> {
-		await this.#slots.claim().granted;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const late = new Promise<"late">((resolve) => {
+			timer = setTimeout(() => resolve("late"), this.#checkTimeout);
+		});
+		try {
+			const claim = this.#slots.claim();
+			if ((await Promise.race([claim.granted, late])) === "late") {
+				claim.withdraw();
+				if (await claim.granted) this.#slots.release();
+				return refused("kernel-check-failed", `the kernel check waited past ${this.#checkTimeout} ms for a slot`);
+			}
+			return await this.#checkInSlot(tool, late);
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+
+	async #checkInSlot(tool: string, late: Promise<"late">): Promise<DockerRefusal | undefined> {
 		let directory: string | undefined;
 		let kept = false;
 		const fail = (cause: DockerCause, reason: string) => refused(cause, reason);
@@ -615,18 +638,9 @@ export class DockerAdapter implements WorkspaceAdapter {
 					chunks.push(chunk);
 				},
 			);
-			let timer: ReturnType<typeof setTimeout> | undefined;
-			let exit: AdapterExit | "late" | Error;
-			try {
-				exit = await Promise.race([
-					check.wait(),
-					new Promise<"late">((resolve) => {
-						timer = setTimeout(() => resolve("late"), this.#checkTimeout);
-					}),
-				]).catch((failure: unknown) => (failure instanceof Error ? failure : new Error(String(failure))));
-			} finally {
-				clearTimeout(timer);
-			}
+			const exit: AdapterExit | "late" | Error = await Promise.race([check.wait(), late]).catch(
+				(failure: unknown) => (failure instanceof Error ? failure : new Error(String(failure))),
+			);
 			try {
 				await check.end();
 			} catch (failure) {
@@ -663,7 +677,10 @@ class DockerCommand implements AdapterCommand {
 	#ended = false;
 	#ending: Promise<void> | undefined;
 
-	constructor(slots: ContainerSlots, launch: (ending: Promise<void>) => Promise<ContainerCommand | undefined>) {
+	constructor(
+		slots: ContainerSlots,
+		launch: (ended: () => boolean, ending: Promise<void>) => Promise<ContainerCommand | undefined>,
+	) {
 		this.#slots = slots;
 		this.#endingNow = new Promise<void>((resolve) => {
 			this.#endNow = resolve;
@@ -673,7 +690,7 @@ class DockerCommand implements AdapterCommand {
 		this.#ready = claim.granted.then(async (held) => {
 			if (!held) return undefined;
 			try {
-				const command = this.#ended ? undefined : await launch(this.#endingNow);
+				const command = this.#ended ? undefined : await launch(() => this.#ended, this.#endingNow);
 				if (command === undefined) slots.release();
 				return command;
 			} catch (failure) {

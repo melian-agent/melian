@@ -810,13 +810,32 @@ describe("the kernel check at open", () => {
 		const refusal = await adapter.refusal(recipe);
 		expect(refusal?.cause).toBe("kernel-check-failed");
 		expect(refusal?.reason).toContain("did not stop after 5 kills");
-		expect((await stat(mounted(docker.runs[0]!.args))).isDirectory()).toBe(true);
+		const kept = mounted(docker.runs[0]!.args);
+		try {
+			expect((await stat(kept)).isDirectory()).toBe(true);
+		} finally {
+			await rm(kept, { recursive: true, force: true });
+		}
 		let granted = false;
 		void slots.claim().granted.then(() => {
 			granted = true;
 		});
 		await settled();
 		expect(granted).toBe(false);
+	});
+
+	it("counts its wait for a slot against its time, and gives the claim back once that time has passed", async () => {
+		const docker = new FakeDocker();
+		const slots = new ContainerSlots(1);
+		const adapter = await DockerAdapter.find(docker.options({ slots, checkTimeout: 50 }));
+		void slots.claim();
+		expect(await adapter.refusal(recipe)).toEqual({
+			cause: "kernel-check-failed",
+			reason: "the kernel check waited past 50 ms for a slot",
+		});
+		expect(docker.runs).toEqual([]);
+		slots.release();
+		expect(await slots.claim().granted).toBe(true);
 	});
 
 	it("frees its slot and its directory once a check's container is gone", async () => {
@@ -837,6 +856,41 @@ describe("the kernel check at open", () => {
 });
 
 describe("a command's deadline", () => {
+	it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])(
+		"starts no container once a command has ended, %i microtasks after its image's inspection answered",
+		async (hops) => {
+			const docker = new FakeDocker();
+			const base = docker.options();
+			let started: ReturnType<DockerAdapter["start"]> | undefined;
+			let ended = false;
+			const afterEnd: boolean[] = [];
+			const later = (left: number, then: () => void): void => {
+				if (left === 0) then();
+				else queueMicrotask(() => later(left - 1, then));
+			};
+			const adapter = await DockerAdapter.find({
+				...base,
+				call: async (tool, args) => {
+					const result = await base.call!(tool, args, 0);
+					if (args[0] === "image" && args.at(-1) === image)
+						later(hops, () => {
+							ended = true;
+							void started?.end();
+						});
+					return result;
+				},
+				spawn: (tool, args) => {
+					afterEnd.push(ended);
+					return base.spawn!(tool, args);
+				},
+			});
+			started = adapter.start(request, () => {});
+			await until(() => ended);
+			await started.end();
+			expect(afterEnd).not.toContain(true);
+		},
+	);
+
 	it("gives every call to the client 30 seconds, or the time its options give", async () => {
 		for (const [more, timeout] of [
 			[{}, 30_000],
@@ -1057,6 +1111,7 @@ describe("the host's limits", () => {
 		["no CPU", { NCPU: 0 }],
 		["a fraction of a CPU", { NCPU: 2.5 }],
 		["a CPU count as text", { NCPU: "4" }],
+		["a CPU count past the integers JSON holds exactly", { NCPU: 2 ** 53 }],
 	])("opens nothing where `docker info` answers with %s", async (_, more) => {
 		const docker = new FakeDocker();
 		docker.answers.set("info --format {{json .}}", { code: 0, stdout: infoJson(more), stderr: "" });
@@ -1220,6 +1275,35 @@ describe("a root Melian's copy", () => {
 		expect(docker.walked[1]).toBe("/scratch/copy-1");
 		expect(docker.walked[2]).toBe("/scratch/copy-2");
 		expect(docker.commands()[0]!.args).toContain("65534:65534");
+	});
+
+	it("walks a copy once, and starts no command in it, while a walk a command ended before still runs", async () => {
+		const docker = new FakeDocker();
+		let open: () => void = () => {};
+		const gate = new Promise<void>((resolve) => {
+			open = resolve;
+		});
+		const adapter = await DockerAdapter.find(
+			docker.options({
+				uid: 0,
+				gid: 0,
+				walk: async (path) => {
+					docker.walked.push(path);
+					await gate;
+				},
+			}),
+		);
+		const first = adapter.start(request, () => {});
+		await until(() => docker.walked.length === 1);
+		await first.end();
+		const second = adapter.start(request, () => {});
+		await settled();
+		expect(docker.walked).toEqual([request.directory]);
+		expect(docker.commands()).toEqual([]);
+		open();
+		await until(() => docker.commands().length === 1);
+		expect(docker.walked).toEqual([request.directory]);
+		await second.end();
 	});
 
 	it("is not walked when Melian is not root", async () => {
