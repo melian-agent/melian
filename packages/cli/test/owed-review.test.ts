@@ -46,7 +46,12 @@ import type * as Repository from "../src/repository.ts";
 
 // Counts every check run and review the CLI starts, and stops a review that gets that far, so a test can tell a refusal
 // before anything ran from one after.
-const started = vi.hoisted(() => ({ checks: 0, reviews: 0, owed: [] as unknown[], decide: false }));
+const started = vi.hoisted(() => ({
+	checks: 0,
+	reviews: 0,
+	owed: [] as unknown[],
+	decide: false as boolean | "throwing",
+}));
 vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 	const actual = await importOriginal<typeof Pipeline>();
 	return {
@@ -58,8 +63,11 @@ vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 		reviewChangeset: async (options: Pipeline.ReviewOptions) => {
 			started.reviews += 1;
 			started.owed.push(options.owed);
-			if (started.decide) return actual.reviewChangeset(options);
-			throw new Error("the review started");
+			if (started.decide === true) return actual.reviewChangeset(options);
+			if (started.decide === false) throw new Error("the review started");
+			// A review that decided and then failed, as one whose export or verifier failed after its verdict does.
+			const { verdict } = await actual.reviewChangeset(options);
+			throw new actual.ReviewError("verifierFailed", "the review failed after its verdict", { lenses: [], verdict });
 		},
 	};
 });
@@ -560,6 +568,24 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 			[false, false],
 			[true, true],
 		]);
+	});
+
+	it.each([
+		["with", ["--owed-from", "git:state"]],
+		["without", []],
+	])("reads the branch's tip again once a review %s --owed-from decided and then failed", async (_, flags) => {
+		const tip = remote.tip()!;
+		remote.git(["update-ref", "refs/heads/melian/state", covering]);
+		await review();
+		started.decide = "throwing";
+		await main(["review", "main...feature", ...flags], io);
+		started.decide = false;
+		remote.git(["update-ref", "refs/heads/melian/state", tip]);
+		await review();
+
+		// A review without the answer fails as its lens did not finish, a ReviewError with a verdict of its own.
+		expect(errors()).toMatch(/melian: (the review failed after its verdict|lenses did not finish)/);
+		expect(owes().at(-1)).toEqual([true, true]);
 	});
 
 	it("reads the branch's tip again once a review without --owed-from decided", async () => {
