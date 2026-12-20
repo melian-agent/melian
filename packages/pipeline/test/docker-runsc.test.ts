@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProcessTable, terminateRecorded } from "@melian-agent/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { RunscRuntime, runscCauses } from "../src/docker-runsc.ts";
 
 const version = { code: 0, stdout: "runsc version release-20261207.4\nspec: 1.1.0\n", stderr: "" };
@@ -240,6 +240,10 @@ describe("RunscRuntime.find with real binaries", () => {
 	it.each([
 		["ignores SIGTERM", "trap '' TERM\nsleep 10 &\necho $$ $! > \"$1\"\nwait"],
 		["leaves a child holding its output", 'sleep 10 &\necho $$ $! > "$1"\nwait'],
+		[
+			"exits cleanly on SIGTERM while its child ignores it",
+			`(trap '' TERM; exec sleep 10) &\ntrap 'exit 0' TERM\necho $$ $! > "$1"\nwait`,
+		],
 	])(
 		"ends a binary that %s by its deadline, with no release and nothing left running",
 		async (_, body) => {
@@ -268,6 +272,63 @@ describe("RunscRuntime.find with real binaries", () => {
 		},
 		30_000,
 	);
+
+	it.each([
+		["cannot be read, so only the binary's own handle ends it", 0],
+		["fails partway through the stop, which still settles the call", 1],
+	])(
+		"ends a binary by its deadline when the process table %s",
+		async (_, reads) => {
+			const script = join(root, "bin", `deadline-table-${reads}`);
+			const pids = join(root, `table-${reads}.pids`);
+			writeFileSync(
+				script,
+				`#!/bin/sh\necho "runsc version release-20261207.4"\nsleep 10 &\necho $$ $! > '${pids}'\nwait\n`,
+			);
+			chmodSync(script, 0o755);
+			let left = reads;
+			const processes = {
+				list: () => {
+					if (left-- <= 0) throw new Error("ps is unavailable");
+					return new ProcessTable().list();
+				},
+				kill: () => {},
+			};
+			const running = () => {
+				const [shell] = readFileSync(pids, "utf8").trim().split(" ").map(Number);
+				return new ProcessTable()
+					.list()
+					.some((entry) => entry.pid === shell && entry.state?.startsWith("Z") !== true);
+			};
+			try {
+				expect(await RunscRuntime.find(info({ path: script }), { timeout: 500, processes })).toEqual(
+					expect.objectContaining({ cause: "runsc-no-release" }),
+				);
+				for (let wait = 0; wait < 40 && running(); wait++) await new Promise((done) => setTimeout(done, 50));
+				expect(running()).toBe(false);
+			} finally {
+				const wanted = readFileSync(pids, "utf8").trim().split(" ").map(Number);
+				const stray = new ProcessTable()
+					.list()
+					.filter((entry) => wanted.includes(entry.pid))
+					.map(({ pid, start }) => ({ pid, start }));
+				await terminateRecorded(stray, new ProcessTable(), (ms) => new Promise((done) => setTimeout(done, ms)), []);
+			}
+		},
+		10_000,
+	);
+
+	it("leaves no deadline pending once the binary has answered", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		try {
+			expect(await RunscRuntime.find(info({ path: join(root, "bin", "runsc") }))).toEqual(
+				expect.objectContaining({ release: "release-20261207.4" }),
+			);
+			expect(vi.getTimerCount()).toBe(0);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 
 	// Once Node has reaped the binary its pid can be a stranger's, so the deadline asks the table nothing and stops none.
 	it.each([
