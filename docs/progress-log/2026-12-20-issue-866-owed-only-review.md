@@ -30,9 +30,13 @@ The three reviews of f8bae3a ran together: Codex's adversarial review, the Opus 
 - An owed answer with a row no selected lens variant covers is refused before any check, naming the row, since no narrowed run would read that file. The reader keys rows by the review's own selection, so none arises today; [issue #875](https://github.com/melian-agent/melian/issues/875) may widen the selection to cover such a row. The rename fix's builder found it, through the coordinator.
 - 29c898ec5: a test pins that a moved file's old path is never another changed file's head path, so two renames cannot collide in `narrowed`.
 
+- d38b10d76 pins what the fix commits' mutation run found untested. A failure to read a kept or planned commit escapes as itself, a plan made at the tip reads, and one landed record reads in the singular.
+- The fix-range round over f8bae3a...d38b10d found nothing blocking. 6bb68af31 pins that a review which decided and then failed drops the kept commit. 87b3bb82f resolves a store's path walking down from its root, since a deep path that did not exist ran the check out of stack. It also says in the help that `--owed-from` writes no records yet.
+
 Each fix began with a failing test, run at f8bae3a first.
 
 What this gives up:
 
 - A finding that fell while its lens variant still owes a check, by the coverage reader's `changedFinding` debt, is not enforced by the review. Its lens reruns on the owed file, as a full review's would, but nothing checks the round's records clear the debt. The host verdict, out of this issue's scope, closes it, under "One rule for every sighting" in [the decision's judgement section](../decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md#what-a-judgement-applies-to).
 - A review whose every lens is covered runs no lens task, as a review with no lenses always has. No new path reaches it.
+- The freshness check reads the tip in a second fetch after the commit's ancestry check. A rewrite of `melian/state` between the two could pass both. That is safe only while a ruleset keeps `melian/state` from force pushes and deletion: the branch then only grows, and a record landed in between is on the second tip, where the check sees it. The `melian round` workflow's record job checks that ruleset before it relays. A host review with `--owed-from` checks nothing, so on a host the limit is as wide as the remote's own rules allow.
