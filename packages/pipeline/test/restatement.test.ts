@@ -1614,6 +1614,20 @@ describe("the order reviews start in", { timeout: 60_000 }, () => {
 		expect((await harness.snapshot(VerdictDocument, owner.id, context))?.verdicts[reviewed]).toBeUndefined();
 	});
 
+	it("records the verdict of a review whose revision is the newest of three", async () => {
+		const owner = await harness.root(context);
+		for (const each of ["first-base..first-head", later])
+			await owner.commit((tx) => recordRevision(tx, owner.id, each), context);
+		scriptConversations(fake, [
+			{ match: correctness, replies: [fauxAssistantMessage("Done.")] },
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+		]);
+		const reviewed = Revision.key(await revision());
+		await review();
+		expect(await order()).toEqual(["first-base..first-head", later, reviewed]);
+		expect((await harness.snapshot(VerdictDocument, owner.id, context))?.verdicts[reviewed]).toBeDefined();
+	});
+
 	it("moves a review's revision last when it starts again and attaches to its earlier lens task", async () => {
 		scriptConversations(fake, [
 			{ match: correctness, replies: [fauxAssistantMessage("Done.")] },
