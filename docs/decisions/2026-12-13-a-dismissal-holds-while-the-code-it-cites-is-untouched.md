@@ -53,7 +53,7 @@ These cases are all touched:
 - **A changed file git cannot diff as text**, or a changed path that is not a regular file at both commits, such as a symlink.
 - **A merge of `main` that edits a base-side region.**
 
-A path whose tree entry is the same at both commits, both absent included, is untouched whatever it is: a deleted file, a symlink or a file marked `-diff` that did not change keeps its dismissal, since none of its lines can have moved. The coordinator agreed this on 2026-12-20, in its session, as inside the maintainer's ruling, not as a ruling.
+A path whose tree entry is the same at both commits, both absent included, is untouched whatever it is. A deleted file, a symlink or a file marked `-diff` that did not change keeps its dismissal, since none of its lines can have moved. The coordinator agreed this on 2026-12-20, in its session, as inside the maintainer's ruling, not as a ruling.
 
 **The line map alone decides; the stored snippet is not compared.** Each evidence location also stores a snippet of its text, but a region `LineMap` places is unchanged text by construction: a zero-context diff lists every changed line. Comparing the snippet would add nothing on the host, and could reopen a dismissal for the wrong reason, since a snippet is cut at 2 KiB and may not hold the region's lines byte for byte. `RecordedRound` holds no clone to read text from in any case. A dismissed head git no longer holds, as after a force push, gives an unmapped map, which counts as touched.
 
