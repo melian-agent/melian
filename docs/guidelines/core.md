@@ -296,7 +296,9 @@ A `Finding` is a SARIF 2.1.0 `result`. SARIF forbids unknown keys on a result, s
   hunks, as the pipeline guideline describes. A lens finding stores its trigger's snippet cut, so
   only the hash sees the whole hunk. A trigger stored before the cut holds the whole hunk and no
   hash; hashing its snippet gives what a new trigger of the same code stores as `hash`, so its
-  dismissal survives the upgrade.
+  dismissal survives the upgrade. The trigger is one test of two: a dismissal also ends once a
+  region it cites is touched, or a sighting cites lines none of its regions overlap, by
+  [the region decision](../decisions/2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md). `Finding.regions()` lists those regions.
 
 ### Paths and URIs
 
@@ -328,7 +330,7 @@ Problem: a finding's ID hashes its rule and snippet, so if the model supplies th
   match its cut successor. The cut copy no longer holds the code its ID came from, so
   `Finding.parse` skips the ID check for a cut snippet, and `Adjudication.defects` places a cut
   finding by its lines as well as its snippet.
-- Neither the failure scenario nor the evidence enters `findingId`, so rewording one or citing other lines keeps the finding's ID and any dismissal of it.
+- Neither the failure scenario nor the evidence enters `findingId`, so rewording one or citing other lines keeps the finding's ID. A dismissal of it holds only while the lines it cites overlap the dismissal's own on untouched code, by [the region decision](../decisions/2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md).
 - `rule` must be one of the rules the lens declares in its front matter's `rules` list; the hook rejects any other.
 - `source` is the lens's identity and version.
 - `cause` is `Revision.classifyCause` of the location and its evidence, as [below](#cause-by-location-and-evidence).

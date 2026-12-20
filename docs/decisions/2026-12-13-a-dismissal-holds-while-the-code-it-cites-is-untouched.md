@@ -49,8 +49,10 @@ This is the one rule restatement already applies, so there is no second one. Lin
 These cases are all touched:
 - **A moved block.** git detects no moves, so a moved region is a deletion and an insertion.
 - **A renamed file.** `LineMap` never follows a rename.
-- **A file git cannot diff as text**, or one that is not a regular file at both commits.
+- **A changed file git cannot diff as text**, or a changed path that is not a regular file at both commits, such as a symlink.
 - **A merge of `main` that edits a base-side region.**
+
+A path whose tree entry is the same at both commits, both absent included, is untouched whatever it is: a deleted file, a symlink or a file marked `-diff` that did not change keeps its dismissal, since none of its lines can have moved. The coordinator agreed this on 2026-12-20, in its session, as inside the maintainer's ruling, not as a ruling.
 
 **The line map alone decides; the stored snippet is not compared.** Each evidence location also stores a snippet of its text, but a region `LineMap` places is unchanged text by construction: a zero-context diff lists every changed line. Comparing the snippet would add nothing on the host, and could reopen a dismissal for the wrong reason, since a snippet is cut at 2 KiB and may not hold the region's lines byte for byte. `RecordedRound` holds no clone to read text from in any case. A dismissed head git no longer holds, as after a force push, gives an unmapped map, which counts as touched.
 
@@ -83,9 +85,11 @@ One module derives a finding's regions and decides cover, and all four readers c
 
 `melian dismiss` refuses any revision but the newest the changeset's findings document holds, by "807 dismiss newest only". Otherwise a dismissal made on an older verdict could land after a newer round's reopen commit and escape the rule.
 
-Today `recordRevision` moves a revision to newest only in the commit that creates a lens task, so a review that attaches to an existing task never does. Reviewed at R1, then R2, then R1 again, R1 is newest; a review of R2 then attaches, and a dismissal on R1 would still be allowed. So the reopen commit also calls `recordRevision`, and every review makes its revision newest before it reopens anything.
+Before this decision, `recordRevision` moved a revision to newest only in the commit that creates a lens task, so a review that attached to an existing task never did. Reviewed at R1, then R2, then R1 again, R1 was newest; a review of R2 then attached, and a dismissal on R1 was still allowed. So every review now records its revision in a commit of its own as it starts, before its lenses run, whether they run afresh, copy or attach.
 
-One race no longer comes through `melian dismiss`: a root's dismissal replaced at an older revision while a newer review's verifier wave runs. The newer review makes its revision newest in its lens-task commit, before any wave, so the command refuses that dismissal. The code that handles the replacement stays as a guard that fails closed, and its tests write the replacement to the store directly.
+The record never moves when a review ends. Started at R1, then at R2, with R1 finishing last, a record at R1's end would make R1 newest again, so a dismissal on R1's verdict would pass the check after R2's reopen commit had run without it.
+
+One race no longer comes through `melian dismiss`: a root's dismissal replaced at an older revision while a newer review's verifier wave runs. The newer review makes its revision newest as it starts, before any wave, so the command refuses that dismissal. The code that handles the replacement stays as a guard that fails closed, and its tests write the replacement to the store directly.
 
 The cost: while a newer revision is under review, and after it, the maintainer cannot dismiss on an older revision's verdict. He dismisses on the newest. A newest revision whose review has no verdict yet, because it is still running or failed, leaves nowhere to dismiss until a review of it finishes.
 
@@ -107,11 +111,13 @@ The cost: while a newer revision is under review, and after it, the maintainer c
 
 ## The coverage reader follows in a second issue
 
-The coverage reader's rule 5 compares a dismissal's whole-file `cited` entries with a standing sighting's. Moving it to regions, the overlap rule and the trigger rule touches `coverage-reader.ts`, which [pull request #847](https://github.com/melian-agent/melian/pull/847) is changing, so a second issue, [issue #859](https://github.com/melian-agent/melian/issues/859), does it after #847 merges. That issue also makes the five cases [issue #762](https://github.com/melian-agent/melian/issues/762) moved from [issue #757](https://github.com/melian-agent/melian/issues/757) assert that the host's answer is the reader's.
+The coverage reader's rule 5 compares a dismissal's whole-file `cited` entries with a standing sighting's. Moving it to regions, the overlap rule and the trigger rule touches `coverage-reader.ts`, which [pull request #847](https://github.com/melian-agent/melian/pull/847) is changing, so a second issue, [issue #859](https://github.com/melian-agent/melian/issues/859), does it after [pull request #847](https://github.com/melian-agent/melian/pull/847) merges. That issue also makes the five cases [issue #762](https://github.com/melian-agent/melian/issues/762) moved from [issue #757](https://github.com/melian-agent/melian/issues/757) assert that the host's answer is the reader's.
 
-**One word moves here.** The reader applies a dismissal when *some* standing sighting cites exactly its entries. So when a second lens sights the same finding citing a new file, the reader keeps the dismissal while the host reopens it. That fails open against a host verdict that takes the reader's answer. This issue changes `some` to `every` in `#rests`, with a test, so every standing sighting must match. The one-word change touches no line #847 edits.
+**One word moves here.** The reader applies a dismissal when *some* standing sighting cites exactly its entries. So when a second lens sights the same finding citing a new file, the reader keeps the dismissal while the host reopens it. That fails open against a host verdict that takes the reader's answer. This issue changes `some` to `every` in `#rests`, with a test, so every standing sighting must match. The one-word change touches no line [pull request #847](https://github.com/melian-agent/melian/pull/847) edits.
 
 **Until the second issue lands**, the reader ends a dismissal on any edit to a cited file, while the host ends it only when a cited region is touched. So the reader can show a finding live that the host holds dismissed. That fails closed: once [issue #805](https://github.com/melian-agent/melian/issues/805) has a review with `--records` take the reader's answer, the cost is a stricter verdict.
+
+The reader can also fail open until then. It compares a sighting's whole-file entries, so when a sighting cites other lines of a cited file that has not changed, the reader still applies the dismissal, while the host reopens it, since those lines lie outside the dismissal's regions. A review with `--records` would then hold dismissed what the host shows live. [Issue #859](https://github.com/melian-agent/melian/issues/859) closes it with the rest of rule 5.
 
 The disagreement in the other direction comes from a revert. The host's reopening is stored, so after a revert the host shows a finding live, while the reader, which derives its answer, applies the dismissal again to code that is back as it was.
 
@@ -124,17 +130,17 @@ The coordinator counted the maintainer's host stores on 2026-12-13, [on the issu
 - **The alternative considered.** The 516 could hold by their regions instead, since their stored sightings carry lines too.
   - Cost: a dismissal with no kind would hold on the host, but could never be shared, since a shared dismissal needs a kind. So it would hold on the host and not in a stored round or in the reader: the host would hold dismissed what the reader shows live, for good. It would also keep holding judgements the maintainer made without saying why.
   - Gain: no re-dismissals.
-- **The 14.** They hold by the regions their stored sightings give, with nothing to redo.
+- **The 14.** Each holds by the regions its stored sighting gives, with nothing to redo, when its lifecycle stored the sighting and the severity it was dismissed with. One that stored neither holds nowhere, as one with no kind does; the stores alone say how many, so the coordinator counts them on the host.
 
 The rule bites only when something reads the dismissal again: a review of that changeset, or a stored round read by `RecordedRound`. Nothing rewrites a stored lifecycle in place. `melian findings` shows such a finding as dismissed until the next review of its changeset reopens it. Nearly all 516 belong to pull requests that have merged, which no one reviews again, so the cost lands on the few open ones.
 
 ## With a host review that reads the reader's answer
 
 [The decision for issue #805](https://github.com/melian-agent/melian/pull/857) makes a host review with `--records` take the reader's answer as its verdict, and a finding dismissed only in the local store still counts against that answer. This decision does not contradict it, because the two narrow different things:
-- #805 says where a dismissal must live to count against a shared answer: in the shared records the reader reads.
+- [Issue #805](https://github.com/melian-agent/melian/issues/805) says where a dismissal must live to count against a shared answer: in the shared records the reader reads.
 - This decision says when a dismissal holds at all: only while the code it cites is untouched.
 
-Neither rule makes a dismissal hold that the other refuses. The readers can still differ in the two ways named above, until the second issue lands and after a revert.
+Neither rule makes a dismissal hold that the other refuses. The readers can still differ in the ways named above, until the second issue lands and after a revert.
 
 ## What changes in stored shapes and keys
 
@@ -150,11 +156,12 @@ The rule changes when the dismissal identity in [the identity guideline](../guid
   - A dismissal holds when a cited file changes outside its regions, and ends when a change touches a region, sits on its edge, moves it, or renames its file.
   - A base-side region ends on a merge of `main` that edits it.
   - A mitigating file ends it on any change.
+  - A deleted file, a symlink and a file marked `-diff` each keep it while their tree entry is unchanged, and end it when the entry changes.
 - **Overlap.**
   - A lens that drops an evidence location, narrows one, or widens its span by a line, on untouched code, keeps the dismissal.
   - A sighting region that widens into a changed line ends it, and so does one in a file the dismissal never named.
   - Two producers citing different spans at the dismissed revision keep it.
-- **`recordRevision`.** A review that attaches to an existing lens task makes its revision newest, so `melian dismiss` refuses the older one.
+- **`recordRevision`.** A review that attaches to an existing lens task makes its revision newest as it starts. A review that started earlier and finishes after a newer one leaves the newer revision newest.
 - **`#rests`.** A second lens sighting the finding with a new file keeps the reader from applying the dismissal.
 - **The lifecycle.**
   - A dismissal with no kind reopens.
@@ -177,6 +184,7 @@ One rule decides whether a dismissal applies, so the host readers agree with eac
 - An edit beside a cited region, on the line next to it, ends the dismissal, since `LineMap` counts an adjacent line as touching.
 - A rename, a move or a file git cannot diff ends every dismissal that cites it.
 - The maintainer cannot dismiss on an older revision's verdict once a newer one is under review.
+- Until the second issue lands, the reader applies a dismissal whose sighting cites other lines of an unchanged cited file, which the host reopens.
 - After a revert, the host shows a finding live until it is dismissed again, while the reader applies the dismissal again.
 - A change that alters what the cited lines mean without touching them keeps the dismissal. A finding on `a.ts` line 20 that cites only that line keeps its dismissal when a push changes line 8, which sets a value line 20 uses. That is the cost of cited lines, and no worse than today's trigger rule.
-- Until the second issue lands, the coverage reader is stricter than the host. A review with `--records`, which takes the reader's answer once #805 lands, can show live a finding the host holds dismissed: one whose cited file changed outside the dismissed regions.
+- Until the second issue lands, the coverage reader is stricter than the host. A review with `--records`, which takes the reader's answer once [issue #805](https://github.com/melian-agent/melian/issues/805) lands, can show live a finding the host holds dismissed: one whose cited file changed outside the dismissed regions.

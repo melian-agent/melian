@@ -1,4 +1,4 @@
-# Issue #807: the decision before code
+# [Issue #807](https://github.com/melian-agent/melian/issues/807): the decision before code
 
 [Issue #807](https://github.com/melian-agent/melian/issues/807) makes the host's three readers of a dismissal follow the maintainer's ruling R3: a dismissal holds only while the code it cites is untouched. The first pushes carry [the decision](../decisions/2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md) alone, for the coordinator's review before any code.
 
