@@ -1255,11 +1255,11 @@ describe("a version 6 claim that names the check that made it", () => {
 		).toBeUndefined();
 	});
 
-	it("refuses a check claim with more than one text", () => {
+	it("refuses a check claim with no text, or more than one", () => {
 		const two = [...one, { record: lensRecord("2"), finding: hash("6") }];
-		expect(check("verification", payload({ from: two, probed: [], checks: lensRecord("5") }))).toBe(
-			"names a check at /claims/0/checks beside more than one text at /claims/0/from",
-		);
+		const refusal = "names a check at /claims/0/checks beside no text, or more than one, at /claims/0/from";
+		expect(check("verification", payload({ from: two, probed: [], checks: lensRecord("5") }))).toBe(refusal);
+		expect(check("verification", payload({ from: [], probed: [], checks: lensRecord("5") }))).toBe(refusal);
 	});
 
 	it("refuses a probed record that is neither a text's nor the checking record", () => {

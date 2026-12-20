@@ -19,6 +19,7 @@ import {
 	RecordSet,
 	Revision,
 	reviewPayloads,
+	type ScrutinyLevel,
 	SharedRecord,
 	StandardsReading,
 	type StoredFinding,
@@ -245,8 +246,29 @@ function verdict(
 	cited?: readonly string[],
 ) {
 	const each = [sightings].flat();
+	// The writer names the texts its verifier was shown, so each lens's sightings are shown in a record of their own; the
+	// version 5 form leaves those names out again.
+	const lenses = new Map<string, StoredFinding[]>();
+	for (const sighting of each) {
+		const { check, version } = sighting.properties.source;
+		lenses.set(`${check} ${version}`, [...(lenses.get(`${check} ${version}`) ?? []), sighting]);
+	}
+	const shown = [...lenses.entries()].map(([source, group]) => {
+		const [check, version] = source.split(" ") as [string, string];
+		const [lensVersion, level] = version.split("@") as [string, ScrutinyLevel];
+		return ReviewRecords.of(changeset, R1).lens(
+			{ name: check.slice("lens.".length), version: lensVersion, level, request: "f".repeat(64), probe: false },
+			{ status: "unanswered", reason: "shown to the verifier" },
+			group.map((finding) => ({
+				finding,
+				cited: Finding.from(finding)
+					.cited()
+					.map((path) => entries(world, path)),
+			})),
+		);
+	});
 	const written = ReviewRecords.of(changeset, R1).verification((++requests).toString(16).padStart(64, "0"), {
-		shown: [],
+		shown,
 		claims: each.map((sighting) => ({
 			id: sighting.properties.id,
 			source: sighting.properties.source,

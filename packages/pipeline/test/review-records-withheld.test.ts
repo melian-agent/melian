@@ -287,7 +287,12 @@ describe("an exported record keeps what Melian defines", () => {
 				cited: [{ path: finding.properties.path, base: null, head: { mode: "100644", oid: "c".repeat(40) } }],
 			},
 		];
-		const record = records.verification("f".repeat(64), { shown: [], claims, dismissals: [], outcomes: [] });
+		const lens = records.lens(
+			{ name: "security", version: "0123456789ab", level: "careful", request: "e".repeat(64), probe: false },
+			{ status: "unanswered", reason: "no reply" },
+			[{ finding, cited: claims[0]!.cited }],
+		);
+		const record = records.verification("f".repeat(64), { shown: [lens], claims, dismissals: [], outcomes: [] });
 		expect((payload(record).claims as { source: unknown }[])[0]!.source).toEqual({
 			check: "lens.security",
 			version: "0123456789ab@careful",

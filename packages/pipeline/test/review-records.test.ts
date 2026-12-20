@@ -132,11 +132,12 @@ describe("ReviewRecords", () => {
 			{ id: "2".repeat(16), verification: { ...judged, lowered, choice: "lowered" } },
 			{ id: "3".repeat(16), verification: { ...judged, choice: "refused" } },
 		] as const;
+		// Each claim is on a static finding, which no lens record holds, so its verifier is shown no lens text.
 		const record = records().verification(request, {
 			shown: [],
 			claims: claims.map((claim) => ({
 				...claim,
-				source: { check: "lens.security", version: "0123456789ab@careful" },
+				source: { check: "static.biome", version: "2.0.0" },
 				cited: [{ path: "src/review.ts", base: null, head: { mode: "100644", oid: "c".repeat(40) } }],
 			})),
 			dismissals: [],
@@ -196,6 +197,31 @@ describe("ReviewRecords", () => {
 			{ id: severe.properties.id, from: pairs, probed: [probing.id] },
 			{ id: "f".repeat(16), from: [], probed: [] },
 		]);
+	});
+
+	it("refuses to write a lens finding's claim that names no text its verifier was shown", () => {
+		const sighted = finding("lens.security", "0123456789ab@careful", "one");
+		const unshown = finding("lens.security", "0123456789ab@careful", "two");
+		const shown = [records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [cited(sighted)])];
+		const claim = (id: string) => ({
+			id,
+			source: { check: "lens.security", version: "0123456789ab@careful" },
+			verification: {
+				verdict: "refuted",
+				reason: "Traced it.",
+				executor: "llm",
+				model: "openai/sol",
+				version: "0123456789abcdef",
+				choice: "none",
+			} as const,
+			cited: [{ path: "src/run.ts", base: { mode: "100644", oid: "e".repeat(40) }, head: null }],
+		});
+		const write = (id: string) =>
+			records().verification(request, { claims: [claim(id)], dismissals: [], outcomes: [], shown });
+		expect(() => write(sighted.properties.id)).not.toThrow();
+		expect(() => write(unshown.properties.id)).toThrow(
+			`the claim on lens finding ${unshown.properties.id} names no text its verifier was shown`,
+		);
 	});
 
 	it("refuses to name a record other than a lens run's as shown to the verifier", () => {

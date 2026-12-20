@@ -866,7 +866,7 @@ export const reviewPayloads: PayloadChecks = {
 			const { from, probed, checks } = claim;
 			if (from === undefined || probed === undefined) continue;
 			if (checks !== undefined && from.length !== 1)
-				return `names a check at /claims/${index}/checks beside more than one text at /claims/${index}/from`;
+				return `names a check at /claims/${index}/checks beside no text, or more than one, at /claims/${index}/from`;
 			if (!ordered(from, (a, b) => byText(a.record, b.record) || byText(a.finding, b.finding)))
 				return `lists the texts at /claims/${index}/from out of order, or one twice`;
 			if (!ordered(probed, byText))

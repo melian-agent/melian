@@ -265,6 +265,9 @@ export class ReviewRecords {
 				.sort((a, b) => compare(claimOrder(a), claimOrder(b)))
 				.map(({ id, source, verification, cited }) => {
 					const own = texts.filter((text) => text.id === id);
+					// A claim with no text closes nothing, so a lens finding's claim without one would be a judgement lost unseen.
+					if (own.length === 0 && source.check.startsWith("lens."))
+						throw new TypeError(`the claim on lens finding ${id} names no text its verifier was shown`);
 					return {
 						id,
 						source: { check: source.check, version: sharedVersion(source) },
