@@ -214,8 +214,11 @@ export async function movedPaths(
 		"-B",
 		"--find-renames",
 		// Copies only to refuse them: content copied away while its old path changes or goes has no single destination.
+		// It also sets the rename threshold, git's 50%, over any score --find-renames gives.
 		"--find-copies",
 		"-l1000",
+		// Cancels diff.orderFile, which a missing file turns into a failure.
+		"-O/dev/null",
 		"--name-status",
 		"-z",
 		from,

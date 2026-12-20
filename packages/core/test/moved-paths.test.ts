@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { movedPaths } from "@melian-agent/core";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const env = {
 	...process.env,
@@ -16,6 +16,10 @@ const env = {
 	GIT_COMMITTER_EMAIL: "t@example.com",
 };
 const roots: string[] = [];
+// The lookup runs git under the process's environment, so it gets the fixtures' isolation too.
+beforeEach(() => {
+	for (const name of ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_COUNT"] as const) vi.stubEnv(name, env[name]);
+});
 afterEach(() => {
 	vi.unstubAllEnvs();
 	for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
@@ -114,6 +118,27 @@ describe("movedPaths", () => {
 		);
 	});
 
+	it("pairs a rename at git's 50% threshold and not one past it", async () => {
+		// Git scores 17 of 40 lines rewritten as R050, and 18 as no rename.
+		const lookup = async (rewritten: number) => {
+			const { root, from, to } = repository((root) => {
+				git(root, "mv", "src/cart.ts", "src/basket.ts");
+				const lines = Array.from({ length: 40 }, (_, line) => `${line < rewritten ? "rewritten" : "cart"} line ${line}`);
+				writeFileSync(join(root, "src", "basket.ts"), `${lines.join("\n")}\n`);
+			});
+			return movedPaths(root, to, from, to);
+		};
+		expect(await lookup(17)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
+		expect(await lookup(18)).toEqual(new Map());
+	});
+
+	it("ignores the clone's diff.orderFile", async () => {
+		const { root, from, to } = repository((root) => git(root, "mv", "src/cart.ts", "src/basket.ts"));
+		git(root, "config", "diff.orderFile", join(root, "missing-order-file"));
+		expect(() => git(root, "diff", "--name-status", from, to)).toThrow();
+		expect(await movedPaths(root, to, from, to)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
+	});
+
 	it("answers nothing when content is copied away while its old path changes", async () => {
 		const { root, from, to } = repository((root) => {
 			writeFileSync(join(root, "src", "basket.ts"), body("cart"));
@@ -156,12 +181,14 @@ describe("movedPaths", () => {
 		const started = Date.now();
 		expect(await movedPaths(root, to, from, to, 200)).toBeUndefined();
 		expect(Date.now() - started).toBeLessThan(4000);
-		// A caller that names no deadline still gets one of 30 seconds.
 		standIn("exit 0");
 		const timers = vi.spyOn(globalThis, "setTimeout");
-		expect(await movedPaths(root, to, from, to)).toEqual(new Map());
-		expect(timers.mock.calls.map(([, delay]) => delay)).toContain(30_000);
-		timers.mockRestore();
+		try {
+			expect(await movedPaths(root, to, from, to)).toEqual(new Map());
+			expect(timers.mock.calls.map(([, delay]) => delay)).toContain(30_000);
+		} finally {
+			timers.mockRestore();
+		}
 	});
 
 	it("answers nothing once git skips its rename search, past 1,000 candidates on a side", async () => {
@@ -200,6 +227,8 @@ describe("movedPaths", () => {
 		// An unknown status, one with a letter before or after it, a pair cut short, a copy, a rename with no score, and a
 		// status that is not UTF-8 after a whole pair, and a path that is not UTF-8 in one.
 		const unread = ["Z\\0a\\0", "ZA\\0a\\0", "AZ\\0a\\0", "R100\\0a\\0", "M\\0a", "C100\\0a\\0b\\0", "R\\0a\\0b\\0"];
+		// After a whole rename, a second record cut short or with an unknown status gives no answer, never the first alone.
+		unread.push("R100\\0a\\0b\\0R100\\0c\\0", "R100\\0a\\0b\\0Z\\0c\\0");
 		for (const output of [...unread, "R100\\0a\\0b\\0\\377\\0x\\0", "R100\\0\\377\\0b\\0"]) {
 			standIn(`printf '${output}'`);
 			expect(await movedPaths(root, to, from, to), output).toBeUndefined();
