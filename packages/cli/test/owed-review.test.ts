@@ -33,7 +33,7 @@ import { OwedAnswer } from "../src/owed-answer.ts";
 
 // Counts every check run and review the CLI starts, and stops a review that gets that far, so a test can tell a refusal
 // before anything ran from one after.
-const started = vi.hoisted(() => ({ checks: 0, reviews: 0 }));
+const started = vi.hoisted(() => ({ checks: 0, reviews: 0, owed: [] as unknown[] }));
 vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 	const actual = await importOriginal<typeof Pipeline>();
 	return {
@@ -42,8 +42,9 @@ vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 			started.checks += 1;
 			return actual.runChecks(...args);
 		},
-		reviewChangeset: async () => {
+		reviewChangeset: async (options: Pipeline.ReviewOptions) => {
 			started.reviews += 1;
+			started.owed.push(options.owed);
 			throw new Error("the review started");
 		},
 	};
@@ -63,6 +64,7 @@ let io: Io & {
 beforeEach(() => {
 	started.checks = 0;
 	started.reviews = 0;
+	started.owed = [];
 	repo = createRepository();
 	outside = realpathSync(mkdtempSync(join(tmpdir(), "melian-owed-")));
 	commit(repo, { "melian.yaml": policy, "a.ts": "a\n", "b.ts": "b\n" });
@@ -106,8 +108,10 @@ const finding = (path: string) =>
 		explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
 	}).toJSON();
 
-// A counted correctness run over a.ts and b.ts, reporting a finding in each of `found`, with its round, in `store`.
-async function stage(store: string, found: readonly string[], request = "a") {
+// A counted correctness run over a.ts and b.ts, reporting a finding in each of `found`, with its round, in `store`. Its
+// digests take `floor`, as the review's answer does: `careful` for a policy read from a revision, `quick` for a
+// checked-out range.
+async function stage(store: string, found: readonly string[], request = "a", floor: "careful" | "quick" = "careful") {
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const { revision } = changeset;
 	const source = { kind: "revision", commit: revision.base } as const;
@@ -116,10 +120,10 @@ async function stage(store: string, found: readonly string[], request = "a") {
 	const policies = await FilePolicies.read({
 		changeset,
 		policy: source,
-		lenses: await ChangeLenses.read({ changeset, lenses, config, tier: "full", policy: source, floor: "careful" }),
+		lenses: await ChangeLenses.read({ changeset, lenses, config, tier: "full", policy: source, floor }),
 		config,
 		standards: await Standards.load(repo, source, revision.paths()),
-		floor: "careful",
+		floor,
 	});
 	const lens = policies.lenses("a.ts").find(({ name }) => name === "correctness")!;
 	const pairs = await TreePairs.ofChange(changeset);
@@ -188,12 +192,40 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 		expect(started.checks).toBe(0);
 	});
 
-	it("goes on to the checks and the review when no finding stands", async () => {
+	it("goes on to the checks, and hands the review the answer's rows, when no finding stands", async () => {
 		const owed = join(repo, "owed");
 		await stage(owed, []);
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
 		expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
 		expect(errors()).not.toContain("standing finding");
 		expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 1, reviews: 1 });
+		expect(started.owed).toEqual([
+			{
+				rows: ["a.ts", "b.ts"].map((key) =>
+					expect.objectContaining({ key, lens: "correctness", version: expect.any(String), owed: false }),
+				),
+			},
+		]);
+	});
+
+	it("refuses a checked-out range whose answer covers a file, since its lenses come from the working tree", async () => {
+		const owed = join(repo, "owed");
+		await stage(owed, [], "a", "quick");
+		expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
+		expect(errors()).toContain(
+			"melian: this range's head is checked out, so its lenses come from the working tree, and the owed answer covers files under the base's lenses; review it from another checkout, or without --owed-from\n",
+		);
+		expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
+	});
+
+	it("goes on with a checked-out range whose answer owes every file", async () => {
+		const owed = join(repo, "owed");
+		mkdirSync(owed);
+		expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
+		expect(started.reviews).toBe(1);
+		expect(started.owed).toEqual([
+			{ rows: ["a.ts", "b.ts"].map((key) => expect.objectContaining({ key, owed: true })) },
+		]);
 	});
 
 	it("refuses a store when the base does not trust writers, before any check", async () => {

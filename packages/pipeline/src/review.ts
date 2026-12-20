@@ -76,7 +76,7 @@ import {
 import { type BuiltBy, builtBy, builtHere } from "./built-by.ts";
 import { CallerContext, type CoverageSource } from "./callers.ts";
 import { blindCallers, callersWithLegacyCaveat, lightTriage, noTriage } from "./caveats.ts";
-import { ChangeLenses, triageFloor } from "./change-lenses.ts";
+import { ChangeLenses, type OwedRow, triageFloor } from "./change-lenses.ts";
 import { type CheckRun, type CheckRunRecord, checksExtensionFor, runChecks, type WriterTrust } from "./checks.ts";
 import { melianInstall } from "./code-version.ts";
 import { configsFor } from "./configurations.ts";
@@ -1802,6 +1802,11 @@ interface ReviewSettings {
 	readonly cold?: boolean;
 	/** The store a review exports its records to as its tasks finish. */
 	readonly records?: RecordStore;
+	/**
+	 * The answer of what the review owes, from the host's store: each lens variant runs on only the files a row owes it,
+	 * and a lens owed nothing is skipped as `covered`, which the tier lets pass. Static checks run whatever it says.
+	 */
+	readonly owed?: { readonly rows: readonly OwedRow[] };
 	/** The host's spans, which the review's own steps between tasks join; the host stores them. */
 	readonly spans?: PrepareSpans;
 	/**
@@ -2749,11 +2754,12 @@ function account(
 	triage: RoundFacts["triage"],
 	triagedBy: string | undefined,
 	options: Pick<ReviewOptions, "checks">,
+	covered: readonly string[],
 ): Manifest {
 	const held = [...suppliedChecks(options), ...records];
 	const all = [...held, ...tierAccount.filled(held, triagedBy)];
 	const { checks } = tierAccount;
-	return new Manifest(checks, inManifestOrder(checks, all), tierAccount.allowSkip({ records: all, triage }));
+	return new Manifest(checks, inManifestOrder(checks, all), tierAccount.allowSkip({ records: all, triage }, covered));
 }
 
 // One question per name: two variants of a lens in different folders share a name, and so its answer, which each
@@ -3019,8 +3025,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		tier,
 		...(options.policy === undefined ? {} : { policy: options.policy }),
 		floor: triageFloor(options),
+		...(options.owed === undefined ? {} : { owed: options.owed.rows }),
 	});
 	const { covering } = changeLenses;
+	const covered = changeLenses.covered();
 	const bands = new Map(covering.map(({ lens }) => [lens, changeLenses.band(lens)] as const));
 	const tierAccount = TierAccount.of(config, tier, changeLenses.tierLenses());
 	spans.step("routes");
@@ -4152,6 +4160,14 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				cause: "triage",
 			}),
 		),
+		...covered.map(
+			(name): CheckRecord => ({
+				name: `lens.${name}`,
+				status: "skipped",
+				reason: "the owed answer owes it no file",
+				cause: "covered",
+			}),
+		),
 		...refusals.values(),
 	].map((record) => (caveats.length === 0 ? record : { ...record, caveats: [...caveats] }));
 	// A probe the prober asked for that could not run leaves an attempt with no probe, which nothing else records. An
@@ -4229,6 +4245,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				? "the LLM fallback"
 				: triaged.decision.decider,
 		options,
+		covered,
 	);
 	const producers = producersOf(manifest, settled, options);
 	await (await harness.root(context)).commit(

@@ -164,7 +164,7 @@ export class FilePolicies {
 		const digests = new Map<string, FileDigest>();
 		for (const file of changeset.revision.files) {
 			const paths = coveragePaths(file);
-			const covering = lenses.covering
+			const covering = lenses.selected
 				.filter(({ covers }) => paths.some((path) => covers.includes(path)))
 				.map(({ lens }) => lens);
 			const configs = await Promise.all(paths.map((path) => lookup(path)));

@@ -32,7 +32,14 @@ afterEach(() => {
 	rmSync(repo, { recursive: true, force: true });
 });
 
-async function read(options: { policy?: boolean; tier?: string; settings?: Partial<MelianConfig> } = {}) {
+async function read(
+	options: {
+		policy?: boolean;
+		tier?: string;
+		settings?: Partial<MelianConfig>;
+		owed?: readonly { key: string; lens: string; version: string; owed: boolean }[];
+	} = {},
+) {
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const policy = { kind: "revision", commit: changeset.revision.base } as const;
 	return ChangeLenses.read({
@@ -42,6 +49,7 @@ async function read(options: { policy?: boolean; tier?: string; settings?: Parti
 		tier: options.tier ?? "full",
 		...(options.policy === false ? {} : { policy }),
 		floor: "quick",
+		...(options.owed === undefined ? {} : { owed: options.owed }),
 	});
 }
 
@@ -117,6 +125,69 @@ describe("ChangeLenses", () => {
 		const lenses = await ChangeLenses.read({ changeset, lenses: loaded, config, tier: "full", floor: "quick" });
 
 		expect(lenses.tierLenses().selected.map(({ name }) => name)).toEqual(["correctness"]);
+	});
+
+	describe("with an owed answer", () => {
+		beforeEach(() => {
+			writeFiles(repo, { "docs/a.md": "a\n" });
+			gitIn(repo, "add", "--all");
+			gitIn(repo, "commit", "--quiet", "-m", "docs");
+		});
+
+		async function owing(rows: { key: string; lens: string; owed: boolean }[]) {
+			const full = await read();
+			const version = (name: string) => full.selected.find(({ lens }) => lens.name === name)!.lens.version;
+			return read({ owed: rows.map((row) => ({ ...row, version: version(row.lens) })) });
+		}
+		const covers = (lenses: ChangeLenses) =>
+			Object.fromEntries(lenses.covering.map(({ lens, covers }) => [lens.name, covers]));
+
+		it("narrows each variant to the files the answer owes it, an old path by its head path", async () => {
+			const lenses = await owing([
+				{ key: "docs/a.md", lens: "correctness", owed: false },
+				{ key: "src/user.ts", lens: "correctness", owed: true },
+				{ key: "docs/a.md", lens: "contracts", owed: true },
+			]);
+
+			expect(covers(lenses)).toEqual({ correctness: ["src/old/user.ts", "src/user.ts"], contracts: ["docs/a.md"] });
+			expect(lenses.covered()).toEqual([]);
+		});
+
+		it("keeps a file the answer holds no row for, as a pair whose floor is skip", async () => {
+			const lenses = await owing([{ key: "src/user.ts", lens: "correctness", owed: false }]);
+
+			expect(covers(lenses)).toEqual({ correctness: ["docs/a.md"], contracts: ["docs/a.md"] });
+		});
+
+		it("drops a variant the answer owes nothing and names its lens covered", async () => {
+			const lenses = await owing([
+				{ key: "docs/a.md", lens: "contracts", owed: false },
+				{ key: "docs/a.md", lens: "correctness", owed: true },
+			]);
+
+			expect(covers(lenses)).toEqual({ correctness: ["docs/a.md", "src/old/user.ts", "src/user.ts"] });
+			expect(lenses.covered()).toEqual(["contracts"]);
+		});
+
+		it("reads a row of another variant's version as no row", async () => {
+			const lenses = await owing([{ key: "docs/a.md", lens: "contracts", owed: false }]);
+			const stale = await read({ owed: [{ key: "docs/a.md", lens: "contracts", version: "other", owed: false }] });
+
+			expect(lenses.covered()).toEqual(["contracts"]);
+			expect(stale.covered()).toEqual([]);
+		});
+
+		it("gives TierAccount and the digests every selected file, and keeps each band", async () => {
+			const full = await owing([]);
+			const lenses = await owing([
+				{ key: "docs/a.md", lens: "contracts", owed: false },
+				{ key: "docs/a.md", lens: "correctness", owed: false },
+			]);
+
+			expect(lenses.tierLenses()).toEqual(full.tierLenses());
+			expect(lenses.selected).toEqual(full.covering);
+			expect(covers(lenses)).toEqual({ correctness: ["src/old/user.ts", "src/user.ts"] });
+		});
 	});
 
 	it("refuses the band of a lens it did not select", async () => {

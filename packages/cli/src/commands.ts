@@ -38,6 +38,7 @@ import {
 	DismissError,
 	DismissHarness,
 	NpmSource,
+	type OwedRow,
 	openPublishHarness,
 	openReviewHarness,
 	PrepareSpans,
@@ -275,6 +276,7 @@ export async function review(
 	// The reviewer vouches for the head on the command line, never in a file the repository holds.
 	if (options.trustHead === true) writer = { trusted: true, by: "reviewer" };
 	const { repoRoot } = changeset;
+	let owedRows: readonly OwedRow[] | undefined;
 	if (options.owedFrom !== undefined) {
 		spans.step("owed");
 		if (!(await ReviewSource.of(changeset, source).trustsWriters()))
@@ -296,6 +298,13 @@ export async function review(
 		if (standing > 0)
 			throw new CliError(
 				`the record store holds ${standing} standing ${standing === 1 ? "finding" : "findings"}, which a review with --owed-from cannot yet carry; review without --owed-from until issue #861 lands`,
+			);
+		owedRows = owed.answer.rows;
+		// The answer reads the base's lenses, and a checked-out range runs the working tree's, which must not be told
+		// what the base's covered.
+		if (source.kind === "worktree" && owedRows.some((row) => !row.owed))
+			throw new CliError(
+				"this range's head is checked out, so its lenses come from the working tree, and the owed answer covers files under the base's lenses; review it from another checkout, or without --owed-from",
 			);
 	}
 	const paths = changeset.revision.paths();
@@ -491,6 +500,7 @@ export async function review(
 				walkthroughKey: () => walkthroughKey,
 				...(options.requireProbes === true ? { requireProbes: true, probeGap: (gap) => gaps.push(gap) } : {}),
 				...(records === undefined ? {} : { records }),
+				...(owedRows === undefined ? {} : { owed: { rows: owedRows } }),
 			}));
 		} catch (error) {
 			if (!(error instanceof ReviewError) || error.verdict === undefined) throw error;
