@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { posix } from "node:path";
+import { ProcessTable, stopTree } from "@melian-agent/core";
 import type { ToolResult } from "./container-workspace.ts";
 
 /**
@@ -30,15 +31,38 @@ const minted = Symbol("RunscRuntime.find");
 
 // `execFile` looks a name with no slash up on PATH, so only an absolute path reaches it, and with an empty environment.
 // A NUL in the path makes `execFile` throw before it starts anything, which reads as a binary that answered nothing.
+// At the deadline the binary and every program below it are stopped by recorded pid, and a run past it names no release.
 function called(tool: string, args: readonly string[], timeout: number): Promise<ToolResult> {
 	return new Promise((resolve) => {
+		let expired = false;
+		const settle = (result: ToolResult) => {
+			clearTimeout(deadline);
+			resolve(result);
+		};
+		let deadline: ReturnType<typeof setTimeout> | undefined;
 		try {
-			execFile(tool, args, { env: {}, timeout, maxBuffer: 65_536 }, (error, stdout, stderr) => {
-				const code = error === null ? 0 : 1;
-				resolve({ code, stdout, stderr });
+			const child = execFile(tool, args, { env: {}, maxBuffer: 65_536 }, (error, stdout, stderr) => {
+				// Destroying the pipes closes the child as if it ended, so a callback after the deadline is no answer.
+				if (!expired) settle({ code: error === null ? 0 : 1, stdout, stderr });
 			});
+			deadline = setTimeout(() => {
+				expired = true;
+				// Until Node reaps the binary, which sets exitCode or signalCode, its pid can be no other process's.
+				const stopping =
+					child.pid === undefined || child.exitCode !== null || child.signalCode !== null
+						? undefined
+						: stopTree(child.pid, new ProcessTable());
+				child.kill();
+				child.stdout?.destroy();
+				child.stderr?.destroy();
+				const late = { code: 1, stdout: "", stderr: `no answer within ${timeout} ms` };
+				void (stopping ?? Promise.resolve()).then(
+					() => settle(late),
+					() => settle(late),
+				);
+			}, timeout);
 		} catch (error) {
-			resolve({ code: 1, stdout: "", stderr: error instanceof Error ? error.message : String(error) });
+			settle({ code: 1, stdout: "", stderr: error instanceof Error ? error.message : String(error) });
 		}
 	});
 }

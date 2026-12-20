@@ -1,6 +1,16 @@
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+	chmodSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ProcessTable, terminateRecorded } from "@melian-agent/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { RunscRuntime, runscCauses } from "../src/docker-runsc.ts";
 
@@ -225,6 +235,58 @@ describe("RunscRuntime.find with real binaries", () => {
 			expect.objectContaining({ cause: "runsc-no-release" }),
 		);
 	});
+
+	// Each stand-in writes its own pid and its child's to a file, so the test can see they ended and stop any that did not.
+	it.each([
+		["ignores SIGTERM", "trap '' TERM\nsleep 10 &\necho $$ $! > \"$1\"\nwait"],
+		["leaves a child holding its output", 'sleep 10 &\necho $$ $! > "$1"\nwait'],
+	])(
+		"ends a binary that %s by its deadline, with no release and nothing left running",
+		async (_, body) => {
+			const script = join(root, "bin", `deadline-${_.split(" ")[0]}`);
+			const pids = join(root, `${_.split(" ")[0]}.pids`);
+			writeFileSync(
+				script,
+				`#!/bin/sh\necho "runsc version release-20261207.4"\n${body.replace('"$1"', `'${pids}'`)}\n`,
+			);
+			chmodSync(script, 0o755);
+			const recorded = () => {
+				const table = new ProcessTable().list();
+				const wanted = readFileSync(pids, "utf8").trim().split(" ").map(Number);
+				return table.filter((entry) => wanted.includes(entry.pid) && entry.state?.startsWith("Z") !== true);
+			};
+			const started = performance.now();
+			try {
+				const found = await RunscRuntime.find(info({ path: script }), { timeout: 500 });
+				expect(performance.now() - started).toBeLessThan(5_000);
+				expect(found).toEqual(expect.objectContaining({ cause: "runsc-no-release" }));
+				expect(recorded()).toEqual([]);
+			} finally {
+				const left = recorded().map(({ pid, start }) => ({ pid, start }));
+				await terminateRecorded(left, new ProcessTable(), (ms) => new Promise((done) => setTimeout(done, ms)), []);
+			}
+		},
+		30_000,
+	);
+
+	it("names no release from a binary that exited but left a child holding its output past the deadline", async () => {
+		const script = join(root, "bin", "deadline-exited");
+		const pids = join(root, "exited.pids");
+		writeFileSync(script, `#!/bin/sh\necho "runsc version release-20261207.4"\nsleep 10 &\necho $! > '${pids}'\n`);
+		chmodSync(script, 0o755);
+		try {
+			expect(await RunscRuntime.find(info({ path: script }), { timeout: 500 })).toEqual(
+				expect.objectContaining({ cause: "runsc-no-release" }),
+			);
+		} finally {
+			const wanted = Number(readFileSync(pids, "utf8").trim());
+			const left = new ProcessTable()
+				.list()
+				.filter((entry) => entry.pid === wanted)
+				.map(({ pid, start }) => ({ pid, start }));
+			await terminateRecorded(left, new ProcessTable(), (ms) => new Promise((done) => setTimeout(done, ms)), []);
+		}
+	}, 30_000);
 
 	it("never looks a bare name up on PATH", async () => {
 		const path = process.env.PATH;
