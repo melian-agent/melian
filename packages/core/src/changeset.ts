@@ -190,7 +190,8 @@ const moveStatus = /^(?:[ADMT]|[MR]\d{3})$/;
  * lookup's alone, never {@link diffFlags}, which key coverage. Git reads attributes from the commit `attributes`, which
  * the caller trusts, as {@link diff} reads them from its base. `undefined` when git cannot answer: a commit missing
  * from the clone, a failure, `deadlineMs` passed, a note on standard error such as a skipped rename search, or output
- * this does not read.
+ * this does not read. A copy is output this does not read: `-B` prints one where a rewritten file's old text went to a
+ * new file, and a copy names no single place the file went.
  */
 export async function movedPaths(
 	repoRoot: string,
