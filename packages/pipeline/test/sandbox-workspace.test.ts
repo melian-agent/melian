@@ -419,6 +419,13 @@ describe("SandboxAdapter.unavailable", () => {
 		expect(() => found.start(request(), () => {})).toThrow("the opened directories were not checked");
 	});
 
+	it("leaves the host's environment as it was, though npm's loader writes its variables into the one it is given", async () => {
+		const env = { PATH: "/p", LANG: "L" };
+		host = { ...host, env };
+		expect(await adapter().found.unavailable(recipe)).toBeUndefined();
+		expect(env).toEqual({ PATH: "/p", LANG: "L" });
+	});
+
 	it("starts no command before the opened directories are checked, or after they are refused", async () => {
 		const { found } = adapter(["~/missing"]);
 		expect(() => found.start(request(), () => {})).toThrow(WorkspaceError);
