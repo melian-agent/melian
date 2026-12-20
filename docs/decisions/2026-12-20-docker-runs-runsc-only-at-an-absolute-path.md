@@ -15,7 +15,7 @@ The daemon's runtimes include `runsc`, with a `path` that is absolute. `RunscRun
 - `runsc-missing`: the daemon lists no `runsc` runtime, or its answer holds no runtimes;
 - `runsc-no-path`: the entry names no `path` string, such as a containerd shim entry with only a `runtimeType`;
 - `runsc-relative-path`: the `path` is not absolute, such as `runsc`, `./runsc`, `../bin/runsc` or an empty string;
-- `runsc-no-release`: `<path> --version` exited non-zero, failed to start, passed its deadline, wrote more than 64 KiB to either stream, or did not print `runsc version <release>` as its first line, where the release is 1 to 128 printable ASCII characters with no space.
+- `runsc-no-release`: `<path> --version` exited non-zero, failed to start, passed its deadline, or wrote more than 64 KiB to either stream. It also failed if its first line was not `runsc version <release>`, where the release is 1 to 128 printable ASCII characters with no space.
 
 The first two causes name what the decision already said, and `runsc-missing` gives a closed code to the reason it gave in words. For each, a trusted head falls back to sandbox-runtime and an untrusted head opens nothing, and the reason names which failed.
 
