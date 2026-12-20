@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { ProcessTable, terminateRecorded } from "@melian-agent/core";
+import { type ProcessEntry, ProcessTable, terminateRecorded } from "@melian-agent/core";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { RunscRuntime, runscCauses } from "../src/docker-runsc.ts";
 
@@ -34,8 +34,8 @@ type Recorded = { pid: number; start: string; command?: string };
 // A stand-in writes its pids as it starts; reading them then, while each runs, records the start that guards cleanup
 // against a pid a later process took.
 // The records keep the file's order, shell first, and each process's command, which `terminateRecorded` also matches.
-// A child can write its pid before it execs, so a pid is recorded only once it runs the program `settled` names for it,
-// by base name, since macOS's ps gives a program's path.
+// A child can write its pid before the table lists it or before it execs. So the helper waits until the table lists
+// every pid, each running the program `settled` names for it. It compares base names, since macOS's ps gives a path.
 async function recordWritten(
 	file: string,
 	settled: readonly (string | undefined)[],
@@ -45,14 +45,19 @@ async function recordWritten(
 		const text = existsSync(file) ? readFileSync(file, "utf8") : "";
 		if (text.endsWith("\n")) {
 			const table = list();
-			const records = text
+			const entries = text
 				.trim()
 				.split(" ")
 				.map(Number)
-				.flatMap((pid) => table.filter((entry) => entry.pid === pid && entry.state?.startsWith("Z") !== true))
-				.map(({ pid, start, command }) => (command === undefined ? { pid, start } : { pid, start, command }));
-			if (records.every((record, at) => settled[at] === undefined || basename(record.command ?? "") === settled[at]))
-				return records;
+				.map((pid) => table.find((entry) => entry.pid === pid && entry.state?.startsWith("Z") !== true));
+			const found = entries.filter((entry): entry is ProcessEntry => entry !== undefined);
+			const ready = found.every(
+				(entry, at) => settled[at] === undefined || basename(entry.command ?? "") === settled[at],
+			);
+			if (found.length === entries.length && ready)
+				return found.map(({ pid, start, command }) =>
+					command === undefined ? { pid, start } : { pid, start, command },
+				);
 		}
 		await new Promise((done) => setTimeout(done, 10));
 	}
@@ -192,28 +197,26 @@ describe("RunscRuntime.find", () => {
 });
 
 describe("recordWritten", () => {
-	// A child can publish its pid before it execs, and macOS's ps names a program by its path, so the helper reads until
-	// the pid runs the program by name and keeps the command as ps gave it, which cleanup matches.
-	it("records a child once it runs the program named, by ps's own name for it", async () => {
+	// A child can publish its pid before the table lists it, and before it execs. macOS's ps names a program by its path.
+	// So the helper reads until every pid runs the program it names, and keeps each command as ps gave it.
+	it("records every pid once each runs the program named, by ps's own name for it", async () => {
 		const dir = mkdtempSync(join(tmpdir(), "melian-record-"));
 		const pids = join(dir, "pids");
 		writeFileSync(pids, "101 102\n");
 		const start = "Mon Dec 21 00:00:00 2026";
-		const commands = ["sh", "/bin/sleep"];
+		const commands = [undefined, "sh", "/bin/sleep"];
 		let reads = 0;
 		const list = () => {
 			const command = commands[Math.min(reads++, commands.length - 1)];
-			return [
-				{ pid: 101, ppid: 1, start, state: "S", command: "sh" },
-				{ pid: 102, ppid: 101, start, state: "S", command },
-			];
+			const shell = { pid: 101, ppid: 1, start, state: "S", command: "sh" };
+			return command === undefined ? [shell] : [shell, { pid: 102, ppid: 101, start, state: "S", command }];
 		};
 		try {
 			expect(await recordWritten(pids, [undefined, "sleep"], list)).toEqual([
 				{ pid: 101, start, command: "sh" },
 				{ pid: 102, start, command: "/bin/sleep" },
 			]);
-			expect(reads).toBe(2);
+			expect(reads).toBe(3);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
