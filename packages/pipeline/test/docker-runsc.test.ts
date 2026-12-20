@@ -388,6 +388,40 @@ describe("RunscRuntime.find with real binaries", () => {
 		10_000,
 	);
 
+	// Each read stands for a ps that a loaded host makes take most of a second; unbounded, the stop makes about thirty.
+	it("bounds the whole stop, however slow each read of the process table is", async () => {
+		const script = join(root, "bin", "deadline-slow-table");
+		const pids = join(root, "slow-table.pids");
+		writeFileSync(
+			script,
+			`#!/bin/sh\necho "runsc version release-20261207.4"\ntrap '' TERM\nsleep 30 &\necho $$ $! > '${pids}'\nwait\n`,
+		);
+		chmodSync(script, 0o755);
+		const table = new ProcessTable();
+		const pause = new Int32Array(new SharedArrayBuffer(4));
+		const processes = {
+			list: () => {
+				Atomics.wait(pause, 0, 0, 600);
+				return table.list();
+			},
+			kill: () => {},
+		};
+		const started = performance.now();
+		try {
+			expect(await RunscRuntime.find(info({ path: script }), { timeout: 500, processes })).toEqual(
+				expect.objectContaining({ cause: "runsc-no-release" }),
+			);
+			expect(performance.now() - started).toBeLessThan(14_000);
+		} finally {
+			const wanted = readFileSync(pids, "utf8").trim().split(" ").map(Number);
+			const stray = table
+				.list()
+				.filter((entry) => wanted.includes(entry.pid))
+				.map(({ pid, start }) => ({ pid, start }));
+			await terminateRecorded(stray, table, (ms) => new Promise((done) => setTimeout(done, ms)), []);
+		}
+	}, 60_000);
+
 	it("leaves no deadline pending once the binary has answered", async () => {
 		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 		try {

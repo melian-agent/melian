@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { posix } from "node:path";
-import { type ProcessControl, ProcessTable, stopTree } from "@melian-agent/core";
+import { type ProcessControl, ProcessTable, stopTreeWithin } from "@melian-agent/core";
 import type { ToolResult } from "./container-workspace.ts";
 
 // The closed causes the Docker decision names for its fourth availability condition.
@@ -57,7 +57,7 @@ function called(
 				const stopping =
 					child.pid === undefined || child.exitCode !== null || child.signalCode !== null
 						? undefined
-						: stopTree(child.pid, processes);
+						: stopTreeWithin(child.pid, processes);
 				child.kill();
 				child.stdout?.destroy();
 				child.stderr?.destroy();

@@ -119,6 +119,30 @@ export function stopTree(
 	return terminateRecorded(records, control, sleep, kept);
 }
 
+// How long a stop may read the table and signal, from when it begins. A normal stop takes about a second; each read can
+// take up to the table's own limit, so a call settles at most this plus one read after its deadline or output bound.
+const stopBudgetMs = 10_000;
+
+/**
+ * Stops `root` and every process below it as {@link stopTree} does, within a budget of ten seconds from the call by
+ * `now`: once it is spent, every read of the table throws, so the stop signals nothing more and its completion rejects,
+ * which says programs below `root` may still run.
+ */
+export function stopTreeWithin(
+	root: number,
+	control: ProcessControl,
+	now: () => number = () => performance.now(),
+): Promise<void> | undefined {
+	const end = now() + stopBudgetMs;
+	return stopTree(root, {
+		list: () => {
+			if (now() > end) throw new Error("the stop's budget is spent");
+			return control.list();
+		},
+		kill: (pid, signal) => control.kill(pid, signal),
+	});
+}
+
 export class ProcessTable implements ProcessControl {
 	readonly #ps: string;
 	readonly #limitMs: number;

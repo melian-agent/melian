@@ -564,6 +564,7 @@ export {
 	parseProcesses,
 	type RecordedProcess,
 	stopTree,
+	stopTreeWithin,
 	terminateRecorded,
 } from "./process-tree.ts";
 export {
