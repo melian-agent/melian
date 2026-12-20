@@ -22,6 +22,6 @@ The pass's mutation proof is in [its inventory](2026-12-20-issue-870-fix-mutants
 Builder agent: the round on `fb4387cd5` set `melian/review` to success and raised six acknowledge findings. A second pass answered five of them.
 
 - `e2829ab59`: a moved file's debt now stays on its old path as well. Lenses are chosen by the base-to-head diff, so the debt could move to a file outside the paths of the lens that owes it. Its test failed first.
-- Three commits add tests that the round found missing: `b6ededabb` for the trusted attributes commit, `863af07b3` for what a skipped head owes and the time a late lookup gets, and `315cd8a36` for two heads whose rename maps disagree, looked up one at a time. Each mutation the round named was run by hand, and each failed its test.
+- Three commits add tests that the round found missing. `b6ededabb` tells the trusted attributes commit from a sighting's head. `863af07b3` pins what a skipped head owes and the time a late lookup gets. `315cd8a36` follows two heads whose rename maps disagree, looked up one at a time. Each mutation the round named was run by hand, and each failed its test.
 
 The sixth finding is git's 50% rename threshold, which [the decision](../decisions/2026-12-20-a-fixed-findings-debt-follows-a-rename.md) names as a limit and a test pins. [This pass's inventory](2026-12-20-issue-870-fix2-mutants.json) covers `fb4387cd5...` this pass. Its 16 generated mutants in `coverage-reader.ts` were each run alone against the named test, and all 16 were killed.
