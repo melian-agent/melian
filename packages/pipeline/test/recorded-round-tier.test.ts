@@ -22,7 +22,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { configsFor } from "../src/configurations.ts";
 import { RelayBatch, RelayRefusal } from "../src/record-relay.ts";
-import { RecordedRound, type RecordedRoundContext } from "../src/recorded-round.ts";
+import { RecordedRound } from "../src/recorded-round.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
 import { baseAndHead, isolatedGitEnv, lines } from "./fixtures/repo.ts";

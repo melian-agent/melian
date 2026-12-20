@@ -541,6 +541,21 @@ describe("RelayBatch", () => {
 				]);
 			});
 
+			it("asks the same question of the basis whichever order the batch's records arrived in, and again on a second read", async () => {
+				const written = unskipped({ policy: base, store: { git: state } });
+				const questions: { records: string[]; asked: unknown[] }[] = [];
+				for (const order of [written, [...written].reverse()]) {
+					const directory = await artefact(...order);
+					for (const _ of [1, 2]) {
+						asked.length = 0;
+						const batch = await RelayBatch.read(directory, answering([]));
+						questions.push({ records: batch.records.map(({ id }) => id).sort(), asked: [...asked] });
+					}
+				}
+				expect(questions).toEqual(questions.map(() => questions[0]));
+				expect(questions[0]?.asked).toHaveLength(1);
+			});
+
 			it("refuses a round with no skip as covered whose basis lists a directory store's records", async () => {
 				const found = await refusal(
 					RelayBatch.read(await artefact(...unskipped({ policy: base, store: { dir: [] } })), answering([])),

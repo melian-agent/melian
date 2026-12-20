@@ -55,6 +55,9 @@ async function pullRequest() {
 	cleanup.push(repo);
 	const remote = join(scratch(), "origin.git");
 	execFileSync("git", ["init", "--bare", "--quiet", remote], { env: { ...process.env, ...isolatedGitEnv } });
+	// A push starts git's automatic maintenance, which can still be writing into the remote when the test removes it.
+	for (const setting of ["receive.autogc", "maintenance.auto"])
+		execFileSync("git", ["-C", remote, "config", setting, "false"], { env: { ...process.env, ...isolatedGitEnv } });
 	gitIn(repo, "remote", "add", "origin", remote);
 	const range = await Changeset.resolve(repo, "main...feature");
 	const changeset = range.withId(pullRequestChangesetId("github", { owner: "melian-agent", name: "example" }, 7));
