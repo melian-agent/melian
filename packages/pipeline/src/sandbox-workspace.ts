@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import type { Dirent } from "node:fs";
-import { lstatSync, mkdirSync, mkdtempSync, realpathSync } from "node:fs";
+import { lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { lstat, mkdtemp, opendir, rm, writeFile } from "node:fs/promises";
 import { homedir, platform as hostPlatform, tmpdir, userInfo } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
@@ -667,34 +667,41 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		if (request.reach !== "none") throw new WorkspaceError("unavailable", preparesUnruled);
 		if (!isAbsolute(request.directory))
 			throw new WorkspaceError("invalid", `the workspace's path ${request.directory} is not absolute`);
-		const scratch = realpathSync(mkdtempSync(join(this.#scratch, "melian-sandbox-")));
-		mkdirSync(join(scratch, "home"));
-		mkdirSync(join(scratch, "tmp"));
-		const policy: ProbePolicy = {
-			deny: [this.#host.home, ...(this.#host.otherHomes ?? [])].flatMap(deniedRegions).concat(opened.listed),
-			denyGlobs: [],
-			read: [...opened.directories, request.directory, scratch, seccompHelpers],
-			write: [request.directory, scratch],
-			// A write denial of a path that does not exist makes a mount point on the host, and nothing missing is writable.
-			denyWrite: [
-				sandboxWorkspaceSettings.shared,
-				...[
-					`/private${sandboxWorkspaceSettings.shared}`,
-					...sandboxWorkspaceSettings.convenience.flatMap((path) => spellings(`${homedir()}${sep}${path}`)),
-				].filter((path) => lstatSync(path, { throwIfNoEntry: false }) !== undefined),
-			],
-		};
-		// The prefix writes fd 3 once the sandbox has started, then closes it, so the command never holds it.
-		const command = `export HOME=${quote(join(scratch, "home"))} TMPDIR=${quote(join(scratch, "tmp"))} && printf s >&3 && exec 3>&- && cd ${quote(request.directory)} && exec /bin/sh -c ${quote(request.command)}`;
-		const env = { PATH: this.#host.env.PATH ?? "/usr/bin:/bin", LANG: this.#host.env.LANG ?? "C.UTF-8" };
-		return new SandboxCommand(this.#sandbox, this.#spawn, {
-			command,
-			policy,
-			env,
-			scratch,
-			output,
-			grace: this.#grace,
-		});
+		const made = mkdtempSync(join(this.#scratch, "melian-sandbox-"));
+		try {
+			const scratch = realpathSync(made);
+			mkdirSync(join(scratch, "home"));
+			mkdirSync(join(scratch, "tmp"));
+			const policy: ProbePolicy = {
+				deny: [this.#host.home, ...(this.#host.otherHomes ?? [])].flatMap(deniedRegions).concat(opened.listed),
+				denyGlobs: [],
+				read: [...opened.directories, request.directory, scratch, seccompHelpers],
+				write: [request.directory, scratch],
+				// A write denial of a path that does not exist makes a mount point on the host, and nothing missing is writable.
+				denyWrite: [
+					sandboxWorkspaceSettings.shared,
+					...[
+						`/private${sandboxWorkspaceSettings.shared}`,
+						...sandboxWorkspaceSettings.convenience.flatMap((path) => spellings(`${homedir()}${sep}${path}`)),
+					].filter((path) => lstatSync(path, { throwIfNoEntry: false }) !== undefined),
+				],
+			};
+			// The prefix writes fd 3 once the sandbox has started, then closes it, so the command never holds it.
+			const command = `export HOME=${quote(join(scratch, "home"))} TMPDIR=${quote(join(scratch, "tmp"))} && printf s >&3 && exec 3>&- && cd ${quote(request.directory)} && exec /bin/sh -c ${quote(request.command)}`;
+			const env = { PATH: this.#host.env.PATH ?? "/usr/bin:/bin", LANG: this.#host.env.LANG ?? "C.UTF-8" };
+			return new SandboxCommand(this.#sandbox, this.#spawn, {
+				command,
+				policy,
+				env,
+				scratch,
+				output,
+				grace: this.#grace,
+			});
+		} catch (error) {
+			// Only the command, once built, removes its scratch.
+			rmSync(made, { recursive: true, force: true });
+			throw error;
+		}
 	}
 }
 

@@ -1384,6 +1384,22 @@ describe("SandboxAdapter.start", () => {
 		]);
 	});
 
+	it("removes the scratch it made when it cannot build the command", async () => {
+		const { found } = adapter();
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		const real = vi.mocked(lstatSync).getMockImplementation()!;
+		vi.mocked(lstatSync).mockImplementation(((path, options) => {
+			if (String(path).endsWith(join(".npm", "_logs"))) throw new Error("EACCES: permission denied");
+			return real(path, options);
+		}) as typeof lstatSync);
+		try {
+			expect(() => found.start(request(), () => {})).toThrow("EACCES: permission denied");
+		} finally {
+			vi.mocked(lstatSync).mockReset();
+		}
+		expect(readdirSync(join(root, "scratch"))).toEqual([]);
+	});
+
 	it("denies writes to sandbox-runtime's /private spelling of its shared directory, where it exists", async () => {
 		const shared = `/private${sandboxWorkspaceSettings.shared}`;
 		const real = vi.mocked(lstatSync).getMockImplementation()!;
