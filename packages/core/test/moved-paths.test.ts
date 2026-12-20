@@ -86,6 +86,19 @@ describe("movedPaths", () => {
 		);
 		writeFileSync(join(root, ".gitattributes"), "*.ts -diff\n");
 		expect(await movedPaths(root, to, from, to)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
+		// The head a sighting's run read is the author's too, so attributes it commits change nothing.
+		const head = repository(
+			(root) => writeFileSync(join(root, ".gitattributes"), "*.ts -diff\n"),
+			(root) => writeFileSync(join(root, "src", "cart.ts"), lines("\r\n")),
+		);
+		git(head.root, "rm", "--quiet", "src/cart.ts");
+		writeFileSync(join(head.root, "src", "basket.ts"), lines("\n"));
+		git(head.root, "add", "--all");
+		git(head.root, "commit", "--quiet", "-m", "later");
+		const later = git(head.root, "rev-parse", "HEAD");
+		expect(await movedPaths(head.root, head.from, head.to, later)).toEqual(
+			new Map([["src/cart.ts", "src/basket.ts"]]),
+		);
 	});
 
 	it("follows content when a file is renamed away and another renamed into its path", async () => {
