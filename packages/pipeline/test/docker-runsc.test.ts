@@ -124,6 +124,31 @@ describe("RunscRuntime.find with real binaries", () => {
 		symlinkSync(join(root, "bin", "runsc"), join(root, "link"));
 		writeFileSync(join(root, "bin", "failing"), '#!/bin/sh\necho "runsc version release-20261207.4"\nexit 3\n');
 		chmodSync(join(root, "bin", "failing"), 0o755);
+		for (const [name, release] of [
+			["older", "release-20261207.4"],
+			["newer", "release-20261208.1"],
+		]) {
+			writeFileSync(join(root, "bin", name), `#!/bin/sh\necho "runsc version ${release}"\n`);
+			chmodSync(join(root, "bin", name), 0o755);
+		}
+		// Lexically `jump/..` is the root, but the kernel follows `jump` first and lands in `other`.
+		mkdirSync(join(root, "other", "nested"), { recursive: true });
+		mkdirSync(join(root, "other", "bin"));
+		writeFileSync(join(root, "other", "bin", "runsc"), '#!/bin/sh\necho "runsc version release-other"\n');
+		chmodSync(join(root, "other", "bin", "runsc"), 0o755);
+		symlinkSync(join(root, "other", "nested"), join(root, "jump"));
+		// The script names the release, so its padding is what the line `runsc version ...` leaves of each size.
+		const line = "runsc version release-20261207.4\n";
+		for (const size of [65_536, 65_537])
+			for (const stream of ["out", "err"]) {
+				const pad = stream === "out" ? size - line.length : size;
+				const target = stream === "out" ? "" : " >&2";
+				writeFileSync(
+					join(root, "bin", `${stream}-${size}`),
+					`#!/bin/sh\nprintf '%s' '${line.trimEnd()}'; echo\nhead -c ${pad} /dev/zero | tr '\\0' x${target}\n`,
+				);
+				chmodSync(join(root, "bin", `${stream}-${size}`), 0o755);
+			}
 		process.env[marker] = "set";
 	});
 
@@ -149,6 +174,38 @@ describe("RunscRuntime.find with real binaries", () => {
 		const path = join(root, "link");
 		const found = await RunscRuntime.find(info({ path }));
 		expect(found).toEqual(expect.objectContaining({ path, release: "release-20261207.4" }));
+	});
+
+	it("runs a .. after a linked directory where the kernel lands, not where the text reads", async () => {
+		const path = `${root}/jump/../bin/runsc`;
+		const found = await RunscRuntime.find(info({ path }));
+		expect(found).toEqual(expect.objectContaining({ path, release: "release-other" }));
+	});
+
+	it("reads each release from the binary the link names at that call", async () => {
+		const path = join(root, "current");
+		symlinkSync(join(root, "bin", "older"), path);
+		try {
+			expect(await RunscRuntime.find(info({ path }))).toEqual(
+				expect.objectContaining({ release: "release-20261207.4" }),
+			);
+			rmSync(path);
+			symlinkSync(join(root, "bin", "newer"), path);
+			expect(await RunscRuntime.find(info({ path }))).toEqual(
+				expect.objectContaining({ release: "release-20261208.1" }),
+			);
+		} finally {
+			rmSync(path, { force: true });
+		}
+	});
+
+	it.each(["out", "err"])("keeps a release with 65,536 bytes on std%s, and refuses one byte more", async (stream) => {
+		expect(await RunscRuntime.find(info({ path: join(root, "bin", `${stream}-65536`) }))).toEqual(
+			expect.objectContaining({ release: "release-20261207.4" }),
+		);
+		expect(await RunscRuntime.find(info({ path: join(root, "bin", `${stream}-65537`) }))).toEqual(
+			expect.objectContaining({ cause: "runsc-no-release" }),
+		);
 	});
 
 	it("never looks a bare name up on PATH", async () => {
