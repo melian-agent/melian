@@ -26,7 +26,7 @@ The first two causes name what the decision already said, and `runsc-missing` gi
 - **A path with `..` segments**, such as `/usr/local/../bin/runsc`, is absolute and runs as given. The kernel resolves the segments when it runs the binary, as it does when the daemon runs the same text, so both reach one file.
 - **A symbolic link** at an absolute path runs its target, again as the kernel resolves it for the daemon. The runtime keeps the link's path, not its target's. The release the target prints goes into the `kind`, so a link moved to another release gives another key. A link moved to a binary that prints the same release is the machine owner's choice, as [the decision's limit on the daemon's configuration](2026-12-16-a-linux-workspace-runs-commands-in-docker-on-gvisor.md#known-limits) says.
 
-`execFile` gets the absolute path and `env: {}`, so Node looks nothing up on `PATH` and no variable of the reviewer's reaches the binary. A path holding a NUL makes `execFile` throw before anything starts; Melian reads that as `runsc-no-release`.
+`execFile` gets the absolute path and `env: {}`, so Node looks nothing up on `PATH`. No variable of the reviewer's reaches the binary, except `NODE_V8_COVERAGE` under a coverage run, as What it gives up says. A path holding a NUL makes `execFile` throw before anything starts; Melian reads that as `runsc-no-release`.
 
 ## What the release may hold
 
@@ -34,7 +34,14 @@ The release goes into the `kind` and, as validated release fields, into a shared
 
 ## The deadline
 
-The call has a deadline of 30 seconds. `execFile`'s own timeout sends SIGTERM once, so a binary that ignores it ran on, and a child it started kept running after the call returned. At the deadline Melian stops the binary and every program below it by recorded pid, through core's `stopTree`: SIGTERM, a wait of at most a second, then SIGKILL. It then closes both pipes and returns `runsc-no-release`. A run past its deadline never yields a release, even when the binary printed one first. `stopTree` signals nothing once Node has reaped the binary, since its pid could then be another process's. So a child whose parent already exited when the deadline arrives is not found and runs on; Melian still returns at the deadline, without a release. This is the limit git's own deadline in core has, and the binary is the one the daemon names, which is the machine owner's.
+The call has a deadline of 30 seconds. `execFile`'s own timeout sends SIGTERM once, so a binary that ignores it ran on, and a child it started kept running after the call returned. At the deadline Melian stops the binary and every program below it by recorded pid, through core's `stopTreeWithin`, the stop `git()` uses too: SIGTERM, a wait of at most a second, then SIGKILL. Every read of the process table must start within ten seconds of the deadline, so a slow `ps` cannot hold the call. Melian then calls the binary's own `kill()`, closes both pipes and returns `runsc-no-release`. A run past its deadline never yields a release, even when the binary printed one first. So the call returns within about 40 seconds of its start, plus one read of the table.
+
+Two limits remain, and core's `git()` has both:
+
+- The stop signals nothing once Node has reaped the binary, since its pid could then be another process's. A child whose parent already exited when the deadline arrives is not found and runs on.
+- When the process table cannot be read, or its ten seconds run out, the stop signals nothing more, and only the binary's own handle gets SIGTERM. A binary that ignores SIGTERM then runs on, with every child it started.
+
+In both cases Melian still returns without a release. The binary is the one the daemon names, which is the machine owner's.
 
 ## Keys, as amended
 
@@ -43,5 +50,5 @@ The `kind` holds the `runsc` entry's path as the daemon reported it, which this 
 ## What it gives up
 
 - A daemon configured with a bare `runsc` name, which Docker accepts, gets no Docker workspace from Melian: a trusted head falls back and an untrusted head opens nothing. Its owner writes the absolute path in `daemon.json` to use it. A round's runner is unaffected, since its install step writes the absolute path of the binary it installed.
-- Node adds `NODE_V8_COVERAGE` to a child's environment when the parent runs under it, it holds a directory path, and Melian sets it nowhere. Node's documentation says so: "`NODE_V8_COVERAGE` will automatically propagate to subprocesses", in [the command-line options](https://nodejs.org/docs/latest-v22.x/api/cli.html#node_v8_coveragedir). So `env: {}` is empty except for that variable, when a coverage run starts Melian. A test in `packages/pipeline/test/docker-runsc.test.ts` runs a binary with the variable unset and set in the parent, and pins what the child sees each time.
+- Node adds `NODE_V8_COVERAGE` to a child's environment when the parent runs under it, it holds a directory path, and Melian sets it nowhere. Node's documentation says so: "`NODE_V8_COVERAGE` will automatically propagate to subprocesses", in [the command-line options](https://nodejs.org/docs/latest-v22.x/api/cli.html#node_v8_coveragedir). So `env: {}` is empty except for that variable, when a coverage run starts Melian. The coordinator chose, as an approach, to name this as a limit rather than strip the variable; the maintainer has not ruled on it. A test in `packages/pipeline/test/docker-runsc.test.ts` runs a binary with the variable unset and set in the parent, and pins what the child sees each time.
 - A rootless Docker daemon runs in a mount namespace of its own, where an absolute path can name another file than it does for Melian. The kernel check, which runs in a container under that daemon, still proves the kernel is gVisor's; only the release in the `kind` could then come from another binary. That daemon and its configuration are the machine owner's, as the decision's known limits say.
