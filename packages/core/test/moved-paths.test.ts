@@ -90,6 +90,9 @@ describe("movedPaths", () => {
 			expect(await movedPaths(root, from, to)).toBeUndefined();
 		expect(await movedPaths(root, to, "e".repeat(41))).toBeUndefined();
 		expect(existsSync(marker)).toBe(false);
+		// A SHA-256 repository names commits by 64 digits, so such a side runs git.
+		expect(await movedPaths(root, "e".repeat(64), to)).toEqual(new Map());
+		expect(existsSync(marker)).toBe(true);
 	});
 
 	it("answers nothing once git fails or passes its deadline", async () => {
@@ -108,7 +111,7 @@ describe("movedPaths", () => {
 			standIn(`printf '${output}'`);
 			expect(await movedPaths(root, from, to), output).toBeUndefined();
 		}
-		standIn("printf 'M100\\0a\\0R087\\0b\\0c\\0A\\0d\\0D\\0e\\0'");
+		standIn("printf 'M100\\0a\\0R087\\0b\\0c\\0A\\0d\\0D\\0e\\0T\\0f\\0M\\0g\\0'");
 		expect(await movedPaths(root, from, to)).toEqual(new Map([["b", "c"]]));
 	});
 });

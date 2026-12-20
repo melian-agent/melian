@@ -182,7 +182,7 @@ export async function diff(repoRoot: string, base: string, head: string): Promis
 }
 
 const commitShape = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
-const moveStatus = /^(?:[ADMTUX]|[MR]\d{3})$/;
+const moveStatus = /^(?:[ADMT]|[MR]\d{3})$/;
 
 /**
  * Where each path that moved between commits `from` and `to` sits at `to`, by git's rename detection with rewrites

@@ -276,13 +276,8 @@ export class PresentChange {
 		readonly changed: TreePairs;
 		readonly rows: Readonly<Record<string, string>>;
 		readonly cited: TreePairs;
-		/** Each sighting head's moved paths, as {@link movedPaths} answers; `null` where git could not answer. */
-		readonly moved?: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
 	}): PresentChange {
-		const moved = Object.entries(fields.moved ?? {}).map(
-			([head, paths]) => [head, paths === null ? undefined : new Map(Object.entries(paths))] as const,
-		);
-		return new PresentChange({ ...fields, rows: new Map(Object.entries(fields.rows)), moved: new Map(moved) });
+		return new PresentChange({ ...fields, rows: new Map(Object.entries(fields.rows)), moved: new Map() });
 	}
 
 	/** The entries of the changed file keyed `key` now, `undefined` for one with no pair. */
@@ -298,16 +293,11 @@ export class PresentChange {
 	 * The keys `path`, as the head `from` held it, may be now. Where git could not say where `from`'s files went, every
 	 * key the change adds or renames into, beside `path` itself, so a debt is never lost to a missing commit.
 	 */
-	follows(from: string | undefined, path: string): readonly string[] {
-		if (from === undefined || !this.#moved.has(from)) return [path];
+	follows(from: string, path: string): readonly string[] {
+		if (!this.#moved.has(from)) return [path];
 		const moved = this.#moved.get(from);
 		if (moved !== undefined) return [moved.get(path) ?? path];
-		return [
-			path,
-			...this.keys.filter(
-				(key) => this.#changed.get(key) !== undefined && this.#changed.get(key)!.base?.path !== key,
-			),
-		];
+		return [path, ...this.keys.filter((key) => this.#changed.get(key)!.base?.path !== key)];
 	}
 
 	/** The entries of `path` now, as a record that cites it states them. */
@@ -319,14 +309,14 @@ export class PresentChange {
 /** A lens record a round of its own revision names: its reads, and whether they may cover (rules 1 and 2). */
 class CountedRead {
 	readonly id: string;
-	/** The head the run read, by its record's revision. */
-	readonly head: string | undefined;
+	/** The head the run read, by its record's revision; empty for a record that names none. */
+	readonly head: string;
 	readonly payload: LensPayload;
 	readonly shown: readonly Shown[];
 
 	constructor(record: SharedRecord, payload: LensPayload, shown: readonly Shown[]) {
 		this.id = record.id;
-		this.head = Revision.parseKey(record.revision ?? "")?.head;
+		this.head = Revision.parseKey(record.revision ?? "")?.head ?? "";
 		this.payload = payload;
 		this.shown = shown;
 	}
