@@ -464,7 +464,11 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 		await remote.close();
 	});
 
-	const owes = () => (started.owed as { rows: { owed: boolean }[] }[]).map(({ rows }) => rows.map(({ owed }) => owed));
+	// The answer each review that read a store acted on; a review without --owed-from reads none.
+	const owes = () =>
+		(started.owed as ({ rows: { owed: boolean }[] } | undefined)[])
+			.filter((owed) => owed !== undefined)
+			.map(({ rows }) => rows.map(({ owed }) => owed));
 	const review = () => main(["review", "main...feature", "--owed-from", "git:state"], io);
 	// Another round lands the covering run's records again, on top of the branch's tip.
 	const landCovering = () => {
@@ -508,6 +512,22 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 		remote.git(["update-ref", "refs/heads/melian/state", covering]);
 		started.decide = true;
 		await review();
+		started.decide = false;
+		remote.git(["update-ref", "refs/heads/melian/state", tip]);
+		await review();
+
+		expect(owes()).toEqual([
+			[false, false],
+			[true, true],
+		]);
+	});
+
+	it("reads the branch's tip again once a review without --owed-from decided", async () => {
+		const tip = remote.tip()!;
+		remote.git(["update-ref", "refs/heads/melian/state", covering]);
+		await review();
+		started.decide = true;
+		await main(["review", "main...feature"], io);
 		started.decide = false;
 		remote.git(["update-ref", "refs/heads/melian/state", tip]);
 		await review();

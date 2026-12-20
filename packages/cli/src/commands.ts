@@ -416,8 +416,9 @@ export async function review(
 				resolve(io.cwd, options.records.slice("dir:".length)),
 				reviewPayloads,
 			);
-		const owedRead = owedCommit === undefined ? undefined : OwedRead.of(harness, Revision.key(changeset.revision));
-		if (owedCommit !== undefined) await owedRead?.record(owedCommit);
+		// Every review that decides drops the kept commit, one without --owed-from included, so no later resume reads it.
+		const owedRead = OwedRead.of(harness, Revision.key(changeset.revision));
+		if (owedCommit !== undefined) await owedRead.record(owedCommit);
 		spans.step("resume");
 		// A task a crash left unfinished resumes at the first wait below, so its commands run before it.
 		const resumed = await reviewHarness.resumedProviders(context);
@@ -541,7 +542,7 @@ export async function review(
 			decisionIndexWarning = error.decisionIndexWarning;
 			unshared = error.unshared;
 		}
-		await owedRead?.clear();
+		await owedRead.clear();
 		if (options.probeGaps !== undefined) await writeFile(options.probeGaps, `${JSON.stringify(gaps)}\n`, "utf8");
 		summarize();
 		spans.end();
