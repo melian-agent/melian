@@ -148,7 +148,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/caveats.ts": "a3febc6a61106a2661287965bb5d01fc19219572a48f376810f248e152e1724c",
 
-	"packages/pipeline/src/change-lenses.ts": "6936328a34affae252e3868234467e86c0d07483f3d207ff756b5e7f97493a64",
+	"packages/pipeline/src/change-lenses.ts": "a5c5f8e7e269bfa58d265ca6a48551db7870f16eb52a9ed25aa3f794548cd5f2",
 
 	"packages/pipeline/src/check-request.ts": "84f83b4cd46117352264b10e14cdf30cc020036977294d547a9743955c98b259",
 
