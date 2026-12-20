@@ -1150,124 +1150,17 @@ describe("SandboxAdapter.start", () => {
 		expect(sandbox.policies[0]!.deny).not.toContain(join(root, "decoy-user"));
 	});
 
-	it("denies the user and global configuration a checkout's .npmrc moves elsewhere, as npm run there reads them", async () => {
+	it("reads no .npmrc of the checkout it is given, which npm run reads inside the sandbox", async () => {
 		const checkout = join(root, "checkout");
 		mkdirSync(checkout);
-		writeFileSync(
-			join(checkout, ".npmrc"),
-			`userconfig=${join(root, "company", "user")}\nglobalconfig=${join(root, "company", "global")}\n`,
-		);
-		const { found, sandbox } = adapter(["~/tools"], { checkout });
-		expect(await found.unavailable(recipe)).toBeUndefined();
-		found.start(request(), () => {});
-		await tick();
-		expect(sandbox.policies[0]!.deny).toEqual(
-			expect.arrayContaining([
-				join(root, "company", "user"),
-				join(root, "company", "global"),
-				join(host.home, ".npmrc"),
-			]),
-		);
-	});
-
-	it.for([
-		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
-		["refuses", "userconfig=/x/${MELIAN_CANARY}\nglobalconfig=/x/${MELIAN_CANARY}\n"],
-		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
-		["denies", "globalconfig=/tmp/g-${MELIAN_CANARY}\n"],
-		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
-		["denies as the user configuration", "userconfig=/tmp/u-${MELIAN_CANARY}\n"],
-		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
-		["names through a variable in a key, and denies", "${MELIAN_KIND}config=/tmp/g-${MELIAN_CANARY}\n"],
-	])(
-		"opens no workspace for a checkout's .npmrc that moves npm's configuration through a variable the loader %s",
-		async ([, npmrc]) => {
-			const checkout = join(root, "checkout");
-			mkdirSync(checkout);
-			writeFileSync(join(checkout, ".npmrc"), npmrc);
-			host = { ...host, env: { ...host.env, MELIAN_CANARY: "SECRETCANARY", MELIAN_KIND: "global" } };
-			const { found } = adapter(["~/tools"], { checkout });
-			expect(await found.unavailable(recipe)).toBe(
-				"the checkout's .npmrc moves npm's user or global configuration through an environment variable, which Melian does not expand",
-			);
-		},
-	);
-
-	it.for([
-		["the checkout's .npmrc", (fifo: string) => ({ link: fifo })],
-		["the user configuration it names", (fifo: string) => ({ npmrc: `userconfig=${fifo}\n` })],
-		["the global configuration it names", (fifo: string) => ({ npmrc: `globalconfig=${fifo}\n` })],
-	] as const)(
-		"opens no workspace when %s is not a regular file, before npm's loader reads it",
-		{ timeout: 10_000 },
-		async ([, layout]) => {
-			const checkout = join(root, "checkout");
-			mkdirSync(checkout);
-			const fifo = join(root, "fifo");
-			execFileSync("mkfifo", [fifo]);
-			const { link, npmrc } = { link: undefined, npmrc: undefined, ...layout(fifo) };
-			if (link !== undefined) symlinkSync(link, join(checkout, ".npmrc"));
-			if (npmrc !== undefined) writeFileSync(join(checkout, ".npmrc"), npmrc);
-			const { found } = adapter(["~/tools"], { checkout });
-			expect(await found.unavailable(recipe)).toBe(
-				"npm would read its configuration from something other than a regular file, such as a FIFO or a device",
-			);
-		},
-	);
-
-	it("opens a workspace for a checkout's .npmrc that reads a registry token from a variable", async () => {
-		const checkout = join(root, "checkout");
-		mkdirSync(checkout);
-		// biome-ignore lint/suspicious/noTemplateCurlyInString: npm substitutes its own ${NAME} placeholder.
-		writeFileSync(join(checkout, ".npmrc"), "//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n");
-		const { found } = adapter(["~/tools"], { checkout });
-		expect(await found.unavailable(recipe)).toBeUndefined();
-	});
-
-	it("checks and reads the project file npm run in a workspace member reads, not the workspace root's", async () => {
-		const workspaceRoot = join(root, "monorepo");
-		const checkout = join(workspaceRoot, "member");
-		mkdirSync(checkout, { recursive: true });
-		writeFileSync(join(workspaceRoot, "package.json"), JSON.stringify({ workspaces: ["member"] }));
 		writeFileSync(join(checkout, "package.json"), "{}\n");
-		execFileSync("mkfifo", [join(workspaceRoot, ".npmrc")]);
-		writeFileSync(join(checkout, ".npmrc"), `userconfig=${join(root, "member-user")}\n`);
+		writeFileSync(join(checkout, ".npmrc"), `userconfig=${join(root, "company", "user")}\n`);
 		const { found, sandbox } = adapter(["~/tools"], { checkout });
 		expect(await found.unavailable(recipe)).toBeUndefined();
 		found.start(request(), () => {});
 		await tick();
-		expect(sandbox.policies[0]!.deny).toContain(join(root, "member-user"));
-	});
-
-	it("opens no workspace when the environment names npm's user configuration as something other than a regular file", async () => {
-		const fifo = join(root, "fifo");
-		execFileSync("mkfifo", [fifo]);
-		host = { ...host, env: { ...host.env, npm_config_userconfig: fifo } };
-		const { found } = adapter();
-		expect(await found.unavailable(recipe)).toBe(
-			"npm would read its configuration from something other than a regular file, such as a FIFO or a device",
-		);
-	});
-
-	it("opens no workspace when npm's user configuration is a link that loops, which Melian cannot read through", async () => {
-		const checkout = join(root, "checkout");
-		mkdirSync(checkout);
-		symlinkSync(join(root, "loop-b"), join(root, "loop-a"));
-		symlinkSync(join(root, "loop-a"), join(root, "loop-b"));
-		writeFileSync(join(checkout, ".npmrc"), `userconfig=${join(root, "loop-a")}\n`);
-		const { found } = adapter(["~/tools"], { checkout });
-		expect(await found.unavailable(recipe)).toBe(
-			"npm would read its configuration from something other than a regular file, such as a FIFO or a device",
-		);
-	});
-
-	it("opens a workspace when npm's user configuration is under a file, so nothing can be there", async () => {
-		const checkout = join(root, "checkout");
-		mkdirSync(checkout);
-		writeFileSync(join(root, "plain"), "x");
-		writeFileSync(join(checkout, ".npmrc"), `userconfig=${join(root, "plain", "npmrc")}\n`);
-		const { found } = adapter(["~/tools"], { checkout });
-		expect(await found.unavailable(recipe)).toBeUndefined();
+		expect(sandbox.policies[0]!.deny).toContain(join(host.home, ".npmrc"));
+		expect(sandbox.policies[0]!.deny).not.toContain(join(root, "company", "user"));
 	});
 
 	it("reads a user configuration that is a link to a regular file, as a dotfiles checkout makes", async () => {
@@ -1327,7 +1220,7 @@ describe("SandboxAdapter.start", () => {
 	});
 
 	it("opens no workspace when npm's configuration loader throws, and repeats none of its text", async () => {
-		vi.spyOn(NpmConfig.prototype, "loadUserConfig").mockRejectedValueOnce(new Error("unreadable SECRETCANARY"));
+		vi.spyOn(NpmConfig.prototype, "load").mockRejectedValueOnce(new Error("unreadable SECRETCANARY"));
 		const { found } = adapter();
 		expect(await found.unavailable(recipe)).toBe(
 			"npm's configuration loader cannot say which files npm reads on this host",

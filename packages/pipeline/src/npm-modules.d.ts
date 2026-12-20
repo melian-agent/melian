@@ -27,11 +27,7 @@ declare module "ssri" {
 }
 
 declare module "@npmcli/config" {
-	type ConfigData = {
-		readonly data: Record<string, unknown>;
-		readonly source?: string;
-		readonly raw: Record<string, unknown>;
-	};
+	type ConfigData = { readonly data: Record<string, unknown>; readonly source?: string };
 	class Config {
 		constructor(options: {
 			definitions: unknown;
@@ -49,16 +45,7 @@ declare module "@npmcli/config" {
 		readonly data: Map<string, ConfigData>;
 		readonly flat: Record<string, unknown>;
 		readonly globalPrefix: string;
-		readonly localPrefix: string;
 		load(): Promise<void>;
-		loadDefaults(): void;
-		loadBuiltinConfig(): Promise<void>;
-		loadCLI(): void;
-		loadEnv(): void;
-		loadLocalPrefix(): Promise<void>;
-		loadProjectConfig(): Promise<void>;
-		loadUserConfig(): Promise<void>;
-		loadGlobalConfig(): Promise<void>;
 		delete(key: string, where: string): void;
 	}
 	export default Config;

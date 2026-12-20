@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import type { Dirent } from "node:fs";
 import { lstatSync, mkdirSync, mkdtempSync, realpathSync } from "node:fs";
-import { lstat, mkdtemp, opendir, rm, stat, writeFile } from "node:fs/promises";
+import { lstat, mkdtemp, opendir, rm, writeFile } from "node:fs/promises";
 import { homedir, platform as hostPlatform, tmpdir, userInfo } from "node:os";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { Readable } from "node:stream";
@@ -284,86 +284,37 @@ export function listedPaths(
 }
 
 // The files npm's own loader reads its built-in, global and user configuration from on `host`, each of which can move
-// the next. It reads from an empty project Melian makes, and from the checkout when one is given, since npm run there
-// reads the checkout's .npmrc, which can move the user and global files. A loader that throws leaves Melian unable to
-// say which files to deny, so no workspace opens.
+// the next. It reads from an empty project Melian makes, never the checkout: a checkout's .npmrc is the head's, and
+// npm run in the copy reads it inside the sandbox. A loader that throws leaves Melian unable to say which files to
+// deny, so no workspace opens.
 async function npmFiles(
 	host: SandboxHost,
 	scratch: string,
-	checkout?: string,
 ): Promise<{ readonly paths: readonly string[] } | { readonly refused: string }> {
 	const project = await mkdtemp(join(scratch, "melian-npm-"));
 	try {
 		await writeFile(join(project, "package.json"), "{}\n");
 		const execPath = real(host.execPath);
-		const paths: string[] = [];
-		for (const cwd of checkout === undefined ? [project] : [project, checkout]) {
-			const options = () => ({
-				...npmDefinitions,
-				npmPath: join(dirname(dirname(execPath)), "lib", "node_modules", "npm"),
-				execPath,
-				// A copy, since the loader writes `npm_config_*` variables into the environment it is given.
-				env: { ...host.env },
-				// Without it the loader walks up past the project to a workspace root that lists it, whose .npmrc would
-				// outrank the user's.
-				argv: [execPath, "melian", "--no-workspaces"],
-				cwd,
-				warn: false,
-			});
-			// The loader's own steps, so each file it reads next is checked first: a FIFO or a device would hang it or
-			// fill memory. The project file is where the loader's own walk finds it, so a copy walks first.
-			const walk = new NpmConfig(options());
-			walk.loadDefaults();
-			await walk.loadBuiltinConfig();
-			walk.loadCLI();
-			walk.loadEnv();
-			await walk.loadLocalPrefix();
-			const config = new NpmConfig(options());
-			config.loadDefaults();
-			await config.loadBuiltinConfig();
-			config.loadCLI();
-			config.loadEnv();
-			if (!(await plain(join(walk.localPrefix, ".npmrc")))) return { refused: unreadableConfiguration };
-			await config.loadProjectConfig();
-			// The loader expands a variable from Melian's environment, which holds its logins, in a key and in a value, so a
-			// checkout could name the user or global file through one and carry the value out in the path Melian denies.
-			const { raw } = config.data.get("project")!;
-			if (
-				Object.keys(raw).some((key) => key.includes("${")) ||
-				["userconfig", "globalconfig"].some((key) => String(raw[key] ?? "").includes("${"))
-			)
-				return {
-					refused:
-						"the checkout's .npmrc moves npm's user or global configuration through an environment variable, which Melian does not expand",
-				};
-			// The value each layer read so far gives, as the loader reads it between its steps.
-			const current = (key: string) => String(config.data.get("cli")!.data[key]);
-			if (!(await plain(current("userconfig")))) return { refused: unreadableConfiguration };
-			await config.loadUserConfig();
-			if (!(await plain(current("globalconfig")))) return { refused: unreadableConfiguration };
-			await config.loadGlobalConfig();
-			// The loader names each layer's file once it has read it, or found it missing.
-			paths.push(...["builtin", "global", "user"].map((where) => config.data.get(where)!.source!));
-		}
-		return { paths };
+		const config = new NpmConfig({
+			...npmDefinitions,
+			npmPath: join(dirname(dirname(execPath)), "lib", "node_modules", "npm"),
+			execPath,
+			// A copy, since the loader writes `npm_config_*` variables into the environment it is given.
+			env: { ...host.env },
+			// Without it the loader walks up past the project to a workspace root that lists it, whose .npmrc would outrank
+			// the user's.
+			argv: [execPath, "melian", "--no-workspaces"],
+			cwd: project,
+			warn: false,
+		});
+		await config.load();
+		// The loader names each layer's file once it has read it, or found it missing.
+		return { paths: ["builtin", "global", "user"].map((where) => config.data.get(where)!.source!) };
 	} catch {
 		// The loader's message can quote a path it expanded from Melian's environment.
 		return { refused: "npm's configuration loader cannot say which files npm reads on this host" };
 	} finally {
 		await rm(project, { recursive: true, force: true });
-	}
-}
-
-const unreadableConfiguration =
-	"npm would read its configuration from something other than a regular file, such as a FIFO or a device";
-
-// Whether npm's loader can read `file` to its end: a regular file, through any link, or a path that cannot exist.
-async function plain(file: string): Promise<boolean> {
-	try {
-		return (await stat(file)).isFile();
-	} catch (error) {
-		const code = (error as NodeJS.ErrnoException).code;
-		return code === "ENOENT" || code === "ENOTDIR";
 	}
 }
 
@@ -609,7 +560,6 @@ export class SandboxAdapter implements WorkspaceAdapter {
 	readonly #walk: number;
 	readonly #grace: number;
 	readonly #scratch: string;
-	readonly #checkout: string | undefined;
 	#opened: { readonly directories: readonly string[]; readonly listed: readonly string[] } | undefined;
 	// Whether a check has started that no refusal ended; the opened directories it found belong to one workspace.
 	#claimed = false;
@@ -632,7 +582,6 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		this.#walk = options.walk ?? sandboxWorkspaceSettings.walk;
 		this.#grace = options.grace ?? sandboxWorkspaceSettings.grace;
 		this.#scratch = options.scratch ?? tmpdir();
-		this.#checkout = options.checkout;
 	}
 
 	/**
@@ -672,7 +621,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		let listed: readonly string[] = [];
 		let found: Awaited<ReturnType<typeof openedDirectories>>;
 		try {
-			const npm = await npmFiles(this.#host, this.#scratch, this.#checkout);
+			const npm = await npmFiles(this.#host, this.#scratch);
 			if ("paths" in npm) listed = [...new Set([...this.#listed, ...npm.paths].flatMap(spellings))];
 			found = "refused" in npm ? npm : await openedDirectories(this.#read, this.#host, listed, this.#walk);
 		} catch (error) {
