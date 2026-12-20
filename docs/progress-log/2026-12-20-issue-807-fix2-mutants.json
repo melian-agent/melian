@@ -1,0 +1,1079 @@
+{
+ "melianMutants": 2,
+ "range": {
+  "base": "9eaa009eab92bc1ed69a1e23328c31e224a446b0",
+  "head": "cf75a9b1b66473f258396a600dc54a26007e6800"
+ },
+ "claimsIn": [
+  "packages/pipeline/src/recorded-round.ts",
+  "packages/pipeline/src/adjudication.ts",
+  "packages/pipeline/src/review.ts"
+ ],
+ "adapters": [
+  {
+   "name": "typescript",
+   "version": "1",
+   "toolVersion": "10.0.0",
+   "source": "checkout"
+  }
+ ],
+ "installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+ "mutants": [
+  {
+   "file": "packages/pipeline/src/adjudication.ts",
+   "line": 380,
+   "column": 8,
+   "endLine": 380,
+   "endColumn": 76,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "912afc55e467eee8ac22e577bab4b792f08acb63c1a043c915257fa6a374720f",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "records the verdict of a review whose revision is the newest of three"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/adjudication.ts",
+   "line": 380,
+   "column": 8,
+   "endLine": 380,
+   "endColumn": 76,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "09c1b2f80bdf2eec83fa005ee0b1bd1aedefe1de729319b9d7a2f83421755902",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/adjudication.ts",
+   "line": 380,
+   "column": 8,
+   "endLine": 380,
+   "endColumn": 76,
+   "mutatorName": "EqualityOperator",
+   "replacement": "(await tx.doc(FindingsDocument, root)).revisions.at(-1) === revision",
+   "status": "generated",
+   "id": "182226e24e93820ed01f19fd1354a563c536cdef56266f846a3d18df58e6d34f",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "records the verdict of a review whose revision is the newest of three"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/adjudication.ts",
+   "line": 380,
+   "column": 60,
+   "endLine": 380,
+   "endColumn": 62,
+   "mutatorName": "UnaryOperator",
+   "replacement": "+1",
+   "status": "generated",
+   "id": "41f97be8c60042d69abc2d03251377300550abc8bc2a5d485dd4402e9110e1dc",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "records the verdict of a review whose revision is the newest of three"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/adjudication.ts",
+   "line": 380,
+   "column": 78,
+   "endLine": 382,
+   "endColumn": 5,
+   "mutatorName": "BlockStatement",
+   "replacement": "{}",
+   "status": "generated",
+   "id": "74a43b18cf89a2cdc5590e1c7080e5a4f20a64b10fc14ebeafa5de73dc829cef",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/adjudication.ts",
+   "line": 381,
+   "column": 12,
+   "endLine": 381,
+   "endColumn": 90,
+   "mutatorName": "ObjectLiteral",
+   "replacement": "{}",
+   "status": "generated",
+   "id": "77eedc218531de079236a8fa6f4b5b9047052b0340bd127aff865d6666739f77",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/adjudication.ts",
+   "line": 381,
+   "column": 22,
+   "endLine": 381,
+   "endColumn": 32,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "9d475bf5671d61f25a0e9b0800571d1714c2b6e845e1108a0507a9b16c5564c5",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/adjudication.ts",
+   "line": 381,
+   "column": 43,
+   "endLine": 381,
+   "endColumn": 88,
+   "mutatorName": "ObjectLiteral",
+   "replacement": "{}",
+   "status": "generated",
+   "id": "b927fc1e214cffdbbd171428e3a0ed01777e6f3f0cf19fcea6096bfd13e04eb9",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/adjudication.ts",
+   "line": 381,
+   "column": 53,
+   "endLine": 381,
+   "endColumn": 64,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "5bb01599c2daa023a2cb151248d4fe7f775107405e66cd309f49bbc164b2c8b8",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/adjudication.ts",
+   "line": 381,
+   "column": 74,
+   "endLine": 381,
+   "endColumn": 86,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "1344913515547aff8f6e24201965bcb7ec1c5b6d365e323145b5a4bf9de25614",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/code-hashes.ts",
+   "line": 141,
+   "column": 42,
+   "endLine": 141,
+   "endColumn": 108,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "31f6cee7e152bbc41fd4f28284cb0370f5c39ed9cd6425c9c06627e12ec2d003"
+  },
+  {
+   "file": "packages/pipeline/src/code-hashes.ts",
+   "line": 189,
+   "column": 38,
+   "endLine": 189,
+   "endColumn": 104,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "3e868cb229d97ccf5f04c73f145b452373823d907e807c329478462c3974ffb7"
+  },
+  {
+   "file": "packages/pipeline/src/code-hashes.ts",
+   "line": 255,
+   "column": 36,
+   "endLine": 255,
+   "endColumn": 102,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "cb8a7f7e1e5e35dec41f40b28faf1fc36dae20f98dce79ac35b745ad01171ecf"
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 429,
+   "column": 35,
+   "endLine": 429,
+   "endColumn": 70,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "status": "generated",
+   "id": "fd9a921a90aca8e31ad963e8119629ff521d3c157c95bb34b9f829fe90314bf4",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a round read with the dismissals shared beside it",
+      "dismisses a finding as the host does once a later round exports the dismissal"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 434,
+   "column": 17,
+   "endLine": 434,
+   "endColumn": 62,
+   "mutatorName": "ArrayDeclaration",
+   "replacement": "[]",
+   "status": "generated",
+   "id": "4d9f3e1ac9fed35e56e6ff922df35a768a6ab2e850484ba14b6d01cd86822db7",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "the dismissal records a reader applies",
+      "applies no dismissal record to a round since it that sights the finding on lines its sighting did not cite"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 483,
+   "column": 86,
+   "endLine": 491,
+   "endColumn": 1,
+   "mutatorName": "BlockStatement",
+   "replacement": "{}",
+   "status": "generated",
+   "id": "8472255290716b6cc138fd44317f1aedd909d81408f45c48adb741339d62e029",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a round read with the dismissals shared beside it",
+      "dismisses a finding as the host does once a later round exports the dismissal"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 485,
+   "column": 25,
+   "endLine": 485,
+   "endColumn": 57,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "29daaf73907fb48fc76bbe0d99b0b42cd1cb3e92880d6fc14d65b44f04edea9f",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a shared dismissal tested against what the round's account counts",
+      "keeps the finding dismissed, as the host does, when a run the account does not count cites other code"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 485,
+   "column": 25,
+   "endLine": 485,
+   "endColumn": 57,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "468dcf5f959489cec22aa3c3a1eccad97264876ab9debfba68ddcba7d8cad024",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "the dismissal records a reader applies",
+      "tests a dismissal against no other finding's sightings in a round since it"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 485,
+   "column": 25,
+   "endLine": 485,
+   "endColumn": 57,
+   "mutatorName": "EqualityOperator",
+   "replacement": "account?.producers !== undefined",
+   "status": "generated",
+   "id": "b31326b7c2d221c76c5ae690be170f8d2919337571674be0a899390766c6de09",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a shared dismissal tested against what the round's account counts",
+      "keeps the finding dismissed, as the host does, when a run the account does not count cites other code"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 485,
+   "column": 25,
+   "endLine": 485,
+   "endColumn": 43,
+   "mutatorName": "OptionalChaining",
+   "replacement": "account.producers",
+   "status": "generated",
+   "id": "6d84dff1acddba2e434adece2812632028540132dcab7f76b59f5f1a2efe9865",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "the dismissal records a reader applies",
+      "tests a dismissal against no other finding's sightings in a round since it"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 486,
+   "column": 8,
+   "endLine": 490,
+   "endColumn": 2,
+   "mutatorName": "MethodExpression",
+   "replacement": "sightingsOf(set, round)",
+   "status": "generated",
+   "id": "73cd4b446392d5562950ea7e337e05a5b82a33c0c1d4c3bf50ef28eb24346836",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a dismissed finding the host's verifier never judged, beside one it did",
+      "keeps a shared dismissal whatever another finding of the round read cites"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 487,
+   "column": 2,
+   "endLine": 489,
+   "endColumn": 102,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "status": "generated",
+   "id": "cd1bc7fc2706a7fb8dd9f318bbd5a013bdc931c1e083b503f33d59f7f1f66773",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "the dismissal records a reader applies",
+      "applies no dismissal record to a round since it that sights the finding on lines its sighting did not cite"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 488,
+   "column": 3,
+   "endLine": 489,
+   "endColumn": 102,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "fa0ec873fde993dfe06a1b740027911dafa217094b54e28f957e835d181ee5bb",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a dismissed finding the host's verifier never judged, beside one it did",
+      "keeps a shared dismissal whatever another finding of the round read cites"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 488,
+   "column": 3,
+   "endLine": 489,
+   "endColumn": 102,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "320dc86438ee1f6db859ae55e6576ff5af8ad1def03e9afb3f756a8ae2725f58",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "the dismissal records a reader applies",
+      "applies no dismissal record to a round since it that sights the finding on lines its sighting did not cite"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 488,
+   "column": 3,
+   "endLine": 489,
+   "endColumn": 102,
+   "mutatorName": "LogicalOperator",
+   "replacement": "sighting.properties.id === key || counts(`${sighting.properties.source.check}@${sighting.properties.source.version ?? \"\"}`, sighting)",
+   "status": "generated",
+   "id": "0907150652c6dbe02c8cda3b02c790eaee29fe84b1a151e4b3b3f1f946a9c4c7",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a dismissed finding the host's verifier never judged, beside one it did",
+      "keeps a shared dismissal whatever another finding of the round read cites"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 488,
+   "column": 3,
+   "endLine": 488,
+   "endColumn": 33,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "b118a0ef7230d5db558638bbff01ccceee4c846ac5d0e4b414ae8626e6a08ea2",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a dismissed finding the host's verifier never judged, beside one it did",
+      "keeps a shared dismissal whatever another finding of the round read cites"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 488,
+   "column": 3,
+   "endLine": 488,
+   "endColumn": 33,
+   "mutatorName": "EqualityOperator",
+   "replacement": "sighting.properties.id !== key",
+   "status": "generated",
+   "id": "6e53fef5afda5c11401b80a440d3f37db3aa073521a326fe9e20eb78c2ded59a",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a dismissed finding the host's verifier never judged, beside one it did",
+      "keeps a shared dismissal whatever another finding of the round read cites"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 489,
+   "column": 10,
+   "endLine": 489,
+   "endColumn": 91,
+   "mutatorName": "StringLiteral",
+   "replacement": "``",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "0003dea31fe8267f8789e5665192e376c63df37002bf9f37a9c10eef43ac3de2",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "the dismissal records a reader applies",
+      "applies no dismissal record to a round since it that sights the finding on lines its sighting did not cite"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 489,
+   "column": 49,
+   "endLine": 489,
+   "endColumn": 89,
+   "mutatorName": "LogicalOperator",
+   "replacement": "sighting.properties.source.version && \"\"",
+   "status": "generated",
+   "id": "214a6cb09c2423fa12f40541a0103c58ac6b557736b035bf5af05e5a1f1d8792",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "the dismissal records a reader applies",
+      "applies no dismissal record to a round since it that sights the finding on lines its sighting did not cite"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 489,
+   "column": 87,
+   "endLine": 489,
+   "endColumn": 89,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"Stryker was here!\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "ee042f76c1871fc50690849b94312bc290d7d1c64516d5dd8df3de2decb97e08",
+   "claim": "equivalent",
+   "evidence": {
+    "reason": "With no version the key is check@, which the second alternative selected() tries is already, so the result is unchanged."
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 493,
+   "column": 77,
+   "endLine": 499,
+   "endColumn": 1,
+   "mutatorName": "BlockStatement",
+   "replacement": "{}",
+   "status": "generated",
+   "id": "a1a7ff42e4a7edeaf05a669f7a45ca4bfb00c4123544c8862b146a0e473ce447",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a shared dismissal tested against what the round's account counts",
+      "keeps the finding dismissed, as the host does, when a run the account does not count cites other code"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 494,
+   "column": 30,
+   "endLine": 498,
+   "endColumn": 3,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "status": "generated",
+   "id": "0d280bcbd6bc961154af71b48437f39b009109d2c072d05eef6ed24b2fc5edd7",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a round read back from its records",
+      "decides the verdict the review decided"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 494,
+   "column": 60,
+   "endLine": 498,
+   "endColumn": 2,
+   "mutatorName": "ObjectLiteral",
+   "replacement": "{}",
+   "status": "generated",
+   "id": "d4bb751fa681fa6a469e1ae70d0dda748bc9c3ee1eb7222359680f026cd0483b",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a round read back from its records",
+      "decides the verdict the review decided"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 496,
+   "column": 6,
+   "endLine": 496,
+   "endColumn": 22,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "d16cbadc6e93cd60cd9654256753bd1a8b2782defb1e76b9cc2993f2c18ccbab",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a shared dismissal tested against what the round's account counts",
+      "keeps the finding dismissed, as the host does, when a run the account does not count cites other code"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 496,
+   "column": 6,
+   "endLine": 496,
+   "endColumn": 22,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "e97a19afcd191e8c704a935a234721330fffa44f504eda06503333443e28ab5f",
+   "claim": "equivalent",
+   "evidence": {
+    "reason": "A null version kept as { version: null } gives producerKey check@, the key omitting it gives, so selected() decides the same."
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 496,
+   "column": 6,
+   "endLine": 496,
+   "endColumn": 22,
+   "mutatorName": "EqualityOperator",
+   "replacement": "version !== null",
+   "status": "generated",
+   "id": "7d82431fa6ee81ee5df6111372c0eeef5c44009084f0918dfd7ed0ecc09b7831",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a shared dismissal tested against what the round's account counts",
+      "keeps the finding dismissed, as the host does, when a run the account does not count cites other code"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 496,
+   "column": 30,
+   "endLine": 496,
+   "endColumn": 41,
+   "mutatorName": "ObjectLiteral",
+   "replacement": "{}",
+   "status": "generated",
+   "id": "3f8a5f24fd4f4be3c746b69502f5116133a9a685f8de258805415f4094f5beff",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a shared dismissal tested against what the round's account counts",
+      "keeps the finding dismissed, as the host does, when a run the account does not count cites other code"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 497,
+   "column": 6,
+   "endLine": 497,
+   "endColumn": 18,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "6924f1698b57d145a1d6a02e61dc6195269e6fcf9c7354d77892924991a4add9",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a shared dismissal tested against what the round's account counts",
+      "keeps it dismissed when the account counts that run only for another finding it kept"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 497,
+   "column": 6,
+   "endLine": 497,
+   "endColumn": 18,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "44d5ceb3c1d71e3f9df045a43cfc7a246297e833271a0ac1309175c7e0664ba5",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a round read back from its records",
+      "decides the verdict the review decided"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 497,
+   "column": 6,
+   "endLine": 497,
+   "endColumn": 18,
+   "mutatorName": "EqualityOperator",
+   "replacement": "ids !== null",
+   "status": "generated",
+   "id": "6393e4adde1b703821985b06576d81a4c947d2430a77ccbd698385bb84a56853",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a round read back from its records",
+      "decides the verdict the review decided"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/recorded-round.ts",
+   "line": 497,
+   "column": 26,
+   "endLine": 497,
+   "endColumn": 33,
+   "mutatorName": "ObjectLiteral",
+   "replacement": "{}",
+   "status": "generated",
+   "id": "4b03993c6c42dc48906d8f59d2a4dd111f2830464b1fa3cd2892f1453f75b308",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/recorded-round.test.ts",
+     "path": [
+      "a shared dismissal tested against what the round's account counts",
+      "keeps it dismissed when the account counts that run only for another finding it kept"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/review.ts",
+   "line": 4592,
+   "column": 101,
+   "endLine": 4592,
+   "endColumn": 103,
+   "mutatorName": "UnaryOperator",
+   "replacement": "+1",
+   "status": "generated",
+   "id": "39e59a7d2dab728521e7a705e5b233e52b88214fe95b93c135bae9faf2a571ac",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/review.ts",
+   "line": 4593,
+   "column": 5,
+   "endLine": 4593,
+   "endColumn": 24,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "b1a826d76a10b758b230b85b57a73d6659ed9a1c8fd83ddc46062249d1a26d1a",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "records the verdict of a review whose revision is the newest of three"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/review.ts",
+   "line": 4593,
+   "column": 5,
+   "endLine": 4593,
+   "endColumn": 24,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "8c70e9e3b21f87abf3316661c8772a48855a7155e8000bf2815ec87249cbc859",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/review.ts",
+   "line": 4593,
+   "column": 5,
+   "endLine": 4593,
+   "endColumn": 24,
+   "mutatorName": "EqualityOperator",
+   "replacement": "newest === reviewed",
+   "status": "generated",
+   "id": "2655092e14d3f4e0c1ed511b08ea13a562bf858315e34954b70408324334825f",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "records the verdict of a review whose revision is the newest of three"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/review.ts",
+   "line": 4595,
+   "column": 3,
+   "endLine": 4595,
+   "endColumn": 15,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "0ed487a30300bfd2ad36d98632d0e4f9e1a8bd50b9b7dbbfd63741de2b68227a",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/review.ts",
+   "line": 4596,
+   "column": 3,
+   "endLine": 4596,
+   "endColumn": 132,
+   "mutatorName": "StringLiteral",
+   "replacement": "``",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "87bc19b33b2c4c0d56c4653061f39b0dd317755f43b4722b1bc98dcfeeebb4b0",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/review.ts",
+   "line": 4597,
+   "column": 3,
+   "endLine": 4597,
+   "endColumn": 27,
+   "mutatorName": "ObjectLiteral",
+   "replacement": "{}",
+   "status": "generated",
+   "id": "a0d86d8127dade49fd6edd9df450c725565b632379ffd250bc387bd11000e953",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/review.ts",
+   "line": 4597,
+   "column": 13,
+   "endLine": 4597,
+   "endColumn": 15,
+   "mutatorName": "ArrayDeclaration",
+   "replacement": "[\"Stryker was here\"]",
+   "status": "generated",
+   "id": "ab43b31e48f63f6b8fca2bc1af86a27dfb360ee2fe7df76dde8ecf53aa94f67c",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/restatement.test.ts",
+     "path": [
+      "the order reviews start in",
+      "ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges"
+     ]
+    }
+   },
+   "survivorClasses": []
+  }
+ ],
+ "total": 49,
+ "omitted": 0,
+ "unmutated": []
+}
