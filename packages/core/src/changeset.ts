@@ -188,7 +188,8 @@ const moveStatus = /^(?:[ADMT]|[MR]\d{3})$/;
  * Where each path that moved between commits `from` and `to` sits at `to`, by git's rename detection with rewrites
  * broken (`-B -M`), so a file renamed away while another takes its path is followed by content. These flags are this
  * lookup's alone, never {@link diffFlags}, which key coverage. `undefined` when git cannot answer: a commit missing
- * from the clone, a failure, `deadlineMs` passed, or output this does not read.
+ * from the clone, a failure, `deadlineMs` passed, a note on standard error such as a skipped rename search, or output
+ * this does not read.
  */
 export async function movedPaths(
 	repoRoot: string,
@@ -215,7 +216,8 @@ export async function movedPaths(
 		"--",
 	];
 	const result = await git(repoRoot, args, { deadlineMs }).catch(() => undefined);
-	if (result === undefined || result.code !== 0 || result.timedOut) return undefined;
+	// Git warns, and still exits 0, when it skips its rename search past -l, so any note there leaves the answer in doubt.
+	if (result === undefined || result.code !== 0 || result.timedOut || result.stderr !== "") return undefined;
 	// A path may begin with U+FEFF, which a decoder that strips a byte-order mark would drop.
 	const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 	const fields: string[] = [];

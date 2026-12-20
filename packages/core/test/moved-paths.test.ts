@@ -28,13 +28,18 @@ const scratch = () => {
 const git = (root: string, ...args: string[]) => execFileSync("git", args, { cwd: root, env, encoding: "utf8" }).trim();
 const body = (name: string) => `${Array.from({ length: 40 }, (_, line) => `${name} line ${line}`).join("\n")}\n`;
 
-// A repository whose first commit holds cart, other and price, and whose second moves files as `move` does.
-function repository(move: (root: string) => void): { root: string; from: string; to: string } {
+// A repository whose first commit holds cart, other and price, and what `before` writes, and whose second moves files
+// as `move` does.
+function repository(
+	move: (root: string) => void,
+	before: (root: string) => void = () => {},
+): { root: string; from: string; to: string } {
 	const root = scratch();
 	git(root, "init", "--quiet", "--initial-branch=main");
 	mkdirSync(join(root, "src"));
 	for (const name of ["cart", "other"]) writeFileSync(join(root, "src", `${name}.ts`), body(name));
 	writeFileSync(join(root, "src", "price.ts"), "p1\n");
+	before(root);
 	git(root, "add", "--all");
 	git(root, "commit", "--quiet", "-m", "from");
 	const from = git(root, "rev-parse", "HEAD");
@@ -112,6 +117,34 @@ describe("movedPaths", () => {
 		const started = Date.now();
 		expect(await movedPaths(root, from, to, 200)).toBeUndefined();
 		expect(Date.now() - started).toBeLessThan(4000);
+	});
+
+	it("answers nothing once git skips its rename search, past 1,000 candidates on a side", async () => {
+		// Each side holds the renamed file and `others` more, none a copy of another, so git weighs (others + 1)².
+		const lookup = async (others: number) => {
+			const { root, from, to } = repository(
+				(root) => {
+					git(root, "mv", "src/cart.ts", "src/basket.ts");
+					writeFileSync(join(root, "src", "basket.ts"), `${body("cart")}edit\n`);
+					rmSync(join(root, "gone"), { recursive: true });
+					mkdirSync(join(root, "come"));
+					for (let index = 0; index < others; index++)
+						writeFileSync(join(root, "come", `${index}`), `come ${index}\n`);
+				},
+				(root) => {
+					mkdirSync(join(root, "gone"));
+					for (let index = 0; index < others; index++)
+						writeFileSync(join(root, "gone", `${index}`), `gone ${index}\n`);
+				},
+			);
+			return movedPaths(root, from, to);
+		};
+		expect(await lookup(999)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
+		expect(await lookup(1000)).toBeUndefined();
+		// Anything git says on standard error beside an answer leaves the answer in doubt.
+		const { root, from, to } = repository(() => {});
+		standIn("printf 'R100\\0a\\0b\\0'; echo note >&2");
+		expect(await movedPaths(root, from, to)).toBeUndefined();
 	});
 
 	it("answers nothing for output it does not read", async () => {
