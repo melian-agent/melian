@@ -1632,6 +1632,40 @@ describe("ending a command", () => {
 		expect(readdirSync(join(root, "scratch"))).toEqual([]);
 	});
 
+	it("reports a sandbox that ran out of file descriptors as not started, as Node's spawn leaves it", async () => {
+		const sandbox = new FakeSandbox();
+		const found = SandboxAdapter.find(["~/tools"], {
+			platform: "linux",
+			[hostSeam]: { host, uid: 1 },
+			sandbox,
+			listed: [],
+			scratch: join(root, "scratch"),
+			// At the file limit, Node's spawn returns before it makes the pipes and emits the error on the next tick.
+			spawn: () => {
+				const child = Object.assign(new EventEmitter(), {
+					stdio: undefined,
+					exitCode: null as number | null,
+					signalCode: null,
+					kill: () => false,
+				});
+				process.nextTick(() => {
+					child.exitCode = -24;
+					child.emit("error", new Error("spawn bwrap EMFILE"));
+				});
+				return child as unknown as SandboxProcess;
+			},
+		});
+		await found.unavailable(recipe);
+		const command = found.start(request(), () => {});
+		expect(await rejection(command.wait(), WorkspaceError)).toMatchObject({
+			code: "unavailable",
+			message: "the sandbox did not start: spawn bwrap EMFILE",
+		});
+		await command.end();
+		await tick();
+		expect(sandbox.calls).toEqual(["open", "wrap", "cleanup", "close"]);
+	});
+
 	it.each([
 		["its cleanup throws", "failCleanup", "cleanup failed"],
 		["its session will not close", "failClose", "close failed"],

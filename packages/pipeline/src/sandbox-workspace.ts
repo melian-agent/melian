@@ -507,7 +507,7 @@ async function walk(
 
 /** A started sandbox, as much of a child process as the adapter reads. */
 export interface SandboxProcess {
-	readonly stdio: readonly (Readable | null | undefined | object)[];
+	readonly stdio: readonly (Readable | null | undefined | object)[] | undefined;
 	readonly exitCode: number | null;
 	readonly signalCode: NodeJS.Signals | null;
 	kill(signal: NodeJS.Signals): boolean;
@@ -738,6 +738,11 @@ class SandboxCommand implements AdapterCommand {
 					// Output can be read before the marker though written after it, so it waits for the marker; past the
 					// largest output limit a workspace takes, the workspace cuts the output anyway.
 					let early: Buffer[] = [];
+					child.once("error", (error) =>
+						reject(new WorkspaceError("unavailable", `the sandbox did not start: ${error.message}`)),
+					);
+					// At the file limit Node's spawn makes no pipes and reports the error on the next tick, which settles this.
+					if (child.stdio === undefined) return;
 					const [, stdout, stderr, marker] = child.stdio as Readable[];
 					marker.once("data", () => {
 						started = true;
@@ -750,9 +755,6 @@ class SandboxCommand implements AdapterCommand {
 							if (early.reduce((sum, each) => sum + each.length, 0) <= workspaceLimits.output.max)
 								early.push(chunk);
 						});
-					child.once("error", (error) =>
-						reject(new WorkspaceError("unavailable", `the sandbox did not start: ${error.message}`)),
-					);
 					child.once("exit", (code, signal) => {
 						// The marker's byte, and output written before the exit, can arrive after it; every pipe closes once the
 						// sandbox is gone.
