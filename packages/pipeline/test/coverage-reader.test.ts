@@ -1748,7 +1748,11 @@ describe("on real git", () => {
 
 	// A counted lens run as the review records it: each changed file shown whole at its entries now, and each sighting
 	// citing its files at theirs.
-	async function reviewedNow(changeset: Changeset, sightings: readonly StoredFinding[] = []): Promise<RecordSet> {
+	async function reviewedNow(
+		changeset: Changeset,
+		sightings: readonly StoredFinding[] = [],
+		lens = correctness,
+	): Promise<RecordSet> {
 		const { revision } = changeset;
 		const changed = await TreePairs.ofChange(changeset);
 		const cited = sightings.flatMap((each) => Finding.from(each).cited());
@@ -1760,7 +1764,7 @@ describe("on real git", () => {
 		);
 		const rows = new Map(reviewFiles(revision.files).map((file) => [file.path, diffRowsDigest(file)]));
 		const record = ReviewRecords.of(changeset.id, revision).lens(
-			{ name: "correctness", version: correctness.version, level: "careful", request: "a".repeat(64), probe: false },
+			{ name: "correctness", version: lens.version, level: "careful", request: "a".repeat(64), probe: false },
 			{ status: "done", model: "fake/heavy" },
 			sightings.map((finding) => ({
 				finding,
@@ -1771,7 +1775,7 @@ describe("on real git", () => {
 			{
 				name: "lens.correctness",
 				status: "ran",
-				version: correctness.version,
+				version: lens.version,
 				level: "careful",
 				lineage: { model: "fake/heavy", by: "melian.yaml", outside: false },
 			},
@@ -1782,7 +1786,7 @@ describe("on real git", () => {
 					...changed.entries(path),
 					rows: rows.get(path)!,
 					whole: true,
-					policy: digestOf(correctness).value,
+					policy: digestOf(lens).value,
 				})),
 			},
 		);
@@ -2049,6 +2053,41 @@ describe("on real git", () => {
 		});
 
 		// The superset takes in a file modified at its path, which a rewrite may have moved the content into.
+		it("tells a moved file's debt to a variant by the digest the sighting's own path was shown under", async () => {
+			// A1 sighted the finding and is gone; A2 shares its scope and so its digest, and B has its own.
+			const variant = (scope: string, digit: string) =>
+				Lens.from({ ...correctness.toJSON(), scope, version: digit.repeat(12) });
+			const [A1, A2, B] = [variant("a", "a"), variant("a", "c"), variant("b", "b")];
+			const repo = baseAndHead(cart, h1);
+			repos.push(repo);
+			const then = await reviewedNow(
+				await Changeset.resolve(repo, "main...feature"),
+				[finding("src/cart.ts", { version: A1.version })],
+				A1,
+			);
+			gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+			commit(repo, {});
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const silent = [A2, B].map(async (lens) => [...(await reviewedNow(changeset, [], lens)).records()]);
+			const set = RecordSet.of([...then.records(), ...(await Promise.all(silent)).flat()], {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			const answered = CoverageReader.of(set, changeset.id).read(await PresentChange.read(changeset, set), {
+				lenses: () => [A2, B],
+				digest: (_key: string, lens: Pick<Lens, "name" | "version">) =>
+					digestOf([A1, A2, B].find((each) => each.version === lens.version)!),
+			});
+			expect(
+				answered.rows
+					.filter(({ key }) => key === "src/basket.ts")
+					.map(({ version, owed, reasons }) => ({ version, owed, reasons })),
+			).toEqual([
+				{ version: A2.version, owed: true, reasons: ["changedFinding"] },
+				{ version: B.version, owed: false, reasons: [] },
+			]);
+		});
+
 		// Git ignores a CR before LF when it weighs text, but not in a file the head marks binary.
 		it("reads attributes from the change's base, never from a head", async () => {
 			const lines = (end: string) => Array.from({ length: 40 }, (_, line) => `cart line ${line}${end}`).join("");

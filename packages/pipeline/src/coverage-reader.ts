@@ -343,12 +343,12 @@ class CountedRead {
 	}
 
 	/**
-	 * Whether the record is `lens`'s at `key`, among the `variants` of its name there: the variant its version names, else
-	 * the one whose digest it was shown the file under. A record that names none is every variant's.
+	 * Whether the record is `lens`'s, among the `variants` of its name: the variant its version names, else the one whose
+	 * digest it was shown `path` under. A record that names none is every variant's.
 	 */
-	speaksFor(lens: Variant, key: string, variants: readonly Variant[]): boolean {
+	speaksFor(lens: Variant, path: string, variants: readonly Variant[]): boolean {
 		if (this.payload.name !== lens.name) return false;
-		const policy = this.shown.find(({ path }) => path === key)?.policy;
+		const policy = this.shown.find((shown) => shown.path === path)?.policy;
 		const owner =
 			variants.find(({ version }) => version === this.payload.version) ??
 			variants.find(({ digest }) => digest !== undefined && digest === policy);
@@ -639,7 +639,8 @@ export class CoverageReader {
 				for (const sighting of counted.sightings)
 					if (
 						sighting.fallenAt(present, key) &&
-						sighting.record.speaksFor(variant, key, named) &&
+						// The run was shown the finding's file under its own path, which a rename since may have changed.
+						sighting.record.speaksFor(variant, sighting.citation.path, named) &&
 						!stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id]))
 					)
 						give("changedFinding", sighting.record.id);
