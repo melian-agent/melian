@@ -42,13 +42,13 @@ describe("CompareHarness ownedRun", () => {
 		expect(await harness.ownedRun(revision)).toBeUndefined();
 	});
 
-	it("owns no run of a round when its revision's review has no adjudication yet", async () => {
+	it("refuses a round whose revision's review has no adjudication yet", async () => {
 		const harness = await decided();
 		const root = await harness.harness.root(context);
 		await root.commit(async (tx) => {
 			(await tx.doc(ReviewIndex, root.id)).reviews[key] = { lenses: [] };
 		}, context);
 
-		expect(await harness.ownedRun(revision)).toBeUndefined();
+		await expect(harness.ownedRun(revision)).rejects.toMatchObject({ code: "notReviewed" });
 	});
 });

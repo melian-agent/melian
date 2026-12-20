@@ -25,6 +25,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { VerdictDocument } from "../src/adjudication.ts";
 import { ComparisonDocument } from "../src/compare.ts";
 import { FindingsDocument } from "../src/findings.ts";
+import { ReviewIndex } from "../src/review-index.ts";
 import { legacyKey, RoundsDocument, RoundWriter } from "../src/rounds.ts";
 
 const changeset = "range-0123456789abcdef";
@@ -154,6 +155,25 @@ it("compares against a verdict stored before reviews were indexed or decisions r
 	const { harness } = await memory();
 	await mint(harness);
 	await expect(harness.importFindings(revision, sources, at)).resolves.toBeDefined();
+});
+
+// startVerification leaves this entry while a replacement verifier runs, with no adjudication beside it.
+it.each([
+	["stored before decisions were recorded", false],
+	["whose decision no task backs", true],
+])("refuses a verdict %s while a review replaces its verifier", async (_, decided) => {
+	const { harness } = await memory();
+	await mint(harness);
+	const root = await harness.harness.root(context);
+	await root.commit(async (tx) => {
+		(await tx.doc(ReviewIndex, root.id)).reviews[key] = { lenses: [], verification: { task: 7, input: "k" } };
+		if (decided) (await tx.doc(VerdictDocument, root.id)).decisions = { [key]: { task: 7, findingsVersion: 0 } };
+	}, context);
+	const before = structuredClone(await harness.harness.snapshot(ComparisonDocument, root.id, context));
+	await expect(harness.importFindings(revision, sources, at)).rejects.toThrow(
+		`Melian has no current, decided review of ${key} to compare against; run melian review again`,
+	);
+	expect(await harness.harness.snapshot(ComparisonDocument, root.id, context)).toEqual(before);
 });
 
 it("reads comparisons in round order whatever order they were recorded in", async () => {

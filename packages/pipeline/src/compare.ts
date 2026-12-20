@@ -343,13 +343,14 @@ export class CompareHarness {
 	private async currentVerdict(tx: Tx, root: ConversationId, key: string): Promise<StoredVerdict | undefined> {
 		const document = await tx.doc(VerdictDocument, root);
 		if (!Object.hasOwn(document.verdicts, key)) return undefined;
-		const deciding = (await tx.doc(ReviewIndex, root)).reviews[key]?.adjudication;
+		const entry = (await tx.doc(ReviewIndex, root)).reviews[key];
+		const deciding = entry?.adjudication;
 		const now = (await tx.doc(FindingsDocument, root)).versions[key] ?? 0;
 		const decision = document.decisions?.[key];
 		if (deciding === undefined) {
 			// No task decides while a review replaces this one's adjudication or verifier; only a verdict stored before
-			// reviews were indexed and decisions recorded stands without one.
-			if (decision !== undefined) return undefined;
+			// reviews were indexed and decisions recorded stands without one, and only while no review has started since.
+			if (decision !== undefined || entry !== undefined) return undefined;
 		} else {
 			const task = await tx.task(deciding.task as TaskId);
 			if (task?.state.status !== "terminal") return undefined;
