@@ -38,7 +38,7 @@ The adapter's changes guard trust, so this pass proved its own mutants by hand. 
 
 A Melian round on the fix range, `fc3f48a...b497e69`, on the branch's own build, found no blocking finding, 7 acknowledge and 16 advisory, [reported on the pull request](https://github.com/melian-agent/melian/pull/878#issuecomment-7892188488). Four were defects, each reproduced by a failing test on `b497e69` first:
 
-- A command's ending left a root Melian's walk running, and the next command in the copy started a second walk, which could finish first and launch a container while the first still changed owners. Each copy now has one walk, which every command in it awaits (`103a3fdc`).
+- A command's ending left a root Melian's walk running, and the next command in the copy started a second walk. The second could finish first and launch a container while the first still changed owners. Each copy now has one walk, which every command in it awaits (`103a3fdc`).
 - The kernel check's 60-second bound started only once its slot was granted, so an open on a one-slot host waited behind a long command without bound. The bound now covers the wait, and a claim that times out is given back.
 - Fix pass 1 removed the ended check before the launch as equivalent. It was not: an `end()` queued as a microtask can run after the inspection wins its race and before the launch resumes. Ending two to four microtasks after the inspection answered started a container on `b497e69`. The check is back.
 - The real suite expected four CPUs, which fails on a smaller host. It now expects the share the adapter's kind names.
