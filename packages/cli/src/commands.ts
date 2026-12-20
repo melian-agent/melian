@@ -755,10 +755,7 @@ export class ReviewSource {
 		return TierAccount.of(config, tier, selection.tierLenses());
 	}
 
-	/**
-	 * The policy of each changed file and lens that a coverage answer reads under the source, at the review's `floor`,
-	 * with the tier the source names for a pull request.
-	 */
+	// The policy of each changed file and lens a coverage answer reads under the source, with the source's tier.
 	async filePolicies(floor: "careful" | "quick"): Promise<{ readonly policies: FilePolicies; readonly tier: string }> {
 		const { changeset, source } = this;
 		// Coverage holds only under committed policy, so a working tree's has none to give.
@@ -785,10 +782,7 @@ export class ReviewSource {
 		return { policies, tier };
 	}
 
-	/**
-	 * The lenses of `lenses` that owe nothing by the coverage answer `records` give under the source, read from those
-	 * records alone, at the floor a review under the source takes.
-	 */
+	// The lenses of `lenses` that owe nothing by the coverage answer `records` alone give under the source.
 	async covered(records: readonly RecordEnvelope[], lenses: readonly string[]): Promise<string[]> {
 		const { policies } = await this.filePolicies(triageFloor({ policy: this.source }));
 		const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });

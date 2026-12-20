@@ -396,12 +396,10 @@ export const verificationPayloadSchema = Type.Object(
 	strict,
 );
 
-/**
- * A verification record's payload at version 6: each claim also names, in `from`, the lens record and finding hash of
- * every text its verifier was shown, none for a finding no lens record holds, and in `probed`, the lens records whose
- * probe evidence its verifier was shown. A claim may name in `checks` the one lens record whose check made it, for the
- * fix check of issue #865; it then judges one text, and no reader gives it meaning until that check is built.
- */
+// A verification record's payload at version 6: each claim also names, in `from`, the lens record and finding hash of
+// every text its verifier was shown, none for a finding no lens record holds, and in `probed`, the lens records whose
+// probe evidence its verifier was shown. A claim may name in `checks` the one lens record whose check made it, for the
+// fix check of issue #865; it then judges one text, and no reader gives it meaning until that check is built.
 export const verificationPayloadV6Schema = Type.Object(
 	{
 		...verificationPayloadSchema.properties,
@@ -616,11 +614,9 @@ export const accountPayloadSchema = Type.Object(
 
 const commitId = Type.String({ pattern: objectIdPattern });
 
-/**
- * An account record's payload at version 4, which also names the basis of the answer its round acted on: the policy
- * commit, and the `melian/state` commit of a `git:` store or the sorted record IDs of a `dir:` store, or `null` for a
- * round that read no answer.
- */
+// An account record's payload at version 4, which also names the basis of the answer its round acted on: the policy
+// commit, and the `melian/state` commit of a `git:` store or the sorted record IDs of a `dir:` store, or `null` for a
+// round that read no answer.
 export const accountPayloadV4Schema = Type.Object(
 	{
 		...accountPayloadSchema.properties,

@@ -102,12 +102,8 @@ export async function relayRecords(
 	return 0;
 }
 
-/**
- * The lenses of `lenses` that owe nothing by the answer `store` gives for `changeset` at the basis's commit, under the
- * policy at its policy commit, read from the changeset's records there alone, with the IDs of those records. `undefined`
- * when the commit is off the branch's history, or the changeset's records there are not the tip's leaving out the
- * batch's own, so a record that landed since the round began, or one the round never read, backs no skip.
- */
+// The lenses that owe nothing at the basis, and the records it held; `undefined` when the basis is off the branch or a
+// record not the batch's own landed since, by `sameRecords`.
 async function coveredAt(
 	store: GitRecordStore,
 	changeset: Changeset,

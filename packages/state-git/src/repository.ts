@@ -581,13 +581,13 @@ export class RecordRepository {
 		throw new RecordError("unreachable", `pushing to ${branch} on the clone's origin ${ended} ${seeGit(branch)}`);
 	}
 
-	// Whether `ancestor` is `descendant` or an ancestor of it, in the history this repository holds.
 	async hasCommit(id: string, deadline: Deadline): Promise<boolean> {
 		const result = await this.run(["cat-file", "-e", `${id}^{commit}`], deadline);
 		if (result.timedOut) throw unreachable(`looking for ${id} in ${this.path} ran past its deadline`);
 		return result.code === 0;
 	}
 
+	// Whether `ancestor` is `descendant` or an ancestor of it, in the history this repository holds.
 	async isAncestor(ancestor: string, descendant: string, deadline: Deadline): Promise<boolean> {
 		const result = await this.run(["merge-base", "--is-ancestor", ancestor, descendant], deadline);
 		if (result.code === 0) return true;
