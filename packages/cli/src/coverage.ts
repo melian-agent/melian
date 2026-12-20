@@ -7,24 +7,13 @@ import {
 	canonicalJson,
 	DirectoryRecordStore,
 	everyRecordCounts,
-	Lens,
-	loadConfig,
 	type RecordEnvelope,
 	RecordError,
 	RecordSet,
 	reviewPayloads,
-	Standards,
 	visibleText,
 } from "@melian-agent/core";
-import {
-	ChangeLenses,
-	CoverageAnswer,
-	type CoveragePlan,
-	CoverageReader,
-	FilePolicies,
-	PresentChange,
-	triageFloor,
-} from "@melian-agent/pipeline";
+import { CoverageAnswer, type CoveragePlan, CoverageReader, PresentChange, triageFloor } from "@melian-agent/pipeline";
 import { GitRecordStore } from "@melian-agent/state-git";
 import { type Io, ReviewSource, StoredReview } from "./commands.ts";
 import { CliError, fromCheckout, git, stateDirectory } from "./repository.ts";

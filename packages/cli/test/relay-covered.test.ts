@@ -46,7 +46,10 @@ function scratch(): string {
 // Pull request #7, which changes a.ts and b.ts and was pushed by a writer, in a clone whose origin is a bare repository
 // standing for GitHub's, and a store on that origin's melian/state.
 async function pullRequest() {
-	const repo = baseAndHead({ "melian.yaml": policy, "a.ts": "a\n", "b.ts": "b\n" }, { "a.ts": "a2\n", "b.ts": "b2\n" });
+	const repo = baseAndHead(
+		{ "melian.yaml": policy, "a.ts": "a\n", "b.ts": "b\n" },
+		{ "a.ts": "a2\n", "b.ts": "b2\n" },
+	);
 	cleanup.push(repo);
 	const remote = join(scratch(), "origin.git");
 	execFileSync("git", ["init", "--bare", "--quiet", remote], { env: { ...process.env, ...isolatedGitEnv } });
@@ -66,7 +69,12 @@ async function pullRequest() {
 			ref: `refs/heads/${state.pull.head.ref}`,
 		},
 	];
-	const provider = createGitHubProvider({ owner: state.owner, repo: state.repo, token: "t", fetch: fakeGitHub(state) });
+	const provider = createGitHubProvider({
+		owner: state.owner,
+		repo: state.repo,
+		token: "t",
+		fetch: fakeGitHub(state),
+	});
 	vi.spyOn(targets, "gitHubFor").mockResolvedValue(provider);
 	vi.spyOn(targets, "fetchedPullRequest").mockResolvedValue({ pullRequest: await provider.pullRequest(7), changeset });
 	const records = ReviewRecords.of(changeset.id, changeset.revision);
@@ -137,7 +145,18 @@ async function pullRequest() {
 		await artefact.close();
 		const { base, head } = changeset.revision;
 		return main(
-			["records", "relay", "#7", "--from", `dir:${directory}`, "--expect-base", base, "--expect-head", head, ...extra],
+			[
+				"records",
+				"relay",
+				"#7",
+				"--from",
+				`dir:${directory}`,
+				"--expect-base",
+				base,
+				"--expect-head",
+				head,
+				...extra,
+			],
 			io,
 		);
 	};
