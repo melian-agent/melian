@@ -398,7 +398,9 @@ export const verificationPayloadSchema = Type.Object(
 
 /**
  * A verification record's payload at version 6: each claim also names, in `from`, the lens record and finding hash of
- * every text its verifier was shown, and in `probed`, the lens records whose probe evidence its verifier was shown.
+ * every text its verifier was shown, and in `probed`, the lens records whose probe evidence its verifier was shown. A
+ * claim may name in `checks` the one lens record whose check made it, for the fix check of issue #865; it then judges
+ * one text, and no reader gives it meaning until that check is built.
  */
 export const verificationPayloadV6Schema = Type.Object(
 	{
@@ -411,6 +413,7 @@ export const verificationPayloadV6Schema = Type.Object(
 					cited: Type.Array(fileEntriesSchema, { minItems: 1 }),
 					from: Type.Array(Type.Object({ record: recordId, finding: hash }, strict), { minItems: 1 }),
 					probed: Type.Array(recordId),
+					checks: Type.Optional(recordId),
 				},
 				strict,
 			),
@@ -860,13 +863,15 @@ export const reviewPayloads: PayloadChecks = {
 		);
 		if (unordered !== -1) return `lists the members at /outcomes/${unordered}/members out of order, or one twice`;
 		for (const [index, claim] of (claims as readonly Partial<VerificationClaimV6>[]).entries()) {
-			const { from, probed } = claim;
+			const { from, probed, checks } = claim;
 			if (from === undefined || probed === undefined) continue;
+			if (checks !== undefined && from.length !== 1)
+				return `names a check at /claims/${index}/checks beside more than one text at /claims/${index}/from`;
 			if (!ordered(from, (a, b) => byText(a.record, b.record) || byText(a.finding, b.finding)))
 				return `lists the texts at /claims/${index}/from out of order, or one twice`;
 			if (!ordered(probed, byText))
 				return `lists the probed records at /claims/${index}/probed out of order, or one twice`;
-			const shown = new Set(from.map((each) => each.record));
+			const shown = new Set([...from.map((each) => each.record), ...(checks === undefined ? [] : [checks])]);
 			if (!probed.every((record) => shown.has(record)))
 				return `names a probed record at /claims/${index}/probed that its texts at /claims/${index}/from do not`;
 		}
