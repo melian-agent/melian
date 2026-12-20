@@ -199,6 +199,42 @@ describe("ReviewRecords", () => {
 		]);
 	});
 
+	it("lists a claim's probing runs in order of their IDs, whatever order the verifier was shown them", () => {
+		const severe = finding("lens.security", "0123456789ab@careful", "one");
+		const runs = ["8", "9"].map((digit) =>
+			records().lens(
+				{ ...lensRun, request: digit.repeat(64), probe: true },
+				{ status: "unanswered", reason: "no reply" },
+				[cited(severe)],
+			),
+		);
+		const shown = [...runs].sort((a, b) => (a.id < b.id ? 1 : -1));
+		const record = records().verification(request, {
+			claims: [
+				{
+					id: severe.properties.id,
+					source: { check: "lens.security", version: "0123456789ab@careful" },
+					verification: {
+						verdict: "refuted",
+						reason: "Traced it.",
+						executor: "llm",
+						model: "openai/sol",
+						version: "0123456789abcdef",
+						choice: "none",
+					},
+					cited: [{ path: "src/run.ts", base: { mode: "100644", oid: "e".repeat(40) }, head: null }],
+				},
+			],
+			dismissals: [],
+			outcomes: [],
+			shown,
+		});
+		const payload = SharedRecord.parse(record.toJSON(), reviewPayloads).toJSON().payload as {
+			claims: { probed: unknown }[];
+		};
+		expect(payload.claims[0]?.probed).toEqual(shown.map(({ id }) => id).reverse());
+	});
+
 	it("refuses to write a lens finding's claim that names no text its verifier was shown", () => {
 		const sighted = finding("lens.security", "0123456789ab@careful", "one");
 		const unshown = finding("lens.security", "0123456789ab@careful", "two");

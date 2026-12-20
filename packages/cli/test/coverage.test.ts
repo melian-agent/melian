@@ -165,6 +165,13 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		]);
 	});
 
+	it("refuses a policy read from a working tree, which no coverage answer can rest on", async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const source = ReviewSource.of(changeset, { kind: "worktree", preferences: undefined });
+
+		await expect(source.filePolicies("careful")).rejects.toThrow("coverage reads only a committed policy");
+	});
+
 	it("reads a pull request's policy from its base branch's tip, not from the diff's merge base", async () => {
 		gitIn(repo, "checkout", "--quiet", "main");
 		commit(repo, {

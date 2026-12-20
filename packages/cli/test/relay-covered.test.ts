@@ -6,6 +6,7 @@ import {
 	Changeset,
 	DirectoryRecordStore,
 	pullRequestChangesetId,
+	RecordError,
 	reviewPayloads,
 	type SharedRecord,
 } from "@melian-agent/core";
@@ -20,6 +21,7 @@ import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { baseAndHead, gitIn, isolatedGitEnv } from "../../pipeline/test/fixtures/repo.ts";
 import { ReviewSource } from "../src/commands.ts";
 import { main } from "../src/main.ts";
+import { sameRecords } from "../src/relay.ts";
 import * as targets from "../src/target.ts";
 
 // A base that trusts writers, with a tier of one lens, so a round that skips it as covered accounts for all of it.
@@ -249,6 +251,20 @@ describe("melian records relay, with a lens skipped as covered", { timeout: 60_0
 		}
 	});
 
+	it("fails with the store's own error when it cannot read the basis, and never reads it as off the history", async () => {
+		const { earlier, land, skipping, relay, held, store, err } = await pullRequest();
+		try {
+			const basis = await land(earlier(["a.ts", "b.ts"], "e".repeat(64)));
+			vi.spyOn(GitRecordStore.prototype, "readAt").mockRejectedValueOnce(
+				new RecordError("unreachable", "the remote gave no answer"),
+			);
+			expect([await relay(skipping(basis)), await held()]).toEqual([1, 2]);
+			expect(err()).toContain("refused or failed the relay (unreachable)");
+		} finally {
+			await store.close();
+		}
+	});
+
 	it("refuses a skip whose basis is off melian/state's history", async () => {
 		const { earlier, land, skipping, relay, held, store, err } = await pullRequest();
 		try {
@@ -258,5 +274,17 @@ describe("melian records relay, with a lens skipped as covered", { timeout: 60_0
 		} finally {
 			await store.close();
 		}
+	});
+});
+
+describe("sameRecords", () => {
+	it("matches the records a tip and a basis name in any order, leaving out the batch's own", () => {
+		expect(sameRecords(["c", "b", "a"], ["a", "b"], ["c"])).toBe(true);
+		expect(sameRecords(["a", "b"], ["b", "a"], [])).toBe(true);
+	});
+
+	it("refuses a tip that holds a record the basis does not, or lacks one it does", () => {
+		expect(sameRecords(["b", "a", "d"], ["a", "b"], ["c"])).toBe(false);
+		expect(sameRecords(["a"], ["a", "b"], [])).toBe(false);
 	});
 });

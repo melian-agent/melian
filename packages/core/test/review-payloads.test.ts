@@ -1144,6 +1144,12 @@ describe("a version 6 verification", () => {
 		);
 	});
 
+	it("refuses a claim that cites no file", () => {
+		expect(check("verification", payload({ from, probed: [], cited: [] }))).toMatch(
+			/^does not match its schema at \/claims\/0\/cited: must not have fewer than 1 items/,
+		);
+	});
+
 	it("refuses a claim that leaves out either list", () => {
 		expect(check("verification", payload({ probed: [] }))).toMatch(/^does not match its schema/);
 		expect(check("verification", payload({ from }))).toMatch(/^does not match its schema/);

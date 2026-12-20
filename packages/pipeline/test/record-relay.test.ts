@@ -512,6 +512,16 @@ describe("RelayBatch", () => {
 				expect([found.code, asked]).toEqual(["coveredLensRan", []]);
 			});
 
+			it("takes a lens record of a lens that ran beside another lens skipped as covered", async () => {
+				const written = accounted([check(), lens(), triaged(false)], {
+					...claim,
+					filled: [{ name: "lens.contracts", status: "skipped", reason: "owes nothing", cause: "covered" }],
+					basis: { policy: base, store: { git: state } },
+				});
+				const batch = await RelayBatch.read(await artefact(...written), answering(["contracts"]));
+				expect(batch.records).toHaveLength(5);
+			});
+
 			it("takes a round with no skip as covered whatever its basis, and asks the store nothing", async () => {
 				const written = accounted([check(), lens(), triaged(false)], {
 					...claim,

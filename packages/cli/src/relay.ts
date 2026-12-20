@@ -133,7 +133,7 @@ async function coveredAt(
 
 // Whether the records `tip` names, leaving out the batch's own, are the records `held` names, so a repeated relay of a
 // batch that landed in part still matches.
-function sameRecords(tip: readonly string[], held: readonly string[], batch: readonly string[]): boolean {
+export function sameRecords(tip: readonly string[], held: readonly string[], batch: readonly string[]): boolean {
 	const own = new Set(batch);
 	const left = tip.filter((id) => !own.has(id)).sort();
 	return left.join("\n") === [...held].sort().join("\n");
