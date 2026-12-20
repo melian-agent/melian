@@ -51,7 +51,7 @@ import {
 	replaceCheckFindings,
 	verificationClaims,
 } from "../src/findings.ts";
-import { ReviewIndex } from "../src/review-index.ts";
+import { ReviewIndex, type ReviewIndexState } from "../src/review-index.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import type * as Verification from "../src/verification.ts";
 import { type VerificationInput, verificationRequest } from "../src/verification.ts";
@@ -1622,9 +1622,15 @@ describe("the order reviews start in", { timeout: 60_000 }, () => {
 	it("records a verdict when a review a newer revision superseded runs again with unchanged input", async () => {
 		waves.off = true;
 		const adjudicate = AdjudicationTask.definition.phases.adjudicate;
+		const reviewed = Revision.key(await revision());
 		const ran: number[] = [];
+		let before: ReviewIndexState | undefined;
 		vi.spyOn(AdjudicationTask.definition.phases, "adjudicate").mockImplementation(
 			async (task, runtime, taskContext) => {
+				if (ran.length === 0) {
+					const owner = await harness.root(context);
+					before = structuredClone(await harness.snapshot(ReviewIndex, owner.id, context));
+				}
 				ran.push(runtime.taskId);
 				await adjudicate(task, runtime, taskContext);
 			},
@@ -1634,6 +1640,12 @@ describe("the order reviews start in", { timeout: 60_000 }, () => {
 			if (!started) {
 				started = true;
 				await startLater();
+				// The newer review's own entry, which the superseded adjudication must leave as it is.
+				const owner = await harness.root(context);
+				await owner.commit(async (tx) => {
+					const index = await tx.doc(ReviewIndex, owner.id);
+					index.reviews = { ...index.reviews, [later]: { lenses: [] } };
+				}, context);
 			}
 			const claims = [...systemPromptOf(messages).matchAll(/Claim c[1-9][0-9]* finding ([0-9a-f]+)/g)].map(
 				(m) => m[1]!,
@@ -1648,12 +1660,19 @@ describe("the order reviews start in", { timeout: 60_000 }, () => {
 			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
 			{ match: verifierMarker, replies: [verify, verify, verify, verify] },
 		]);
-		const reviewed = Revision.key(await revision());
 		await expect(review()).rejects.toMatchObject({ code: "superseded" });
+		// Only the superseded task leaves the index: this revision keeps the rest of its entry, and the newer one its own.
+		const { adjudication, ...kept } = before!.reviews[reviewed]!;
+		expect(adjudication?.task).toBe(ran[0]);
+		expect(before!.reviews[later]).toBeDefined();
+		const owner = await harness.root(context);
+		expect(await harness.snapshot(ReviewIndex, owner.id, context)).toEqual({
+			...before,
+			reviews: { ...before!.reviews, [reviewed]: kept },
+		});
 		// The same review again: its lenses and verifier attach, so only the adjudication can decide anew.
 		const again = await review();
 		expect(again.verdict.findings.block.map(({ ruleId }) => ruleId)).toEqual([nullDeref.rule]);
-		const owner = await harness.root(context);
 		const stored = (await harness.snapshot(VerdictDocument, owner.id, context))!;
 		expect(stored.verdicts[reviewed]).toBeDefined();
 		// The retry decided in a task of its own, not by attaching to the one the newer revision superseded.
