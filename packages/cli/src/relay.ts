@@ -1,22 +1,13 @@
 import { resolve } from "node:path";
 import {
 	type Changeset,
-	everyRecordCounts,
 	type RecordEnvelope,
 	RecordError,
-	RecordSet,
 	Revision,
 	reviewPayloads,
 	SharedRecord,
 } from "@melian-agent/core";
-import {
-	CoverageReader,
-	type CoveredBasis,
-	headCodeChecks,
-	PresentChange,
-	RelayBatch,
-	triageFloor,
-} from "@melian-agent/pipeline";
+import { type CoveredBasis, headCodeChecks, RelayBatch } from "@melian-agent/pipeline";
 import { GitRecordStore } from "@melian-agent/state-git";
 import { type Io, ReviewSource, writerTrust } from "./commands.ts";
 import { CliError, fromCheckout, git, stateDirectory } from "./repository.ts";
@@ -118,9 +109,5 @@ async function coveredAt(
 	const ids = (records: readonly RecordEnvelope[]) => records.map((each) => SharedRecord.parseEnvelope(each).id);
 	const tip = ids((await store.read(changeset.id)).records).filter((id) => !own.has(id));
 	if (tip.sort().join("\n") !== ids(held.records).sort().join("\n")) return undefined;
-	const policy = { kind: "revision", commit: basis.policy } as const;
-	const { policies } = await ReviewSource.of(changeset, policy).filePolicies(triageFloor({ policy }));
-	const records = RecordSet.of(held.records, { counts: everyRecordCounts, payloads: reviewPayloads });
-	const answer = CoverageReader.of(records, changeset.id).read(await PresentChange.read(changeset, records), policies);
-	return answer.covered(lenses);
+	return ReviewSource.of(changeset, { kind: "revision", commit: basis.policy }).covered(held.records, lenses);
 }

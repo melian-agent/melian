@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+	type AccountPayloadV4,
 	Changeset,
 	type CheckRecord,
 	DirectoryRecordStore,
@@ -21,7 +22,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { configsFor } from "../src/configurations.ts";
 import { RelayBatch, RelayRefusal } from "../src/record-relay.ts";
-import { RecordedRound } from "../src/recorded-round.ts";
+import { RecordedRound, type RecordedRoundContext } from "../src/recorded-round.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
 import { baseAndHead, isolatedGitEnv, lines } from "./fixtures/repo.ts";
@@ -63,12 +64,13 @@ type Claim = {
 	checks?: string[];
 	allowSkip?: string[];
 	filled?: (CheckRecord & { status: "skipped" | "failed" })[];
+	basis?: AccountPayloadV4["basis"];
 };
 
 // A round as a review writes it: the records its account counts, the account, and the round that reads them.
 function accounted(counted: SharedRecord[], claim: Claim = {}): SharedRecord[] {
 	const made = records().account({
-		basis: null,
+		basis: claim.basis ?? null,
 		checks: claim.checks ?? ["static.mutation"],
 		records: counted,
 		filled: claim.filled ?? [],
@@ -86,6 +88,7 @@ function decide(
 	tier: TierAccount,
 	policy: RepositorySource = worktree,
 	envelopes = written.map((record) => record.toJSON()),
+	covered?: RecordedRoundContext["covered"],
 ): Promise<Verdict> {
 	return RecordedRound.of(envelopes, roundOf(written), everyRecordCounts).verdict({
 		revision: changeset.revision,
@@ -93,6 +96,7 @@ function decide(
 		repoRoot: repo,
 		policy,
 		tier,
+		...(covered === undefined ? {} : { covered }),
 	});
 }
 
@@ -405,5 +409,92 @@ describe("both readers of a round", () => {
 		});
 		expect(await relayed(written, tier)).toEqual(["otherCheck"]);
 		await expectRefused(written, tier, "otherChecks");
+	});
+});
+
+// The owed-only round decision's policy commit section: a reader decides a skip as covered only from the answer the
+// store's state at the account's basis gives, read by the reader's own store.
+describe("a lens skipped as covered", () => {
+	const basis = { policy: "c".repeat(40), store: { git: "e".repeat(40) } } as const;
+	const skipping = (stated: AccountPayloadV4["basis"], counted: SharedRecord[] = []) =>
+		accounted(counted, {
+			checks: ["lens.correctness"],
+			allowSkip: ["lens.correctness"],
+			filled: [{ name: "lens.correctness", status: "skipped", reason: "owes nothing", cause: "covered" }],
+			basis: stated,
+		});
+	const asked: unknown[] = [];
+	const answering =
+		(covered: readonly string[] | undefined): RecordedRoundContext["covered"] =>
+		async (stated) => {
+			asked.push(stated);
+			return covered;
+		};
+	afterEach(() => {
+		asked.length = 0;
+	});
+	const reason = (written: readonly SharedRecord[], why: string) => `round ${roundOf(written)} ${why}`;
+	const decideWith = (written: readonly SharedRecord[], covered?: RecordedRoundContext["covered"]) =>
+		decide(written, correctnessTier(undefined), worktree, undefined, covered);
+
+	it("passes a skip the store's answer at its basis backs, asking about that basis", async () => {
+		const written = skipping(basis);
+		const verdict = await decideWith(written, answering(["correctness"]));
+		expect([verdict.status, recordsReason(verdict), asked]).toEqual(["passed", undefined, [basis]]);
+	});
+
+	it("reads a skip the store's answer does not back as its account differing", async () => {
+		const written = skipping(basis);
+		const verdict = await decideWith(written, answering([]));
+		expect([verdict.status, recordsReason(verdict)]).toEqual(["not-reviewed", differs(written, "otherSkips")]);
+	});
+
+	it("reads a skip whose basis its store cannot read not reviewed", async () => {
+		const written = skipping(basis);
+		const verdict = await decideWith(written, answering(undefined));
+		expect([verdict.status, recordsReason(verdict)]).toEqual([
+			"not-reviewed",
+			reason(written, "skips a lens as covered on a store state this reader cannot read"),
+		]);
+	});
+
+	it.each([
+		["names no basis", null, answering(["correctness"])],
+		["is read by a reader with no store", basis, undefined],
+	])("reads a skip whose account %s not reviewed, asking nothing", async (_, stated, covered) => {
+		const written = skipping(stated);
+		const verdict = await decideWith(written, covered);
+		expect([verdict.status, recordsReason(verdict), asked]).toEqual([
+			"not-reviewed",
+			reason(written, "skips a lens as covered with no store state behind the skip"),
+			[],
+		]);
+	});
+
+	it("reads a round holding a lens record of a lens it skips as covered not reviewed, asking nothing", async () => {
+		const lens = records().lens(
+			{ name: "correctness", version: "0123456789ab", level: "careful", request, probe: false },
+			{ status: "unanswered", reason: "no reply" },
+			[],
+			{ name: "lens.correctness", status: "ran", version: "0123456789ab", level: "careful" },
+		);
+		const written = skipping(basis, [lens]);
+		const verdict = await decideWith(written, answering(["correctness"]));
+		expect([verdict.status, recordsReason(verdict), asked]).toEqual([
+			"not-reviewed",
+			reason(written, "holds a lens record of lens.correctness, which it skips as covered"),
+			[],
+		]);
+	});
+
+	it("reads a round with no skip as covered as before, whatever its basis, asking nothing", async () => {
+		const written = accounted([triaged("skip")], {
+			checks: ["lens.correctness"],
+			allowSkip: ["lens.correctness"],
+			filled: [{ name: "lens.correctness", status: "skipped", reason: "triage chose skip", cause: "triage" }],
+			basis: { policy: basis.policy, store: { dir: [] } },
+		});
+		const verdict = await decide(written, correctnessTier("skip"), worktree, undefined, answering(undefined));
+		expect([verdict.status, recordsReason(verdict), asked]).toEqual(["passed", undefined, []]);
 	});
 });

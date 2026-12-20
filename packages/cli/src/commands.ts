@@ -7,6 +7,7 @@ import {
 	DirectoryRecordStore,
 	type DismissalKind,
 	describeInheritance,
+	everyRecordCounts,
 	FindingsLog,
 	Lens,
 	loadConfig,
@@ -14,6 +15,7 @@ import {
 	type MelianConfig,
 	type PullRequest,
 	type RecordEnvelope,
+	RecordSet,
 	Rendering,
 	type RepositoryPermission,
 	type RepositorySource,
@@ -33,6 +35,7 @@ import {
 import {
 	CallerContext,
 	ChangeLenses,
+	CoverageReader,
 	backgroundContext as context,
 	createNodeExecutionEnv,
 	DismissError,
@@ -42,11 +45,13 @@ import {
 	openPublishHarness,
 	openReviewHarness,
 	PrepareSpans,
+	PresentChange,
 	type ProbeGap,
 	type Publication,
 	PublishError,
 	publishReview,
 	RecordedRound,
+	type RecordedRoundContext,
 	type Review,
 	ReviewError,
 	type ReviewHarness,
@@ -60,6 +65,7 @@ import {
 	StageTelemetry,
 	summarizeReview,
 	TelemetryReader,
+	triageFloor,
 	type WriterTrust,
 } from "@melian-agent/pipeline";
 import { DecisionIndexWarning } from "./decision-index.ts";
@@ -779,6 +785,17 @@ export class ReviewSource {
 		});
 		return { policies, tier };
 	}
+
+	/**
+	 * The lenses of `lenses` that owe nothing by the coverage answer `records` give under the source, read from those
+	 * records alone, at the floor a review under the source takes.
+	 */
+	async covered(records: readonly RecordEnvelope[], lenses: readonly string[]): Promise<string[]> {
+		const { policies } = await this.filePolicies(triageFloor({ policy: this.source }));
+		const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
+		const present = await PresentChange.read(this.changeset, set);
+		return CoverageReader.of(set, this.changeset.id).read(present, policies).covered(lenses);
+	}
 }
 
 export async function findings(
@@ -901,6 +918,16 @@ async function recordedFindings(
 		.sort((left, right) => (left.id < right.id ? -1 : 1));
 	if (rounds.length === 0) throw new CliError(`the record store holds no round of ${short(changeset.revision.head)}`);
 	const tier = await reviewed.tierAccount();
+	const lenses = tier.checks.filter((name) => name.startsWith("lens.")).map((name) => name.slice("lens.".length));
+	// This reader reads one directory store, so it honours only a basis that lists records of that store, and every one.
+	const covered: RecordedRoundContext["covered"] = async (basis) => {
+		if (!("dir" in basis.store)) return undefined;
+		const byId = new Map(stored.map((each) => [SharedRecord.parseEnvelope(each).id, each]));
+		const listed = basis.store.dir.map((id) => byId.get(id));
+		if (listed.some((each) => each === undefined)) return undefined;
+		const policy = { kind: "revision", commit: basis.policy } as const;
+		return ReviewSource.of(changeset, policy).covered(listed as RecordEnvelope[], lenses);
+	};
 	const emoji = await terminalEmoji(io, repoRoot);
 	const render = new Rendering({
 		color: io.color,
@@ -921,7 +948,14 @@ async function recordedFindings(
 			);
 		decided.push({
 			round: id,
-			verdict: await round.verdict({ revision: changeset.revision, config, repoRoot, policy: source, tier }),
+			verdict: await round.verdict({
+				revision: changeset.revision,
+				config,
+				repoRoot,
+				policy: source,
+				tier,
+				covered,
+			}),
 		});
 	}
 	io.stdout(
