@@ -2313,6 +2313,18 @@ describe("rule 6 at later heads", () => {
 		).toEqual(["a.ts correctness: changedFinding,fileChanged", `${F.properties.id}: fallen`]);
 	});
 
+	it("keeps owing the file when the fixed finding is dismissed, since a dismissal applies only to a standing sighting", () => {
+		const F = finding("a.ts", { evidence: ["lib/x.ts"] });
+		const then: World = { ...W1, "lib/x.ts": ["5", "6"] };
+		const now: Now = { world: { ...W1, "lib/x.ts": ["5", "7"] }, sides: R2 };
+		const records = [
+			...reviewed(run({ world: then, sightings: [F] })),
+			dismissal(F, then),
+			...reviewed(run({ world: now.world, sides: R2 })),
+		];
+		expect(read(records, now).rows[0]).toMatchObject({ owed: true, reasons: ["changedFinding"] });
+	});
+
 	it("owes nothing once the finding's own file is reverted, since the file has left the change", () => {
 		const F = finding("a.ts");
 		const records = reviewed(run({ world: { ...W1, "b.ts": ["7", "8"] }, shown: ["a.ts", "b.ts"], sightings: [F] }));

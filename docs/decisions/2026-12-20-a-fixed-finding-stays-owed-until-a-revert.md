@@ -2,7 +2,7 @@
 
 Amends: [the variant decision](2026-12-16-a-sighting-belongs-to-one-lens-variant.md), its open question whether a fixed finding keeps its file owed at every later head
 
-Choice: a fixed finding's file stays owed to its lens while the file is in the change. The debt ends when a dismissal applies, or when [issue #855](https://github.com/melian-agent/melian/issues/855) gives a lens an explicit check that a finding is fixed. A true revert takes the file out of the change, so nothing is owed for it and no new review is needed. Nothing else pays the debt off: not a later read that finds nothing, and not a cited file put back while the finding's own file stays changed.
+Choice: a fixed finding's file stays owed to its lens while the file is in the change. The debt lasts until a sighting of the finding by that lens variant stands again, or until [issue #855](https://github.com/melian-agent/melian/issues/855) gives a lens an explicit check that a finding is fixed. A dismissal does not end it: a dismissal applies only to a standing sighting, and a fixed finding's sighting has fallen. A true revert takes the file out of the change, so nothing is owed for it and no new review is needed. Nothing else pays the debt off: not a later read that finds nothing, and not a cited file put back while the finding's own file stays changed.
 
 Why: the maintainer ruled on 2026-12-20, in the coordinator's session, "847 remove payoff", recorded by the coordinator in the newest coordinator comment on [pull request #847](https://github.com/melian-agent/melian/pull/847). The ruling ends a payoff that could never work.
 
@@ -22,7 +22,7 @@ A revert of only a cited file, with the finding's own file still changed, is no 
 
 ## Costs
 
-- **A fixed finding keeps its file owed.** That reviews too much, never too little, until a dismissal or issue #855's check.
+- **A fixed finding keeps its file owed.** That reviews too much, never too little, until issue #855's check. Dismissing the finding does not end the debt.
 - **A merge of `main` keeps it owed too.** [Issue #846](https://github.com/melian-agent/melian/issues/846) is the way to end that debt.
 
 The code of the removed payoff is at commit 8800616ba, and a draft of its last form on the branch `claude/issue-841-own-file-back`.
