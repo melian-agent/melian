@@ -169,6 +169,29 @@ describe("ChangeLenses", () => {
 			expect(lenses.covered()).toEqual(["contracts"]);
 		});
 
+		it("names each owed row no selected variant covers, a covered old path by its head path", async () => {
+			const lenses = await read();
+			const { version } = lenses.selected.find(({ lens }) => lens.name === "correctness")!.lens;
+			const row = (key: string, owed = true, rowVersion = version) => ({
+				key,
+				lens: "correctness",
+				version: rowVersion,
+				owed,
+			});
+
+			expect(
+				lenses.unselected([
+					row("src/user.ts"),
+					row("docs/a.md"),
+					row("elsewhere.ts"),
+					row("gone.ts", false),
+					row("docs/a.md", true, "other"),
+					{ ...row("src/user.ts"), lens: "unknown" },
+				]),
+			).toEqual([row("elsewhere.ts"), row("docs/a.md", true, "other"), { ...row("src/user.ts"), lens: "unknown" }]);
+			expect(lenses.unselected([row("src/old/user.ts")])).toEqual([row("src/old/user.ts")]);
+		});
+
 		it("reads a row of another variant's version as no row", async () => {
 			const lenses = await owing([{ key: "docs/a.md", lens: "contracts", owed: false }]);
 			const stale = await read({ owed: [{ key: "docs/a.md", lens: "contracts", version: "other", owed: false }] });

@@ -27,6 +27,7 @@ The three reviews of f8bae3a ran together: Codex's adversarial review, the Opus 
 - 44dfe0247: a `git:` store is read at a plan's commit, or a kept one, only while the branch's tip holds no record of the changeset that commit lacks. A plan is refused otherwise, and a resume reads the tip. Before, a plan or resume replayed after a blocking finding landed read the old commit and passed beside it.
 - d240a8991: every review that decides drops the kept commit, one without `--owed-from` included.
 - 00525bbbb: `--owed-from` refuses `--records` until [issue #860](https://github.com/melian-agent/melian/issues/860)'s account names the answer's basis, since a reader and the relay refuse a covered skip with no basis. The one-store check follows links.
+- An owed answer with a row no selected lens variant covers is refused before any check, naming the row, since no narrowed run would read that file. The reader keys rows by the review's own selection, so none arises today; [issue #875](https://github.com/melian-agent/melian/issues/875) may widen the selection to cover such a row. The rename fix's builder found it, through the coordinator.
 - 29c898ec5: a test pins that a moved file's old path is never another changed file's head path, so two renames cannot collide in `narrowed`.
 
 Each fix began with a failing test, run at f8bae3a first.

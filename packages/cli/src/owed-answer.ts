@@ -16,6 +16,7 @@ import {
 	type CoveragePlan,
 	CoverageReader,
 	FilePolicies,
+	type OwedRow,
 	PlanBytes,
 	PlanError,
 	PresentChange,
@@ -42,6 +43,8 @@ export class OwedAnswer {
 	readonly store: string | null;
 	/** The policy's commit as git names it in full. */
 	readonly policyCommit: string;
+	/** The review's own lens selection, from the same policy, tier and floor. */
+	readonly lenses: ChangeLenses;
 
 	private constructor(fields: {
 		changeset: Changeset;
@@ -54,6 +57,7 @@ export class OwedAnswer {
 		floor: ReturnType<typeof triageFloor>;
 		store: string | null;
 		policyCommit: string;
+		lenses: ChangeLenses;
 	}) {
 		this.changeset = fields.changeset;
 		this.answer = fields.answer;
@@ -65,6 +69,7 @@ export class OwedAnswer {
 		this.floor = fields.floor;
 		this.store = fields.store;
 		this.policyCommit = fields.policyCommit;
+		this.lenses = fields.lenses;
 	}
 
 	/**
@@ -113,6 +118,7 @@ export class OwedAnswer {
 			floor,
 			store: store?.name ?? null,
 			policyCommit,
+			lenses,
 		});
 	}
 
@@ -259,6 +265,11 @@ export class OwedAnswer {
 			policy: { commit: this.policyCommit, tier: this.tier, floor: this.floor },
 			records: { store: this.store, commit: read.commit, read: records.records().map(({ id }) => id) },
 		});
+	}
+
+	/** The rows that owe a read no lens the review selects covers, so no narrowed run would read them. */
+	unselected(): OwedRow[] {
+		return this.lenses.unselected(this.answer.rows);
 	}
 
 	/** How many findings of the answer stand, an earlier-refuted one included, which no record of this round judges. */

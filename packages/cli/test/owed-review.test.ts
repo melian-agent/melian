@@ -23,7 +23,15 @@ import {
 	Standards,
 } from "@melian-agent/core";
 import type * as Pipeline from "@melian-agent/pipeline";
-import { ChangeLenses, type CoveragePlan, FilePolicies, PlanBytes, TreePairs } from "@melian-agent/pipeline";
+import {
+	ChangeLenses,
+	CoverageAnswer,
+	type CoveragePlan,
+	CoverageReader,
+	FilePolicies,
+	PlanBytes,
+	TreePairs,
+} from "@melian-agent/pipeline";
 import { GitRecordStore } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
@@ -237,6 +245,40 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 				hash: expect.stringMatching(/^[0-9a-f]{64}$/),
 			},
 		]);
+	});
+
+	describe("with a row no selected lens covers", () => {
+		// The reader keys rows only by the lenses the review selects, so a row outside them is planted here.
+		const extra = (owed: boolean) => {
+			const read = CoverageReader.prototype.read;
+			vi.spyOn(CoverageReader.prototype, "read").mockImplementation(function (this: CoverageReader, ...args) {
+				const answer = read.apply(this, args);
+				const row = { ...answer.rows[0]!, key: "elsewhere.ts", owed };
+				return new CoverageAnswer({ ...answer, rows: [...answer.rows, row] });
+			});
+		};
+
+		it("refuses an answer owing it a read, before any check", async () => {
+			const owed = join(repo, "owed");
+			await stage(owed, []);
+			gitIn(repo, "checkout", "--quiet", "--detach", "main");
+			extra(true);
+			expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
+			expect(errors()).toBe(
+				"melian: the owed answer owes correctness a read of elsewhere.ts, which no lens this review selects covers; review without --owed-from\n",
+			);
+			expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
+		});
+
+		it("goes on to the review when the row owes nothing", async () => {
+			const owed = join(repo, "owed");
+			await stage(owed, []);
+			gitIn(repo, "checkout", "--quiet", "--detach", "main");
+			extra(false);
+			expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
+			expect(errors()).not.toContain("no lens this review selects covers");
+			expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 1, reviews: 1 });
+		});
 	});
 
 	it.each([

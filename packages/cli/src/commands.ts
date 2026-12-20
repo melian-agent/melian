@@ -333,6 +333,12 @@ export async function review(
 				throw new CliError(
 					`the record store holds ${standing} standing ${standing === 1 ? "finding" : "findings"}, which a review with --owed-from cannot yet carry; review without --owed-from until issue #861 lands`,
 				);
+			// Until issue #875 widens the selection, an owed row no selected lens covers would run nothing and still pass.
+			const [unselected] = owed.unselected();
+			if (unselected !== undefined)
+				throw new CliError(
+					`the owed answer owes ${unselected.lens} a read of ${unselected.key}, which no lens this review selects covers; review without --owed-from`,
+				);
 			owedAnswer = { rows: owed.answer.rows, hash: owed.hash() };
 			if (keeps && owed.read.commit !== null) owedCommit = owed.read.commit;
 		}
