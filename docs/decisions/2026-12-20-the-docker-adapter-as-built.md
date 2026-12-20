@@ -37,9 +37,9 @@ The real suite brackets the memory bound and does not hit it to the byte, since 
 
 ## When the kernel check runs
 
-The decision proves gVisor "each time a workspace opens, before the workspace's first command". The first build ran the check inside the first command, under that command's deadline and outside the slots: a check that took 50 seconds left a 60-second command ten. The adapter now runs it in `refusal()`, at open, after both images pass, by the coordinator's choice of approach on 2026-12-20. It takes a slot as a command does, and has its own bound of 60 seconds. A failed check refuses the open with a closed cause, `kernel-check-failed`, `kernel-not-gvisor` or `kernel-keys`, so no command starts and a trusted head can fall back. A check whose container outlives every kill keeps its slot and its scratch directory, as a command's container does, since it may still run.
+The decision proves gVisor "each time a workspace opens, before the workspace's first command". The first build ran the check inside the first command, under that command's deadline and in that command's slot: a check that took 50 seconds left a 60-second command ten. The adapter now runs it in `refusal()`, at open, after both images pass, by the coordinator's choice of approach on 2026-12-20. It takes a slot of its own, as a command does, and its bound of 60 seconds covers the wait for that slot as well as the check's container. A failed check refuses the open with a closed cause, `kernel-check-failed`, `kernel-not-gvisor` or `kernel-keys`, so no command starts and a trusted head can fall back. A check whose container outlives every kill keeps its slot and its scratch directory, as a command's container does, since it may still run.
 
-The decision also reads the image's `Config` before each command, and the adapter still does. That read is one client call, bounded by its own 30 seconds, outside the command's deadline. Ending a command does not wait for it, or for a root Melian's walk of the copy, and a command ended during either starts nothing. An image removed since the open refuses the command with `image-missing`, naming the `docker pull` that fetches it.
+The decision also reads the image's `Config` before each command, and the adapter still does. That read is one client call, bounded by its own 30 seconds, and it counts against the command's deadline. Ending a command does not wait for it, or for a root Melian's walk of the copy, and a command ended during either starts nothing. Every command in a copy shares the copy's one walk, so no command starts while a walk an ended command began still runs. An image removed since the open refuses the command with `image-missing`, naming the `docker pull` that fetches it.
 
 ## The bounds Docker must enforce
 
@@ -49,7 +49,7 @@ Docker drops `--memory`, `--memory-swap` or `--pids-limit` with a warning when t
 
 Status: awaiting the maintainer's answer.
 
-The decision bounds a container at 4 CPUs. Docker refuses `--cpus` above the host's count before any container exists: on a 4-CPU host, `--cpus 64` exited 125 with "range of CPUs is from 0.01 to 4.00". So on a host with two CPUs the first build opened, then failed every command's kernel check, and a trusted head never fell back. The adapter now gives each container the host's CPUs up to four, `min(4, NCPU)` from `docker info`, and names the share in its `kind` as `cpus N`, so a run on a 2-CPU host keys apart from one on an 8-CPU host. The coordinator chose this on 2026-12-20 as an approach.
+The decision bounds a container at 4 CPUs. Docker refuses `--cpus` above the host's count before any container exists: on a 4-CPU host, `--cpus 64` exited 125 with "range of CPUs is from 0.01 to 4.00". So on a host with two CPUs the first build opened, then failed every command's kernel check, and a trusted head never fell back. The adapter now gives each container the host's CPUs up to four, `min(4, NCPU)` from `docker info`. Its `kind` names the share as `cpus N`, so a run on a 2-CPU host keys apart from one on an 8-CPU host. The coordinator chose this on 2026-12-20 as an approach.
 
 The maintainer has two options:
 
