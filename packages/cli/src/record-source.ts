@@ -92,6 +92,11 @@ export class RecordSource {
 				`--owed-from reads a pull request whose head is in its own repository, and this head is in ${head.owner}/${head.name}`,
 			);
 		const store = await RecordSource.resolve(text, repoRoot, cwd);
+		const scheme = store.#location.kind === "git" ? /^(git|http):\/\//i.exec(store.#location.url)?.[1] : undefined;
+		if (scheme !== undefined)
+			throw new CliError(
+				`--owed-from ${text} reads over ${scheme.toLowerCase()}://, which authenticates no server; name an https:// or ssh remote`,
+			);
 		if (store.kind === "git" && store.name === undefined)
 			throw new CliError(
 				`--owed-from ${text} names no GitHub repository, so it cannot be the pull request's own repository ${own}`,

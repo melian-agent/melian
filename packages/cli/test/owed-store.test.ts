@@ -23,6 +23,12 @@ describe("the store a review reads its owed files from", () => {
 		git("remote", "add", "origin", "git@github.com:melian-agent/example.git");
 		git("remote", "add", "other", "git@github.com:melian-agent/other.git");
 		git("remote", "add", "plain", "https://gitlab.com/melian-agent/example.git");
+		git("remote", "add", "anonymous", "git://github.com/melian-agent/example.git");
+		git("remote", "add", "cleartext", "http://github.com/melian-agent/example.git");
+		git("remote", "add", "quoted", "https://github.com/melian-agent/example.git?http://x");
+		git("remote", "add", "shouted", "HTTP://github.com/melian-agent/example.git");
+		git("remote", "add", "secure", "https://github.com/melian-agent/example.git");
+		git("remote", "add", "shell", "ssh://git@github.com/melian-agent/example.git");
 	});
 
 	afterEach(() => rmSync(repo, { recursive: true, force: true }));
@@ -54,6 +60,40 @@ describe("the store a review reads its owed files from", () => {
 		).toBe(
 			"--owed-from git:other names github:melian-agent/other, not the pull request's own repository github:melian-agent/example",
 		);
+	});
+
+	it.each([
+		["anonymous", "git://"],
+		["cleartext", "http://"],
+		["shouted", "http://"],
+	])("refuses a git store whose remote %s is %s, which authenticates no server", async (remote, scheme) => {
+		expect(
+			await refusal(
+				RecordSource.owedBy(`git:${remote}`, pullRequest({ owner: "melian-agent", name: "example" }), repo, repo),
+			),
+		).toBe(
+			`--owed-from git:${remote} reads over ${scheme}, which authenticates no server; name an https:// or ssh remote`,
+		);
+	});
+
+	it("reads the scheme only at the start of a remote's URL", async () => {
+		expect(
+			await refusal(
+				RecordSource.owedBy("git:quoted", pullRequest({ owner: "melian-agent", name: "example" }), repo, repo),
+			),
+		).toBe(
+			"--owed-from git:quoted names no GitHub repository, so it cannot be the pull request's own repository github:melian-agent/example",
+		);
+	});
+
+	it.each(["secure", "shell", "origin"])("takes a git store whose remote %s is https or ssh", async (remote) => {
+		const store = await RecordSource.owedBy(
+			`git:${remote}`,
+			pullRequest({ owner: "melian-agent", name: "example" }),
+			repo,
+			repo,
+		);
+		expect(store.name).toBe("github:melian-agent/example");
 	});
 
 	it("refuses a git store whose remote names no GitHub repository", async () => {
