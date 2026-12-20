@@ -199,6 +199,24 @@ describe("ChangeLenses", () => {
 				expect(covers(lenses).contracts).toEqual(["docs/b.md", "notes/b.md"]);
 			});
 
+			// A rename's old path can never be another changed file's head path: without break detection, -B, which core's
+			// diff flags leave out, git pairs only a deleted path as a rename's source.
+			it("reads a new file at a moved file's old path as a change to that path, and no rename", async () => {
+				writeFiles(repo, { "docs/b.md": "another b\n" });
+				gitIn(repo, "add", "--all");
+				gitIn(repo, "commit", "--quiet", "-m", "new b");
+				const changeset = await Changeset.resolve(repo, "main...feature");
+
+				expect(
+					changeset.revision.files
+						.filter(({ path }) => path.endsWith("b.md"))
+						.map(({ path, oldPath, status }) => ({ path, oldPath, status })),
+				).toEqual([
+					{ path: "docs/b.md", oldPath: undefined, status: "modified" },
+					{ path: "notes/b.md", oldPath: undefined, status: "added" },
+				]);
+			});
+
 			it("drops the moved head path the answer does not owe", async () => {
 				const lenses = await owing([
 					{ key: "docs/a.md", lens: "contracts", owed: false },
