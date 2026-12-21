@@ -80,7 +80,7 @@ class FakeSandbox implements ProbeSandbox {
 	/** Holds `open` or `wrap` until it settles. */
 	openGate: Promise<void> | undefined;
 	wrapGate: Promise<void> | undefined;
-	/** Runs inside each wrap, as a host process acting while the sandbox starts would, and can name the wrap's argv. */
+	// Runs inside each wrap, as a host process acting while the sandbox starts would, and can name the wrap's argv.
 	onWrap: ((policy: ProbePolicy) => readonly string[] | undefined) | undefined;
 	unavailable(): string | undefined {
 		return this.reason;
@@ -811,6 +811,10 @@ describe("openedDirectories", () => {
 			refused: `the workspace reads ~/.npm/_logs/sub, at or under ${join(host.home, ".npm", "_logs")}, which sandbox-runtime makes writable`,
 		});
 		expect(await openedDirectories(["~/.npm"], host, listed())).toEqual({ opened: [join(host.home, ".npm")] });
+		mkdirSync(join(host.home, ".npm", "_logs2"));
+		expect(await openedDirectories(["~/.npm/_logs2"], host, listed())).toEqual({
+			opened: [join(host.home, ".npm", "_logs2")],
+		});
 	});
 
 	it("refuses a directory sandbox-runtime makes writable under the home directory's real spelling", async () => {

@@ -178,14 +178,16 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 				mkdirSync(join(home, ".npm", state === "present" ? "_logs" : ""), { recursive: true });
 				try {
 					// A write can land in the empty directory the read denial mounts there, which the host never sees.
-					await ran(
-						`mkdir -p '${join(home, ".npm", "_logs")}' 2>/dev/null; echo x > '${join(home, ".npm", "_logs", "planted")}'`,
+					const { run } = await ran(
+						`mkdir -p '${join(home, ".npm", "_logs")}' 2>/dev/null; echo x 2>/dev/null > '${join(home, ".npm", "_logs", "planted")}'; echo ran`,
 						["~/.npm"],
 					);
+					expect(run.output).toBe("ran\n");
 					expect(existsSync(join(home, ".npm", "_logs", "planted"))).toBe(false);
 					expect(existsSync(join(home, ".npm", "_logs"))).toBe(state === "present");
 				} finally {
-					process.env.HOME = ownHome;
+					if (ownHome === undefined) delete process.env.HOME;
+					else process.env.HOME = ownHome;
 					rmSync(join(home, ".npm"), { recursive: true, force: true });
 				}
 			},
@@ -198,7 +200,8 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 			try {
 				await expect(ran("true", ["~/.npm/_logs"])).rejects.toThrow("which sandbox-runtime makes writable");
 			} finally {
-				process.env.HOME = ownHome;
+				if (ownHome === undefined) delete process.env.HOME;
+				else process.env.HOME = ownHome;
 				rmSync(join(home, ".npm"), { recursive: true, force: true });
 			}
 		});
