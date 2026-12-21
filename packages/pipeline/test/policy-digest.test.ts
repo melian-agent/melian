@@ -197,3 +197,58 @@ describe("a file's policy digest", () => {
 		expect(digest.accepts("careful", "fake/other")).toBe(false);
 	});
 });
+
+describe("the models whose verification the committed verifier route accepts", () => {
+	const accepts = async (routes: string, models: readonly string[], review?: string) => {
+		const { changeset, revisions } = await twoPolicies(routes, routes);
+		const source = { kind: "revision", commit: revisions[0] } as const;
+		const loaded = await lenses(changeset);
+		const { config } = await loadConfig(repo, source, ".");
+		const widened =
+			review === undefined
+				? config
+				: { ...config, models: { ...config.models, verifier: { model: review, accept: [review] } } };
+		const policies = await FilePolicies.read({
+			changeset,
+			policy: source,
+			lenses: await ChangeLenses.read({
+				changeset,
+				lenses: loaded,
+				config,
+				tier: "full",
+				policy: source,
+				floor: "quick",
+			}),
+			standards: await Standards.load(repo, source, ["a.ts"]),
+			floor: "quick",
+			config: widened,
+		});
+		return models.filter((model) => policies.verifierAccepts(model));
+	};
+	const all = ["fake/verifier", "fake/spare", "fake/listed", "fake/heavy", "fake/medium", "fake/other"];
+
+	it("takes the accept list alone where the route has one", async () => {
+		const route =
+			"  verifier: { model: fake/verifier, fallbacks: [fake/spare], accept: [fake/listed, fake/verifier] }";
+		expect(await accepts(route, all)).toEqual(["fake/verifier", "fake/listed"]);
+	});
+
+	it("takes the model and its fallbacks where the route has no accept list", async () => {
+		expect(await accepts("  verifier: { model: fake/verifier, fallbacks: [fake/spare] }", all)).toEqual([
+			"fake/verifier",
+			"fake/spare",
+		]);
+	});
+
+	it.each([
+		["a thinking level alone", "  verifier: { thinking: high }"],
+		["nothing", ""],
+	])("takes the lens tiers the verifier borrows where its route names %s", async (_, route) => {
+		expect(await accepts(route, all)).toEqual(["fake/heavy", "fake/medium"]);
+	});
+
+	it("never widens what it accepts from the review's own configuration, which a preference file can change", async () => {
+		const route = "  verifier: { model: fake/verifier, accept: [fake/verifier] }";
+		expect(await accepts(route, all, "fake/other")).toEqual(["fake/verifier"]);
+	});
+});

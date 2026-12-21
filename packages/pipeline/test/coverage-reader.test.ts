@@ -40,8 +40,10 @@ import { TreePairs } from "../src/file-coverage.ts";
 import { reopens, type SharedDismissal, sharedDismissalHolds } from "../src/findings.ts";
 import { diffRowsDigest, reviewFiles } from "../src/lens-tools.ts";
 import { PolicyDigest } from "../src/policy-digest.ts";
+import { probeClaimKey } from "../src/probing.ts";
 import type { LensRunOutcome } from "../src/review-records.ts";
 import { ReviewRecords } from "../src/review-records.ts";
+import { verifierVersion } from "../src/verification-instructions.ts";
 import { baseAndHead, commit, gitIn, removeRepository } from "./fixtures/repo.ts";
 
 // The rename lookup, spied on and run as it is, so a test can see what each lookup was asked.
@@ -109,11 +111,21 @@ const lenses = (names = ["correctness"], digests: Record<string, PolicyDigest | 
 	lenses: () => names.map(byName),
 	digest: (key: string, lens: Pick<Lens, "name" | "version">) =>
 		Object.hasOwn(digests, `${key} ${lens.name}`) ? digests[`${key} ${lens.name}`] : digestOf(byName(lens.name)),
+	// The committed verifier route accepts the fake verifier alone.
+	verifierAccepts: (model: string) => model === "fake/heavy",
 });
 
 function finding(
 	file: string,
-	options: { rule?: string; lens?: string; version?: string; level?: string; evidence?: readonly string[] } = {},
+	options: {
+		rule?: string;
+		lens?: string;
+		version?: string;
+		level?: string;
+		evidence?: readonly string[];
+		why?: string;
+		severity?: "P0" | "P1" | "P3";
+	} = {},
 ): StoredFinding {
 	const lens = options.lens ?? "correctness";
 	return Finding.create({
@@ -123,13 +135,13 @@ function finding(
 		startLine: 1,
 		snippet: "x",
 		occurrence: 0,
-		severity: "P1",
+		severity: options.severity ?? "P1",
 		cause: "introduced",
 		source: {
 			check: `lens.${lens}`,
 			version: `${options.version ?? byName(lens).version}@${options.level ?? "careful"}`,
 		},
-		explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
+		explanation: { what: "Wrong", whyHere: options.why ?? "Here", whatToDo: "Fix it" },
 		...(options.evidence === undefined
 			? {}
 			: {
@@ -164,6 +176,7 @@ type Run = {
 	readonly version?: string;
 	readonly budgetEnded?: boolean | "outcome" | "check";
 	readonly changeset?: string;
+	readonly probe?: boolean;
 };
 
 // A lens run's record as the review writes it, its sightings citing their files at the run's world.
@@ -179,7 +192,7 @@ function run(fields: Run): SharedRecord {
 			? {}
 			: { budgetEnded: ended };
 	return ReviewRecords.of(fields.changeset ?? changeset, fields.sides ?? R1).lens(
-		{ name, version, level, request: (++requests).toString(16).padStart(64, "0"), probe: false },
+		{ name, version, level, request: (++requests).toString(16).padStart(64, "0"), probe: fields.probe ?? false },
 		fields.outcome ?? { status: "done", model: "fake/heavy", ...ends("outcome") },
 		(fields.sightings ?? []).map((each) => ({
 			finding: each,
@@ -231,7 +244,9 @@ const lensV3 = (record: SharedRecord) =>
 const verificationV3 = (record: SharedRecord) =>
 	older(record, (stored) => ({
 		v: 3,
-		claims: (stored.claims as { cited: unknown }[]).map(({ cited: _, ...claim }) => claim),
+		claims: (stored.claims as { cited: unknown; from: unknown; probed: unknown }[]).map(
+			({ cited: _, from: __, probed: ___, ...claim }) => claim,
+		),
 	}));
 
 const round = (sides: Sides, read: readonly SharedRecord[]) =>
@@ -341,6 +356,38 @@ function dismissal(
 	);
 }
 
+// A verification as a review writes it after its verifier was shown `shown`, the round's own lens records: one claim for
+// each sighting given, under the present verifier version, with `probed` naming the shown probing records.
+function judged(
+	shown: readonly SharedRecord[],
+	sightings: StoredFinding | readonly StoredFinding[],
+	world: World,
+	outcome: "confirmed" | "plausible" | "refuted",
+	fields: { model?: string; version?: string; probed?: boolean; sides?: Sides; cited?: readonly string[] } = {},
+) {
+	const each = [sightings].flat();
+	return ReviewRecords.of(changeset, fields.sides ?? R1).verification((++requests).toString(16).padStart(64, "0"), {
+		shown,
+		claims: each.map((sighting) => ({
+			id: sighting.properties.id,
+			source: sighting.properties.source,
+			verification: {
+				verdict: outcome,
+				reason: "Read it.",
+				executor: "llm" as const,
+				model: fields.model ?? "fake/heavy",
+				version: fields.version ?? verifierVersion,
+			},
+			cited: (fields.cited ?? Finding.from(sighting).cited()).map((path) => entries(world, path)),
+		})),
+		dismissals: [],
+		outcomes: [],
+		...(fields.probed === true
+			? { probed: new Set(each.map(({ properties: { id, source } }) => probeClaimKey({ id, source }))) }
+			: {}),
+	});
+}
+
 type Now = {
 	readonly world: World;
 	readonly keys?: readonly string[];
@@ -379,12 +426,15 @@ function summary(answer: CoverageAnswer, ids: Record<string, StoredFinding> = {}
 				(each) =>
 					`${name.get(each.id) ?? each.id}: ${
 						!each.standing
-							? "fallen"
+							? each.open.length > 0
+								? "fallen,open"
+								: "fallen"
 							: [
 									each.dismissed.length > 0 ? "dismissed" : "",
 									each.verified.length > 0 ? "verified" : "",
 									each.refuted.length > 0 ? "refuted" : "",
 									each.candidate ? "candidate" : "",
+									!each.candidate && each.open.length > 0 ? "open" : "",
 								]
 									.filter(Boolean)
 									.join(",")
@@ -654,7 +704,7 @@ describe("rule 4: a sighting stands when every file it cites is at the entries i
 		const records = reviewed(run({ world: then, sightings: [F, G] }));
 		expect(summary(read(records, { world: { ...W1, "lib/x.ts": ["5", "6"] } }), { F, G })).toEqual([
 			"a.ts correctness: changedFinding",
-			"F: fallen",
+			"F: fallen,open",
 			"G: candidate",
 		]);
 	});
@@ -672,7 +722,7 @@ describe("rule 4: a sighting stands when every file it cites is at the entries i
 		);
 		expect(summary(read(reviewed(lied), { world: W1 }), { F })).toEqual([
 			"a.ts correctness: changedFinding",
-			"F: fallen",
+			"F: fallen,open",
 		]);
 	});
 
@@ -796,6 +846,7 @@ describe("the plan a round acts on", () => {
 			lenses: () => [correctness, nearer],
 			digest: (_key: string, lens: Pick<Lens, "name" | "version">) =>
 				digestOf(lens.version === nearer.version ? nearer : correctness),
+			verifierAccepts: () => true,
 		};
 		const answer = CoverageReader.of(
 			RecordSet.of(reviewed(run({ world, shown: [moved] })), {
@@ -824,9 +875,10 @@ describe("the plan a round acts on", () => {
 	it("names in the plan the verification that confirmed one finding and the one that refuted another", () => {
 		const F = finding("a.ts");
 		const G = finding("a.ts", { rule: "other" });
-		const confirmed = verdict(F, W1, "confirmed");
-		const refuted = verdict(G, W1, "refuted");
-		const answer = read([...reviewed(run({ world: W1, sightings: [F, G] })), ...reviewed(confirmed, refuted)], {
+		const sighted = run({ world: W1, sightings: [F, G] });
+		const confirmed = judged([sighted], F, W1, "confirmed");
+		const refuted = judged([sighted], G, W1, "refuted");
+		const answer = read([...reviewed(sighted), ...reviewed(confirmed, refuted)], {
 			world: W1,
 		});
 		const plan = answer.plan({
@@ -863,11 +915,14 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		expect(wider.properties.id).toBe(narrow.properties.id);
 		const records = [...reviewed(run({ world, sightings: [wider] })), dismissal(narrow, world)];
 		expect(summary(read(records, { world }), { F: wider }).slice(1)).toEqual(["F: candidate"]);
+		// The dismissal closes the narrow sighting alone, so the wider one keeps the finding a candidate (issue 807).
 		const both = [
 			...reviewed(run({ world, sightings: [narrow] }), run({ world, sightings: [wider] })),
 			dismissal(narrow, world),
 		];
-		expect(summary(read(both, { world }), { F: wider }).slice(1)).toEqual(["F: dismissed"]);
+		expect(summary(read(both, { world }), { F: wider }).slice(1)).toEqual(["F: candidate"]);
+		const each = [...both, dismissal(wider, world)];
+		expect(summary(read(each, { world }), { F: wider }).slice(1)).toEqual(["F: dismissed"]);
 	});
 
 	it("applies no dismissal that cites more than the standing sighting", () => {
@@ -880,8 +935,9 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 
 	it("applies a verification only when a round of its revision names it", () => {
 		const F = finding("a.ts");
-		const confirmed = verdict(F, W1, "confirmed");
-		const sighted = reviewed(run({ world: W1, sightings: [F] }));
+		const ran = run({ world: W1, sightings: [F] });
+		const confirmed = judged([ran], F, W1, "confirmed");
+		const sighted = reviewed(ran);
 		expect(summary(read([...sighted, confirmed], { world: W1 }), { F }).slice(1)).toEqual(["F: candidate"]);
 		expect(summary(read([...sighted, ...reviewed(confirmed)], { world: W1 }), { F }).slice(1)).toEqual([
 			"F: verified",
@@ -914,9 +970,10 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 	it("lets a confirmation or a plausible verdict beat a refutation (8b)", () => {
 		for (const outcome of ["confirmed", "plausible"] as const) {
 			const F = finding("a.ts");
+			const sighted = run({ world: W1, sightings: [F] });
 			const records = [
-				...reviewed(run({ world: W1, sightings: [F] })),
-				...reviewed(verdict(F, W1, "refuted"), verdict(F, W1, outcome)),
+				...reviewed(sighted),
+				...reviewed(judged([sighted], F, W1, "refuted"), judged([sighted], F, W1, outcome)),
 			];
 			expect(summary(read(records, { world: W1 }), { F }).slice(1)).toEqual(["F: verified"]);
 		}
@@ -926,12 +983,12 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		const [world, moved]: World[] = [W1, W2].map((each) => ({ ...each, "x.ts": ["5", "5"] }));
 		const F = finding("a.ts", { evidence: ["x.ts"] });
 		const sighted = run({ world, sightings: [F] });
-		const refuted = verdict(F, world, "refuted");
+		const refuted = judged([sighted], F, world, "refuted");
 		const dismissed = dismissal(F, world);
-		const confirmed = verdict(F, world, "confirmed");
+		const confirmed = judged([sighted], F, world, "confirmed");
 		// A version 3 verification states no cited entries, so its confirmation judges nothing.
 		const records = [...reviewed(sighted), ...reviewed(refuted), ...reviewed(verificationV3(confirmed)), dismissed];
-		const judged = (fields: Partial<ReadFinding>): ReadFinding => ({
+		const decided = (fields: Partial<ReadFinding>): ReadFinding => ({
 			id: F.properties.id,
 			standing: true,
 			sightings: [sighted.id],
@@ -939,36 +996,57 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 			refuted: [refuted.id],
 			dismissed: [dismissed.id],
 			candidate: false,
+			open: [],
 			...fields,
 		});
-		expect(read(records, { world }).findings).toEqual([judged({})]);
+		expect(read(records, { world }).findings).toEqual([decided({})]);
 		expect(read([...records, ...reviewed(confirmed)], { world }).findings).toEqual([
-			judged({ verified: [confirmed.id], refuted: [] }),
+			decided({ verified: [confirmed.id], refuted: [] }),
 		]);
 		expect(read(records, { world: moved }).findings).toEqual([
-			judged({ standing: false, sightings: [], refuted: [], dismissed: [] }),
+			// The fallen sighting still owes its file a check, so the finding is open until its debt ends.
+			decided({ standing: false, sightings: [], refuted: [], dismissed: [], open: [sighted.id] }),
 		]);
 	});
 
-	// Version 5 added each outcome's members; its claims are version 4's, so both judge alike. Version 6 names the texts
-	// and probes each claim's verifier was shown, which the reader leaves to issue 873, so it judges alike too.
-	type Judged = (F: StoredFinding, world: World, outcome: "confirmed" | "refuted") => SharedRecord;
-	it.each<[string, Judged]>([
-		["4", (F, world, outcome) => older(verdict(F, world, outcome), () => ({ v: 4 }))],
-		["5", verdict],
-		["6", written],
-	])("applies a version %s verification's refutation, and a confirmation over it", (_, as) => {
-		const world: World = { ...W1, "x.ts": ["5", "5"] };
-		const F = finding("a.ts", { evidence: ["x.ts"] });
-		const sighted = reviewed(run({ world, sightings: [F] }));
-		const refuted = as(F, world, "refuted");
-		expect(refuted.payload).toMatchObject({ v: Number(_) });
-		expect(summary(read([...sighted, ...reviewed(refuted)], { world }), { F }).slice(1)).toEqual(["F: refuted"]);
-		const confirmed = as(F, world, "confirmed");
-		expect(summary(read([...sighted, ...reviewed(refuted, confirmed)], { world }), { F }).slice(1)).toEqual([
-			"F: verified",
-		]);
-	});
+	// A claim of version 5 or earlier names no text its verifier was shown, so it closes no sighting and its finding is
+	// asked again; version 6 names each text in `from`.
+	type Judged = (
+		shown: SharedRecord,
+		F: StoredFinding,
+		world: World,
+		outcome: "confirmed" | "refuted",
+	) => SharedRecord;
+	it.each<[string, Judged, string, string]>([
+		[
+			"4",
+			(shown, F, world, outcome) => older(verificationV5(judged([shown], F, world, outcome)), () => ({ v: 4 })),
+			"F: candidate",
+			"F: candidate",
+		],
+		[
+			"5",
+			(shown, F, world, outcome) => verificationV5(judged([shown], F, world, outcome)),
+			"F: candidate",
+			"F: candidate",
+		],
+		["6", (shown, F, world, outcome) => judged([shown], F, world, outcome), "F: refuted", "F: verified"],
+	])(
+		"reads a version %s verification's refutation, and a confirmation over it",
+		(_, as, refutedReads, confirmedReads) => {
+			const world: World = { ...W1, "x.ts": ["5", "5"] };
+			const F = finding("a.ts", { evidence: ["x.ts"] });
+			const ran = run({ world, sightings: [F] });
+			const sighted = reviewed(ran);
+			const refuted = as(ran, F, world, "refuted");
+			expect(refuted.payload).toMatchObject({ v: Number(_) });
+			expect(summary(read([...sighted, ...reviewed(refuted)], { world }), { F }).slice(1)).toEqual([refutedReads]);
+			const confirmed = as(ran, F, world, "confirmed");
+			expect(summary(read([...sighted, ...reviewed(refuted, confirmed)], { world }), { F }).slice(1)).toEqual([
+				confirmedReads,
+			]);
+		},
+	);
 
 	it("refuses a verification of a version past the newest, and never reads it as judging nothing", () => {
 		expect(() => older(verdict(finding("a.ts"), W1, "refuted"), () => ({ v: 7 }))).toThrow(
@@ -987,27 +1065,34 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		const sameFiles = finding("a.ts", { lens: "trust-boundary", evidence: ["x.ts"] });
 		const moreFiles = finding("a.ts", { lens: "trust-boundary", evidence: ["y.ts"] });
 		const names = ["correctness", "trust-boundary"];
-		const sighted = reviewed(run({ world, sightings: [byCorrectness] }));
-		const older = reviewed(verdict(byCorrectness, world, "refuted"));
-		const joined = (by: StoredFinding) =>
-			reviewed(run({ world, lens: "trust-boundary", sides: R2, sightings: [by] }));
+		const first = run({ world, sightings: [byCorrectness] });
+		const sighted = reviewed(first);
+		const older = reviewed(judged([first], byCorrectness, world, "refuted"));
+		const trust = new Map(
+			[sameFiles, moreFiles].map((by) => [by, run({ world, lens: "trust-boundary", sides: R2, sightings: [by] })]),
+		);
+		const joined = (by: StoredFinding) => reviewed(trust.get(by)!);
 		expect(summary(read([...sighted, ...older], { world }), { F: byCorrectness }).at(-1)).toBe("F: refuted");
 		expect(
 			summary(read([...sighted, ...older, ...joined(sameFiles)], { world }, names), { F: byCorrectness }).at(-1),
 		).toBe("F: candidate");
 		// Every sighting has a claim, but the claims leave out the file the second cites.
-		const short = reviewed(verdict([byCorrectness, moreFiles], world, "refuted", ["a.ts", "x.ts"]));
+		const short = reviewed(
+			judged([first, trust.get(moreFiles)!], [byCorrectness, moreFiles], world, "refuted", {
+				cited: ["a.ts", "x.ts"],
+			}),
+		);
 		expect(
 			summary(read([...sighted, ...short, ...joined(moreFiles)], { world }, names), { F: byCorrectness }).at(-1),
 		).toBe("F: candidate");
-		// Claims for both sightings and every file, but split across two verifications, each of part of the defect.
+		// Claims for both sightings split across two verifications close each sighting on its own.
 		const halves = reviewed(
-			verdict(byCorrectness, world, "refuted"),
-			verdict(moreFiles, world, "refuted", ["a.ts", "x.ts", "y.ts"]),
+			judged([first], byCorrectness, world, "refuted"),
+			judged([trust.get(moreFiles)!], moreFiles, world, "refuted"),
 		);
 		expect(
 			summary(read([...sighted, ...halves, ...joined(moreFiles)], { world }, names), { F: byCorrectness }).at(-1),
-		).toBe("F: candidate");
+		).toBe("F: refuted");
 		// The same lens sighted it again at another level, and the claim names only the first level's source.
 		const quick = reviewed(
 			run({
@@ -1020,7 +1105,11 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		expect(summary(read([...sighted, ...older, ...quick], { world }), { F: byCorrectness }).at(-1)).toBe(
 			"F: candidate",
 		);
-		const whole = reviewed(verdict([byCorrectness, moreFiles], world, "refuted", ["a.ts", "x.ts", "y.ts"]));
+		const whole = reviewed(
+			judged([first, trust.get(moreFiles)!], [byCorrectness, moreFiles], world, "refuted", {
+				cited: ["a.ts", "x.ts", "y.ts"],
+			}),
+		);
 		expect(
 			summary(read([...sighted, ...whole, ...joined(moreFiles)], { world }, names), { F: byCorrectness }).at(-1),
 		).toBe("F: refuted");
@@ -1334,6 +1423,7 @@ describe("the answer whole", () => {
 			refuted: [],
 			dismissed: [],
 			candidate: false,
+			open: [],
 			...fields,
 		});
 		const answer = (mergeBases: MergeBases, legacyDismissals: number) =>
@@ -1460,20 +1550,26 @@ const twoLenses = (now: World): Case => {
 	const byCorrectness = finding("a.ts", { evidence: ["x.ts"] });
 	const bySecurity = finding("a.ts", { lens: "trust-boundary", evidence: ["y.ts"] });
 	return {
-		records: () => [
-			...reviewed(
+		records: () => {
+			const runs = [
 				run({ world: then, sightings: [byCorrectness] }),
 				run({ world: then, lens: "trust-boundary", sightings: [bySecurity] }),
-			),
-			...reviewed(verdict([byCorrectness, bySecurity], then, "refuted", ["a.ts", "x.ts", "y.ts"])),
-		],
+			];
+			return [
+				...reviewed(...runs),
+				...reviewed(
+					judged(runs, [byCorrectness, bySecurity], then, "refuted", { cited: ["a.ts", "x.ts", "y.ts"] }),
+				),
+			];
+		},
 		now: { world: now },
 		names: ["correctness", "trust-boundary"],
 		ids: () => ({ F: byCorrectness }),
 		expected: [
 			"a.ts correctness: covered",
 			`a.ts trust-boundary: ${now["y.ts"]?.[1] === "6" ? "covered" : "changedFinding"}`,
-			`F: ${now["y.ts"]?.[1] === "6" ? "refuted" : "candidate"}`,
+			// Once y.ts changes, the trust-boundary sighting falls and owes y.ts a check, so the refutation decides nothing.
+			`F: ${now["y.ts"]?.[1] === "6" ? "refuted" : "open"}`,
 		],
 	};
 };
@@ -1532,15 +1628,18 @@ const cases: Record<string, () => Case> = {
 			records: () => reviewed(run({ world: { ...W1, "lib/x.ts": ["5", "5"] }, sightings: [cites, G] })),
 			now: { world: { ...W1, "lib/x.ts": ["6", "6"] } },
 			ids: () => ({ F: cites, G }),
-			expected: ["a.ts correctness: changedFinding", "F: fallen", "G: candidate"],
+			expected: ["a.ts correctness: changedFinding", "F: fallen,open", "G: candidate"],
 		};
 	},
 	"the reverted fix: sighted and verified, fixed, reverted": () => ({
-		records: () => [
-			...reviewed(run({ world: W1, sightings: [F()] })),
-			...reviewed(verdict(F(), W1, "confirmed")),
-			...reviewed(run({ world: W2, sides: R2 })),
-		],
+		records: () => {
+			const sighted = run({ world: W1, sightings: [F()] });
+			return [
+				...reviewed(sighted),
+				...reviewed(judged([sighted], F(), W1, "confirmed")),
+				...reviewed(run({ world: W2, sides: R2 })),
+			];
+		},
 		now: { world: W1, sides: at("d") },
 		ids: () => ({ F: F() }),
 		expected: ["a.ts correctness: covered", "F: verified"],
@@ -1577,7 +1676,7 @@ const cases: Record<string, () => Case> = {
 		},
 		now: { world: W1 },
 		ids: () => ({ F: F() }),
-		expected: ["a.ts correctness: changedFinding", "F: fallen"],
+		expected: ["a.ts correctness: changedFinding", "F: fallen,open"],
 	}),
 	"1e: a refutation of X carrying Y's entries": () => {
 		const world: World = { ...W1, "b.ts": ["3", "4"] };
@@ -1594,7 +1693,10 @@ const cases: Record<string, () => Case> = {
 		};
 	},
 	"2a: a force push that keeps content": () => ({
-		records: () => [...reviewed(run({ world: W1, sightings: [F()] })), ...reviewed(verdict(F(), W1, "confirmed"))],
+		records: () => {
+			const sighted = run({ world: W1, sightings: [F()] });
+			return [...reviewed(sighted), ...reviewed(judged([sighted], F(), W1, "confirmed"))];
+		},
 		now: { world: W1, sides: R2 },
 		ids: () => ({ F: F() }),
 		expected: ["a.ts correctness: covered", "F: verified"],
@@ -1681,10 +1783,13 @@ const cases: Record<string, () => Case> = {
 		};
 	},
 	"8b: both stand, one refuted, one confirmed": () => ({
-		records: () => [
-			...reviewed(run({ world: W1, sightings: [F()] })),
-			...reviewed(verdict(F(), W1, "refuted"), verdict(F(), W1, "confirmed")),
-		],
+		records: () => {
+			const sighted = run({ world: W1, sightings: [F()] });
+			return [
+				...reviewed(sighted),
+				...reviewed(judged([sighted], F(), W1, "refuted"), judged([sighted], F(), W1, "confirmed")),
+			];
+		},
 		now: { world: W1 },
 		ids: () => ({ F: F() }),
 		expected: ["a.ts correctness: covered", "F: verified"],
@@ -2229,6 +2334,7 @@ describe("on real git", () => {
 				lenses: () => [A2, B],
 				digest: (_key: string, lens: Pick<Lens, "name" | "version">) =>
 					digestOf([A1, A2, B].find((each) => each.version === lens.version)!),
+				verifierAccepts: () => true,
 			});
 			expect(
 				answered.rows
@@ -2453,6 +2559,7 @@ describe("variants of one lens name each keep their own sightings", () => {
 				lenses: () => [...applying],
 				digest: (_key: string, lens: Pick<Lens, "name" | "version">) =>
 					digestOf(every.find((each) => each.version === lens.version)!),
+				verifierAccepts: () => true,
 			},
 		);
 	const by = (lens: Lens, sightings: readonly ("x" | "y")[]) =>
@@ -2656,6 +2763,7 @@ describe("variants of one lens name each keep their own sightings", () => {
 			lenses: () => [A, B],
 			digest: (_key: string, lens: Pick<Lens, "name" | "version">) =>
 				lens.version === A.version ? undefined : digestOf(B),
+			verifierAccepts: () => true,
 		});
 		expect(answer.rows.map(({ version, records }) => [version, records.changedFinding])).toEqual([
 			[A.version, [x.id]],
@@ -2670,7 +2778,7 @@ describe("variants of one lens name each keep their own sightings", () => {
 		const answer = CoverageReader.of(
 			RecordSet.of(reviewed(a), { counts: everyRecordCounts, payloads: reviewPayloads }),
 			changeset,
-		).read(present(now), { lenses: () => [A, B], digest: () => undefined });
+		).read(present(now), { lenses: () => [A, B], digest: () => undefined, verifierAccepts: () => true });
 		expect(answer.rows.map(({ version, records }) => [version, records.changedFinding])).toEqual([
 			[A.version, [a.id]],
 			[B.version, undefined],
@@ -2786,7 +2894,7 @@ describe("rule 6 at later heads", () => {
 		const now: Now = { world: { ...W1, "lib/x.ts": ["5", "5"] }, sides: R2 };
 		expect(summary(read([...records, ...reviewed(run({ world: now.world, sides: R2 }))], now))).toEqual([
 			"a.ts correctness: changedFinding",
-			`${F.properties.id}: fallen`,
+			`${F.properties.id}: fallen,open`,
 		]);
 	});
 
@@ -2796,7 +2904,7 @@ describe("rule 6 at later heads", () => {
 		const moved: World = { "a.ts": ["4", "2"] };
 		expect(
 			summary(read([...records, ...reviewed(run({ world: moved, sides: R2 }))], { world: moved, sides: R2 })),
-		).toEqual(["a.ts correctness: changedFinding,fileChanged", `${F.properties.id}: fallen`]);
+		).toEqual(["a.ts correctness: changedFinding,fileChanged", `${F.properties.id}: fallen,open`]);
 	});
 
 	it("keeps owing the file when the fixed finding is dismissed, since a dismissal applies only to a standing sighting", () => {
@@ -2850,5 +2958,227 @@ describe("a change given whole", () => {
 		const every = ["a.ts correctness: changedFinding,fileChanged", "n.ts correctness: changedFinding,noRecord"];
 		expect(rows({ [R1.head]: null })).toEqual(every);
 		expect(rows({})).toEqual(every);
+	});
+});
+
+describe("one rule for every sighting: each open sighting is closed on its own", () => {
+	const P0 = () => finding("a.ts", { why: "A P0 text" });
+	const P3 = () => finding("a.ts", { why: "A P3 text" });
+	const state = (answer: CoverageAnswer) => {
+		const { verified, refuted, dismissed, candidate, open } = answer.findings[0]!;
+		return { verified: verified.length, refuted: refuted.length, dismissed: dismissed.length, candidate, open };
+	};
+	// Round 1 sights the P0 text and no verifier judges it; round 2 sights the P3 text of the same finding.
+	const rounds = () => {
+		const first = run({ world: W1, sightings: [P0()] });
+		const second = run({ world: W1, sides: R2, sightings: [P3()] });
+		return { first, second };
+	};
+
+	it("gives two texts of one finding one ID", () => {
+		expect(P0().properties.id).toBe(P3().properties.id);
+	});
+
+	it("closes only the sighting a claim's from names, so a refuted P3 text leaves the P0 text open", () => {
+		const { first, second } = rounds();
+		const claim = judged([second], P3(), W1, "refuted", { sides: R2 });
+		const answer = read([...reviewed(first), ...reviewed(second, claim)], { world: W1, sides: R2 });
+		expect(state(answer)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: true, open: [first.id] });
+		expect(answer.candidates.map(({ sightings }) => sightings.map(({ record }) => record))).toEqual([[first.id]]);
+	});
+
+	it("decides a finding once a claim closes each open sighting, refuted when none confirms", () => {
+		const { first, second } = rounds();
+		const one = judged([first], P0(), W1, "refuted");
+		const two = judged([second], P3(), W1, "refuted", { sides: R2 });
+		const answer = read([...reviewed(first, one), ...reviewed(second, two)], { world: W1, sides: R2 });
+		expect(state(answer)).toEqual({ verified: 0, refuted: 2, dismissed: 0, candidate: false, open: [] });
+	});
+
+	it("reads a finding verified when one closing claim confirms it and another refutes", () => {
+		const { first, second } = rounds();
+		const one = judged([first], P0(), W1, "confirmed");
+		const two = judged([second], P3(), W1, "refuted", { sides: R2 });
+		const answer = read([...reviewed(first, one), ...reviewed(second, two)], { world: W1, sides: R2 });
+		expect(state(answer)).toEqual({ verified: 1, refuted: 0, dismissed: 0, candidate: false, open: [] });
+	});
+
+	it("reads a finding closed only by plausible claims verified", () => {
+		const first = run({ world: W1, sightings: [P0()] });
+		const answer = read(reviewed(first, judged([first], P0(), W1, "plausible")), { world: W1 });
+		expect(state(answer)).toEqual({ verified: 1, refuted: 0, dismissed: 0, candidate: false, open: [] });
+	});
+
+	// A version 5 claim names no texts, so it closes no sighting, and its finding is a carried candidate again.
+	it("closes nothing with a version 5 claim, though its round names both texts", () => {
+		const quick = run({
+			world: W1,
+			level: "quick",
+			sightings: [finding("a.ts", { why: "A P0 text", level: "quick" })],
+		});
+		const careful = run({ world: W1, sightings: [P3()] });
+		const v5 = verdict(P3(), W1, "refuted");
+		const answer = read(reviewed(quick, careful, v5), { world: W1 });
+		expect(state(answer)).toEqual({
+			verified: 0,
+			refuted: 0,
+			dismissed: 0,
+			candidate: true,
+			open: [careful.id, quick.id].sort(),
+		});
+	});
+
+	it("closes nothing with a claim whose model the committed verifier route does not accept", () => {
+		const first = run({ world: W1, sightings: [P0()] });
+		const answer = read(reviewed(first, judged([first], P0(), W1, "refuted", { model: "fake/other" })), {
+			world: W1,
+		});
+		expect(state(answer)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: true, open: [first.id] });
+	});
+
+	it("closes nothing with a claim of another verifier version, so its finding is a candidate again", () => {
+		const first = run({ world: W1, sightings: [P0()] });
+		const lapsed = judged([first], P0(), W1, "refuted", { version: "0123456789abcdef" });
+		expect(verifierVersion).not.toBe("0123456789abcdef");
+		const answer = read(reviewed(first, lapsed), { world: W1 });
+		expect(state(answer)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: true, open: [first.id] });
+	});
+
+	it("closes a probing sighting only by a claim whose probed names its own record", () => {
+		const probing = run({ world: W1, sightings: [P0()], probe: true });
+		const unprobed = read(reviewed(probing, judged([probing], P0(), W1, "refuted")), { world: W1 });
+		expect(state(unprobed)).toMatchObject({ refuted: 0, open: [probing.id] });
+		const probed = read(reviewed(probing, judged([probing], P0(), W1, "refuted", { probed: true })), { world: W1 });
+		expect(state(probed)).toEqual({ verified: 0, refuted: 1, dismissed: 0, candidate: false, open: [] });
+	});
+	// A claim is altered into the shape a static finding's claim or a fix check's claim has, which the writer never makes for a
+	// lens finding's plain judgement.
+	const altered = (record: SharedRecord, claim: (stored: Record<string, unknown>) => object) =>
+		older(record, (stored) => ({
+			claims: (stored.claims as Record<string, unknown>[]).map((each) => ({ ...each, ...claim(each) })),
+		}));
+
+	it("closes nothing with a claim whose from is empty, as a static finding's claim is", () => {
+		const first = run({ world: W1, sightings: [P0()] });
+		const empty = altered(judged([first], P0(), W1, "refuted"), () => ({ from: [] }));
+		expect(state(read(reviewed(first, empty), { world: W1 }))).toMatchObject({ refuted: 0, open: [first.id] });
+	});
+
+	it("closes nothing with a fix check's claim until the check is built, and changes nothing beside a plain claim", () => {
+		const first = run({ world: W1, sightings: [P0()] });
+		const check = altered(judged([first], P0(), W1, "confirmed"), () => ({ checks: first.id }));
+		expect(state(read(reviewed(first, check), { world: W1 }))).toMatchObject({ verified: 0, open: [first.id] });
+		const plain = judged([first], P0(), W1, "refuted");
+		expect(state(read(reviewed(first, check, plain), { world: W1 }))).toEqual({
+			verified: 0,
+			refuted: 1,
+			dismissed: 0,
+			candidate: false,
+			open: [],
+		});
+	});
+
+	it("cca5e9e1: decides a restated probing finding, each round's claim closing its own sighting", () => {
+		const L1 = run({ world: W1, sightings: [P0()], probe: true });
+		const L2 = run({ world: W1, sides: R2, sightings: [P0()], probe: true });
+		const one = judged([L1], P0(), W1, "refuted", { probed: true });
+		const two = judged([L2], P0(), W1, "refuted", { probed: true, sides: R2 });
+		expect(state(read([...reviewed(L1, one), ...reviewed(L2)], { world: W1, sides: R2 }))).toMatchObject({
+			candidate: false,
+			open: [L2.id],
+		});
+		const answer = read([...reviewed(L1, one), ...reviewed(L2, two)], { world: W1, sides: R2 });
+		expect(state(answer)).toEqual({ verified: 0, refuted: 2, dismissed: 0, candidate: false, open: [] });
+	});
+
+	it("applies a claim naming a later record of the same lens and finding to that record alone", () => {
+		const L1 = run({ world: W1, sightings: [P0()], probe: true });
+		const L2 = run({ world: W1, sides: R2, sightings: [P0()], probe: true });
+		const later = judged([L2], P0(), W1, "refuted", { probed: true, sides: R2 });
+		const answer = read([...reviewed(L1), ...reviewed(L2, later)], { world: W1, sides: R2 });
+		expect(state(answer)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: false, open: [L1.id] });
+	});
+
+	it("asks the verifier about round 2's sighting alone while round 1's unjudged probing sighting stays open", () => {
+		const probing = run({ world: W1, sightings: [P0()], probe: true });
+		const B = finding("a.ts", { lens: "trust-boundary", why: "A P0 text" });
+		const other = run({ world: W1, sides: R2, lens: "trust-boundary", sightings: [B] });
+		const answer = read([...reviewed(probing), ...reviewed(other)], { world: W1, sides: R2 }, [
+			"correctness",
+			"trust-boundary",
+		]);
+		expect(state(answer)).toMatchObject({ candidate: true, open: [probing.id, other.id].sort() });
+		expect(answer.candidates.map(({ sightings }) => sightings.map(({ record }) => record))).toEqual([[other.id]]);
+		const judgedB = judged([other], B, W1, "refuted", { sides: R2 });
+		const after = read([...reviewed(probing), ...reviewed(other, judgedB)], { world: W1, sides: R2 }, [
+			"correctness",
+			"trust-boundary",
+		]);
+		expect(state(after)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: false, open: [probing.id] });
+		expect(after.candidates).toEqual([]);
+	});
+
+	it("b48717a5: keeps owing an edited file whose unjudged probing sighting fell, after a rerun reports nothing", () => {
+		const probing = run({ world: W1, sightings: [P0()], probe: true });
+		const silent = run({ world: W2, sides: R2 });
+		const answer = read([...reviewed(probing), ...reviewed(silent)], { world: W2, sides: R2 });
+		expect(summary(answer, { F: P0() })).toEqual(["a.ts correctness: changedFinding,fileChanged", "F: fallen,open"]);
+		expect(answer.rows[0]!.records.changedFinding).toEqual([probing.id]);
+		expect(answer.findings[0]!.open).toEqual([probing.id]);
+	});
+
+	it("8a1987c1: leaves a lapsed probing sighting open and no candidate, and asks again about a plain one", () => {
+		const probing = run({ world: W1, sightings: [P0()], probe: true });
+		const lapsed = judged([probing], P0(), W1, "refuted", { probed: true, version: "0123456789abcdef" });
+		expect(state(read(reviewed(probing, lapsed), { world: W1 }))).toEqual({
+			verified: 0,
+			refuted: 0,
+			dismissed: 0,
+			candidate: false,
+			open: [probing.id],
+		});
+	});
+
+	describe("a fallen sighting's debt", () => {
+		const Fat = (severity: "P0" | "P1" | "P3") => finding("a.ts", { severity, why: `A ${severity} text` });
+		const ended = (severity: "P0" | "P1" | "P3", outcome?: "confirmed" | "refuted") => {
+			const fallen = run({ world: W1, sightings: [Fat("P1")] });
+			const again = run({ world: W2, sides: R2, sightings: [Fat(severity)] });
+			const claim = outcome === undefined ? [] : [judged([again], Fat(severity), W2, outcome, { sides: R2 })];
+			return read([...reviewed(fallen), ...reviewed(again, ...claim)], { world: W2, sides: R2 });
+		};
+
+		it("ends when its variant sights the finding again at its severity or higher, unjudged or confirmed", () => {
+			for (const severity of ["P1", "P0"] as const) {
+				expect(ended(severity).rows.map(({ owed }) => owed)).toEqual([false]);
+				expect(ended(severity, "confirmed").rows.map(({ owed }) => owed)).toEqual([false]);
+				expect(state(ended(severity, "confirmed"))).toMatchObject({ verified: 1, open: [] });
+			}
+		});
+
+		it("stays when the sighting again is at a lower severity", () => {
+			const answer = ended("P3");
+			expect(answer.rows.map(({ records }) => records.changedFinding?.length)).toEqual([1]);
+			expect(answer.findings[0]!.open).toHaveLength(2);
+		});
+
+		it("stays when a claim that applies to the sighting again refutes it (855 refuted resight keeps debt)", () => {
+			for (const severity of ["P1", "P0"] as const) {
+				const answer = ended(severity, "refuted");
+				expect(answer.rows.map(({ records }) => records.changedFinding?.length)).toEqual([1]);
+				expect(state(answer)).toMatchObject({ refuted: 0, candidate: false, open: [answer.findings[0]!.open[0]] });
+			}
+		});
+	});
+
+	it("450a9c0a: reads a finding whose lens has left the policy as no candidate, open before and after an edit", () => {
+		const first = run({ world: W1, sightings: [P0()] });
+		const claim = judged([first], P0(), W1, "refuted");
+		const standing = read(reviewed(first, claim), { world: W1 }, ["trust-boundary"]);
+		expect(state(standing)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: false, open: [first.id] });
+		expect(standing.candidates).toEqual([]);
+		const edited = read(reviewed(first, claim), { world: W2 }, ["trust-boundary"]);
+		expect(summary(edited, { F: P0() })).toEqual(["a.ts trust-boundary: noRecord", "F: fallen,open"]);
+		expect(edited.findings[0]!.open).toEqual([first.id]);
 	});
 });
