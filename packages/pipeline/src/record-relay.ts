@@ -287,8 +287,9 @@ export class RelayBatch {
 		const account = accounts.length === 1 ? held.get(accounts[0]!.id) : undefined;
 		if (account === undefined) throw new RelayRefusal("accountCount", round.path);
 		const claim = account.payload as AnyAccountPayload;
-		// Melian's reader refuses an account under any key but the one its payload gives, the basis included.
-		if (account.key !== accountKey(account.revision ?? null, claim))
+		// Melian's reader refuses an account under any key but the one its payload gives, the basis included. A version 1
+		// account names no policy, so it keys with none, and the reader refuses its round whatever its key.
+		if (account.key !== accountKey(account.revision ?? null, claim as Exclude<AnyAccountPayload, { v: 1 }>))
 			throw new RelayRefusal("accountKey", account.path);
 		const counted = claim.records.map((id) => (read.has(id) ? held.get(id) : undefined));
 		if (counted.some((record) => record === undefined)) throw new RelayRefusal("unresolvedRead", account.path);
