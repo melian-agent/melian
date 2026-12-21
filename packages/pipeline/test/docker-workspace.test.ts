@@ -1450,8 +1450,20 @@ describe("a root Melian's copy", () => {
 				},
 			}),
 		);
-		await expect(adapter.start(request, () => {}).wait()).rejects.toThrow("EPERM");
+		await refusedWith(adapter.start(request, () => {}).wait(), "the command never started: EPERM");
 		expect(docker.commands()).toEqual([]);
+	});
+
+	it("reads a client it could not start as a command that never started", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(
+			docker.options({
+				spawn: () => {
+					throw new Error("ENOSPC");
+				},
+			}),
+		);
+		await refusedWith(adapter.start(request, () => {}).wait(), "the command never started: ENOSPC");
 	});
 
 	// Workspace.write refuses once a command has run, so every write lands before the walk that precedes a copy's first

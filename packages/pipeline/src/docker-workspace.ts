@@ -476,6 +476,15 @@ export class DockerAdapter implements WorkspaceAdapter {
 		if (!/^melian-ws-[a-z0-9-]{1,64}$/.test(name))
 			throw new WorkspaceError("invalid", `${name} is not a name Melian gives a container`);
 		// Ending a command does not wait for its walk or its inspection, which counts against the deadline and has its own bound.
+		// A failure before the container exists is a command that never started, as the workspace's contract names it.
+		const unstarted = (failure: unknown) =>
+			failure instanceof WorkspaceError
+				? failure
+				: new WorkspaceError(
+						"unavailable",
+						`the command never started: ${visibleText(failure instanceof Error ? failure.message : String(failure))}`,
+						{ cause: failure },
+					);
 		return new DockerCommand(this.#slots, async (ended, ending) => {
 			if (this.#walks) {
 				let walk = this.#walking.get(request.directory);
@@ -484,7 +493,10 @@ export class DockerAdapter implements WorkspaceAdapter {
 					this.#walking.set(request.directory, walk);
 					walk.catch(() => this.#walking.delete(request.directory));
 				}
-				if ((await unlessEnded(walk, ending)) === undefined) return undefined;
+				const walked = await unlessEnded(walk, ending).catch((failure: unknown) => {
+					throw unstarted(failure);
+				});
+				if (walked === undefined) return undefined;
 			}
 			const inspected = await unlessEnded(this.#inspect(tool, request.image), ending);
 			// The race settles a job before this resumes, and an end() can run between them.
@@ -500,7 +512,11 @@ export class DockerAdapter implements WorkspaceAdapter {
 				);
 			const config = configRefusal(inspected.value);
 			if (config !== undefined) throw never(config);
-			return this.#launch(tool, name, request.directory, request.image, request.command, output);
+			try {
+				return this.#launch(tool, name, request.directory, request.image, request.command, output);
+			} catch (failure) {
+				throw unstarted(failure);
+			}
 		});
 	}
 
