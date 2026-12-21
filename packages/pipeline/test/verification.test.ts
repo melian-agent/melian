@@ -7,6 +7,7 @@ import {
 	defaultConfig,
 	everyRecordCounts,
 	Finding,
+	KeyedRequest,
 	Lens,
 	type LensPayload,
 	loadConfig,
@@ -1299,6 +1300,54 @@ describe("the verifier", () => {
 		expect(result.verdict.attention()).toHaveLength(1);
 		const kinds = (await records.list(changeset.id)).map(({ kind }) => kind);
 		expect(kinds.sort()).toEqual(["account", "round"]);
+	});
+
+	// A task an older Melian created keeps runs with no request key, which write no lens record, so no claim of its
+	// findings can name a text its verifier was shown.
+	it("writes no verification record when one lens run, as an older Melian stored it, has no request key", async () => {
+		const first = lenses[0]!.toJSON();
+		lenses = ["kept", "older"].map((name) =>
+			Lens.from({
+				...first,
+				name,
+				instructions: `${name} finder`,
+				rules: [{ id: `${name}-rule`, description: "R." }],
+			}),
+		);
+		const of = KeyedRequest.of.bind(KeyedRequest);
+		vi.spyOn(KeyedRequest, "of").mockImplementation((...args: Parameters<typeof KeyedRequest.of>) => {
+			const keyed = of(...args);
+			const older = args[0] === "lens" && (args[1] as { run: { name: string } }).run.name === "older";
+			return older ? ({ ...keyed, key: undefined } as unknown as typeof keyed) : keyed;
+		});
+		scripts();
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		const result = await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: {
+					heavy: { model: `${finder.provider}/${finder.modelId}` },
+					verifier: { model: `${judge.provider}/${judge.modelId}` },
+				},
+			},
+		});
+		expect(result.verdict.attention()).toHaveLength(1);
+		// The kept lens writes its records; the older one writes none, so no claim could name its text.
+		const stored = await records.list(changeset.id);
+		expect([...new Set(stored.map(({ kind }) => kind))].sort()).toEqual(["account", "lens", "round"]);
+		const named = stored.filter(({ kind }) => kind === "lens").map(({ payload }) => (payload as LensPayload).name);
+		expect([...new Set(named)]).toEqual(["kept"]);
 	});
 
 	it("writes no verification record when git fails for the lens records alone", async () => {
