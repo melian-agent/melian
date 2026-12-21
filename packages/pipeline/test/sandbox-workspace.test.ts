@@ -842,6 +842,17 @@ describe("openedDirectories", () => {
 		});
 	});
 
+	it("refuses the directory a link at one sandbox-runtime makes writable points to, under another spelling of the home directory", async () => {
+		const other = join(root, "other-home");
+		const target = join(root, "other-logs-target");
+		mkdirSync(join(other, ".npm"), { recursive: true });
+		mkdirSync(target);
+		symlinkSync(target, join(other, ".npm", "_logs"));
+		expect(await openedDirectories([target], { ...host, otherHomes: [other] }, listed())).toEqual({
+			refused: `the workspace reads ${target}, at or under ${target}, which sandbox-runtime makes writable`,
+		});
+	});
+
 	it("refuses a directory sandbox-runtime makes writable under a linked parent, and opens the parent", async () => {
 		const target = join(root, "npm-target");
 		mkdirSync(join(target, "_logs"), { recursive: true });
