@@ -664,9 +664,15 @@ export class CoverageReader {
 		const counted = this.#counted;
 		const judgements = new Judgements(counted, present, (model) => lenses.verifierAccepts(model));
 		const voids = InjectionVoids.of(counted, judgements);
-		// A lens has left the policy for a sighting when no present variant of its name applies to the file it cites now.
+		// A lens has left the policy for a sighting when no present variant of its name applies to the file it cites now. A
+		// standing sighting cites its file where it is, so only a fallen one is followed through renames, where git can say.
 		const left = (sighting: Sighting) => {
-			const keys = present.keys.filter((key) => present.reaches(sighting.record.head, sighting.citation.path, key));
+			const standing = sighting.stands(present);
+			const keys = present.keys.filter((key) =>
+				standing
+					? key === sighting.citation.path
+					: present.reaches(sighting.record.head, sighting.citation.path, key),
+			);
 			return (
 				keys.length > 0 &&
 				keys.every((key) => !lenses.lenses(key).some(({ name }) => name === sighting.record.payload.name))

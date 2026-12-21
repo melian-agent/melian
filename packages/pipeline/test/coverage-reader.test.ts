@@ -3320,9 +3320,21 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 			expect(state(left)).toMatchObject({ candidate: false, open: [expect.any(String)] });
 		});
 
-		it("is not left while it covers any file the sighting may have reached", () => {
-			// The sighting's head is unknown, so its file may be any changed file, and correctness still covers b.ts.
-			expect(state(answer({}))).toMatchObject({ candidate: true });
+		it("732ea822: is left by its own file when git cannot say where the head's files went, as with a copy", () => {
+			// A standing sighting's file is where it cites, so another changed file correctness covers keeps nothing.
+			expect(state(answer({}))).toMatchObject({ candidate: false, open: [expect.any(String)] });
+			const refuting = (moved: Now["moved"]) => {
+				const ran = run({ world: W, shown: ["a.ts", "b.ts"], sightings: [P0()] });
+				return CoverageReader.of(
+					RecordSet.of(reviewed(ran, judged([ran], P0(), W, "refuted")), {
+						counts: everyRecordCounts,
+						payloads: reviewPayloads,
+					}),
+					changeset,
+				).read(present({ world: W, keys: ["a.ts", "b.ts"], moved }), split);
+			};
+			for (const moved of [{ [R1.head]: {} }, { [R1.head]: null }])
+				expect(state(refuting(moved))).toMatchObject({ refuted: 0, candidate: false, open: [expect.any(String)] });
 		});
 	});
 
