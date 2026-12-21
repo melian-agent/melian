@@ -14,9 +14,9 @@ The first fix looked again after each wrap and wrapped again when a directory ha
 
 Melian adds `~/.npm/_logs` and `~/.claude/debug`, under each spelling of the home directory, to the policy's read denials, whether or not they exist. sandbox-runtime's own rule then answers: `getDefaultWritePaths` leaves out a convenience directory that a read denial names, unless an allowed read at or below that denial reopens it. An opened `~/.npm` sits above it, so it does not. Melian wraps once and looks at neither directory.
 
-An allowed read at or under one of the two does reopen it, so Melian refuses a workspace that opens such a directory. `~/.claude` is already a path no workspace may read.
+An allowed read at or under one of the two does reopen it, so Melian refuses a workspace that opens such a directory, under every spelling of the home directory it knows. `~/.claude` is already a path no workspace may read.
 
-The cost the issue named for this choice does not hold in 0.0.81: a read denial of a missing path mounts nothing. Tests on the real sandbox, with `~/.npm` opened, found the host's directory unwritten and nothing left on the host when the directory was absent throughout, absent at the wrap and made before the start, present, present and then removed and made again, a regular file, a link to a directory elsewhere, a link whose target appeared before the start, and when `~/.npm` itself appeared before the start. A command can no longer read the host's npm or Claude logs; its `HOME` is its scratch, so it has no reason to.
+The cost the issue named for this choice does not hold in 0.0.81: a read denial of a missing path mounts nothing. Tests on the real sandbox, with `~/.npm` opened, found the host's directory unwritten and nothing left on the host when the directory was absent throughout, absent at the wrap and made before the start, present, present and then removed and made again, a regular file, a link to a directory elsewhere, a link whose target appeared before the start, and when `~/.npm` itself appeared before the start. A command can no longer read the host's npm or Claude logs that exist when it is wrapped; its `HOME` is its scratch, so it has no reason to.
 
 `/private/tmp/claude`, which sandbox-runtime makes writable for every command, keeps its write denial where it exists.
 

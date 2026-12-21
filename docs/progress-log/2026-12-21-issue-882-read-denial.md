@@ -32,3 +32,13 @@ The refusal's test fails with the refusal removed, which the mutants below show.
 ## Mutation proof
 
 `packages/pipeline/src/sandbox-workspace.ts` guards trust. Its 22 mutants on the lines changed against `main`, the new ones and those on lines this change only reformatted, were each run alone against a named test that passed unmutated first. All 22 are killed. The inventory is beside this entry.
+
+## The second pass
+
+The own-build round on the fix range 2536a22ce...1c9dbb2cc raised six acknowledge findings, and CI failed on 1c9dbb2cc.
+
+- CI's `check (26)` and `check (macos, 26)` failed in `sandbox-workspace-real.test.ts`, which skips as root, so the container's gate never ran it. Run as `nobody`, it failed the same way: the test still expected the first approach's refusal, `expected 'written\n' to be 'refused\n'`, where the write now lands in the tmpfs the denial mounts, and an opened `~/.npm/_logs` now throws the refusal. The test now asserts that nothing reaches the host's `~/.npm`, whether `_logs` is there at the start or not, and that a workspace reading `~/.npm/_logs` is refused. Run as `nobody`, all 24 tests pass.
+- The refusal checked the home directory's given and real spellings, and missed one that reaches it through another spelling Melian knows (e17606742, a6dd41c4). The test, a folded spelling in `otherHomes`, failed first, `expected { Object (opened) } to deeply equal { Object (refused) }`, and passes now that the refusal checks every home Melian knows.
+- The decision said more than the probes showed about logs absent at the wrap (6245282d). It now speaks of logs that exist when the command is wrapped.
+
+The 12 mutants of the refusal's new lines were each run alone against a named test that passed unmutated first. Eleven are killed. One, the seeded default of `otherHomes`, is equivalent: it joins a relative path, and a resolved path is absolute. The inventory replaces the rows of those lines.
