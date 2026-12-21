@@ -81,12 +81,12 @@ const dockerReasons = {
 	"runsc-relative-path": "Docker's runsc runtime names a path that is not absolute",
 	"runsc-no-release": "runsc --version did not name a release",
 	"limits-unenforced": "Docker cannot enforce every bound a command gets here",
-	"memory-short": "the host has less than the 8 GiB a container needs beside the reserve",
+	"memory-short": "the host has less than 8 GiB of memory: 4 GiB for a container and 4 GiB in reserve",
 	"prepare-unsupported": "a recipe with prepare commands opens no Docker workspace until issue #800",
-	"check-image-missing": "Melian's kernel-check image is not on this machine; pull it as the detail says",
-	"image-missing": "the recipe's image is not on this machine; pull it as the detail says",
+	"check-image-missing": `Melian's kernel-check image is not on this machine; pull it with \`docker pull ${dockerSettings.checkImage}\``,
+	"image-missing": "the recipe's image is not on this machine; pull it with `docker pull` and the recipe's image",
 	"image-volumes": "the image declares a volume, which Docker would make writable on the host's disk",
-	"image-config-key": "the image's configuration sets a key Melian does not know how to turn off",
+	"image-config-key": "the image's configuration is not one Melian knows how to turn off in full",
 	"kernel-check-failed": "the kernel check failed",
 	"kernel-not-gvisor": "the kernel check read a kernel that is not gVisor's",
 	"kernel-keys": "the kernel check found /proc/keys, which gVisor has not",
@@ -450,8 +450,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 		if (recipe.prepare.length > 0) return refused("prepare-unsupported");
 		const check = await this.#inspect(tool, dockerSettings.checkImage);
 		if (check === "unanswered") return inspectUnanswered;
-		if (check === "missing")
-			return refused("check-image-missing", toolText(`docker pull ${dockerSettings.checkImage}`));
+		if (check === "missing") return refused("check-image-missing");
 		const image = await this.#inspect(tool, recipe.image);
 		if (image === "unanswered") return inspectUnanswered;
 		if (image === "missing") return refused("image-missing", toolText(`docker pull ${recipe.image}`));
@@ -505,9 +504,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 			// The race settles a job before this resumes, and an end() can run between them.
 			if (inspected === undefined || ended()) return undefined;
 			const never = (refusal: DockerRefusal) =>
-				new WorkspaceError("unavailable", `the command never started: ${refusal.reason} (${refusal.cause})`, {
-					tool: refusal.detail,
-				});
+				new WorkspaceError("unavailable", `the command never started: ${refusal.reason} (${refusal.cause})`);
 			if (inspected.value === "unanswered") throw never(inspectUnanswered);
 			if (inspected.value === "missing")
 				throw never(refused("image-missing", toolText(`docker pull ${request.image}`)));

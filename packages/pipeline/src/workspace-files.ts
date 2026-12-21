@@ -13,10 +13,9 @@ export type WorkspaceErrorCode = "headNotAllowed" | "unavailable" | "invalid" | 
 
 declare const escaped: unique symbol;
 
-/** Text a tool, its daemon or a container wrote, escaped for a terminal. Only {@link toolText} makes one. */
+// Text a tool, its daemon or a container wrote, escaped for a terminal. Only toolText makes one.
 export type ToolText = string & { readonly [escaped]: true };
 
-/** The one way a tool's text reaches a refusal's detail or a {@link WorkspaceError}: escaped with `visibleText`. */
 export function toolText(raw: string): ToolText {
 	return visibleText(raw) as ToolText;
 }
@@ -24,7 +23,6 @@ export function toolText(raw: string): ToolText {
 export class WorkspaceError extends Error {
 	readonly code: WorkspaceErrorCode;
 
-	// `tool`, when not empty, follows `message` after a colon.
 	constructor(code: WorkspaceErrorCode, message: string, options: { cause?: unknown; tool?: ToolText } = {}) {
 		super(options.tool === undefined || options.tool === "" ? message : `${message}: ${options.tool}`, {
 			cause: options.cause,

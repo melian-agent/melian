@@ -157,7 +157,7 @@ async function refusedWith(promise: Promise<unknown>, message: string): Promise<
 		(error: unknown) => error,
 	);
 	expect(failure).toBeInstanceOf(WorkspaceError);
-	expect((failure as Error).message).toContain(message);
+	expect((failure as Error).message).toBe(message);
 }
 
 // Starts `command` and answers it as a container that printed its marker and `output`, then exited `code`.
@@ -397,7 +397,7 @@ describe("find", () => {
 		});
 		expect(await (await DockerAdapter.find(under.options())).refusal(recipe)).toEqual({
 			cause: "memory-short",
-			reason: "the host has less than the 8 GiB a container needs beside the reserve",
+			reason: "the host has less than 8 GiB of memory: 4 GiB for a container and 4 GiB in reserve",
 			detail: "the host has 8191 MiB of memory",
 		});
 	});
@@ -491,7 +491,7 @@ describe("the image's configuration", () => {
 	it("refuses a key it does not know, naming the key only in its detail, escaped", () => {
 		expect(configRefusal({ Cmd: ["sh"], MacAddress: "02:42:ac:11:00:02", "Run\u202eNow": true })).toEqual({
 			cause: "image-config-key",
-			reason: "the image's configuration sets a key Melian does not know how to turn off",
+			reason: "the image's configuration is not one Melian knows how to turn off in full",
 			detail: "keys: MacAddress, Run\\u202eNow",
 		});
 	});
@@ -544,7 +544,7 @@ describe("the image's configuration", () => {
 		expect(configRefusal(null)).toBeUndefined();
 		expect(configRefusal(["Volumes"])).toEqual({
 			cause: "image-config-key",
-			reason: "the image's configuration sets a key Melian does not know how to turn off",
+			reason: "the image's configuration is not one Melian knows how to turn off in full",
 			detail: "the configuration is not an object",
 		});
 		expect(configRefusal(undefined)?.cause).toBe("image-config-key");
@@ -584,8 +584,7 @@ describe("refusal", () => {
 		const adapter = await DockerAdapter.find(docker.options());
 		expect(await adapter.refusal(recipe)).toEqual({
 			cause: "check-image-missing",
-			reason: "Melian's kernel-check image is not on this machine; pull it as the detail says",
-			detail: `docker pull ${dockerSettings.checkImage}`,
+			reason: `Melian's kernel-check image is not on this machine; pull it with \`docker pull ${dockerSettings.checkImage}\``,
 		});
 	});
 
@@ -595,7 +594,7 @@ describe("refusal", () => {
 		const adapter = await DockerAdapter.find(docker.options());
 		expect(await adapter.refusal(recipe)).toEqual({
 			cause: "image-missing",
-			reason: "the recipe's image is not on this machine; pull it as the detail says",
+			reason: "the recipe's image is not on this machine; pull it with `docker pull` and the recipe's image",
 			detail: `docker pull ${image}`,
 		});
 	});
@@ -618,7 +617,7 @@ describe("refusal", () => {
 			if (named() === image)
 				await refusedWith(
 					adapter.start(request, () => {}).wait(),
-					"the command never started: Docker's daemon did not answer (daemon-unanswered): `docker image inspect` did not answer",
+					"the command never started: Docker's daemon did not answer (daemon-unanswered)",
 				);
 		},
 	);
@@ -1346,7 +1345,7 @@ describe("before each command", () => {
 		const started = adapter.start(request, () => {});
 		await refusedWith(
 			started.wait(),
-			`the command never started: the recipe's image is not on this machine; pull it as the detail says (image-missing): docker pull ${image}`,
+			"the command never started: the recipe's image is not on this machine; pull it with `docker pull` and the recipe's image (image-missing)",
 		);
 		expect(docker.commands()).toEqual([]);
 	});
@@ -1361,13 +1360,13 @@ describe("before each command", () => {
 		});
 		expect(await adapter.refusal(recipe)).toEqual({
 			cause: "image-config-key",
-			reason: "the image's configuration sets a key Melian does not know how to turn off",
+			reason: "the image's configuration is not one Melian knows how to turn off in full",
 			detail: "the configuration is not an object",
 		});
 		const started = adapter.start(request, () => {});
 		await refusedWith(
 			started.wait(),
-			"the command never started: the image's configuration sets a key Melian does not know how to turn off (image-config-key): the configuration is not an object",
+			"the command never started: the image's configuration is not one Melian knows how to turn off in full (image-config-key)",
 		);
 		expect(docker.commands()).toEqual([]);
 	});
@@ -1431,7 +1430,10 @@ describe("slots", () => {
 		const slots = new ContainerSlots(1);
 		const adapter = await DockerAdapter.find(docker.options({ slots }));
 		const started = adapter.start(request, () => {});
-		await refusedWith(started.wait(), "(image-missing)");
+		await refusedWith(
+			started.wait(),
+			"the command never started: the recipe's image is not on this machine; pull it with `docker pull` and the recipe's image (image-missing)",
+		);
 		expect(await slots.claim().granted).toBe(true);
 	});
 
