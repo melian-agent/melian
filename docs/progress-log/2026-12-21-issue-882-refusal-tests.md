@@ -30,3 +30,7 @@ Each mutation was applied by hand:
 - A message naming only the first directory fails the test of a changed home: `expected [Function] to throw error including 'sandbox-runtime would make …/later/.npm/_logs and …/later/.claude/debug writable'`.
 
 Unmutated, `sandbox-workspace.test.ts` passes 216 tests.
+
+## A limit the decision overstated
+
+The Actions round on [e66af05f0](https://github.com/melian-agent/melian/commit/e66af05f0aab4bffdb6edaba932ba6dfcd605cc2), [run 50748052281](https://github.com/melian-agent/melian/actions/runs/50748052281), set `melian/review` to success with one P3 finding, 2feba214edc36c3e. The decision said a command reads the host's npm or Claude logs only when its workspace reads them. That is not so. With `~/.npm` opened and no `_logs` at the wrap, the denial mounts nothing, and a log folder the host first makes while the command runs is readable through the `~/.npm` bind. It is never writable. At the coordinator's choice, the decision drops the claim and names the limit under what remains, with why Melian does not make the folder itself: that writes to the host and is a new mechanism.
