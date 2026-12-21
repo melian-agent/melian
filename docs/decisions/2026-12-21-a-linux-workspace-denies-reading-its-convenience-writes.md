@@ -2,7 +2,7 @@
 
 Amends: [A Linux workspace runs commands under sandbox-runtime](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md), what a command can write: how Melian keeps `~/.npm/_logs` and `~/.claude/debug` unwritable
 
-Status: built for [issue #882](https://github.com/melian-agent/melian/issues/882). The maintainer accepted this race as a named limit of [pull request #802](https://github.com/melian-agent/melian/pull/802) on 2026-12-21, in the coordinator's session, and asked for it to be fixed in its own issue. The issue offered two fixes. The builder built the first, and all three reviews of [pull request #884](https://github.com/melian-agent/melian/pull/884) found it unsound. The coordinator then chose the second, with a short review of the rule by tests on the real sandbox before the pass. The coordinator, not the maintainer, chose that this closes the limit by a new decision.
+Status: built for [issue #882](https://github.com/melian-agent/melian/issues/882). The maintainer accepted this race as a named limit of [pull request #802](https://github.com/melian-agent/melian/pull/802) on 2026-12-21, in the coordinator's session, and asked for it to be fixed in its own issue. The issue offered two fixes. The builder built the first, and all three reviews of [pull request #884](https://github.com/melian-agent/melian/pull/884) found it unsound. The coordinator then chose the second, as an approach and not a ruling, with a short review of the rule by tests on the real sandbox before the pass. The coordinator, not the maintainer, chose that this closes the limit by a new decision.
 
 ## Problem
 

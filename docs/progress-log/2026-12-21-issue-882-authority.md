@@ -4,7 +4,7 @@
 
 ## Why
 
-On the head the fourth pass pushed, [2595e2509](https://github.com/melian-agent/melian/commit/2595e25097f8629ae68563d4bef5c81203366159), the Actions round, [run 50730578216](https://github.com/melian-agent/melian/actions/runs/50730578216), and the waived own-build round each raised a P2 of one class: the refusal hand-built the paths sandbox-runtime makes writable. One finding was that it refused a read under another home of the user's, where sandbox-runtime makes nothing writable. The other was that it used the home directory found when the workspace opened, while sandbox-runtime finds it again at the wrap. Earlier passes had met a second home's spelling and a link. The coordinator ruled on 2026-12-21 to ask the authority in this pull request.
+On the head the fourth pass pushed, [2595e2509](https://github.com/melian-agent/melian/commit/2595e25097f8629ae68563d4bef5c81203366159), the Actions round, [run 50730578216](https://github.com/melian-agent/melian/actions/runs/50730578216), and the waived own-build round each raised a P2 of one class: the refusal hand-built the paths sandbox-runtime makes writable. One finding was that it refused a read under another home of the user's, where sandbox-runtime makes nothing writable. The other was that it used the home directory found when the workspace opened, while sandbox-runtime finds it again at the wrap. Earlier passes had met a second home's spelling and a link. On 2026-12-21 the coordinator chose, as an approach and not a ruling, to ask the authority in this pull request.
 
 ## The change
 
