@@ -233,6 +233,10 @@ describe("the models whose verification the committed verifier route accepts", (
 		expect(await accepts(route, all)).toEqual(["fake/verifier", "fake/listed"]);
 	});
 
+	it("takes the accept list of a route that names no model", async () => {
+		expect(await accepts("  verifier: { accept: [fake/listed] }", all)).toEqual(["fake/listed"]);
+	});
+
 	it("takes the model and its fallbacks where the route has no accept list", async () => {
 		expect(await accepts("  verifier: { model: fake/verifier, fallbacks: [fake/spare] }", all)).toEqual([
 			"fake/verifier",

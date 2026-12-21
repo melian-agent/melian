@@ -535,7 +535,7 @@ class Judgements {
 			verified: sorted(verified),
 			refuted: verified.length > 0 ? [] : sorted(refuted),
 			// It reads dismissed only when dismissals close every sighting; a dismissal of one never hides another's judgement.
-			dismissed: byDismissal === standing.length && standing.length > 0 ? sorted(dismissed) : [],
+			dismissed: byDismissal === standing.length ? sorted(dismissed) : [],
 			open: [],
 		};
 	}

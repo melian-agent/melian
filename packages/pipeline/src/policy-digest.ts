@@ -139,12 +139,12 @@ export class PolicyDigest {
 export class FilePolicies {
 	readonly #applying: ReadonlyMap<string, readonly Lens[]>;
 	readonly #digests: ReadonlyMap<string, FileDigest>;
-	readonly #verifier: ReadonlySet<string>;
+	readonly #verifier: ReadonlySet<string | undefined>;
 
 	private constructor(
 		applying: ReadonlyMap<string, readonly Lens[]>,
 		digests: ReadonlyMap<string, FileDigest>,
-		verifier: ReadonlySet<string>,
+		verifier: ReadonlySet<string | undefined>,
 	) {
 		this.#applying = applying;
 		this.#digests = digests;
@@ -191,15 +191,11 @@ export class FilePolicies {
 		// no model or accept list of its own, the verifier borrows the lens tiers, as `ReviewPlan.verifierRoute` does.
 		const { models } = await lookup("melian.yaml");
 		const own = models.verifier;
-		const routes =
-			own?.model !== undefined || own?.accept !== undefined ? [own] : [models.heavy, models.medium, models.light];
-		const accepted = routes.flatMap((route) =>
-			route === undefined
-				? []
-				: (route.accept ?? [
-						...(route.model === undefined ? [] : [route.model]),
-						...(route.fallbacks ?? []).map(fallbackModel),
-					]),
+		const routes = (
+			own?.model !== undefined || own?.accept !== undefined ? [own] : [models.heavy, models.medium, models.light]
+		).filter((route) => route !== undefined);
+		const accepted = routes.flatMap(
+			(route) => route.accept ?? [route.model, ...(route.fallbacks ?? []).map(fallbackModel)],
 		);
 		return new FilePolicies(applying, digests, new Set(accepted));
 	}

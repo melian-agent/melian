@@ -3181,4 +3181,128 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		expect(summary(edited, { F: P0() })).toEqual(["a.ts trust-boundary: noRecord", "F: fallen,open"]);
 		expect(edited.findings[0]!.open).toEqual([first.id]);
 	});
+	it("reads a finding verified when a dismissal closes one sighting and a confirmation the other, and open with one alone", () => {
+		// A dismissal applies by cited entries, so the second sighting cites one more file than the first.
+		const world: World = { ...W1, "x.ts": ["5", "5"] };
+		const wider = finding("a.ts", { why: "A P3 text", evidence: ["x.ts"] });
+		const first = run({ world, sightings: [P0()] });
+		const second = run({ world, sides: R2, sightings: [wider] });
+		const dismissed = dismissal(P0(), world);
+		const confirmed = judged([second], wider, world, "confirmed", { sides: R2 });
+		const both = read([...reviewed(first), dismissed, ...reviewed(second, confirmed)], { world, sides: R2 });
+		expect(state(both)).toEqual({ verified: 1, refuted: 0, dismissed: 0, candidate: false, open: [] });
+		const alone = read([...reviewed(first), dismissed, ...reviewed(second)], { world, sides: R2 });
+		expect(state(alone)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: true, open: [second.id] });
+	});
+
+	it("closes a planner's sighting in a probing record by a claim that names no probe, since it reports by reading", () => {
+		const planned = finding("a.ts", { level: "careful@planner" });
+		const record = run({ world: W1, sightings: [planned], probe: true });
+		const answer = read(reviewed(record, judged([record], planned, W1, "refuted")), { world: W1 });
+		expect(state(answer)).toEqual({ verified: 0, refuted: 1, dismissed: 0, candidate: false, open: [] });
+	});
+
+	describe("a claim that names the sighting wrongly", () => {
+		const closes = (records: readonly SharedRecord[], sides = R1) =>
+			state(read(records, { world: W1, sides })).open.length === 0;
+
+		it("closes nothing when the claim is on another finding, though its from names this sighting", () => {
+			const G = finding("a.ts", { rule: "other" });
+			const ran = run({ world: W1, sightings: [P0(), G] });
+			const forged = altered(judged([ran], G, W1, "refuted"), () => ({
+				from: [{ record: ran.id, finding: core.canonicalHash(P0()) }],
+			}));
+			const answer = read(reviewed(ran, forged), { world: W1 });
+			expect(answer.findings.find(({ id }) => id === P0().properties.id)!.open).toEqual([ran.id]);
+		});
+
+		it("closes nothing when its from names the sighting's record with another text's hash", () => {
+			const ran = run({ world: W1, sightings: [P0()] });
+			const other = altered(judged([ran], P0(), W1, "refuted"), () => ({
+				from: [{ record: ran.id, finding: core.canonicalHash(P3()) }],
+			}));
+			expect(closes(reviewed(ran, other))).toBe(false);
+			expect(closes(reviewed(ran, judged([ran], P0(), W1, "refuted")))).toBe(true);
+		});
+
+		it("closes nothing when its from names the same text in another record", () => {
+			const one = run({ world: W1, sightings: [P0()] });
+			const two = run({ world: W1, sides: R2, sightings: [P0()] });
+			const records = [...reviewed(one), ...reviewed(two, judged([two], P0(), W1, "refuted", { sides: R2 }))];
+			expect(read(records, { world: W1, sides: R2 }).findings[0]!.open).toEqual([one.id]);
+		});
+
+		it.each([
+			["check", () => ({ check: "lens.trust-boundary" })],
+			["level", () => ({ version: `${correctness.version}@quick` })],
+		])("closes nothing when the claim's source names another %s", (_, source) => {
+			const ran = run({ world: W1, sightings: [P0()] });
+			const claim = judged([ran], P0(), W1, "refuted");
+			const moved = altered(claim, (stored) => ({ source: { ...(stored.source as object), ...source() } }));
+			expect(closes(reviewed(ran, moved))).toBe(false);
+			expect(closes(reviewed(ran, claim))).toBe(true);
+		});
+	});
+
+	it("renders an open finding as not reviewed, standing or fallen", () => {
+		const probing = run({ world: W1, sightings: [P0()], probe: true });
+		const id = P0().properties.id;
+		const text = (world: World) => read(reviewed(probing), { world }).render((line) => line);
+		expect(text(W1)).toContain(`finding ${id}: not reviewed while ${probing.id} stays open`);
+		expect(text(W2)).toContain(`finding ${id}: no sighting stands; not reviewed while ${probing.id} stays open`);
+		const candidate = read(reviewed(run({ world: W1, sightings: [P0()] })), { world: W1 }).render((line) => line);
+		expect(candidate).toContain(`finding ${id}: a candidate for the verifier`);
+	});
+
+	describe("a lens that has left the policy for the sighting's file", () => {
+		const W: World = { ...W1, "b.ts": ["3", "4"] };
+		// Correctness covers b.ts alone, and another lens covers a.ts.
+		const split = {
+			...lenses(),
+			lenses: (key: string) => (key === "b.ts" ? [correctness] : [security]),
+		};
+		const answer = (moved?: Now["moved"]) =>
+			CoverageReader.of(
+				RecordSet.of(reviewed(run({ world: W, shown: ["a.ts", "b.ts"], sightings: [P0()] })), {
+					counts: everyRecordCounts,
+					payloads: reviewPayloads,
+				}),
+				changeset,
+			).read(present({ world: W, keys: ["a.ts", "b.ts"], ...(moved === undefined ? {} : { moved }) }), split);
+
+		it("is left when it covers only another changed file", () => {
+			const left = answer();
+			expect(state(left)).toMatchObject({ candidate: false, open: [expect.any(String)] });
+		});
+
+		it("is not left while it covers any file the sighting may have reached", () => {
+			// The sighting's head is unknown, so its file may be any changed file, and correctness still covers b.ts.
+			expect(state(answer({}))).toMatchObject({ candidate: true });
+		});
+	});
+
+	it("ends no debt with another lens's sighting again, though that lens has the same version", () => {
+		const fallen = run({ world: W1, sightings: [P0()] });
+		const twin = run({
+			world: W2,
+			sides: R2,
+			lens: "twin",
+			sightings: [finding("a.ts", { lens: "twin", why: "A P0 text" })],
+		});
+		const answer = read([...reviewed(fallen), ...reviewed(twin)], { world: W2, sides: R2 });
+		expect(answer.rows[0]!.records.changedFinding).toEqual([fallen.id]);
+	});
+
+	it("keeps one finding's fallen sighting out of another finding's open sightings", () => {
+		const G = finding("b.ts");
+		const W: World = { ...W1, "b.ts": ["3", "4"] };
+		const ran = run({ world: W, shown: ["a.ts", "b.ts"], sightings: [P0(), G] });
+		const now: World = { ...W2, "b.ts": ["3", "4"] };
+		const answer = read(reviewed(ran, judged([ran], G, W, "refuted")), { world: now, keys: ["a.ts", "b.ts"] });
+		expect(answer.findings.find(({ id }) => id === G.properties.id)).toMatchObject({
+			refuted: [expect.any(String)],
+			open: [],
+		});
+		expect(answer.findings.find(({ id }) => id === P0().properties.id)!.open).toEqual([ran.id]);
+	});
 });
