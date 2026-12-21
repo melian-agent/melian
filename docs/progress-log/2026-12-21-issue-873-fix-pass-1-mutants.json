@@ -1,0 +1,1098 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "d27bee965b5bbd94d4b688d8b1beaae04d8a668f",
+		"head": "e7896c12a791fed0fbaef6f55b42a3381436edbd"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/coverage-reader.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 150,
+			"column": 12,
+			"endLine": 150,
+			"endColumn": 63,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6d44a7bbdcdde478729fd0666f8aaae5ad098bebb2eaf0dd90fc8a23eedfc885",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 150,
+			"column": 36,
+			"endLine": 150,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "61f3a47cf0a81a2f4757fdc511092a901d8a9e48c95ae0b706ca4a303ecce311",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"names its inputs, each row, the standing findings with their judgements, and each candidate's sightings as stored"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 150,
+			"column": 36,
+			"endLine": 150,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8e09ecac5a77081a7e05af7dcbd67e71fecb6c4193d7d09f4e8b313b6ca3593e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 150,
+			"column": 36,
+			"endLine": 150,
+			"endColumn": 63,
+			"mutatorName": "LogicalOperator",
+			"replacement": "standing && open.length > 0",
+			"status": "generated",
+			"id": "8a75e8648aa78b8a9d1a62684aa873d46ee74c3af75b00b87cf12e5228261ade",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 150,
+			"column": 48,
+			"endLine": 150,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "353a3f33da1f5cc16c064d53ada1816ce2e70d658507377cd465c49130c49644",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 150,
+			"column": 48,
+			"endLine": 150,
+			"endColumn": 63,
+			"mutatorName": "EqualityOperator",
+			"replacement": "open.length >= 0",
+			"status": "generated",
+			"id": "b3b1679f5a91885d19b36d27ded7879542ec965b811024e6ea15188641f57ddb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"names its inputs, each row, the standing findings with their judgements, and each candidate's sightings as stored"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 150,
+			"column": 48,
+			"endLine": 150,
+			"endColumn": 63,
+			"mutatorName": "EqualityOperator",
+			"replacement": "open.length <= 0",
+			"status": "generated",
+			"id": "a91edc38708030b60cd25cb0505b70aa4262c56ff45a254c7e9341701d1dd56b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 451,
+			"column": 28,
+			"endLine": 455,
+			"endColumn": 6,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "7d270107b37e2d2cfd6dac0cea27d4c8b8e1a1fe32440ad7f7e4128037bc78a6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 452,
+			"column": 4,
+			"endLine": 452,
+			"endColumn": 37,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3ff76bc2bbd3a2a535b9f4d519a6b4309ef30f90e8da05805bdb1b6e201b0fd8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 452,
+			"column": 4,
+			"endLine": 452,
+			"endColumn": 37,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7f66a113390c22c529e3ed7a75d9ca03918a9a659220bfc72dff49de8344d63b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"counts no record named by a round that names a record the set lacks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 452,
+			"column": 4,
+			"endLine": 452,
+			"endColumn": 37,
+			"mutatorName": "EqualityOperator",
+			"replacement": "records.missing(round).length >= 0",
+			"status": "generated",
+			"id": "810b8a342ee0828c3dc58dc02248d2637864af3aafb266d62557cfe5656edba3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 452,
+			"column": 4,
+			"endLine": 452,
+			"endColumn": 37,
+			"mutatorName": "EqualityOperator",
+			"replacement": "records.missing(round).length <= 0",
+			"status": "generated",
+			"id": "4e4fb65f7b7777c4e989fd5f0ee1617dee3a0573744307443e0399fbd690313b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 452,
+			"column": 40,
+			"endLine": 452,
+			"endColumn": 42,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "e64e41d0d4119c5daaad3d729ec1d36c78aa430758ed8fdf46c57627f14bf6ad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"counts no record named by a round that names a record the set lacks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 452,
+			"column": 46,
+			"endLine": 452,
+			"endColumn": 74,
+			"mutatorName": "LogicalOperator",
+			"replacement": "round.manifest()?.read && []",
+			"status": "generated",
+			"id": "0d6cf72edb3fdccb53d6a860db2618111fba88e9fedde88d21b29bcdf05fa1ac",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 452,
+			"column": 46,
+			"endLine": 452,
+			"endColumn": 68,
+			"mutatorName": "OptionalChaining",
+			"replacement": "round.manifest().read",
+			"status": "generated",
+			"id": "e66d6090ee79833709fcd8c788d511c08ea8e46c44a794fb1dc1f6aaed2a0797",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 452,
+			"column": 72,
+			"endLine": 452,
+			"endColumn": 74,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "42cc44baa5c8944c7598cf44f53f11662121bd1be2f5d098f573502caa43dcbf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 452,
+			"column": 81,
+			"endLine": 455,
+			"endColumn": 5,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "7bf0f275c2698720585ef4bff040663dbd3d62df12cb115bbc0daa41f0754b7d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 452,
+			"column": 99,
+			"endLine": 455,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "04fc67761f2bae1174013e284b9b83166eca7462fa533a9242a3cabb899d8aad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 454,
+			"column": 25,
+			"endLine": 454,
+			"endColumn": 58,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "3fc024610740a0b8beb90c5da03b186105b822ecfbe0c892997a52dbfccb6fe3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 454,
+			"column": 26,
+			"endLine": 454,
+			"endColumn": 48,
+			"mutatorName": "LogicalOperator",
+			"replacement": "round.revision && null",
+			"status": "generated",
+			"id": "107b96e69faa8804676ad1e0ef513f1d7a5e54358dbd5a50833f30db0bcd59bf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 457,
+			"column": 45,
+			"endLine": 457,
+			"endColumn": 65,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3a8ab0d9fa4e569d189b533652a4d2b717528d20fb7255c8debec57264111d10",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 462,
+			"column": 27,
+			"endLine": 462,
+			"endColumn": 86,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "001efcf5d185bf18d7fb7e7da1eb436089a0b5b8cc7bccd269d61c5196bb480d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 462,
+			"column": 32,
+			"endLine": 462,
+			"endColumn": 52,
+			"mutatorName": "LogicalOperator",
+			"replacement": "beside.get(id) && []",
+			"status": "generated",
+			"id": "270b371f2c5e77ab6534acab04042b7a30e41e52a923a58088b206399068ae4a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 462,
+			"column": 50,
+			"endLine": 462,
+			"endColumn": 52,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "303187489fc15abed0188123ad76f9d7664f60924812473082be4b39ec1c8c3a",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The placeholder string joins the records named beside a record, and no lens record's 64-hex ID equals it, so `named.has` answers as before."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 462,
+			"column": 67,
+			"endLine": 462,
+			"endColumn": 84,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f718f1609cdf7d60cf59afb499a77448aa24ec97927afb8deb926f5846f111d5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 465,
+			"column": 84,
+			"endLine": 465,
+			"endColumn": 86,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "3678e5b0b58fd52f6938c7643b0cea907c52dbf089ae632c81f5f3a0cd2b2834",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 484,
+			"column": 17,
+			"endLine": 484,
+			"endColumn": 84,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "75c0500391bdb053314e619ac4f598731e9788ea8560da46fe34361ae23edb53",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 484,
+			"column": 48,
+			"endLine": 484,
+			"endColumn": 82,
+			"mutatorName": "LogicalOperator",
+			"replacement": "beside.get(record.id) && new Set()",
+			"status": "generated",
+			"id": "65feb036ce818f33e08b11372fae98cd5f779493a0e4772d4586fc5ae45d7ea0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 551,
+			"column": 9,
+			"endLine": 553,
+			"endColumn": 3,
+			"mutatorName": "MethodExpression",
+			"replacement": "this.#records.claims",
+			"status": "generated",
+			"id": "976cb6ccfeb3ff375dfc5d0ae6f07d3226298e9c71de9996fcf90868f02f7531",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 552,
+			"column": 3,
+			"endLine": 552,
+			"endColumn": 81,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "59f9a594d34723831a7df604d1baefef6cd69dc74f8caeb95cec6ddfc7d5fc5c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 552,
+			"column": 25,
+			"endLine": 552,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "285a95eab9c7fae48d6359186cefce9f71a51947200d728f0004fdea7de829bf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 552,
+			"column": 25,
+			"endLine": 552,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "dda4a4b9408ba8aeb5aabddbb8d497141e825cd63f0e10efa58d3d0a8bf4a6ae",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 552,
+			"column": 25,
+			"endLine": 552,
+			"endColumn": 81,
+			"mutatorName": "LogicalOperator",
+			"replacement": "claim.id === id || this.#applies(claim, named, sighting)",
+			"status": "generated",
+			"id": "0caaf61c9936f0476ec9ec12373e6d455ee4904d203c7f105aceae378d454e45",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 552,
+			"column": 25,
+			"endLine": 552,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "891db15849555a23d0b3b418714c41dfaedaa2e8691f5ce7d890473a896821ce",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"a claim that names the sighting wrongly",
+						"closes nothing when the claim is on another finding, though its from names this sighting"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 552,
+			"column": 25,
+			"endLine": 552,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "claim.id !== id",
+			"status": "generated",
+			"id": "ab9a00ec2abdc0ede6f59e6067e0c5f92c757d29234acfa2d3a61db8bf880f04",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 565,
+			"column": 4,
+			"endLine": 566,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "611d3fe2c1622da2d5b4445992972396b7c673549f8041a5798d4f8b05aa5ca6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 565,
+			"column": 4,
+			"endLine": 566,
+			"endColumn": 88,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!sighting.probing() && (claim.probed ?? []).includes(sighting.record.id) && named.has(sighting.record.id)",
+			"status": "generated",
+			"id": "8f1a0adbf24b791c1645a4d691399c6c4ebb05da5f2d10d37bb39fbb3cc139ac",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 565,
+			"column": 4,
+			"endLine": 565,
+			"endColumn": 23,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "sighting.probing()",
+			"status": "generated",
+			"id": "f06a4fef5b46a47947baf237d0c974d853f1dce4550358991294a6684265b46b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 566,
+			"column": 5,
+			"endLine": 566,
+			"endColumn": 87,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fb789feaded5645fb09bb6311560a5331ddd8968f7cfa3afc6d7186de95107ea",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 566,
+			"column": 5,
+			"endLine": 566,
+			"endColumn": 87,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(claim.probed ?? []).includes(sighting.record.id) || named.has(sighting.record.id)",
+			"status": "generated",
+			"id": "66e763d2dc3cd185887564a82520423edb92c3ccf5504e15e635c61750dd6f16",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 566,
+			"column": 6,
+			"endLine": 566,
+			"endColumn": 24,
+			"mutatorName": "LogicalOperator",
+			"replacement": "claim.probed && []",
+			"status": "generated",
+			"id": "d5e52d3dd4c3cd59d39174a499b67f8f7db32374dfe6997f2c62db13a5abbc24",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 566,
+			"column": 22,
+			"endLine": 566,
+			"endColumn": 24,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "2e49dd4ab3d191302db7317cdbcc411a2b7848b18df671790392c2e2c4bbeb2b",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Only a claim of version 5 or earlier has no `probed`, and its empty `from` already closes nothing; the placeholder never equals a sighting's 64-hex record ID either."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 570,
+			"column": 3,
+			"endLine": 570,
+			"endColumn": 77,
+			"mutatorName": "MethodExpression",
+			"replacement": "claim.cited.some(entry => same(entry, this.#present.cited(entry.path)))",
+			"status": "generated",
+			"id": "9a553fdb6378a368622eda0812434a5cb41101aca968e93ddc3d15d8f22a57eb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"12ff6db9: closes nothing with a claim citing a file beyond the sighting's that changed since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 570,
+			"column": 21,
+			"endLine": 570,
+			"endColumn": 76,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "1d673a86e62f15d2bbcac79e9a5d49df9e8efc5f112dbb89d0955614e3f91441",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 671,
+			"column": 16,
+			"endLine": 675,
+			"endColumn": 4,
+			"mutatorName": "MethodExpression",
+			"replacement": "present.keys",
+			"status": "generated",
+			"id": "087e9481630f0200c8cbc861bbb9e7196d960cda429f42d5bfde9b1b294129bb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 671,
+			"column": 36,
+			"endLine": 674,
+			"endColumn": 73,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "8725d3e47e55f326f66734ff0eb235df6e5b29de9bc9127a2138601d3f528887",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 673,
+			"column": 7,
+			"endLine": 673,
+			"endColumn": 37,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cc5bbd2f5b9b5b30cc00b03a92d2a29be6955ef0449eb548c131fd90e267b2aa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"a lens that has left the policy for the sighting's file",
+						"732ea822: is left by its own file when git cannot say where the head's files went, as with a copy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 673,
+			"column": 7,
+			"endLine": 673,
+			"endColumn": 37,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5c2154575ed3fb37c285640402de4d35df12282d84d05109a325c6036f55be85",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"a lens that has left the policy for the sighting's file",
+						"732ea822: is left by its own file when git cannot say where the head's files went, as with a copy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 673,
+			"column": 7,
+			"endLine": 673,
+			"endColumn": 37,
+			"mutatorName": "EqualityOperator",
+			"replacement": "key !== sighting.citation.path",
+			"status": "generated",
+			"id": "b7e0a506bde58d2b45b5b60587a5c10bbccb0ff6c96fbca6aeff3cd72f3aef76",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"a lens that has left the policy for the sighting's file",
+						"732ea822: is left by its own file when git cannot say where the head's files went, as with a copy"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 49,
+	"omitted": 0,
+	"unmutated": []
+}
