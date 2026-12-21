@@ -17,6 +17,7 @@ import {
 	type TriagePayload,
 	type VerificationPayload,
 } from "@melian-agent/core";
+import { accountKey } from "./review-records.ts";
 
 /**
  * The most a relay reads from the head's job: files, bytes in one file, bytes in all, and triage and telemetry records
@@ -61,7 +62,8 @@ export type RelayRefusalCode =
 	| "directoryBasis"
 	| "otherPolicy"
 	| "coveredLensRan"
-	| "basisState";
+	| "basisState"
+	| "accountKey";
 
 const says: Record<RelayRefusalCode, string> = {
 	strayEntry: "is no record file a review's directory store writes",
@@ -93,6 +95,7 @@ const says: Record<RelayRefusalCode, string> = {
 	coveredLensRan: "is a lens record of a lens its round skips as covered",
 	basisState:
 		"is a round whose basis is a melian/state commit the relay cannot read or that is off the branch's history, or whose records of the changeset differ from the tip's",
+	accountKey: "is an account whose key is not the one its own payload gives",
 };
 
 const hex64 = /^[0-9a-f]{64}$/;
@@ -284,6 +287,9 @@ export class RelayBatch {
 		const account = accounts.length === 1 ? held.get(accounts[0]!.id) : undefined;
 		if (account === undefined) throw new RelayRefusal("accountCount", round.path);
 		const claim = account.payload as AnyAccountPayload;
+		// Melian's reader refuses an account under any key but the one its payload gives, the basis included.
+		if (account.key !== accountKey(account.revision ?? null, claim))
+			throw new RelayRefusal("accountKey", account.path);
 		const counted = claim.records.map((id) => (read.has(id) ? held.get(id) : undefined));
 		if (counted.some((record) => record === undefined)) throw new RelayRefusal("unresolvedRead", account.path);
 		const facts = roundFacts(counted as SharedRecord[], claim);

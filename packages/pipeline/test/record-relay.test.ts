@@ -18,7 +18,7 @@ import {
 import { afterEach, describe, expect, it } from "vitest";
 import { RelayBatch, RelayRefusal, relayLimits } from "../src/record-relay.ts";
 import { RecordedRound } from "../src/recorded-round.ts";
-import { ReviewRecords } from "../src/review-records.ts";
+import { accountKey, ReviewRecords } from "../src/review-records.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
 
 const base = "a".repeat(40);
@@ -487,7 +487,8 @@ describe("RelayBatch", () => {
 			it("refuses a version 3 account's skip, which names no basis", async () => {
 				const made = account([check(), triaged(false)], backed);
 				const { basis: _, ...stored } = made.payload as AccountPayloadV4;
-				const v3 = SharedRecord.parse({ ...made.toJSON(), payload: { ...stored, v: 3 } }, reviewPayloads);
+				const key = accountKey(made.revision ?? null, stored);
+				const v3 = SharedRecord.parse({ ...made.toJSON(), key, payload: { ...stored, v: 3 } }, reviewPayloads);
 				const counted = [check(), triaged(false)];
 				const written = [...counted, v3, records().round([...counted, v3], undefined, [], [])];
 				const found = await refusal(RelayBatch.read(await artefact(...written), answering(["correctness"])));
@@ -585,6 +586,21 @@ describe("RelayBatch", () => {
 					RelayBatch.read(await artefact(...unskipped({ policy: base, store: { git: state } })), run),
 				);
 				expect(found.code).toBe("basisState");
+			});
+
+			// The basis is part of an account's key, so an account keyed without it, or under another, takes another's slot.
+			it.each<[string, AccountPayloadV4["basis"]]>([
+				["no basis", null],
+				["another basis", { policy: base, store: { git: "d".repeat(40) } }],
+			])("refuses an account keyed under %s than its payload names", async (_, keyed) => {
+				const counted = [check(), lens(), triaged(false)];
+				const made = account(counted, { ...claim, basis: { policy: base, store: { git: state } } });
+				const payload = made.payload as AccountPayloadV4;
+				const key = accountKey(made.revision ?? null, { ...payload, basis: keyed });
+				const forged = SharedRecord.parse({ ...made.toJSON(), key }, reviewPayloads);
+				const written = [...counted, forged, records().round([...counted, forged], undefined, [], [])];
+				const found = await refusal(RelayBatch.read(await artefact(...written), answering([])));
+				expect([found.code, asked]).toEqual(["accountKey", []]);
 			});
 
 			it("takes a round with no basis and no skip as covered, and asks the store nothing", async () => {
