@@ -832,6 +832,26 @@ describe("openedDirectories", () => {
 		});
 	});
 
+	it("refuses the directory a link at one sandbox-runtime makes writable points to", async () => {
+		const target = join(root, "logs-target");
+		mkdirSync(join(host.home, ".npm"));
+		mkdirSync(target);
+		symlinkSync(target, join(host.home, ".npm", "_logs"));
+		expect(await openedDirectories([target], host, listed())).toEqual({
+			refused: `the workspace reads ${target}, at or under ${target}, which sandbox-runtime makes writable`,
+		});
+	});
+
+	it("refuses a directory sandbox-runtime makes writable under a linked parent, and opens the parent", async () => {
+		const target = join(root, "npm-target");
+		mkdirSync(join(target, "_logs"), { recursive: true });
+		symlinkSync(target, join(host.home, ".npm"));
+		expect(await openedDirectories(["~/.npm/_logs"], host, listed())).toEqual({
+			refused: `the workspace reads ~/.npm/_logs, at or under ${join(target, "_logs")}, which sandbox-runtime makes writable`,
+		});
+		expect(await openedDirectories(["~/.npm"], host, listed())).toEqual({ opened: [target] });
+	});
+
 	it("refuses a name that is not UTF-8, whose decoded spelling can name a decoy beside it", async (context) => {
 		const opened = join(root, "opt");
 		mkdirSync(join(opened, "\u{FFFD}"), { recursive: true });

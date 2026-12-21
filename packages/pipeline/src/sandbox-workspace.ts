@@ -439,10 +439,14 @@ export async function openedDirectories(
 			return {
 				refused: `the workspace reads ${written}, and ${hit}, which no workspace may read, is at or under it`,
 			};
-		// An allowed read at or under one reopens the write sandbox-runtime makes there.
+		// An allowed read at or under one reopens the write sandbox-runtime makes there. The read is resolved, so each is too.
 		const writable = sandboxWorkspaceSettings.convenience
 			.flatMap((each) =>
-				[host.home, ...(host.otherHomes ?? [])].flatMap((home) => [join(home, each), join(real(home), each)]),
+				[host.home, ...(host.otherHomes ?? [])].flatMap((home) => [
+					join(home, each),
+					join(real(home), each),
+					real(join(home, each)),
+				]),
 			)
 			.find((each) => within(resolved, each));
 		if (writable !== undefined)
