@@ -1,0 +1,155 @@
+{
+	"note": "Mutants of the refusal that compares a resolved read against the resolved convenience directories, enumerated with scripts/instrument-mutants.mjs over its lines, each claimed kill run alone against its named test, which passed unmutated first.",
+	"range": "8adf87c79...HEAD",
+	"total": 12,
+	"omitted": 0,
+	"unmutated": [],
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 444,
+			"column": 12,
+			"endLine": 449,
+			"endColumn": 6,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > refuses the directory a link at one sandbox-runtime makes writable points to",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 445,
+			"column": 4,
+			"endLine": 445,
+			"endColumn": 43,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > refuses the directory a link at one sandbox-runtime makes writable points to",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 445,
+			"column": 20,
+			"endLine": 445,
+			"endColumn": 41,
+			"mutatorName": "LogicalOperator",
+			"replacement": "host.otherHomes && []",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > refuses the directory a link at one sandbox-runtime makes writable points to",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 445,
+			"column": 39,
+			"endLine": 445,
+			"endColumn": 41,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"claim": "equivalent",
+			"evidence": "With no other homes, the seeded entry joins and resolves relative paths, and a path realpathSync resolved is absolute, so within() never matches one.",
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 445,
+			"column": 52,
+			"endLine": 449,
+			"endColumn": 5,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > refuses the directory a link at one sandbox-runtime makes writable points to",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 445,
+			"column": 62,
+			"endLine": 449,
+			"endColumn": 5,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > refuses the directory a link at one sandbox-runtime makes writable points to",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 451,
+			"column": 9,
+			"endLine": 451,
+			"endColumn": 41,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > refuses the directory a link at one sandbox-runtime makes writable points to",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 452,
+			"column": 6,
+			"endLine": 452,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > refuses a directory sandbox-runtime makes writable under a linked parent, and opens the parent",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 452,
+			"column": 6,
+			"endLine": 452,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > refuses the directory a link at one sandbox-runtime makes writable points to",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 452,
+			"column": 6,
+			"endLine": 452,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "writable === undefined",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > refuses the directory a link at one sandbox-runtime makes writable points to",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 453,
+			"column": 10,
+			"endLine": 455,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > refuses the directory a link at one sandbox-runtime makes writable points to",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 454,
+			"column": 13,
+			"endLine": 454,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > refuses the directory a link at one sandbox-runtime makes writable points to",
+			"survivorClasses": []
+		}
+	]
+}

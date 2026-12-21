@@ -80,6 +80,8 @@ class FakeSandbox implements ProbeSandbox {
 	/** Holds `open` or `wrap` until it settles. */
 	openGate: Promise<void> | undefined;
 	wrapGate: Promise<void> | undefined;
+	// Runs inside each wrap, as a host process acting while the sandbox starts would, and can name the wrap's argv.
+	onWrap: ((policy: ProbePolicy) => readonly string[] | undefined) | undefined;
 	unavailable(): string | undefined {
 		return this.reason;
 	}
@@ -94,7 +96,7 @@ class FakeSandbox implements ProbeSandbox {
 		if (this.failWrap) throw new Error("wrap failed");
 		this.commands.push(command);
 		this.policies.push(policy);
-		return ["/sandbox", command];
+		return this.onWrap?.(policy) ?? ["/sandbox", command];
 	}
 	cleanup(): void {
 		this.calls.push("cleanup");
@@ -327,6 +329,8 @@ describe("SandboxAdapter.find", () => {
 					execPath: process.execPath,
 					uid: process.getuid?.(),
 				}),
+				join(home, ".npm", "_logs"),
+				join(home, ".claude", "debug"),
 			]),
 		]);
 	});
@@ -1257,7 +1261,13 @@ describe("SandboxAdapter.start", () => {
 		expect(existsSync(join(scratch, "tmp"))).toBe(true);
 		expect(sandbox.policies).toEqual([
 			{
-				deny: [host.home, ...pathsOf(host), join(root, "checkout")],
+				deny: [
+					host.home,
+					...pathsOf(host),
+					join(root, "checkout"),
+					join(host.home, ".npm", "_logs"),
+					join(host.home, ".claude", "debug"),
+				],
 				denyGlobs: [],
 				read: [join(host.home, "tools"), join(root, "copy"), scratch, seccompHelpers],
 				write: [join(root, "copy"), scratch],
@@ -1398,14 +1408,14 @@ describe("SandboxAdapter.start", () => {
 		);
 	});
 
-	it("denies writes to what sandbox-runtime would make writable under every spelling of the home directory", async () => {
+	it("denies reading what sandbox-runtime would make writable under every spelling of the home directory", async () => {
 		mkdirSync(join(root, "vault", "inner"), { recursive: true });
 		mkdirSync(join(root, "vault", "home", ".npm", "_logs"), { recursive: true });
 		mkdirSync(join(root, "h", "home", ".npm", "_logs"), { recursive: true });
 		symlinkSync(join(root, "vault", "inner"), join(root, "h", "link"));
 		vi.stubEnv("HOME", `${root}/h/link/../home`);
 		const { sandbox } = await started();
-		expect(sandbox.policies[0]!.denyWrite).toEqual(
+		expect(sandbox.policies[0]!.deny).toEqual(
 			expect.arrayContaining([
 				join(root, "h", "home", ".npm", "_logs"),
 				join(root, "vault", "home", ".npm", "_logs"),
@@ -1413,17 +1423,185 @@ describe("SandboxAdapter.start", () => {
 		);
 	});
 
-	it("denies writes to what sandbox-runtime would make writable under the home directory, where it exists", async () => {
+	it("denies reading what sandbox-runtime would make writable under the home directory, whether or not it exists", async () => {
 		mkdirSync(join(host.home, ".npm", "_logs"), { recursive: true });
 		const { sandbox } = await started();
-		expect(sandbox.policies[0]!.denyWrite).toEqual(["/tmp/claude", join(host.home, ".npm", "_logs")]);
-		mkdirSync(join(host.home, ".claude", "debug"), { recursive: true });
-		const again = await started();
-		expect(again.sandbox.policies[0]!.denyWrite).toEqual([
-			"/tmp/claude",
+		expect(sandbox.policies[0]!.deny.slice(-2)).toEqual([
 			join(host.home, ".npm", "_logs"),
 			join(host.home, ".claude", "debug"),
 		]);
+		expect(sandbox.policies[0]!.denyWrite).toEqual(["/tmp/claude"]);
+	});
+
+	it.each([
+		["alone", ["~/.npm/_logs"]],
+		["after a read sandbox-runtime makes nothing writable for", ["~/.npm", "~/.npm/_logs"]],
+		["before one", ["~/.npm/_logs", "~/.npm"]],
+		["beside one it sorts after", ["~/.npm/_logs2", "~/.npm/_logs"]],
+	])("starts no command that reads a directory sandbox-runtime would make writable, %s", async (_, read) => {
+		const logs = join(host.home, ".npm", "_logs");
+		mkdirSync(logs, { recursive: true });
+		mkdirSync(join(host.home, ".npm", "_logs2"));
+		const { found, sandbox, spawns } = adapter(read);
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		const command = found.start(request(), () => {});
+		await tick();
+		expect(sandbox.calls).not.toContain("wrap");
+		expect(spawns).toEqual([]);
+		expect(await rejection(command.wait(), WorkspaceError)).toMatchObject({
+			code: "unavailable",
+			message: `the sandbox did not start: sandbox-runtime would make ${logs} writable`,
+		});
+	});
+
+	it("starts a command that reads nothing", async () => {
+		const { found, sandbox } = adapter([]);
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		found.start(request(), () => {});
+		await tick();
+		expect(sandbox.calls).toEqual(["open", "wrap"]);
+	});
+
+	it("starts a command that reads the directory above one sandbox-runtime would make writable, one beside it, or one under it", async () => {
+		mkdirSync(join(host.home, ".npm", "_logs", "sub"), { recursive: true });
+		mkdirSync(join(host.home, ".npm", "_logs2"));
+		const { found, sandbox } = adapter(["~/.npm", "~/.npm/_logs2", "~/.npm/_logs/sub"]);
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		found.start(request(), () => {});
+		await tick();
+		expect(sandbox.calls).toContain("wrap");
+	});
+
+	it.each([
+		[
+			"a link at it",
+			(target: string) => symlinkSync(target, join(host.home, ".npm", "_logs")),
+			(target: string) => target,
+		],
+		[
+			"a link at its parent",
+			(target: string) => {
+				rmSync(join(host.home, ".npm"), { recursive: true });
+				mkdirSync(join(target, "_logs"));
+				symlinkSync(target, join(host.home, ".npm"));
+			},
+			(target: string) => join(target, "_logs"),
+		],
+	])(
+		"denies reading where %s of one sandbox-runtime would make writable leads, and starts a command that reads it",
+		async (_, link, logs) => {
+			const target = join(root, "target");
+			mkdirSync(join(host.home, ".npm"), { recursive: true });
+			mkdirSync(target);
+			link(target);
+			const { found, sandbox } = adapter([logs(target)]);
+			expect(await found.unavailable(recipe)).toBeUndefined();
+			found.start(request(), () => {});
+			await tick();
+			expect(sandbox.policies[0]!.deny).toEqual(
+				expect.arrayContaining([join(host.home, ".npm", "_logs"), logs(target)]),
+			);
+			expect(sandbox.calls).toContain("wrap");
+		},
+	);
+
+	it("starts no command sandbox-runtime would give a write under a home directory that changed after the workspace opened", async () => {
+		const later = join(root, "later");
+		const logs = join(later, ".npm", "_logs");
+		mkdirSync(logs, { recursive: true });
+		const { found, sandbox } = adapter([logs]);
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		vi.stubEnv("HOME", later);
+		const command = found.start(request(), () => {});
+		await tick();
+		expect(sandbox.calls).not.toContain("wrap");
+		await expect(command.wait()).rejects.toThrow(`sandbox-runtime would make ${logs} writable`);
+	});
+
+	it("asks which writes sandbox-runtime would make once the sandbox has opened, under the home directory it finds then", async () => {
+		const later = join(root, "later");
+		const logs = join(later, ".npm", "_logs");
+		mkdirSync(logs, { recursive: true });
+		const sandbox = new FakeSandbox();
+		let open = () => {};
+		sandbox.openGate = new Promise((resolve) => {
+			open = resolve;
+		});
+		const { found, spawns } = adapter([logs], { sandbox });
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		const command = found.start(request(), () => {});
+		await tick();
+		vi.stubEnv("HOME", later);
+		open();
+		await tick();
+		expect(sandbox.calls).not.toContain("wrap");
+		expect(spawns).toEqual([]);
+		await expect(command.wait()).rejects.toThrow(
+			`sandbox-runtime would make ${logs} and ${join(later, ".claude", "debug")} writable`,
+		);
+	});
+
+	it.each([
+		["", false, undefined],
+		[", and says so when its session will not close", true, "close failed"],
+	])("closes the session of a command it refused and removes its scratch%s", async (_, failClose, message) => {
+		mkdirSync(join(host.home, ".npm", "_logs"), { recursive: true });
+		const sandbox = new FakeSandbox();
+		sandbox.failClose = failClose;
+		const { found } = adapter(["~/.npm/_logs"], { sandbox });
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		const command = found.start(request(), () => {});
+		await rejection(command.wait(), WorkspaceError);
+		if (message === undefined) await command.end();
+		else expect(await rejection(command.end(), Error)).toMatchObject({ message });
+		expect(sandbox.calls).toEqual(["open", "close"]);
+		expect(readdirSync(join(root, "scratch"))).toEqual([]);
+	});
+
+	it("opens a directory sandbox-runtime would make writable only under another home of the user's, where it makes none", async () => {
+		const other = join(root, "other");
+		const logs = join(other, ".npm", "_logs");
+		mkdirSync(logs, { recursive: true });
+		host = { ...host, otherHomes: [other] };
+		const { found, sandbox } = adapter([logs]);
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		found.start(request(), () => {});
+		await tick();
+		expect(sandbox.policies[0]!.read).toContain(logs);
+	});
+
+	it("denies a directory sandbox-runtime would make writable that is there during the wrap and gone after it", async () => {
+		const sandbox = new FakeSandbox();
+		const logs = join(host.home, ".npm", "_logs");
+		sandbox.onWrap = () => {
+			mkdirSync(logs, { recursive: true });
+			rmSync(logs, { recursive: true });
+			return undefined;
+		};
+		const { found } = adapter(undefined, { sandbox });
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		found.start(request(), () => {});
+		await tick();
+		const last = sandbox.policies.at(-1)!;
+		expect([...last.deny, ...last.denyWrite]).toContain(logs);
+	});
+
+	it("releases each wrap it made once its command ends", async () => {
+		const sandbox = new FakeSandbox();
+		sandbox.onWrap = () => {
+			mkdirSync(join(host.home, ".npm", "_logs"), { recursive: true });
+			return undefined;
+		};
+		const { found, child } = adapter(undefined, { sandbox });
+		child.dies = true;
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		const command = found.start(request(), () => {});
+		await tick();
+		child.marker.write("s");
+		await tick();
+		await command.end();
+		const count = (call: string) => sandbox.calls.filter((made) => made === call).length;
+		expect(count("cleanup")).toBe(count("wrap"));
 	});
 
 	it("removes the scratch it made when it cannot build the command", async () => {
@@ -1431,7 +1609,7 @@ describe("SandboxAdapter.start", () => {
 		expect(await found.unavailable(recipe)).toBeUndefined();
 		const real = vi.mocked(lstatSync).getMockImplementation()!;
 		vi.mocked(lstatSync).mockImplementation(((path, options) => {
-			if (String(path).endsWith(join(".npm", "_logs"))) throw new Error("EACCES: permission denied");
+			if (path === `/private${sandboxWorkspaceSettings.shared}`) throw new Error("EACCES: permission denied");
 			return real(path, options);
 		}) as typeof lstatSync);
 		try {
