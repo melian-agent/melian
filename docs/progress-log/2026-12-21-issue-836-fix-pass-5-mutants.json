@@ -1,0 +1,287 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "fa03cd7189653d040f45fd2af728a0bd18e14fb8",
+		"head": "693210852060730343f1f0c08efd44dcacacd226"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/docker-workspace.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 183,
+			"column": 46,
+			"endLine": 183,
+			"endColumn": 112,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f22bed4f69856d4be51b4454bea24da4e667abb6320ae4028571c811f40518dd"
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 309,
+			"column": 49,
+			"endLine": 314,
+			"endColumn": 1,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "685c2024bd1ab7b3e7df21735e07a3adccdb76d25974b33e226472bf4199abe6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"find",
+						"keeps the daemon's words for the runtimes {\"runc\":{\"path\":\"/usr/bin/runc\"}} out of the reason"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 310,
+			"column": 18,
+			"endLine": 310,
+			"endColumn": 58,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c45abfc0f1d8be49fe1b90d46d1bfe6f34bc6cfbdbda3ce0c1b1c247e65c20c5"
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 311,
+			"column": 18,
+			"endLine": 311,
+			"endColumn": 56,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9606c75c0140da9937da6df005a3b6148fd3987bc0fb750d4930ed7d749039ec"
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 312,
+			"column": 24,
+			"endLine": 312,
+			"endColumn": 82,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4bb42dd2d4be27a6d81c2e912bd143d22a905e3d0895b4938a8fc03e72198017"
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 313,
+			"column": 21,
+			"endLine": 313,
+			"endColumn": 61,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "de4d8285687d16ae5ed2d7d03c7760d0b0197d1ee9dc7150e0af9aed6affd853"
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 430,
+			"column": 6,
+			"endLine": 430,
+			"endColumn": 38,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "runsc instanceof RunscRuntime",
+			"status": "generated",
+			"id": "73652a531afd51ce99f90bc119cfd26ce53e6ce8bf6cdd8caea837d9777a5384",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"find",
+						"names the client, the server, the platform, runsc, the seccomp profile, the CPUs and the user as its kind"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 430,
+			"column": 6,
+			"endLine": 430,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "de7e1294c0c5fbf3fefe3b8c4d251e0af888fb08efe00a8eecd8059ee7a5313e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"find",
+						"names the client, the server, the platform, runsc, the seccomp profile, the CPUs and the user as its kind"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 430,
+			"column": 6,
+			"endLine": 430,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d051fd9d060ca259ac721a87f9d245e572b9467a635d273c00c58147cf5f71f9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"find",
+						"opens nothing, and builds no kind, for the runtimes {\"runc\":{\"path\":\"runc\"}}"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 430,
+			"column": 40,
+			"endLine": 433,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ecadea13c82f9c1815d13ddf7ef671461e7455f320797647f91158e7e8d9ae57",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"find",
+						"opens nothing, and builds no kind, for the runtimes {\"runc\":{\"path\":\"runc\"}}"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 432,
+			"column": 44,
+			"endLine": 432,
+			"endColumn": 67,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "219a4cebb154c6de711f573e500ffc5a4ecec9634429f50f4c8dd1580e79f3f0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"find",
+						"keeps the daemon's words for the runtimes {\"runsc\":{\"runtimeType\":\"shim‮evil\"}} out of the reason"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 432,
+			"column": 44,
+			"endLine": 432,
+			"endColumn": 67,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "18e748e1b46bb4d16f6574307a054a2bcf5c807d95639e9db7edab403d7b3686",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"find",
+						"keeps the daemon's words for the runtimes {\"runc\":{\"path\":\"/usr/bin/runc\"}} out of the reason"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 432,
+			"column": 44,
+			"endLine": 432,
+			"endColumn": 67,
+			"mutatorName": "EqualityOperator",
+			"replacement": "runsc.reason !== reason",
+			"status": "generated",
+			"id": "59ddac2dec3aa8e0b3a866a5e7e6161ceb9153cd1c573e83a761cb0dbbd62c1c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"find",
+						"keeps the daemon's words for the runtimes {\"runc\":{\"path\":\"/usr/bin/runc\"}} out of the reason"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 519,
+			"column": 111,
+			"endLine": 521,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "693b5239347a162c071290e981f2589e40d1bf73b136bf6b7fc22fbbaa272708",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"a root Melian's copy",
+						"reads an inspection that failed as a command that never started"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 14,
+	"omitted": 0,
+	"unmutated": []
+}
