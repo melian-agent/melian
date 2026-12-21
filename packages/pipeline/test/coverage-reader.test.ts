@@ -3221,6 +3221,11 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 			candidate: false,
 			open: [probing.id],
 		});
+		const plain = run({ world: W1, sightings: [P0()] });
+		const again = judged([plain], P0(), W1, "refuted", { version: "0123456789abcdef" });
+		const answer = read(reviewed(plain, again), { world: W1 });
+		expect(state(answer)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: true, open: [plain.id] });
+		expect(answer.candidates.map(({ sightings }) => sightings.map(({ record }) => record))).toEqual([[plain.id]]);
 	});
 
 	describe("a fallen sighting's debt", () => {

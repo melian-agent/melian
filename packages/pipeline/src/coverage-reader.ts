@@ -399,7 +399,7 @@ class Sighting {
 	readonly stored: unknown;
 	readonly citation: FindingCitation;
 	readonly cited: readonly FileEntries[];
-	/** The hash of the finding as its record holds it, by which a claim's `from` names it. */
+	// The hash of the finding as its record holds it, by which a claim's `from` names it.
 	readonly hash: string;
 
 	constructor(record: CountedRead, stored: unknown, cited: readonly FileEntries[]) {
@@ -412,7 +412,7 @@ class Sighting {
 		this.hash = canonicalHash(stored);
 	}
 
-	/** Whether only a judgement shown this sighting's own probes can close it: a probing run's, not its planner's. */
+	// Whether only a judgement shown this sighting's own probes can close it: a probing run's, not its planner's.
 	probing(): boolean {
 		return this.record.payload.probe && !(this.finding.properties.source.version ?? "").endsWith("@planner");
 	}
@@ -512,12 +512,10 @@ class Judgements {
 		);
 	}
 
-	/**
-	 * What closes each of the finding's open sightings, by the one rule of the owed-only round decision: a standing one by a
-	 * claim whose `from` names it, or by a dismissal that applies to it, unless its lens has left the policy, when only a
-	 * dismissal does. `fallen` are its fallen sightings still owed, which nothing here closes. The finding is decided only
-	 * once every open sighting is closed.
-	 */
+	// What closes each of the finding's open sightings, by the one rule of the owed-only round decision: a standing one by a
+	// claim whose `from` names it, or by a dismissal that applies to it, unless its lens has left the policy, when only a
+	// dismissal does. `fallen` are its fallen sightings still owed, which nothing here closes. The finding is decided only
+	// once every open sighting is closed.
 	of(
 		id: string,
 		standing: readonly Sighting[],
@@ -548,7 +546,7 @@ class Judgements {
 		};
 	}
 
-	/** The claims on `id` that apply to `sighting`, each with its verification record's ID. */
+	// The claims on `id` that apply to `sighting`, each with its verification record's ID.
 	closing(id: string, sighting: Sighting): readonly { id: string; claim: CountedClaim }[] {
 		return this.#records.claims.filter(
 			({ claim, named }) => claim.id === id && this.#applies(claim, named, sighting),
