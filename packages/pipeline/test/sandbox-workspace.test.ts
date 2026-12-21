@@ -1500,6 +1500,44 @@ describe("SandboxAdapter.start", () => {
 		await expect(command.wait()).rejects.toThrow(`sandbox-runtime would make ${logs} writable`);
 	});
 
+	it("asks which writes sandbox-runtime would make once the sandbox has opened, under the home directory it finds then", async () => {
+		const later = join(root, "later");
+		const logs = join(later, ".npm", "_logs");
+		mkdirSync(logs, { recursive: true });
+		const sandbox = new FakeSandbox();
+		let open = () => {};
+		sandbox.openGate = new Promise((resolve) => {
+			open = resolve;
+		});
+		const { found, spawns } = adapter([logs], { sandbox });
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		const command = found.start(request(), () => {});
+		await tick();
+		vi.stubEnv("HOME", later);
+		open();
+		await tick();
+		expect(sandbox.calls).not.toContain("wrap");
+		expect(spawns).toEqual([]);
+		await expect(command.wait()).rejects.toThrow(`sandbox-runtime would make ${logs} and `);
+	});
+
+	it.each([
+		["", false, undefined],
+		[", and says so when its session will not close", true, "close failed"],
+	])("closes the session of a command it refused and removes its scratch%s", async (_, failClose, message) => {
+		mkdirSync(join(host.home, ".npm", "_logs"), { recursive: true });
+		const sandbox = new FakeSandbox();
+		sandbox.failClose = failClose;
+		const { found } = adapter(["~/.npm/_logs"], { sandbox });
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		const command = found.start(request(), () => {});
+		await rejection(command.wait(), WorkspaceError);
+		if (message === undefined) await command.end();
+		else expect(await rejection(command.end(), Error)).toMatchObject({ message });
+		expect(sandbox.calls).toEqual(["open", "close"]);
+		expect(readdirSync(join(root, "scratch"))).toEqual([]);
+	});
+
 	it("opens a directory sandbox-runtime would make writable only under another home of the user's, where it makes none", async () => {
 		const other = join(root, "other");
 		const logs = join(other, ".npm", "_logs");
