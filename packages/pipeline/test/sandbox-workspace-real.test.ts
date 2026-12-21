@@ -202,19 +202,19 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 			"makes npm's logs writable exactly when getDefaultWritePaths says so, for a policy that reads %s",
 			async (_, read, writable) => {
 				const ownHome = process.env.HOME;
-				process.env.HOME = home;
 				const logs = join(home, ".npm", "_logs");
-				mkdirSync(join(logs, "sub"), { recursive: true });
-				const policy: ProbePolicy = {
-					deny: [home, ...convenienceWrites()],
-					denyGlobs: [],
-					read: [join(home, read)],
-					write: [],
-					denyWrite: [],
-				};
 				const sandbox = new RuntimeSandbox();
-				await sandbox.open();
 				try {
+					process.env.HOME = home;
+					mkdirSync(join(logs, "sub"), { recursive: true });
+					const policy: ProbePolicy = {
+						deny: [home, ...convenienceWrites()],
+						denyGlobs: [],
+						read: [join(home, read)],
+						write: [],
+						denyWrite: [],
+					};
+					await sandbox.open();
 					expect(convenienceWrites(readRules(policy)).includes(logs)).toBe(writable);
 					const argv = await sandbox.wrap(`echo x 2>/dev/null > '${join(logs, "planted")}'; echo ran`, policy);
 					const output = await new Promise<string>((resolve, reject) => {
@@ -230,10 +230,10 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 					expect(output).toBe("ran\n");
 					expect(existsSync(join(logs, "planted"))).toBe(writable);
 				} finally {
-					await sandbox.close();
 					if (ownHome === undefined) delete process.env.HOME;
 					else process.env.HOME = ownHome;
 					rmSync(join(home, ".npm"), { recursive: true, force: true });
+					await sandbox.close();
 				}
 			},
 		);
