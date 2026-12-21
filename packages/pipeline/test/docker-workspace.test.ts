@@ -748,16 +748,16 @@ describe("start", () => {
 
 	// The client, the daemon and an image's shell write this text, and a terminal or log prints the error.
 	it("escapes Docker's words in a command that never started, and in a kill that failed", async () => {
-		const escape = "\u001b]0;pwned\u0007\u202eevil";
+		const hostile = "\u001b]0;pwned\u0007\u202eevil";
 		const docker = new FakeDocker();
 		docker.killExits = false;
 		for (const name of ["melian-ws-test0", "melian-ws-test1"])
-			docker.answers.set(`kill ${name}`, { code: 1, stdout: "", stderr: escape });
+			docker.answers.set(`kill ${name}`, { code: 1, stdout: "", stderr: hostile });
 		const adapter = await DockerAdapter.find(docker.options());
 		const started = adapter.start(request, () => {});
 		await until(() => docker.commands().length >= 1);
 		const run = docker.commands()[0]!;
-		run.process.say(`${escape}\n`);
+		run.process.say(`${hostile}\n`);
 		run.process.close(125);
 		const failure = await started.wait().catch((error: unknown) => error as Error);
 		expect((failure as Error).message).toBe("the command never started: \\u001b]0;pwned\\u0007\\u202eevil");
