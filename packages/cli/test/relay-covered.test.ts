@@ -323,7 +323,12 @@ describe("an owed-only round's records", { timeout: 60_000 }, () => {
 			gitIn(fixture.io.cwd, "update-ref", "refs/melian/pull/7/head", fixture.changeset.revision.head);
 			vi.spyOn(targets, "pullRequestChangeset").mockResolvedValue(fixture.changeset);
 			let out = "";
-			const read = { ...fixture.io, stdout: (text: string) => void (out += text) };
+			const read = {
+				...fixture.io,
+				stdout: (text: string) => {
+					out += text;
+				},
+			};
 			// No reader reads a store at a basis until issue #877, so the stored round reads not reviewed, saying why.
 			expect(await main(["findings", "#7", "--records", `dir:${round.out}`], read)).toBe(0);
 			expect(out).toContain("names a basis, and no reader of a round's records reads a store at one yet");

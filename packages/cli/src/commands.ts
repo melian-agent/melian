@@ -43,7 +43,6 @@ import {
 	FilePolicies,
 	NpmSource,
 	OwedRead,
-	type OwedRow,
 	openPublishHarness,
 	openReviewHarness,
 	PrepareSpans,
