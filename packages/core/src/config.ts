@@ -169,6 +169,9 @@ export const workspaceRecipe = {
 	count: 8,
 	length: 1000,
 	command: /^[^\0\n\r]+$/,
+	/** A directory of the host a Linux workspace's commands may read: absolute, or under the home directory by `~/`. */
+	read: /^(\/|~\/)[^\0\n\r]*$/,
+	reads: 32,
 } as const;
 
 /** The JSON Schema of one `melian.yaml`. Every key is optional, and unknown keys are rejected. */
@@ -184,6 +187,11 @@ export const melianYamlSchema = Type.Object(
 							Type.String({ maxLength: workspaceRecipe.length, pattern: workspaceRecipe.command.source }),
 							{ maxItems: workspaceRecipe.count },
 						),
+					),
+					read: Type.Optional(
+						Type.Array(Type.String({ maxLength: 4096, pattern: workspaceRecipe.read.source }), {
+							maxItems: workspaceRecipe.reads,
+						}),
 					),
 				},
 				strict,
@@ -549,8 +557,14 @@ export interface MelianConfig {
 	/**
 	 * `image`: the image a workspace runs, pinned by digest, absent when the base names none, and then no workspace opens.
 	 * `prepare`: the commands that install a workspace's dependencies before any other command runs there.
+	 * `read`: the host's directories a Linux workspace's commands may read under the home directory, which is otherwise
+	 * denied them, such as a Node install under `~/.nvm`.
 	 */
-	readonly workspace: { readonly image?: string; readonly prepare: readonly string[] };
+	readonly workspace: {
+		readonly image?: string;
+		readonly prepare: readonly string[];
+		readonly read: readonly string[];
+	};
 	readonly comparison: { readonly retirement: { readonly pullRequests: number; readonly recall: number } };
 	/** `emoji`: whether the terminal shows emojis, `auto` when standard output is a UTF-8 terminal. */
 	readonly output: { readonly emoji: "auto" | "on" | "off" };
@@ -600,7 +614,7 @@ const forgedMutationKill: ForbiddenPatternRule = {
 export const defaultConfig: MelianConfig = {
 	trust: { writers: true },
 	probe: { read: ["node_modules"], conditions: [], tools: [] },
-	workspace: { prepare: [] },
+	workspace: { prepare: [], read: [] },
 	comparison: { retirement: { pullRequests: 10, recall: 0.75 } },
 	output: { emoji: "auto" },
 	publish: { emoji: "on", walkthrough: { enabled: true, collapsed: true, diagrams: true } },

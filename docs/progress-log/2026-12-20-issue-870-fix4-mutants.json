@@ -1,0 +1,50 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "c660da5bdb593483715ff1e5607256359fc03e63",
+    "head": "14336c2759c6710df914dc91dbcaa982d78673ee"
+  },
+  "claimsIn": [
+    "packages/core/src/changeset.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+  "mutants": [
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 217,
+      "column": 2,
+      "endLine": 217,
+      "endColumn": 17,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "d2a3299b30e89bf8ed8f3166d707da1e2bfb7ea321061182e9d1baadab24976a"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 11,
+      "column": 35,
+      "endLine": 11,
+      "endColumn": 101,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ae4a554e1710bc637c9b0957d0d16d9ec282369bd0ad455a5aaae5ced8e30287"
+    }
+  ],
+  "total": 2,
+  "omitted": 0,
+  "unmutated": []
+}

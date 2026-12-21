@@ -1,0 +1,103 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "b43cc45eb5c9a2861ef2480356bd61dcde778ae2",
+		"head": "cacf7933af391de209824d7c2b4f0778e1e39427"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/sandbox-workspace.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 552,
+			"column": 34,
+			"endLine": 552,
+			"endColumn": 86,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "edc23f63d2e2ced6f86df9b3ad07d5c8be010d9fda3645b1844c8d7c0c47a011",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"ending a command",
+						"kills a running sandbox by its own process, closes the session and removes the scratch, once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 552,
+			"column": 58,
+			"endLine": 552,
+			"endColumn": 64,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "82192bc73f189580369258f8514798d8b9ea190a12f00510bec87b3b369fe397"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 552,
+			"column": 66,
+			"endLine": 552,
+			"endColumn": 85,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "34840b13f83610e81239ade002e8cfdda2b0a01119786b28c7f2a1fe85dfdd90",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"ending a command",
+						"kills a running sandbox by its own process, closes the session and removes the scratch, once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 552,
+			"column": 80,
+			"endLine": 552,
+			"endColumn": 84,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "500794bc95db7b7ad3ecc7df1484a23e76b50c0e345329ec792b7e5cc5e2ee61",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"ending a command",
+						"kills a running sandbox by its own process, closes the session and removes the scratch, once"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 4,
+	"omitted": 0,
+	"unmutated": []
+}

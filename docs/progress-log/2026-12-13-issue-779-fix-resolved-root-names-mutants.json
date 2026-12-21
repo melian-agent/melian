@@ -1,0 +1,195 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "22a90647a347090457bdc8ae665556da962cdc9b",
+		"head": "17fb397e23cd7c028caf1fa6570073ef0e72af48"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/sandbox-workspace.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 178,
+			"column": 6,
+			"endLine": 178,
+			"endColumn": 18,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b8ac0e8cbcbad596cc05af2e3ec3d6c8a1030d8166709c043c96451580398018",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.find",
+						"walks the opened directories to the limit it is given"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 178,
+			"column": 6,
+			"endLine": 178,
+			"endColumn": 18,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1bd36512eef5b2265a062e7b4cb6e925b1753594eddc2da42eda08cba1288a47",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"a directory named .ssh outside every listed path",
+						"is refused as the opened directory"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 178,
+			"column": 6,
+			"endLine": 178,
+			"endColumn": 18,
+			"mutatorName": "EqualityOperator",
+			"replacement": "named === -1",
+			"status": "generated",
+			"id": "9dc3614b93d1764645cd89a8f60356df94eeafaca6481d6fec82a66cc2432580",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.find",
+						"walks the opened directories to the limit it is given"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 178,
+			"column": 16,
+			"endLine": 178,
+			"endColumn": 18,
+			"mutatorName": "UnaryOperator",
+			"replacement": "+1",
+			"status": "generated",
+			"id": "5f347fed69859c49746be6bec5e89c3819d7d1c3abf968018ae105e5c2caf205",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.find",
+						"walks the opened directories to the limit it is given"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 179,
+			"column": 10,
+			"endLine": 181,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "df481f5bc712ad9f5d3c61435cc343debb1da1c6953aed4b1bd6583a926586de",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"a directory named .ssh outside every listed path",
+						"is refused as the opened directory"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 180,
+			"column": 13,
+			"endLine": 180,
+			"endColumn": 121,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f9dac158233d3383c6bbd21a2d12c6a68412da77c06855c74d6f58fe0e439017"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 180,
+			"column": 54,
+			"endLine": 180,
+			"endColumn": 79,
+			"mutatorName": "MethodExpression",
+			"replacement": "parts",
+			"status": "generated",
+			"id": "c12f364732e61723699fb78f91ae0b8b15d9995f6c77d7d37d168d18caf3317a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"a directory named .ssh outside every listed path",
+						"is refused as an ancestor of it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 180,
+			"column": 69,
+			"endLine": 180,
+			"endColumn": 78,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "named - 1",
+			"status": "generated",
+			"id": "c24d395590baec47f8d2a050d8b410da73b061906324b907df1ab88c5851f9e1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"a directory named .ssh outside every listed path",
+						"is refused as the opened directory"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 8,
+	"omitted": 0,
+	"unmutated": []
+}

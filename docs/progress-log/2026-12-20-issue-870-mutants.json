@@ -1,0 +1,2427 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "62ebdc683ac60039e00d3c4e85721757b58395e0",
+		"head": "6c3ee73f12db8cca247f36c5acdc850abb5df032"
+	},
+	"claimsIn": [
+		"packages/core/src/changeset.ts",
+		"packages/pipeline/src/coverage-reader.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 184,
+			"column": 20,
+			"endLine": 184,
+			"endColumn": 53,
+			"mutatorName": "Regex",
+			"replacement": "/(?:[0-9a-f]{40}|[0-9a-f]{64})$/",
+			"status": "generated",
+			"id": "321ce1c0cb124f318a37a99f209801e9a2bc1539376b6de0ce429c962f0b2431",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"runs no git for a side that is not a commit ID"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 184,
+			"column": 20,
+			"endLine": 184,
+			"endColumn": 53,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:[0-9a-f]{40}|[0-9a-f]{64})/",
+			"status": "generated",
+			"id": "081ccdd41f0ede46db04c67ce39bf7d13508bd7ee49082551b5f9e945737542f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"runs no git for a side that is not a commit ID"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 184,
+			"column": 20,
+			"endLine": 184,
+			"endColumn": 53,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:[0-9a-f]|[0-9a-f]{64})$/",
+			"status": "generated",
+			"id": "5401f4b6cf09b4f4e23405e237ad45c6705d128f3b2ed452ef6cd08d6005d0bd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 184,
+			"column": 20,
+			"endLine": 184,
+			"endColumn": 53,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:[^0-9a-f]{40}|[0-9a-f]{64})$/",
+			"status": "generated",
+			"id": "31042b8c6d62d68ceec32fcf5a971cc9d3467ddb47c7a14283e5b471c400d94c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 184,
+			"column": 20,
+			"endLine": 184,
+			"endColumn": 53,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:[0-9a-f]{40}|[0-9a-f])$/",
+			"status": "generated",
+			"id": "b0780bc2b089acc599b85827404d0a3881f65c4bc5db753829e0c73e5abc7614",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"runs no git for a side that is not a commit ID"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 184,
+			"column": 20,
+			"endLine": 184,
+			"endColumn": 53,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:[0-9a-f]{40}|[^0-9a-f]{64})$/",
+			"status": "generated",
+			"id": "9d34a9aba4c69345862fb98749f307c3ac06cb21d76ea93e0cf9625e75c02f47",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"runs no git for a side that is not a commit ID"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 185,
+			"column": 19,
+			"endLine": 185,
+			"endColumn": 43,
+			"mutatorName": "Regex",
+			"replacement": "/(?:[ADMT]|[MR]\\d{3})$/",
+			"status": "generated",
+			"id": "97a95ef994ec96ab13e29a307abfdccccd55b5a6e201047612f8b7f2d3e374df",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing for output it does not read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 185,
+			"column": 19,
+			"endLine": 185,
+			"endColumn": 43,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:[ADMT]|[MR]\\d{3})/",
+			"status": "generated",
+			"id": "47d1289a67debfcadb70235fae5dc3e14364a3916cbe5445a878291f2c482b74",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing for output it does not read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 185,
+			"column": 19,
+			"endLine": 185,
+			"endColumn": 43,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:[^ADMT]|[MR]\\d{3})$/",
+			"status": "generated",
+			"id": "6a5c3e55a5f744ec40c1f3dfe6136c72462c300eb68255136c1303954194e360",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 185,
+			"column": 19,
+			"endLine": 185,
+			"endColumn": 43,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:[ADMT]|[^MR]\\d{3})$/",
+			"status": "generated",
+			"id": "4cb816e1557eff8b4405ff823e300369c565ac532b9018432402e1f7d6cd8213",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 185,
+			"column": 19,
+			"endLine": 185,
+			"endColumn": 43,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:[ADMT]|[MR]\\d)$/",
+			"status": "generated",
+			"id": "d0a6da2be1290249f63c6b7ddfe5bb2d5b48df88b044824ad5967a0894428c07",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 185,
+			"column": 19,
+			"endLine": 185,
+			"endColumn": 43,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:[ADMT]|[MR]\\D{3})$/",
+			"status": "generated",
+			"id": "416b4a39d9c789f55665c3d5b53fdd21e860503b9cb6b4cf20bfbfd7caa54a98",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 198,
+			"column": 44,
+			"endLine": 241,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "507cf81ea63f783a8000d331e15ff59afb1780158735f5c053a59f59e37095a9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 199,
+			"column": 5,
+			"endLine": 199,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c352049aca311b7b3ed1d73db1482cfe4eaad2dafd3e11af7b7e934c2af20553",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 199,
+			"column": 5,
+			"endLine": 199,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "70ad970e9ba4898fa6f01282b7ffb364408a3d0cffbbbe4871ebc6385e16733d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"runs no git for a side that is not a commit ID"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 199,
+			"column": 5,
+			"endLine": 199,
+			"endColumn": 53,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!commitShape.test(from) && !commitShape.test(to)",
+			"status": "generated",
+			"id": "4f12553bc3c5c7fb856931bc2557191fd8fd15b875a91ae699d32d3be8f09624",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"runs no git for a side that is not a commit ID"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 199,
+			"column": 5,
+			"endLine": 199,
+			"endColumn": 28,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "commitShape.test(from)",
+			"status": "generated",
+			"id": "baf446f4085fb8e97211f04908225842e436abd5802452b4a4df6971cd115735",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 199,
+			"column": 32,
+			"endLine": 199,
+			"endColumn": 53,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "commitShape.test(to)",
+			"status": "generated",
+			"id": "dbcb2c20e0c5eaeb59aa73a229bc57e65df85f20c497628203245dccee60999b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 200,
+			"column": 14,
+			"endLine": 216,
+			"endColumn": 2,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "02187ebc22620e5888524ae6e2968db534850bedc4564a002d222b9950bdcaf9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 201,
+			"column": 2,
+			"endLine": 201,
+			"endColumn": 6,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fcf885586915a05e346b64add5bcdb9aefe74023124ac8415efdce03cf4f34b8"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 202,
+			"column": 2,
+			"endLine": 202,
+			"endColumn": 21,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5b4851f90daaae39e7b1ef9d3cfcaecb1832ec8f2b8e627104330defaf8b2416"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 203,
+			"column": 2,
+			"endLine": 203,
+			"endColumn": 8,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9705eb7fa743abb378020ea672f7ab8d1e242a6b3fcc5ba2464d5fcee48be6b9"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 204,
+			"column": 2,
+			"endLine": 204,
+			"endColumn": 14,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b2cf39ec6d4d9c35ca75d3d1453c35a3ab07389d8a5a21d7424b8a4c4b2335bb"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 205,
+			"column": 2,
+			"endLine": 205,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3247e7b3f1077803274ff76306e7e02a635014ee58dd54df680e6592b2f6c7c4"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 206,
+			"column": 2,
+			"endLine": 206,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d19b2e4871e58d8712f1e43202c9ff071854b0a1780fd8ebb172ec7bc52d549d"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 207,
+			"column": 2,
+			"endLine": 207,
+			"endColumn": 28,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a2c3b32ff3cdf3f3efc03290b3ed86333897056959738460b2cac43465bb0407"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 208,
+			"column": 2,
+			"endLine": 208,
+			"endColumn": 6,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a5d4f01e3e0b180c31d3edc192ba611655dcafea71849ef9260d0c9576d63277"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 209,
+			"column": 2,
+			"endLine": 209,
+			"endColumn": 18,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fcfc8a19bcff07cc4d7235fde65d5ddea93f58635ca59aea232cb29c9d88e7fb"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 210,
+			"column": 2,
+			"endLine": 210,
+			"endColumn": 10,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b155346da7d813883346d07611ce9553e5b6b79438deaa0b78cf34e74998a0de"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 211,
+			"column": 2,
+			"endLine": 211,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1c677f01566759259e02bbba559da773912fee1fee9b5795b8f8871f28503230"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 212,
+			"column": 2,
+			"endLine": 212,
+			"endColumn": 6,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "99097802f9a1291356e601969dd30fedcdf15af1a3e75742cb1100505b0f49cf"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 215,
+			"column": 2,
+			"endLine": 215,
+			"endColumn": 6,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "59d566ca31d201aa5fc6948685a3cc6fe489c0c05179b16f296a328b86bb5b32"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 217,
+			"column": 42,
+			"endLine": 217,
+			"endColumn": 56,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9f9e03c02a4f6b4276d134c55f93245b88fc87425a1ba5243a97b330e5a17a06",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing once git fails or passes its deadline"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 218,
+			"column": 5,
+			"endLine": 218,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2e64517c8c51467c9cbd172de49c3da39aac8067541e411be89f2056a388d9bf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 218,
+			"column": 5,
+			"endLine": 218,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2aa9f4d4e3a6d7c0f76739660631c1c128fe0a8dd40e8a33943164d6cc16e86c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing for a commit the clone does not hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 218,
+			"column": 5,
+			"endLine": 218,
+			"endColumn": 65,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(result === undefined || result.code !== 0) && result.timedOut",
+			"status": "generated",
+			"id": "dbe494c656e2955ef8a0dd081de505a9376f4a0c3752c8b08ceb997d9eadc57c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing for a commit the clone does not hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 218,
+			"column": 5,
+			"endLine": 218,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e456e005a66e3164fe5bb8f737781ac9a016bbe7c335bad88b59490518821daa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing for a commit the clone does not hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 218,
+			"column": 5,
+			"endLine": 218,
+			"endColumn": 46,
+			"mutatorName": "LogicalOperator",
+			"replacement": "result === undefined && result.code !== 0",
+			"status": "generated",
+			"id": "a4ca6611deb11f3416ff9cb2e01310055d4f2546ed45bb0671b285bc2dd93fa0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing for a commit the clone does not hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 218,
+			"column": 5,
+			"endLine": 218,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "83b23735b312d8b2323c79d17e1642783b245eb7d01fc669a68365a44852cb1b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing once git fails or passes its deadline"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 218,
+			"column": 5,
+			"endLine": 218,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "result !== undefined",
+			"status": "generated",
+			"id": "eac1a804e36811b06bdd0d1913b475b3a595d4bbb37a7529341f9b3edaf63b37",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 218,
+			"column": 29,
+			"endLine": 218,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2ed4cc172668a1f512f2f9bd978572802ab23d0b47ecbdefab029cc7844f5558",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing for a commit the clone does not hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 218,
+			"column": 29,
+			"endLine": 218,
+			"endColumn": 46,
+			"mutatorName": "EqualityOperator",
+			"replacement": "result.code === 0",
+			"status": "generated",
+			"id": "499db0d9758e4801c015671d5d31ce7b5f3d79298fce051990d45548bdf5c3d0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 219,
+			"column": 33,
+			"endLine": 219,
+			"endColumn": 40,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "42c89af6523a72717bc13a97d937711119c13336dac6e0ec8db1fba8b59075e5"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 219,
+			"column": 42,
+			"endLine": 219,
+			"endColumn": 57,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "84bde53813166066b9bc06e044c170ede149eace9e2b4ccfca2ba8d3ded09717",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing for output it does not read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 219,
+			"column": 51,
+			"endLine": 219,
+			"endColumn": 55,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "760911568116c53abe8b055040dffdc3e8a77f64911ea5d8fa55ab0a3354f1c2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing for output it does not read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 220,
+			"column": 26,
+			"endLine": 220,
+			"endColumn": 28,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "177835eb273843387e4f7d1728f4b3074f87b9c8ae3035beb3d0d0076eff0c54",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 221,
+			"column": 5,
+			"endLine": 228,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2fc54a0921ff6e7b3abbbe4187acb2520deccb1b5b694f775ff9c9fbc75e7d4d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 222,
+			"column": 22,
+			"endLine": 222,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cd63f73d1db77d12fa170c83a8e6f38712f5416ee7bf36cab5a9d8c1df4c08ef",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 222,
+			"column": 22,
+			"endLine": 222,
+			"endColumn": 55,
+			"mutatorName": "EqualityOperator",
+			"replacement": "start <= result.stdoutBytes.length",
+			"status": "generated",
+			"id": "81affe820baebd06c2d853baa0f462f250003ca6c1c3a7f6d46f770a65b95178",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 222,
+			"column": 22,
+			"endLine": 222,
+			"endColumn": 55,
+			"mutatorName": "EqualityOperator",
+			"replacement": "start >= result.stdoutBytes.length",
+			"status": "generated",
+			"id": "1b9b63bf59932fa4c58666ec517a3de6e2b5a840ca1fbacd68b373e959edc733",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 222,
+			"column": 59,
+			"endLine": 227,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "26880518e4feeb161535f7e8d58b551c1b77295e38ec6e7d911a5f09a2bb1cfc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 224,
+			"column": 7,
+			"endLine": 224,
+			"endColumn": 17,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3674cb5212688918795aaa0322a2eaec10a59f0d7297fc5ef62164175c9de2e9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 224,
+			"column": 7,
+			"endLine": 224,
+			"endColumn": 17,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a6002aef7cac3079c55c0e281659c3859b2def106b8c79a5230737b3e5e1ff08",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing for output it does not read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 224,
+			"column": 7,
+			"endLine": 224,
+			"endColumn": 17,
+			"mutatorName": "EqualityOperator",
+			"replacement": "end !== -1",
+			"status": "generated",
+			"id": "60fc20784ea41e9c45066279341c9f9eaca665cef1d8599b313a9be150da97cc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 224,
+			"column": 15,
+			"endLine": 224,
+			"endColumn": 17,
+			"mutatorName": "UnaryOperator",
+			"replacement": "+1",
+			"status": "generated",
+			"id": "e7c21bb4ff7c7bfadf8721db5cc5a3153a51cbfbdbab6482941a699a1b2e0342",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"leaves the debt on the deleted path when the rewrite passes git's rename threshold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 225,
+			"column": 3,
+			"endLine": 225,
+			"endColumn": 72,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "8c218c4bc0743ac2e1376971eadbe2a18b22a44b702dd387d238781de43c3b2e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 226,
+			"column": 11,
+			"endLine": 226,
+			"endColumn": 18,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "end - 1",
+			"status": "generated",
+			"id": "f83064ec35b67aaafbc356345a83c210532c3e5b53dd5a3469ca64928a42699f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 228,
+			"column": 9,
+			"endLine": 230,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "dddce5aadbd68a17508f6b3f6efbc5034e09d4ecda6f6912949c9ed2ecd2fdc9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing for output it does not read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 232,
+			"column": 21,
+			"endLine": 232,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b85f1cabb31850110911d1b42e8f13fadd13242baf5294fbc35fac8ef3cd9b86",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 232,
+			"column": 21,
+			"endLine": 232,
+			"endColumn": 42,
+			"mutatorName": "EqualityOperator",
+			"replacement": "index <= fields.length",
+			"status": "generated",
+			"id": "66129bc39ff85391ac487170ddbdc16f047876146aed5e3c793552d4d8e8c430",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 232,
+			"column": 21,
+			"endLine": 232,
+			"endColumn": 42,
+			"mutatorName": "EqualityOperator",
+			"replacement": "index >= fields.length",
+			"status": "generated",
+			"id": "10e690b7d6c2acf4bb88a7e1d5ac5502f73c48f9315287a40d4ec143461c37a0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 232,
+			"column": 46,
+			"endLine": 239,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b1e895668864d974ca46385204c2284e8b2ddf514ce35aeafe0f76cfc5117f36",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 234,
+			"column": 6,
+			"endLine": 234,
+			"endColumn": 30,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "moveStatus.test(status)",
+			"status": "generated",
+			"id": "f13058a984797cb7896638c4b653bd208bfdd1c588249f083d7ffee132d623af",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 234,
+			"column": 6,
+			"endLine": 234,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9e1ce54779130628776f7679b6f15c6b0ea6c95ab73b7e9de2243169c576fe4b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 234,
+			"column": 6,
+			"endLine": 234,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8f2596e4dffcdaf31adf691902c1b03370dfc39060e3a10d70032e47fd30c1d2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing for output it does not read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 235,
+			"column": 16,
+			"endLine": 235,
+			"endColumn": 38,
+			"mutatorName": "MethodExpression",
+			"replacement": "status.endsWith(\"R\")",
+			"status": "generated",
+			"id": "d87445b9c4b570ff2c41fd29c3e4635180b4023827653d42095d26318a17cbd5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 235,
+			"column": 34,
+			"endLine": 235,
+			"endColumn": 37,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1848680149dfae0094a63b45688ae44827833e771290a24542b02ee416d60514"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 236,
+			"column": 6,
+			"endLine": 236,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c64efb8d3f8908958e716e9d51d4a3c18c7e3a99bd7a2ed83f2c9538a52fd868",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 236,
+			"column": 6,
+			"endLine": 236,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7b0b2dd2718f291e6adb137af10e781e9abe8fc7e561ab858f3e50f5a9d35283",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing for output it does not read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 236,
+			"column": 6,
+			"endLine": 236,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "index + width >= fields.length",
+			"status": "generated",
+			"id": "afc2a62b608001b7660b4d69a3a20baca3c4c8dc60578681b3ab1e4e14ecda42",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 236,
+			"column": 6,
+			"endLine": 236,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "index + width <= fields.length",
+			"status": "generated",
+			"id": "9710a2e45ae746e071ae01899e8e7bbf7eda1f0d29d91293f9c04eb574808f03",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 236,
+			"column": 6,
+			"endLine": 236,
+			"endColumn": 19,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "index - width",
+			"status": "generated",
+			"id": "dbca8ad4a720a629f7a3cda58c85b81fb71757cd3f88dcadff32212ea1aa341e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"answers nothing for output it does not read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 237,
+			"column": 6,
+			"endLine": 237,
+			"endColumn": 17,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "06535fd4247849b7380b4342bc21372e30d53e92e5197068786aa9c9de697b5a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 237,
+			"column": 6,
+			"endLine": 237,
+			"endColumn": 17,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "206a9519ffb1867ae4fa4b4aaf8041c9fbdbda6467d6d03c13f4350b806b88ad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 237,
+			"column": 6,
+			"endLine": 237,
+			"endColumn": 17,
+			"mutatorName": "EqualityOperator",
+			"replacement": "width !== 3",
+			"status": "generated",
+			"id": "2cdfa59231229ba152c8c88b32b66022edf918de246e089f4b359d1da066d3b1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 237,
+			"column": 36,
+			"endLine": 237,
+			"endColumn": 45,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "index - 1",
+			"status": "generated",
+			"id": "73d1563e0070bf0ebf72df47e82cadb099adf946d2963aa396f7f5e2f199b15a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 237,
+			"column": 56,
+			"endLine": 237,
+			"endColumn": 65,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "index - 2",
+			"status": "generated",
+			"id": "785cc3b57d2518068765348ba1aaad8f20d8bd92807cf88563d969d44e8c9b63",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 238,
+			"column": 2,
+			"endLine": 238,
+			"endColumn": 16,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "index -= width",
+			"status": "generated",
+			"id": "a361cebc36ca5d0e4e7bdc4a957906eac0a45755afd754f2571bbff1de4085b1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 11,
+			"column": 35,
+			"endLine": 11,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ae4a554e1710bc637c9b0957d0d16d9ec282369bd0ad455a5aaae5ced8e30287"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 59,
+			"column": 31,
+			"endLine": 59,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9f07120ca738cd3655fc743471b5a3b03aa6d83fdedf5d62271ce34508398dcb"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 245,
+			"column": 7,
+			"endLine": 245,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a4db0d4dd5a40b5078e928eede4dc7b1b6c9c7eab37a52b4548b5da898457964",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"reads now the entries of every path a record of the changeset cites, and of no other"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 245,
+			"column": 7,
+			"endLine": 245,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "72afda04825237bb105c85a16a4d1d9a7ee07e9d8fe341ba3c5f4343e728c6d3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 245,
+			"column": 7,
+			"endLine": 245,
+			"endColumn": 36,
+			"mutatorName": "EqualityOperator",
+			"replacement": "record.revision === undefined",
+			"status": "generated",
+			"id": "62d311b25e8e100a0635752214fb57d359f9321421b5fc11a95cf82d7d211dc8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"reads now the entries of every path a record of the changeset cites, and of no other"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 245,
+			"column": 38,
+			"endLine": 245,
+			"endColumn": 90,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "0d0f74937fef3fdcf3deae24dc7b37576b2b81c807f74b127f307844b90f5264",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 264,
+			"column": 39,
+			"endLine": 264,
+			"endColumn": 62,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "02f13e0756744effe760fa0a7184ecf1343e94a6f7956aef313184656a09b7a7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows the content, not the path, when another file is renamed into the old path"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 267,
+			"column": 28,
+			"endLine": 270,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ccccbb82182c1edd494afbcd9ac0afc1e03faf8e841a95424ab36d0f4b3355fa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 268,
+			"column": 16,
+			"endLine": 268,
+			"endColumn": 48,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "deadlineMs + (clock() - started)",
+			"status": "generated",
+			"id": "dc1462979095d9df25702cf24af2dc4d6a019a654d9b7bd07fd053ba2eb2e992",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"looks up no head once the pass's one deadline of 60 seconds has gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 268,
+			"column": 30,
+			"endLine": 268,
+			"endColumn": 47,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "clock() + started",
+			"status": "generated",
+			"id": "5f78db01a319adf6375616d44de031d32fc3e7a69c11b1917daebd80df12764d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"looks up no head once the pass's one deadline of 60 seconds has gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 269,
+			"column": 19,
+			"endLine": 269,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cd98ca8ce2bed63d2339b764d8949a107978c7c70d33d291c0d769e245fa10a5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"looks up no head once the pass's one deadline of 60 seconds has gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 269,
+			"column": 19,
+			"endLine": 269,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2ec43233d41e54d22058bea93498b60906e2c9a9a40bd69c5d6cde3c2cc12082",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows the content, not the path, when another file is renamed into the old path"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 269,
+			"column": 19,
+			"endLine": 269,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "left >= 0",
+			"status": "generated",
+			"id": "9d9b3d1f159facdf832ae8bf812dd2065ab0f8cde9363b7f8f04b091b5f5e747",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"looks up no head once the pass's one deadline of 60 seconds has gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 269,
+			"column": 19,
+			"endLine": 269,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "left <= 0",
+			"status": "generated",
+			"id": "fecb1498605ea1ed26ff023ed668c7af96bfcb6dea37cd655d6599f4f156c3eb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows the content, not the path, when another file is renamed into the old path"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 293,
+			"column": 27,
+			"endLine": 293,
+			"endColumn": 102,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "95dc275fd515cf4a27a8b7ffed52b9b943feab85c084853fff0e4c9df6fe168e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"covers a file a counted record read whole at its present state"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 309,
+			"column": 56,
+			"endLine": 314,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a410571e7ccbe34c35d526b80418c2b9876ce77b0055d8a3d57b2de3c955ba25",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 310,
+			"column": 6,
+			"endLine": 310,
+			"endColumn": 28,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "this.#moved.has(from)",
+			"status": "generated",
+			"id": "df56b018870a01ba77796509a9f9e81333aeb95f23a6fa66aa30323cbcab2fb4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 310,
+			"column": 6,
+			"endLine": 310,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5051de947658c86e66e5e467174086494b1f9de1be2833daa722333bb1e21f17",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 310,
+			"column": 6,
+			"endLine": 310,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3def9b1904fd91c84a834bb9f77fe406310b966fff3ef27d6b9680bc42427297",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a change given whole",
+						"follows no rename, since no clone can be asked"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 310,
+			"column": 37,
+			"endLine": 310,
+			"endColumn": 43,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "8ce3270a958b59521bc28cc5cc2d269b5f77861e6bc9defa33607be57c153866",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 4: a sighting stands when every file it cites is at the entries it states",
+						"hands a finding's file back when a cited file changed (748-6)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 312,
+			"column": 6,
+			"endLine": 312,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0fe900e66a2e5b27dbf12011d9be0330f9a8e0d83e92f9e79c9ea6737739efe6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"owes every file the change adds or renames into when the sighting's head is gone from the clone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 312,
+			"column": 6,
+			"endLine": 312,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8b1f0c39b8c2eea54a773eeb663c8179667aee335246c9db46f1b64882a5600b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows the content, not the path, when another file is renamed into the old path"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 312,
+			"column": 6,
+			"endLine": 312,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "moved === undefined",
+			"status": "generated",
+			"id": "efceb50e55932536773dd023c3e0f07c1c146d8b544584fce83e12ce815f5682",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows the content, not the path, when another file is renamed into the old path"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 312,
+			"column": 34,
+			"endLine": 312,
+			"endColumn": 59,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "333eed67854910acc0fdfbef84a6cdfacdc04c3d4e8a6d46f6bd604c0003aa47",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 312,
+			"column": 35,
+			"endLine": 312,
+			"endColumn": 58,
+			"mutatorName": "LogicalOperator",
+			"replacement": "moved.get(path) && path",
+			"status": "generated",
+			"id": "81cbd67b451832ae02c9e04144550ab19ef023431fadb121b02c4223c6cfca34",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 9,
+			"endLine": 313,
+			"endColumn": 89,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "64788536af57468aa419d23894a66be498bc86b96aeb35915178a664b418f13f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"owes every file the change adds or renames into when the sighting's head is gone from the clone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 19,
+			"endLine": 313,
+			"endColumn": 88,
+			"mutatorName": "MethodExpression",
+			"replacement": "this.keys",
+			"status": "generated",
+			"id": "1b0db80baf4bca88ad8b4a34c1ab779582524d7ee0dd8b70f615bb88bb0a865c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"owes every file the change adds or renames into when the sighting's head is gone from the clone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 36,
+			"endLine": 313,
+			"endColumn": 87,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "8b6282839fb1d54cacd6cc5876779d67c81259125f54241ff96cd90bf2b60a57",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"owes every file the change adds or renames into when the sighting's head is gone from the clone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 45,
+			"endLine": 313,
+			"endColumn": 87,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "16d593676aba24ed69b0dd9751d82aa62c0383a8b98a0346a60597edb85d3232",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"owes every file the change adds or renames into when the sighting's head is gone from the clone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 45,
+			"endLine": 313,
+			"endColumn": 87,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0b099ce52ca2507dceadcb7485fb353a26db390a82fdd2e8e12543a709891bb9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"owes every file the change adds or renames into when the sighting's head is gone from the clone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 45,
+			"endLine": 313,
+			"endColumn": 87,
+			"mutatorName": "EqualityOperator",
+			"replacement": "this.#changed.get(key)!.base?.path === key",
+			"status": "generated",
+			"id": "a59d22c90a5303075e431a57033a0b06af54e02cd85a43d1cc4482e0e3ef928b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"owes every file the change adds or renames into when the sighting's head is gone from the clone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 45,
+			"endLine": 313,
+			"endColumn": 79,
+			"mutatorName": "OptionalChaining",
+			"replacement": "this.#changed.get(key)!.base.path",
+			"status": "generated",
+			"id": "279215f8d9dae0230c4a18012a32aee58f0bb6c12afa496b7fd09acf22da3deb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"owes every file the change adds or renames into when the sighting's head is gone from the clone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 384,
+			"column": 56,
+			"endLine": 386,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "487edc7102e04e1a8901c4ff6f4dfcb8fed24a64d1d0986d419d00e1da0cbf51",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 4: a sighting stands when every file it cites is at the entries it states",
+						"hands a finding's file back when a cited file changed (748-6)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 385,
+			"column": 9,
+			"endLine": 385,
+			"endColumn": 101,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b45271c8728aac5091b96c8663c8d3027fc3afd60bdfbf8206a1b7840ee2b464",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 6: a lens none of whose sightings of a finding stands owes the finding's file",
+						"owes the file to the one lens whose sighting fell, though another lens's sighting of the finding stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 385,
+			"column": 9,
+			"endLine": 385,
+			"endColumn": 101,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c005d7b6cd8843b916190fcadad4f285d104f7427b16a093bd027afdafb48e74",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 4: a sighting stands when every file it cites is at the entries it states",
+						"hands a finding's file back when a cited file changed (748-6)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 385,
+			"column": 9,
+			"endLine": 385,
+			"endColumn": 101,
+			"mutatorName": "LogicalOperator",
+			"replacement": "present.follows(this.record.head, this.citation.path).includes(key) || !this.stands(present)",
+			"status": "generated",
+			"id": "a339ec88813e34a162bd58b3c37073cea3af0018563112e62c86bbe36e6cf84b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 6: a lens none of whose sightings of a finding stands owes the finding's file",
+						"owes the file to the one lens whose sighting fell, though another lens's sighting of the finding stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 385,
+			"column": 80,
+			"endLine": 385,
+			"endColumn": 101,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "this.stands(present)",
+			"status": "generated",
+			"id": "6c4a33b3bb470a5f43f59e82d3a392eb8eabe505a9604ec078d0214fe7c28cbf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 4: a sighting stands when every file it cites is at the entries it states",
+						"hands a finding's file back when a cited file changed (748-6)"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 115,
+	"omitted": 0,
+	"unmutated": []
+}
