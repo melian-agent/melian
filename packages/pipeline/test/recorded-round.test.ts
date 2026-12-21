@@ -1410,6 +1410,25 @@ describe("a shared dismissal tested against what the round's account counts", { 
 		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
 	});
 
+	it("keeps it dismissed beside an account with a basis that no round since names", async () => {
+		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ id: each }) => each === roundOf(reviewed.stored))!;
+		const account = namedOf(records, round, "account");
+		const based = {
+			...(account.payload as AccountPayloadV4),
+			basis: { policy: "c".repeat(40), store: { git: "e".repeat(40) } },
+		};
+		const loose = SharedRecord.parseEnvelope({
+			...account.toJSON(),
+			key: accountKey(account.revision ?? null, based),
+			payload: based,
+		});
+		const verdict = await read(reviewed, [...reviewed.stored, loose.toJSON()], round.id);
+		expect(verdict.notRun.filter(({ name }) => name === "records")).toEqual([]);
+		expect(dismissedOf(verdict, id)).toEqual([[id, "dismissed", expect.objectContaining({ by: "maintainer" })]]);
+	});
+
 	it("counts every sighting of a round between that names no account", async () => {
 		const { reviewed, id } = await dismissedAcrossEscalation([
 			reports(quickly),
