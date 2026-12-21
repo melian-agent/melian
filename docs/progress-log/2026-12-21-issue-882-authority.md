@@ -4,7 +4,7 @@
 
 ## Why
 
-On 2595e2509, the Actions round, [run 50730578216](https://github.com/melian-agent/melian/actions/runs/50730578216), and the waived own-build round each raised a P2 of one class: the refusal hand-built the paths sandbox-runtime makes writable. One finding was that it refused a read under another home of the user's, where sandbox-runtime makes nothing writable. The other was that it used the home directory found when the workspace opened, while sandbox-runtime finds it again at the wrap. Earlier passes had met a second home's spelling and a link. The coordinator ruled on 2026-12-21 to ask the authority in this pull request.
+On the head the fourth pass pushed, [2595e2509](https://github.com/melian-agent/melian/commit/2595e25097f8629ae68563d4bef5c81203366159), the Actions round, [run 50730578216](https://github.com/melian-agent/melian/actions/runs/50730578216), and the waived own-build round each raised a P2 of one class: the refusal hand-built the paths sandbox-runtime makes writable. One finding was that it refused a read under another home of the user's, where sandbox-runtime makes nothing writable. The other was that it used the home directory found when the workspace opened, while sandbox-runtime finds it again at the wrap. Earlier passes had met a second home's spelling and a link. The coordinator ruled on 2026-12-21 to ask the authority in this pull request.
 
 ## The change
 
@@ -15,12 +15,12 @@ On 2595e2509, the Actions round, [run 50730578216](https://github.com/melian-age
 
 ## Tests first
 
-Two tests failed on 2595e2509 for the reported reasons, then passed:
+Two tests failed on the fourth pass's head for the reported reasons, then passed:
 
 - The home directory changed between the open and the start: `expected [ 'open', 'wrap' ] to not include 'wrap'`.
 - A read of `.npm/_logs` under another home of the user's: `expected 'the workspace reads /tmp/melian-sandb…' to be undefined`.
 
-The six `openedDirectories` tests of the refusal became start-level tests. One reads the directory itself and starts nothing. One reads above, beside and below it, and starts. Two read through a link at `_logs` and a link at `.npm`; each starts, and denies reading both the literal path and the target, as 40fdedd871988d9c asked. `sandbox-workspace.test.ts` passes 209 tests.
+The six `openedDirectories` tests of the refusal became start-level tests. One reads the directory itself and starts nothing. One reads above, beside and below it, and starts. Two read through a link at `_logs` and a link at `.npm`; each starts, and denies reading both the literal path and the target, as the full round on the third pass's head asked when it found no start-level test of a linked `_logs` (finding 40fdedd871988d9c). `sandbox-workspace.test.ts` passes 209 tests.
 
 ## The authority's answer is the wrap's
 
