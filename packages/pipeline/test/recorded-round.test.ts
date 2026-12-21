@@ -1474,6 +1474,37 @@ describe("the dismissal records a reader applies", () => {
 		expect(standingOf(verdict)).toEqual([[id, "new", undefined]]);
 	});
 
+	it("applies no dismissal record to a round since it whose sighting cites lines past the dismissed ones, though they overlap", async () => {
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{ "src/a.ts": lines("export const a = 1;", "export const b = a;") },
+			{ "src/a.ts": lines("export const a = 2;", "export const b = a;") },
+		);
+		const { reviewed, id } = await dismissedAndReviewedAgain({ ...blocks, endLine: 2 });
+		const envelope = reviewed.stored.find(isDismissal)!;
+		const payload = envelope.payload as { sighting: { finding: unknown } };
+		const narrowed = (endLine: number) =>
+			SharedRecord.parseEnvelope({
+				...envelope,
+				payload: {
+					...payload,
+					sighting: {
+						...payload.sighting,
+						finding: JSON.parse(JSON.stringify(payload.sighting.finding), (key, value) =>
+							key === "endLine" && value === 2 ? endLine : value,
+						),
+					},
+				},
+			}).toJSON();
+		expect(standingOf(await read(reviewed, withDismissals(reviewed, [narrowed(2)])))).toEqual([
+			[id, "dismissed", expect.objectContaining({ by: "maintainer" })],
+		]);
+		// The dismissal names line 1 alone; the round since cites lines 1 to 2.
+		expect(standingOf(await read(reviewed, withDismissals(reviewed, [narrowed(1)])))).toEqual([
+			[id, "new", undefined],
+		]);
+	});
+
 	it("applies no dismissal record to a round its writer held that sights the finding on lines its sighting did not cite", async () => {
 		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
 		const envelope = reviewed.stored.find(isDismissal)!;

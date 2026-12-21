@@ -71,6 +71,9 @@ describe("DismissedCode", () => {
 		expect(code.untouched()).toBe(true);
 		expect(code.covers([head("lib/x.ts", 10, 14)])).toBe(true);
 		expect(code.covers([head("lib/x.ts", 1, 10)])).toBe(false);
+		// A restatement overlaps the region, so only the changed line it reaches refuses it.
+		expect(code.covers([head("lib/x.ts", 4, 10)], "overlapping")).toBe(true);
+		expect(code.covers([head("lib/x.ts", 1, 10)], "overlapping")).toBe(false);
 	});
 
 	it("does not cover a region in a file or on a side the dismissal never named, or one on lines it does not overlap", async () => {
@@ -111,6 +114,8 @@ describe("DismissedCode", () => {
 		expect(code.untouched()).toBe(true);
 		expect(code.covers([head("lib/x.ts", 9, 13)])).toBe(true);
 		expect(code.covers([head("lib/x.ts", 2, 12)])).toBe(false);
+		expect(code.covers([head("lib/x.ts", 4, 12)], "overlapping")).toBe(true);
+		expect(code.covers([head("lib/x.ts", 2, 12)], "overlapping")).toBe(false);
 	});
 
 	describe("a path git cannot diff as text", () => {
