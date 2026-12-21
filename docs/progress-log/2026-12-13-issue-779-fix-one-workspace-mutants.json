@@ -1,0 +1,226 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "f2daee114a956f7a730c863427352b812844b061",
+		"head": "d74e6d57fd03a415e246e26fea1365d8a60cfa53"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/sandbox-workspace.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 359,
+			"column": 12,
+			"endLine": 359,
+			"endColumn": 17,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ca65b06f47d05773b9112f6a7de4bbd40593c2c17a6343efb74cc4a495d626c3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.find",
+						"denies Melian's own home directory and the list beside its Node when no host is given"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 404,
+			"column": 6,
+			"endLine": 404,
+			"endColumn": 19,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f87d1063e268b34af767dc51f202d6bc69119ff9256c2b48540159663c233342",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.find",
+						"denies Melian's own home directory and the list beside its Node when no host is given"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 404,
+			"column": 6,
+			"endLine": 404,
+			"endColumn": 19,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3589e4006df7fe53e2d3ecdc8657078d3aa438cb4ceda7bea63b40c4e2e293ae",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"serves one workspace, and refuses a second open"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 404,
+			"column": 28,
+			"endLine": 404,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2fc7dedf797090b603c00e71c166e509170690823f5052750dbf81fcc321f0f8"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 405,
+			"column": 18,
+			"endLine": 405,
+			"endColumn": 22,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "eac3a915f22b308bd8f0c2952267138db13bd07375a4f2de5562bc272a32b82c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"serves one workspace, and refuses a second open"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 407,
+			"column": 6,
+			"endLine": 407,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f69e0bc438129b1d669f84762fac7067fd20c42ba48f9eec630907b4bcb27dfe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.find",
+						"denies Melian's own home directory and the list beside its Node when no host is given"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 407,
+			"column": 6,
+			"endLine": 407,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "985c4eedf2009b56a07be54571339d2809a64ffd2893e424d0e59a4d9fa6c239",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.find",
+						"walks the opened directories to the limit it is given"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 407,
+			"column": 6,
+			"endLine": 407,
+			"endColumn": 15,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bd2d54ae447064625f36419fb26c80e88d1359954a773ac022e05f0b5bfdce6c"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 407,
+			"column": 26,
+			"endLine": 410,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3872b93a02bcebde1c0d457b519e3e1156a4b1517b43a6ffc6e297ac630dd061",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.find",
+						"walks the opened directories to the limit it is given"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 408,
+			"column": 19,
+			"endLine": 408,
+			"endColumn": 24,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b5ee525e244b6ecfb1c915017cf5e74f01996b75b297be93902825630ce0c0df",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"opens a workspace on an adapter whose earlier check was refused"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 10,
+	"omitted": 0,
+	"unmutated": []
+}

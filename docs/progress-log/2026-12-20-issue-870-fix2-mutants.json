@@ -1,0 +1,386 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "fb4387cd5b724abc3b1f99c5c747a0aaab07d31b",
+		"head": "315cd8a36ad1bd067ec253293eca62fae8d605b7"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/coverage-reader.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 311,
+			"column": 6,
+			"endLine": 311,
+			"endColumn": 44,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c0b3503d96c59ebaa4c90136f9a1b61acc34cca38a0c484a0be3fa52a129c63f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 311,
+			"column": 6,
+			"endLine": 311,
+			"endColumn": 44,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c4d4b0f04282163c259e174500a1ef28ce6adc2541345f852e9f6f9f357c1ad1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 6: a lens none of whose sightings of a finding stands owes the finding's file",
+						"owes the file to the one lens whose sighting fell, though another lens's sighting of the finding stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 311,
+			"column": 6,
+			"endLine": 311,
+			"endColumn": 44,
+			"mutatorName": "LogicalOperator",
+			"replacement": "key === path && !this.#moved.has(from)",
+			"status": "generated",
+			"id": "39eac8c64d070906d963c4fdeb20a57340d02981ed80613585355ff888eda260",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 6: a lens none of whose sightings of a finding stands owes the finding's file",
+						"owes the file to the one lens whose sighting fell, though another lens's sighting of the finding stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 311,
+			"column": 6,
+			"endLine": 311,
+			"endColumn": 18,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "056076e8a58a8b780542f35cde3dae9a5757f08547ba2d31e1286b2ec06641c6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows the content, and keeps the old path, when another file is renamed into it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 311,
+			"column": 6,
+			"endLine": 311,
+			"endColumn": 18,
+			"mutatorName": "EqualityOperator",
+			"replacement": "key !== path",
+			"status": "generated",
+			"id": "d499936a5d2126b2673351cd6d20a22c45e361acb5d1c16920fe0155fb407e44",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 311,
+			"column": 22,
+			"endLine": 311,
+			"endColumn": 44,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "this.#moved.has(from)",
+			"status": "generated",
+			"id": "3660f7d9722d0ea2139c497a478052ad77f78fdacaa84c28d2e5b1137be283b0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 6: a lens none of whose sightings of a finding stands owes the finding's file",
+						"owes the file to the one lens whose sighting fell, though another lens's sighting of the finding stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 311,
+			"column": 53,
+			"endLine": 311,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7239401cd64f94146820a0bf98d3494374414109de47c106ef1343d07f157b0c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 6: a lens none of whose sightings of a finding stands owes the finding's file",
+						"owes the file to the one lens whose sighting fell, though another lens's sighting of the finding stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 311,
+			"column": 53,
+			"endLine": 311,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6cda1abc078dd3e22d6e530a22dda90edf2a781ed4a188dd81471525984d0f89",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 4: a sighting stands when every file it cites is at the entries it states",
+						"hands a finding's file back when a cited file changed (748-6)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 311,
+			"column": 53,
+			"endLine": 311,
+			"endColumn": 65,
+			"mutatorName": "EqualityOperator",
+			"replacement": "key !== path",
+			"status": "generated",
+			"id": "40968367e58acddc5a8b62b41353cf2ed040ba8ff4aafc90013eb90d9a3ef34c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 4: a sighting stands when every file it cites is at the entries it states",
+						"hands a finding's file back when a cited file changed (748-6)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 9,
+			"endLine": 313,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "20d48e9fe21b9a20fd3046af40292390e61ec7f3ed30ac03807a84813e7b1660",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 9,
+			"endLine": 313,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b129ea4d760fac107af1b2999a994671c41d16d17f458603c8801bc9cab035cc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 9,
+			"endLine": 313,
+			"endColumn": 55,
+			"mutatorName": "LogicalOperator",
+			"replacement": "moved === undefined && key === moved.get(path)",
+			"status": "generated",
+			"id": "c8d13efff952283fc85fb39cc270c66a276f9034edfbf98a5c415b73ce7d5ba1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 9,
+			"endLine": 313,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3be10f727e619371bbc2bd88c036b15c55fe93454093bd5ca62be71f30d328fd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"owes every file the change touches when the sighting's head is gone from the clone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 9,
+			"endLine": 313,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "moved !== undefined",
+			"status": "generated",
+			"id": "44bf5a90126a6cb74bfefe2cc54fa9c93c2e0114e08f8f930d1ef42b9269aee2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 32,
+			"endLine": 313,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8e242b179872d6e2e330a1e94c6da75ca31508251f9950358ac8b892274766cc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 313,
+			"column": 32,
+			"endLine": 313,
+			"endColumn": 55,
+			"mutatorName": "EqualityOperator",
+			"replacement": "key !== moved.get(path)",
+			"status": "generated",
+			"id": "51720a627768e818a34eb74ce7e88cc18fe18b76709cfda602efa36bb288ac91",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 16,
+	"omitted": 0,
+	"unmutated": []
+}

@@ -1,0 +1,301 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "17fb397e23cd7c028caf1fa6570073ef0e72af48",
+		"head": "20941991a2d75987369ef214a2051dd610dcbc66"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/sandbox-workspace.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 61,
+			"column": 1,
+			"endLine": 61,
+			"endColumn": 8,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e8eb3a9e134a3a49b09693114ab580340e6ccd320d7b6050f44d76c5e644e905"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 165,
+			"column": 15,
+			"endLine": 172,
+			"endColumn": 4,
+			"mutatorName": "MethodExpression",
+			"replacement": "listed",
+			"status": "generated",
+			"id": "7f0a8a1eecd590a1ca6402d29b0387ab20c80654059586084f57fbd1bf7c1654",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses .SSH, a listed name spelt in another case, where the listed .ssh does not exist"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 166,
+			"column": 20,
+			"endLine": 172,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "68ff87e9791d90e09505277765c41319e31e4d8ef3aa28d223add34f34026be4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a directory under a listed directory"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 167,
+			"column": 7,
+			"endLine": 169,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "26d366221447dffa641ba001e6867ea692bc40fba964c72253b43f16761bc10f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a directory under a listed directory"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 168,
+			"column": 11,
+			"endLine": 168,
+			"endColumn": 67,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "59a6f89e6a91bdd8ad68854fd484ed3abcce9c5c9cd72fdc3ce0583d76baa304",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses .SSH, a listed name spelt in another case, where the listed .ssh does not exist"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 168,
+			"column": 11,
+			"endLine": 168,
+			"endColumn": 67,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "17bac090ab3f86623e05629a5e2dacdb5ac87a7b1632e03ffe6bc9fc46a055df",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a directory under a listed directory"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 168,
+			"column": 11,
+			"endLine": 168,
+			"endColumn": 67,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lstatSync(path, {\n  throwIfNoEntry: false\n}) === undefined",
+			"status": "generated",
+			"id": "fda2d8a38ccedc416653fc5245e8749cfc8c99d33f299fbdce23081d8d27eb4d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a directory under a listed directory"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 168,
+			"column": 27,
+			"endLine": 168,
+			"endColumn": 52,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0d2693ea521bafa38fc4fc90f30014218567eebd1e222425a928f83244a9d800",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses .SSH, a listed name spelt in another case, where the listed .ssh does not exist"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 168,
+			"column": 45,
+			"endLine": 168,
+			"endColumn": 50,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f12ef74a3dc636564ffcc01ec523f114fcd9358df38f4e6034daec030c8fae01",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses .SSH, a listed name spelt in another case, where the listed .ssh does not exist"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 169,
+			"column": 11,
+			"endLine": 171,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2de23f7495336668ee343cdce3c4098e8beb0f19789a1d700b30e7415d6a15c4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a directory holding a listed path that cannot be looked up, though it may not exist"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 170,
+			"column": 11,
+			"endLine": 170,
+			"endColumn": 15,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6d77b0095f10de9b2419d6ed46729127864267933c12b97cbee9975d7ec684e8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a directory holding a listed path that cannot be looked up, though it may not exist"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 173,
+			"column": 11,
+			"endLine": 173,
+			"endColumn": 48,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "a9cc1276debffca0b4deff9360ce82fb106699a2abc1ecb01f955b1862b7b2d1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a directory under a listed directory"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 173,
+			"column": 21,
+			"endLine": 173,
+			"endColumn": 48,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "14dc4590c5dafaf0662974351bccb81d7d18915a3a402b465632b77c267baf11",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a directory under a listed directory"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 13,
+	"omitted": 0,
+	"unmutated": []
+}

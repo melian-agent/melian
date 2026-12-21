@@ -5,6 +5,7 @@ import {
 	type FileEntries,
 	Finding,
 	type LensPayload,
+	movedPaths,
 	type RecordSet,
 	Revision,
 	type ScrutinyLevel,
@@ -203,6 +204,7 @@ export class PresentChange {
 	readonly #changed: TreePairs;
 	readonly #rows: ReadonlyMap<string, string>;
 	readonly #cited: TreePairs;
+	readonly #moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
 
 	private constructor(fields: {
 		revision: string;
@@ -212,6 +214,7 @@ export class PresentChange {
 		changed: TreePairs;
 		rows: ReadonlyMap<string, string>;
 		cited: TreePairs;
+		moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
 	}) {
 		this.revision = fields.revision;
 		this.keys = fields.keys;
@@ -220,15 +223,26 @@ export class PresentChange {
 		this.#changed = fields.changed;
 		this.#rows = fields.rows;
 		this.#cited = fields.cited;
+		this.#moved = fields.moved;
 	}
 
-	/** Reads `changeset` now from its clone, with the entries of every path a record of it in `records` cites. */
-	static async read(changeset: Changeset, records: RecordSet): Promise<PresentChange> {
+	/**
+	 * Reads `changeset` now from its clone, with the entries of every path a record of it in `records` cites. The lookup
+	 * of where each run's files moved shares one deadline, `deadlineMs` by `clock`; a head past it is looked up nowhere.
+	 */
+	static async read(
+		changeset: Changeset,
+		records: RecordSet,
+		lookup: { readonly deadlineMs?: number; readonly clock?: () => number } = {},
+	): Promise<PresentChange> {
 		const { repoRoot, revision } = changeset;
 		const paths = new Set<string>();
+		const heads = new Set<string>();
 		for (const record of records.records()) {
 			if (record.changeset !== changeset.id) continue;
 			const payload = record.payload as { v?: unknown };
+			// Every record of a round shares its revision, so any of them names the head its lens records read.
+			if (record.revision !== undefined) heads.add(Revision.parseKey(record.revision)!.head);
 			const add = (entries: readonly FileEntries[]) => {
 				for (const { path } of entries) paths.add(path);
 			};
@@ -245,6 +259,15 @@ export class PresentChange {
 			TreePairs.ofChange(changeset),
 			TreePairs.ofPaths(repoRoot, revision.base, revision.head, [...paths]),
 		]);
+		// One diff per distinct head, in turn, so a changeset of many rounds starts no flood of git processes. The most
+		// heads a changeset on melian/state had on 2026-12-20 was 17, so 60 seconds for all of them is ample.
+		const { deadlineMs = 60_000, clock = () => performance.now() } = lookup;
+		const started = clock();
+		const moved = new Map<string, ReadonlyMap<string, string> | undefined>();
+		for (const head of heads) {
+			const left = deadlineMs - (clock() - started);
+			moved.set(head, left > 0 ? await movedPaths(repoRoot, revision.base, head, revision.head, left) : undefined);
+		}
 		return new PresentChange({
 			revision: Revision.key(revision),
 			keys: revision.files.map(({ path }) => path),
@@ -253,10 +276,14 @@ export class PresentChange {
 			changed,
 			rows: new Map(reviewFiles(revision.files).map((file) => [file.path, diffRowsDigest(file)])),
 			cited,
+			moved,
 		});
 	}
 
-	/** A change given whole, for a reader with no clone. */
+	/**
+	 * A change given whole, for a reader with no clone. `moved` gives, for each head a record names, where each of its
+	 * files that moved is now, or `null` where the caller cannot say; a head it leaves out counts as `null`.
+	 */
 	static of(fields: {
 		readonly revision: string;
 		readonly keys: readonly string[];
@@ -265,8 +292,12 @@ export class PresentChange {
 		readonly changed: TreePairs;
 		readonly rows: Readonly<Record<string, string>>;
 		readonly cited: TreePairs;
+		readonly moved: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
 	}): PresentChange {
-		return new PresentChange({ ...fields, rows: new Map(Object.entries(fields.rows)) });
+		const moved = Object.entries(fields.moved).map(
+			([head, paths]) => [head, paths === null ? undefined : new Map(Object.entries(paths))] as const,
+		);
+		return new PresentChange({ ...fields, rows: new Map(Object.entries(fields.rows)), moved: new Map(moved) });
 	}
 
 	/** The entries of the changed file keyed `key` now, `undefined` for one with no pair. */
@@ -278,6 +309,17 @@ export class PresentChange {
 		return this.#rows.get(key);
 	}
 
+	/**
+	 * Whether a debt on `path`, as the head `from` held it, falls on the key `key` now: `path` itself, and where git says
+	 * the file went. The old path keeps it, since the lenses that apply where the file went may not include the one that
+	 * owes it. Where git could not say, or `from` was looked up nowhere, every key, since a rewrite can move content into a
+	 * file modified at its own path.
+	 */
+	reaches(from: string, path: string, key: string): boolean {
+		const moved = this.#moved.get(from);
+		return key === path || moved === undefined || key === moved.get(path);
+	}
+
 	/** The entries of `path` now, as a record that cites it states them. */
 	cited(path: string): FileEntries | undefined {
 		return this.#cited.get(path) === undefined ? undefined : this.#cited.entries(path);
@@ -287,11 +329,14 @@ export class PresentChange {
 /** A lens record a round of its own revision names: its reads, and whether they may cover (rules 1 and 2). */
 class CountedRead {
 	readonly id: string;
+	// The head the run read: a round names the record, and a round names its revision.
+	readonly head: string;
 	readonly payload: LensPayload;
 	readonly shown: readonly Shown[];
 
 	constructor(record: SharedRecord, payload: LensPayload, shown: readonly Shown[]) {
 		this.id = record.id;
+		this.head = Revision.parseKey(record.revision!)!.head;
 		this.payload = payload;
 		this.shown = shown;
 	}
@@ -306,12 +351,12 @@ class CountedRead {
 	}
 
 	/**
-	 * Whether the record is `lens`'s at `key`, among the `variants` of its name there: the variant its version names, else
-	 * the one whose digest it was shown the file under. A record that names none is every variant's.
+	 * Whether the record is `lens`'s, among the `variants` of its name: the variant its version names, else the one whose
+	 * digest it was shown `path` under. A record that names none is every variant's.
 	 */
-	speaksFor(lens: Variant, key: string, variants: readonly Variant[]): boolean {
+	speaksFor(lens: Variant, path: string, variants: readonly Variant[]): boolean {
 		if (this.payload.name !== lens.name) return false;
-		const policy = this.shown.find(({ path }) => path === key)?.policy;
+		const policy = this.shown.find((shown) => shown.path === path)?.policy;
 		const owner =
 			variants.find(({ version }) => version === this.payload.version) ??
 			variants.find(({ digest }) => digest !== undefined && digest === policy);
@@ -340,6 +385,11 @@ class Sighting {
 	/** Rule 4: each file it cites is at its entries now; the record's validation holds that it cites every file its finding does (1d). */
 	stands(present: PresentChange): boolean {
 		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
+	}
+
+	// Whether the sighting has fallen and its file, followed through renames from the run's head, is `key` now.
+	fallenAt(present: PresentChange, key: string): boolean {
+		return present.reaches(this.record.head, this.citation.path, key) && !this.stands(present);
 	}
 }
 
@@ -596,9 +646,9 @@ export class CoverageReader {
 				if (given.size === 0 && covering.length === 0) give("noRecord");
 				for (const sighting of counted.sightings)
 					if (
-						sighting.citation.path === key &&
-						!sighting.stands(present) &&
-						sighting.record.speaksFor(variant, key, named) &&
+						sighting.fallenAt(present, key) &&
+						// The run was shown the finding's file under its own path, which a rename since may have changed.
+						sighting.record.speaksFor(variant, sighting.citation.path, named) &&
 						!stands.has(canonicalJson([lens.name, lens.version, sighting.finding.id]))
 					)
 						give("changedFinding", sighting.record.id);

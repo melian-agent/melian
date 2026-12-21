@@ -49,6 +49,7 @@ describe("mutation paths", () => {
 			"packages/pipeline/src/cache-scratch.ts",
 			"packages/pipeline/src/mutation-process.ts",
 			"packages/pipeline/src/probe-process.ts",
+			"packages/pipeline/src/sandbox-workspace.ts",
 			"packages/pipeline/src/static.ts",
 		]);
 	});
