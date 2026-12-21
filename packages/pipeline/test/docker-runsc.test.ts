@@ -268,6 +268,8 @@ describe("RunscRuntime.find with real binaries", () => {
 			}
 		writeFileSync(join(root, "bin", "slow"), '#!/bin/sh\nsleep 1\necho "runsc version release-20261207.4"\n');
 		chmodSync(join(root, "bin", "slow"), 0o755);
+		writeFileSync(join(root, "bin", "slower"), '#!/bin/sh\nsleep 4\necho "runsc version release-20261207.4"\n');
+		chmodSync(join(root, "bin", "slower"), 0o755);
 		process.env[marker] = "set";
 	});
 
@@ -292,6 +294,13 @@ describe("RunscRuntime.find with real binaries", () => {
 
 	it("waits for a binary within the default timeout", async () => {
 		expect(await RunscRuntime.find(info({ path: join(root, "bin", "slow") }))).toEqual(
+			expect.objectContaining({ release: "release-20261207.4" }),
+		);
+	});
+
+	// Four seconds is past every short deadline the other tests give, so only the default of 30 seconds lets it answer.
+	it("waits for a binary that answers after four seconds under the default timeout", { timeout: 20_000 }, async () => {
+		expect(await RunscRuntime.find(info({ path: join(root, "bin", "slower") }))).toEqual(
 			expect.objectContaining({ release: "release-20261207.4" }),
 		);
 	});
