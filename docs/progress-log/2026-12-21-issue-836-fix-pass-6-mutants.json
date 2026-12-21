@@ -5,8 +5,7 @@
 		"head": "f9e50cc2d91321bd0a5c70dd85b06f7bf411540e"
 	},
 	"claimsIn": [
-		"packages/pipeline/src/docker-workspace.ts",
-		"packages/pipeline/src/workspace-files.ts"
+		"packages/pipeline/src/docker-workspace.ts"
 	],
 	"adapters": [
 		{
