@@ -2,14 +2,14 @@ import type { Readable } from "node:stream";
 import { type AdapterCommand, type AdapterExit, WorkspaceError, workspaceLimits } from "./workspace.ts";
 import { toolText } from "./workspace-files.ts";
 
-/** What one call to a container tool returned. */
+// What one call to a container tool returned.
 export interface ToolResult {
 	readonly code: number;
 	readonly stdout: string;
 	readonly stderr: string;
 }
 
-/** A started client of a container tool, as much of a child process as an adapter reads. */
+// A started client of a container tool, as much of a child process as an adapter reads.
 export interface ToolProcess {
 	readonly stdout: Readable | null;
 	readonly stderr: Readable | null;
@@ -17,21 +17,21 @@ export interface ToolProcess {
 	once(event: "error", listener: (error: Error) => void): unknown;
 }
 
-/** How one adapter ends what a command runs in, by name, with its own tool's words. */
+// How one adapter ends what a command runs in, by name, with its own tool's words.
 export interface ContainerEnding {
-	/** What the command runs in, as messages name it: `machine` or `container`. */
+	// What the command runs in, as messages name it: `machine` or `container`.
 	readonly noun: string;
-	/** Sends one kill, or removes what is left once the client has exited. */
+	// Sends one kill, or removes what is left once the client has exited.
 	readonly kill: (what: "kill" | "delete") => Promise<ToolResult>;
-	/** Whether a call found nothing left to end, which is what ending wants. */
+	// Whether a call found nothing left to end, which is what ending wants.
 	readonly gone: (result: ToolResult) => boolean;
-	/** How long the client may take to exit after a kill before the next one. */
+	// How long the client may take to exit after a kill before the next one.
 	readonly grace: number;
-	/** How many kills are sent before the ending says the command did not stop. */
+	// How many kills are sent before the ending says the command did not stop.
 	readonly kills: number;
-	/** The most bytes of the tool's own text kept from a command that never started. */
+	// The most bytes of the tool's own text kept from a command that never started.
 	readonly launchText: number;
-	/** The tool's name in the message of a client that did not start. */
+	// The tool's name in the message of a client that did not start.
 	readonly tool: string;
 }
 

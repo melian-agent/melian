@@ -20,39 +20,35 @@ import { type ToolText, toolText } from "./workspace-files.ts";
 
 const gib = 1024 ** 3;
 
-/**
- * The fixed shape of a command's container under Docker on gVisor. Every command runs in a container of its own, which
- * Melian kills by name when the command ends, so nothing a command started outlives it.
- */
+// The fixed shape of a command's container under Docker on gVisor. Every command runs in a container of its own, which
+// Melian kills by name when the command ends, so nothing a command started outlives it.
 export const dockerSettings = {
-	/** Where Docker's packages put the client. A fixed list, never PATH, which the host's environment decides. */
+	// Where Docker's packages put the client. A fixed list, never PATH, which the host's environment decides.
 	paths: ["/usr/bin/docker", "/usr/local/bin/docker"],
-	/**
-	 * The kernel check's image, named by digest, never the base's: the official busybox 1.37.0, by the maintainer's
-	 * choice of 2026-12-21, as the decision of 2026-12-20 records.
-	 */
+	// The kernel check's image, named by digest, never the base's: the official busybox 1.37.0, by the maintainer's
+	// choice of 2026-12-21, as the decision of 2026-12-20 records.
 	checkImage: "busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028",
-	/** The user a root Melian gives the copy to and runs every command as: `nobody`. */
+	// The user a root Melian gives the copy to and runs every command as: `nobody`.
 	nobody: 65_534,
 	processes: 1280,
 	memory: "4g",
-	/** The most CPUs a container gets; a host with fewer gives each container all of its own. */
+	// The most CPUs a container gets; a host with fewer gives each container all of its own.
 	cpus: 4,
-	/** Each container's memory, and what the host keeps beside the containers. */
+	// Each container's memory, and what the host keeps beside the containers.
 	slotBytes: 4 * gib,
 	reserveBytes: 4 * gib,
 	mount: "/work",
 	home: "/tmp",
-	/** How long one call to the client, such as an inspect or a kill, may take. */
+	// How long one call to the client, such as an inspect or a kill, may take.
 	callTimeout: 30_000,
-	/** How long the kernel check's container may run. */
+	// How long the kernel check's container may run.
 	checkTimeout: 60_000,
 	grace: 2_000,
 	kills: 5,
 	launchText: 65_536,
 } as const;
 
-/** The closed causes for which no Docker workspace opens, or a command never starts. */
+// The closed causes for which no Docker workspace opens, or a command never starts.
 export type DockerCause =
 	| "linux-only"
 	| "docker-missing"
@@ -92,10 +88,8 @@ const dockerReasons = {
 	"kernel-keys": "the kernel check found /proc/keys, which gVisor has not",
 } as const satisfies Record<DockerCause, string>;
 
-/**
- * Why no Docker workspace opens. `reason` is the cause's own sentence, so a record or a prompt may carry it; `detail`,
- * for the local terminal and `melian doctor` alone, holds what a tool, the daemon or a container wrote, escaped.
- */
+// Why no Docker workspace opens. `reason` is the cause's own sentence, so a record or a prompt may carry it; `detail`,
+// for the local terminal and `melian doctor` alone, holds what a tool, the daemon or a container wrote, escaped.
 export interface DockerRefusal {
 	readonly cause: DockerCause;
 	readonly reason: (typeof dockerReasons)[DockerCause];
@@ -143,7 +137,7 @@ function empty(value: unknown): boolean {
 	);
 }
 
-/** What an image's `Config`, as `docker image inspect` prints it, would run or add that no flag turns off. */
+// What an image's `Config`, as `docker image inspect` prints it, would run or add that no flag turns off.
 export function configRefusal(config: unknown): DockerRefusal | undefined {
 	if (config === null) return undefined;
 	if (!isRecord(config)) return refused("image-config-key", toolText("the configuration is not an object"));
@@ -161,10 +155,8 @@ export function configRefusal(config: unknown): DockerRefusal | undefined {
 	return undefined;
 }
 
-/**
- * The containers one Melian process runs at once, each with its memory, beside a reserve. A command that finds every
- * slot taken waits, in the order it asked.
- */
+// The containers one Melian process runs at once, each with its memory, beside a reserve. A command that finds every
+// slot taken waits, in the order it asked.
 export class ContainerSlots {
 	#free: number;
 	readonly #waiting: Array<(held: boolean) => void> = [];
@@ -173,12 +165,12 @@ export class ContainerSlots {
 		this.#free = count;
 	}
 
-	/** How many containers a host of `memory` bytes holds at once. */
+	// How many containers a host of `memory` bytes holds at once.
 	static count(memory: number): number {
 		return Math.max(0, Math.floor((memory - dockerSettings.reserveBytes) / dockerSettings.slotBytes));
 	}
 
-	/** `granted` settles true once a slot is held, or false once `withdraw` takes the claim back first. */
+	// `granted` settles true once a slot is held, or false once `withdraw` takes the claim back first.
 	claim(): { readonly granted: Promise<boolean>; readonly withdraw: () => void } {
 		let grant!: (held: boolean) => void;
 		const granted = new Promise<boolean>((resolve) => {
@@ -211,27 +203,27 @@ export class ContainerSlots {
 let processSlots: ContainerSlots | undefined;
 
 export interface DockerAdapterOptions {
-	/** Where to look for the client, in place of {@link dockerSettings}' fixed list. */
+	// Where to look for the client, in place of dockerSettings' fixed list.
 	readonly paths?: readonly string[];
 	readonly platform?: string;
-	/** The reviewer's own uid and gid; 0 means Melian runs as root. */
+	// The reviewer's own uid and gid; 0 means Melian runs as root.
 	readonly uid?: number;
 	readonly gid?: number;
-	/** Runs the client with `args` to completion. */
+	// Runs the client with `args` to completion.
 	readonly call?: (tool: string, args: readonly string[], timeout: number) => Promise<ToolResult>;
-	/** Starts the client with `args`, its output on pipes. */
+	// Starts the client with `args`, its output on pipes.
 	readonly spawn?: (tool: string, args: readonly string[]) => ToolProcess;
-	/** Names each container; every name starts `melian-ws-`. */
+	// Names each container; every name starts `melian-ws-`.
 	readonly name?: () => string;
-	/** The slots this adapter's containers take, in place of the process's own. */
+	// The slots this adapter's containers take, in place of the process's own.
 	readonly slots?: ContainerSlots;
 	readonly grace?: number;
 	readonly checkTimeout?: number;
-	/** How long one call to the client may take, in place of {@link dockerSettings}' own. */
+	// How long one call to the client may take, in place of dockerSettings' own.
 	readonly callTimeout?: number;
-	/** Gives a copy to `nobody` when Melian runs as root, in place of {@link giveAway}. */
+	// Gives a copy to `nobody` when Melian runs as root, in place of giveAway.
 	readonly walk?: (path: string) => Promise<void>;
-	/** Changes one entry's owner for the default walk, in place of `lchown`. */
+	// Changes one entry's owner for the default walk, in place of `lchown`.
 	readonly change?: (path: string, uid: number, gid: number) => Promise<void>;
 }
 
@@ -265,11 +257,9 @@ function spawned(tool: string, args: readonly string[]): ToolProcess {
 	return child;
 }
 
-/**
- * Gives `path` and everything below it to `uid` and `gid`, changing each link itself and following none, with `change`
- * in place of `lchown`. A directory changes owner only after everything in it, so no directory is `nobody`'s while the
- * walk still reads inside it. Nothing has run in a copy when Melian walks it, so nothing races the walk.
- */
+// Gives `path` and everything below it to `uid` and `gid`, changing each link itself and following none, with `change`
+// in place of `lchown`. A directory changes owner only after everything in it, so no directory is `nobody`'s while the
+// walk still reads inside it. Nothing has run in a copy when Melian walks it, so nothing races the walk.
 export async function giveAway(
 	path: string,
 	uid: number,
@@ -332,16 +322,14 @@ function unlessEnded<T>(work: Promise<T>, ending: Promise<void>): Promise<{ valu
 	return Promise.race([work.then((value) => ({ value })), ending.then(() => undefined)]);
 }
 
-/**
- * Docker on gVisor as a workspace adapter, for Linux. Each command runs in a container of its own under `runsc`, with
- * only the workspace copy mounted, no network, no capabilities, no new privileges, a read-only root, and process, memory
- * and CPU limits, and the image's own environment with `HOME` set to `/tmp`; nothing of the host's environment reaches
- * it. Each open runs a check in Melian's own image that proves gVisor's kernel answers. Ending a command kills its
- * container by name, never by a signal to the client, which would leave the container running.
- */
+// Docker on gVisor as a workspace adapter, for Linux. Each command runs in a container of its own under `runsc`, with
+// only the workspace copy mounted, no network, no capabilities, no new privileges, a read-only root, and process,
+// memory and CPU limits, and the image's own environment with `HOME` set to `/tmp`; nothing of the host's environment
+// reaches it. Each open runs a check in Melian's own image that proves gVisor's kernel answers. Ending a command kills
+// its container by name, never by a signal to the client, which would leave the container running.
 export class DockerAdapter implements WorkspaceAdapter {
 	readonly kind: string;
-	/** Prepare runs nothing under Docker until issue #800, so no prepare network reaches anything. */
+	// Prepare runs nothing under Docker until issue #800, so no prepare network reaches anything.
 	readonly reach: NetworkReach = "none";
 	readonly #tool: string | undefined;
 	readonly #refusal: DockerRefusal | undefined;
@@ -385,10 +373,8 @@ export class DockerAdapter implements WorkspaceAdapter {
 		this.#cpus = cpus;
 	}
 
-	/**
-	 * Finds the client and asks its daemon whether a container can run under `runsc` here. An adapter that cannot opens
-	 * no workspace, and its {@link DockerAdapter.refusal} says which condition failed.
-	 */
+	// Finds the client and asks its daemon whether a container can run under `runsc` here. An adapter that cannot opens
+	// no workspace, and its DockerAdapter.refusal says which condition failed.
 	static async find(options: DockerAdapterOptions = {}): Promise<DockerAdapter> {
 		const none = (refusal: DockerRefusal) =>
 			new DockerAdapter("docker", undefined, refusal, options.slots ?? new ContainerSlots(0), options);
@@ -440,10 +426,8 @@ export class DockerAdapter implements WorkspaceAdapter {
 		return new DockerAdapter(kind, tool, undefined, options.slots ?? processSlots, options, share);
 	}
 
-	/**
-	 * Why no workspace can open here for `recipe`, or `undefined`. Once the images pass, runs the kernel check in a
-	 * container of its own, which takes a slot as a command does.
-	 */
+	// Why no workspace can open here for `recipe`, or `undefined`. Once the images pass, runs the kernel check in a
+	// container of its own, which takes a slot as a command does.
 	async refusal(recipe: WorkspaceRecipe): Promise<DockerRefusal | undefined> {
 		const tool = this.#tool;
 		if (tool === undefined) return this.#refusal;

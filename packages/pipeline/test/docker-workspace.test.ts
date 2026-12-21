@@ -283,6 +283,23 @@ describe("find", () => {
 		expect((await adapter.refusal(recipe))?.cause).toBe("not-docker-engine");
 	});
 
+	it("takes a client version of 64 characters, and no server with one of 65", async () => {
+		const at = new FakeDocker();
+		at.answers.set("version --format {{json .}}", {
+			code: 0,
+			stdout: versionJson().replace('"Client":{"Version":"29.9.3"}', `"Client":{"Version":"${"9".repeat(64)}"}`),
+			stderr: "",
+		});
+		expect((await DockerAdapter.find(at.options())).kind).toContain(`docker client ${"9".repeat(64)} server`);
+		const past = new FakeDocker();
+		past.answers.set("version --format {{json .}}", {
+			code: 0,
+			stdout: versionJson().replace('"Client":{"Version":"29.9.3"}', `"Client":{"Version":"${"9".repeat(65)}"}`),
+			stderr: "",
+		});
+		expect((await (await DockerAdapter.find(past.options())).refusal(recipe))?.cause).toBe("not-docker-engine");
+	});
+
 	it.each([
 		["a failed call", { code: 1, stdout: infoJson(), stderr: "" }],
 		["text that is not JSON", { code: 0, stdout: "Client: Docker", stderr: "" }],
@@ -1020,11 +1037,11 @@ describe("the kernel check at open", () => {
 		const slots = new ContainerSlots(1);
 		const adapter = await DockerAdapter.find(docker.options({ slots, checkTimeout: 50 }));
 		const refusal = await adapter.refusal(recipe);
-		expect(refusal?.cause).toBe("kernel-check-failed");
-		expect(refusal?.reason).toBe("the kernel check failed");
-		expect(refusal?.detail).toContain("did not stop after 5 kills");
 		const kept = mounted(docker.runs[0]!.args);
 		try {
+			expect(refusal?.cause).toBe("kernel-check-failed");
+			expect(refusal?.reason).toBe("the kernel check failed");
+			expect(refusal?.detail).toContain("did not stop after 5 kills");
 			expect((await stat(kept)).isDirectory()).toBe(true);
 		} finally {
 			await rm(dirname(kept), { recursive: true, force: true });
@@ -1189,6 +1206,18 @@ describe("the kernel check", () => {
 			exit: { exitCode: 0, signal: null },
 			output: "done\n",
 		});
+	});
+
+	it("bounds a check by 60 seconds where no time is given", async () => {
+		const set = vi.spyOn(globalThis, "setTimeout");
+		try {
+			const docker = new FakeDocker();
+			const adapter = await DockerAdapter.find(docker.options());
+			expect(await adapter.refusal(recipe)).toBeUndefined();
+			expect(set.mock.calls.some((call) => call[1] === 60_000)).toBe(true);
+		} finally {
+			set.mockRestore();
+		}
 	});
 
 	it("clears its own timer once the check ends, so the timer holds nothing open", async () => {
