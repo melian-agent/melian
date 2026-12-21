@@ -305,6 +305,14 @@ function refused(cause: DockerCause, reason: string, detail?: string): DockerRef
 	return detail === undefined || detail === "" ? { cause, reason } : { cause, reason, detail };
 }
 
+// A runsc refusal's own sentence quotes what the daemon reported, so it goes in the detail.
+const runscReasons: Record<RunscCause, string> = {
+	"runsc-missing": "Docker's daemon lists no runsc runtime",
+	"runsc-no-path": "Docker's runsc runtime names no path",
+	"runsc-relative-path": "Docker's runsc runtime names a path that is not absolute",
+	"runsc-no-release": "runsc --version did not name a release",
+};
+
 const inspectUnanswered = refused("daemon-unanswered", "Docker's daemon did not answer `docker image inspect`");
 
 const limitFlags = ["MemoryLimit", "SwapLimit", "PidsLimit"] as const;
@@ -419,7 +427,10 @@ export class DockerAdapter implements WorkspaceAdapter {
 				),
 			);
 		const runsc = await RunscRuntime.find(info, options.call === undefined ? {} : { call: options.call });
-		if (!(runsc instanceof RunscRuntime)) return none(refused(runsc.cause, runsc.reason));
+		if (!(runsc instanceof RunscRuntime)) {
+			const reason = runscReasons[runsc.cause];
+			return none(refused(runsc.cause, reason, runsc.reason === reason ? undefined : visibleText(runsc.reason)));
+		}
 		const count = ContainerSlots.count(memory);
 		if (count < 1)
 			return none(
@@ -505,7 +516,9 @@ export class DockerAdapter implements WorkspaceAdapter {
 				});
 				if (walked === undefined) return undefined;
 			}
-			const inspected = await unlessEnded(this.#inspect(tool, request.image), ending);
+			const inspected = await unlessEnded(this.#inspect(tool, request.image), ending).catch((failure: unknown) => {
+				throw unstarted(failure);
+			});
 			// The race settles a job before this resumes, and an end() can run between them.
 			if (inspected === undefined || ended()) return undefined;
 			const never = (refusal: DockerRefusal) =>

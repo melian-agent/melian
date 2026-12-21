@@ -339,6 +339,42 @@ describe("find", () => {
 		expect(adapter.kind).toBe("docker");
 	});
 
+	it.each([
+		[{ runc: { path: "/usr/bin/runc" } }, "Docker's daemon lists no runsc runtime", undefined],
+		[
+			{ runsc: { runtimeType: "shim\u202eevil" } },
+			"Docker's runsc runtime names no path",
+			'Docker\'s runsc runtime names no path, only the runtimeType "shim\\u202eevil"',
+		],
+		[
+			{ runsc: { path: "run\u202esc" } },
+			"Docker's runsc runtime names a path that is not absolute",
+			'Docker\'s runsc runtime names "run\\u202esc", not an absolute path',
+		],
+	])("keeps the daemon's words for the runtimes %j out of the reason", async (runtimes, reason, detail) => {
+		const docker = new FakeDocker();
+		docker.answers.set("info --format {{json .}}", { code: 0, stdout: infoJson({ Runtimes: runtimes }), stderr: "" });
+		const refusal = await (await DockerAdapter.find(docker.options())).refusal(recipe);
+		expect(refusal).toEqual(
+			detail === undefined ? { cause: refusal?.cause, reason } : { cause: refusal?.cause, reason, detail },
+		);
+	});
+
+	it("keeps a runsc path out of the reason where it names no release", async () => {
+		const docker = new FakeDocker();
+		docker.answers.set("--version", { code: 0, stdout: "something else\n", stderr: "" });
+		docker.answers.set("info --format {{json .}}", {
+			code: 0,
+			stdout: infoJson({ Runtimes: { runsc: { path: "/usr/bin/runsc" } } }),
+			stderr: "",
+		});
+		expect(await (await DockerAdapter.find(docker.options())).refusal(recipe)).toEqual({
+			cause: "runsc-no-release",
+			reason: "runsc --version did not name a release",
+			detail: '"/usr/bin/runsc" --version did not name a release',
+		});
+	});
+
 	it("opens nothing where runsc names no release", async () => {
 		const docker = new FakeDocker();
 		docker.answers.set("--version", { code: 0, stdout: "something else\n", stderr: "" });
@@ -816,6 +852,24 @@ describe("start", () => {
 		await until(() => docker.commands().length >= 1);
 		docker.commands()[0]!.process.say(`${docker.commands()[0]!.args.at(-2)}\n`);
 		await expect(started.end()).rejects.toThrow(/^the container melian-ws-test0 did not stop after 5 kills$/);
+	});
+
+	it("escapes the daemon's words in a container it could not remove", async () => {
+		const docker = new FakeDocker();
+		docker.answers.set("rm -f melian-ws-test0", { code: 1, stdout: "", stderr: "gone\u001b]0;pwned\u0007\u202e" });
+		const adapter = await DockerAdapter.find(docker.options());
+		await expect(runOnce(adapter, docker)).rejects.toThrow(
+			"the container melian-ws-test0 could not be deleted: gone\\u001b]0;pwned\\u0007\\u202e",
+		);
+	});
+
+	it("escapes the error of a client that did not start", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(docker.options());
+		const started = adapter.start(request, () => {});
+		await until(() => docker.commands().length >= 1);
+		docker.commands()[0]!.process.emit("error", new Error("spawn\u202eevil ENOENT"));
+		await expect(started.wait()).rejects.toThrow(/^the Docker client did not start: spawn\\u202eevil ENOENT$/);
 	});
 
 	it("says a container it could not remove may still run", async () => {
@@ -1517,6 +1571,40 @@ describe("a root Melian's copy", () => {
 		expect(failure).toBeInstanceOf(WorkspaceError);
 		expect((failure as Error).message).toBe("the command never started: EPERM");
 		expect(((failure as Error).cause as Error).message).toBe("EPERM");
+		expect(docker.commands()).toEqual([]);
+	});
+
+	it("escapes a walk's failure in a command that never started", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(
+			docker.options({
+				uid: 0,
+				walk: () => Promise.reject(new Error("EPERM\u001b]0;pwned\u0007\u202e")),
+			}),
+		);
+		const failure = await adapter
+			.start(request, () => {})
+			.wait()
+			.catch((error: unknown) => error);
+		expect(failure).toBeInstanceOf(WorkspaceError);
+		expect((failure as Error).message).toBe("the command never started: EPERM\\u001b]0;pwned\\u0007\\u202e");
+	});
+
+	it("reads an inspection that failed as a command that never started", async () => {
+		const docker = new FakeDocker();
+		const options = docker.options();
+		const adapter = await DockerAdapter.find({
+			...options,
+			call: (tool, args, timeout) =>
+				args[0] === "image" ? Promise.reject(new Error("EAGAIN")) : options.call!(tool, args, timeout),
+		});
+		const failure = await adapter
+			.start(request, () => {})
+			.wait()
+			.catch((error: unknown) => error);
+		expect(failure).toBeInstanceOf(WorkspaceError);
+		expect((failure as Error).message).toBe("the command never started: EAGAIN");
+		expect(((failure as Error).cause as Error).message).toBe("EAGAIN");
 		expect(docker.commands()).toEqual([]);
 	});
 
