@@ -1,0 +1,9 @@
+# Issue #882: deny a convenience directory that appears while the sandbox starts
+
+[Issue #882](https://github.com/melian-agent/melian/issues/882) is the race that [pull request #802](https://github.com/melian-agent/melian/pull/802) left as a named limit, by the maintainer's ruling of 2026-12-21 in the coordinator's session. sandbox-runtime makes `~/.npm/_logs` and `~/.claude/debug` writable on its own when they exist as it wraps a command, unless the policy denies them. `SandboxAdapter.start` denied each that existed when it built the policy, so one that another host process made before the wrap was bound writable.
+
+The fix is the issue's first option. After each wrap, the command's setup checks the same paths again and wraps again with a denial for any that appeared. Each pass denies at least one more path, so the loop ends. One cleanup releases every wrap's mount points, since sandbox-runtime keeps them in one set. A directory made after the last check came too late for the wrap that the command runs under.
+
+The test fails on the head before the fix: a fake sandbox that makes `~/.npm/_logs` during its wrap was wrapped once, with `/tmp/claude` alone denied (`expected [ [ '/tmp/claude' ] ] to deeply equal [ [ '/tmp/claude' ], …(1) ]`). After the fix it passes, and the command runs under the second wrap. The fake refuses a third wrap, so a mutant that loops for ever fails the test, where it first ran the worker out of memory.
+
+`packages/pipeline/src/sandbox-workspace.ts` guards trust, so its mutants were proved by hand at a63a9043b: 25 mutants of the changed lines, each run alone against its named test, which passed unmutated first. All 25 are killed. The emptied loop body spins without yielding, so its test hung; it was seen hanging alone and recorded as killed by the timeout, and the hung worker was stopped by its recorded pid. The inventory is beside this entry.
