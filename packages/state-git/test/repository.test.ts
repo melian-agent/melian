@@ -395,7 +395,7 @@ describe("keeping git's words out of a remote's messages", { timeout: 60_000 }, 
 			const error = await repository
 				.fetch("https://given.invalid/x.git", remote.branch, time())
 				.catch((caught: unknown) => caught);
-			expect(error).toSatisfy(unreachable(/^fetching melian\/state from the clone's origin failed, git exit \d+; /));
+			expect(error).toSatisfy(unreachable(/^git resolves the clone's origin again to another URL, /));
 			expect((error as RecordError).message).not.toMatch(/REWRITTENSECRET|given\.invalid|127\.0\.0\.1/);
 		} finally {
 			vi.unstubAllEnvs();

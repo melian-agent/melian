@@ -40,6 +40,31 @@ describe("reading the branch", { timeout: 60_000 }, () => {
 		expect(keys(await reader.list(changeset))).toHaveLength(30);
 	});
 
+	it("refuses a URL git resolves again to another URL, before any fetch, and reads it once git does not", async () => {
+		await (await remote.open()).add([check("a")]);
+		const elsewhere = await Remote.create();
+		try {
+			await (await elsewhere.open()).add([check("b")]);
+			const global = join(remote.root, "global-config");
+			await writeFile(global, `[url "${elsewhere.url}"]\n\tinsteadOf = ${remote.url}\n`);
+			vi.stubEnv("GIT_CONFIG_GLOBAL", global);
+			const fetches = vi.spyOn(RecordRepository.prototype, "run");
+			const reader = await remote.open();
+			await expect(reader.list(changeset)).rejects.toMatchObject({
+				code: "unreachable",
+				message: expect.stringContaining("git resolves the clone's origin again to another URL"),
+			});
+			expect(String((await reader.list(changeset).catch((error: unknown) => error)) as Error)).not.toContain(
+				elsewhere.path,
+			);
+			expect(fetches.mock.calls.filter(([args]) => args.includes("fetch"))).toEqual([]);
+			vi.unstubAllEnvs();
+			expect(keys(await reader.list(changeset))).toEqual(["a"]);
+		} finally {
+			await elsewhere.close();
+		}
+	});
+
 	it("reads an absent branch as an empty store", async () => {
 		const store = await remote.open();
 		expect(await store.list(changeset)).toEqual([]);
