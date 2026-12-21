@@ -1,0 +1,1486 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "559f4c7883121cab8b3af3a281448132f91c2027",
+    "head": "b4ce78c37337a792b0b6b3c3128886676110f4db"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/docker-workspace.ts",
+    "packages/pipeline/src/container-command.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+  "mutants": [
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 165,
+      "column": 47,
+      "endLine": 165,
+      "endColumn": 113,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "8441d6010e613bd733f4a93cb096397512e5f4c4bb2521acf5df0dabccdbcd51"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 183,
+      "column": 46,
+      "endLine": 183,
+      "endColumn": 112,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "f22bed4f69856d4be51b4454bea24da4e667abb6320ae4028571c811f40518dd"
+    },
+    {
+      "file": "packages/pipeline/src/container-command.ts",
+      "line": 88,
+      "column": 6,
+      "endLine": 88,
+      "endColumn": 19,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "82532c27624d1fc5493eb1a77795c82bd21384b9f6704172b69ae0b3b5349235"
+    },
+    {
+      "file": "packages/pipeline/src/container-command.ts",
+      "line": 89,
+      "column": 6,
+      "endLine": 89,
+      "endColumn": 79,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "58cfd7c484ba2bc840808863ea45c4b74c37fa47736ee839aa860145aad52336"
+    },
+    {
+      "file": "packages/pipeline/src/container-command.ts",
+      "line": 97,
+      "column": 5,
+      "endLine": 100,
+      "endColumn": 13,
+      "mutatorName": "MethodExpression",
+      "replacement": "Buffer.concat([launch, head, ...early]).subarray(0, launchText).toString(\"utf8\")",
+      "status": "generated",
+      "id": "aaa1182521daa20cebd990e9d7e7199bcac9d9e7d3502d570b0c5f47ab0cee41",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/container-workspace.test.ts",
+          "path": [
+            "start",
+            "reads a machine that never printed the marker as never started, with the tool's own words"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/container-command.ts",
+      "line": 97,
+      "column": 19,
+      "endLine": 97,
+      "endColumn": 43,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "2205c9741fd0d0cd261fa7d80f05c44ebae900d93129aee3f3115074aa9cfc4d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/container-workspace.test.ts",
+          "path": [
+            "start",
+            "reads a machine that never printed the marker as never started, with the tool's own words"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/container-command.ts",
+      "line": 99,
+      "column": 16,
+      "endLine": 99,
+      "endColumn": 22,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "e692e949e951efdb42139f6328dc6d3e03b107a648da34432a2e1c9515376c34"
+    },
+    {
+      "file": "packages/pipeline/src/container-command.ts",
+      "line": 127,
+      "column": 7,
+      "endLine": 127,
+      "endColumn": 20,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "gone(killed)",
+      "status": "generated",
+      "id": "7673a011c9a902bbae50c5ec6fd381f008ac04c87b320be36b97cce50b565855",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/container-workspace.test.ts",
+          "path": [
+            "end",
+            "says the machine did not stop after its last kill, with the tool's words"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/container-command.ts",
+      "line": 127,
+      "column": 7,
+      "endLine": 127,
+      "endColumn": 20,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "49c01be9e6ffc60faab8514188ee9044e9c33c3b11c19f58a21a8a9136ac50e7",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/container-workspace.test.ts",
+          "path": [
+            "end",
+            "names no failure when every kill found the machine already gone, though the client never exited"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/container-command.ts",
+      "line": 127,
+      "column": 7,
+      "endLine": 127,
+      "endColumn": 20,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "abbd914fd2f0afbc0f0908c59ea98abee4b08ffffd6ff13d8c108222573d2a4d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/container-workspace.test.ts",
+          "path": [
+            "end",
+            "says the machine did not stop after its last kill, with the tool's words"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/container-command.ts",
+      "line": 127,
+      "column": 44,
+      "endLine": 127,
+      "endColumn": 64,
+      "mutatorName": "MethodExpression",
+      "replacement": "killed.stderr",
+      "status": "generated",
+      "id": "833e9bcfe15ed7587ea61385e7c9a9e385c1d8489e7c3243a2adf9322e86351d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/container-workspace.test.ts",
+          "path": [
+            "end",
+            "says the machine did not stop after its last kill, with the tool's words"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/container-command.ts",
+      "line": 135,
+      "column": 21,
+      "endLine": 135,
+      "endColumn": 108,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "553a0e56fba2093422e3cee95b8c88e1b24ba956be65b2c36ef7635f254335b7"
+    },
+    {
+      "file": "packages/pipeline/src/container-command.ts",
+      "line": 135,
+      "column": 84,
+      "endLine": 135,
+      "endColumn": 105,
+      "mutatorName": "MethodExpression",
+      "replacement": "deleted.stderr",
+      "status": "generated",
+      "id": "1dc429a4f27109657507b66e0db359648e5e94ae8a0fe2019161328794eecbc0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/container-workspace.test.ts",
+          "path": [
+            "end",
+            "says so when a stopped machine cannot be deleted"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 305,
+      "column": 8,
+      "endLine": 305,
+      "endColumn": 45,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "6fa2f58fb35107e1bb979f9e0907a4fa0f2117c8c0ed5c3a93c652200383a525",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "find",
+            "opens nothing where the daemon does not answer"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 305,
+      "column": 8,
+      "endLine": 305,
+      "endColumn": 45,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "a633312f63f81da54ce38f03215e3c8ae25bcebf5649a477954804309a52dc2e",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "a refusal's reason",
+            "carries no detail where the daemon wrote nothing, or where Melian's own words say it all"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 305,
+      "column": 8,
+      "endLine": 305,
+      "endColumn": 45,
+      "mutatorName": "LogicalOperator",
+      "replacement": "detail === undefined && detail === \"\"",
+      "status": "generated",
+      "id": "af2e53e56702ae80ed353a275a76a80a0f9401ec15be672b7521901b48cf805f",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "a refusal's reason",
+            "carries no detail where the daemon wrote nothing, or where Melian's own words say it all"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition",
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 305,
+      "column": 8,
+      "endLine": 305,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "bc9b969577dc0002cea674bc1675d7cb1ed74768381f1be1f1c9dcae5ce8bdae",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "a refusal's reason",
+            "carries no detail where the daemon wrote nothing, or where Melian's own words say it all"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 305,
+      "column": 8,
+      "endLine": 305,
+      "endColumn": 28,
+      "mutatorName": "EqualityOperator",
+      "replacement": "detail !== undefined",
+      "status": "generated",
+      "id": "872f639aff431e3cb97aefd311ec62f90a096c1811bc351911d40ef3a91b3642",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "find",
+            "opens nothing where the daemon does not answer"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 305,
+      "column": 32,
+      "endLine": 305,
+      "endColumn": 45,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "29e480ae2d5816c2f2e7f9e2ea070743159d7e45be88707c22081d53881eb1e5",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "a refusal's reason",
+            "carries no detail where the daemon wrote nothing, or where Melian's own words say it all"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 305,
+      "column": 32,
+      "endLine": 305,
+      "endColumn": 45,
+      "mutatorName": "EqualityOperator",
+      "replacement": "detail !== \"\"",
+      "status": "generated",
+      "id": "7cb5b3d17d40d624895a65ab222e4c2529c8bcd1013a19621518a35801c78a55",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "find",
+            "opens nothing where the daemon does not answer"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 305,
+      "column": 43,
+      "endLine": 305,
+      "endColumn": 45,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "209d6ee93afd6521540135a4bf54a9f3886567776ab0cc05f95200dc42f9cee3"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 305,
+      "column": 48,
+      "endLine": 305,
+      "endColumn": 65,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "c37c3c844ca8213b049f0d1cc0e5db74ecb19220fbe3acfcf4d3430f10a6471f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "find",
+            "opens nothing on a host whose Node has no uid or gid, as on Windows"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 305,
+      "column": 68,
+      "endLine": 305,
+      "endColumn": 93,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "a52505a12abddb6be4a3a6b52520fe6bf2d598c43d19cafde2d259c7104fb649",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "find",
+            "opens nothing where the daemon does not answer"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 308,
+      "column": 34,
+      "endLine": 308,
+      "endColumn": 53,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "86e0a161d19c9ae3ec2e269fa9bf2cf7bff13b5fea47545d5ac1b197a1d29567"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 308,
+      "column": 55,
+      "endLine": 308,
+      "endColumn": 110,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "fb6226b0a13d835096abed8a80eb7f541a56c0b2587c8d1bc76e4ba282eed831"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 358,
+      "column": 3,
+      "endLine": 358,
+      "endColumn": 107,
+      "mutatorName": "LogicalOperator",
+      "replacement": "options.walk && (path => giveAway(path, dockerSettings.nobody, dockerSettings.nobody, options.change))",
+      "status": "generated",
+      "id": "fd3297b5f447f5fdfd9c62403b8756ecfe5ea143a6522eaf0662874b51e7d91a",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "a refusal's reason",
+            "leaves a failed check's error out of the reason, and keeps it in the detail"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 358,
+      "column": 20,
+      "endLine": 358,
+      "endColumn": 106,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "1c89704c5e967a4c9476d9353115244649871411dd6aefcbee99bed670039340",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "a root Melian's copy",
+            "gives the copy and the kernel check's directory, and all below them, to 65534 by default"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 387,
+      "column": 12,
+      "endLine": 387,
+      "endColumn": 31,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "47904b71bfb6ecd981cd62d9f75de59834f6b9c7889b12a154b80333f1f7c6e7"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 387,
+      "column": 33,
+      "endLine": 387,
+      "endColumn": 65,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "986ba1593a8c18510f5e8874c646ade1761dec94d62d8bd233a295c08a0d74b7"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 387,
+      "column": 79,
+      "endLine": 387,
+      "endColumn": 100,
+      "mutatorName": "MethodExpression",
+      "replacement": "version.stderr",
+      "status": "generated",
+      "id": "21ef02666d107e66abf635d95c3ca98a580e8b8279cc773799acfc29ebdd78af",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "find",
+            "opens nothing where the daemon does not answer"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 450,
+      "column": 6,
+      "endLine": 450,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "c523417fda04e1311ebc722e966000371d8d5b9be9310f14ab77f146e3ad0568",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "find",
+            "names the client, the server, the platform, runsc, the seccomp profile, the CPUs and the user as its kind"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 450,
+      "column": 6,
+      "endLine": 450,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "b72b3e6936845de423ea6168968eef78fe62a1ae15e182cca2852495e6144802",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "refusal",
+            "reads a failed inspection of the kernel-check image as a daemon that did not answer, at open and before a command"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 450,
+      "column": 6,
+      "endLine": 450,
+      "endColumn": 28,
+      "mutatorName": "EqualityOperator",
+      "replacement": "check !== \"unanswered\"",
+      "status": "generated",
+      "id": "1f5549279db2d2ed79abf4987e7ef8fd0e52137dd57814d812e1c68d11529c64",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "find",
+            "names the client, the server, the platform, runsc, the seccomp profile, the CPUs and the user as its kind"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 450,
+      "column": 16,
+      "endLine": 450,
+      "endColumn": 28,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "d636cf0185d99c571d069292dc2bf2364341c59971c6c56502662848712f49da"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 457,
+      "column": 6,
+      "endLine": 457,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "95d20e19518922cb5b6a572dd0eaae4466387f76ce360e7f897efaeb2ac4c469",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "find",
+            "names the client, the server, the platform, runsc, the seccomp profile, the CPUs and the user as its kind"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 457,
+      "column": 6,
+      "endLine": 457,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "6b2fc9fe45037e84792c62575e1fde6648198fad7caeabce7b618c680f71d29d",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "refusal",
+            "reads a failed inspection of the recipe's image as a daemon that did not answer, at open and before a command"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 457,
+      "column": 6,
+      "endLine": 457,
+      "endColumn": 28,
+      "mutatorName": "EqualityOperator",
+      "replacement": "image !== \"unanswered\"",
+      "status": "generated",
+      "id": "6a153f1baddbfc070d7ddfa28d2f593ab11d76cad670376067b11f72081b04c8",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "find",
+            "names the client, the server, the platform, runsc, the seccomp profile, the CPUs and the user as its kind"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 457,
+      "column": 16,
+      "endLine": 457,
+      "endColumn": 28,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "429748105b0d8f58816036d4c7b8e94a3d2ae70e180b7a39ab02a357dda05cd6"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 487,
+      "column": 20,
+      "endLine": 494,
+      "endColumn": 6,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "55f57f96a0da071622a2e4dd5c1b80690532467e11e9538d185a673e5d7edf7c",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "a root Melian's copy",
+            "starts no command whose walk failed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 491,
+      "column": 6,
+      "endLine": 491,
+      "endColumn": 19,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "baff984f2323b79e603a9518d22e98f3fc0d3582a867d33b7c0b61f730fff3ec"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 492,
+      "column": 6,
+      "endLine": 492,
+      "endColumn": 111,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "59051f5f6ef4c01e651dcb826a730829d2f6d66dcfa0e06ab88ce0fcba123ac4"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 493,
+      "column": 6,
+      "endLine": 493,
+      "endColumn": 24,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "6f97ec294ed8d9fdac1709b0c816ade1039009841625d094583353c3778f518e",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "a root Melian's copy",
+            "starts no command whose walk failed"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 503,
+      "column": 79,
+      "endLine": 505,
+      "endColumn": 5,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "38f5d44c89fb32ad090ba12b45a6f0397b8db4132ebcec3cd4f49a4f5421d17e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "a root Melian's copy",
+            "walks a copy again after a walk that failed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 506,
+      "column": 8,
+      "endLine": 506,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "e9da74886a90cec9e6bbb63ae5d1cc6efcd1b50e53449bb1ffbeb1ac80386951",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "a root Melian's copy",
+            "is given to nobody before its first command, once per copy, and the kernel check's directory too"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 506,
+      "column": 8,
+      "endLine": 506,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "c12ab41b213d0299890e505f663ddd5e350e7367f64bea206cc08640592149be",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "a root Melian's copy",
+            "walks a copy once, and starts no command in it, while a walk a command ended before still runs"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 506,
+      "column": 8,
+      "endLine": 506,
+      "endColumn": 28,
+      "mutatorName": "EqualityOperator",
+      "replacement": "walked !== undefined",
+      "status": "generated",
+      "id": "34dc29c023d7e8e9457ccb7bbd118b3ce691bf460e7e0983038d812ff7bb6d40",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "a root Melian's copy",
+            "is given to nobody before its first command, once per copy, and the kernel check's directory too"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 513,
+      "column": 7,
+      "endLine": 513,
+      "endColumn": 39,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "1d273cf0e48a1c5d417ee37e8402445a2275069078434eb5cf5efd7049d7c80d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "start",
+            "runs each command in a container of its own under runsc, with every flag the decision names"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 513,
+      "column": 7,
+      "endLine": 513,
+      "endColumn": 39,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "0f0af65ce9e5f07847637cda20cb87b754e1cb0e3dfcedd48e1f6d3f21b533fa",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "refusal",
+            "reads a failed inspection of the recipe's image as a daemon that did not answer, at open and before a command"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 513,
+      "column": 7,
+      "endLine": 513,
+      "endColumn": 39,
+      "mutatorName": "EqualityOperator",
+      "replacement": "inspected.value !== \"unanswered\"",
+      "status": "generated",
+      "id": "78f7f8acd906f518d111e61d39eed87bf51dd3c4349b080a5bfd57c17ef82c5f",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "refusal",
+            "reads a failed inspection of the recipe's image as a daemon that did not answer, at open and before a command"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 513,
+      "column": 27,
+      "endLine": 513,
+      "endColumn": 39,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "d1a880f148e9d2705229a9a4a80ee3da60d40ccdc8e1192a4eb2c307a3669916"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 523,
+      "column": 7,
+      "endLine": 525,
+      "endColumn": 4,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "aadeaa12e57925aecf3df74c6fd526a96a399d88fce4a11b436e92f297f4cec2",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "start",
+            "runs each command in a container of its own under runsc, with every flag the decision names"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 525,
+      "column": 21,
+      "endLine": 527,
+      "endColumn": 4,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "7544c7f08684086012b07e8c18d6aa3d9c3dec2ccaca9ab5b7f482960313380b",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "a root Melian's copy",
+            "reads a client it could not start as a command that never started"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 539,
+      "column": 6,
+      "endLine": 539,
+      "endColumn": 23,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "372eebc3c5740f633020617b2b598a930c2ef912373ae2b52ce33c5fa8b7e681",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "find",
+            "names the client, the server, the platform, runsc, the seccomp profile, the CPUs and the user as its kind"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 539,
+      "column": 6,
+      "endLine": 539,
+      "endColumn": 23,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "9ddd4a56aab7c3aa9e84e46905684d03c309645d02f7f361795f13ec4d0c0ef5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "refusal",
+            "names the pull for a missing kernel-check image, before the recipe's"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 539,
+      "column": 6,
+      "endLine": 539,
+      "endColumn": 23,
+      "mutatorName": "EqualityOperator",
+      "replacement": "result.code === 0",
+      "status": "generated",
+      "id": "c0f29d42ab57b1532950eb6f6f48fc63ef900c100cc0db4e817d49e38bbd235d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "find",
+            "names the client, the server, the platform, runsc, the seccomp profile, the CPUs and the user as its kind"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 539,
+      "column": 55,
+      "endLine": 539,
+      "endColumn": 70,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "3951bad31010871fdda1f6d758695dfe1b25c7d80719868a4d6d482440cf4c23"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 539,
+      "column": 74,
+      "endLine": 539,
+      "endColumn": 83,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "96c63b2ec8034edafde0871868a26e9965089a5dab36134b7fe44bf7d1539f43"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 539,
+      "column": 86,
+      "endLine": 539,
+      "endColumn": 98,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "272621d17663dc956ede6ee10a818969fd7e993aee3c9c69e4f2f791d21baa6e"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 645,
+      "column": 15,
+      "endLine": 645,
+      "endColumn": 102,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "34f5df09c1413a2b9914bb10a8f306f9edab60b9ef33fa431e7a8c53ce7c1883",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "a refusal's reason",
+            "leaves the kernel the check read out of the reason, and keeps it in the detail"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 650,
+      "column": 41,
+      "endLine": 650,
+      "endColumn": 63,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "2bf4e7be65cb4692bdbce964f1b7677a9a17038273df9f83d0bd0293e10d2047"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 651,
+      "column": 34,
+      "endLine": 651,
+      "endColumn": 40,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "b105e0064689113dd165f319c8c92d6595a341fe79cd1c179ace884dc951cf3c"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 672,
+      "column": 16,
+      "endLine": 672,
+      "endColumn": 37,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "cc947b74767a56049d10dc9701ca23f415d44b33c219b691a3343d1bbb16442d"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 672,
+      "column": 39,
+      "endLine": 672,
+      "endColumn": 64,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "5acc2c366dd713551ba37690e022eda8316c378f988d7be46be25d175946427c"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 675,
+      "column": 7,
+      "endLine": 675,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "a6754b6c61e2f38e91e1a2d71a5a975a9ba2e086bc471e745feb08f88cd5b8a6",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "find",
+            "names the client, the server, the platform, runsc, the seccomp profile, the CPUs and the user as its kind"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 675,
+      "column": 7,
+      "endLine": 675,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "3649d74073ba73e7f0592586ac954d8ce3b728469b04bb73349e446e4c84b892",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "the kernel check",
+            "reads a check that never started as failed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 675,
+      "column": 42,
+      "endLine": 675,
+      "endColumn": 63,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "587ce0dc9c91ded79c9b7d3e18656dcec55dbcf967ebb200f33ed6f7c54e15e4"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 675,
+      "column": 65,
+      "endLine": 675,
+      "endColumn": 90,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "56ddfe20d9097c429dccf30fdb28debf332b733e3e9cd91dc231d31bc695a5c2"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 681,
+      "column": 5,
+      "endLine": 681,
+      "endColumn": 24,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "1441dcb32f619dd790539bdfc0e0be97aa2233edf42e2c7f66d3e0dfa947c074"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 682,
+      "column": 5,
+      "endLine": 682,
+      "endColumn": 58,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "68675c867dd5decd88cdc643fafa030d8f7d8ffb43287e46fd88a5267157caad"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 683,
+      "column": 5,
+      "endLine": 683,
+      "endColumn": 36,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "d442708daeb0d17995f34f441c7ae119d506daaa3ee7e87f5c993a9889566606"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 688,
+      "column": 15,
+      "endLine": 688,
+      "endColumn": 36,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ff5ea52d44cb0aab28c3d5b6793acbe333874d1f6c2584cccabb40f283880ecf"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 688,
+      "column": 38,
+      "endLine": 688,
+      "endColumn": 63,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "30351fb3adfbfa81ad88b78ecf735ad421fcc87d682d53c1b878794472a6ee0a"
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 692,
+      "column": 8,
+      "endLine": 692,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "772a0848c6dd705a391d1b3d56812312564d625feb55e3265b18cc6c5c148581",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "the kernel check",
+            "refuses the open, and frees its slot, where it cannot make its directory"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 692,
+      "column": 8,
+      "endLine": 692,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "26694398a0727f5919aa6e93902bc9e43cd042c9f915d9318d198102c064670d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "the kernel check at open",
+            "frees its slot and its directory once a check's container is gone"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 692,
+      "column": 8,
+      "endLine": 692,
+      "endColumn": 28,
+      "mutatorName": "EqualityOperator",
+      "replacement": "parent === undefined",
+      "status": "generated",
+      "id": "17db15024ed64aa1ce7ff82efaa45b08a1d2a7dfce94fa9314a210fcf1e16540",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "the kernel check at open",
+            "frees its slot and its directory once a check's container is gone"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 692,
+      "column": 47,
+      "endLine": 692,
+      "endColumn": 79,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "66d6935330feebe67ce76f46aeceb3b6e3ad28abc337ef6e246d378c85f37d52",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "find",
+            "names the client, the server, the platform, runsc, the seccomp profile, the CPUs and the user as its kind"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 692,
+      "column": 60,
+      "endLine": 692,
+      "endColumn": 64,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "false",
+      "status": "generated",
+      "id": "d0c4cb7163461bb204c484223d3ef01f86b8f1fafb2468fc8ff7834b4752b81c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/docker-workspace.test.ts",
+          "path": [
+            "find",
+            "names the client, the server, the platform, runsc, the seccomp profile, the CPUs and the user as its kind"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/docker-workspace.ts",
+      "line": 692,
+      "column": 73,
+      "endLine": 692,
+      "endColumn": 77,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "false",
+      "status": "generated",
+      "id": "72a3b67d7772646c0ad13fbc74a6a02b4d0395f687fef4b2ab53b91be0985b07",
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "`force` matters only for a missing path, and the parent is the check's own from `mkdtemp`, removed once, here, and nothing else removes it."
+      },
+      "survivorClasses": []
+    }
+  ],
+  "total": 78,
+  "omitted": 0,
+  "unmutated": []
+}

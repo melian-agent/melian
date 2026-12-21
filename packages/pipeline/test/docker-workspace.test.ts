@@ -839,6 +839,16 @@ describe("a refusal's reason", () => {
 		expect(refusal).toEqual({ cause: "daemon-unanswered", reason: "Docker's daemon did not answer", detail: marker });
 	});
 
+	it("carries no detail where the daemon wrote nothing, or where Melian's own words say it all", async () => {
+		const docker = new FakeDocker();
+		docker.answers.set("version --format {{json .}}", { code: 1, stdout: versionJson(), stderr: "\n" });
+		const silent = await (await DockerAdapter.find(docker.options())).refusal(recipe);
+		expect(silent).toEqual({ cause: "daemon-unanswered", reason: "Docker's daemon did not answer" });
+		expect(Object.keys(silent!)).toEqual(["cause", "reason"]);
+		const linux = await (await DockerAdapter.find(new FakeDocker().options({ platform: "darwin" }))).refusal(recipe);
+		expect(Object.keys(linux!)).toEqual(["cause", "reason"]);
+	});
+
 	it("leaves the kernel the check read out of the reason, and keeps it in the detail", async () => {
 		const docker = new FakeDocker();
 		docker.check = { output: `6.1-${marker}\nno-keys\n`, code: 0 };
@@ -1457,6 +1467,8 @@ describe("a root Melian's copy", () => {
 		open();
 		await until(() => docker.commands().length === 1);
 		expect(docker.walked).toEqual([request.directory]);
+		// The ended command goes no further than its walk: only the second inspects its image.
+		expect(docker.calls.filter((call) => call[0] === "image")).toHaveLength(1);
 		await second.end();
 	});
 
@@ -1498,7 +1510,13 @@ describe("a root Melian's copy", () => {
 				},
 			}),
 		);
-		await refusedWith(adapter.start(request, () => {}).wait(), "the command never started: EPERM");
+		const failure = await adapter
+			.start(request, () => {})
+			.wait()
+			.catch((error: unknown) => error);
+		expect(failure).toBeInstanceOf(WorkspaceError);
+		expect((failure as Error).message).toBe("the command never started: EPERM");
+		expect(((failure as Error).cause as Error).message).toBe("EPERM");
 		expect(docker.commands()).toEqual([]);
 	});
 
