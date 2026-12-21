@@ -253,6 +253,16 @@ function verdict(
 	outcome: "confirmed" | "plausible" | "refuted",
 	cited?: readonly string[],
 ) {
+	return verificationV5(written(sightings, world, outcome, cited));
+}
+
+// The verification as the writer writes it, at the newest version.
+function written(
+	sightings: StoredFinding | readonly StoredFinding[],
+	world: World,
+	outcome: "confirmed" | "plausible" | "refuted",
+	cited?: readonly string[],
+) {
 	const each = [sightings].flat();
 	// The writer names the texts its verifier was shown, so each lens's sightings are shown in a record of their own; the
 	// version 5 form leaves those names out again.
@@ -275,7 +285,7 @@ function verdict(
 			})),
 		);
 	});
-	const written = ReviewRecords.of(changeset, R1).verification((++requests).toString(16).padStart(64, "0"), {
+	return ReviewRecords.of(changeset, R1).verification((++requests).toString(16).padStart(64, "0"), {
 		shown,
 		claims: each.map((sighting) => ({
 			id: sighting.properties.id,
@@ -292,7 +302,6 @@ function verdict(
 		dismissals: [],
 		outcomes: [],
 	});
-	return verificationV5(written);
 }
 
 function dismissal(
@@ -941,17 +950,21 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		]);
 	});
 
-	// Version 5 added each outcome's members; its claims are version 4's, so both judge alike.
-	it.each([
-		["4", (record: SharedRecord) => older(record, () => ({ v: 4 }))],
-		["5", (record: SharedRecord) => record],
+	// Version 5 added each outcome's members; its claims are version 4's, so both judge alike. Version 6 names the texts
+	// and probes each claim's verifier was shown, which the reader leaves to issue 873, so it judges alike too.
+	type Judged = (F: StoredFinding, world: World, outcome: "confirmed" | "refuted") => SharedRecord;
+	it.each<[string, Judged]>([
+		["4", (F, world, outcome) => older(verdict(F, world, outcome), () => ({ v: 4 }))],
+		["5", verdict],
+		["6", written],
 	])("applies a version %s verification's refutation, and a confirmation over it", (_, as) => {
 		const world: World = { ...W1, "x.ts": ["5", "5"] };
 		const F = finding("a.ts", { evidence: ["x.ts"] });
 		const sighted = reviewed(run({ world, sightings: [F] }));
-		const refuted = as(verdict(F, world, "refuted"));
+		const refuted = as(F, world, "refuted");
+		expect(refuted.payload).toMatchObject({ v: Number(_) });
 		expect(summary(read([...sighted, ...reviewed(refuted)], { world }), { F }).slice(1)).toEqual(["F: refuted"]);
-		const confirmed = as(verdict(F, world, "confirmed"));
+		const confirmed = as(F, world, "confirmed");
 		expect(summary(read([...sighted, ...reviewed(refuted, confirmed)], { world }), { F }).slice(1)).toEqual([
 			"F: verified",
 		]);
