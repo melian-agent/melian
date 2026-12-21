@@ -439,6 +439,14 @@ export async function openedDirectories(
 			return {
 				refused: `the workspace reads ${written}, and ${hit}, which no workspace may read, is at or under it`,
 			};
+		// An allowed read at or under one reopens the write sandbox-runtime makes there.
+		const writable = sandboxWorkspaceSettings.convenience
+			.flatMap((each) => [join(host.home, each), join(real(host.home), each)])
+			.find((each) => within(resolved, each));
+		if (writable !== undefined)
+			return {
+				refused: `the workspace reads ${written}, at or under ${writable}, which sandbox-runtime makes writable`,
+			};
 		const parts = resolved.split(sep);
 		const named = parts.findIndex(listedName);
 		if (named !== -1)
@@ -562,8 +570,6 @@ function spawned(argv: readonly string[], env: Record<string, string>): SandboxP
 	return spawn(argv[0]!, argv.slice(1), { env, stdio: ["ignore", "pipe", "pipe", "pipe"] });
 }
 
-const exists = (path: string) => lstatSync(path, { throwIfNoEntry: false }) !== undefined;
-
 const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 
 /**
@@ -677,17 +683,23 @@ export class SandboxAdapter implements WorkspaceAdapter {
 			const scratch = realpathSync(made);
 			mkdirSync(join(scratch, "home"));
 			mkdirSync(join(scratch, "tmp"));
-			const implicit = [
-				`/private${sandboxWorkspaceSettings.shared}`,
-				...sandboxWorkspaceSettings.convenience.flatMap((path) => spellings(`${homedir()}${sep}${path}`)),
-			];
 			const policy: ProbePolicy = {
-				deny: [this.#host.home, ...(this.#host.otherHomes ?? [])].flatMap(deniedRegions).concat(opened.listed),
+				// sandbox-runtime leaves out a directory it would make writable when a read denial names it, whether or not it
+				// exists, and a denial of a missing path mounts nothing.
+				deny: [this.#host.home, ...(this.#host.otherHomes ?? [])].flatMap(deniedRegions).concat(
+					opened.listed,
+					sandboxWorkspaceSettings.convenience.flatMap((path) => spellings(`${homedir()}${sep}${path}`)),
+				),
 				denyGlobs: [],
 				read: [...opened.directories, request.directory, scratch, seccompHelpers],
 				write: [request.directory, scratch],
 				// A write denial of a path that does not exist makes a mount point on the host, and nothing missing is writable.
-				denyWrite: [sandboxWorkspaceSettings.shared, ...implicit.filter(exists)],
+				denyWrite: [
+					sandboxWorkspaceSettings.shared,
+					...[`/private${sandboxWorkspaceSettings.shared}`].filter(
+						(path) => lstatSync(path, { throwIfNoEntry: false }) !== undefined,
+					),
+				],
 			};
 			// The prefix writes fd 3 once the sandbox has started, then closes it, so the command never holds it.
 			const command = `export HOME=${quote(join(scratch, "home"))} TMPDIR=${quote(join(scratch, "tmp"))} && printf s >&3 && exec 3>&- && cd ${quote(request.directory)} && exec /bin/sh -c ${quote(request.command)}`;
@@ -699,7 +711,6 @@ export class SandboxAdapter implements WorkspaceAdapter {
 				scratch,
 				output,
 				grace: this.#grace,
-				implicit,
 			});
 		} catch (error) {
 			// Only the command, once built, removes its scratch.
@@ -735,8 +746,6 @@ class SandboxCommand implements AdapterCommand {
 			scratch: string;
 			output: (chunk: Buffer) => void;
 			grace: number;
-			/** Paths sandbox-runtime makes writable on its own if they exist when it wraps, unless the policy denies them. */
-			implicit: readonly string[];
 		},
 	) {
 		this.#sandbox = sandbox;
@@ -745,17 +754,8 @@ class SandboxCommand implements AdapterCommand {
 		const setup = (async () => {
 			await sandbox.open();
 			this.#session = true;
-			let policy = options.policy;
-			let argv = await sandbox.wrap(options.command, policy);
+			const argv = await sandbox.wrap(options.command, options.policy);
 			this.#wrapped = true;
-			// sandbox-runtime looks for these again as it wraps, so one another process made since start looked is writable
-			// unless a wrap that came after it denies it. Each pass denies one more, so this ends.
-			for (;;) {
-				const appeared = options.implicit.filter((path) => !policy.denyWrite.includes(path) && exists(path));
-				if (appeared.length === 0) break;
-				policy = { ...policy, denyWrite: [...policy.denyWrite, ...appeared] };
-				argv = await sandbox.wrap(options.command, policy);
-			}
 			if (this.#ended) throw new Error("the command ended before its sandbox started");
 			this.#spawned = start(argv, options.env);
 			return this.#spawned;

@@ -329,6 +329,8 @@ describe("SandboxAdapter.find", () => {
 					execPath: process.execPath,
 					uid: process.getuid?.(),
 				}),
+				join(home, ".npm", "_logs"),
+				join(home, ".claude", "debug"),
 			]),
 		]);
 	});
@@ -800,6 +802,27 @@ describe("openedDirectories", () => {
 		expect(await openedDirectories(["~/.sshx"], host, listed())).toEqual({ opened: [join(host.home, ".sshx")] });
 	});
 
+	it("refuses a directory that is one sandbox-runtime makes writable, or under one, and opens the one above it", async () => {
+		mkdirSync(join(host.home, ".npm", "_logs", "sub"), { recursive: true });
+		const writable = (path: string) =>
+			`the workspace reads ${path}, at or under ${join(host.home, path.slice(2))}, which sandbox-runtime makes writable`;
+		expect(await openedDirectories(["~/.npm/_logs"], host, listed())).toEqual({ refused: writable("~/.npm/_logs") });
+		expect(await openedDirectories(["~/.npm/_logs/sub"], host, listed())).toEqual({
+			refused: `the workspace reads ~/.npm/_logs/sub, at or under ${join(host.home, ".npm", "_logs")}, which sandbox-runtime makes writable`,
+		});
+		expect(await openedDirectories(["~/.npm"], host, listed())).toEqual({ opened: [join(host.home, ".npm")] });
+	});
+
+	it("refuses a directory sandbox-runtime makes writable under the home directory's real spelling", async () => {
+		const real = join(root, "real-home");
+		mkdirSync(join(real, ".npm", "_logs"), { recursive: true });
+		symlinkSync(real, join(root, "home-link"));
+		const linked = { ...host, home: join(root, "home-link") };
+		expect(await openedDirectories([join(real, ".npm", "_logs")], linked, listed())).toEqual({
+			refused: `the workspace reads ${join(real, ".npm", "_logs")}, at or under ${join(real, ".npm", "_logs")}, which sandbox-runtime makes writable`,
+		});
+	});
+
 	it("refuses a name that is not UTF-8, whose decoded spelling can name a decoy beside it", async (context) => {
 		const opened = join(root, "opt");
 		mkdirSync(join(opened, "\u{FFFD}"), { recursive: true });
@@ -1259,7 +1282,13 @@ describe("SandboxAdapter.start", () => {
 		expect(existsSync(join(scratch, "tmp"))).toBe(true);
 		expect(sandbox.policies).toEqual([
 			{
-				deny: [host.home, ...pathsOf(host), join(root, "checkout")],
+				deny: [
+					host.home,
+					...pathsOf(host),
+					join(root, "checkout"),
+					join(host.home, ".npm", "_logs"),
+					join(host.home, ".claude", "debug"),
+				],
 				denyGlobs: [],
 				read: [join(host.home, "tools"), join(root, "copy"), scratch, seccompHelpers],
 				write: [join(root, "copy"), scratch],
@@ -1400,14 +1429,14 @@ describe("SandboxAdapter.start", () => {
 		);
 	});
 
-	it("denies writes to what sandbox-runtime would make writable under every spelling of the home directory", async () => {
+	it("denies reading what sandbox-runtime would make writable under every spelling of the home directory", async () => {
 		mkdirSync(join(root, "vault", "inner"), { recursive: true });
 		mkdirSync(join(root, "vault", "home", ".npm", "_logs"), { recursive: true });
 		mkdirSync(join(root, "h", "home", ".npm", "_logs"), { recursive: true });
 		symlinkSync(join(root, "vault", "inner"), join(root, "h", "link"));
 		vi.stubEnv("HOME", `${root}/h/link/../home`);
 		const { sandbox } = await started();
-		expect(sandbox.policies[0]!.denyWrite).toEqual(
+		expect(sandbox.policies[0]!.deny).toEqual(
 			expect.arrayContaining([
 				join(root, "h", "home", ".npm", "_logs"),
 				join(root, "vault", "home", ".npm", "_logs"),
@@ -1415,33 +1444,48 @@ describe("SandboxAdapter.start", () => {
 		);
 	});
 
-	it("denies writes to what sandbox-runtime would make writable under the home directory, where it exists", async () => {
+	it("denies reading what sandbox-runtime would make writable under the home directory, whether or not it exists", async () => {
 		mkdirSync(join(host.home, ".npm", "_logs"), { recursive: true });
 		const { sandbox } = await started();
-		expect(sandbox.policies[0]!.denyWrite).toEqual(["/tmp/claude", join(host.home, ".npm", "_logs")]);
-		mkdirSync(join(host.home, ".claude", "debug"), { recursive: true });
-		const again = await started();
-		expect(again.sandbox.policies[0]!.denyWrite).toEqual([
-			"/tmp/claude",
+		expect(sandbox.policies[0]!.deny.slice(-2)).toEqual([
 			join(host.home, ".npm", "_logs"),
 			join(host.home, ".claude", "debug"),
 		]);
+		expect(sandbox.policies[0]!.denyWrite).toEqual(["/tmp/claude"]);
 	});
 
-	it("denies writes to a directory sandbox-runtime would make writable that appears while the sandbox starts", async () => {
+	it("denies a directory sandbox-runtime would make writable that is there during the wrap and gone after it", async () => {
 		const sandbox = new FakeSandbox();
 		const logs = join(host.home, ".npm", "_logs");
-		sandbox.onWrap = (policy) => {
-			if (sandbox.policies.length > 2) throw new Error("wrapped again with nothing new to deny");
+		sandbox.onWrap = () => {
 			mkdirSync(logs, { recursive: true });
-			return ["/sandbox", `wrap ${sandbox.policies.length}`, ...policy.denyWrite];
+			rmSync(logs, { recursive: true });
+			return undefined;
 		};
-		const { found, spawns } = adapter(undefined, { sandbox });
+		const { found } = adapter(undefined, { sandbox });
 		expect(await found.unavailable(recipe)).toBeUndefined();
 		found.start(request(), () => {});
 		await tick();
-		expect(sandbox.policies.map((policy) => policy.denyWrite)).toEqual([["/tmp/claude"], ["/tmp/claude", logs]]);
-		expect(spawns.map((spawn) => spawn.argv)).toEqual([["/sandbox", "wrap 2", "/tmp/claude", logs]]);
+		const last = sandbox.policies.at(-1)!;
+		expect([...last.deny, ...last.denyWrite]).toContain(logs);
+	});
+
+	it("releases each wrap it made once its command ends", async () => {
+		const sandbox = new FakeSandbox();
+		sandbox.onWrap = () => {
+			mkdirSync(join(host.home, ".npm", "_logs"), { recursive: true });
+			return undefined;
+		};
+		const { found, child } = adapter(undefined, { sandbox });
+		child.dies = true;
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		const command = found.start(request(), () => {});
+		await tick();
+		child.marker.write("s");
+		await tick();
+		await command.end();
+		const count = (call: string) => sandbox.calls.filter((made) => made === call).length;
+		expect(count("cleanup")).toBe(count("wrap"));
 	});
 
 	it("removes the scratch it made when it cannot build the command", async () => {
@@ -1449,7 +1493,7 @@ describe("SandboxAdapter.start", () => {
 		expect(await found.unavailable(recipe)).toBeUndefined();
 		const real = vi.mocked(lstatSync).getMockImplementation()!;
 		vi.mocked(lstatSync).mockImplementation(((path, options) => {
-			if (String(path).endsWith(join(".npm", "_logs"))) throw new Error("EACCES: permission denied");
+			if (path === `/private${sandboxWorkspaceSettings.shared}`) throw new Error("EACCES: permission denied");
 			return real(path, options);
 		}) as typeof lstatSync);
 		try {
