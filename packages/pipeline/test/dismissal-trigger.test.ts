@@ -1,7 +1,7 @@
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Finding, snippetHash } from "@melian-agent/core";
+import { Finding, Revision, snippetHash } from "@melian-agent/core";
 import {
 	backgroundContext as context,
 	createMemoryStorage,
@@ -16,6 +16,7 @@ import {
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { expect, it } from "vitest";
 import { DismissedFindings } from "../src/dismissed-code.ts";
+import { TreePairs } from "../src/file-coverage.ts";
 import {
 	FindingsDocument,
 	findingsVersion,
@@ -25,6 +26,7 @@ import {
 	upsertVerification,
 } from "../src/findings.ts";
 import type { ConversationId, Harness } from "../src/harness.ts";
+import { commit, createRepository, lines, removeRepository } from "./fixtures/repo.ts";
 import recorded from "./fixtures/stored-v8/findings.json" with { type: "json" };
 
 // What a review reads before its reopen commit. These dismissals have no kind, so none holds and no git is read.
@@ -244,19 +246,31 @@ it("keeps version-8 dismissal behaviour through SQLite migration and a second re
 	}
 });
 
-it.each([false, true])(
-	"reopens cached sightings without clearing either producer’s verification (affected: %s)",
-	async (affected) => {
+// A kinded dismissal on real revisions, whose cited code is untouched between them, so its regions hold and only the
+// trigger decides: a cached sighting with another trigger reopens it, and one with the accepted trigger does not.
+it.each([
+	[false, false],
+	[true, false],
+	[false, true],
+	[true, true],
+])(
+	"reopens cached sightings without clearing either producer’s verification (affected: %s, matching: %s)",
+	async (affected, matching) => {
+		const repo = createRepository();
 		const fake = createFakeModels();
 		const harness = await openHarness(createMemoryStorage(), { models: fake.models, registry: createRegistry() });
 		try {
+			const base = commit(repo, { "src/run.ts": lines("eval(input)"), "src/cause.ts": lines("eval(input)") });
+			const B = Revision.key({ base, head: commit(repo, { "src/other.ts": lines("b") }) });
+			const headA = commit(repo, { "src/other.ts": lines("a") });
+			const A = Revision.key({ base, head: headA });
 			const root = await harness.root(context, { agent: { model: fake.ref() } });
-			const a = report("eval(input)", affected);
+			const b = report("eval(constant)", affected);
+			const a = matching ? b : report("eval(input)", affected);
 			const other = Finding.from({
 				...a.toJSON(),
 				properties: { ...a.properties, source: { ...a.properties.source, version: "2" } },
 			});
-			const b = report("eval(constant)", affected);
 			const verification = {
 				verdict: "confirmed",
 				reason: "Traced code.",
@@ -264,34 +278,50 @@ it.each([false, true])(
 				model: "faux/judge",
 				version: "probe",
 			} as const;
+			const sides = Revision.parseKey(B)!;
+			const pairs = await TreePairs.ofPaths(repo, sides.base, sides.head, ["src/run.ts", "src/cause.ts"]);
 			await root.commit(async (tx) => {
-				await upsertFinding(tx, root.id, a, "A", a.properties.trigger!.proof ?? []);
-				await upsertFinding(tx, root.id, other, "A", a.properties.trigger!.proof ?? []);
-				await upsertFinding(tx, root.id, b, "B", b.properties.trigger!.proof ?? []);
-				await dismissFinding(tx, root.id, b.id, answer, "B");
-				await upsertVerification(tx, root.id, "A", a.id, a.properties.source, verification);
-				await upsertVerification(tx, root.id, "A", a.id, other.properties.source, verification);
+				await upsertFinding(tx, root.id, a, A, a.properties.trigger!.proof ?? []);
+				await upsertFinding(tx, root.id, other, A, a.properties.trigger!.proof ?? []);
+				await upsertFinding(tx, root.id, b, B, b.properties.trigger!.proof ?? []);
+				await dismissFinding(tx, root.id, b.id, { ...answer, kind: "false-positive" }, B, "P1", undefined, (path) =>
+					pairs.entries(path),
+				);
+				await upsertVerification(tx, root.id, A, a.id, a.properties.source, verification);
+				await upsertVerification(tx, root.id, A, a.id, other.properties.source, verification);
 			}, context);
 			const before = structuredClone(
 				(await harness.snapshot(FindingsDocument, root.id, context))!.items[a.id]!.verifications,
 			);
-			const beforeA = await findingsVersion(harness, root.id, "A", context);
-			const beforeB = await findingsVersion(harness, root.id, "B", context);
-			const dismissed = await readDismissed(harness, root.id);
+			const beforeA = await findingsVersion(harness, root.id, A, context);
+			const beforeB = await findingsVersion(harness, root.id, B, context);
+			const dismissed = await DismissedFindings.read(
+				repo,
+				{ base, head: headA },
+				(await harness.snapshot(FindingsDocument, root.id, context))!,
+			);
 			await root.commit(async (tx) => {
-				await recordRevision(tx, root.id, "A");
-				return reopenDismissals(tx, root.id, "A", a.properties.trigger!.proof ?? [], dismissed);
+				await recordRevision(tx, root.id, A);
+				return reopenDismissals(tx, root.id, A, a.properties.trigger!.proof ?? [], dismissed);
 			}, context);
 			const record = (await harness.snapshot(FindingsDocument, root.id, context))!.items[a.id]!;
+			expect(record.verifications).toEqual(before);
+			if (matching) {
+				expect(record.lifecycle.status).toBe("dismissed");
+				expect(record.lifecycle.history).toEqual([]);
+				expect(await findingsVersion(harness, root.id, A, context)).toBe(beforeA);
+				expect(await findingsVersion(harness, root.id, B, context)).toBe(beforeB);
+				return;
+			}
 			expect(record.lifecycle.status).toBe("new");
 			expect(record.lifecycle.history).toHaveLength(1);
-			expect(record.verifications).toEqual(before);
 			expect(record.lifecycle.proof).toEqual(a.properties.trigger!.proof ?? []);
 			expect(record.lifecycle.dismissedTrigger).toBeUndefined();
-			expect(await findingsVersion(harness, root.id, "A", context)).toBe(beforeA + 1);
-			expect(await findingsVersion(harness, root.id, "B", context)).toBe(beforeB + 1);
+			expect(await findingsVersion(harness, root.id, A, context)).toBe(beforeA + 1);
+			expect(await findingsVersion(harness, root.id, B, context)).toBe(beforeB + 1);
 		} finally {
 			await harness.close(context);
+			removeRepository(repo);
 		}
 	},
 );
