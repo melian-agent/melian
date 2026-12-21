@@ -65,6 +65,7 @@ type Claim = {
 	allowSkip?: string[];
 	filled?: (CheckRecord & { status: "skipped" | "failed" })[];
 	basis?: AccountPayloadV4["basis"];
+	resolutionPolicy?: string | null;
 };
 
 // A round as a review writes it: the records its account counts, the account, and the round that reads them.
@@ -76,7 +77,7 @@ function accounted(counted: SharedRecord[], claim: Claim = {}): SharedRecord[] {
 		filled: claim.filled ?? [],
 		allowSkip: claim.allowSkip ?? [],
 		producers: [],
-		resolutionPolicy: fingerprint,
+		resolutionPolicy: claim.resolutionPolicy === undefined ? fingerprint : claim.resolutionPolicy,
 	});
 	return [...counted, made, records().round([...counted, made], undefined, [], [])];
 }
@@ -440,6 +441,25 @@ describe("a round whose account names a basis", () => {
 	] as const)("reads a round whose basis is %s not reviewed", async (_, write, triage) => {
 		const written = write();
 		const verdict = await decide(written, correctnessTier(triage));
+		expect([verdict.status, recordsReason(verdict)]).toEqual(["not-reviewed", atBasis(written)]);
+	});
+
+	// A round with a basis is read under its basis policy alone, by the maintainer's answer "805 basis policy decides", so
+	// the checkout's policy never decides it, and its refusal names the basis whatever the checkout's fingerprint is.
+	it.each([
+		["another policy", () => fingerprint.replace(/.$/, (last) => (last === "0" ? "1" : "0"))],
+		["no policy", () => null],
+	] as const)("reads a round with a basis decided under %s not reviewed for its basis", async (_, other) => {
+		const decidedUnder = other();
+		expect(decidedUnder).not.toBe(fingerprint);
+		const written = accounted([], {
+			checks: ["lens.correctness"],
+			allowSkip: ["lens.correctness"],
+			filled: [{ name: "lens.correctness", status: "skipped", reason: "owes nothing", cause: "covered" }],
+			basis: git,
+			resolutionPolicy: decidedUnder,
+		});
+		const verdict = await decide(written, correctnessTier(undefined));
 		expect([verdict.status, recordsReason(verdict)]).toEqual(["not-reviewed", atBasis(written)]);
 	});
 

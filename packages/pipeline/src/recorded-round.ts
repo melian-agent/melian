@@ -199,6 +199,15 @@ export class RecordedRound {
 		if ("refused" in contents) return notReviewed(this.id, contents.refused, context);
 		// `contents` refuses whatever the pieces refuse.
 		const pieces = this.#pieces as Decided;
+		// A round that read an answer leans on its basis whether or not it skips a lens, and this reader reads no store at
+		// one, so it reads every such round not reviewed, by the owed-only round decision; issue #877 reads them,
+		// under the basis policy alone, so the checkout's policy below never decides one.
+		if ("basis" in pieces.account && pieces.account.basis !== null)
+			return notReviewed(
+				this.id,
+				"names a basis, and no reader of a round's records reads a store at one yet",
+				context,
+			);
 		const producers: Producer[] = pieces.account.producers.map(({ check, version, ids }) => ({
 			check,
 			...(version === null ? {} : { version }),
@@ -223,14 +232,6 @@ export class RecordedRound {
 			return notReviewed(
 				this.id,
 				`was decided under resolution policy ${decidedUnder}, and this checkout's reads ${policies.fingerprint}`,
-				context,
-			);
-		// A round that read an answer leans on its basis whether or not it skips a lens, and this reader reads no store at
-		// one, so it reads every such round not reviewed, by the owed-only round decision; issue #877 reads them.
-		if ("basis" in pieces.account && pieces.account.basis !== null)
-			return notReviewed(
-				this.id,
-				"names a basis, and no reader of a round's records reads a store at one yet",
 				context,
 			);
 		// The account says which skips its tier allows, and only the reader's own tier account may decide that.
