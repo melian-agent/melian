@@ -62,10 +62,10 @@ The handed sections share one bound of 64 KiB per run. The list is ordered by th
 The answers form a closed set of three. Each is read from a fact the lens record holds, so no answer has two forms.
 
 - **Fixed.** A `report_finding` call whose `refuted` names the handed entry, `h1`, which Melian maps to its record and hash, as an escalated run refutes a carried finding by ID today: a full report with evidence locations at the present head, which Melian reads back. `refuted` today accepts only a carried ID; it is extended to a handed entry, and a finding ID alone is refused where two entries share it. The record's `checked` list holds it.
-- **Still holds.** A report of the handed finding's own ID at no lower severity than the handed sighting's. It is an ordinary sighting, so it stands and the verifier judges it as a candidate. On list 1 the variant's debt ends by rule 6, one of its own sightings of the finding stands, which this decision tightens: that sighting's severity must be at least the fallen one's. A claim that refutes it does not bring the debt back, by the ruling in [A refuted re-report](#a-refuted-re-report). A report at a lower severity, or under another ID, answers nothing, and the entry is handed again. On list 2 the earlier sighting stays standing and unjudged beside the new one, since by "805 drop fresh probes" a probe of the new sighting judges only the new one, so the finding still reads not reviewed until its code changes and it moves to list 1, or a dismissal applies.
+- **Still holds.** A report of the handed finding's own ID at no lower severity than the handed sighting's. It is an ordinary sighting, so it stands and the verifier judges it as a candidate. On list 1 the variant's debt ends by rule 6, one of its own sightings of the finding stands, which this decision tightens: that sighting's severity must be at least the fallen one's. By the ruling in [A refuted re-report](#a-refuted-re-report), no applying claim may refute it. A report at a lower severity, or under another ID, answers nothing, and the entry is handed again. On list 2 the earlier sighting stays standing and unjudged beside the new one, since by "805 drop fresh probes" a probe of the new sighting judges only the new one, so the finding still reads not reviewed until its code changes and it moves to list 1, or a dismissal applies.
 - **No answer.** Neither. Nothing ends, and the next round hands the entry again.
 
-A run that both refutes an entry and re-reports its finding's ID gave "still holds". `report_finding` refuses whichever call comes second and says why, and the reader ignores a `checked` entry whose own record sights its finding's ID, so a record written another way still reads that way. "Still holds" wins because it fails closed. **Awaiting the maintainer's answer** on whether this tie-break still holds: by "855 any resight ends debt", a refuted "still holds" now ends a fallen sighting's debt with no verifier agreement, while "fixed" needs one, so on list 1 it no longer fails closed.
+A run that both refutes an entry and re-reports its finding's ID gave "still holds". `report_finding` refuses whichever call comes second and says why, and the reader ignores a `checked` entry whose own record sights its finding's ID, so a record written another way still reads that way. "Still holds" wins because it fails closed.
 
 Why a re-report and not a fourth answer: "still holds" must carry everything a finding carries, its lines, its severity and its evidence, and the verifier must judge it. A sighting already does that. A separate answer would be a second form of the same fact.
 
@@ -75,14 +75,14 @@ What each answer does:
 | --- | --- | --- |
 | Fixed, confirmed | The open sighting the check names closes, by #857's one rule for every sighting | Ends, while every file the check rests on stands |
 | Fixed, not confirmed | Unchanged | Stays: the file is still owed, and the round reads not reviewed |
-| Still holds | Stands, and the verifier judges it | On list 1, ends while the new sighting stands at equal or higher severity, refuted or not; on list 2, stays |
+| Still holds | Stands, and the verifier judges it | On list 1, ends while the new sighting stands at equal or higher severity and no claim refutes it; on list 2, stays |
 | No answer | Unchanged | Stays |
 
 ### A refuted re-report
 
-By the maintainer's ruling of 2026-12-21, "855 any resight ends debt", [recorded by the coordinator on pull request #868](https://github.com/melian-agent/melian/pull/868#issuecomment-7898128244), a re-sighting ends a fallen sighting's debt whether or not the verifier refutes the new report. The reader's set of standing sightings stays keyed by name, version and finding ID, and reads no judgement (`coverage-reader.ts`, the `stands` set).
+By the maintainer's ruling of 2026-12-21, "855 refuted resight keeps debt", [recorded by the coordinator on pull request #868](https://github.com/melian-agent/melian/pull/868#issuecomment-7898335767), a re-sighting ends a fallen sighting's debt only while no applying claim refutes the finding. It replaces his earlier answer that day, "855 any resight ends debt".
 
-Example: round 1 sights F at P0, a sandbox escape, with a probe. The author touches a cited file, so the sighting falls. Round 2 hands F's sighting, and the lens re-reports F under the same ID at P0 with a minor scenario and a probe of that alone. The verifier refutes the new sighting. The debt ends, though nothing tested the escape at this head. [What this gives up](#what-this-gives-up) names the cost.
+Example: round 1 sights F at P0, a sandbox escape, with a probe. The author touches a cited file, so the sighting falls. Round 2 hands F's sighting, and the lens re-reports F under the same ID at P0 with a minor scenario and a probe of that alone. The verifier refutes the new sighting. Today the reader's set of standing sightings is keyed by name, version and finding ID and reads no judgement (`coverage-reader.ts`, the `stands` set), so the refuted re-sighting would end the debt, though nothing tested the escape at this head. Under the ruling the debt stays, and the entry is handed again. This is stricter than rule 6's text.
 
 ## Whose judgement ends the debt
 
@@ -230,7 +230,7 @@ Each row is a test the pull request named in it owes, beside each reader's two o
 | Doubt | 1 | A confirming claim and a refuting one for one entry at the same `cited` keep the debt, in either order |
 | Both answers | 1 and 2 | The second of a refutation and a re-report in one run is refused; a record holding both reads "still holds" |
 | Probe caps | 2 | A run handed 15 probing entries plans attacks for 12, and the rest stay owed |
-| Refuted re-report | 1 | A re-sighting at P0 that the verifier refutes still ends the fallen P0 sighting's debt |
+| Refuted re-report | 1 | A refuted re-sighting at P0 leaves the fallen P0 sighting's debt |
 | Untested behaviour | 2 | At a level that does not probe, a "fixed" naming a listed mutant and a test is accepted and becomes a candidate; one naming no listed mutant is refused |
 | Severe and minor | 2 | A probe planned for the minor entry cannot refute the severe one, and a claim with its `probed` judges only its own entry |
 | Release | 1 | A verifier version change leaves a confirmed check applying nowhere, and the debt returns |
@@ -244,8 +244,7 @@ Each row is a test the pull request named in it owes, beside each reader's two o
 - **One injection blocks every check.** An unlifted injection sighting anywhere in the changeset stops every fix check, not only those near it, by "847 injection changeset".
 - **A probing finding held only by the fallback is stuck.** It reads not reviewed until its file changes or a dismissal applies.
 - **A probe's aim rests on the models.** Melian binds a probe to the entry it was planned for, but whether the attack truly tests that entry's scenario is the planner's reading and then the verifier's.
-- **Two scenarios at one severity are not compared.** A re-report at the fallen sighting's severity with another scenario ends list 1's debt, and the verifier judges the new text, not the old.
-- **A refuted re-report ends the debt.** By "855 any resight ends debt", a re-sighting at no lower severity ends a fallen sighting's debt even when the verifier refutes it. Example: a P0 sandbox escape falls, the lens re-reports it at P0 with a minor scenario, and the verifier refutes that. The debt ends, and nothing tested the escape at the new head. A lens can therefore end a debt with a report the verifier rejects, where "fixed" needs the verifier to agree.
+- **Two scenarios at one severity are not compared.** A re-report at the fallen sighting's severity with another scenario ends list 1's debt unless a claim refutes it, and the verifier judges the new text, not the old.
 - **A probing finding that still holds stays not reviewed.** On list 2, "still holds" adds a sighting beside the earlier one and judges nothing of it, so the round reads not reviewed until the code changes or a dismissal applies. That is the price of "805 drop fresh probes".
 - **`probeCheck` reruns a probing lens each round.** Until the check ends it, a probing finding no claim judges owes its file at every round, and its lens probes again.
 - **Every release returns every confirmed check's debt.** A check applies only under the present verifier version and the committed route's `accept`, and only from a lens record the reader can read, so a verifier release, a route change or a lens payload migration leaves each confirmed check applying nowhere. Each such file is owed again and its findings are handed again, at one lens run and one verifier conversation each.
