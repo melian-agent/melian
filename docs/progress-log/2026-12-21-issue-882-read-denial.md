@@ -1,4 +1,4 @@
-# Issue #882: deny reading the directories sandbox-runtime would make writable
+# Deny reading the directories sandbox-runtime would make writable
 
 [Pull request #884](https://github.com/melian-agent/melian/pull/884), for [issue #882](https://github.com/melian-agent/melian/issues/882). The race is the one [pull request #802](https://github.com/melian-agent/melian/pull/802) left as a named limit: sandbox-runtime makes `~/.npm/_logs` and `~/.claude/debug` writable if they exist when it wraps a command, and Melian denied only those that existed when it built the policy.
 
@@ -14,7 +14,7 @@ The coordinator chose the issue's second fix on 2026-12-21, with a short review 
 
 ## The rule's review
 
-A fresh Opus agent tested the rule against the real sandbox-runtime 0.0.81 and bubblewrap, case by case. With `~/.npm` opened, nothing reached the host's directory, and nothing was left on the host, when it was absent throughout, absent at the wrap and made before the start, present, present and then removed and made again, a regular file, a link elsewhere, a link whose target appeared later, and when `~/.npm` itself appeared later. The same held for `~/.claude/debug`, and under each spelling of a home reached through a link. One case failed: an allowed read exactly at `~/.npm/_logs` reopens sandbox-runtime's write, and the command wrote a file into the host's directory. So Melian now refuses such a workspace. It also found that a directory absent at the wrap and made before the start is readable, though not writable; the decision names that.
+A fresh Opus agent tested the rule against the real sandbox-runtime 0.0.81 and bubblewrap, case by case. It opened `~/.npm` and tried the logs directory in eight states. It was absent throughout, absent at the wrap and made before the start, present, or present and then removed and made again. It was a regular file, a link elsewhere, or a link whose target appeared later. Or `~/.npm` itself appeared later. In each, nothing reached the host's directory, and nothing was left on the host. The same held for `~/.claude/debug`, and under each spelling of a home reached through a link. One case failed: an allowed read exactly at `~/.npm/_logs` reopens sandbox-runtime's write, and the command wrote a file into the host's directory. So Melian now refuses such a workspace. It also found that a directory absent at the wrap and made before the start is readable, though not writable; the decision names that.
 
 ## The change
 
