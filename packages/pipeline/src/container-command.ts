@@ -1,4 +1,5 @@
 import type { Readable } from "node:stream";
+import { visibleText } from "@melian-agent/core";
 import { type AdapterCommand, type AdapterExit, WorkspaceError, workspaceLimits } from "./workspace.ts";
 
 /** What one call to a container tool returned. */
@@ -82,14 +83,22 @@ export class ContainerCommand implements AdapterCommand {
 		});
 		this.#exit = new Promise<AdapterExit>((resolve, reject) => {
 			process.once("error", (error) =>
-				reject(new WorkspaceError("unavailable", `the ${options.ending.tool} did not start: ${error.message}`)),
+				reject(
+					new WorkspaceError(
+						"unavailable",
+						`the ${options.ending.tool} did not start: ${visibleText(error.message)}`,
+					),
+				),
 			);
 			process.once("close", (code, signal) => {
 				if (started) return resolve({ exitCode: code, signal });
-				const text = Buffer.concat([launch, head, ...early])
-					.subarray(0, launchText)
-					.toString("utf8")
-					.trim();
+				// The tool, its daemon or the image's shell wrote this, and a terminal or a log prints the error.
+				const text = visibleText(
+					Buffer.concat([launch, head, ...early])
+						.subarray(0, launchText)
+						.toString("utf8")
+						.trim(),
+				);
 				reject(new WorkspaceError("unavailable", `the command never started${text === "" ? "" : `: ${text}`}`));
 			});
 		});
@@ -115,7 +124,7 @@ export class ContainerCommand implements AdapterCommand {
 		let failure = "";
 		for (let attempt = 0; attempt < kills; attempt++) {
 			const killed = await kill("kill");
-			if (!gone(killed)) failure = killed.stderr.trim();
+			if (!gone(killed)) failure = visibleText(killed.stderr.trim());
 			const exited = await Promise.race([
 				this.#closed,
 				new Promise<false>((resolve) => setTimeout(() => resolve(false), grace).unref()),
@@ -123,7 +132,7 @@ export class ContainerCommand implements AdapterCommand {
 			if (exited) {
 				const deleted = await kill("delete");
 				if (!gone(deleted))
-					throw new Error(`the ${noun} ${this.#name} could not be deleted: ${deleted.stderr.trim()}`);
+					throw new Error(`the ${noun} ${this.#name} could not be deleted: ${visibleText(deleted.stderr.trim())}`);
 				return;
 			}
 		}

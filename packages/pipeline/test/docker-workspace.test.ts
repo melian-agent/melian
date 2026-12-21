@@ -724,6 +724,27 @@ describe("start", () => {
 		);
 	});
 
+	// The client, the daemon and an image's shell write this text, and a terminal or log prints the error.
+	it("escapes Docker's words in a command that never started, and in a kill that failed", async () => {
+		const escape = "\u001b]0;pwned\u0007\u202eevil";
+		const docker = new FakeDocker();
+		docker.killExits = false;
+		for (const name of ["melian-ws-test0", "melian-ws-test1"])
+			docker.answers.set(`kill ${name}`, { code: 1, stdout: "", stderr: escape });
+		const adapter = await DockerAdapter.find(docker.options());
+		const started = adapter.start(request, () => {});
+		await until(() => docker.commands().length >= 1);
+		const run = docker.commands()[0]!;
+		run.process.say(`${escape}\n`);
+		run.process.close(125);
+		const failure = await started.wait().catch((error: unknown) => error as Error);
+		expect((failure as Error).message).toBe("the command never started: \\u001b]0;pwned\\u0007\\u202eevil");
+		const again = adapter.start({ ...request, directory: "/scratch/copy-2" }, () => {});
+		await until(() => docker.commands().length >= 2);
+		docker.commands()[1]!.process.say(`${docker.commands()[1]!.args.at(-2)}\n`);
+		await expect(again.end()).rejects.toThrow(/did not stop after 5 kills: \\u001b\]0;pwned\\u0007\\u202eevil$/);
+	});
+
 	it("ends a command by killing its container by name, then removing it", async () => {
 		const docker = new FakeDocker();
 		const adapter = await DockerAdapter.find(docker.options());
@@ -749,11 +770,30 @@ describe("start", () => {
 			stderr:
 				"Error response from daemon: cannot kill container: melian-ws-test0: No such container: melian-ws-test0",
 		});
-		const adapter = await DockerAdapter.find(docker.options());
+		const gone = { code: 1, stdout: "", stderr: "Error response from daemon: No such container: melian-ws-test0" };
+		docker.answers.set("rm -f melian-ws-test0", gone);
+		const slots = new ContainerSlots(1);
+		const adapter = await DockerAdapter.find(docker.options({ slots }));
 		await expect(runOnce(adapter, docker)).resolves.toEqual({
 			exit: { exitCode: 0, signal: null },
 			output: "done\n",
 		});
+		expect(await slots.claim().granted).toBe(true);
+	});
+
+	it("says a container that outlives every kill did not stop, with no word of a kill that found none", async () => {
+		const docker = new FakeDocker();
+		docker.killExits = false;
+		docker.answers.set("kill melian-ws-test0", {
+			code: 1,
+			stdout: "",
+			stderr: "Error response from daemon: No such container: melian-ws-test0",
+		});
+		const adapter = await DockerAdapter.find(docker.options());
+		const started = adapter.start(request, () => {});
+		await until(() => docker.commands().length >= 1);
+		docker.commands()[0]!.process.say(`${docker.commands()[0]!.args.at(-2)}\n`);
+		await expect(started.end()).rejects.toThrow(/^the container melian-ws-test0 did not stop after 5 kills$/);
 	});
 
 	it("says a container it could not remove may still run", async () => {
