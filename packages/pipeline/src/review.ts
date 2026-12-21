@@ -3914,11 +3914,15 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		});
 		const written = await lensRecords(ran.lenses, lensResult ?? {}, decided, state);
 		const lenses = written ?? [];
-		// A claim names the lens texts its verifier was shown, so a round writes no verification record unless every lens
-		// run wrote its record: a failed git writes none, nor does a run with no outcome, or one an older Melian stored with
-		// no request key.
-		const verification =
-			written?.length !== runsOf(ran.lenses).length ? undefined : verify?.(lenses.map(({ record }) => record));
+		// A claim names the lens texts its verifier was shown, so a round writes no verification record when a lens that
+		// reported may have written none: a failed git writes none, nor does a lens task that ended with no result, nor a run
+		// an older Melian stored with no request key. A run escalation planned and never started has no outcome and no
+		// findings, so it decides nothing here.
+		const unwritten =
+			written === undefined ||
+			lensResult === undefined ||
+			runsOf(ran.lenses).some((run) => run.request === undefined);
+		const verification = unwritten ? undefined : verify?.(lenses.map(({ record }) => record));
 		const counted = [
 			...exported,
 			...lenses,
