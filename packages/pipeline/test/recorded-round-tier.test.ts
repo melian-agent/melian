@@ -447,8 +447,8 @@ describe("a round whose account names a basis", () => {
 	// A round with a basis is read under its basis policy alone, by the maintainer's answer "805 basis policy decides", so
 	// the checkout's policy never decides it, and its refusal names the basis whatever the checkout's fingerprint is.
 	it.each([
-		["another policy", () => fingerprint.replace(/.$/, (last) => (last === "0" ? "1" : "0"))],
-		["no policy", () => null],
+		["another policy", (): string | null => fingerprint.replace(/.$/, (last) => (last === "0" ? "1" : "0"))],
+		["no policy", (): string | null => null],
 	] as const)("reads a round with a basis decided under %s not reviewed for its basis", async (_, other) => {
 		const decidedUnder = other();
 		expect(decidedUnder).not.toBe(fingerprint);
