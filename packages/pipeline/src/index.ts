@@ -130,10 +130,12 @@ export {
 } from "./publish.ts";
 export {
 	type EndedDismissal,
+	type RecordedRead,
 	RecordedRound,
 	type RecordedRoundContents,
 	type RecordedRoundContext,
 	type SharedDismissalRecord,
+	type StoredState,
 } from "./recorded-round.ts";
 export {
 	ChangePrompt,

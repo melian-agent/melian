@@ -708,8 +708,8 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 
 	it.each([
 		["coverage", "git:", 'coverage --records git: takes a remote of the clone, such as "git:origin"'],
-		["findings", "git:origin", '--records takes a store such as "dir:<path>"'],
-		["findings", "xdir:a", '--records takes a store such as "dir:<path>"'],
+		["findings", "git:", 'findings --records git: takes a remote of the clone, such as "git:origin"'],
+		["findings", "xdir:a", '--records takes a store such as "dir:<path>" or "git:origin"'],
 		["coverage", "store", '--records takes a store such as "dir:<path>" or "git:origin"'],
 	])("refuses %s --records %s", async (command, store, message) => {
 		expect(await main([command, "main...feature", "--records", store], io)).toBe(64);
@@ -727,7 +727,8 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 // The owed-only round decision's policy commit section: a reader of one directory store decides a round's skip as
 // covered from the records its account's basis lists, alone, when that store holds them all.
 describe("melian findings --records, with a lens skipped as covered", { timeout: 60_000 }, () => {
-	// No reader of a round's records reads a store at a basis yet, issue #877, so every such round reads not reviewed.
+	// A directory store holds no history, so no round with a basis read from one is decided; findings-basis.test.ts reads
+	// one from melian/state.
 	// A round that skips correctness as covered, resting on `store` for the records of the store when it is written.
 	async function skipping(store: string, basis: (listed: string[], base: string) => AccountPayloadV4["basis"]) {
 		const changeset = await Changeset.resolve(repo, "main...feature");
@@ -766,20 +767,24 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
 	});
 
+	const listedOnly = "names a basis that lists a directory store's records, which no later reader trusts";
 	it.each([
 		[
 			"lists every record the store holds",
 			(listed: string[], base: string) => ({ policy: base, store: { dir: listed } }),
+			listedOnly,
 		],
 		[
 			"lists a record the store does not hold",
 			(listed: string[], base: string) => ({ policy: base, store: { dir: [...listed, "f".repeat(64)].sort() } }),
+			listedOnly,
 		],
 		[
 			"names a melian/state commit",
 			(_: string[], base: string) => ({ policy: base, store: { git: "e".repeat(40) } }),
+			`names melian/state ${"e".repeat(40)} as its basis, and was read from no melian/state`,
 		],
-	])("reads a round whose basis %s not reviewed", async (_, basis) => {
+	])("reads a round whose basis %s not reviewed", async (_, basis, reason) => {
 		const store = join(repo, "store");
 		await stage(store, "careful", "a.ts");
 		await stage(store, "careful", "b.ts");
@@ -788,7 +793,7 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 		const verdict = await verdictOf(store, round);
 		expect([verdict.status, JSON.stringify(verdict.notRun)]).toEqual([
 			"not-reviewed",
-			expect.stringContaining("names a basis, and no reader of a round's records reads a store at one yet"),
+			expect.stringContaining(reason),
 		]);
 	});
 

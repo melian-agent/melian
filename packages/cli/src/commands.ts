@@ -15,6 +15,7 @@ import {
 	type MelianConfig,
 	type PullRequest,
 	type RecordEnvelope,
+	RecordError,
 	RecordSet,
 	Rendering,
 	type RepositoryPermission,
@@ -35,6 +36,7 @@ import {
 import {
 	CallerContext,
 	ChangeLenses,
+	type CoverageAnswer,
 	CoverageReader,
 	backgroundContext as context,
 	createNodeExecutionEnv,
@@ -50,6 +52,7 @@ import {
 	type Publication,
 	PublishError,
 	publishReview,
+	type RecordedRead,
 	RecordedRound,
 	type Review,
 	ReviewError,
@@ -62,11 +65,13 @@ import {
 	reviewChangeset,
 	runChecks,
 	StageTelemetry,
+	type StoredState,
 	summarizeReview,
 	TelemetryReader,
 	triageFloor,
 	type WriterTrust,
 } from "@melian-agent/pipeline";
+import { GitRecordStore } from "@melian-agent/state-git";
 import { DecisionIndexWarning } from "./decision-index.ts";
 import {
 	decisionProviderRefusal,
@@ -79,6 +84,7 @@ import {
 } from "./models.ts";
 import {
 	CliError,
+	fromCheckout,
 	git,
 	openStorage,
 	pullRequestRefs,
@@ -784,10 +790,15 @@ export class ReviewSource {
 
 	// The lenses of `lenses` that owe nothing by the coverage answer `records` alone give under the source.
 	async covered(records: readonly RecordEnvelope[], lenses: readonly string[]): Promise<string[]> {
+		return (await this.answer(records)).covered(lenses);
+	}
+
+	// The coverage answer `records` alone give under the source.
+	async answer(records: readonly RecordEnvelope[]): Promise<CoverageAnswer> {
 		const { policies } = await this.filePolicies(triageFloor({ policy: this.source }));
 		const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
 		const present = await PresentChange.read(this.changeset, set);
-		return CoverageReader.of(set, this.changeset.id).read(present, policies).covered(lenses);
+		return CoverageReader.of(set, this.changeset.id).read(present, policies);
 	}
 }
 
@@ -895,15 +906,87 @@ async function recordedFindings(
 	const { config } = await loadConfig(repoRoot, source, ".");
 	if (!(await reviewed.trustsWriters()))
 		throw new CliError("the base's melian.yaml does not set trust.writers: true, so no record in the store counts");
-	const path = resolve(io.cwd, store.slice("dir:".length));
-	if (!existsSync(path)) throw new CliError(`no record store at ${path}`);
-	const records = await DirectoryRecordStore.open(path, reviewPayloads);
-	let stored: RecordEnvelope[];
-	try {
-		stored = await records.list(changeset.id);
-	} finally {
-		await records.close();
+	let stored: readonly RecordEnvelope[];
+	let state: StoredState | undefined;
+	let shared: GitRecordStore | undefined;
+	if (store.startsWith("git:")) {
+		const remote = store.slice("git:".length);
+		// The name is the caller's text, so it follows `--` and git never reads it as an option.
+		const url = await git(repoRoot, ["remote", "get-url", "--", remote]);
+		shared = await GitRecordStore.open({
+			directory: await stateDirectory(repoRoot, io.env),
+			remote: fromCheckout(repoRoot, url),
+			payloads: reviewPayloads,
+		});
+		const read = await readShared(remote, () => shared!.read(changeset.id));
+		if (read.commit === null) throw new CliError(`${remote} has no melian/state, so it holds no round`);
+		stored = read.records;
+		state = storedState(shared, changeset, read.commit, remote);
+	} else {
+		const path = resolve(io.cwd, store.slice("dir:".length));
+		if (!existsSync(path)) throw new CliError(`no record store at ${path}`);
+		const records = await DirectoryRecordStore.open(path, reviewPayloads);
+		try {
+			stored = await records.list(changeset.id);
+		} finally {
+			await records.close();
+		}
 	}
+	try {
+		return await decideRounds(io, argument, store, options, { review, reviewed, config, stored, state });
+	} finally {
+		await shared?.close();
+	}
+}
+
+// A shared store's read, with a refusal that names the store's code alone: a store's message can quote git's own words.
+async function readShared<T>(remote: string, read: () => Promise<T>): Promise<T> {
+	try {
+		return await read();
+	} catch (error) {
+		if (error instanceof RecordError)
+			throw new CliError(`melian/state could not be read from ${remote} (${error.code})`);
+		throw error;
+	}
+}
+
+// What a round read from `store` at `tip` reads at its basis: the changeset's records at a commit of the branch's
+// history, and the tier and coverage answer the policy at a commit gives.
+function storedState(store: GitRecordStore, changeset: Changeset, tip: string, remote: string): StoredState {
+	return {
+		tip,
+		at: (commit) =>
+			readShared(remote, () =>
+				store.readAt(changeset.id, commit).then(
+					({ records }) => records,
+					(error: unknown) => {
+						if (error instanceof RecordError && error.code === "offBranch") return undefined;
+						throw error;
+					},
+				),
+			),
+		tier: (policy) => ReviewSource.of(changeset, { kind: "revision", commit: policy }).tierAccount(),
+		answer: (policy, records) => ReviewSource.of(changeset, { kind: "revision", commit: policy }).answer(records),
+	};
+}
+
+async function decideRounds(
+	io: Io,
+	argument: string,
+	store: string,
+	options: { readonly all: boolean; readonly json: boolean; readonly notes?: boolean },
+	read: {
+		readonly review: StoredReview;
+		readonly reviewed: ReviewSource;
+		readonly config: MelianConfig;
+		readonly stored: readonly RecordEnvelope[];
+		readonly state: StoredState | undefined;
+	},
+): Promise<number> {
+	const { review, reviewed, config, stored, state } = read;
+	const { changeset } = review;
+	const { repoRoot } = changeset;
+	const { source } = reviewed;
 	const revision = Revision.key(changeset.revision);
 	const rounds = stored
 		.map((each) => SharedRecord.parseEnvelope(each))
@@ -921,7 +1004,7 @@ async function recordedFindings(
 		notes: options.notes,
 		target: argument,
 	});
-	const decided: { round: string; verdict: Verdict }[] = [];
+	const decided: { round: string; read: RecordedRead }[] = [];
 	for (const { id } of rounds) {
 		const round = RecordedRound.of(stored, id, () => true);
 		const contents = round.contents(changeset.revision);
@@ -931,25 +1014,44 @@ async function recordedFindings(
 			);
 		decided.push({
 			round: id,
-			verdict: await round.verdict({
+			read: await round.read({
 				revision: changeset.revision,
 				config,
 				repoRoot,
 				policy: source,
 				tier,
+				...(state === undefined ? {} : { state }),
 			}),
 		});
 	}
 	io.stdout(
 		options.json
 			? `${JSON.stringify(
-					decided.map(({ round, verdict }) => ({ round, verdict: JSON.parse(verdict.renderJson()) as unknown })),
+					decided.map(({ round, read: { verdict, at, basis, dismissals } }) => ({
+						round,
+						...(at === null && basis === null ? {} : { read: { at, basis, dismissals } }),
+						verdict: JSON.parse(verdict.renderJson()) as unknown,
+					})),
 					null,
 					2,
 				)}\n`
-			: decided.map(({ round, verdict }) => `Round ${round}\n${verdict.render(render)}`).join("\n"),
+			: decided
+					.map(({ round, read }) => `Round ${round}\n${readLine(read)}${read.verdict.render(render)}`)
+					.join("\n"),
 	);
 	return 0;
+}
+
+// What a round's reading rested on beyond its own records, as one line; none for a round read from a directory store
+// with no basis, which rests on nothing else.
+function readLine({ at, basis, dismissals }: RecordedRead): string {
+	if (at === null && basis === null) return "";
+	const parts = [
+		...(at === null ? [] : [`read at melian/state ${at}`]),
+		...(basis === null ? [] : [`basis ${basis}`]),
+		`dismissals applied: ${dismissals.length === 0 ? "none" : dismissals.join(", ")}`,
+	];
+	return `${parts.join("; ")}\n`;
 }
 
 async function roundFindings(

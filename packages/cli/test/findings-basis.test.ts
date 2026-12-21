@@ -1,0 +1,365 @@
+import { createHash } from "node:crypto";
+import { rmSync } from "node:fs";
+import { join } from "node:path";
+import {
+	type AccountPayloadV4,
+	Changeset,
+	Finding,
+	Lens,
+	loadConfig,
+	type RecordEnvelope,
+	Revision,
+	reviewPayloads,
+	type SharedRecord,
+	Standards,
+	type StoredFinding,
+	snippetHash,
+} from "@melian-agent/core";
+import { ChangeLenses, FilePolicies } from "@melian-agent/pipeline";
+import { GitRecordStore } from "@melian-agent/state-git";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { configsFor } from "../../pipeline/src/configurations.ts";
+import { TreePairs } from "../../pipeline/src/file-coverage.ts";
+import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
+import { ReviewRecords } from "../../pipeline/src/review-records.ts";
+import { verifierVersion } from "../../pipeline/src/verification-instructions.ts";
+import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
+import type { Io } from "../src/commands.ts";
+import { main } from "../src/main.ts";
+import { stateDirectory } from "../src/repository.ts";
+
+// Issue #877: `melian findings --records git:<remote>` reads a round whose account names a melian/state commit at it.
+
+const policy =
+	"tiers:\n  full: [lens.correctness]\nmodels:\n  medium: { model: fake/medium }\n  heavy: { model: fake/heavy }\ntrust:\n  writers: true\n";
+
+let repo: string;
+let remote: string;
+let changeset: Changeset;
+let io: Io & {
+	stdout: ReturnType<typeof vi.fn<(text: string) => void>>;
+	stderr: ReturnType<typeof vi.fn<(text: string) => void>>;
+};
+
+beforeEach(async () => {
+	repo = createRepository();
+	commit(repo, { "melian.yaml": policy, "a.ts": "a\n", "b.ts": "b\n" });
+	gitIn(repo, "checkout", "--quiet", "-b", "feature");
+	commit(repo, { "a.ts": "a2\n", "b.ts": "b2\n" });
+	remote = join(repo, "remote.git");
+	gitIn(repo, "init", "--quiet", "--bare", remote);
+	// Newer git detaches automatic maintenance after a push, which can still be writing into the remote as it is removed.
+	gitIn(repo, "--git-dir", remote, "config", "maintenance.auto", "false");
+	gitIn(repo, "remote", "add", "shared", remote);
+	changeset = await Changeset.resolve(repo, "main...feature");
+	io = {
+		cwd: repo,
+		env: { XDG_CONFIG_HOME: join(repo, "config"), PI_CODING_AGENT_DIR: join(repo, "pi") },
+		color: false,
+		stdout: vi.fn<(text: string) => void>(),
+		stderr: vi.fn<(text: string) => void>(),
+	};
+});
+
+afterEach(() => {
+	vi.restoreAllMocks();
+	removeRepository(repo);
+});
+
+const records = () => ReviewRecords.of(changeset.id, changeset.revision);
+const basePolicy = () => ({ kind: "revision", commit: changeset.revision.base }) as const;
+
+// Adds `written` to the remote's melian/state, one batch each, as relays would, and returns the tip.
+async function share(...batches: readonly SharedRecord[][]): Promise<string> {
+	const store = await GitRecordStore.open({ directory: join(repo, "writer"), remote, payloads: reviewPayloads });
+	try {
+		for (const batch of batches) await store.add(batch.map((record) => record.toJSON()));
+	} finally {
+		await store.close();
+	}
+	return gitIn(repo, "--git-dir", remote, "rev-parse", "refs/heads/melian/state");
+}
+
+// Every record of the changeset the remote's melian/state holds now.
+async function held(): Promise<RecordEnvelope[]> {
+	const store = await GitRecordStore.open({ directory: join(repo, "reader"), remote, payloads: reviewPayloads });
+	try {
+		return [...(await store.read(changeset.id)).records];
+	} finally {
+		await store.close();
+	}
+}
+
+// A P1 correctness finding on `file`, from the built-in lens the base's policy loads.
+async function sighting(file: string): Promise<StoredFinding> {
+	const lens = (await Lens.load(repo, basePolicy(), [file])).find(({ name }) => name === "correctness")!;
+	return Finding.create({
+		rule: "wrong-result",
+		message: "Wrong result",
+		file,
+		startLine: 1,
+		snippet: `${file[0]}2`,
+		occurrence: 0,
+		severity: "P1",
+		cause: "introduced",
+		source: { check: "lens.correctness", version: `${lens.version}@careful` },
+		explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
+	}).toJSON();
+}
+
+// A full round: a careful correctness run that read `key` whole under the policy the reader reads, with `found` sighted
+// and confirmed when given, and its round, as an earlier review writes them.
+async function earlier(keys: readonly string[], found?: StoredFinding): Promise<SharedRecord[]> {
+	const source = basePolicy();
+	const { revision } = changeset;
+	const { config } = await loadConfig(repo, source, ".");
+	const lenses = await Lens.load(repo, source, revision.paths());
+	const policies = await FilePolicies.read({
+		changeset,
+		policy: source,
+		lenses: await ChangeLenses.read({ changeset, lenses, config, tier: "full", policy: source, floor: "careful" }),
+		config,
+		standards: await Standards.load(repo, source, revision.paths()),
+		floor: "careful",
+	});
+	const pairs = await TreePairs.ofChange(changeset);
+	const lens = policies.lenses(keys[0]!).find(({ name }) => name === "correctness")!;
+	const run = records().lens(
+		{
+			name: lens.name,
+			version: lens.version,
+			level: "careful",
+			request: createHash("sha256").update(keys.join(" ")).digest("hex"),
+			probe: false,
+		},
+		{ status: "done", model: "fake/heavy" },
+		found === undefined ? [] : [{ finding: found, cited: [pairs.entries(found.properties.path)] }],
+		{
+			name: "lens.correctness",
+			status: "ran",
+			version: lens.version,
+			level: "careful",
+			lineage: { model: "fake/heavy", by: "melian.yaml", outside: false },
+		},
+		{
+			coverageVersion: 1,
+			mergeBases: 1,
+			shown: keys.map((key) => ({
+				...pairs.entries(key),
+				rows: diffRowsDigest(reviewFiles(revision.files).find(({ path }) => path === key)!),
+				whole: true,
+				policy: policies.digest(key, lens)!.value,
+			})),
+		},
+	);
+	const judged =
+		found === undefined
+			? []
+			: [
+					records().verification("9".repeat(64), {
+						shown: [run],
+						claims: [
+							{
+								id: found.properties.id,
+								source: found.properties.source,
+								verification: {
+									verdict: "confirmed",
+									reason: "Read it.",
+									executor: "llm",
+									model: "fake/heavy",
+									version: verifierVersion,
+								},
+								cited: [pairs.entries(found.properties.path)],
+							},
+						],
+						dismissals: [],
+						outcomes: [],
+					}),
+				];
+	return [run, ...judged, records().round([run, ...judged], undefined, [], [])];
+}
+
+// A round that skips correctness as covered and names `basis`, decided under the base's policy over `resolves`.
+async function skipping(basis: AccountPayloadV4["basis"], resolves: readonly StoredFinding[] = []) {
+	const account = records().account({
+		basis,
+		checks: ["lens.correctness"],
+		records: [],
+		filled: [{ name: "lens.correctness", status: "skipped", reason: "owes nothing", cause: "covered" }],
+		allowSkip: ["lens.correctness"],
+		producers: [],
+		resolutionPolicy: (
+			await configsFor(
+				repo,
+				basePolicy(),
+				resolves.map((each) => Finding.from(each)),
+			)
+		).fingerprint,
+	});
+	return [account, records().round([account], undefined, [], [])];
+}
+
+// The maintainer's dismissal of `found`, made with the store's records as they stand.
+async function dismissal(found: StoredFinding): Promise<SharedRecord> {
+	const pairs = await TreePairs.ofChange(changeset);
+	const { trigger } = found.properties;
+	return records().made(
+		{
+			finding: found.properties.id,
+			by: "maintainer",
+			reason: "Handled.",
+			at: "2026-12-21T00:00:00.000Z",
+			severity: "P1",
+			sighting: { revision: Revision.key(changeset.revision), finding: found },
+			rounds: [],
+			trigger: { hash: trigger?.hash ?? snippetHash(trigger?.snippet ?? ""), proof: [] },
+			kind: "false-positive",
+			cited: [pairs.entries(found.properties.path)],
+			mitigating: [],
+		},
+		await held(),
+	);
+}
+
+type Decided = {
+	round: string;
+	read: { at: string | null; basis: string | null; dismissals: string[] };
+	verdict: { status: string; blocking: boolean; notRun: { name: string; reason?: string }[] };
+};
+
+// What `melian findings` prints for `round` from the remote, with the head elsewhere, so policy is read from the base.
+async function findingsOf(round: string, json = true): Promise<Decided> {
+	gitIn(repo, "checkout", "--quiet", "--detach", "main");
+	io.stdout.mockClear();
+	expect(await main(["findings", "main...feature", "--records", "git:shared", ...(json ? ["--json"] : [])], io)).toBe(
+		0,
+	);
+	const printed = io.stdout.mock.calls.map(([text]) => text).join("");
+	return (JSON.parse(printed) as Decided[]).find((each) => each.round === round)!;
+}
+
+const roundId = (batch: readonly SharedRecord[]) => batch.find((record) => record.kind === "round")!.id;
+const refusal = (decided: Decided) => decided.verdict.notRun.find(({ name }) => name === "records")?.reason;
+
+describe("melian findings --records git:<remote>, for a round with a basis", { timeout: 60_000 }, () => {
+	it("decides a skip as covered that the records at its basis back, and names what it read", async () => {
+		const basis = await share(await earlier(["a.ts", "b.ts"]));
+		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } });
+		const tip = await share(round);
+
+		const decided = await findingsOf(roundId(round));
+
+		expect([decided.verdict.status, refusal(decided)]).toEqual(["passed", undefined]);
+		expect(decided.read).toEqual({ at: tip, basis, dismissals: [] });
+	});
+
+	it("prints what the round was read at above its verdict", async () => {
+		const basis = await share(await earlier(["a.ts", "b.ts"]));
+		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } });
+		const tip = await share(round);
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+
+		expect(await main(["findings", "main...feature", "--records", "git:shared"], io)).toBe(0);
+
+		expect(io.stdout.mock.calls.map(([text]) => text).join("")).toContain(
+			`Round ${roundId(round)}\nread at melian/state ${tip}; basis ${basis}; dismissals applied: none\n`,
+		);
+	});
+
+	it("reads a round whose basis still owes a file not reviewed", async () => {
+		const basis = await share(await earlier(["a.ts"]));
+		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } });
+		await share(round);
+
+		expect((await findingsOf(roundId(round))).verdict.status).toBe("not-reviewed");
+	});
+
+	it("reads a round whose basis is not on melian/state's history not reviewed", async () => {
+		await share(await earlier(["a.ts", "b.ts"]));
+		const round = await skipping({ policy: changeset.revision.base, store: { git: "e".repeat(40) } });
+		const tip = await share(round);
+
+		const decided = await findingsOf(roundId(round));
+
+		expect([decided.verdict.status, refusal(decided)]).toEqual([
+			"not-reviewed",
+			`round ${roundId(round)} names melian/state ${"e".repeat(40)} as its basis, which is not the tip ${tip} or an ancestor of it`,
+		]);
+	});
+
+	it("fails a round on an earlier confirmed P1 on a file it owed nothing, until a later dismissal clears it", async () => {
+		const found = await sighting("b.ts");
+		const basis = await share(await earlier(["a.ts", "b.ts"], found));
+		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [found]);
+		const before = await share(round);
+
+		const blocked = await findingsOf(roundId(round));
+		expect([blocked.verdict.status, blocked.verdict.blocking, blocked.read]).toEqual([
+			"findings",
+			true,
+			{ at: before, basis, dismissals: [] },
+		]);
+
+		const dismissed = await dismissal(found);
+		const after = await share([dismissed]);
+
+		const cleared = await findingsOf(roundId(round));
+		expect([cleared.verdict.status, cleared.verdict.blocking, cleared.read]).toEqual([
+			"passed",
+			false,
+			{ at: after, basis, dismissals: [dismissed.id] },
+		]);
+	});
+
+	// Pull request #858 lets no shared dismissal carry past a later round whose account names a basis; read at its basis,
+	// the round counts the carried sighting, so the dismissal made before it closes that sighting.
+	it("clears a carried finding by a dismissal made before the round, at its basis", async () => {
+		const found = await sighting("b.ts");
+		await share(await earlier(["a.ts", "b.ts"], found));
+		const dismissed = await dismissal(found);
+		const basis = await share([dismissed]);
+		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [found]);
+		await share(round);
+
+		const decided = await findingsOf(roundId(round));
+
+		expect([decided.verdict.status, decided.verdict.blocking, decided.read.dismissals]).toEqual([
+			"passed",
+			false,
+			[dismissed.id],
+		]);
+	});
+
+	it("gives the same answer rebuilt after the local copy of melian/state is deleted", async () => {
+		const found = await sighting("b.ts");
+		const basis = await share(await earlier(["a.ts", "b.ts"], found));
+		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [found]);
+		await share(round);
+		const first = await findingsOf(roundId(round));
+
+		rmSync(await stateDirectory(repo, io.env), { recursive: true, force: true });
+
+		expect(await findingsOf(roundId(round))).toEqual(first);
+	});
+
+	it("gives the same verdict whatever order the earlier records arrived in", async () => {
+		const found = await sighting("b.ts");
+		const full = await earlier(["a.ts", "b.ts"], found);
+		const verdicts = [];
+		for (const order of [full, [...full].reverse()]) {
+			rmSync(remote, { recursive: true, force: true });
+			rmSync(join(repo, "writer"), { recursive: true, force: true });
+			rmSync(await stateDirectory(repo, io.env), { recursive: true, force: true });
+			gitIn(repo, "init", "--quiet", "--bare", remote);
+			gitIn(repo, "--git-dir", remote, "config", "maintenance.auto", "false");
+			const basis = await share(...order.map((record) => [record]));
+			const round = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [found]);
+			await share(round);
+			gitIn(repo, "checkout", "--quiet", "feature");
+			const { verdict } = await findingsOf(roundId(round));
+			verdicts.push({ ...verdict, notRun: verdict.notRun.map(({ name }) => name) });
+		}
+		expect(verdicts[1]).toEqual(verdicts[0]);
+		expect(verdicts[0]!.blocking).toBe(true);
+	});
+});

@@ -49,9 +49,10 @@ Commands:
   findings <range|#pr>   Print the stored review. --open prints only findings that need attention, --all silent and
                          dismissed findings too; --json prints JSON. --rounds lists the target's stored rounds.
   findings --round <id>  Print a round's frozen verdict without resolving its former range.
-  findings <range|#pr> --records dir:<path>
+  findings <range|#pr> --records dir:<path>|git:<remote>
                          Decide each round a record store holds at the target's revision from its records alone,
-                         under the base's policy, when that policy sets trust.writers: true.
+                         under the base's policy, when that policy sets trust.writers: true. git:<remote> reads
+                         melian/state, where a round that names a basis is read at that commit under its policy.
   records relay <#pr> --from dir:<path> --expect-base <sha> --expect-head <sha> [--check]
                          Add the records a round of the pull request left in a directory store to melian/state,
                          refusing the whole batch unless the head's job may hand over every record in it. --check
@@ -139,7 +140,7 @@ Options:
   --records dir:<path>   Export the review's records to a directory store as its tasks finish, when the base's
                          melian.yaml sets trust.writers: true; otherwise say so and export nothing (review). Read
                          the rounds a directory store holds (findings). Read a directory store, or melian/state
-                         from a remote of the clone as git:<remote> (coverage).
+                         from a remote of the clone as git:<remote> (findings, coverage).
   --plan <file>          Write the answer as a plan for a round to that new file (coverage).
   --rerun                Run again the checks and lenses that failed in the last review of this base and head,
                          and ask triage again if its decision did not complete, rather than print what it
@@ -323,12 +324,13 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 		if (!["review", "findings", "dismiss", "coverage"].includes(name) && values.records !== undefined)
 			throw new UsageError("--records is only available for review, findings, dismiss and coverage");
 		// Git decides which names a remote may have, so only an empty one is refused here.
-		if (values.records !== undefined && name === "coverage" && values.records.startsWith("git:")) {
+		const readsGit = name === "coverage" || name === "findings";
+		if (values.records !== undefined && readsGit && values.records.startsWith("git:")) {
 			if (values.records === "git:")
-				throw new UsageError('coverage --records git: takes a remote of the clone, such as "git:origin"');
+				throw new UsageError(`${name} --records git: takes a remote of the clone, such as "git:origin"`);
 		} else if (values.records !== undefined && !/^dir:./.test(values.records))
 			throw new UsageError(
-				name === "coverage"
+				readsGit
 					? '--records takes a store such as "dir:<path>" or "git:origin"'
 					: '--records takes a store such as "dir:<path>"',
 			);
