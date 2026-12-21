@@ -142,7 +142,7 @@ A finding under `untested-behaviour` says a mutant of a changed line survives ev
 
 At a level that probes, the refutation's probe runs the named test alone, first on the unmutated head, where it must pass, then with the mutant applied, where it must fail, and exits 0 only when both hold. That is the rule AGENTS.md sets for a builder's hand proof. Melian checks the probe's exit and binds it to the entry; it does not check what the probe's script does. Whether the script truly runs that test against that mutant is the verifier's reading, shown the script and its output.
 
-By the maintainer's ruling of 2026-12-21, "855 untested by reading", [recorded by the coordinator on pull request #868](https://github.com/melian-agent/melian/pull/868#issuecomment-7898128244), a level that does not probe may answer "fixed" for an `untested-behaviour` finding. There the fixed report still names the mutant and the test, and the verifier judges by reading the test against the mutant, with nothing run. A confirmation ends the debt as any confirmed check does.
+By the maintainer's ruling of 2026-12-21, "855 untested by reading", [recorded by the coordinator on pull request #868](https://github.com/melian-agent/melian/pull/868#issuecomment-7898128244), a level that does not probe may answer "fixed" for an `untested-behaviour` finding. There the fixed report still names the mutant and the test, and the verifier judges by reading the test against the mutant, with nothing run. A confirmation ends the debt as any confirmed check does. [A decision of its own](2026-12-21-a-lens-may-call-untested-behaviour-fixed-by-reading.md) amends the 2026-10-07 mutation-proof decision for this, for review findings only.
 
 ## Trust
 
