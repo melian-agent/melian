@@ -13,3 +13,20 @@ Each mutation was applied by hand. Under each, the two existing refusal tests pa
 - Session marked after the check: `expected [ 'open' ] to deeply equal [ 'open', 'close' ]`, for a close that succeeds and for one that fails.
 
 Unmutated, all three pass, and `sandbox-workspace.test.ts` passes 212 tests. The test of a changed home expects the refusal to name `~/.claude/debug` under the new home too: the deny list was built under the old one, and the check before the wrap catches what that list missed.
+
+## The order of reads, and what else no test decided
+
+The Actions round on [8eaaca4b3](https://github.com/melian-agent/melian/commit/8eaaca4b3688eb9ca9dd5e7bc6983c379426a705), [run 50744157008](https://github.com/melian-agent/melian/actions/runs/50744157008), set `melian/review` to success with one P3 finding on the same line, 7de3277bfef979b6, of a new gap: every refusal test opened `~/.npm/_logs` alone, so a check of the first read only would pass them. It was the second round running to find a test gap in this refusal, so, at the coordinator's request, the pass also listed what else about it no test decided:
+
+- The order of reads. The refusal test now runs with `_logs` alone, after `~/.npm`, before it, and after `~/.npm/_logs2`.
+- An empty list. A workspace that reads nothing opens and wraps.
+- The message naming each directory. The test of a changed home now asserts the whole message, which names `_logs` and `~/.claude/debug` under the new home. Two unsafe reads cannot be opened, since no workspace may read `~/.claude`.
+- The error. The refusal test asserts its code, `unavailable`, its whole message, and that nothing was spawned.
+
+Each mutation was applied by hand:
+
+- A check of the first read only passes the old tests and fails two of the new orders.
+- A check of the last read only fails every refusal test.
+- A message naming only the first directory fails the test of a changed home: `expected [Function] to throw error including 'sandbox-runtime would make …/later/.npm/_logs and …/later/.claude/debug writable'`.
+
+Unmutated, `sandbox-workspace.test.ts` passes 216 tests.

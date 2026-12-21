@@ -1433,15 +1433,33 @@ describe("SandboxAdapter.start", () => {
 		expect(sandbox.policies[0]!.denyWrite).toEqual(["/tmp/claude"]);
 	});
 
-	it("starts no command that reads a directory sandbox-runtime would make writable", async () => {
+	it.each([
+		["alone", ["~/.npm/_logs"]],
+		["after a read sandbox-runtime makes nothing writable for", ["~/.npm", "~/.npm/_logs"]],
+		["before one", ["~/.npm/_logs", "~/.npm"]],
+		["beside one it sorts after", ["~/.npm/_logs2", "~/.npm/_logs"]],
+	])("starts no command that reads a directory sandbox-runtime would make writable, %s", async (_, read) => {
 		const logs = join(host.home, ".npm", "_logs");
 		mkdirSync(logs, { recursive: true });
-		const { found, sandbox } = adapter(["~/.npm/_logs"]);
+		mkdirSync(join(host.home, ".npm", "_logs2"));
+		const { found, sandbox, spawns } = adapter(read);
 		expect(await found.unavailable(recipe)).toBeUndefined();
 		const command = found.start(request(), () => {});
 		await tick();
 		expect(sandbox.calls).not.toContain("wrap");
-		await expect(command.wait()).rejects.toThrow(`sandbox-runtime would make ${logs} writable`);
+		expect(spawns).toEqual([]);
+		expect(await rejection(command.wait(), WorkspaceError)).toMatchObject({
+			code: "unavailable",
+			message: `the sandbox did not start: sandbox-runtime would make ${logs} writable`,
+		});
+	});
+
+	it("starts a command that reads nothing", async () => {
+		const { found, sandbox } = adapter([]);
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		found.start(request(), () => {});
+		await tick();
+		expect(sandbox.calls).toEqual(["open", "wrap"]);
 	});
 
 	it("starts a command that reads the directory above one sandbox-runtime would make writable, one beside it, or one under it", async () => {
@@ -1518,7 +1536,9 @@ describe("SandboxAdapter.start", () => {
 		await tick();
 		expect(sandbox.calls).not.toContain("wrap");
 		expect(spawns).toEqual([]);
-		await expect(command.wait()).rejects.toThrow(`sandbox-runtime would make ${logs} and `);
+		await expect(command.wait()).rejects.toThrow(
+			`sandbox-runtime would make ${logs} and ${join(later, ".claude", "debug")} writable`,
+		);
 	});
 
 	it.each([
