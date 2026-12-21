@@ -541,6 +541,28 @@ describe("refusal", () => {
 		});
 	});
 
+	// A timed-out or refused inspection says nothing of the image, so it must not send the reader to pull one.
+	it.each([
+		["the kernel-check image", () => dockerSettings.checkImage],
+		["the recipe's image", () => image],
+	])(
+		"reads a failed inspection of %s as a daemon that did not answer, at open and before a command",
+		async (_, named) => {
+			const docker = new FakeDocker();
+			const adapter = await DockerAdapter.find(docker.options());
+			docker.answers.set(`image inspect --format {{json .Config}} ${named()}`, { code: 1, stdout: "", stderr: "" });
+			expect(await adapter.refusal(recipe)).toEqual({
+				cause: "daemon-unanswered",
+				reason: "Docker's daemon did not answer `docker image inspect`",
+			});
+			if (named() === image)
+				await refusedWith(
+					adapter.start(request, () => {}).wait(),
+					"the command never started: Docker's daemon did not answer `docker image inspect` (daemon-unanswered)",
+				);
+		},
+	);
+
 	it("inspects each image by the name the recipe gives, and refuses one that declares a volume", async () => {
 		const docker = new FakeDocker();
 		docker.configs.set(image, { Volumes: { "/data": {} } });

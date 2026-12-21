@@ -303,6 +303,8 @@ function refused(cause: DockerCause, reason: string, detail?: string): DockerRef
 	return detail === undefined || detail === "" ? { cause, reason } : { cause, reason, detail };
 }
 
+const inspectUnanswered = refused("daemon-unanswered", "Docker's daemon did not answer `docker image inspect`");
+
 const limitFlags = ["MemoryLimit", "SwapLimit", "PidsLimit"] as const;
 
 // `work`'s value, or `undefined` once the command ends first.
@@ -442,12 +444,14 @@ export class DockerAdapter implements WorkspaceAdapter {
 				"a recipe with prepare commands opens no Docker workspace until issue #800",
 			);
 		const check = await this.#inspect(tool, dockerSettings.checkImage);
+		if (check === "unanswered") return inspectUnanswered;
 		if (check === "missing")
 			return refused(
 				"check-image-missing",
 				`Melian's kernel-check image is not on this machine; pull it with \`docker pull ${dockerSettings.checkImage}\``,
 			);
 		const image = await this.#inspect(tool, recipe.image);
+		if (image === "unanswered") return inspectUnanswered;
 		if (image === "missing")
 			return refused(
 				"image-missing",
@@ -503,6 +507,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 			if (inspected === undefined || ended()) return undefined;
 			const never = (refusal: DockerRefusal) =>
 				new WorkspaceError("unavailable", `the command never started: ${refusal.reason} (${refusal.cause})`);
+			if (inspected.value === "unanswered") throw never(inspectUnanswered);
 			if (inspected.value === "missing")
 				throw never(
 					refused(
@@ -527,7 +532,8 @@ export class DockerAdapter implements WorkspaceAdapter {
 			["image", "inspect", "--format", "{{json .Config}}", image],
 			this.#callTimeout,
 		);
-		if (result.code !== 0) return "missing";
+		// Docker names an image it lacks; a call that timed out or a daemon that refused says nothing of the image.
+		if (result.code !== 0) return result.stderr.includes("No such image") ? "missing" : "unanswered";
 		try {
 			return JSON.parse(result.stdout);
 		} catch {

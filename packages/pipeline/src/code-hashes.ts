@@ -180,7 +180,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/docker-runsc.ts": "d409807dedcf34e0a66e3ab574b338862c31bfbcbef59e1b29b042b922efd07e",
 
-	"packages/pipeline/src/docker-workspace.ts": "eade8221abf906e265b33849eeb38ec8d659fe46c3c39499c923e406ab783e0d",
+	"packages/pipeline/src/docker-workspace.ts": "c913dd4c47d8c83cf9f4d9df245b45ccabee607ddddeaed307a220c5ebb7fb9c",
 
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 
