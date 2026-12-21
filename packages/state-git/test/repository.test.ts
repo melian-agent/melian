@@ -195,7 +195,7 @@ describe("fetching the tip", { timeout: 60_000 }, () => {
 		const repository = await opened();
 		const runs = resolveAs({ code: 128, timedOut: false });
 		await expect(repository.fetch(remote.url, remote.branch, time())).rejects.toSatisfy(
-			unreachable(/^resolving the clone's origin failed, git exit 128; /),
+			unreachable(new RegExp(`^resolving the clone's origin failed, git exit 128; ${see}$`)),
 		);
 		expect(runs.mock.calls.filter(([args]) => args.includes("fetch"))).toEqual([]);
 	});

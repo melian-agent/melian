@@ -1,4 +1,4 @@
-# Issue 866: an owed-only round names its basis, once pull request 871 landed
+# An owed-only round names its basis
 
 [Pull request #871](https://github.com/melian-agent/melian/pull/871) merged the account's basis and `readAt`, so [pull request #874](https://github.com/melian-agent/melian/pull/874) merged `main` in, at 0ef8239d6, and built on them.
 
@@ -13,4 +13,4 @@ The inventory, [2026-12-21-issue-866-merge-pass-mutants.json](2026-12-21-issue-8
 
 Melian's round on 0ef8239d6...b424a891c, from this branch's own build, raised two acknowledge findings and an advisory on one defect. `RecordRepository.fetch` compared only the output of `git ls-remote --get-url` with the URL, so a resolution stopped at its deadline, or one that failed, read as a further `insteadOf` rewrite. 7501f459b reports each as itself: `resolving the clone's origin ran past its deadline`, or `failed, git exit <code>`, naming the command that shows git's own words. Both new tests failed first with the rewrite's message, and pass now. The existing test of a fetch's deadline gave the whole call 1 ms, so the resolution reached that deadline first and the test failed under the fix. It passed in the gate only when `ls-remote` finished inside 1 ms. It now gives the 1 ms deadline to the fetch command alone. The state-git suite passed three runs in a row, 348 tests each.
 
-[2026-12-21-issue-866-resolution-mutants.json](2026-12-21-issue-866-resolution-mutants.json) covers b424a891c...7501f459b: six mutants in `repository.ts`, each killed by its named test run alone at 7501f459b, which passed unmutated first. The round's other advisories, two bare issue numbers in this entry and two long sentences, are fixed in f8abade55.
+[2026-12-21-issue-866-resolution-mutants.json](2026-12-21-issue-866-resolution-mutants.json) covers b424a891c...7501f459b: six mutants in `repository.ts`, each killed by its named test run alone at 7501f459b, which passed unmutated first. The round's other advisories, two bare issue numbers in this entry and two long sentences, are fixed in f8abade55, and the heading names no number since the next commit.
