@@ -802,71 +802,6 @@ describe("openedDirectories", () => {
 		expect(await openedDirectories(["~/.sshx"], host, listed())).toEqual({ opened: [join(host.home, ".sshx")] });
 	});
 
-	it("refuses a directory that is one sandbox-runtime makes writable, or under one, and opens the one above it", async () => {
-		mkdirSync(join(host.home, ".npm", "_logs", "sub"), { recursive: true });
-		const writable = (path: string) =>
-			`the workspace reads ${path}, at or under ${join(host.home, path.slice(2))}, which sandbox-runtime makes writable`;
-		expect(await openedDirectories(["~/.npm/_logs"], host, listed())).toEqual({ refused: writable("~/.npm/_logs") });
-		expect(await openedDirectories(["~/.npm/_logs/sub"], host, listed())).toEqual({
-			refused: `the workspace reads ~/.npm/_logs/sub, at or under ${join(host.home, ".npm", "_logs")}, which sandbox-runtime makes writable`,
-		});
-		expect(await openedDirectories(["~/.npm"], host, listed())).toEqual({ opened: [join(host.home, ".npm")] });
-		mkdirSync(join(host.home, ".npm", "_logs2"));
-		expect(await openedDirectories(["~/.npm/_logs2"], host, listed())).toEqual({
-			opened: [join(host.home, ".npm", "_logs2")],
-		});
-	});
-
-	it("refuses a directory sandbox-runtime makes writable under the home directory's real spelling", async () => {
-		const real = join(root, "real-home");
-		mkdirSync(join(real, ".npm", "_logs"), { recursive: true });
-		symlinkSync(real, join(root, "home-link"));
-		const linked = { ...host, home: join(root, "home-link") };
-		expect(await openedDirectories([join(real, ".npm", "_logs")], linked, listed())).toEqual({
-			refused: `the workspace reads ${join(real, ".npm", "_logs")}, at or under ${join(real, ".npm", "_logs")}, which sandbox-runtime makes writable`,
-		});
-	});
-
-	it("refuses a directory sandbox-runtime makes writable under another spelling of the home directory", async () => {
-		const folded = join(root, "folded-home");
-		mkdirSync(join(folded, ".npm", "_logs"), { recursive: true });
-		const spelled = { ...host, otherHomes: [folded] };
-		expect(await openedDirectories([join(folded, ".npm", "_logs")], spelled, listed())).toEqual({
-			refused: `the workspace reads ${join(folded, ".npm", "_logs")}, at or under ${join(folded, ".npm", "_logs")}, which sandbox-runtime makes writable`,
-		});
-	});
-
-	it("refuses the directory a link at one sandbox-runtime makes writable points to", async () => {
-		const target = join(root, "logs-target");
-		mkdirSync(join(host.home, ".npm"));
-		mkdirSync(target);
-		symlinkSync(target, join(host.home, ".npm", "_logs"));
-		expect(await openedDirectories([target], host, listed())).toEqual({
-			refused: `the workspace reads ${target}, at or under ${target}, which sandbox-runtime makes writable`,
-		});
-	});
-
-	it("refuses the directory a link at one sandbox-runtime makes writable points to, under another spelling of the home directory", async () => {
-		const other = join(root, "other-home");
-		const target = join(root, "other-logs-target");
-		mkdirSync(join(other, ".npm"), { recursive: true });
-		mkdirSync(target);
-		symlinkSync(target, join(other, ".npm", "_logs"));
-		expect(await openedDirectories([target], { ...host, otherHomes: [other] }, listed())).toEqual({
-			refused: `the workspace reads ${target}, at or under ${target}, which sandbox-runtime makes writable`,
-		});
-	});
-
-	it("refuses a directory sandbox-runtime makes writable under a linked parent, and opens the parent", async () => {
-		const target = join(root, "npm-target");
-		mkdirSync(join(target, "_logs"), { recursive: true });
-		symlinkSync(target, join(host.home, ".npm"));
-		expect(await openedDirectories(["~/.npm/_logs"], host, listed())).toEqual({
-			refused: `the workspace reads ~/.npm/_logs, at or under ${join(target, "_logs")}, which sandbox-runtime makes writable`,
-		});
-		expect(await openedDirectories(["~/.npm"], host, listed())).toEqual({ opened: [target] });
-	});
-
 	it("refuses a name that is not UTF-8, whose decoded spelling can name a decoy beside it", async (context) => {
 		const opened = join(root, "opt");
 		mkdirSync(join(opened, "\u{FFFD}"), { recursive: true });
@@ -1496,6 +1431,85 @@ describe("SandboxAdapter.start", () => {
 			join(host.home, ".claude", "debug"),
 		]);
 		expect(sandbox.policies[0]!.denyWrite).toEqual(["/tmp/claude"]);
+	});
+
+	it("starts no command that reads a directory sandbox-runtime would make writable", async () => {
+		const logs = join(host.home, ".npm", "_logs");
+		mkdirSync(logs, { recursive: true });
+		const { found, sandbox } = adapter(["~/.npm/_logs"]);
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		const command = found.start(request(), () => {});
+		await tick();
+		expect(sandbox.calls).not.toContain("wrap");
+		await expect(command.wait()).rejects.toThrow(`sandbox-runtime would make ${logs} writable`);
+	});
+
+	it("starts a command that reads the directory above one sandbox-runtime would make writable, one beside it, or one under it", async () => {
+		mkdirSync(join(host.home, ".npm", "_logs", "sub"), { recursive: true });
+		mkdirSync(join(host.home, ".npm", "_logs2"));
+		const { found, sandbox } = adapter(["~/.npm", "~/.npm/_logs2", "~/.npm/_logs/sub"]);
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		found.start(request(), () => {});
+		await tick();
+		expect(sandbox.calls).toContain("wrap");
+	});
+
+	it.each([
+		[
+			"a link at it",
+			(target: string) => symlinkSync(target, join(host.home, ".npm", "_logs")),
+			(target: string) => target,
+		],
+		[
+			"a link at its parent",
+			(target: string) => {
+				rmSync(join(host.home, ".npm"), { recursive: true });
+				mkdirSync(join(target, "_logs"));
+				symlinkSync(target, join(host.home, ".npm"));
+			},
+			(target: string) => join(target, "_logs"),
+		],
+	])(
+		"denies reading where %s of one sandbox-runtime would make writable leads, and starts a command that reads it",
+		async (_, link, logs) => {
+			const target = join(root, "target");
+			mkdirSync(join(host.home, ".npm"), { recursive: true });
+			mkdirSync(target);
+			link(target);
+			const { found, sandbox } = adapter([logs(target)]);
+			expect(await found.unavailable(recipe)).toBeUndefined();
+			found.start(request(), () => {});
+			await tick();
+			expect(sandbox.policies[0]!.deny).toEqual(
+				expect.arrayContaining([join(host.home, ".npm", "_logs"), logs(target)]),
+			);
+			expect(sandbox.calls).toContain("wrap");
+		},
+	);
+
+	it("starts no command sandbox-runtime would give a write under a home directory that changed after the workspace opened", async () => {
+		const later = join(root, "later");
+		const logs = join(later, ".npm", "_logs");
+		mkdirSync(logs, { recursive: true });
+		const { found, sandbox } = adapter([logs]);
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		vi.stubEnv("HOME", later);
+		const command = found.start(request(), () => {});
+		await tick();
+		expect(sandbox.calls).not.toContain("wrap");
+		await expect(command.wait()).rejects.toThrow(`sandbox-runtime would make ${logs} writable`);
+	});
+
+	it("opens a directory sandbox-runtime would make writable only under another home of the user's, where it makes none", async () => {
+		const other = join(root, "other");
+		const logs = join(other, ".npm", "_logs");
+		mkdirSync(logs, { recursive: true });
+		host = { ...host, otherHomes: [other] };
+		const { found, sandbox } = adapter([logs]);
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		found.start(request(), () => {});
+		await tick();
+		expect(sandbox.policies[0]!.read).toContain(logs);
 	});
 
 	it("denies a directory sandbox-runtime would make writable that is there during the wrap and gone after it", async () => {

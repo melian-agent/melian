@@ -18,6 +18,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { rejection } from "../../core/test/fixtures/repo.ts";
+import { convenienceWrites, type ProbePolicy, RuntimeSandbox, readRules } from "../src/probe.ts";
 import { hostSeam, preparesUnruled, SandboxAdapter, sandboxWorkspaceSettings } from "../src/sandbox-workspace.ts";
 import { Workspace, WorkspaceError, type WorkspaceRecipe } from "../src/workspace.ts";
 
@@ -193,12 +194,58 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 			},
 		);
 
-		it("opens no workspace that reads ~/.npm/_logs, where an allowed read would make it writable again", async () => {
+		it.each([
+			["the directory above npm's logs", ".npm", false],
+			["npm's logs", join(".npm", "_logs"), true],
+			["a directory under npm's logs", join(".npm", "_logs", "sub"), false],
+		])(
+			"makes npm's logs writable exactly when getDefaultWritePaths says so, for a policy that reads %s",
+			async (_, read, writable) => {
+				const ownHome = process.env.HOME;
+				process.env.HOME = home;
+				const logs = join(home, ".npm", "_logs");
+				mkdirSync(join(logs, "sub"), { recursive: true });
+				const policy: ProbePolicy = {
+					deny: [home, ...convenienceWrites()],
+					denyGlobs: [],
+					read: [join(home, read)],
+					write: [],
+					denyWrite: [],
+				};
+				const sandbox = new RuntimeSandbox();
+				await sandbox.open();
+				try {
+					expect(convenienceWrites(readRules(policy)).includes(logs)).toBe(writable);
+					const argv = await sandbox.wrap(`echo x 2>/dev/null > '${join(logs, "planted")}'; echo ran`, policy);
+					const output = await new Promise<string>((resolve, reject) => {
+						const child = spawn(argv[0]!, argv.slice(1), { stdio: ["ignore", "pipe", "ignore"] });
+						let text = "";
+						child.stdout.on("data", (chunk: Buffer) => {
+							text += chunk.toString();
+						});
+						child.once("error", reject);
+						child.once("close", () => resolve(text));
+					});
+					sandbox.cleanup();
+					expect(output).toBe("ran\n");
+					expect(existsSync(join(logs, "planted"))).toBe(writable);
+				} finally {
+					await sandbox.close();
+					if (ownHome === undefined) delete process.env.HOME;
+					else process.env.HOME = ownHome;
+					rmSync(join(home, ".npm"), { recursive: true, force: true });
+				}
+			},
+		);
+
+		it("runs no command in a workspace that reads ~/.npm/_logs, where an allowed read would make it writable again", async () => {
 			const ownHome = process.env.HOME;
 			process.env.HOME = home;
 			mkdirSync(join(home, ".npm", "_logs"), { recursive: true });
 			try {
-				await expect(ran("true", ["~/.npm/_logs"])).rejects.toThrow("which sandbox-runtime makes writable");
+				await expect(ran("true", ["~/.npm/_logs"])).rejects.toThrow(
+					`sandbox-runtime would make ${join(home, ".npm", "_logs")} writable`,
+				);
 			} finally {
 				if (ownHome === undefined) delete process.env.HOME;
 				else process.env.HOME = ownHome;

@@ -3,14 +3,14 @@ import type { Dirent } from "node:fs";
 import { lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { lstat, mkdtemp, opendir, rm, writeFile } from "node:fs/promises";
 import { homedir, platform as hostPlatform, tmpdir, userInfo } from "node:os";
-import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { Readable } from "node:stream";
 import { finished } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import NpmConfig from "@npmcli/config";
 import npmDefinitions from "@npmcli/config/lib/definitions/index.js";
 import { installedVersion } from "./installed-version.ts";
-import { type ProbePolicy, type ProbeSandbox, RuntimeSandbox } from "./probe.ts";
+import { convenienceWrites, type ProbePolicy, type ProbeSandbox, RuntimeSandbox, readRules } from "./probe.ts";
 import {
 	type AdapterCommand,
 	type AdapterExit,
@@ -38,8 +38,6 @@ export const sandboxWorkspaceSettings = {
 	 * machine shares it.
 	 */
 	shared: "/tmp/claude",
-	/** What sandbox-runtime makes writable under the home directory it finds, once a policy reads it. */
-	convenience: [join(".npm", "_logs"), join(".claude", "debug")],
 } as const;
 
 /**
@@ -439,20 +437,6 @@ export async function openedDirectories(
 			return {
 				refused: `the workspace reads ${written}, and ${hit}, which no workspace may read, is at or under it`,
 			};
-		// A read of one reopens the write sandbox-runtime makes there; one under it is refused as a margin. Both sides are resolved.
-		const writable = sandboxWorkspaceSettings.convenience
-			.flatMap((each) =>
-				[host.home, ...(host.otherHomes ?? [])].flatMap((home) => [
-					join(home, each),
-					join(real(home), each),
-					real(join(home, each)),
-				]),
-			)
-			.find((each) => within(resolved, each));
-		if (writable !== undefined)
-			return {
-				refused: `the workspace reads ${written}, at or under ${writable}, which sandbox-runtime makes writable`,
-			};
 		const parts = resolved.split(sep);
 		const named = parts.findIndex(listedName);
 		if (named !== -1)
@@ -694,7 +678,8 @@ export class SandboxAdapter implements WorkspaceAdapter {
 				// exists, and a denial of a missing path mounts nothing.
 				deny: [this.#host.home, ...(this.#host.otherHomes ?? [])].flatMap(deniedRegions).concat(
 					opened.listed,
-					sandboxWorkspaceSettings.convenience.flatMap((path) => spellings(`${homedir()}${sep}${path}`)),
+					// sandbox-runtime joins each to the home directory by its characters; the kernel may resolve `..` elsewhere.
+					convenienceWrites().flatMap((path) => spellings(`${homedir()}${sep}${relative(homedir(), path)}`)),
 				),
 				denyGlobs: [],
 				read: [...opened.directories, request.directory, scratch, seccompHelpers],
@@ -760,6 +745,10 @@ class SandboxCommand implements AdapterCommand {
 		const setup = (async () => {
 			await sandbox.open();
 			this.#session = true;
+			// sandbox-runtime finds the home directory again as it wraps, so it is asked again here, of the rules it is given.
+			const writes = convenienceWrites(readRules(options.policy));
+			if (writes.length > 0)
+				throw new WorkspaceError("unavailable", `sandbox-runtime would make ${writes.join(" and ")} writable`);
 			const argv = await sandbox.wrap(options.command, options.policy);
 			this.#wrapped = true;
 			if (this.#ended) throw new Error("the command ended before its sandbox started");
