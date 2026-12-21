@@ -125,7 +125,8 @@ describe("the Docker client as the adapter runs it", () => {
 		const adapter = await DockerAdapter.find(options(path, { call: undefined }));
 		expect(await adapter.refusal({ image, prepare: [] })).toEqual({
 			cause: "daemon-unanswered",
-			reason: "`docker info` did not answer in a shape Melian reads",
+			reason: "Docker's daemon did not answer",
+			detail: "`docker info` did not answer in a shape Melian reads",
 		});
 		const calls = await logged(log);
 		expect(calls.map((each) => each.args.slice(2))).toEqual([

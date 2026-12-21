@@ -4,7 +4,6 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { lchown, lstat, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { platform as hostPlatform, tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
-import { visibleText } from "@melian-agent/core";
 import { ContainerCommand, type ContainerEnding, type ToolProcess, type ToolResult } from "./container-command.ts";
 import { type RunscCause, RunscRuntime } from "./docker-runsc.ts";
 import {
@@ -17,6 +16,7 @@ import {
 	WorkspaceError,
 	type WorkspaceRecipe,
 } from "./workspace.ts";
+import { type ToolText, toolText } from "./workspace-files.ts";
 
 const gib = 1024 ** 3;
 
@@ -70,14 +70,36 @@ export type DockerCause =
 	| "kernel-not-gvisor"
 	| "kernel-keys";
 
+// Each cause's one sentence. Nothing a tool wrote can be a reason, since the type holds only these.
+const dockerReasons = {
+	"linux-only": "the Docker adapter runs on Linux",
+	"docker-missing": "Docker's client is not on this machine",
+	"daemon-unanswered": "Docker's daemon did not answer",
+	"not-docker-engine": "`docker version` does not name Docker Engine as the server",
+	"runsc-missing": "Docker's daemon lists no runsc runtime",
+	"runsc-no-path": "Docker's runsc runtime names no path",
+	"runsc-relative-path": "Docker's runsc runtime names a path that is not absolute",
+	"runsc-no-release": "runsc --version did not name a release",
+	"limits-unenforced": "Docker cannot enforce every bound a command gets here",
+	"memory-short": "the host has less than the 8 GiB a container needs beside the reserve",
+	"prepare-unsupported": "a recipe with prepare commands opens no Docker workspace until issue #800",
+	"check-image-missing": "Melian's kernel-check image is not on this machine; pull it as the detail says",
+	"image-missing": "the recipe's image is not on this machine; pull it as the detail says",
+	"image-volumes": "the image declares a volume, which Docker would make writable on the host's disk",
+	"image-config-key": "the image's configuration sets a key Melian does not know how to turn off",
+	"kernel-check-failed": "the kernel check failed",
+	"kernel-not-gvisor": "the kernel check read a kernel that is not gVisor's",
+	"kernel-keys": "the kernel check found /proc/keys, which gVisor has not",
+} as const satisfies Record<DockerCause, string>;
+
 /**
- * Why no Docker workspace opens. `reason` holds no text an image's publisher, the daemon or a container wrote, so a
- * record or a prompt may carry it; `detail`, for the local terminal and `melian doctor` alone, holds that text, escaped.
+ * Why no Docker workspace opens. `reason` is the cause's own sentence, so a record or a prompt may carry it; `detail`,
+ * for the local terminal and `melian doctor` alone, holds what a tool, the daemon or a container wrote, escaped.
  */
 export interface DockerRefusal {
 	readonly cause: DockerCause;
-	readonly reason: string;
-	readonly detail?: string;
+	readonly reason: (typeof dockerReasons)[DockerCause];
+	readonly detail?: ToolText;
 }
 
 // Each `Config` key whose effect a flag turns off or replaces, and each key `docker run` never reads from an image.
@@ -124,23 +146,18 @@ function empty(value: unknown): boolean {
 /** What an image's `Config`, as `docker image inspect` prints it, would run or add that no flag turns off. */
 export function configRefusal(config: unknown): DockerRefusal | undefined {
 	if (config === null) return undefined;
-	if (!isRecord(config))
-		return { cause: "image-config-key", reason: "the image's configuration is not an object Melian reads" };
+	if (!isRecord(config)) return refused("image-config-key", toolText("the configuration is not an object"));
 	if (!empty(config.Volumes))
-		return {
-			cause: "image-volumes",
-			reason: "the image declares a volume, which Docker would make writable on the host's disk",
-			detail: `volumes: ${(isRecord(config.Volumes) ? Object.keys(config.Volumes) : [String(config.Volumes)]).map(visibleText).join(", ")}`,
-		};
+		return refused(
+			"image-volumes",
+			toolText(
+				`volumes: ${(isRecord(config.Volumes) ? Object.keys(config.Volumes) : [String(config.Volumes)]).join(", ")}`,
+			),
+		);
 	const unknown = Object.keys(config).filter(
 		(key) => key !== "Volumes" && !handledConfig.has(key) && !empty(config[key]),
 	);
-	if (unknown.length > 0)
-		return {
-			cause: "image-config-key",
-			reason: "the image's configuration sets a key Melian does not know how to turn off",
-			detail: `keys: ${unknown.map(visibleText).join(", ")}`,
-		};
+	if (unknown.length > 0) return refused("image-config-key", toolText(`keys: ${unknown.join(", ")}`));
 	return undefined;
 }
 
@@ -301,19 +318,12 @@ function commandUser(options: DockerAdapterOptions): { user: string; root: boole
 	return uid === 0 ? { user: `${nobody}:${nobody}`, root: true } : { user: `${uid}:${gid}`, root: false };
 }
 
-function refused(cause: DockerCause, reason: string, detail?: string): DockerRefusal {
+function refused(cause: DockerCause, detail?: ToolText): DockerRefusal {
+	const reason = dockerReasons[cause];
 	return detail === undefined || detail === "" ? { cause, reason } : { cause, reason, detail };
 }
 
-// A runsc refusal's own sentence quotes what the daemon reported, so it goes in the detail.
-const runscReasons: Record<RunscCause, string> = {
-	"runsc-missing": "Docker's daemon lists no runsc runtime",
-	"runsc-no-path": "Docker's runsc runtime names no path",
-	"runsc-relative-path": "Docker's runsc runtime names a path that is not absolute",
-	"runsc-no-release": "runsc --version did not name a release",
-};
-
-const inspectUnanswered = refused("daemon-unanswered", "Docker's daemon did not answer `docker image inspect`");
+const inspectUnanswered = refused("daemon-unanswered", toolText("`docker image inspect` did not answer"));
 
 const limitFlags = ["MemoryLimit", "SwapLimit", "PidsLimit"] as const;
 
@@ -382,21 +392,16 @@ export class DockerAdapter implements WorkspaceAdapter {
 	static async find(options: DockerAdapterOptions = {}): Promise<DockerAdapter> {
 		const none = (refusal: DockerRefusal) =>
 			new DockerAdapter("docker", undefined, refusal, options.slots ?? new ContainerSlots(0), options);
-		if ((options.platform ?? hostPlatform()) !== "linux")
-			return none(refused("linux-only", "the Docker adapter runs on Linux"));
+		if ((options.platform ?? hostPlatform()) !== "linux") return none(refused("linux-only"));
 		const paths = options.paths ?? dockerSettings.paths;
 		const tool = paths.find((path) => existsSync(path));
-		if (tool === undefined) return none(refused("docker-missing", `Docker's client is not at ${paths.join(" or ")}`));
+		if (tool === undefined) return none(refused("docker-missing", toolText(`looked at ${paths.join(" or ")}`)));
 		const call = options.call ?? called;
 		const timeout = options.callTimeout ?? dockerSettings.callTimeout;
 		const version = await call(tool, ["version", "--format", "{{json .}}"], timeout);
-		if (version.code !== 0)
-			return none(
-				refused("daemon-unanswered", "Docker's daemon did not answer", visibleText(version.stderr.trim())),
-			);
+		if (version.code !== 0) return none(refused("daemon-unanswered", toolText(version.stderr.trim())));
 		const versions = dockerVersion(version.stdout);
-		if (versions === undefined)
-			return none(refused("not-docker-engine", "`docker version` does not name Docker Engine as the server"));
+		if (versions === undefined) return none(refused("not-docker-engine"));
 		const answer = await call(tool, ["info", "--format", "{{json .}}"], timeout);
 		let info: unknown;
 		try {
@@ -416,29 +421,19 @@ export class DockerAdapter implements WorkspaceAdapter {
 			!Number.isSafeInteger(cpus) ||
 			cpus < 1
 		)
-			return none(refused("daemon-unanswered", "`docker info` did not answer in a shape Melian reads"));
+			return none(refused("daemon-unanswered", toolText("`docker info` did not answer in a shape Melian reads")));
 		// Docker warns and drops a bound the kernel cannot enforce, and still runs the container.
 		const unenforced = limitFlags.filter((flag) => info[flag] === false);
 		if (unenforced.length > 0)
-			return none(
-				refused(
-					"limits-unenforced",
-					`\`docker info\` reports ${unenforced.join(", ")} false, so Docker cannot enforce every bound a command gets here`,
-				),
-			);
+			return none(refused("limits-unenforced", toolText(`\`docker info\` reports ${unenforced.join(", ")} false`)));
 		const runsc = await RunscRuntime.find(info, options.call === undefined ? {} : { call: options.call });
-		if (!(runsc instanceof RunscRuntime)) {
-			const reason = runscReasons[runsc.cause];
-			return none(refused(runsc.cause, reason, runsc.reason === reason ? undefined : visibleText(runsc.reason)));
-		}
+		if (!(runsc instanceof RunscRuntime))
+			return none(
+				refused(runsc.cause, runsc.reason === dockerReasons[runsc.cause] ? undefined : toolText(runsc.reason)),
+			);
 		const count = ContainerSlots.count(memory);
 		if (count < 1)
-			return none(
-				refused(
-					"memory-short",
-					`the host has ${Math.floor(memory / 1024 ** 2)} MiB of memory, and a container needs 8 GiB with the reserve`,
-				),
-			);
+			return none(refused("memory-short", toolText(`the host has ${Math.floor(memory / 1024 ** 2)} MiB of memory`)));
 		processSlots ??= new ContainerSlots(count);
 		const share = Math.min(dockerSettings.cpus, cpus);
 		const kind = `docker client ${versions.client} server ${versions.server} ${versions.platform} runsc ${runsc.path} ${runsc.release} seccomp ${seccomp} cpus ${share} user ${commandUser(options).user}`;
@@ -452,25 +447,14 @@ export class DockerAdapter implements WorkspaceAdapter {
 	async refusal(recipe: WorkspaceRecipe): Promise<DockerRefusal | undefined> {
 		const tool = this.#tool;
 		if (tool === undefined) return this.#refusal;
-		if (recipe.prepare.length > 0)
-			return refused(
-				"prepare-unsupported",
-				"a recipe with prepare commands opens no Docker workspace until issue #800",
-			);
+		if (recipe.prepare.length > 0) return refused("prepare-unsupported");
 		const check = await this.#inspect(tool, dockerSettings.checkImage);
 		if (check === "unanswered") return inspectUnanswered;
 		if (check === "missing")
-			return refused(
-				"check-image-missing",
-				`Melian's kernel-check image is not on this machine; pull it with \`docker pull ${dockerSettings.checkImage}\``,
-			);
+			return refused("check-image-missing", toolText(`docker pull ${dockerSettings.checkImage}`));
 		const image = await this.#inspect(tool, recipe.image);
 		if (image === "unanswered") return inspectUnanswered;
-		if (image === "missing")
-			return refused(
-				"image-missing",
-				`the image ${recipe.image} is not on this machine; pull it with \`docker pull ${recipe.image}\``,
-			);
+		if (image === "missing") return refused("image-missing", toolText(`docker pull ${recipe.image}`));
 		return configRefusal(image) ?? (await this.#kernelCheck(tool));
 	}
 
@@ -498,11 +482,10 @@ export class DockerAdapter implements WorkspaceAdapter {
 		const unstarted = (failure: unknown) =>
 			failure instanceof WorkspaceError
 				? failure
-				: new WorkspaceError(
-						"unavailable",
-						`the command never started: ${visibleText(failure instanceof Error ? failure.message : String(failure))}`,
-						{ cause: failure },
-					);
+				: new WorkspaceError("unavailable", "the command never started", {
+						cause: failure,
+						tool: toolText(failure instanceof Error ? failure.message : String(failure)),
+					});
 		return new DockerCommand(this.#slots, async (ended, ending) => {
 			if (this.#walks) {
 				let walk = this.#walking.get(request.directory);
@@ -522,15 +505,12 @@ export class DockerAdapter implements WorkspaceAdapter {
 			// The race settles a job before this resumes, and an end() can run between them.
 			if (inspected === undefined || ended()) return undefined;
 			const never = (refusal: DockerRefusal) =>
-				new WorkspaceError("unavailable", `the command never started: ${refusal.reason} (${refusal.cause})`);
+				new WorkspaceError("unavailable", `the command never started: ${refusal.reason} (${refusal.cause})`, {
+					tool: refusal.detail,
+				});
 			if (inspected.value === "unanswered") throw never(inspectUnanswered);
 			if (inspected.value === "missing")
-				throw never(
-					refused(
-						"image-missing",
-						`the image ${request.image} is not on this machine; pull it with \`docker pull ${request.image}\``,
-					),
-				);
+				throw never(refused("image-missing", toolText(`docker pull ${request.image}`)));
 			const config = configRefusal(inspected.value);
 			if (config !== undefined) throw never(config);
 			try {
@@ -655,8 +635,8 @@ export class DockerAdapter implements WorkspaceAdapter {
 	async #checkInSlot(tool: string, late: Promise<"late">): Promise<DockerRefusal | undefined> {
 		let parent: string | undefined;
 		let kept = false;
-		const fail = (cause: DockerCause, reason: string, detail?: string) => refused(cause, reason, detail);
-		const message = (failure: unknown) => visibleText(failure instanceof Error ? failure.message : String(failure));
+		const failed = (failure: unknown) =>
+			refused("kernel-check-failed", toolText(failure instanceof Error ? failure.message : String(failure)));
 		try {
 			// Only the inner directory goes to 65534. Its parent stays root's at 0700, as a workspace copy's does, so no host
 			// process running as nobody can reach what root later removes.
@@ -682,23 +662,19 @@ export class DockerAdapter implements WorkspaceAdapter {
 				await check.end();
 			} catch (failure) {
 				kept = true;
-				return fail("kernel-check-failed", "the kernel check failed", message(failure));
+				return failed(failure);
 			}
-			if (exit === "late") return fail("kernel-check-failed", `the kernel check ran past ${this.#checkTimeout} ms`);
-			if (exit instanceof Error) return fail("kernel-check-failed", "the kernel check failed", message(exit));
+			if (exit === "late") return refused("kernel-check-failed", toolText(`ran past ${this.#checkTimeout} ms`));
+			if (exit instanceof Error) return failed(exit);
 			if (exit.exitCode !== 0)
-				return fail("kernel-check-failed", `the kernel check exited ${exit.exitCode ?? exit.signal}`);
+				return refused("kernel-check-failed", toolText(`exited ${exit.exitCode ?? exit.signal}`));
 			const [kernel = "", keys = ""] = Buffer.concat(chunks).toString("utf8").split("\n");
 			if (!/^[0-9][\x21-\x7e]*-gvisor$/.test(kernel))
-				return fail(
-					"kernel-not-gvisor",
-					"the kernel check read a kernel that is not gVisor's",
-					`kernel ${visibleText(kernel)}`,
-				);
-			if (keys !== "no-keys") return fail("kernel-keys", "the kernel check found /proc/keys, which gVisor has not");
+				return refused("kernel-not-gvisor", toolText(`kernel ${kernel}`));
+			if (keys !== "no-keys") return refused("kernel-keys");
 			return undefined;
 		} catch (failure) {
-			return fail("kernel-check-failed", "the kernel check failed", message(failure));
+			return failed(failure);
 		} finally {
 			if (!kept) {
 				this.#slots.release();

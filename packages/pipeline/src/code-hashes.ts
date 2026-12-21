@@ -162,7 +162,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/configurations.ts": "009d7cca9a54d9383b34b18e584d612a7878c1a5ec58264aa2929b59f7bc6d8a",
 
-	"packages/pipeline/src/container-command.ts": "0a745bdd6eb84feaa9f2c38202cb968b7b09e8757503241ff7aa7eb98db6b64a",
+	"packages/pipeline/src/container-command.ts": "66b5bfc9c75064666192581e02d0514349450e4779d8d4296d998f857e543fbf",
 
 	"packages/pipeline/src/container-workspace.ts": "e187dd04a1d24b528555de50c8ce4443b3cfbb4f82a0a2b8782a41f3211b02a2",
 
@@ -180,7 +180,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/docker-runsc.ts": "d409807dedcf34e0a66e3ab574b338862c31bfbcbef59e1b29b042b922efd07e",
 
-	"packages/pipeline/src/docker-workspace.ts": "6da60ffa35e29bb21bb2cce1aea22bbefd6b35b01cca2927dde53952a001709b",
+	"packages/pipeline/src/docker-workspace.ts": "5d2ac63147418a378313ce40b6a5b2dde362367ca35b1a6b819acbcbf9cb8723",
 
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 
@@ -291,7 +291,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/verification.ts": "a00d35b3e689508371292a0aee442991059361e506c813e98ee1a00e6873afc3",
 
-	"packages/pipeline/src/workspace-files.ts": "f4632c16316c30653329ed03d2a70ad68578a3aac9d38fca7b96f54d2eed89cd",
+	"packages/pipeline/src/workspace-files.ts": "cd4228e7ea70c45817e8ef4134aaf404b87bc7c4269e57252037ddbd3a897adb",
 
 	"packages/pipeline/src/workspace.ts": "257f3c23420c8853e893c4da2c2ead8a142c2aa2ad20d92e92cef01cbb6308bc",
 };

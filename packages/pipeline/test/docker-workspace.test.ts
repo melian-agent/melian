@@ -15,6 +15,7 @@ import {
 	giveAway,
 } from "../src/docker-workspace.ts";
 import { Workspace, WorkspaceError } from "../src/workspace.ts";
+import { toolText } from "../src/workspace-files.ts";
 
 // The adapter against a fake client. The fake process has no kill method, as ToolProcess has none: the adapter ends a
 // command only by asking the daemon to kill its container by name.
@@ -242,7 +243,8 @@ describe("find", () => {
 		const adapter = await DockerAdapter.find({ platform: "linux", paths: ["/absent/one", "/absent/two"] });
 		expect(await adapter.refusal(recipe)).toEqual({
 			cause: "docker-missing",
-			reason: "Docker's client is not at /absent/one or /absent/two",
+			reason: "Docker's client is not on this machine",
+			detail: "looked at /absent/one or /absent/two",
 		});
 	});
 
@@ -298,7 +300,8 @@ describe("find", () => {
 		const adapter = await DockerAdapter.find(docker.options());
 		expect(await adapter.refusal(recipe)).toEqual({
 			cause: "daemon-unanswered",
-			reason: "`docker info` did not answer in a shape Melian reads",
+			reason: "Docker's daemon did not answer",
+			detail: "`docker info` did not answer in a shape Melian reads",
 		});
 	});
 
@@ -394,7 +397,8 @@ describe("find", () => {
 		});
 		expect(await (await DockerAdapter.find(under.options())).refusal(recipe)).toEqual({
 			cause: "memory-short",
-			reason: "the host has 8191 MiB of memory, and a container needs 8 GiB with the reserve",
+			reason: "the host has less than the 8 GiB a container needs beside the reserve",
+			detail: "the host has 8191 MiB of memory",
 		});
 	});
 });
@@ -540,9 +544,26 @@ describe("the image's configuration", () => {
 		expect(configRefusal(null)).toBeUndefined();
 		expect(configRefusal(["Volumes"])).toEqual({
 			cause: "image-config-key",
-			reason: "the image's configuration is not an object Melian reads",
+			reason: "the image's configuration sets a key Melian does not know how to turn off",
+			detail: "the configuration is not an object",
 		});
 		expect(configRefusal(undefined)?.cause).toBe("image-config-key");
+	});
+});
+
+describe("tool text", () => {
+	it("reaches a reason, a detail or an error's tool part only through toolText", () => {
+		// @ts-expect-error A reason is one of the causes' own sentences.
+		const reason: DockerRefusal["reason"] = "what a daemon wrote";
+		// @ts-expect-error A detail is escaped text.
+		const detail: DockerRefusal["detail"] = "what a daemon wrote";
+		// @ts-expect-error An error's tool part is escaped text.
+		const options: ConstructorParameters<typeof WorkspaceError>[2] = { tool: "what a daemon wrote" };
+		expect([reason, detail, options]).toHaveLength(3);
+		expect(new WorkspaceError("unavailable", "it failed", { tool: toolText("\u202e") }).message).toBe(
+			"it failed: \\u202e",
+		);
+		expect(new WorkspaceError("unavailable", "it failed", { tool: toolText("") }).message).toBe("it failed");
 	});
 });
 
@@ -563,7 +584,8 @@ describe("refusal", () => {
 		const adapter = await DockerAdapter.find(docker.options());
 		expect(await adapter.refusal(recipe)).toEqual({
 			cause: "check-image-missing",
-			reason: `Melian's kernel-check image is not on this machine; pull it with \`docker pull ${dockerSettings.checkImage}\``,
+			reason: "Melian's kernel-check image is not on this machine; pull it as the detail says",
+			detail: `docker pull ${dockerSettings.checkImage}`,
 		});
 	});
 
@@ -573,7 +595,8 @@ describe("refusal", () => {
 		const adapter = await DockerAdapter.find(docker.options());
 		expect(await adapter.refusal(recipe)).toEqual({
 			cause: "image-missing",
-			reason: `the image ${image} is not on this machine; pull it with \`docker pull ${image}\``,
+			reason: "the recipe's image is not on this machine; pull it as the detail says",
+			detail: `docker pull ${image}`,
 		});
 	});
 
@@ -589,12 +612,13 @@ describe("refusal", () => {
 			docker.answers.set(`image inspect --format {{json .Config}} ${named()}`, { code: 1, stdout: "", stderr: "" });
 			expect(await adapter.refusal(recipe)).toEqual({
 				cause: "daemon-unanswered",
-				reason: "Docker's daemon did not answer `docker image inspect`",
+				reason: "Docker's daemon did not answer",
+				detail: "`docker image inspect` did not answer",
 			});
 			if (named() === image)
 				await refusedWith(
 					adapter.start(request, () => {}).wait(),
-					"the command never started: Docker's daemon did not answer `docker image inspect` (daemon-unanswered)",
+					"the command never started: Docker's daemon did not answer (daemon-unanswered): `docker image inspect` did not answer",
 				);
 		},
 	);
@@ -943,7 +967,7 @@ describe("the kernel check at open", () => {
 		],
 		[
 			{ output: "4.19.0-gvisor\nno-keys\n", code: 1 },
-			{ cause: "kernel-check-failed", reason: "the kernel check exited 1" },
+			{ cause: "kernel-check-failed", reason: "the kernel check failed", detail: "exited 1" },
 		],
 	])("refuses the open where the check answers %j, and starts no other container", async (check, refusal) => {
 		const docker = new FakeDocker();
@@ -1018,7 +1042,8 @@ describe("the kernel check at open", () => {
 		const adapter = await DockerAdapter.find(docker.options({ slots, checkTimeout: 50 }));
 		expect(await adapter.refusal(recipe)).toEqual({
 			cause: "kernel-check-failed",
-			reason: "the kernel check ran past 50 ms",
+			reason: "the kernel check failed",
+			detail: "ran past 50 ms",
 		});
 		expect(docker.calls).toContainEqual(["kill", "melian-ws-test0"]);
 		await expect(stat(mounted(docker.runs[0]!.args))).rejects.toMatchObject({
@@ -1269,7 +1294,8 @@ describe("the host's limits", () => {
 			const adapter = await DockerAdapter.find(docker.options());
 			expect(await adapter.refusal(recipe)).toEqual({
 				cause: "limits-unenforced",
-				reason: `\`docker info\` reports ${flag} false, so Docker cannot enforce every bound a command gets here`,
+				reason: "Docker cannot enforce every bound a command gets here",
+				detail: `\`docker info\` reports ${flag} false`,
 			});
 		},
 	);
@@ -1289,7 +1315,8 @@ describe("the host's limits", () => {
 		const adapter = await DockerAdapter.find(docker.options());
 		expect(await adapter.refusal(recipe)).toEqual({
 			cause: "daemon-unanswered",
-			reason: "`docker info` did not answer in a shape Melian reads",
+			reason: "Docker's daemon did not answer",
+			detail: "`docker info` did not answer in a shape Melian reads",
 		});
 	});
 
@@ -1319,7 +1346,7 @@ describe("before each command", () => {
 		const started = adapter.start(request, () => {});
 		await refusedWith(
 			started.wait(),
-			`the command never started: the image ${image} is not on this machine; pull it with \`docker pull ${image}\` (image-missing)`,
+			`the command never started: the recipe's image is not on this machine; pull it as the detail says (image-missing): docker pull ${image}`,
 		);
 		expect(docker.commands()).toEqual([]);
 	});
@@ -1334,12 +1361,13 @@ describe("before each command", () => {
 		});
 		expect(await adapter.refusal(recipe)).toEqual({
 			cause: "image-config-key",
-			reason: "the image's configuration is not an object Melian reads",
+			reason: "the image's configuration sets a key Melian does not know how to turn off",
+			detail: "the configuration is not an object",
 		});
 		const started = adapter.start(request, () => {});
 		await refusedWith(
 			started.wait(),
-			"the command never started: the image's configuration is not an object Melian reads (image-config-key)",
+			"the command never started: the image's configuration sets a key Melian does not know how to turn off (image-config-key): the configuration is not an object",
 		);
 		expect(docker.commands()).toEqual([]);
 	});

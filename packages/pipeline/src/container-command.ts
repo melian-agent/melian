@@ -1,6 +1,6 @@
 import type { Readable } from "node:stream";
-import { visibleText } from "@melian-agent/core";
 import { type AdapterCommand, type AdapterExit, WorkspaceError, workspaceLimits } from "./workspace.ts";
+import { toolText } from "./workspace-files.ts";
 
 /** What one call to a container tool returned. */
 export interface ToolResult {
@@ -84,22 +84,21 @@ export class ContainerCommand implements AdapterCommand {
 		this.#exit = new Promise<AdapterExit>((resolve, reject) => {
 			process.once("error", (error) =>
 				reject(
-					new WorkspaceError(
-						"unavailable",
-						`the ${options.ending.tool} did not start: ${visibleText(error.message)}`,
-					),
+					new WorkspaceError("unavailable", `the ${options.ending.tool} did not start`, {
+						tool: toolText(error.message),
+					}),
 				),
 			);
 			process.once("close", (code, signal) => {
 				if (started) return resolve({ exitCode: code, signal });
 				// The tool, its daemon or the image's shell wrote this, and a terminal or a log prints the error.
-				const text = visibleText(
+				const tool = toolText(
 					Buffer.concat([launch, head, ...early])
 						.subarray(0, launchText)
 						.toString("utf8")
 						.trim(),
 				);
-				reject(new WorkspaceError("unavailable", `the command never started${text === "" ? "" : `: ${text}`}`));
+				reject(new WorkspaceError("unavailable", "the command never started", { tool }));
 			});
 		});
 		this.#closed = this.#exit.then(
@@ -124,7 +123,7 @@ export class ContainerCommand implements AdapterCommand {
 		let failure = "";
 		for (let attempt = 0; attempt < kills; attempt++) {
 			const killed = await kill("kill");
-			if (!gone(killed)) failure = visibleText(killed.stderr.trim());
+			if (!gone(killed)) failure = toolText(killed.stderr.trim());
 			const exited = await Promise.race([
 				this.#closed,
 				new Promise<false>((resolve) => setTimeout(() => resolve(false), grace).unref()),
@@ -132,7 +131,7 @@ export class ContainerCommand implements AdapterCommand {
 			if (exited) {
 				const deleted = await kill("delete");
 				if (!gone(deleted))
-					throw new Error(`the ${noun} ${this.#name} could not be deleted: ${visibleText(deleted.stderr.trim())}`);
+					throw new Error(`the ${noun} ${this.#name} could not be deleted: ${toolText(deleted.stderr.trim())}`);
 				return;
 			}
 		}
