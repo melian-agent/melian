@@ -169,26 +169,39 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 			}
 		});
 
-		it.each([["~/.npm"], ["~/.npm/_logs"]])(
-			"writes nothing under %s, which sandbox-runtime makes writable for its own convenience",
-			async (read) => {
+		it.each([["present"], ["absent"]])(
+			"writes nothing to the host's ~/.npm/_logs, which sandbox-runtime makes writable for its own convenience, %s at the start",
+			async (state) => {
 				// sandbox-runtime finds the home directory itself, so it must be the fake one while the command is wrapped.
 				const ownHome = process.env.HOME;
 				process.env.HOME = home;
-				mkdirSync(join(home, ".npm", "_logs"), { recursive: true });
+				mkdirSync(join(home, ".npm", state === "present" ? "_logs" : ""), { recursive: true });
 				try {
-					const { run } = await ran(
-						`{ echo x > '${join(home, ".npm", "_logs", "planted")}'; } 2>/dev/null && echo written || echo refused`,
-						[read],
+					// A write can land in the empty directory the read denial mounts there, which the host never sees.
+					await ran(
+						`mkdir -p '${join(home, ".npm", "_logs")}' 2>/dev/null; echo x > '${join(home, ".npm", "_logs", "planted")}'`,
+						["~/.npm"],
 					);
-					expect(run.output).toBe("refused\n");
 					expect(existsSync(join(home, ".npm", "_logs", "planted"))).toBe(false);
+					expect(existsSync(join(home, ".npm", "_logs"))).toBe(state === "present");
 				} finally {
 					process.env.HOME = ownHome;
 					rmSync(join(home, ".npm"), { recursive: true, force: true });
 				}
 			},
 		);
+
+		it("opens no workspace that reads ~/.npm/_logs, where an allowed read would make it writable again", async () => {
+			const ownHome = process.env.HOME;
+			process.env.HOME = home;
+			mkdirSync(join(home, ".npm", "_logs"), { recursive: true });
+			try {
+				await expect(ran("true", ["~/.npm/_logs"])).rejects.toThrow("which sandbox-runtime makes writable");
+			} finally {
+				process.env.HOME = ownHome;
+				rmSync(join(home, ".npm"), { recursive: true, force: true });
+			}
+		});
 
 		it("starts with no variable of Melian's but PATH and LANG", async () => {
 			process.env.JAVA_TOOL_OPTIONS = `-Dsecret=${canary}`;

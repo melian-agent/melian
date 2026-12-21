@@ -441,7 +441,9 @@ export async function openedDirectories(
 			};
 		// An allowed read at or under one reopens the write sandbox-runtime makes there.
 		const writable = sandboxWorkspaceSettings.convenience
-			.flatMap((each) => [join(host.home, each), join(real(host.home), each)])
+			.flatMap((each) =>
+				[host.home, ...(host.otherHomes ?? [])].flatMap((home) => [join(home, each), join(real(home), each)]),
+			)
 			.find((each) => within(resolved, each));
 		if (writable !== undefined)
 			return {

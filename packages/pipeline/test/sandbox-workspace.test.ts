@@ -823,6 +823,15 @@ describe("openedDirectories", () => {
 		});
 	});
 
+	it("refuses a directory sandbox-runtime makes writable under another spelling of the home directory", async () => {
+		const folded = join(root, "folded-home");
+		mkdirSync(join(folded, ".npm", "_logs"), { recursive: true });
+		const spelled = { ...host, otherHomes: [folded] };
+		expect(await openedDirectories([join(folded, ".npm", "_logs")], spelled, listed())).toEqual({
+			refused: `the workspace reads ${join(folded, ".npm", "_logs")}, at or under ${join(folded, ".npm", "_logs")}, which sandbox-runtime makes writable`,
+		});
+	});
+
 	it("refuses a name that is not UTF-8, whose decoded spelling can name a decoy beside it", async (context) => {
 		const opened = join(root, "opt");
 		mkdirSync(join(opened, "\u{FFFD}"), { recursive: true });
