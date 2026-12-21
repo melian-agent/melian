@@ -4270,21 +4270,32 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		options,
 	);
 	const producers = producersOf(manifest, settled, options);
+	const replaced = () =>
+		new ReviewError(
+			"superseded",
+			`a later review of ${reviewed} replaced this one's lens run or verification, so this review records no verdict`,
+			{ lenses: lenses.map((lens) => lens.name) },
+		);
 	// Git cannot run inside a commit, so the code each dismissal rests on is read first, and a dismissal made after this
 	// read leaves the review not reviewed rather than escape the rule.
 	const dismissed = await readDismissed();
-	const { unread, newer } = await (await harness.root(context)).commit(
-		(tx) =>
-			reopenDismissals(
-				tx,
-				root,
-				reviewed,
-				state.files.flatMap((file) => file.hunks.map(provingHunk)),
-				dismissed,
-				producers,
-			),
+	// A review another attempt replaced reopens nothing on its sightings, which the replacing review may not make.
+	const reopened = await (await harness.root(context)).commit(
+		async (tx) =>
+			stillOwns((await tx.doc(ReviewIndex, root)).reviews[reviewed], lensTask)
+				? reopenDismissals(
+						tx,
+						root,
+						reviewed,
+						state.files.flatMap((file) => file.hunks.map(provingHunk)),
+						dismissed,
+						producers,
+					)
+				: undefined,
 		context,
 	);
+	if (reopened === undefined) throw replaced();
+	const { unread, newer } = reopened;
 	if (newer !== undefined)
 		throw new ReviewError(
 			"superseded",
@@ -4303,12 +4314,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		ran.lenses,
 		dismissed,
 	);
-	const replaced = () =>
-		new ReviewError(
-			"superseded",
-			`a later review of ${reviewed} replaced this one's lens run or verification, so this review records no verdict`,
-			{ lenses: lenses.map((lens) => lens.name) },
-		);
 	let verificationCheck: CheckRecord | undefined;
 	// The verification task's request key and the outcomes it reached, which its record carries.
 	let verified:

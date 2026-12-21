@@ -562,6 +562,53 @@ describe("recording a dismissal", () => {
 		]);
 	});
 
+	// The mitigating file changes and the finding's own lines do not, so the review's reopen commit, not a lens's
+	// report, is what reopens the dismissal.
+	it.each([
+		["reopens the dismissal", false, "new"],
+		[
+			"reopens nothing, and records no verdict, when a newer attempt at the revision took the lens run first",
+			true,
+			"dismissed",
+		],
+	] as const)("%s, past a change to the file that mitigates it", async (_, taken, status) => {
+		const harness = await reviewHarness(createMemoryStorage());
+		push("boss", unsafe, { "src/guard.ts": "export const guard = 1;\n" });
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		await dismiss(harness, id, { ...dismissal, kind: "mitigated-elsewhere", mitigatedBy: ["src/guard.ts"] });
+		push("boss", unsafe, { "src/guard.ts": "export const guard = 2;\n" });
+		scriptFinding();
+		const at = Revision.key(await revision());
+		// The read before the reopen commit stands for the moment a review of the same revision, started later, takes the
+		// index entry. A verifier's wave reads too, from `candidatesFor`, and is left alone.
+		const original = DismissedFindings.read.bind(DismissedFindings);
+		const read = vi.spyOn(DismissedFindings, "read").mockImplementation(async (...args) => {
+			if (taken && !new Error().stack?.includes("candidatesFor")) {
+				const root = await harness.root(context);
+				await root.commit(async (tx) => {
+					const index = await tx.doc(ReviewIndex, root.id);
+					index.reviews[at] = { ...index.reviews[at]!, task: -1 };
+				}, context);
+			}
+			return original(...args);
+		});
+		try {
+			const outcome = await reviewed(harness).then(
+				() => undefined,
+				(error: unknown) => error,
+			);
+			expect(outcome).toEqual(
+				taken ? expect.objectContaining({ name: "ReviewError", code: "superseded" }) : undefined,
+			);
+		} finally {
+			read.mockRestore();
+		}
+		const root = (await harness.root(context)).id;
+		const stored = await harness.snapshot(FindingsDocument, root, context);
+		expect(stored!.items[id]!.lifecycle.status).toBe(status);
+	});
+
 	it("reopens a finding outside the diff when the hunk that caused it changes past its stored snippet", async () => {
 		rmSync(repo, { recursive: true, force: true });
 		const org = lines(
