@@ -1,4 +1,4 @@
-# Issue #882: the convenience refusal compares resolved against resolved
+# The convenience refusal compares resolved against resolved
 
 [Pull request #884](https://github.com/melian-agent/melian/pull/884), for [issue #882](https://github.com/melian-agent/melian/issues/882). This is the third pass, after [the second pass](2026-12-21-issue-882-read-denial.md#the-second-pass).
 
@@ -6,7 +6,15 @@
 
 The second pass made the refusal check every spelling of the home directory Melian knows. Its fix-range round found the gap, not the attack on the rule that ran before the pass. That attack tested sandbox-runtime's behaviour, not Melian's refusal. So a fresh agent attacked the refusal at 8adf87c79 with 15 cases, as unit tests of `openedDirectories`.
 
-Twelve passed. The refusal fired on reads at and below `~/.npm/_logs`, through a linked home and its real path, through `otherHomes` and a linked one, through a home alias not in `otherHomes`, through a link from outside the home into `_logs`, and through `..`, `.`, `//` and a trailing slash. `~/.claude/debug` is refused by the rule for `~/.claude`. A dangling link is refused as missing. `_logs` as a file is refused. `~/.npm`, `~/.npm/cache` and `~/.npm/_logs2` still open. Run as `nobody`, `sandbox-workspace-real.test.ts` passed all 24 tests.
+Twelve passed. The refusal fired on reads of `~/.npm/_logs` and below it, reached:
+
+- through a linked home, and its real path;
+- through `otherHomes`, and a linked one;
+- through a home alias not in `otherHomes`;
+- through a link from outside the home into `_logs`;
+- through `..`, `.`, `//` and a trailing slash.
+
+`~/.claude/debug` is refused by the rule for `~/.claude`. A dangling link is refused as missing. `_logs` as a file is refused. `~/.npm`, `~/.npm/cache` and `~/.npm/_logs2` still open. Run as `nobody`, `sandbox-workspace-real.test.ts` passed all 24 tests.
 
 Three failed:
 
@@ -14,7 +22,7 @@ Three failed:
 - 9b: `~/.npm` links to another directory, and the workspace reads `~/.npm/_logs`, or the same directory by its resolved spelling. It opened.
 - 9d: `_logs` is bind-mounted elsewhere, and the workspace reads the mount point. It opened. Only root on the host can make the mount, so the decision names it as a limit.
 
-The coordinator agreed on 2026-12-21 that 9a and 9b, after the missed home spelling, are a second instance of one class: the read is resolved through its links, while the candidates resolved only the home. The rule that closes the class compares resolved against resolved.
+The missed home spelling was the first instance of one class, and 9a and 9b are the second; the coordinator agreed on 2026-12-21. The read is resolved through its links, while the candidates resolved only the home. The rule that closes the class compares resolved against resolved.
 
 ## End to end first
 
@@ -32,6 +40,10 @@ So the refusal closes no hole. It keeps the rule true, whatever sandbox-runtime 
 ## Tests first
 
 Two tests from 9a and 9b failed on 8adf87c79 with `expected { Object (opened) } to deeply equal { Object (refused) }`, then passed with the fix. `sandbox-workspace.test.ts` passed 208 tests.
+
+## The fix-range round on this pass
+
+The own-build round on 8adf87c79...03a60102b ran for 11 minutes and cost $4.94. It raised one acknowledge finding: the resolved candidate was tested only under the main home. A new test puts a linked `_logs` under an `otherHomes` entry and reads its target. It passes, and fails with the round's mutant, `real(join(host.home, each))`, applied by hand. The round's six advisories were sentences past 25 words and a bare issue number, all fixed, and a limit added to this pull request's own unmerged decision, which stays.
 
 ## Mutation proof
 
