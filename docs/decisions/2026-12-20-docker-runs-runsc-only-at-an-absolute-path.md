@@ -40,7 +40,7 @@ Three limits remain. Core's `git()` has the first two:
 
 - The stop signals nothing once Node has reaped the binary, since its pid could then be another process's. A child whose parent already exited when the deadline arrives is not found and runs on.
 - When the process table cannot be read, or its ten seconds run out, the stop signals nothing more, and only the binary's own handle gets SIGTERM. A binary that ignores SIGTERM then runs on, with every child it started.
-- A binary that writes more than 64 KiB to either stream is ended by `execFile`'s own output bound, which signals the binary alone. A child it started runs on, and the call returns `runsc-no-release` at once. Stopping the tree there would need Melian to count the output itself and stop the tree before the kill. This limit awaits the maintainer's answer: name it, or fix it. A round on [pull request #869](https://github.com/melian-agent/melian/pull/869) raised it on 2026-12-21.
+- A binary that writes more than 64 KiB to either stream is ended by `execFile`'s own output bound, which signals the binary alone. A child it started runs on, and the call returns `runsc-no-release` at once. The maintainer named this a limit on 2026-12-21, in the coordinator's session: "869 output limit named". Four other callers that cap output with `execFile` have the same gap. [Issue #888](https://github.com/melian-agent/melian/issues/888) builds one capped runner, in core, that stops the whole tree for all five.
 
 In both cases Melian still returns without a release. The binary is the one the daemon names, which is the machine owner's.
 
