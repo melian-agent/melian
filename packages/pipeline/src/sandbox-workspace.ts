@@ -562,6 +562,8 @@ function spawned(argv: readonly string[], env: Record<string, string>): SandboxP
 	return spawn(argv[0]!, argv.slice(1), { env, stdio: ["ignore", "pipe", "pipe", "pipe"] });
 }
 
+const exists = (path: string) => lstatSync(path, { throwIfNoEntry: false }) !== undefined;
+
 const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 
 /**
@@ -675,19 +677,17 @@ export class SandboxAdapter implements WorkspaceAdapter {
 			const scratch = realpathSync(made);
 			mkdirSync(join(scratch, "home"));
 			mkdirSync(join(scratch, "tmp"));
+			const implicit = [
+				`/private${sandboxWorkspaceSettings.shared}`,
+				...sandboxWorkspaceSettings.convenience.flatMap((path) => spellings(`${homedir()}${sep}${path}`)),
+			];
 			const policy: ProbePolicy = {
 				deny: [this.#host.home, ...(this.#host.otherHomes ?? [])].flatMap(deniedRegions).concat(opened.listed),
 				denyGlobs: [],
 				read: [...opened.directories, request.directory, scratch, seccompHelpers],
 				write: [request.directory, scratch],
 				// A write denial of a path that does not exist makes a mount point on the host, and nothing missing is writable.
-				denyWrite: [
-					sandboxWorkspaceSettings.shared,
-					...[
-						`/private${sandboxWorkspaceSettings.shared}`,
-						...sandboxWorkspaceSettings.convenience.flatMap((path) => spellings(`${homedir()}${sep}${path}`)),
-					].filter((path) => lstatSync(path, { throwIfNoEntry: false }) !== undefined),
-				],
+				denyWrite: [sandboxWorkspaceSettings.shared, ...implicit.filter(exists)],
 			};
 			// The prefix writes fd 3 once the sandbox has started, then closes it, so the command never holds it.
 			const command = `export HOME=${quote(join(scratch, "home"))} TMPDIR=${quote(join(scratch, "tmp"))} && printf s >&3 && exec 3>&- && cd ${quote(request.directory)} && exec /bin/sh -c ${quote(request.command)}`;
@@ -699,6 +699,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 				scratch,
 				output,
 				grace: this.#grace,
+				implicit,
 			});
 		} catch (error) {
 			// Only the command, once built, removes its scratch.
@@ -734,6 +735,8 @@ class SandboxCommand implements AdapterCommand {
 			scratch: string;
 			output: (chunk: Buffer) => void;
 			grace: number;
+			/** Paths sandbox-runtime makes writable on its own if they exist when it wraps, unless the policy denies them. */
+			implicit: readonly string[];
 		},
 	) {
 		this.#sandbox = sandbox;
@@ -742,8 +745,17 @@ class SandboxCommand implements AdapterCommand {
 		const setup = (async () => {
 			await sandbox.open();
 			this.#session = true;
-			const argv = await sandbox.wrap(options.command, options.policy);
+			let policy = options.policy;
+			let argv = await sandbox.wrap(options.command, policy);
 			this.#wrapped = true;
+			// sandbox-runtime looks for these again as it wraps, so one another process made since start looked is writable
+			// unless a wrap that came after it denies it. Each pass denies one more, so this ends.
+			for (;;) {
+				const appeared = options.implicit.filter((path) => !policy.denyWrite.includes(path) && exists(path));
+				if (appeared.length === 0) break;
+				policy = { ...policy, denyWrite: [...policy.denyWrite, ...appeared] };
+				argv = await sandbox.wrap(options.command, policy);
+			}
 			if (this.#ended) throw new Error("the command ended before its sandbox started");
 			this.#spawned = start(argv, options.env);
 			return this.#spawned;

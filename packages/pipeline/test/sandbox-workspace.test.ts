@@ -80,6 +80,8 @@ class FakeSandbox implements ProbeSandbox {
 	/** Holds `open` or `wrap` until it settles. */
 	openGate: Promise<void> | undefined;
 	wrapGate: Promise<void> | undefined;
+	/** Runs inside each wrap, as a host process acting while the sandbox starts would, and can name the wrap's argv. */
+	onWrap: ((policy: ProbePolicy) => readonly string[] | undefined) | undefined;
 	unavailable(): string | undefined {
 		return this.reason;
 	}
@@ -94,7 +96,7 @@ class FakeSandbox implements ProbeSandbox {
 		if (this.failWrap) throw new Error("wrap failed");
 		this.commands.push(command);
 		this.policies.push(policy);
-		return ["/sandbox", command];
+		return this.onWrap?.(policy) ?? ["/sandbox", command];
 	}
 	cleanup(): void {
 		this.calls.push("cleanup");
@@ -1424,6 +1426,22 @@ describe("SandboxAdapter.start", () => {
 			join(host.home, ".npm", "_logs"),
 			join(host.home, ".claude", "debug"),
 		]);
+	});
+
+	it("denies writes to a directory sandbox-runtime would make writable that appears while the sandbox starts", async () => {
+		const sandbox = new FakeSandbox();
+		const logs = join(host.home, ".npm", "_logs");
+		sandbox.onWrap = (policy) => {
+			if (sandbox.policies.length > 2) throw new Error("wrapped again with nothing new to deny");
+			mkdirSync(logs, { recursive: true });
+			return ["/sandbox", `wrap ${sandbox.policies.length}`, ...policy.denyWrite];
+		};
+		const { found, spawns } = adapter(undefined, { sandbox });
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		found.start(request(), () => {});
+		await tick();
+		expect(sandbox.policies.map((policy) => policy.denyWrite)).toEqual([["/tmp/claude"], ["/tmp/claude", logs]]);
+		expect(spawns.map((spawn) => spawn.argv)).toEqual([["/sandbox", "wrap 2", "/tmp/claude", logs]]);
 	});
 
 	it("removes the scratch it made when it cannot build the command", async () => {
