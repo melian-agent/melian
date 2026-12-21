@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import { chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { PassThrough } from "node:stream";
@@ -575,6 +575,28 @@ describe("refusal", () => {
 			reason: "a recipe with prepare commands opens no Docker workspace until issue #800",
 		});
 		await expect(adapter.prepare()).rejects.toThrow("prepare runs nothing under Docker until issue #800");
+	});
+
+	// Until issue #800 puts the image ID Docker resolved in the prepare key, nothing is prepared or kept under Docker.
+	it("keeps no prepare result under Docker until issue #800", async () => {
+		const docker = new FakeDocker();
+		const keep = await mkdtemp(join(tmpdir(), "melian-docker-keep-"));
+		try {
+			const failure = await Workspace.open({
+				recipe: { image, prepare: ["npm ci"] },
+				adapter: await DockerAdapter.find(docker.options()),
+				writer: { trusted: true, by: "reviewer" },
+				trustWriters: true,
+				keep,
+			}).catch((error: unknown) => error);
+			expect(failure).toBeInstanceOf(WorkspaceError);
+			expect((failure as WorkspaceError).code).toBe("unavailable");
+			expect((failure as Error).message).toContain("until issue #800");
+			expect(await readdir(keep)).toEqual([]);
+			expect(docker.runs).toEqual([]);
+		} finally {
+			await rm(keep, { recursive: true, force: true });
+		}
 	});
 
 	it("names the pull for a missing kernel-check image, before the recipe's", async () => {

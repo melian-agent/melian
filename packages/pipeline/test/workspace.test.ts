@@ -1050,6 +1050,24 @@ describe("prepare", () => {
 		expect(adapter.requests.filter((request) => request.reach !== "none")).toHaveLength(4);
 	});
 
+	it("keeps two results for the same request under sandbox-runtime's kind and Docker's", async () => {
+		const keep = join(scratch, "keep");
+		const docker = new FakeAdapter(
+			"docker client 29.9.3 server 29.9.3 linux/amd64 runsc /usr/local/bin/runsc release-20261207.4 seccomp builtin cpus 4 user 1000:1000",
+		);
+		adapter = new FakeAdapter("sandbox-runtime 0.0.40");
+		for (const each of [adapter, docker])
+			each.script = async (request) => {
+				if (request.reach !== "none") writeFileSync(join(request.directory, "kind.txt"), each.kind);
+				return { exitCode: 0, signal: null };
+			};
+		await open({ recipe, keep });
+		const second = await open({ recipe, keep, adapter: docker });
+		expect(docker.requests.filter((request) => request.reach !== "none")).toHaveLength(2);
+		expect(readFileSync(join(second.path, "kind.txt"), "utf8")).toBe(docker.kind);
+		expect(readdirSync(keep)).toHaveLength(2);
+	});
+
 	// Finding 02385fae537bee1f: a replacement ref made the key name one tree while the workspace held another.
 	it("keys a kept result by the tree the workspace holds, whatever replacement refs the checkout has", async () => {
 		const keep = join(scratch, "keep");
