@@ -412,6 +412,9 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 			if (frontier === undefined || !("kind" in judged)) return [];
 			const since = roundsSince(set, round, frontier);
 			if (since === undefined) return [];
+			// A round that names a basis leans on an answer this reader cannot read, as `verdict` says, so a dismissal ends
+			// there until issue #877 reads a round at its basis.
+			if ([round, ...since].some((each) => namesBasis(set, each))) return [];
 			const { id, key, supersedes } = record;
 			// A round always names its revision, as the record's own check requires.
 			const moved = [round, ...since].find((each) => each.revision !== sighting.revision);
@@ -519,6 +522,11 @@ function ownAccount(
 	return record.key === accountKey(round.revision ?? null, account) && account.records.join() === ids.join()
 		? account
 		: undefined;
+}
+
+function namesBasis(set: RecordSet, round: SharedRecord): boolean {
+	const payload = set.account(round)?.payload as Partial<AccountPayloadV4> | undefined;
+	return payload?.basis !== undefined && payload.basis !== null;
 }
 
 function producersOf(account: AccountPayloadV4 | AccountPayload | AccountPayloadV2): Producer[] {

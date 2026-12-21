@@ -1367,6 +1367,18 @@ describe("a shared dismissal tested against what the round's account counts", { 
 		expect(dismissedOf(verdict, id)).toEqual([[id, "dismissed", expect.objectContaining({ by: "maintainer" })]]);
 	});
 
+	it("ends the dismissal past a round between whose account names a basis, since no reader reads a round at its basis yet", async () => {
+		const { verdict, id } = await betweenWithAccount((account) =>
+			rekeyed(account, {
+				...(account.payload as AccountPayload),
+				resolutionPolicy: "3:0000000000000000",
+				v: 4,
+				basis: { policy: "c".repeat(40), store: { git: "e".repeat(40) } },
+			} as unknown as AccountPayload),
+		);
+		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
+	});
+
 	it("counts every sighting of a round between whose account is keyed for another account", async () => {
 		const { verdict, id } = await betweenWithAccount((account) =>
 			rekeyed(account, account.payload as AccountPayload, "0".repeat(64)),
