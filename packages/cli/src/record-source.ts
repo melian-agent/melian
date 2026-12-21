@@ -154,11 +154,10 @@ export class RecordSource {
 				payloads: reviewPayloads,
 			});
 			if (at === undefined) return await store.read(changeset.id);
-			const pinned = await store.readAt(changeset.id, at);
+			const { tip, ...pinned } = await store.readAtAndTip(changeset.id, at);
 			// Step 5 of the rebuild decision: a commit is read only while the tip holds no record of the changeset it lacks.
 			const held = new Set(pinned.records.map((record) => canonicalJson(record)));
-			const { records } = await store.read(changeset.id);
-			const landed = records.filter((record) => !held.has(canonicalJson(record))).length;
+			const landed = tip.records.filter((record) => !held.has(canonicalJson(record))).length;
 			if (landed > 0) throw new StaleRead(at, landed);
 			return pinned;
 		} catch (error) {

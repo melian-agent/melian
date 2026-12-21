@@ -37,6 +37,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
+import { RecordRepository } from "../../state-git/src/repository.ts";
 import { Remote } from "../../state-git/test/fixtures/remote.ts";
 import type { Io } from "../src/commands.ts";
 import { main } from "../src/main.ts";
@@ -709,6 +710,26 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 				expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
 			},
 		);
+
+		it("refuses a stale plan though the branch moves back to the plan's commit after the fetch that read it", async () => {
+			const plan = await plannedFromState();
+			const planned = remote.tip()!;
+			landCovering();
+			const fetch = RecordRepository.prototype.fetch;
+			vi.spyOn(RecordRepository.prototype, "fetch").mockImplementation(async function (
+				this: RecordRepository,
+				...args
+			) {
+				const tip = await fetch.apply(this, args);
+				remote.git(["update-ref", "refs/heads/melian/state", planned]);
+				return tip;
+			});
+			expect(await reviewPlanned(plan)).toBe(2);
+			expect(errors()).toMatch(
+				/the plan is stale: 2 records of the changeset landed on melian\/state after [0-9a-f]{40}/,
+			);
+			expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
+		});
 
 		it("reads a plan made at the tip, which holds every record the plan's commit holds", async () => {
 			remote.git(["update-ref", "refs/heads/melian/state", covering]);

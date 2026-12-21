@@ -133,3 +133,33 @@ describe("reading the branch", { timeout: 60_000 }, () => {
 		expect(keys(await reader.list(other))).toEqual(["late"]);
 	});
 });
+
+describe("reading a commit beside the tip", { timeout: 60_000 }, () => {
+	it("reads the commit and the tip from one fetch, each with its own records", async () => {
+		const writer = await remote.open();
+		await writer.add([check("a")]);
+		const pinned = remote.tip()!;
+		await writer.add([check("b")]);
+		const fetches = vi.spyOn(RecordRepository.prototype, "fetch");
+		const read = await (await remote.open()).readAtAndTip(changeset, pinned);
+		expect(fetches).toHaveBeenCalledTimes(1);
+		expect({
+			commit: read.commit,
+			records: keys(read.records),
+			tip: read.tip.commit,
+			at: keys(read.tip.records),
+		}).toEqual({ commit: pinned, records: ["a"], tip: remote.tip(), at: ["a", "b"] });
+	});
+
+	it("reads the tip's records once when the commit is the tip", async () => {
+		await (await remote.open()).add([check("a")]);
+		const tip = remote.tip()!;
+		const read = await (await remote.open()).readAtAndTip(changeset, tip);
+		expect({
+			commit: read.commit,
+			records: keys(read.records),
+			tip: read.tip.commit,
+			at: keys(read.tip.records),
+		}).toEqual({ commit: tip, records: ["a"], tip, at: ["a"] });
+	});
+});
