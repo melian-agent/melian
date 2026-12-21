@@ -3914,11 +3914,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		});
 		const written = await lensRecords(ran.lenses, lensResult ?? {}, decided, state);
 		const lenses = written ?? [];
-		// A claim names the lens texts its verifier was shown, so with no lens record written there is no verification record,
-		// and neither is there when a run an older Melian stored, with no request key, wrote none.
-		const unwritten = runsOf(ran.lenses).some((run) => run.request === undefined);
+		// A claim names the lens texts its verifier was shown, so a round writes no verification record unless every lens
+		// run wrote its record: a run with no outcome writes none, nor does one an older Melian stored with no request key.
 		const verification =
-			written === undefined || unwritten ? undefined : verify?.(lenses.map(({ record }) => record));
+			written === undefined || lenses.length < runsOf(ran.lenses).length
+				? undefined
+				: verify?.(lenses.map(({ record }) => record));
 		const counted = [
 			...exported,
 			...lenses,

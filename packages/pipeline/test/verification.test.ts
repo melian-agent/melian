@@ -5795,6 +5795,51 @@ describe("verification candidates", () => {
 		expect((await candidatesOf()).map((candidate) => candidate.finder)).toEqual([ref("finder")]);
 	});
 
+	// A lens task that ended with no result wrote no lens record, so no claim on its findings can name a text its
+	// verifier was shown, and the review ends with the lens's failure.
+	it("writes no verification record when the lens task ended with no result", async () => {
+		scriptConversations(fake, [
+			{
+				match: lenses[0]!.instructions,
+				replies: [
+					fauxAssistantMessage(fauxToolCall("report_finding", crashFinding), { stopReason: "toolUse" }),
+					async () => {
+						const root = await harness.root(context);
+						const index = await harness.snapshot(ReviewIndex, root.id, context);
+						await harness.abortTask(index!.reviews[Revision.key(changeset.revision)]!.task as TaskId, context);
+						return fauxAssistantMessage("Done.");
+					},
+				],
+			},
+			judged(),
+		]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		await expect(
+			reviewChangeset({
+				harness,
+				checks: [],
+				changeset,
+				lenses,
+				standards: [],
+				models: fake.review,
+				records,
+				config: {
+					...defaultConfig,
+					tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+					stages: { "pull-request": "full" },
+					models: {
+						heavy: { model: `${finder.provider}/${finder.modelId}` },
+						verifier: { model: `${judge.provider}/${judge.modelId}` },
+					},
+				},
+			}),
+		).rejects.toMatchObject({ code: "lensFailed" });
+		expect((await candidatesOf()).length).toBe(1);
+		expect((await records.list(changeset.id)).map(({ kind }) => kind)).not.toContain("verification");
+	});
+
 	it("names the first model on the lens's route as finder when the lens never finished", async () => {
 		scriptConversations(fake, [
 			{
