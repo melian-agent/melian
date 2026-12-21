@@ -1,0 +1,40 @@
+# Each open sighting is closed on its own
+
+For [issue #873](https://github.com/melian-agent/melian/issues/873). The coverage reader now applies [the decision that a round acts on the answer it rebuilt](../decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md#what-a-judgement-applies-to), its section "What a judgement applies to", to every sighting of a finding.
+
+## The problem
+
+The reader applied a claim to a finding once the claims named every standing sighting's source and their cited entries matched. It compared no finding text. Round 1 sighted F with a P0 failure scenario, and no verifier judged it. Round 2's lens reported F again with a P3 scenario at the same source and entries. The verifier refuted the P3 text, the claim applied to both sightings, and F read refuted though nobody judged the P0.
+
+## What changed
+
+`Judgements.of` in `packages/pipeline/src/coverage-reader.ts` closes each open sighting on its own:
+
+- A standing sighting is closed by a claim whose `from` names its lens record and finding hash, or by a dismissal that applies to it. A probing sighting also needs the claim's `probed` to name its record. The claim must name the sighting's source, cite every entry the sighting cites, have a model the committed verifier route accepts, and carry the present `verifierVersion`.
+- A claim of payload version 5 or earlier, a claim with an empty `from`, as a static check's is, and a fix check's claim, which names `checks`, close nothing. A finding such a claim covered is a candidate again.
+- A fallen sighting is open while its variant owes its file for `changedFinding`. The debt now ends only when a sighting by the same variant stands again at the fallen sighting's severity or higher, and no claim that applies to the re-sighting refutes it, by the maintainer's answer "855 refuted resight keeps debt" of 2026-12-21.
+- A sighting whose lens has left the policy for its file is open, and is no candidate, standing or fallen. No claim closes it; only a dismissal will, once [issue #889](https://github.com/melian-agent/melian/issues/889) builds one that names a fallen sighting.
+- A finding is decided once every open sighting is closed. It reads dismissed when dismissals close every one, otherwise verified when a closing claim confirms it or finds it plausible, and refuted when none does. `ReadFinding.open` lists the lens records of the sightings still open, and `melian coverage` prints the finding as not reviewed while any is.
+
+`FilePolicies.verifierAccepts` in `packages/pipeline/src/policy-digest.ts` answers which models the committed root `melian.yaml`'s verifier route accepts: its `accept` list, or its model and fallbacks. A verifier with no route of its own borrows the heavy, medium and light tiers, as `ReviewPlan.verifierRoute` does. The review's own configuration, which a preference file can widen, never decides it, by the coordinator's answer of 2026-12-21 relaying the maintainer's "805 preference model limit named".
+
+## Left for issue 889
+
+By the coordinator's answer of 2026-12-21, no dismissal closes a fallen sighting here; the sighting stays owed. Three rows of the decision's table are marked not yet built: "131a39ba, a fallen sighting dismissed", "Edited after a dismissal" and "Restored after a dismissal". The decision's "Probing check" row stays unbuilt until [issue #865](https://github.com/melian-agent/melian/issues/865).
+
+## Choices of the builder's
+
+- A re-sighting keeps the debt when any claim that applies to it refutes it, even beside a confirmation, which fails closed. The coordinator's record of the ruling says "a re-sighting that an applying claim refutes".
+- A sighting's lens has left the policy when no present lens of its name applies to the changed file its citation reaches. A sighting whose file is no longer in the change is not counted as left.
+- A verifier route that sets only `thinking` counts as no route, as the plan reads it.
+
+## Tests
+
+`packages/pipeline/test/coverage-reader.test.ts` gains a describe, "one rule for every sighting", with a test for each reader row of the decision's table that #873 builds: P0 and P3, one sighting at a time, all plausible, the version 5 claim, the verifier's model and version, the probing sighting, cca5e9e1, b48717a5, 8a1987c1, the refuted re-report, the empty `from`, the probing check's `checks` claim, and 450a9c0a. Thirteen earlier tests wrote version 5 claims, or version 6 claims naming records no round held. They now write a round's own records with `judged`. Some expectations changed because the rule changed:
+
+- A version 4 or 5 claim leaves its finding a candidate.
+- A dismissal of one sighting no longer hides the other.
+- Claims split across two verifications now close each sighting.
+- A fallen sighting that still owes its file leaves its finding open, in six tests that read it as fallen, and in the case "4a: merged, different evidence, y.ts changes", which read a candidate.
+
+`packages/pipeline/test/policy-digest.test.ts` tests `verifierAccepts`: the accept list alone, the model and fallbacks, the borrowed lens tiers, and a review configuration that tries to widen it.
