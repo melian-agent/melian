@@ -103,7 +103,7 @@ The cost: while a newer revision is under review, and after it, the maintainer c
 `Predecessors` already runs outside any transaction, and already maps each root's own lines with `LineMap`.
 
 - **Where.** The root's regions come from its `dismissedSighting`, and its maps from the lifecycle's read above, which covers every dismissed finding, roots included.
-- **The rule.** A root passes on its dismissal only while conditions 1 and 2 hold for it now, and every region the restatement cites overlaps one of the root's mapped regions and is itself untouched since the root's revision. Whether a restatement, too, inherits only inside the root's regions awaits the maintainer's answer. The rest of the restatement decision still applies: the same rule and file, a region that overlaps, a proof that holds the defect's, and the verifier's judgement of sameness.
+- **The rule.** A root passes on its dismissal only while conditions 1 and 2 hold for it now, and every region the restatement cites overlaps one of the root's mapped regions and is itself untouched since the root's revision. A restatement keeps overlap, by the maintainer's ruling "807 restatement keep overlap" of 2026-12-21, in the coordinator's session, as [recorded on the pull request](https://github.com/melian-agent/melian/pull/858#issuecomment-7898757951). The two rules differ because a restatement is a finding of another ID that the verifier has already judged the same defect as its root. Its lines differ from the root's by construction, so under containment it would inherit only when it cited fewer of them. The rest of the restatement decision still applies: the same rule and file, a region that overlaps, a proof that holds the defect's, and the verifier's judgement of sameness.
 - **When git cannot answer.** An unmapped region is touched, so the root passes nothing on. A failed read of the snapshot or of mitigating entries ends the review not reviewed, as the lifecycle's does.
 
 ### `RecordedRound`
@@ -188,6 +188,7 @@ One rule decides whether a dismissal applies, so the host readers agree with eac
 
 - The 516 dismissals with no kind show again at the next review of their changesets.
 - A restatement no longer inherits after a push that touches any region its root cites.
+- A restatement can cover lines the maintainer never saw: one that cites lines 7 to 8 inherits a dismissal of line 8. A later sighting of the dismissed finding itself cannot. [issue #885](https://github.com/melian-agent/melian/issues/885) asks how Melian should identify a finding, the question behind both rules.
 - An edit beside a cited region, on the line next to it, ends the dismissal, since `LineMap` counts an adjacent line as touching.
 - A rename, a move or a file git cannot diff ends every dismissal that cites it.
 - The maintainer cannot dismiss on an older revision's verdict once a newer one is under review.
