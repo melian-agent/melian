@@ -18,9 +18,9 @@ type Moves = Pick<LineMap, "map" | "untouchedAt">;
 // At the revision a dismissal was made at, nothing moved.
 const still: Moves = { map: (span) => span, untouchedAt: () => true };
 
-// How far a dismissal reaches: a later sighting of its finding only inside the lines it names, by the maintainer's ruling
-// of 2026-12-21 on pull request #858, and a restatement, a finding of another ID the verifier judged the same, wherever
-// it overlaps them.
+// How far a dismissal reaches. A later sighting of its finding is covered only inside the lines it names, by the
+// maintainer's ruling of 2026-12-21 on pull request #858. A restatement, which the verifier judged the same, is covered
+// wherever it overlaps them.
 const reaches = {
 	contained: (own: LineSpan, cited: LineSpan) => own.startLine <= cited.startLine && cited.endLine <= own.endLine,
 	overlapping: (own: LineSpan, cited: LineSpan) => own.startLine <= cited.endLine && cited.startLine <= own.endLine,
@@ -103,8 +103,8 @@ export class DismissedCode {
 		return this.#regions.length > 0 && this.#regions.every(({ region, moves }) => moves.map(region) !== undefined);
 	}
 
-	// Whether each of `cited`, a sighting's regions at the present revision, rests on untouched code this dismissal names,
-	// lying inside one of its regions or, for a restatement, overlapping one.
+	// Whether each of `cited`, a sighting's regions at the present revision, rests on untouched code this dismissal names.
+	// A region must lie inside one of the dismissal's regions, or overlap one for a restatement.
 	covers(cited: readonly CitedRegion[], reach: Reach = "contained"): boolean {
 		return cited.every((region) =>
 			this.#regions.some(({ region: own, moves }) => {

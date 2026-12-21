@@ -297,7 +297,7 @@ A `Finding` is a SARIF 2.1.0 `result`. SARIF forbids unknown keys on a result, s
   only the hash sees the whole hunk. A trigger stored before the cut holds the whole hunk and no
   hash; hashing its snippet gives what a new trigger of the same code stores as `hash`, so its
   dismissal survives the upgrade. The trigger is one test of two: a dismissal also ends once a
-  region it cites is touched, or a sighting cites lines none of its regions overlap, by
+  region it cites is touched, or a sighting cites a line outside its regions, by
   [the region decision](../decisions/2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md). `Finding.regions()` lists those regions.
 
 ### Paths and URIs
