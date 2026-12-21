@@ -93,11 +93,11 @@ export interface PlanInputs {
 
 /** A plan as {@link CoverageAnswer.plan} writes it. */
 export type CoveragePlan = Omit<PlanInputs, "records"> & {
-	readonly v: 1;
+	readonly v: 2;
 	readonly revision: string;
 	readonly records: PlanInputs["records"];
 	readonly rows: readonly ReadRow[];
-	readonly findings: readonly Omit<ReadFinding, "standing" | "sightings" | "open">[];
+	readonly findings: readonly Omit<ReadFinding, "standing" | "sightings">[];
 	readonly candidates: readonly ReadCandidate[];
 };
 
@@ -131,12 +131,13 @@ export class CoverageAnswer {
 
 	/**
 	 * The plan a round of this change acts on, by [the plan decision](../../../docs/decisions/2026-12-13-a-plan-names-what-it-was-computed-from.md):
-	 * what it was computed from, each row, the standing findings with the judgements that apply, and the candidates.
+	 * what it was computed from, each row, each finding that stands or is open with the judgements that apply and its open
+	 * sightings, and the candidates. Version 2 added the open findings and sightings, which a version 1 plan left out.
 	 * Every list is in a fixed order, so the same inputs give the same canonical JSON.
 	 */
 	plan(inputs: PlanInputs): CoveragePlan {
 		return {
-			v: 1,
+			v: 2,
 			changeset: inputs.changeset,
 			revision: this.revision,
 			base: inputs.base,
@@ -146,12 +147,13 @@ export class CoverageAnswer {
 			records: { ...inputs.records, read: sorted(inputs.records.read) },
 			rows: this.rows,
 			findings: this.findings
-				.filter(({ standing }) => standing)
-				.map(({ id, verified, refuted, dismissed, candidate }) => ({
+				.filter(({ standing, open }) => standing || open.length > 0)
+				.map(({ id, verified, refuted, dismissed, open, candidate }) => ({
 					id,
 					verified,
 					refuted,
 					dismissed,
+					open,
 					candidate,
 				})),
 			candidates: this.candidates,

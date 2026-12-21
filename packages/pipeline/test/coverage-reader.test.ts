@@ -759,7 +759,7 @@ describe("the plan a round acts on", () => {
 			cited: [entries(world, "a.ts")],
 		});
 		expect(answer.plan(inputs)).toEqual({
-			v: 1,
+			v: 2,
 			changeset,
 			revision: Revision.key(R1),
 			base,
@@ -769,8 +769,15 @@ describe("the plan a round acts on", () => {
 			records: { store: "git:origin", commit: "e".repeat(40), read: ["a", "z"] },
 			rows: answer.rows,
 			findings: [
-				{ id: F.properties.id, verified: [], refuted: [], dismissed: [dismissed.id], candidate: false },
-				{ id: G.properties.id, verified: [], refuted: [], dismissed: [], candidate: true },
+				{ id: F.properties.id, verified: [], refuted: [], dismissed: [dismissed.id], open: [], candidate: false },
+				{
+					id: G.properties.id,
+					verified: [],
+					refuted: [],
+					dismissed: [],
+					open: [first.id, second.id].sort(),
+					candidate: true,
+				},
 			].sort((left, right) => (left.id < right.id ? -1 : 1)),
 			candidates: [
 				{
@@ -783,6 +790,38 @@ describe("the plan a round acts on", () => {
 			],
 		});
 		expect(answer.findings.map(({ id, standing }) => [id, standing])).toContainEqual([H.properties.id, false]);
+	});
+
+	it("f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not", () => {
+		const F = finding("a.ts");
+		const inputs = {
+			changeset,
+			base,
+			head: R1.head,
+			mergeBases: [base],
+			policy: { commit: base, tier: "full", floor: "careful" },
+			records: { store: null, commit: null, read: [] },
+		};
+		// Correctness sighted a.ts, and now covers b.ts alone while a.ts changed, so its fallen sighting stays open.
+		const then: World = { ...W1, "b.ts": ["3", "4"] };
+		const ran = run({ world: then, shown: ["a.ts", "b.ts"], sightings: [F] });
+		const split = { ...lenses(), lenses: (key: string) => (key === "b.ts" ? [correctness] : [security]) };
+		const left = CoverageReader.of(
+			RecordSet.of(reviewed(ran), { counts: everyRecordCounts, payloads: reviewPayloads }),
+			changeset,
+		).read(present({ world: { ...then, "a.ts": ["1", "5"] }, keys: ["a.ts", "b.ts"] }), split);
+		expect(left.findings).toMatchObject([{ standing: false, open: [ran.id] }]);
+		expect(left.plan(inputs)).toMatchObject({
+			v: 2,
+			findings: [
+				{ id: F.properties.id, verified: [], refuted: [], dismissed: [], open: [ran.id], candidate: false },
+			],
+		});
+		// A standing probing sighting no claim closed is open, and the plan says so.
+		const probing = run({ world: W1, sightings: [F], probe: true });
+		expect(read(reviewed(probing), { world: W1 }).plan(inputs).findings).toEqual([
+			{ id: F.properties.id, verified: [], refuted: [], dismissed: [], open: [probing.id], candidate: false },
+		]);
 	});
 
 	it("names each candidate with only its standing sightings, each as its own record stored it", () => {
@@ -892,8 +931,8 @@ describe("the plan a round acts on", () => {
 
 		expect(plan.findings).toEqual(
 			[
-				{ id: F.properties.id, verified: [confirmed.id], refuted: [], dismissed: [], candidate: false },
-				{ id: G.properties.id, verified: [], refuted: [refuted.id], dismissed: [], candidate: false },
+				{ id: F.properties.id, verified: [confirmed.id], refuted: [], dismissed: [], open: [], candidate: false },
+				{ id: G.properties.id, verified: [], refuted: [refuted.id], dismissed: [], open: [], candidate: false },
 			].sort((left, right) => (left.id < right.id ? -1 : 1)),
 		);
 		expect(plan.candidates).toEqual([]);
