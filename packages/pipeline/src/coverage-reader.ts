@@ -430,7 +430,7 @@ class Sighting {
 class CountedRecords {
 	readonly reads: readonly CountedRead[];
 	readonly sightings: readonly Sighting[];
-	readonly claims: readonly { id: string; claim: CountedClaim }[];
+	readonly claims: readonly { id: string; claim: CountedClaim; named: ReadonlySet<string> }[];
 	readonly dismissals: readonly { record: SharedRecord; payload: DismissalPayload }[];
 	readonly legacyDismissals: number;
 
@@ -446,16 +446,21 @@ class CountedRecords {
 		const own = records.records().filter((record) => record.changeset === changeset);
 		// Only a round has a manifest, and the set is asked only of lens and verification records, whose IDs no other record shares.
 		// A round missing any record it names is not reviewed, so it names nothing.
-		const named = new Set(
-			own.flatMap((round) =>
-				(records.missing(round).length > 0 ? [] : (round.manifest()?.read ?? [])).map(({ key, id }) =>
-					canonicalJson([round.revision ?? null, key, id]),
-				),
-			),
+		const manifests = own.map((round) =>
+			(records.missing(round).length > 0 ? [] : (round.manifest()?.read ?? [])).map(({ key, id }) => ({
+				id,
+				named: canonicalJson([round.revision ?? null, key, id]),
+			})),
 		);
+		const named = new Set(manifests.flat().map(({ named }) => named));
+		// The records named beside each record, by every round that names it: a claim's probes must be its own round's.
+		const beside = new Map<string, Set<string>>();
+		for (const read of manifests)
+			for (const { id } of read)
+				beside.set(id, new Set([...(beside.get(id) ?? []), ...read.map((each) => each.id)]));
 		const reads: CountedRead[] = [];
 		const sightings: Sighting[] = [];
-		const claims: { id: string; claim: CountedClaim }[] = [];
+		const claims: { id: string; claim: CountedClaim; named: ReadonlySet<string> }[] = [];
 		const dismissals: { record: SharedRecord; payload: DismissalPayload }[] = [];
 		let legacyDismissals = 0;
 		for (const record of own) {
@@ -473,7 +478,8 @@ class CountedRecords {
 				record.kind === "verification" &&
 				named.has(canonicalJson([record.revision ?? null, record.key, record.id]))
 			)
-				for (const claim of citingClaims(payload)) claims.push({ id: record.id, claim });
+				for (const claim of citingClaims(payload))
+					claims.push({ id: record.id, claim, named: beside.get(record.id) ?? new Set() });
 			else if (record.kind === "dismissal") {
 				if (payload.v === 2) dismissals.push({ record, payload: payload as DismissalPayload });
 				else legacyDismissals++;
@@ -542,18 +548,22 @@ class Judgements {
 
 	/** The claims on `id` that apply to `sighting`, each with its verification record's ID. */
 	closing(id: string, sighting: Sighting): readonly { id: string; claim: CountedClaim }[] {
-		return this.#records.claims.filter(({ claim }) => claim.id === id && this.#applies(claim, sighting));
+		return this.#records.claims.filter(
+			({ claim, named }) => claim.id === id && this.#applies(claim, named, sighting),
+		);
 	}
 
 	// A claim closes a sighting its `from` names, by record and hash, under the sighting's own source and every entry it
-	// cites; a probing sighting only when `probed` names its record too. A claim on a fix check closes nothing until the
-	// check is built, and neither does one the committed verifier route would not run or an earlier verifier wrote.
-	#applies(claim: CountedClaim, sighting: Sighting): boolean {
+	// cites; a probing sighting only when `probed` names its record too, and a round naming the claim's record, `named`,
+	// names it as well. A claim on a fix check closes nothing until the check is built, and neither does one the committed
+	// verifier route would not run or an earlier verifier wrote.
+	#applies(claim: CountedClaim, named: ReadonlySet<string>, sighting: Sighting): boolean {
 		const { source } = sighting.finding.properties;
 		return (
 			(claim.from ?? []).some(({ record, finding }) => record === sighting.record.id && finding === sighting.hash) &&
 			claim.checks === undefined &&
-			(!sighting.probing() || (claim.probed ?? []).includes(sighting.record.id)) &&
+			(!sighting.probing() ||
+				((claim.probed ?? []).includes(sighting.record.id) && named.has(sighting.record.id))) &&
 			claim.source.check === source.check &&
 			(claim.source.version ?? null) === (source.version ?? null) &&
 			sighting.cited.every((entry) => claim.cited.some((each) => same(each, entry))) &&

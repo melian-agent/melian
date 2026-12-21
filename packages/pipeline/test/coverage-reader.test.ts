@@ -3051,6 +3051,35 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		const probed = read(reviewed(probing, judged([probing], P0(), W1, "refuted", { probed: true })), { world: W1 });
 		expect(state(probed)).toEqual({ verified: 0, refuted: 1, dismissed: 0, candidate: false, open: [] });
 	});
+
+	it("2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record", () => {
+		const probing = run({ world: W1, sightings: [P0()], probe: true });
+		const elsewhere = judged([probing], P0(), W1, "refuted", { probed: true, sides: R2 });
+		const records = [...reviewed(probing), elsewhere, round(R2, [elsewhere])];
+		expect(state(read(records, { world: W1, sides: R2 }))).toEqual({
+			verified: 0,
+			refuted: 0,
+			dismissed: 0,
+			candidate: false,
+			open: [probing.id],
+		});
+		const both = [...reviewed(probing), elsewhere, round(R2, [probing, elsewhere])];
+		expect(state(read(both, { world: W1, sides: R2 }))).toMatchObject({ refuted: 1, open: [] });
+		// Another round naming the verification alone takes nothing away, whichever arrives first.
+		const rounds = [round(R2, [probing, elsewhere]), round(R2, [elsewhere])];
+		for (const order of [rounds, [...rounds].reverse()])
+			expect(state(read([...reviewed(probing), elsewhere, ...order], { world: W1, sides: R2 }))).toMatchObject({
+				refuted: 1,
+				open: [],
+			});
+	});
+
+	it("2fcc5754: closes a plain sighting by a claim whose round does not name the sighting's record", () => {
+		const first = run({ world: W1, sightings: [P0()] });
+		const elsewhere = judged([first], P0(), W1, "refuted", { sides: R2 });
+		const records = [...reviewed(first), elsewhere, round(R2, [elsewhere])];
+		expect(state(read(records, { world: W1, sides: R2 }))).toMatchObject({ refuted: 1, open: [] });
+	});
 	// A claim is altered into the shape a static finding's claim or a fix check's claim has, which the writer never makes for a
 	// lens finding's plain judgement.
 	const altered = (record: SharedRecord, claim: (stored: Record<string, unknown>) => object) =>
