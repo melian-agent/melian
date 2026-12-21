@@ -45,9 +45,10 @@ describe("the recorded code hashes", () => {
 			expect(reachedModules(committed[producer])).toContain("packages/pipeline/src/npm-source.ts");
 	});
 
-	it("keeps the workspace adapter the host injects in the kept prepare result's reach", { timeout: 60_000 }, () => {
+	it("keeps each workspace adapter the host injects in the kept prepare result's reach", { timeout: 60_000 }, () => {
 		// The adapter shapes each prepare machine and its network, so a change to it must prepare again.
-		expect(reachedModules(committed.workspace)).toContain("packages/pipeline/src/container-workspace.ts");
+		for (const adapter of ["container-workspace.ts", "sandbox-workspace.ts"])
+			expect(reachedModules(committed.workspace)).toContain(`packages/pipeline/src/${adapter}`);
 	});
 });
 

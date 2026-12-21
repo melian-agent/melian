@@ -1,0 +1,554 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "b2666b1f6df4f3380eb125bc9f080b434125944b",
+		"head": "22a90647a347090457bdc8ae665556da962cdc9b"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/sandbox-workspace.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 192,
+			"column": 15,
+			"endLine": 192,
+			"endColumn": 92,
+			"mutatorName": "MethodExpression",
+			"replacement": "all",
+			"status": "generated",
+			"id": "80ce0bd01774b1e1177456b64b8a2302dd292692a99fc6d91c3c937fa7d578ef",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"walks the listed paths only when an opened file has a second link, to the limit, and refuses past it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 192,
+			"column": 26,
+			"endLine": 192,
+			"endColumn": 91,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "bd6c039c9eecd45d3411f589a1356354427dcd22153b365aa8c855874702c725",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a hard link to a listed file, and opens a hard link to any other file or a symbolic link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 192,
+			"column": 36,
+			"endLine": 192,
+			"endColumn": 91,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "all.some(other => root.startsWith(`${other}${sep}`))",
+			"status": "generated",
+			"id": "55755f4e1eb7dc4c579d5cedc437b3e8a6f8c994852c245a964adfe434e65f3c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a hard link to a listed file, and opens a hard link to any other file or a symbolic link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 192,
+			"column": 37,
+			"endLine": 192,
+			"endColumn": 91,
+			"mutatorName": "MethodExpression",
+			"replacement": "all.every(other => root.startsWith(`${other}${sep}`))",
+			"status": "generated",
+			"id": "0774e97501979f7f52b62a72f4241dd857a8af8f036e818638cbf7a296292215",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"walks the listed paths only when an opened file has a second link, to the limit, and refuses past it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 192,
+			"column": 46,
+			"endLine": 192,
+			"endColumn": 90,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "8e6dad0c9fb83fea0a250580ded4c0234497186bc6daaf5307bc4154ef1cae17",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"walks the listed paths only when an opened file has a second link, to the limit, and refuses past it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 192,
+			"column": 57,
+			"endLine": 192,
+			"endColumn": 90,
+			"mutatorName": "MethodExpression",
+			"replacement": "root.endsWith(`${other}${sep}`)",
+			"status": "generated",
+			"id": "d894ef059ce5cef9cf4e68933cb091b8b8e5c4f2fa6f70c47672c7223f46fc6d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"walks the listed paths only when an opened file has a second link, to the limit, and refuses past it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 192,
+			"column": 73,
+			"endLine": 192,
+			"endColumn": 89,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2a62798686f089d42deace37572a905519e5ed1d899b58d64ac7f7f94981c143"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 197,
+			"column": 6,
+			"endLine": 199,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "29b9aaea893ddb2b0a08e1c90c37a3a3da869029dc027808fe8a58afedcaec58",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a hard link to a listed file, and opens a hard link to any other file or a symbolic link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 199,
+			"column": 18,
+			"endLine": 204,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "507c42f111043c3c26e9ec00844facbe73a53bd65696b48393ad9a5cde9163e8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a hard link to a listed file, and opens a hard link to any other file or a symbolic link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 202,
+			"column": 7,
+			"endLine": 202,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0a5c5434cb35ebfa1ca277785b0c65a4c3ee78e22b589caf244ac326263b0b7a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses when a listed path cannot be looked up and an opened file has a second link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 202,
+			"column": 7,
+			"endLine": 202,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "98cc794b9b2b239670b3c150038bd6709d08111abe0cb99fcf4a556873dc5797",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a hard link to a listed file, and opens a hard link to any other file or a symbolic link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 202,
+			"column": 7,
+			"endLine": 202,
+			"endColumn": 46,
+			"mutatorName": "LogicalOperator",
+			"replacement": "code === \"ENOENT\" && code === \"ENOTDIR\"",
+			"status": "generated",
+			"id": "592581c20b57ac40081cef8678e2a7d27ce2979cc5250edccfc9640fd288d6a7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a hard link to a listed file, and opens a hard link to any other file or a symbolic link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 202,
+			"column": 7,
+			"endLine": 202,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "58400c78ddf1eae08183b6d4e7cd3ce096cd88d87addd877d11e4fd1c43a9cd7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a hard link to a listed file, and opens a hard link to any other file or a symbolic link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 202,
+			"column": 7,
+			"endLine": 202,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "code !== \"ENOENT\"",
+			"status": "generated",
+			"id": "0ad69552ad9d9b3bf8028ad52f048288c585515b955e72e19ec5489c47caa549",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a hard link to a listed file, and opens a hard link to any other file or a symbolic link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 202,
+			"column": 16,
+			"endLine": 202,
+			"endColumn": 24,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a95a6d98f648806b8398b9f2a2fb8862d14ee07f0a77bf4f85f7ab9437e676c2"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 202,
+			"column": 28,
+			"endLine": 202,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fbb5bd3843b22e850a72ed6e4b67c410544d1cb53de0556c68aa779098baffc7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses when a listed path cannot be looked up and an opened file has a second link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 202,
+			"column": 28,
+			"endLine": 202,
+			"endColumn": 46,
+			"mutatorName": "EqualityOperator",
+			"replacement": "code !== \"ENOTDIR\"",
+			"status": "generated",
+			"id": "70190d65f7940a0cb4733eb0a168f1823353277d4abf9c1b1db861e1c8e1def4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses when a listed path cannot be looked up and an opened file has a second link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 202,
+			"column": 37,
+			"endLine": 202,
+			"endColumn": 46,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7b08ef03310879a17a57431bd60f3a0358d127a77064bc746a303d1ac9b7a0ff"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 203,
+			"column": 10,
+			"endLine": 203,
+			"endColumn": 83,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2fee5e8e760938799cf9454d2805272c658c68d4c798ee8f021f809c1d3f3ea0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses when a listed path cannot be looked up and an opened file has a second link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 203,
+			"column": 21,
+			"endLine": 203,
+			"endColumn": 81,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4f60110eb429e9211231562cbad04dddcbcf9199743cebfa1ee6b3c5c88ad2a5"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 205,
+			"column": 6,
+			"endLine": 205,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7b1bbf494f59203a2d149d9bf00532b725f8e9675ecc55b9ea99e4989ed7c650",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a hard link to a listed file named directly, or under a listed directory at any depth"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 205,
+			"column": 6,
+			"endLine": 205,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1de6b39a14e3db4725fd27d76766d9ff704282df5fd35cc30c3c580451f04d47",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a hard link to a listed file, and opens a hard link to any other file or a symbolic link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 205,
+			"column": 26,
+			"endLine": 205,
+			"endColumn": 49,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "2cd9a5fb6a3bbd680db59ef4439d47702f535ce5fc5d59b2da5c742b043a65d5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a hard link to a listed file, and opens a hard link to any other file or a symbolic link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 206,
+			"column": 11,
+			"endLine": 206,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "788c6c09b5b01b7b10bd0cba97337d872a1c582167cd9ef78ecac5fceb25b874",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "`linked` holds only regular files' inodes, so a listed root of another type never matches whether or not it is a file."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 206,
+			"column": 11,
+			"endLine": 206,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6dfa46ee500c4586182f12920d508658ce5af23bd3fe76d15c41c36f9a2b973c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a hard link to a listed file named directly, or under a listed directory at any depth"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 206,
+			"column": 26,
+			"endLine": 206,
+			"endColumn": 43,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "19e822594714d2c5ea98cb76adeccdeb1712eec556096c256a5f12cc9840dc21",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"openedDirectories",
+						"refuses a hard link to a listed file named directly, or under a listed directory at any depth"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 26,
+	"omitted": 0,
+	"unmutated": []
+}
