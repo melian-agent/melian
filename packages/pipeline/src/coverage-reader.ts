@@ -554,7 +554,7 @@ class Judgements {
 	}
 
 	// A claim closes a sighting its `from` names, by record and hash, under the sighting's own source and every entry it
-	// cites; a probing sighting only when `probed` names its record too, and a round naming the claim's record, `named`,
+	// cites, when every entry the claim cites is the present one; a probing sighting only when `probed` names its record too, and a round naming the claim's record, `named`,
 	// names it as well. A claim on a fix check closes nothing until the check is built, and neither does one the committed
 	// verifier route would not run or an earlier verifier wrote.
 	#applies(claim: CountedClaim, named: ReadonlySet<string>, sighting: Sighting): boolean {
@@ -567,6 +567,7 @@ class Judgements {
 			claim.source.check === source.check &&
 			(claim.source.version ?? null) === (source.version ?? null) &&
 			sighting.cited.every((entry) => claim.cited.some((each) => same(each, entry))) &&
+			claim.cited.every((entry) => same(entry, this.#present.cited(entry.path))) &&
 			typeof claim.verification.model === "string" &&
 			this.#verifier(claim.verification.model) &&
 			claim.verification.version === verifierVersion

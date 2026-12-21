@@ -1568,8 +1568,9 @@ const twoLenses = (now: World): Case => {
 		expected: [
 			"a.ts correctness: covered",
 			`a.ts trust-boundary: ${now["y.ts"]?.[1] === "6" ? "covered" : "changedFinding"}`,
-			// Once y.ts changes, the trust-boundary sighting falls and owes y.ts a check, so the refutation decides nothing.
-			`F: ${now["y.ts"]?.[1] === "6" ? "refuted" : "open"}`,
+			// Once y.ts changes, the trust-boundary sighting falls and owes y.ts a check, and the refutation, which cites y.ts
+			// as it was, no longer applies to the correctness sighting either, so the verifier is asked about it again.
+			`F: ${now["y.ts"]?.[1] === "6" ? "refuted" : "candidate"}`,
 		],
 	};
 };
@@ -3072,6 +3073,21 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 				refuted: 1,
 				open: [],
 			});
+	});
+
+	it("12ff6db9: closes nothing with a claim citing a file beyond the sighting's that changed since", () => {
+		const before: World = { "a.ts": ["1", "2"], "y.ts": ["5", "5"] };
+		const after: World = { "a.ts": ["1", "2"], "y.ts": ["5", "6"] };
+		const first = run({ world: before, sightings: [P0()] });
+		const wider = judged([first], P0(), before, "refuted", { cited: ["a.ts", "y.ts"] });
+		expect(state(read(reviewed(first, wider), { world: before }))).toMatchObject({ refuted: 1, open: [] });
+		expect(state(read(reviewed(first, wider), { world: after }))).toEqual({
+			verified: 0,
+			refuted: 0,
+			dismissed: 0,
+			candidate: true,
+			open: [first.id],
+		});
 	});
 
 	it("2fcc5754: closes a plain sighting by a claim whose round does not name the sighting's record", () => {
