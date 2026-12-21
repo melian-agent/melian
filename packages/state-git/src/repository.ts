@@ -337,6 +337,12 @@ export class RecordRepository {
 	async fetch(url: string, branch: string, deadline: Deadline): Promise<string | undefined> {
 		// A caller judged `url` as git resolved it once; a chain of `insteadOf` rules would fetch from another.
 		const resolved = await this.run(["ls-remote", "--get-url", "--", url], deadline);
+		if (resolved.timedOut) throw unreachable("resolving the clone's origin ran past its deadline");
+		if (resolved.code !== 0)
+			throw new RecordError(
+				"unreachable",
+				`resolving the clone's origin failed, git exit ${resolved.code}; ${seeGit(branch)}`,
+			);
 		if (resolved.stdout.trim() !== url)
 			throw new RecordError(
 				"unreachable",
