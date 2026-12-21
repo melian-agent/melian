@@ -2,8 +2,8 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { type ProcessControl, type ProcessEntry, ProcessTable, stopTree } from "../src/process-tree.ts";
+import { describe, expect, it, vi } from "vitest";
+import { type ProcessControl, type ProcessEntry, ProcessTable, stopTree, stopTreeWithin } from "../src/process-tree.ts";
 
 // stopTree on a fake process table and a fake kill: nothing here signals a real process but a stand-in for ps a test
 // started. One test reads the real table.
@@ -191,6 +191,56 @@ describe("stopTree", () => {
 			[101, "SIGTERM"],
 			[101, "SIGKILL"],
 		]);
+	});
+});
+
+describe("stopTreeWithin", () => {
+	const tree = () => new FakeTable([entry(1, 0), entry(self, 1), entry(100, self), entry(101, 100)]);
+	// The clock reads `at` once for the budget's start, then the next value after each read of the table.
+	const clockAfterReads = (table: FakeTable, after: number[]) => () =>
+		table.reads === 0 ? 0 : (after[table.reads - 1] ?? 0);
+
+	it("stops the tree as stopTree does while its reads fall inside the budget", async () => {
+		const table = tree();
+		await stopTreeWithin(100, table, () => 0);
+		expect(table.kills).toEqual([
+			[100, "SIGTERM"],
+			[101, "SIGTERM"],
+		]);
+	});
+
+	it("still reads the table at the end of its ten-second budget", async () => {
+		const table = tree();
+		await stopTreeWithin(100, table, clockAfterReads(table, [10_000]));
+		expect(table.kills).toEqual([
+			[100, "SIGTERM"],
+			[101, "SIGTERM"],
+		]);
+	});
+
+	it("signals nothing and rejects once a read would start one millisecond past its budget", async () => {
+		const table = tree();
+		await expect(stopTreeWithin(100, table, clockAfterReads(table, [10_001]))).rejects.toThrow("budget is spent");
+		expect(table.kills).toEqual([]);
+	});
+
+	it("signals nothing and returns no stop when its first read is already past the budget", () => {
+		const table = tree();
+		let calls = 0;
+		expect(stopTreeWithin(100, table, () => (calls++ === 0 ? 0 : 10_001))).toBeUndefined();
+		expect(table.kills).toEqual([]);
+		expect(table.reads).toBe(0);
+	});
+
+	it("measures its budget on the performance clock when given none", async () => {
+		const table = tree();
+		const now = vi.spyOn(performance, "now").mockImplementation(() => (table.reads === 0 ? 0 : 10_001));
+		try {
+			await expect(stopTreeWithin(100, table)).rejects.toThrow("budget is spent");
+		} finally {
+			now.mockRestore();
+		}
+		expect(table.kills).toEqual([]);
 	});
 });
 

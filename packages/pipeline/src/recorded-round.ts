@@ -1,6 +1,7 @@
 import {
 	type AccountPayload,
 	type AccountPayloadV2,
+	type AccountPayloadV4,
 	Adjudication,
 	type ChangedFile,
 	type CheckPayload,
@@ -114,7 +115,7 @@ export type EndedDismissal = {
 type Pieces =
 	| {
 			readonly revision: string | undefined;
-			readonly account: AccountPayload | AccountPayloadV2;
+			readonly account: AccountPayloadV4 | AccountPayload | AccountPayloadV2;
 			readonly facts: RoundFacts;
 			readonly checks: CheckRecord[];
 			readonly sightings: StoredFinding[];
@@ -200,6 +201,15 @@ export class RecordedRound {
 		if ("refused" in contents) return notReviewed(this.id, contents.refused, context);
 		// `contents` refuses whatever the pieces refuse.
 		const pieces = this.#pieces as Decided;
+		// A round that read an answer leans on its basis whether or not it skips a lens, and this reader reads no store at
+		// one, so it reads every such round not reviewed, by the owed-only round decision; issue #877 reads them,
+		// under the basis policy alone, so the checkout's policy below never decides one.
+		if ("basis" in pieces.account && pieces.account.basis !== null)
+			return notReviewed(
+				this.id,
+				"names a basis, and no reader of a round's records reads a store at one yet",
+				context,
+			);
 		const findings = mergeSightings(
 			contents.sightings,
 			pieces.claims,
@@ -494,10 +504,13 @@ function countedOf(set: RecordSet, round: SharedRecord, key: string): StoredFind
 
 // `round`'s account when it names its resolution policy and counts exactly the other records `round` reads, under the
 // key those decide.
-function ownAccount(set: RecordSet, round: SharedRecord): AccountPayload | AccountPayloadV2 | undefined {
+function ownAccount(
+	set: RecordSet,
+	round: SharedRecord,
+): AccountPayloadV4 | AccountPayload | AccountPayloadV2 | undefined {
 	const record = set.account(round);
 	if (record === undefined || (record.payload as { v: number }).v === 1) return undefined;
-	const account = record.payload as AccountPayload | AccountPayloadV2;
+	const account = record.payload as AccountPayloadV4 | AccountPayload | AccountPayloadV2;
 	const ids = round
 		.manifest()!
 		.read.filter((entry) => entry.kind !== "account")
@@ -508,7 +521,7 @@ function ownAccount(set: RecordSet, round: SharedRecord): AccountPayload | Accou
 		: undefined;
 }
 
-function producersOf(account: AccountPayload | AccountPayloadV2): Producer[] {
+function producersOf(account: AccountPayloadV4 | AccountPayload | AccountPayloadV2): Producer[] {
 	return account.producers.map(({ check, version, ids }) => ({
 		check,
 		...(version === null ? {} : { version }),

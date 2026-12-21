@@ -1,0 +1,3 @@
+# Issue #805: two wording fixes from the decision's second round
+
+The Melian round on [pull request #857](https://github.com/melian-agent/melian/pull/857)'s head f5297f09 found two places where the text said the wrong thing. "How it lands" said a finding with an unjudged probing sighting is never a candidate, though a fresh sighting from its probing variant makes it one. `docs/design.md` described `--owed-from` as if it existed, which [issue #861](https://github.com/melian-agent/melian/issues/861) adds. Both now match the decision. The round's third finding, on lens versions in the probing invariant, waits on the maintainer.

@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import {
+	canonicalHash,
 	everyRecordCounts,
 	Finding,
+	KeyedRequest,
 	type RecordEnvelope,
 	RecordError,
 	RecordSet,
@@ -11,6 +13,7 @@ import {
 } from "@melian-agent/core";
 import { describe, expect, it } from "vitest";
 import type { FindingsState } from "../src/findings.ts";
+import { probeClaimKey } from "../src/probing.ts";
 import { checkIdentity, type DismissalFacts, ReviewRecords, withheld } from "../src/review-records.ts";
 
 const base = "a".repeat(40);
@@ -19,7 +22,12 @@ const changeset = "c".repeat(64);
 const request = "d".repeat(64);
 const lensRun = { name: "security", version: "0123456789ab", level: "careful", request, probe: false } as const;
 
-function finding(check: string, version: string | undefined, rule: string): StoredFinding {
+function finding(
+	check: string,
+	version: string | undefined,
+	rule: string,
+	severity: "P1" | "P3" = "P1",
+): StoredFinding {
 	return Finding.create({
 		rule,
 		message: "Unsafe input",
@@ -27,7 +35,7 @@ function finding(check: string, version: string | undefined, rule: string): Stor
 		startLine: 7,
 		snippet: "run(input)",
 		occurrence: 0,
-		severity: "P1",
+		severity,
 		cause: "introduced",
 		source: { check, version },
 		explanation: { what: "Unsafe input", whyHere: "New input", whatToDo: "Validate it" },
@@ -98,6 +106,7 @@ describe("ReviewRecords", () => {
 		expect(written("high")).toEqual({ ...expected, answeredAt: "high" });
 		expect(written()).toEqual({ ...expected, answeredAt: null });
 		const verification = records().verification(request, {
+			shown: [],
 			claims: [],
 			dismissals: [],
 			outcomes: [],
@@ -105,7 +114,7 @@ describe("ReviewRecords", () => {
 		});
 		expect(SharedRecord.parse(verification.toJSON(), reviewPayloads).id).toBe(verification.id);
 		expect(verification.toJSON().payload).toMatchObject({
-			v: 5,
+			v: 6,
 			check: { lineage: { ...expected, answeredAt: "high" } },
 		});
 	});
@@ -124,10 +133,12 @@ describe("ReviewRecords", () => {
 			{ id: "2".repeat(16), verification: { ...judged, lowered, choice: "lowered" } },
 			{ id: "3".repeat(16), verification: { ...judged, choice: "refused" } },
 		] as const;
+		// Each claim is on a static finding, which no lens record holds, so its verifier is shown no lens text.
 		const record = records().verification(request, {
+			shown: [],
 			claims: claims.map((claim) => ({
 				...claim,
-				source: { check: "lens.security", version: "0123456789ab@careful" },
+				source: { check: "static.biome", version: "2.0.0" },
 				cited: [{ path: "src/review.ts", base: null, head: { mode: "100644", oid: "c".repeat(40) } }],
 			})),
 			dismissals: [],
@@ -137,6 +148,297 @@ describe("ReviewRecords", () => {
 			claims: { id: string; verification: unknown }[];
 		};
 		expect(read.claims.map(({ id, verification }) => ({ id, verification }))).toEqual(claims);
+	});
+
+	it("names in each claim every lens text its verifier was shown, and the probing runs among them", () => {
+		const judged = {
+			verdict: "refuted",
+			reason: "Traced it.",
+			executor: "llm",
+			model: "openai/sol",
+			version: "0123456789abcdef",
+			choice: "none",
+		} as const;
+		const severe = finding("lens.security", "0123456789ab@careful", "one");
+		const minor = finding("lens.security", "0123456789ab@careful", "one", "P3");
+		const other = finding("lens.security", "0123456789ab@careful", "two");
+		const reading = records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [
+			cited(severe),
+			cited(other),
+		]);
+		const probing = records().lens(
+			{ ...lensRun, request: "9".repeat(64), probe: true },
+			{ status: "unanswered", reason: "no reply" },
+			[cited(minor)],
+		);
+		const claim = (id: string, check: string) => ({
+			id,
+			source: { check, version: "0123456789ab@careful" },
+			verification: judged,
+			cited: [{ path: "src/run.ts", base: { mode: "100644", oid: "e".repeat(40) }, head: null }],
+		});
+		const record = records().verification(request, {
+			claims: [claim(severe.properties.id, "lens.security"), claim("f".repeat(16), "static.biome")],
+			dismissals: [],
+			outcomes: [],
+			shown: [probing, reading],
+			probed: new Set([probeClaimKey(claim(severe.properties.id, "lens.security"))]),
+		});
+		const payload = SharedRecord.parse(record.toJSON(), reviewPayloads).toJSON().payload as {
+			v: number;
+			claims: { id: string; from: unknown; probed: unknown }[];
+		};
+		const pairs = [
+			{ record: reading.id, finding: canonicalHash(severe) },
+			{ record: probing.id, finding: canonicalHash(minor) },
+		].sort((a, b) => (a.record < b.record ? -1 : 1));
+		expect(minor.properties.id).toBe(severe.properties.id);
+		expect(canonicalHash(minor)).not.toBe(canonicalHash(severe));
+		expect(payload.v).toBe(6);
+		expect(payload.claims.map(({ id, from, probed }) => ({ id, from, probed }))).toEqual([
+			{ id: severe.properties.id, from: pairs, probed: [probing.id] },
+			{ id: "f".repeat(16), from: [], probed: [] },
+		]);
+	});
+
+	it("lists a claim's probing runs in order of their IDs, whatever order the verifier was shown them", () => {
+		const severe = finding("lens.security", "0123456789ab@careful", "one");
+		const runs = ["8", "9"].map((digit) =>
+			records().lens(
+				{ ...lensRun, request: digit.repeat(64), probe: true },
+				{ status: "unanswered", reason: "no reply" },
+				[cited(severe)],
+			),
+		);
+		const shown = [...runs].sort((a, b) => (a.id < b.id ? 1 : -1));
+		const record = records().verification(request, {
+			claims: [
+				{
+					id: severe.properties.id,
+					source: { check: "lens.security", version: "0123456789ab@careful" },
+					verification: {
+						verdict: "refuted",
+						reason: "Traced it.",
+						executor: "llm",
+						model: "openai/sol",
+						version: "0123456789abcdef",
+						choice: "none",
+					},
+					cited: [{ path: "src/run.ts", base: { mode: "100644", oid: "e".repeat(40) }, head: null }],
+				},
+			],
+			dismissals: [],
+			outcomes: [],
+			shown,
+			probed: new Set([
+				probeClaimKey({
+					id: severe.properties.id,
+					source: { check: "lens.security", version: "0123456789ab@careful" },
+				}),
+			]),
+		});
+		const payload = SharedRecord.parse(record.toJSON(), reviewPayloads).toJSON().payload as {
+			claims: { probed: unknown }[];
+		};
+		expect(payload.claims[0]?.probed).toEqual(shown.map(({ id }) => id).reverse());
+	});
+
+	it("names only the texts of the claim's own source, never another level's or lens's sighting of the finding", () => {
+		const deep = finding("lens.security", "0123456789ab@careful", "one");
+		const quick = finding("lens.security", "0123456789ab@quick", "one");
+		const design = finding("lens.design", "0123456789ab@careful", "one");
+		const beside = records().lens(
+			{ ...lensRun, name: "design", request: "7".repeat(64) },
+			{ status: "unanswered", reason: "no reply" },
+			[cited(design)],
+		);
+		const careful = records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [cited(deep)]);
+		const escalated = records().lens(
+			{ ...lensRun, level: "quick", request: "8".repeat(64) },
+			{ status: "unanswered", reason: "no reply" },
+			[cited(quick)],
+		);
+		const record = records().verification(request, {
+			claims: [
+				{
+					id: deep.properties.id,
+					source: { check: "lens.security", version: "0123456789ab@careful" },
+					verification: {
+						verdict: "refuted",
+						reason: "Traced it.",
+						executor: "llm",
+						model: "openai/sol",
+						version: "0123456789abcdef",
+						choice: "none",
+					},
+					cited: [{ path: "src/run.ts", base: { mode: "100644", oid: "e".repeat(40) }, head: null }],
+				},
+			],
+			dismissals: [],
+			outcomes: [],
+			shown: [escalated, beside, careful],
+			probed: new Set(),
+		});
+		const payload = SharedRecord.parse(record.toJSON(), reviewPayloads).toJSON().payload as {
+			claims: { from: unknown }[];
+		};
+		expect([quick.properties.id, design.properties.id]).toEqual([deep.properties.id, deep.properties.id]);
+		expect(payload.claims.map(({ from }) => from)).toEqual([[{ record: careful.id, finding: canonicalHash(deep) }]]);
+	});
+
+	it("writes a claim for each member of a candidate under its own source, each naming its own text alone", () => {
+		const careful = finding("lens.security", "0123456789ab@careful", "one");
+		const quick = finding("lens.security", "0123456789ab@quick", "one");
+		const deep = records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [cited(careful)]);
+		const kept = records().lens(
+			{ ...lensRun, level: "quick", request: "8".repeat(64) },
+			{ status: "unanswered", reason: "no reply" },
+			[cited(quick)],
+		);
+		const claim = (version: string) => ({
+			id: careful.properties.id,
+			source: { check: "lens.security", version },
+			verification: {
+				verdict: "refuted",
+				reason: "Traced it.",
+				executor: "llm",
+				model: "openai/sol",
+				version: "0123456789abcdef",
+				choice: "none",
+			} as const,
+			cited: [{ path: "src/run.ts", base: { mode: "100644", oid: "e".repeat(40) }, head: null }],
+		});
+		// One candidate: its verifier was shown both members' texts.
+		const record = records().verification(request, {
+			claims: [claim("0123456789ab@careful"), claim("0123456789ab@quick")],
+			dismissals: [],
+			outcomes: [],
+			shown: [deep, kept],
+		});
+		const payload = SharedRecord.parse(record.toJSON(), reviewPayloads).toJSON().payload as {
+			claims: { source: { version: string }; from: unknown }[];
+		};
+		expect(payload.claims.map(({ source, from }) => ({ version: source.version, from }))).toEqual(
+			[
+				{ version: "0123456789ab@careful", from: [{ record: deep.id, finding: canonicalHash(careful) }] },
+				{ version: "0123456789ab@quick", from: [{ record: kept.id, finding: canonicalHash(quick) }] },
+			].sort((a, b) => (a.version < b.version ? -1 : 1)),
+		);
+	});
+
+	it("lists no probing run for a claim whose verifier was shown none of its probes", () => {
+		const severe = finding("lens.security", "0123456789ab@careful", "one");
+		const probing = records().lens({ ...lensRun, probe: true }, { status: "unanswered", reason: "no reply" }, [
+			cited(severe),
+		]);
+		const source = { check: "lens.security", version: "0123456789ab@careful" };
+		const write = (probed: ReadonlySet<string>) =>
+			SharedRecord.parse(
+				records()
+					.verification(request, {
+						claims: [
+							{
+								id: severe.properties.id,
+								source,
+								verification: {
+									verdict: "refuted",
+									reason: "Traced it.",
+									executor: "llm",
+									model: "openai/sol",
+									version: "0123456789abcdef",
+									choice: "none",
+								},
+								cited: [{ path: "src/run.ts", base: { mode: "100644", oid: "e".repeat(40) }, head: null }],
+							},
+						],
+						dismissals: [],
+						outcomes: [],
+						shown: [probing],
+						probed,
+					})
+					.toJSON(),
+				reviewPayloads,
+			).toJSON().payload as { claims: { from: unknown[]; probed: unknown }[] };
+		const unprobed = write(new Set());
+		expect(unprobed.claims.map(({ from, probed }) => ({ from: from.length, probed }))).toEqual([
+			{ from: 1, probed: [] },
+		]);
+		// Another claim's probe was shown, not this one's.
+		expect(write(new Set([probeClaimKey({ id: "f".repeat(16), source })])).claims[0]?.probed).toEqual([]);
+		expect(write(new Set([probeClaimKey({ id: severe.properties.id, source })])).claims[0]?.probed).toEqual([
+			probing.id,
+		]);
+	});
+
+	it("refuses to write a lens finding's claim that names no text its verifier was shown", () => {
+		const sighted = finding("lens.security", "0123456789ab@careful", "one");
+		const unshown = finding("lens.security", "0123456789ab@careful", "two");
+		const shown = [records().lens(lensRun, { status: "unanswered", reason: "no reply" }, [cited(sighted)])];
+		const claim = (id: string) => ({
+			id,
+			source: { check: "lens.security", version: "0123456789ab@careful" },
+			verification: {
+				verdict: "refuted",
+				reason: "Traced it.",
+				executor: "llm",
+				model: "openai/sol",
+				version: "0123456789abcdef",
+				choice: "none",
+			} as const,
+			cited: [{ path: "src/run.ts", base: { mode: "100644", oid: "e".repeat(40) }, head: null }],
+		});
+		const write = (id: string) =>
+			records().verification(request, { claims: [claim(id)], dismissals: [], outcomes: [], shown });
+		expect(() => write(sighted.properties.id)).not.toThrow();
+		expect(() => write(unshown.properties.id)).toThrow(
+			`the claim on lens finding ${unshown.properties.id} names no text its verifier was shown`,
+		);
+	});
+
+	it("refuses to name a record other than a lens run's as shown to the verifier", () => {
+		const walkthrough = records().walkthrough("9".repeat(64), "openai/sol", { summary: "S", files: [] });
+		expect(() =>
+			records().verification(request, { claims: [], dismissals: [], outcomes: [], shown: [walkthrough] }),
+		).toThrow("a verifier is shown lens records, not a walkthrough record");
+	});
+
+	it("writes an account's basis, the policy commit and the store state its answer read", () => {
+		const facts = { checks: [], records: [], filled: [], allowSkip: [], producers: [], resolutionPolicy: null };
+		const policy = "5".repeat(40);
+		const basis = (store: { git: string } | { dir: string[] }) => {
+			const account = records().account({ ...facts, basis: { policy, store } });
+			expect(SharedRecord.parse(account.toJSON(), reviewPayloads).id).toBe(account.id);
+			return (account.toJSON().payload as { basis: unknown }).basis;
+		};
+		expect(basis({ git: "6".repeat(40) })).toEqual({ policy, store: { git: "6".repeat(40) } });
+		expect(basis({ dir: ["8".repeat(64), "7".repeat(64), "8".repeat(64)] })).toEqual({
+			policy,
+			store: { dir: ["7".repeat(64), "8".repeat(64)] },
+		});
+		expect(
+			(
+				records()
+					.account({ ...facts, basis: null })
+					.toJSON().payload as { basis: unknown }
+			).basis,
+		).toBeNull();
+	});
+
+	it("keys an account by its basis too, and one with none as version 3 keyed it", () => {
+		const facts = { checks: [], records: [], filled: [], allowSkip: [], producers: [], resolutionPolicy: null };
+		const policy = "5".repeat(40);
+		const key = (basis: Parameters<ReturnType<typeof records>["account"]>[0]["basis"]) =>
+			records().account({ ...facts, basis }).key;
+		const keys = [
+			key(null),
+			key({ policy, store: { git: "6".repeat(40) } }),
+			key({ policy, store: { git: "7".repeat(40) } }),
+			key({ policy: "4".repeat(40), store: { git: "6".repeat(40) } }),
+			key({ policy, store: { dir: [] } }),
+		];
+		expect(new Set(keys).size).toBe(keys.length);
+		const revision = `${base}..${head}`;
+		expect(key(null)).toBe(KeyedRequest.of("account", { revision, records: [], resolutionPolicy: null }).key);
 	});
 
 	it("writes an account's lineage as version 1 did, and refuses one that names the level its model answered at", () => {
@@ -151,6 +453,7 @@ describe("ReviewRecords", () => {
 		];
 		const account = (answeredAt?: "high") =>
 			records().account({
+				basis: null,
 				checks: ["lens.design"],
 				records: [],
 				filled: filled(answeredAt),
@@ -665,6 +968,7 @@ describe("ReviewRecords", () => {
 		);
 		const kept = ["fedcba9876543210", "0123456789abcdef", "fedcba9876543210"];
 		const facts = {
+			basis: null,
 			checks: ["static.biome", "lens.security", "decisions.triage", "static.biome"],
 			records: [lens, check, lens],
 			filled: [
@@ -686,7 +990,8 @@ describe("ReviewRecords", () => {
 		expect(SharedRecord.parse(account.toJSON(), reviewPayloads).id).toBe(account.id);
 		expect(account.revision).toBe(`${base}..${head}`);
 		expect(account.toJSON().payload).toEqual({
-			v: 3,
+			v: 4,
+			basis: null,
 			checks: ["static.biome", "lens.security", "decisions.triage"],
 			records: [check.id, lens.id].sort(),
 			filled: [
@@ -742,6 +1047,7 @@ describe("ReviewRecords", () => {
 		"keeps a filled skip's %s cause as it stood",
 		(cause) => {
 			const account = records().account({
+				basis: null,
 				checks: ["lens.security"],
 				records: [],
 				filled: [{ name: "lens.security", status: "skipped", reason: "skipped", cause }],
@@ -758,6 +1064,7 @@ describe("ReviewRecords", () => {
 
 	it("keeps a filled skip's cause, and writes none for an unjudged one, which no skip states", () => {
 		const account = records().account({
+			basis: null,
 			checks: ["decisions.triage", "lens.tests"],
 			records: [],
 			filled: [

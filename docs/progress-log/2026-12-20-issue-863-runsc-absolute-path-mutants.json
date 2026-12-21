@@ -1,0 +1,1666 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "cb4757992fb3c53274211eeb85af2017f4f7915e",
+		"head": "184f72eaefa8bdaf489fc839d037960294536f34"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/docker-runsc.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 33,
+			"column": 93,
+			"endLine": 44,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8c5159de22595150db795f973be2117c8af0f91dc35da0f614054d13184ddb73",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find with real binaries",
+						"runs the binary with an empty environment"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 34,
+			"column": 33,
+			"endLine": 43,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f1cf919a2c6156aa3dcbf974753f01da9647f0c26843d96d23a2309b83a721b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find with real binaries",
+						"runs the binary with an empty environment"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 35,
+			"column": 6,
+			"endLine": 40,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "02eb70d69d1ae509bf699165f9ee8be7beb6bae77606cc906a8783cd663e0217",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find with real binaries",
+						"runs the binary with an empty environment"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 36,
+			"column": 24,
+			"endLine": 36,
+			"endColumn": 63,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ac91fda0e4bf94fef537e7473a03226b80965e327d46effb3328ec3baf0fdb96",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find with real binaries",
+						"runs the binary with an empty environment"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 36,
+			"column": 92,
+			"endLine": 39,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "be286aaf6d0b478b4f2f7d1da1b8d0c8683ccea9767e98dcaaacc37dc627da3a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find with real binaries",
+						"runs the binary with an empty environment"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 37,
+			"column": 17,
+			"endLine": 37,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c02b2e42546cb303738579afff73cb92d1a8a47769cf3dde5a7ed977fe538709",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find with real binaries",
+						"reads a binary that prints a release and exits non-zero as no release"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 37,
+			"column": 17,
+			"endLine": 37,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ca97b9c93a68b4311b40dcd59ed849f3c4acdd61d02ff5d96c9995dc31cb45c8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find with real binaries",
+						"runs the binary with an empty environment"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 37,
+			"column": 17,
+			"endLine": 37,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "error !== null",
+			"status": "generated",
+			"id": "edb7f9af70ad7dba8f7143101371562ff363f57f2f7d88a9794c815de22ae563",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find with real binaries",
+						"runs the binary with an empty environment"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 38,
+			"column": 12,
+			"endLine": 38,
+			"endColumn": 36,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1bbed6368e6c10bd4d50b2f67be9ce3d38bdc45e2ea9a2e664ecedaada4ce0ad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find with real binaries",
+						"runs the binary with an empty environment"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 40,
+			"column": 18,
+			"endLine": 42,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7afec22b4a8f18fe2b8dd59073926f0db0a34fa12ce43e2db51301e52a75858e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find with real binaries",
+						"reads a path holding a NUL as no release, rather than throwing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 41,
+			"column": 11,
+			"endLine": 41,
+			"endColumn": 98,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d0114ce034183019f14b6a3e9d95cca7fe66c55eec032cce4003b24e9e884658",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find with real binaries",
+						"reads a path holding a NUL as no release, rather than throwing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 41,
+			"column": 30,
+			"endLine": 41,
+			"endColumn": 32,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "632a6447143f6c46d098b379bbe01b008766bacf2756fc34841a62754f6ca0e7"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 46,
+			"column": 68,
+			"endLine": 48,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1ac3b4763bd5cda80ae2f854624e9e1c8d3519b6abb3f0a795abb0f643c37d59",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 47,
+			"column": 8,
+			"endLine": 47,
+			"endColumn": 76,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0fb9ae729896a31a1c455a1fcbc933405091cd2d13efbe14cf4b4edec410eabe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"reads no runsc runtime as runsc missing, and runs nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 47,
+			"column": 8,
+			"endLine": 47,
+			"endColumn": 76,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ae33aa7a6f6f0727e2fca77b20e16e799b252979759f6e0bca05987816651ead",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 47,
+			"column": 8,
+			"endLine": 47,
+			"endColumn": 76,
+			"mutatorName": "LogicalOperator",
+			"replacement": "typeof value === \"object\" && value !== null || !Array.isArray(value)",
+			"status": "generated",
+			"id": "c4c0564d3627834e9d1d73edac136fdf246d9afe4e83905b6bc922a330936c12",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"reads no runsc runtime as runsc missing, and runs nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 47,
+			"column": 8,
+			"endLine": 47,
+			"endColumn": 51,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "839904d1cc6b270bfe8662e00c17bb668dc7c079c9bd06ab4698c4cecfe54198",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"reads no runsc runtime as runsc missing, and runs nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 47,
+			"column": 8,
+			"endLine": 47,
+			"endColumn": 51,
+			"mutatorName": "LogicalOperator",
+			"replacement": "typeof value === \"object\" || value !== null",
+			"status": "generated",
+			"id": "4f7c13deee833583c009b2fd93e39b98748d23993f90a6895483000c0f1319fe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"reads no runsc runtime as runsc missing, and runs nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 47,
+			"column": 8,
+			"endLine": 47,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "16c003187b784fc7cea180bcf71c4aec110f98c0aac7e6d2d42744878cbba80f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"reads no runsc runtime as runsc missing, and runs nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 47,
+			"column": 8,
+			"endLine": 47,
+			"endColumn": 33,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof value !== \"object\"",
+			"status": "generated",
+			"id": "6f0a49eff0f5992d4a93061ff577dc6b5e4a07d339f8cdeb1dcf346316576d56",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 47,
+			"column": 25,
+			"endLine": 47,
+			"endColumn": 33,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6629a751fa3f291e6caabac6c90929a015356bc2dfbf0f787aba92e698d8ce07"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 47,
+			"column": 37,
+			"endLine": 47,
+			"endColumn": 51,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e0a153ac0dc5604fdcdcdae4d605881d21f60e0172368fe53d7fb06f87dcd1ef",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"reads an answer that is not an object as runsc missing, and runs nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 47,
+			"column": 37,
+			"endLine": 47,
+			"endColumn": 51,
+			"mutatorName": "EqualityOperator",
+			"replacement": "value === null",
+			"status": "generated",
+			"id": "3d33f37682d43be4e9c6c9772346bd46cdab2eecc4d0451b49c086a50c4c815d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 47,
+			"column": 55,
+			"endLine": 47,
+			"endColumn": 76,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "Array.isArray(value)",
+			"status": "generated",
+			"id": "d3e1963a6e987c9b2f81d6ff47d09818d28a835d20c55fec177509ac79f5eecb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 61,
+			"column": 67,
+			"endLine": 65,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "947afed73378663ac61c965b59116f9b3c975eb556591cba41e711c17ba8fdf5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 62,
+			"column": 6,
+			"endLine": 62,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f0e95a4091fd562da65f9f8221a357894be1eacc31b53dbbd550807865cf8610",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 62,
+			"column": 6,
+			"endLine": 62,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ea82be21e8b8903c7f97345b045a0619447b3a3f2dd3be83c540373286fbffad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"builds no runtime but through find"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 62,
+			"column": 6,
+			"endLine": 62,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "token === minted",
+			"status": "generated",
+			"id": "6e1239d18260e404bfe18eb6dc7b0daf63da5de0e120d5b8558e2a7129ede96b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 62,
+			"column": 24,
+			"endLine": 62,
+			"endColumn": 96,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "5995333eed157e73c0818873505c386882234585e9ca338ed28f2d0c4e44ff1c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"builds no runtime but through find"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 62,
+			"column": 44,
+			"endLine": 62,
+			"endColumn": 94,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f7a356479968456915d95ab777da5eb1a5633eb1bd49183596cad87e9460af05"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 73,
+			"column": 104,
+			"endLine": 93,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3c0a752bf499bd175abe75ff10a8995a30aa030c5597567ceeb43229bcfec128",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 76,
+			"column": 6,
+			"endLine": 76,
+			"endColumn": 22,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "isRecord(entry)",
+			"status": "generated",
+			"id": "164722476d0a55a2e588f4f55b827d2c37c262c850fafbcb90aa2284ad1db07e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 76,
+			"column": 6,
+			"endLine": 76,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "79465b99341f329ed332d404f2863b6a17aceed509b996975639bd3de135c0be",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 76,
+			"column": 6,
+			"endLine": 76,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c93196f12db53d457717fae79a10116e710f1fdafc627efd35d479a608fe5d6f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"reads no runsc runtime as runsc missing, and runs nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 76,
+			"column": 31,
+			"endLine": 76,
+			"endColumn": 107,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7c7147d0c5b555fe5f7f7e95a500a951fb2bf3233f67138b3e17e5abf3f3a0b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"reads no runsc runtime as runsc missing, and runs nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 76,
+			"column": 40,
+			"endLine": 76,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "218350fab1ec4a046f45c4239405e0ea6a396c3585ab3f903feeb2042331a078"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 76,
+			"column": 65,
+			"endLine": 76,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d814ce367edb2fd2e779e6927ac9ba8eef98c6eaaee96a4fdc2200042447dd36"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 78,
+			"column": 6,
+			"endLine": 78,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "063637537cd8394cc93d2b2ab42b7df035eb949861ddb3b403a9010d6b4c679d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 78,
+			"column": 6,
+			"endLine": 78,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a55adb33b873c774d1d6656c2ed14ce1d5c7beceeecfb1a01fbf5e02c2403ea3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a shim entry with no path, and runs nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 78,
+			"column": 6,
+			"endLine": 78,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof path === \"string\"",
+			"status": "generated",
+			"id": "c2c1e3f4017184c54b2130b9995abcce7972c826f9968cf842acec8ee8289f5f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 78,
+			"column": 22,
+			"endLine": 78,
+			"endColumn": 30,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "df6762eb168bda6b062fbcba8d0da41a266aaf0c02e05cf22fc95889471ddcd2"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 78,
+			"column": 32,
+			"endLine": 82,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7b24da08c9c25771f3b6256e85c0e3c17f40d13b512fc79562d7002ecdf26296",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a shim entry with no path, and runs nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 80,
+			"column": 4,
+			"endLine": 80,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ea14616fef1bd68f2c011cc840fc351d4d4f5e3913b02c378efa25edd3d37b11",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a path that is a number as no path"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 80,
+			"column": 4,
+			"endLine": 80,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ed1e834a59cee5896d776fe828e0153d47b3746073760b57ab959ff91ecae4b7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a shim entry with no path, and runs nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 80,
+			"column": 4,
+			"endLine": 80,
+			"endColumn": 41,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof entry.runtimeType !== \"string\"",
+			"status": "generated",
+			"id": "7e6be6ec3f15eccd6ae5351758d03857aeacc1b2f50e1dce39bd6089bbccace4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a shim entry with no path, and runs nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 80,
+			"column": 33,
+			"endLine": 80,
+			"endColumn": 41,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "58cda306d2c2bd2b85c570e3737bdd82c0edac1240a5494f0a9342e3bae223c2"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 80,
+			"column": 44,
+			"endLine": 80,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c6d20cf797d5f28afbf1f687bf2888929186ab2046298290f8b2627ee2e4f241"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 80,
+			"column": 108,
+			"endLine": 80,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5b3cf4b7f4461309a5f8166e03d055afda7a1c361e2a959155385cfa12f826ce"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 81,
+			"column": 10,
+			"endLine": 81,
+			"endColumn": 91,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e27f9676e879c4214d66cf26cf444f07c8fe983a9dd3536330669b4a796ea286",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a shim entry with no path, and runs nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 81,
+			"column": 19,
+			"endLine": 81,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7b4e4c8b9c64f24694ac70489bb9d12e46fae7c56d4796f45a6b123aa7fc3108"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 81,
+			"column": 44,
+			"endLine": 81,
+			"endColumn": 89,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "63576a08f4ebffe22afe358db3a1ef8060a583bf4cc9de39220a22743227ec66"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 83,
+			"column": 6,
+			"endLine": 83,
+			"endColumn": 29,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "posix.isAbsolute(path)",
+			"status": "generated",
+			"id": "b629eb7b2c93471f3fa2f6eaa98f99393f79290130e1dcaa7826417b5d9c7b02",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 83,
+			"column": 6,
+			"endLine": 83,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5a8eb90d0f50c60d3d0b27be4ec5d2f1012b3871c2d875ca6889fcc361767cae",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 83,
+			"column": 6,
+			"endLine": 83,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "09bc341484907b45ed1ad0f6abd8f2ac42c2b318c71933ba6aaa12307ab7e2e9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a bare name, and runs nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 84,
+			"column": 10,
+			"endLine": 87,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "df3d8e1edbe479face3015c28c0f167d07749f8f4cd03ee0922e1fbd1d925997",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a bare name, and runs nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 85,
+			"column": 11,
+			"endLine": 85,
+			"endColumn": 32,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "11354a05d55971fceefca6df99a8c66bb0fd07081cb69802efc17a29b5cbea0b"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 86,
+			"column": 12,
+			"endLine": 86,
+			"endColumn": 88,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0a99d1779d19ad41c546b9a40200ef48104a74e42eb9ea6a3c3ee31b4ee08754"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 88,
+			"column": 24,
+			"endLine": 88,
+			"endColumn": 46,
+			"mutatorName": "LogicalOperator",
+			"replacement": "options.call && called",
+			"status": "generated",
+			"id": "d1b99c247ee836311afbf72a4c8281c424fca537cf431505c79bbe7f795c6299",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 88,
+			"column": 54,
+			"endLine": 88,
+			"endColumn": 67,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "a17b70ff4e86e1a25d83db59dacd6d82cc37ccc758441ac14a36364b2b87d743",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 88,
+			"column": 55,
+			"endLine": 88,
+			"endColumn": 66,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bf27b15c958c5966baaf9a4a9d3adc1d9666c10cb9e99d5c559cf39afb829fc6"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 88,
+			"column": 69,
+			"endLine": 88,
+			"endColumn": 99,
+			"mutatorName": "LogicalOperator",
+			"replacement": "options.timeout && callTimeout",
+			"status": "generated",
+			"id": "cb3c028a6a0fe343037616616193447293c53b10f18af653b02a43b52635843d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 89,
+			"column": 18,
+			"endLine": 89,
+			"endColumn": 87,
+			"mutatorName": "OptionalChaining",
+			"replacement": "/^runsc version (\\S+)$/.exec(result.stdout.split(\"\\n\")[0] ?? \"\")[1]",
+			"status": "generated",
+			"id": "199572aee5dedb840c8908d8ea124c5e8abd4512ffcc2b34fb610a61f712bd2e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a binary that prints no version line"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 89,
+			"column": 18,
+			"endLine": 89,
+			"endColumn": 41,
+			"mutatorName": "Regex",
+			"replacement": "/runsc version (\\S+)$/",
+			"status": "generated",
+			"id": "559226d4e75f3618f3da2a993013d4a762adcd89881171b45e36b2797c73febc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a binary that prints the version after other text"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 89,
+			"column": 18,
+			"endLine": 89,
+			"endColumn": 41,
+			"mutatorName": "Regex",
+			"replacement": "/^runsc version (\\S+)/",
+			"status": "generated",
+			"id": "7cbad7ea86bc4dfb48b6e5ce04987018263b830de3bb0b4c2a1ddde782513907",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a binary that prints a version with a space in it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 89,
+			"column": 18,
+			"endLine": 89,
+			"endColumn": 41,
+			"mutatorName": "Regex",
+			"replacement": "/^runsc version (\\S)$/",
+			"status": "generated",
+			"id": "b2e7cbdf49e3df042be7d4caad707a124c5730d593aac4fb6705ba040cc9955a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 89,
+			"column": 18,
+			"endLine": 89,
+			"endColumn": 41,
+			"mutatorName": "Regex",
+			"replacement": "/^runsc version (\\s+)$/",
+			"status": "generated",
+			"id": "f02be267540bcee862c4c292cce30f6af06c4bbdbd88a631dd794c127e3b2fc4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 89,
+			"column": 47,
+			"endLine": 89,
+			"endColumn": 81,
+			"mutatorName": "LogicalOperator",
+			"replacement": "result.stdout.split(\"\\n\")[0] && \"\"",
+			"status": "generated",
+			"id": "6d74c4622483c6ef06a9346f1862557021c38d6dca4998cc1299bd9d28ad5aaf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 89,
+			"column": 67,
+			"endLine": 89,
+			"endColumn": 71,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4736004bb417a98f7223be8f18db71c883c2fc0889493fa4b8af290b95fa9066"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 89,
+			"column": 79,
+			"endLine": 89,
+			"endColumn": 81,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "936a61c6b81a5b860e15074fd8b39413e869f3a3dcd20c13ba23c2d3874841a3"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 90,
+			"column": 6,
+			"endLine": 90,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "815a6a7f1cba589bba795e0588c6c72a3c9d7e17669531580042fd3fb45e4363",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 90,
+			"column": 6,
+			"endLine": 90,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ff257bb8330c06be5de1717744adc17077b38afb89ef335c05c486824ea61c04",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a binary that exits non-zero"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 90,
+			"column": 6,
+			"endLine": 90,
+			"endColumn": 48,
+			"mutatorName": "LogicalOperator",
+			"replacement": "result.code !== 0 && release === undefined",
+			"status": "generated",
+			"id": "04ac15eeabb77f504d98aaa07e3d2ed1cdc587536accc96e2ebf5429630b55c9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a binary that exits non-zero"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 90,
+			"column": 6,
+			"endLine": 90,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "194ae74605904d8c1114897725ab2dff4db4df69f3d574a711cf716c9a235e5a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a binary that exits non-zero"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 90,
+			"column": 6,
+			"endLine": 90,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "result.code === 0",
+			"status": "generated",
+			"id": "a10d7fb74fc37c6c4b409a18905dd6150f1ad2a834c330700600cc5956fde73c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 90,
+			"column": 27,
+			"endLine": 90,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "327167678e8cf9976e2ca2abd30b956d1ef3562ee11b408679f60e9c12d0f10a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a binary that prints no version line"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 90,
+			"column": 27,
+			"endLine": 90,
+			"endColumn": 48,
+			"mutatorName": "EqualityOperator",
+			"replacement": "release !== undefined",
+			"status": "generated",
+			"id": "07df56b7a64bdea8035401462bc25a3b2bc93ef389fbff91cf407b6237176417",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"runs --version at an absolute path and keeps the path and release together"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 91,
+			"column": 10,
+			"endLine": 91,
+			"endColumn": 107,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a324c0cebd953f18a9c065ef9f516479e427f3dc799de3f65bbdc51e2bd162ed",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-runsc.test.ts",
+					"path": [
+						"RunscRuntime.find",
+						"refuses a binary that exits non-zero"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 91,
+			"column": 19,
+			"endLine": 91,
+			"endColumn": 37,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2f373c2cc58a222bb318971f617e0732147300d4dc134d554cafa1c4d5115acd"
+		},
+		{
+			"file": "packages/pipeline/src/docker-runsc.ts",
+			"line": 91,
+			"column": 47,
+			"endLine": 91,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1eda92e22ef4f70fd81276a38ef322decfa454933723ad48854254f7c532fd2c"
+		}
+	],
+	"total": 79,
+	"omitted": 0,
+	"unmutated": []
+}

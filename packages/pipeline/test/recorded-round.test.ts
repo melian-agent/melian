@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	type AccountPayload,
+	type AccountPayloadV4,
 	Changeset,
 	type CheckPayload,
 	type DismissalPayload,
@@ -1383,7 +1384,8 @@ describe("a shared dismissal tested against what the round's account counts", { 
 
 	it("counts every sighting of a round between whose account was written before accounts named their resolution policy", async () => {
 		const { verdict, id } = await betweenWithAccount((account) => {
-			const { resolutionPolicy: _, filled, ...payload } = account.payload as AccountPayload;
+			// Version 1 names no resolution policy and no basis.
+			const { resolutionPolicy: _, basis: __, filled, ...payload } = account.payload as AccountPayloadV4;
 			// Version 1 names no skip's cause.
 			const causeless = filled.map((each) =>
 				Object.fromEntries(Object.entries(each).filter(([key]) => key !== "cause")),
@@ -2915,6 +2917,7 @@ describe("a round whose account fills a check it already records", () => {
 		...(verified
 			? [
 					shared.verification("f".repeat(64), {
+						shown: [],
 						claims: [],
 						dismissals: [],
 						outcomes: [],
@@ -2934,6 +2937,7 @@ describe("a round whose account fills a check it already records", () => {
 	) => {
 		const records = counted(verified);
 		const account = shared.account({
+			basis: null,
 			checks: ["static.biome", "lens.correctness", "lens.contracts", "verifier"],
 			records,
 			filled,
@@ -2985,6 +2989,7 @@ describe("a round whose account fills a check it already records", () => {
 	it("refuses an account that fills a static check in place of its record", () => {
 		const made = shared
 			.account({
+				basis: null,
 				checks: ["static.mutation"],
 				records: [],
 				filled: [

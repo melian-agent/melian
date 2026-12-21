@@ -27,7 +27,11 @@ export const producers = {
 	walkthrough: "packages/pipeline/src/summarize.ts",
 	// A kept prepare result answers for the build that prepared it. The host injects the adapter, so no import reaches
 	// it, and the adapter shapes each prepare machine and its network.
-	workspace: ["packages/pipeline/src/workspace.ts", "packages/pipeline/src/container-workspace.ts"],
+	workspace: [
+		"packages/pipeline/src/workspace.ts",
+		"packages/pipeline/src/container-workspace.ts",
+		"packages/pipeline/src/sandbox-workspace.ts",
+	],
 };
 
 // Asks TypeScript for every file `entry` reaches, one module or several, as the gate's own compiler resolves them: the

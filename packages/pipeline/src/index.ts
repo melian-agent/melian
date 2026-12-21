@@ -199,9 +199,17 @@ export {
 	type PullRequestRoundMember,
 	type PullRequestRoundSnapshot,
 } from "./pull-request-rounds.ts";
-export { RelayBatch, RelayRefusal, type RelayRefusalCode, type RelayRun, relayLimits } from "./record-relay.ts";
+export {
+	type CoveredBasis,
+	RelayBatch,
+	RelayRefusal,
+	type RelayRefusalCode,
+	type RelayRun,
+	relayLimits,
+} from "./record-relay.ts";
 export { ReviewTranscript } from "./review-coverage.ts";
 export { Round, RoundError, RoundReader } from "./rounds.ts";
+export { asRoot, SandboxAdapter, type SandboxAdapterOptions } from "./sandbox-workspace.ts";
 export { type PrepareRecord, PrepareSpans, type Span } from "./spans.ts";
 export {
 	evidenceAgeDays,

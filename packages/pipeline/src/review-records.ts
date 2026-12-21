@@ -1,7 +1,9 @@
 import {
 	type AccountPayload,
+	type AccountPayloadV4,
 	type CheckPayload,
 	type CheckRecord,
+	canonicalHash,
 	canonicalJson,
 	type DismissalKind,
 	type DismissalPayload,
@@ -35,6 +37,7 @@ import {
 	telemetryOutcomes,
 	type Verification,
 	type VerificationPayload,
+	type VerificationPayloadV6,
 	type Walkthrough,
 	type WalkthroughPayload,
 	withheld,
@@ -44,6 +47,7 @@ import type { CheckRunRecord } from "./checks.ts";
 import { DismissError } from "./errors.ts";
 import type { FindingsState } from "./findings.ts";
 import type { StoredBudgetEnd } from "./lens-tools.ts";
+import { probeClaimKey } from "./probing.ts";
 import type { StaticProof } from "./static-proof.ts";
 
 type DecidedCheck = NonNullable<VerificationPayload["check"]>;
@@ -98,6 +102,10 @@ export type VerificationFacts = {
 	readonly outcomes: readonly { candidate: string; members: readonly string[]; outcome: VerificationOutcome }[];
 	// The verifier's check as the review decided it, or none while its run has not ended.
 	readonly check?: CheckRecord;
+	// The lens records whose findings the verifier was shown.
+	readonly shown: readonly SharedRecord[];
+	// The `probeClaimKey` of each claim whose verifier was shown its probe; none when absent.
+	readonly probed?: ReadonlySet<string>;
 };
 
 /** A dismissal as the findings document's lifecycle keeps it, with what a dismissal record needs present. */
@@ -245,16 +253,44 @@ export class ReviewRecords {
 
 	/** A verification's record, keyed by its request's key. */
 	verification(key: string, facts: VerificationFacts): SharedRecord {
-		const payload: VerificationPayload = {
-			v: 5,
+		const texts = facts.shown.flatMap(({ id: record, kind, payload }) => {
+			if (kind !== "lens") throw new TypeError(`a verifier is shown lens records, not a ${kind} record`);
+			return (payload as LensPayload).sightings.map(({ finding }) => ({
+				record,
+				probe: (payload as LensPayload).probe,
+				id: (finding as StoredFinding).properties.id,
+				source: (finding as StoredFinding).properties.source,
+				finding: canonicalHash(finding),
+			}));
+		});
+		const payload: VerificationPayloadV6 = {
+			v: 6,
 			claims: [...facts.claims]
 				.sort((a, b) => compare(claimOrder(a), claimOrder(b)))
-				.map(({ id, source, verification, cited }) => ({
-					id,
-					source: { check: source.check, version: sharedVersion(source) },
-					verification,
-					cited: cited.map(entriesOf),
-				})),
+				.map(({ id, source, verification, cited }) => {
+					// A verifier is shown a claim's text under the claim's own source, never another level's sighting of the finding.
+					const own = texts.filter(
+						(text) =>
+							text.id === id && text.source.check === source.check && text.source.version === source.version,
+					);
+					// A claim with no text closes nothing, so a lens finding's claim without one would be a judgement lost unseen.
+					if (own.length === 0 && source.check.startsWith("lens."))
+						throw new TypeError(`the claim on lens finding ${id} names no text its verifier was shown`);
+					return {
+						id,
+						source: { check: source.check, version: sharedVersion(source) },
+						verification,
+						cited: cited.map(entriesOf),
+						from: [
+							...new Map(
+								own.map(({ record, finding }) => [`${record} ${finding}`, { record, finding }]),
+							).values(),
+						].sort((a, b) => compare(a.record, b.record) || compare(a.finding, b.finding)),
+						probed: facts.probed?.has(probeClaimKey({ id, source }))
+							? [...new Set(own.filter(({ probe }) => probe).map(({ record }) => record))].sort(compare)
+							: [],
+					};
+				}),
 			dismissals: [...facts.dismissals].sort((a, b) => compare(a.finding, b.finding)),
 			outcomes: [...facts.outcomes]
 				.sort((a, b) => compare(a.candidate, b.candidate))
@@ -334,6 +370,8 @@ export class ReviewRecords {
 		readonly allowSkip: readonly string[];
 		readonly producers: readonly (FindingSource & { readonly ids?: readonly string[] })[];
 		readonly resolutionPolicy: string | null;
+		// The policy commit and the store state the round's answer read, or none for a round that read no answer.
+		readonly basis: AccountPayloadV4["basis"];
 	}): SharedRecord {
 		const records = [...new Set(facts.records.map((record) => record.id))].sort(compare);
 		// Two versions withheld alike name one producer, whose findings are both producers' findings.
@@ -352,8 +390,19 @@ export class ReviewRecords {
 			(a, b) =>
 				compare(a.check, b.check) || compare(`${a.check}@${a.version ?? ""}`, `${b.check}@${b.version ?? ""}`),
 		);
-		const payload: AccountPayload = {
-			v: 3,
+		const basis = facts.basis;
+		const payload: AccountPayloadV4 = {
+			v: 4,
+			basis:
+				basis === null
+					? null
+					: {
+							policy: basis.policy,
+							store:
+								"git" in basis.store
+									? { git: basis.store.git }
+									: { dir: [...new Set(basis.store.dir)].sort(compare) },
+						},
 			checks: [...new Set(facts.checks)],
 			records,
 			// Two records alike in every field fill one entry, since an account names each once.
@@ -615,14 +664,19 @@ export function checkIdentity(check: { readonly name: string }): string {
 }
 
 /**
- * An account's key: a request of its revision, the IDs of the records it counts, and the fingerprint of the policy it
- * decided under. The rest of its payload follows from those records and that policy.
+ * An account's key: a request of its revision, the IDs of the records it counts, the fingerprint of the policy it
+ * decided under, and the basis its answer read, where it read one. The rest of its payload follows from those.
  */
 export function accountKey(
 	revision: string | null,
-	{ records, resolutionPolicy }: Pick<AccountPayload, "records" | "resolutionPolicy">,
+	{
+		records,
+		resolutionPolicy,
+		basis = null,
+	}: Pick<AccountPayload, "records" | "resolutionPolicy"> & { readonly basis?: AccountPayloadV4["basis"] },
 ): string {
-	return KeyedRequest.of("account", { revision, records, resolutionPolicy }).key;
+	// A round that read no answer keys as version 3 did, since its account means what a version 3 account meant.
+	return KeyedRequest.of("account", { revision, records, resolutionPolicy, ...(basis === null ? {} : { basis }) }).key;
 }
 
 /**

@@ -1,0 +1,3 @@
+# Issue #805: the fourth round of the decision
+
+The Melian round on [pull request #857](https://github.com/melian-agent/melian/pull/857)'s head 14ced9a9 blocked on two findings and raised one to acknowledge. A finding whose lens left the policy no longer disappears: it stands and reads not reviewed until its file changes or a dismissal applies, as the coordinator agreed on 2026-12-20. The decision now names what happens when a host round and an Actions round run on one pull request at once and the host's relay is refused; that limit awaits the maintainer's answer. The finding on the probing rule is with the maintainer.
