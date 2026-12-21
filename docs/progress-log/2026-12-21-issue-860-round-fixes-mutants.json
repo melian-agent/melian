@@ -1,0 +1,322 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "5f3a3e3fbd35644b8afc4c1a09941d8573661fdc",
+		"head": "680c9d88a3f73a897c5267306560153798747f08"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/review.ts",
+		"packages/pipeline/src/record-relay.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 253,
+			"column": 36,
+			"endLine": 253,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a00bf604c55b53745690a80b79430600dd0e7e564f8cfaec1c0bc9df9120518a"
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 98,
+			"column": 13,
+			"endLine": 98,
+			"endColumn": 75,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bc979b3004105a952b9c4221b1d372092f37a6f75ff02d8273156e6c10927bd7"
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 291,
+			"column": 6,
+			"endLine": 291,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "28857938029ba674ef3d3f681adcb2168b69557996073a40244290c61f43677e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"reads a round with no skip as covered at its basis, asking about the basis and the batch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 291,
+			"column": 6,
+			"endLine": 291,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c70c7a5060b270e499b89add8fb4ad10102231591cfc9bf00b91b8cee7ea42fd",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"refuses an account keyed under no basis than its payload names"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 291,
+			"column": 6,
+			"endLine": 291,
+			"endColumn": 65,
+			"mutatorName": "EqualityOperator",
+			"replacement": "account.key === accountKey(account.revision ?? null, claim)",
+			"status": "generated",
+			"id": "0d79dea51e758870216d6314d2875f8b8cb649f79a2f3be5c1e59a37c106e2cf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"reads a round with no skip as covered at its basis, asking about the basis and the batch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 291,
+			"column": 33,
+			"endLine": 291,
+			"endColumn": 57,
+			"mutatorName": "LogicalOperator",
+			"replacement": "account.revision && null",
+			"status": "generated",
+			"id": "fa1b62bdbcdb73a7d8e8bf840f6a94a82291e444960133ac6f5e8ffe995ef67c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"reads a round with no skip as covered at its basis, asking about the basis and the batch"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 292,
+			"column": 3,
+			"endLine": 292,
+			"endColumn": 54,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "8dcb396bde487d1e8c6a141e4313ea8a44ca49bc39c66866daaf39592a315a59",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"refuses an account keyed under no basis than its payload names"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 292,
+			"column": 26,
+			"endLine": 292,
+			"endColumn": 38,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d58baed8d3805c5a540b5e861f9af5f256c67e4fe99899cd0c8d8aadb69be8cc"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3921,
+			"column": 3,
+			"endLine": 3921,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "464e54efed2942f17d85553ed9c2af76ed87dce164a3ef25a14e8f75b3885d29",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the probing run in the claim of a verifier shown its probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3921,
+			"column": 3,
+			"endLine": 3921,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "35ab6cd4ad3e910177dc5e5eb6ff2f217da68693ee22cb45b0af902a83e8e263",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"verification candidates",
+						"writes no verification record when the lens task ended with no result"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3921,
+			"column": 3,
+			"endLine": 3921,
+			"endColumn": 48,
+			"mutatorName": "EqualityOperator",
+			"replacement": "written?.length === runsOf(ran.lenses).length",
+			"status": "generated",
+			"id": "b82cedddd8fa9f605af35b9d7b6012a5b24ff0c187f21f06682cef4fedfea6fd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the probing run in the claim of a verifier shown its probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3921,
+			"column": 3,
+			"endLine": 3921,
+			"endColumn": 18,
+			"mutatorName": "OptionalChaining",
+			"replacement": "written.length",
+			"status": "generated",
+			"id": "6de2c266caaa3d193a6108d95a5427c2ca3c224f8a1f172086855141c2bfc3b5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"writes no verification record when git fails for the lens records alone"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3921,
+			"column": 63,
+			"endLine": 3921,
+			"endColumn": 107,
+			"mutatorName": "OptionalChaining",
+			"replacement": "verify(lenses.map(({\n  record\n}) => record))",
+			"status": "generated",
+			"id": "361f9187f4ceaa27d03b04773e5ff7628c43b5fc6c0aacea12e88f51a088f605",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states the number of merge bases a criss-cross history gives"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3921,
+			"column": 83,
+			"endLine": 3921,
+			"endColumn": 105,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "faf3e327d9d7bed7455bb4dcdefef4c1e373e0d232657e7436a80365cb5c7b61",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the probing run in the claim of a verifier shown its probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 14,
+	"omitted": 0,
+	"unmutated": []
+}
