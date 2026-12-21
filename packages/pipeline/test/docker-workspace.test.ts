@@ -160,10 +160,10 @@ async function refusedWith(promise: Promise<unknown>, message: string): Promise<
 }
 
 // Starts `command` and answers it as a container that printed its marker and `output`, then exited `code`.
-async function runOnce(adapter: DockerAdapter, docker: FakeDocker, output = "done\n", code = 0) {
+async function runOnce(adapter: DockerAdapter, docker: FakeDocker, output = "done\n", code = 0, command = request) {
 	const chunks: Buffer[] = [];
 	const before = docker.commands().length;
-	const started = adapter.start(request, (chunk) => chunks.push(chunk));
+	const started = adapter.start(command, (chunk) => chunks.push(chunk));
 	await until(() => docker.commands().length > before);
 	const run = docker.commands().at(-1)!;
 	run.process.say(`${run.args.at(-2)}\n${output}`);
@@ -1403,6 +1403,32 @@ describe("a root Melian's copy", () => {
 		expect(mode).toBe(0o700);
 		expect(mounted(docker.runs[0]!.args)).toBe(path);
 		await expect(stat(parent)).rejects.toThrow(/ENOENT/);
+	});
+
+	it("gives the copy and the kernel check's directory, and all below them, to 65534 by default", async () => {
+		const docker = new FakeDocker();
+		const copy = await mkdtemp(join(tmpdir(), "melian-docker-walk-"));
+		try {
+			await writeFile(join(copy, "file"), "");
+			const changed: [string, number, number][] = [];
+			const { walk: _, ...options } = docker.options({ uid: 0, gid: 0 });
+			const adapter = await DockerAdapter.find({
+				...options,
+				change: async (path, uid, gid) => {
+					changed.push([path, uid, gid]);
+				},
+			});
+			expect(await adapter.refusal(recipe)).toBeUndefined();
+			const check = mounted(docker.runs[0]!.args);
+			await runOnce(adapter, docker, "done\n", 0, { ...request, directory: copy });
+			expect(changed).toEqual([
+				[check, 65534, 65534],
+				[join(copy, "file"), 65534, 65534],
+				[copy, 65534, 65534],
+			]);
+		} finally {
+			await rm(copy, { recursive: true, force: true });
+		}
 	});
 
 	it("walks a copy once, and starts no command in it, while a walk a command ended before still runs", async () => {

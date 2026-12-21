@@ -214,6 +214,8 @@ export interface DockerAdapterOptions {
 	readonly callTimeout?: number;
 	/** Gives a copy to `nobody` when Melian runs as root, in place of {@link giveAway}. */
 	readonly walk?: (path: string) => Promise<void>;
+	/** Changes one entry's owner for the default walk, in place of `lchown`. */
+	readonly change?: (path: string, uid: number, gid: number) => Promise<void>;
 }
 
 // The client runs with no variable of the reviewer's and an empty configuration directory of its own, so no host
@@ -352,7 +354,8 @@ export class DockerAdapter implements WorkspaceAdapter {
 		this.#refusal = refusal;
 		const { user, root } = commandUser(options);
 		this.#walks = root;
-		this.#walk = options.walk ?? ((path) => giveAway(path, dockerSettings.nobody, dockerSettings.nobody));
+		this.#walk =
+			options.walk ?? ((path) => giveAway(path, dockerSettings.nobody, dockerSettings.nobody, options.change));
 		this.#user = user;
 		this.#slots = slots;
 		this.#call = options.call ?? called;
