@@ -128,7 +128,7 @@ export class Predecessors {
 			// A root passes its dismissal on only while the code it cites is untouched and holds every region the restatement cites.
 			// Every root comes from this state's dismissed items.
 			const { lifecycle } = this.#state.items[root.id]!;
-			if (this.#dismissed.holds(root.id, lifecycle, cited) !== true) continue;
+			if (this.#dismissed.holds(root.id, lifecycle, cited, "overlapping") !== true) continue;
 			const at = (span: LineSpan) => ({ path, ruleId: first.ruleId, line: span.startLine, endLine: span.endLine });
 			if (!overlapsSite(at(mapped), at(current))) continue;
 			found.push(root);

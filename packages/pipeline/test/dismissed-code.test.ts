@@ -41,10 +41,11 @@ async function now(files: Record<string, string>, remove: string[] = [], present
 }
 
 describe("DismissedCode", () => {
-	it("holds, and covers a sighting whose span drifts by a line, past an edit above its regions", async () => {
+	it("holds, and covers a sighting inside its moved regions, past an edit above them", async () => {
 		const code = await now({ "a.ts": lines("a 0", ...edited("a", 5, "a five")) });
 		expect(code.untouched()).toBe(true);
-		expect(code.covers([head("a.ts", 6, 8)])).toBe(true);
+		expect(code.covers([head("a.ts", 6, 7)])).toBe(true);
+		expect(code.covers([head("a.ts", 6, 8)], "overlapping")).toBe(true);
 		expect(code.covers([head("a.ts", 6, 7), head("lib/x.ts", 11, 12)])).toBe(true);
 		expect(code.covers([head("lib/x.ts", 10, 14)])).toBe(true);
 	});
@@ -77,9 +78,9 @@ describe("DismissedCode", () => {
 		expect(code.covers([head("c.ts", 1)])).toBe(false);
 		expect(code.covers([{ ...head("a.ts", 5, 6), side: "base" }])).toBe(false);
 		expect(code.covers([head("a.ts", 15, 16)])).toBe(false);
-		expect(code.covers([head("a.ts", 6, 9)])).toBe(true);
-		expect(code.covers([head("a.ts", 7, 9)])).toBe(false);
-		expect(code.covers([head("a.ts", 5, 6), head("a.ts", 15, 16)])).toBe(false);
+		expect(code.covers([head("a.ts", 6, 9)], "overlapping")).toBe(true);
+		expect(code.covers([head("a.ts", 7, 9)], "overlapping")).toBe(false);
+		expect(code.covers([head("a.ts", 5, 6), head("a.ts", 15, 16)], "overlapping")).toBe(false);
 	});
 
 	it("maps a base-side region from the dismissed base to the present one, so a merge of main that edits it ends the dismissal", async () => {
@@ -198,17 +199,39 @@ describe("DismissedCode", () => {
 		}
 	});
 
-	it("covers a region that ends on the dismissal's first line, and none that ends before it", () => {
+	it("covers, for a restatement, a region that ends on the dismissal's first line, and none that ends before it", () => {
 		const code = DismissedCode.atRevision(dismissed);
-		expect(code.covers([head("a.ts", 3, 5)])).toBe(true);
-		expect(code.covers([head("a.ts", 1, 3)])).toBe(false);
+		expect(code.covers([head("a.ts", 3, 5)], "overlapping")).toBe(true);
+		expect(code.covers([head("a.ts", 1, 3)], "overlapping")).toBe(false);
 	});
 
-	it("at its own revision, maps every region to itself and covers by overlap alone", () => {
+	it("covers a sighting only when each region it cites lies inside one of the dismissal's regions", async () => {
+		const code = DismissedCode.atRevision([head("lib/x.ts", 10, 12), head("lib/x.ts", 15, 16)]);
+		expect(code.covers([head("lib/x.ts", 10, 12)])).toBe(true);
+		expect(code.covers([head("lib/x.ts", 11)])).toBe(true);
+		expect(code.covers([head("lib/x.ts", 9, 13)])).toBe(false);
+		expect(code.covers([head("lib/x.ts", 9, 12)])).toBe(false);
+		expect(code.covers([head("lib/x.ts", 10, 13)])).toBe(false);
+		expect(code.covers([head("lib/x.ts", 5, 20)])).toBe(false);
+		// Lines 10 to 16 span both regions and the gap between them, which the dismissal never named.
+		expect(code.covers([head("lib/x.ts", 10, 16)])).toBe(false);
+		expect(code.covers([head("lib/x.ts", 10, 12), head("lib/x.ts", 15, 16)])).toBe(true);
+	});
+
+	it("covers, once its regions moved, only a sighting inside where they moved to", async () => {
+		// A line added above moves `a.ts` 5 to 6 to 6 to 7.
+		const code = await now({ "a.ts": lines("a 0", ...edited("a", 5, "a five")) });
+		expect(code.covers([head("a.ts", 6, 7)])).toBe(true);
+		expect(code.covers([head("a.ts", 5, 7)])).toBe(false);
+		expect(code.covers([head("a.ts", 6, 8)])).toBe(false);
+	});
+
+	it("at its own revision, maps every region to itself and covers by its lines alone", () => {
 		const code = DismissedCode.atRevision(dismissed);
 		expect(code.untouched()).toBe(true);
-		expect(code.covers([head("a.ts", 6, 9), head("lib/x.ts", 14)])).toBe(true);
-		expect(code.covers([head("a.ts", 7, 9)])).toBe(false);
+		expect(code.covers([head("a.ts", 5, 6), head("lib/x.ts", 14)])).toBe(true);
+		expect(code.covers([head("a.ts", 6, 9), head("lib/x.ts", 14)], "overlapping")).toBe(true);
+		expect(code.covers([head("a.ts", 7, 9)], "overlapping")).toBe(false);
 		expect(code.covers([head("lib/y.ts", 10)])).toBe(false);
 		expect(DismissedCode.atRevision([]).untouched()).toBe(false);
 	});

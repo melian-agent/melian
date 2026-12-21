@@ -18,8 +18,14 @@ type Moves = Pick<LineMap, "map" | "untouchedAt">;
 // At the revision a dismissal was made at, nothing moved.
 const still: Moves = { map: (span) => span, untouchedAt: () => true };
 
-const overlaps = (left: LineSpan, right: LineSpan) =>
-	left.startLine <= right.endLine && right.startLine <= left.endLine;
+// How far a dismissal reaches: a later sighting of its finding only inside the lines it names, by the maintainer's ruling
+// of 2026-12-21 on pull request #858, and a restatement, a finding of another ID the verifier judged the same, wherever
+// it overlaps them.
+const reaches = {
+	contained: (own: LineSpan, cited: LineSpan) => own.startLine <= cited.startLine && cited.endLine <= own.endLine,
+	overlapping: (own: LineSpan, cited: LineSpan) => own.startLine <= cited.endLine && cited.startLine <= own.endLine,
+};
+export type Reach = keyof typeof reaches;
 
 // The line maps of a review from earlier revisions to its own, `present`, each read once and shared by every dismissal
 // the review tests. A head-side region maps between heads and a base-side one between bases, each diff under the
@@ -62,7 +68,7 @@ export class RegionMaps {
 }
 
 // The code a dismissal rests on, as the regions of the finding it dismissed, mapped to the present revision. It holds
-// only while every region is untouched, and covers a sighting only when each region the sighting cites overlaps one of
+// only while every region is untouched, and covers a sighting only when each region the sighting cites reaches one of
 // its mapped regions of the same path and side and is itself untouched since, by the decision that a dismissal holds
 // only while the code it cites is untouched.
 export class DismissedCode {
@@ -97,13 +103,14 @@ export class DismissedCode {
 		return this.#regions.length > 0 && this.#regions.every(({ region, moves }) => moves.map(region) !== undefined);
 	}
 
-	// Whether each of `cited`, a sighting's regions at the present revision, rests on untouched code this dismissal names.
-	covers(cited: readonly CitedRegion[]): boolean {
+	// Whether each of `cited`, a sighting's regions at the present revision, rests on untouched code this dismissal names,
+	// lying inside one of its regions or, for a restatement, overlapping one.
+	covers(cited: readonly CitedRegion[], reach: Reach = "contained"): boolean {
 		return cited.every((region) =>
 			this.#regions.some(({ region: own, moves }) => {
 				if (own.path !== region.path || own.side !== region.side || !moves.untouchedAt(region)) return false;
 				const mapped = moves.map(own);
-				return mapped !== undefined && overlaps(mapped, region);
+				return mapped !== undefined && reaches[reach](mapped, region);
 			}),
 		);
 	}
@@ -173,10 +180,10 @@ export class DismissedFindings {
 
 	// Whether the dismissal `lifecycle` holds of `id` holds for a sighting that cites `cited`, or `undefined` when this read
 	// did not see that dismissal, as when it was made after the read.
-	holds(id: string, lifecycle: Lifecycle, cited: readonly CitedRegion[]): boolean | undefined {
+	holds(id: string, lifecycle: Lifecycle, cited: readonly CitedRegion[], reach?: Reach): boolean | undefined {
 		if (!this.saw(id, lifecycle)) return undefined;
 		const read = this.#read.get(id)!;
-		return read.holds && read.code.covers(cited);
+		return read.holds && read.code.covers(cited, reach);
 	}
 
 	// Whether this read saw the dismissal `lifecycle` of `id`.

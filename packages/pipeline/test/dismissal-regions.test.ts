@@ -20,8 +20,8 @@ const edited = (name: string, line: number) =>
 	lines(...twenty(name).map((each, index) => (index === line - 1 ? `${each} changed` : each)));
 const source = { check: "lens.security", version: "1" };
 
-// A finding on `a.ts` line 5 that cites `lib/x.ts` 10 to 14, and, when asked, `c.ts` too.
-function report(also: string[] = []): Finding {
+// A finding on `a.ts` line 5 that cites `lib/x.ts` 10 to 14, or the lines `cites` names, and, when asked, `c.ts` too.
+function report(also: string[] = [], cites: [number, number] = [10, 14]): Finding {
 	const at = (file: string, startLine: number, endLine = startLine) => ({
 		file,
 		startLine,
@@ -41,7 +41,7 @@ function report(also: string[] = []): Finding {
 		message: "Unsafe input",
 		source,
 		explanation: { what: "Unsafe", whyHere: "New call", whatToDo: "Validate" },
-		evidence: [at("lib/x.ts", 10, 14), ...also.map((file) => at(file, 1))],
+		evidence: [at("lib/x.ts", ...cites), ...also.map((file) => at(file, 1))],
 		trigger: { file: "a.ts", index: 0, snippet: "a 5", hash: snippetHash("a 5") },
 	});
 }
@@ -69,6 +69,7 @@ afterEach(() => removeRepository(repo));
 async function review(options: {
 	dismissal?: Partial<Dismissal>;
 	files: Record<string, string>;
+	dismissed?: Finding;
 	sighted?: Finding;
 	producers?: { check: string; version?: string }[];
 	between?: (harness: Awaited<ReturnType<typeof openHarness>>, id: string, present: string) => Promise<void>;
@@ -77,7 +78,7 @@ async function review(options: {
 	const harness = await openHarness(createMemoryStorage(), { models: fake.models, registry: createRegistry() });
 	try {
 		const root = await harness.root(context, { agent: { model: fake.ref() } });
-		const finding = report();
+		const finding = options.dismissed ?? report();
 		const sides = Revision.parseKey(dismissedAt)!;
 		const pairs = await TreePairs.ofPaths(repo, sides.base, sides.head, ["a.ts", "lib/x.ts", "m.ts", "c.ts"]);
 		const answer: Dismissal = {
@@ -170,6 +171,13 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 
 	it("reopens a dismissal when a sighting cites code the dismissal never named", async () => {
 		expect((await review({ files: {}, sighted: report(["c.ts"]) })).status).toBe("new");
+	});
+
+	it("reopens a dismissal of lines 10 to 12 when a sighting cites 5 to 20 of untouched code, and keeps it for 10 to 12", async () => {
+		const dismissed = async (cites: [number, number]) =>
+			(await review({ files: {}, dismissed: report([], [10, 12]), sighted: report([], cites) })).status;
+		expect(await dismissed([5, 20])).toBe("new");
+		expect(await dismissed([10, 12])).toBe("dismissed");
 	});
 
 	it("reopens a dismissal whose regions hold when a sighting stored before it carries another trigger, whatever produced it", async () => {

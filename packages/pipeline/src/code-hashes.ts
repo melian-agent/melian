@@ -176,7 +176,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
-	"packages/pipeline/src/dismissed-code.ts": "c69e218a11f1f67618e120922d8284ebf436dde0a63f9a67172b8c8d7ddc105b",
+	"packages/pipeline/src/dismissed-code.ts": "617c1d171d5f955d47027c1529fd299634468fbcc3f76b04a0a071f4559b9ad1",
 
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 
@@ -244,7 +244,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/reasoning.ts": "fa1d55fd64f338400837c4fe49c0bf10da91ddfd487cdd0b9b8bd5d1cd2234e9",
 
-	"packages/pipeline/src/restatement.ts": "c08eb34cf356323d14abc7833202c15e741a11b0b52a6daa0076a104a5d4d1a2",
+	"packages/pipeline/src/restatement.ts": "baf88d70fe561325c05e254d534c763435d4f7490864e97a2b6420ac43ec0e8c",
 
 	"packages/pipeline/src/review-coverage.ts": "bba1d78e7058f20b8858623758a14807e5ec06aaeeffbca169129755786dfc4c",
 
