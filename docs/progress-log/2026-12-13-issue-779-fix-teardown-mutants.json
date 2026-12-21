@@ -1,0 +1,499 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "4b867fd77013aa464fd8f1fc2f49cc6a21246f9c",
+		"head": "f2daee114a956f7a730c863427352b812844b061"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/sandbox-workspace.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 456,
+			"column": 12,
+			"endLine": 456,
+			"endColumn": 17,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "22663eb35a36d42ecc4d22fc57e787dc08cbb509194999ad108647d78ae5cfc1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"rejects an open that failed, closing only a session it opened"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 457,
+			"column": 12,
+			"endLine": 457,
+			"endColumn": 17,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1ba2c7e335a98f91d6eb67716152360763a02e9f0dc93a27ecef1ec9bf28c00b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"rejects a wrap that failed, closing only a session it opened"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 477,
+			"column": 19,
+			"endLine": 477,
+			"endColumn": 23,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4b91b90c6acdbcba67a0e6d6b7698556e69d6946810f86d53bef47b991dc773e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"rejects a wrap that failed, closing only a session it opened"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 479,
+			"column": 19,
+			"endLine": 479,
+			"endColumn": 23,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e7edca045f4518317aef38ef456ff99c946c2d39d0619e1392daffd17f6796c4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"ending a command",
+						"kills a running sandbox by its own process, closes the session and removes the scratch, once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 485,
+			"column": 14,
+			"endLine": 485,
+			"endColumn": 35,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c7a01d8289533eea9e097530a9066d16c7939513eb0feb4e13d67ac220bc21ea",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"rejects a wrap that failed, closing only a session it opened"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 573,
+			"column": 8,
+			"endLine": 575,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "84ea8408646d7d09dca6a6e3a32e3db86d5ec2a22bfebfd58308d3eb62a3a8d4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"ending a command",
+						"kills a running sandbox by its own process, closes the session and removes the scratch, once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 574,
+			"column": 5,
+			"endLine": 574,
+			"endColumn": 27,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "91d6cfa85da8938c819bdfb842df7ccacf9972feea65137f0717497e8295ce7e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"ending a command",
+						"kills a running sandbox by its own process, closes the session and removes the scratch, once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 574,
+			"column": 16,
+			"endLine": 574,
+			"endColumn": 25,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2ede46b4d2f227881c5c86f6b84d75b43e135dba41f184864b688dd3a36f7739"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 587,
+			"column": 6,
+			"endLine": 592,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9688034c6e068243c712e7c79e665d480a8ad0f00597bf60fa01b6e7f4390432",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"ending a command",
+						"kills a running sandbox by its own process, closes the session and removes the scratch, once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 588,
+			"column": 7,
+			"endLine": 588,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a2a9720b83dac601fbad6fd27bb7d1a41a891e4667c94db22bdb1874b8ee0a7d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"rejects a wrap that failed, closing only a session it opened"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 588,
+			"column": 7,
+			"endLine": 588,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9c3bc06b9345627ca823957b8317cc3b3e118eb550873f2939d25949b132ca90",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"ending a command",
+						"kills a running sandbox by its own process, closes the session and removes the scratch, once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 588,
+			"column": 7,
+			"endLine": 588,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "child === undefined",
+			"status": "generated",
+			"id": "0045793df90c3507e313572c706f9cb2c2ed79ff74c507ac15e54714baa48546",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"rejects a wrap that failed, closing only a session it opened"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 588,
+			"column": 28,
+			"endLine": 591,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "37e2f6bfd5663c44f8b71c1d1fbe84b144052a043054040b0e62ef2ece205a77",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"ending a command",
+						"kills a running sandbox by its own process, closes the session and removes the scratch, once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 592,
+			"column": 12,
+			"endLine": 595,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "62c28cfd34edd9155444aeebaec73038104d510d66c7d5a6d4f5d8557cef3029",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"rejects a wrap that failed, closing only a session it opened"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 601,
+			"column": 33,
+			"endLine": 607,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "16c0fc79b2f79886d1943f51de137bb0095a964c4b3803e0198c9caa222d7717",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"rejects a wrap that failed, closing only a session it opened"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 602,
+			"column": 6,
+			"endLine": 604,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "dd0be76cc6e41a0f61000669c6256a4dca17566c634faf0fc550ef8105e394d2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"ending a command",
+						"kills a running sandbox by its own process, closes the session and removes the scratch, once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 603,
+			"column": 7,
+			"endLine": 603,
+			"endColumn": 20,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9ef4d7e7d2bb264c81971b0de383ad013a732a239a7299876ff67918249fe544",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"rejects a wrap that failed, closing only a session it opened"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 603,
+			"column": 7,
+			"endLine": 603,
+			"endColumn": 20,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0ea4f20769ae492ba922633a04772acb370b887c45a0f34389212ac5828c67e0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"ending a command",
+						"kills a running sandbox by its own process, closes the session and removes the scratch, once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 603,
+			"column": 22,
+			"endLine": 603,
+			"endColumn": 46,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "a32eddf7dea30db1b4e283b23e7581f1bc8e9ed560ea45e64dbccf78f09a7975",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"ending a command",
+						"kills a running sandbox by its own process, closes the session and removes the scratch, once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 604,
+			"column": 12,
+			"endLine": 606,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "175a4c02878e872f87cd92e7dc50b80ffda2cf598a3e23765a49ce352da5d668",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"rejects a wrap that failed, closing only a session it opened"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 605,
+			"column": 7,
+			"endLine": 605,
+			"endColumn": 20,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f16564a6a519f84994b8d1514adbd19ca445eda873b00f4794b49537021c747c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"rejects an open that failed, closing only a session it opened"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 605,
+			"column": 7,
+			"endLine": 605,
+			"endColumn": 20,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "124ad9347fc73d2c91a259f128635b205d9c2ed95cccc343cb6fd114c481afd8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"rejects a wrap that failed, closing only a session it opened"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 22,
+	"omitted": 0,
+	"unmutated": []
+}

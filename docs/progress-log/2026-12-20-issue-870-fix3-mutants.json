@@ -1,0 +1,312 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "731877e78ad60767d75766ff63d2921a4cdcd7a0",
+    "head": "bc59a21190b902bc6246b02f8bceabc8967528ac"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/coverage-reader.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+  "mutants": [
+    {
+      "file": "packages/pipeline/src/coverage-reader.ts",
+      "line": 298,
+      "column": 3,
+      "endLine": 298,
+      "endColumn": 98,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "7e9490a5ab6bcbc2446eb37217d095001bb00b00f408726f1fccd7f95b50f197",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/coverage-reader.test.ts",
+          "path": [
+            "rule 1: a lens record counts when a round of its own revision names it",
+            "covers a file a counted record read whole at its present state"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/coverage-reader.ts",
+      "line": 300,
+      "column": 27,
+      "endLine": 300,
+      "endColumn": 107,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "fba9d1fcee887ded26e496f6856677021025bcc96d279af3171dadc7366c91b4",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/coverage-reader.test.ts",
+          "path": [
+            "rule 1: a lens record counts when a round of its own revision names it",
+            "covers a file a counted record read whole at its present state"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/coverage-reader.ts",
+      "line": 320,
+      "column": 9,
+      "endLine": 320,
+      "endColumn": 71,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "52a85041d057efba28b773193d0acfd6600084a0d84cd158561d047e11fe07fc",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/coverage-reader.test.ts",
+          "path": [
+            "rule 6: a lens none of whose sightings of a finding stands owes the finding's file",
+            "owes the file to the one lens whose sighting fell, though another lens's sighting of the finding stands"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/coverage-reader.ts",
+      "line": 320,
+      "column": 9,
+      "endLine": 320,
+      "endColumn": 71,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "3446e0d0e3576636529e79c7554a5ddde8827844ee5d29b9a352511ee52c74ad",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/coverage-reader.test.ts",
+          "path": [
+            "rule 4: a sighting stands when every file it cites is at the entries it states",
+            "hands a finding's file back when a cited file changed (748-6)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/coverage-reader.ts",
+      "line": 320,
+      "column": 9,
+      "endLine": 320,
+      "endColumn": 71,
+      "mutatorName": "LogicalOperator",
+      "replacement": "(key === path || moved === undefined) && key === moved.get(path)",
+      "status": "generated",
+      "id": "7ebcc588c51bdc6fe1110408d50396b39a3abe023b1a38267cec3d752f5a8b3d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/coverage-reader.test.ts",
+          "path": [
+            "rule 4: a sighting stands when every file it cites is at the entries it states",
+            "hands a finding's file back when a cited file changed (748-6)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/coverage-reader.ts",
+      "line": 320,
+      "column": 9,
+      "endLine": 320,
+      "endColumn": 44,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "7455a856386263d6b90f04d1089a298877e316e3dba66eaf95df4e883723e7a1",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/coverage-reader.test.ts",
+          "path": [
+            "rule 4: a sighting stands when every file it cites is at the entries it states",
+            "hands a finding's file back when a cited file changed (748-6)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/coverage-reader.ts",
+      "line": 320,
+      "column": 9,
+      "endLine": 320,
+      "endColumn": 44,
+      "mutatorName": "LogicalOperator",
+      "replacement": "key === path && moved === undefined",
+      "status": "generated",
+      "id": "572d2d9a4258688982ee87fa6c6056ddbf35a7174e784ff2d58f713f26690b2e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/coverage-reader.test.ts",
+          "path": [
+            "rule 4: a sighting stands when every file it cites is at the entries it states",
+            "hands a finding's file back when a cited file changed (748-6)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/coverage-reader.ts",
+      "line": 320,
+      "column": 9,
+      "endLine": 320,
+      "endColumn": 21,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "96e5bd1caacf5f97ce2f8d83b3dc106c658c3ae980148d123ffdc5528c984140",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/coverage-reader.test.ts",
+          "path": [
+            "rule 4: a sighting stands when every file it cites is at the entries it states",
+            "hands a finding's file back when a cited file changed (748-6)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/coverage-reader.ts",
+      "line": 320,
+      "column": 9,
+      "endLine": 320,
+      "endColumn": 21,
+      "mutatorName": "EqualityOperator",
+      "replacement": "key !== path",
+      "status": "generated",
+      "id": "f275ab4284ab3f070171cf1954b542b20a5c54dcf01c4f03e0f72c529d08704d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/coverage-reader.test.ts",
+          "path": [
+            "rule 4: a sighting stands when every file it cites is at the entries it states",
+            "hands a finding's file back when a cited file changed (748-6)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/coverage-reader.ts",
+      "line": 320,
+      "column": 25,
+      "endLine": 320,
+      "endColumn": 44,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "b81da05a0f54690f4434bfadb4fe67e1399ed1754df4734bb2df656845cdbbb2",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/coverage-reader.test.ts",
+          "path": [
+            "on real git",
+            "a fallen sighting's debt follows its file through a rename (issue #870)",
+            "owes every file the change touches when the sighting's head is gone from the clone"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/coverage-reader.ts",
+      "line": 320,
+      "column": 25,
+      "endLine": 320,
+      "endColumn": 44,
+      "mutatorName": "EqualityOperator",
+      "replacement": "moved !== undefined",
+      "status": "generated",
+      "id": "2088d6c1dc057dfb666e90b81d6dd0d0005c1c0d5f92aeddfc6b51e234112be9",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/coverage-reader.test.ts",
+          "path": [
+            "rule 6: a lens none of whose sightings of a finding stands owes the finding's file",
+            "owes the file to the one lens whose sighting fell, though another lens's sighting of the finding stands"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/coverage-reader.ts",
+      "line": 320,
+      "column": 48,
+      "endLine": 320,
+      "endColumn": 71,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "e0ba5490b1b6bc68105c1b26380ab4ea00cc7f1414b49063cd7bee14542b9ccb",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/coverage-reader.test.ts",
+          "path": [
+            "on real git",
+            "a fallen sighting's debt follows its file through a rename (issue #870)",
+            "follows a rename alone"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/coverage-reader.ts",
+      "line": 320,
+      "column": 48,
+      "endLine": 320,
+      "endColumn": 71,
+      "mutatorName": "EqualityOperator",
+      "replacement": "key !== moved.get(path)",
+      "status": "generated",
+      "id": "b3c32aecbca0c2d00ecd5a5e2d2614151b506b72af71f0455d51c6e61ad948f8",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/coverage-reader.test.ts",
+          "path": [
+            "rule 6: a lens none of whose sightings of a finding stands owes the finding's file",
+            "owes the file to the one lens whose sighting fell, though another lens's sighting of the finding stands"
+          ]
+        }
+      },
+      "survivorClasses": []
+    }
+  ],
+  "total": 13,
+  "omitted": 0,
+  "unmutated": []
+}
