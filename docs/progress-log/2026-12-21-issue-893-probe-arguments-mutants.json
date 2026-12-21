@@ -5,8 +5,7 @@
 		"head": "6dfb5706d7bf838b12365fe11d6c5e7ec12d0c42"
 	},
 	"claimsIn": [
-		"packages/pipeline/src/lens-tools.ts",
-		"packages/pipeline/src/probe.ts"
+		"packages/pipeline/src/lens-tools.ts"
 	],
 	"adapters": [
 		{
