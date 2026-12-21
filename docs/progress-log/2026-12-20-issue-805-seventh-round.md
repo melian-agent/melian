@@ -1,6 +1,6 @@
 # Issue #805: seventh round on the owed-only decision
 
-The `melian round` workflow's round on a3129da set `melian/review` to failure on one P1, the host-limit finding, which restates the maintainer's ruling "805 name host limit" of 2026-12-20. The coordinator dismisses it at a host round.
+The `melian round` workflow's round on a3129da set `melian/review` to failure on one P1, the host-limit finding, which restates the maintainer's ruling "805 name host limit" of 2026-12-20. No dismissal of it had been recorded when this entry was written.
 
 This pass answers three of the round's other findings in [the decision](../decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), as the coordinator agreed:
 

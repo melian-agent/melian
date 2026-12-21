@@ -17,6 +17,7 @@ import {
 	type TriagePayload,
 	type VerificationPayload,
 } from "@melian-agent/core";
+import { accountKey } from "./review-records.ts";
 
 /**
  * The most a relay reads from the head's job: files, bytes in one file, bytes in all, and triage and telemetry records
@@ -56,7 +57,13 @@ export type RelayRefusalCode =
 	| "accountCount"
 	| "tierAccount"
 	| "otherCheck"
-	| "notHeadCode";
+	| "notHeadCode"
+	| "unbackedSkip"
+	| "directoryBasis"
+	| "otherPolicy"
+	| "coveredLensRan"
+	| "basisState"
+	| "accountKey";
 
 const says: Record<RelayRefusalCode, string> = {
 	strayEntry: "is no record file a review's directory store writes",
@@ -82,6 +89,13 @@ const says: Record<RelayRefusalCode, string> = {
 	tierAccount: "is a round whose account differs from what the base's tier and the round's own records give",
 	otherCheck: "names a check the base's tier does not give",
 	notHeadCode: "is a check the job that holds the keys runs itself, so a fork's job may not hand it over",
+	unbackedSkip: "is a round that skips a lens as covered with no melian/state commit behind the skip",
+	directoryBasis: "is a round whose basis is a list of a directory store's records, which no later reader trusts",
+	otherPolicy: "is a round whose basis names another policy commit than the approved base",
+	coveredLensRan: "is a lens record of a lens its round skips as covered",
+	basisState:
+		"is a round whose basis is a melian/state commit the relay cannot read or that is off the branch's history, or whose records of the changeset differ from the tip's",
+	accountKey: "is an account whose key is not the one its own payload gives",
 };
 
 const hex64 = /^[0-9a-f]{64}$/;
@@ -123,7 +137,18 @@ export type RelayRun = {
 	readonly tier: TierAccount;
 	/** The checks whose records a fork's job may hand over: those that run the head's code, as `headCodeChecks` names. */
 	readonly handedOver: readonly string[];
+	/** The base commit the gate approved, whose policy the round's review read. */
+	readonly base: string;
+	/**
+	 * The lenses that owe nothing by the answer `melian/state` gives at `commit` under the policy at `policy`, read from
+	 * that state alone; `undefined` when `commit` is off the branch's history, or the changeset's records there are not
+	 * the tip's leaving out `batch`, the batch's own record IDs. Without it, no skip as covered relays.
+	 */
+	readonly covered?: (basis: CoveredBasis) => Promise<readonly string[] | undefined>;
 };
+
+/** The state a round's skip as covered rests on, as its account names it, and the record IDs of the batch beside it. */
+export type CoveredBasis = { readonly policy: string; readonly commit: string; readonly batch: readonly string[] };
 
 // A stored check as `TierAccount` reads it: a record leaves out with `null` what a check record leaves out.
 function fact(check: { name: string; status: CheckRecord["status"]; cause?: string | null }) {
@@ -213,14 +238,14 @@ export class RelayBatch {
 		}
 		const records: SharedRecord[] = [];
 		for (const file of files) records.push(await RelayBatch.#record(root, file, run));
-		if (!run.fork) RelayBatch.#rests(records, run.tier);
+		if (!run.fork) await RelayBatch.#rests(records, run);
 		return new RelayBatch(run, records);
 	}
 
 	// A writer's batch is one round and what it rests on: every record the round reads, held here at the run's revision,
 	// and a bounded number of triage records, the round's telemetry, and early copies of the lens runs it reads. The
 	// round sets no other round aside, and its account is the one the base's tier gives for the records it counts.
-	static #rests(records: readonly SharedRecord[], tier: TierAccount): void {
+	static async #rests(records: readonly SharedRecord[], run: RelayRun): Promise<void> {
 		const rounds = records.filter((record) => record.kind === "round");
 		const round = rounds[0];
 		if (round === undefined || rounds.length > 1)
@@ -262,12 +287,46 @@ export class RelayBatch {
 		const account = accounts.length === 1 ? held.get(accounts[0]!.id) : undefined;
 		if (account === undefined) throw new RelayRefusal("accountCount", round.path);
 		const claim = account.payload as AnyAccountPayload;
+		// Melian's reader refuses an account under any key but the one its payload gives, the basis included. A version 1
+		// account names no policy, so it keys with none, and the reader refuses its round whatever its key.
+		if (account.key !== accountKey(account.revision ?? null, claim as Exclude<AnyAccountPayload, { v: 1 }>))
+			throw new RelayRefusal("accountKey", account.path);
 		const counted = claim.records.map((id) => (read.has(id) ? held.get(id) : undefined));
 		if (counted.some((record) => record === undefined)) throw new RelayRefusal("unresolvedRead", account.path);
 		const facts = roundFacts(counted as SharedRecord[], claim);
 		if (facts === undefined) throw new RelayRefusal("triageCount", account.path);
-		const refusal = tier.refusal(claim, facts);
+		const covered = await RelayBatch.#covered(records, run, account);
+		const refusal = run.tier.refusal(claim, facts, covered);
 		if (refusal !== undefined) throw new RelayRefusal("tierAccount", round.path, refusal);
+	}
+
+	// The lenses the store's answer at the account's basis says owe nothing. A round that read an answer leans on its basis
+	// whether or not it skips a lens, so every basis is read, by the policy commit section of the owed-only round decision.
+	// The answer comes from the store's state alone, never with the batch, so a batch's own lens record cannot back a skip.
+	static async #covered(
+		records: readonly SharedRecord[],
+		run: RelayRun,
+		account: SharedRecord,
+	): Promise<readonly string[]> {
+		const claim = account.payload as AnyAccountPayload;
+		const skipped = new Set(
+			claim.filled.filter((each) => "cause" in each && each.cause === "covered").map((each) => each.name),
+		);
+		const basis = "basis" in claim ? claim.basis : null;
+		if (basis === null) {
+			if (skipped.size > 0) throw new RelayRefusal("unbackedSkip", account.path);
+			return [];
+		}
+		if (!("git" in basis.store)) throw new RelayRefusal("directoryBasis", account.path);
+		if (basis.policy !== run.base) throw new RelayRefusal("otherPolicy", account.path);
+		const ran = records.find(
+			(record) => record.kind === "lens" && skipped.has(`lens.${(record.payload as LensPayload).name}`),
+		);
+		if (ran !== undefined) throw new RelayRefusal("coveredLensRan", ran.path);
+		const batch = records.map((record) => record.id).sort();
+		const covered = await run.covered?.({ policy: basis.policy, commit: basis.store.git, batch });
+		if (covered === undefined) throw new RelayRefusal("basisState", account.path);
+		return covered;
 	}
 
 	// Every record file under the run's changeset, by path relative to `root`, refusing anything else the tree holds.

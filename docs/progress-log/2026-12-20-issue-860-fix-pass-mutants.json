@@ -1,0 +1,1848 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "798a516ca6598d05b57725852fe12cc1feac643a",
+		"head": "a6c94d7b0b9a322cd70686e2574daf2b1cfa1833"
+	},
+	"claimsIn": [
+		"packages/cli/src/relay.ts",
+		"packages/pipeline/src/record-relay.ts",
+		"packages/pipeline/src/recorded-round.ts",
+		"packages/state-git/src/repository.ts",
+		"packages/pipeline/src/review-records.ts",
+		"packages/pipeline/src/review.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 137,
+			"column": 8,
+			"endLine": 137,
+			"endColumn": 94,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c85047d839897dc175a89b9846576c9287bd34fd04856042ae9eed1aa3ed8d30",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"sameRecords",
+						"refuses another round's record on the tip since the basis"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 137,
+			"column": 8,
+			"endLine": 137,
+			"endColumn": 94,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "19cc8ecdfbae44408167daf1d4834f64952a962b11732698c8952d01282ec022",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"sameRecords",
+						"takes a batch that reuses a record the basis already held"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 137,
+			"column": 8,
+			"endLine": 137,
+			"endColumn": 94,
+			"mutatorName": "LogicalOperator",
+			"replacement": "held.every(id => onTip.has(id)) || tip.every(id => atBasis.has(id) || own.has(id))",
+			"status": "generated",
+			"id": "3b140038eeec957470f6d60bb1ce206b301292c9d103424a2744d65dcf71c61b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"sameRecords",
+						"refuses another round's record on the tip since the basis"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 137,
+			"column": 8,
+			"endLine": 137,
+			"endColumn": 41,
+			"mutatorName": "MethodExpression",
+			"replacement": "held.some(id => onTip.has(id))",
+			"status": "generated",
+			"id": "4d4d1dd830c089e166a51e2fc1994509b3ff4e0db50f1546ce8c04c183f842d7",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"sameRecords",
+						"refuses a tip that no longer holds a record the basis held"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 137,
+			"column": 19,
+			"endLine": 137,
+			"endColumn": 40,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "30d8c50168d2f699ed9c05c0b527efa17b555af804e73584355d298b1cb743b6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"sameRecords",
+						"takes a batch that reuses a record the basis already held"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 137,
+			"column": 45,
+			"endLine": 137,
+			"endColumn": 94,
+			"mutatorName": "MethodExpression",
+			"replacement": "tip.some(id => atBasis.has(id) || own.has(id))",
+			"status": "generated",
+			"id": "7c64067b77fdf5b935c0c4cabb0de69f9b7599b107c8889e5301570f088efdf1",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"sameRecords",
+						"refuses another round's record on the tip since the basis"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 137,
+			"column": 55,
+			"endLine": 137,
+			"endColumn": 93,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "2d1ea9098074583575a45f2781f4ee29e80b1388702042222e5ce12462ca3af0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"sameRecords",
+						"takes a batch that reuses a record the basis already held"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 137,
+			"column": 63,
+			"endLine": 137,
+			"endColumn": 93,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b331857e9e566b782bb2710e59b09d2c83ac98c714bce0c611c430f1cff91e1b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"sameRecords",
+						"refuses another round's record on the tip since the basis"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 137,
+			"column": 63,
+			"endLine": 137,
+			"endColumn": 93,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8216d270b031c9fbf5b08d672e0e87bb25cb1d5be6f35bbad735f965ceff8ab8",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"sameRecords",
+						"takes a batch that reuses a record the basis already held"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 137,
+			"column": 63,
+			"endLine": 137,
+			"endColumn": 93,
+			"mutatorName": "LogicalOperator",
+			"replacement": "atBasis.has(id) && own.has(id)",
+			"status": "generated",
+			"id": "0fda951e9936beaf4a980c70fecec590aea5f0bdfb6b7bf95beda4b8acc6e8a1",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"sameRecords",
+						"takes a batch that reuses a record the basis already held"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 91,
+			"column": 41,
+			"endLine": 91,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dd296458d79cb6349eb80e94c495754e2a5862146ad7fb197cddc8a25b6b1496"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 251,
+			"column": 44,
+			"endLine": 251,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a4bc5135bd9e280303a2d0353a61af9f9c86d216490e192b166daf44d80c4b54"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 253,
+			"column": 36,
+			"endLine": 253,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a00bf604c55b53745690a80b79430600dd0e7e564f8cfaec1c0bc9df9120518a"
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 91,
+			"column": 17,
+			"endLine": 91,
+			"endColumn": 112,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "51c12fe3ecfe0a2c414f0c356236f75af42ced398496ab4696c8e3399653f05a"
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 92,
+			"column": 14,
+			"endLine": 92,
+			"endColumn": 89,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "073d14b17cef3685b5451ff2faaa382f9d3e252b993549622bf5ed8017aae2d9"
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 95,
+			"column": 2,
+			"endLine": 95,
+			"endColumn": 166,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d40360e60fcc75574d820ec02c8fd37ccf1bb3cf1ce54ed6435367ef4a51f0d3"
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 309,
+			"column": 6,
+			"endLine": 309,
+			"endColumn": 20,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "44fe91f62fc3c406dd5ae10d8bbe085c0bb5033a60b4254c6a1cd7d1a384841f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"reads a round with no skip as covered at its basis, asking about the basis and the batch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 309,
+			"column": 6,
+			"endLine": 309,
+			"endColumn": 20,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fa72bd7f65f8bc068e869d78d0158d607e88abacae48330614da584a1f226a3d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"takes a round with no basis and no skip as covered, and asks the store nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 309,
+			"column": 6,
+			"endLine": 309,
+			"endColumn": 20,
+			"mutatorName": "EqualityOperator",
+			"replacement": "basis !== null",
+			"status": "generated",
+			"id": "0e669f7bc2c39d49e206db7d7e6b8b4ec9ec7cdf2445084d6ff6fed626fdaf29",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"takes a round with no basis and no skip as covered, and asks the store nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 309,
+			"column": 22,
+			"endLine": 312,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "146ec8c23104ca4b04bb36cfb66c224c9cc01f90d614f766db9ea1072fffe3e7",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"takes a round with no basis and no skip as covered, and asks the store nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 310,
+			"column": 7,
+			"endLine": 310,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b3189166f4981d9702fb03886748658f7399dcaa8140d782f9679fca55f1ffd6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"takes a round with no basis and no skip as covered, and asks the store nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 310,
+			"column": 7,
+			"endLine": 310,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "30453988738bb3ab0cb78f4e385cec56edd340cb509906a115c4080b2dd93b3c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"refuses a skip whose account names no basis, and asks the store nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 310,
+			"column": 7,
+			"endLine": 310,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "skipped.size >= 0",
+			"status": "generated",
+			"id": "f06fe4eb00c1b895afe00c7686828d03fa8d46cdc311fd7effe9c7abc0e85313",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"takes a round with no basis and no skip as covered, and asks the store nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 310,
+			"column": 7,
+			"endLine": 310,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "skipped.size <= 0",
+			"status": "generated",
+			"id": "7991d255132e4c3c489e11b56897da2b96bd869648ec9a434c89935b9b9b5cf7",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"takes a round with no basis and no skip as covered, and asks the store nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 310,
+			"column": 25,
+			"endLine": 310,
+			"endColumn": 78,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "cc6f19c0865176f9ee8a9a5f1f211925f98794c62636ab9964496ec91f88d26c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"refuses a skip whose account names no basis, and asks the store nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 310,
+			"column": 48,
+			"endLine": 310,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1c4474b3b7c49fa316d4d507e6539746c575ed5d0dd44c3a91470c2615e3dd51"
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 311,
+			"column": 10,
+			"endLine": 311,
+			"endColumn": 12,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "7fcb670ff9a1e1497841b5d65e33a691c9f937763c6498501e1dc0279b48d002",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "with no basis the account skips nothing as covered, and the tier reads the returned list only to back such a skip"
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 313,
+			"column": 6,
+			"endLine": 313,
+			"endColumn": 29,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "\"git\" in basis.store",
+			"status": "generated",
+			"id": "90a676945c0f96c2a5f6a83fc50ef3c511f1c6a94e7b1e7ce38af5688449e22d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"reads a round with no skip as covered at its basis, asking about the basis and the batch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 313,
+			"column": 6,
+			"endLine": 313,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b0f01e0e2eb9e2c41c61600f6c7785be7cdf255b1ccc4ef28f06fac09209ce39",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"reads a round with no skip as covered at its basis, asking about the basis and the batch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 313,
+			"column": 6,
+			"endLine": 313,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "075284aab7cb632eedb3eca3a2ce7f01a1e4c6891121a62490cf06eb2cf7c651",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"refuses a round with no skip as covered whose basis lists a directory store's records"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 313,
+			"column": 8,
+			"endLine": 313,
+			"endColumn": 13,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f8fdb415318f63a266d0e6adee9bda8d39d0b75a97d13bfa2494106f6f66af81"
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 313,
+			"column": 31,
+			"endLine": 313,
+			"endColumn": 86,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "6f7e024d7f6b32426c8ca83210aed8c7df83f760b46c9a97f822adcc3b5d0d00",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"refuses a round with no skip as covered whose basis lists a directory store's records"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 313,
+			"column": 54,
+			"endLine": 313,
+			"endColumn": 70,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "26ee60a53873b3cc357623f6e0a6bc970b3488a9047c53dc59aa3ddc3618ac23"
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 320,
+			"column": 24,
+			"endLine": 320,
+			"endColumn": 95,
+			"mutatorName": "OptionalChaining",
+			"replacement": "run.covered({\n  policy: basis.policy,\n  commit: basis.store.git,\n  batch\n})",
+			"status": "generated",
+			"id": "9e3acffaec620a5cec405743d7e550476d126d8db5291ac4edf507c3f52f0f80",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"refuses a round with a basis when the run can ask no store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/record-relay.ts",
+			"line": 320,
+			"column": 38,
+			"endLine": 320,
+			"endColumn": 94,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0a46a2d9cbc1bb9346d8897afaeed16bf9faff7c48260f0618ecb9f08b02a34e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/record-relay.test.ts",
+					"path": [
+						"RelayBatch",
+						"with a tier of lenses",
+						"with a lens skipped as covered",
+						"reads a round with no skip as covered at its basis, asking about the basis and the batch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 230,
+			"column": 6,
+			"endLine": 230,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f0eccc0a693170470799257098d1d24590a4034dbdc53b5168e8360adfd80b67",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-tier.test.ts",
+					"path": [
+						"a round whose account names a basis",
+						"reads a round with no basis as before"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 230,
+			"column": 6,
+			"endLine": 230,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c527c7410e19f7cb91b2ace46fe71ccc27daa73b878965d84859b5f419df703f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-tier.test.ts",
+					"path": [
+						"a round whose account names a basis",
+						"reads a round whose basis is a melian/state commit, with no skip as covered not reviewed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 230,
+			"column": 6,
+			"endLine": 230,
+			"endColumn": 64,
+			"mutatorName": "LogicalOperator",
+			"replacement": "\"basis\" in pieces.account || pieces.account.basis !== null",
+			"status": "generated",
+			"id": "7254a283f288b513e71468c647aa1951abdc4fdf91457b16b42fc00be051bd83",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-tier.test.ts",
+					"path": [
+						"a round whose account names a basis",
+						"reads a round with no basis as before"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 230,
+			"column": 6,
+			"endLine": 230,
+			"endColumn": 13,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "074ca77edd46a22ff64e261f4abf010b619dff34369e15e8dc79dcb4e3dc5b44"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 230,
+			"column": 35,
+			"endLine": 230,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5ad7664e2de092b714be3c698b858bfb462d162144e831df2607301377d70688",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-tier.test.ts",
+					"path": [
+						"a round whose account names a basis",
+						"reads a round with no basis as before"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 230,
+			"column": 35,
+			"endLine": 230,
+			"endColumn": 64,
+			"mutatorName": "EqualityOperator",
+			"replacement": "pieces.account.basis === null",
+			"status": "generated",
+			"id": "59b54effb6ae80c883aec41793f34606b62f71561808075dd34ae00e0e8810e4",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-tier.test.ts",
+					"path": [
+						"a round whose account names a basis",
+						"reads a round with no basis as before"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 233,
+			"column": 4,
+			"endLine": 233,
+			"endColumn": 80,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "737ad1c6237bbd375432d8dc79e0e273bf82d98e9eec85b2e35fd38fb1a3ae9c"
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 272,
+			"column": 17,
+			"endLine": 275,
+			"endColumn": 6,
+			"mutatorName": "MethodExpression",
+			"replacement": "texts",
+			"status": "generated",
+			"id": "cea332605f3140e9c66d09936eed7943f5d3375f969264e246a9e37e8c856bff",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 273,
+			"column": 6,
+			"endLine": 274,
+			"endColumn": 101,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6b38bd4e86ce96345e23e745d88bd37b37e2ece9ea08729270491575a29cffb5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 274,
+			"column": 7,
+			"endLine": 274,
+			"endColumn": 101,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f67eb186ea2f8a51da0177845f0ff27b733f189baa5b28312072017ceab2817a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 274,
+			"column": 7,
+			"endLine": 274,
+			"endColumn": 101,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9e7d49b066b951657ecef9a3b4f38c5abd578c2846c1c1c8bd6c5384deb5fc91",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 274,
+			"column": 7,
+			"endLine": 274,
+			"endColumn": 101,
+			"mutatorName": "LogicalOperator",
+			"replacement": "text.id === id && text.source.check === source.check || text.source.version === source.version",
+			"status": "generated",
+			"id": "24bec54a6a3393752b71b9231fee2becbf640a8b8c9d12151f5d3ac1a554b5c1",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 274,
+			"column": 7,
+			"endLine": 274,
+			"endColumn": 59,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1631a97203515e16312ecba261def16263d94388a3641adfd666104dd7ce8f34",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 274,
+			"column": 7,
+			"endLine": 274,
+			"endColumn": 59,
+			"mutatorName": "LogicalOperator",
+			"replacement": "text.id === id || text.source.check === source.check",
+			"status": "generated",
+			"id": "5099932bf4ea0fc4f7af9d532efc10faa1cc05b541f7a7441ee4a0bb9d79b666",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 274,
+			"column": 7,
+			"endLine": 274,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fe4f5bcb28794e740cf48d83f20f95bafa2156054b24baeb29f13e7ab6a0088e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names in each claim every lens text its verifier was shown, and the probing runs among them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 274,
+			"column": 7,
+			"endLine": 274,
+			"endColumn": 21,
+			"mutatorName": "EqualityOperator",
+			"replacement": "text.id !== id",
+			"status": "generated",
+			"id": "54761e7e68aa232e6a723d49613150ab0838298afd87c9969ea55f3d8170d0a7",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 274,
+			"column": 25,
+			"endLine": 274,
+			"endColumn": 59,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e601095c25f3e7ac4394cd89db190306a4e6798253db3c0745f16806ff9a0a4d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 274,
+			"column": 25,
+			"endLine": 274,
+			"endColumn": 59,
+			"mutatorName": "EqualityOperator",
+			"replacement": "text.source.check !== source.check",
+			"status": "generated",
+			"id": "657ad355b6e1672916efbad04c39d356b01d0798518e6872095c4c49da3feb90",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 274,
+			"column": 63,
+			"endLine": 274,
+			"endColumn": 101,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3fe322b434519671381a2f41863db4d770be1b51eaf4f73a86c07afad38e15f5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 274,
+			"column": 63,
+			"endLine": 274,
+			"endColumn": 101,
+			"mutatorName": "EqualityOperator",
+			"replacement": "text.source.version !== source.version",
+			"status": "generated",
+			"id": "0ab5ad459f4d14e98c329eeff8790d1371ee497bccee25bee7a896be5dca8680",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 289,
+			"column": 14,
+			"endLine": 289,
+			"endColumn": 31,
+			"mutatorName": "OptionalChaining",
+			"replacement": "facts.probed.has",
+			"status": "generated",
+			"id": "059de1548051ebd4d62d0abf6f8552dc794aadf6a91cbf2f8d5581a37c364a68",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"refuses to write a lens finding's claim that names no text its verifier was shown"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 289,
+			"column": 46,
+			"endLine": 289,
+			"endColumn": 60,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e9717277491f40fb42c987f055c73c6c90eb6c217c8d03eae4af704ecb50ebc3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 290,
+			"column": 9,
+			"endLine": 290,
+			"endColumn": 97,
+			"mutatorName": "MethodExpression",
+			"replacement": "[...new Set(own.filter(({\n  probe\n}) => probe).map(({\n  record\n}) => record))]",
+			"status": "generated",
+			"id": "865b4c6c66b989521d223561598761c77c734c9a3a520e3f41d99df61d4f4277",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"lists a claim's probing runs in order of their IDs, whatever order the verifier was shown them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 290,
+			"column": 9,
+			"endLine": 290,
+			"endColumn": 83,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "158f9f92d943ac3dc8d14efcc5467a5f574f84dbf9efb7eeb50d1dc852d4646b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"lists no probing run for a claim whose verifier was shown none of its probes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 290,
+			"column": 21,
+			"endLine": 290,
+			"endColumn": 53,
+			"mutatorName": "MethodExpression",
+			"replacement": "own",
+			"status": "generated",
+			"id": "33c69b56f3d77c185494e102966a220c026a48dca95adfe94a7681d56278eb2b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names in each claim every lens text its verifier was shown, and the probing runs among them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 290,
+			"column": 32,
+			"endLine": 290,
+			"endColumn": 52,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6393ced4570ac854ca3b6b561e427454b2e7357dfa31d86c13a89f41a7cc85f7",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"lists no probing run for a claim whose verifier was shown none of its probes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 290,
+			"column": 58,
+			"endLine": 290,
+			"endColumn": 80,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "419103003b8280a1663d0c0998dbe08a3552f760f77298031c6b7cdc54b8a9eb",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"lists no probing run for a claim whose verifier was shown none of its probes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 291,
+			"column": 9,
+			"endLine": 291,
+			"endColumn": 11,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "c4edb01feac2002b0019a9d610daebce7bc85f60986c61d8b6a8e7b435ba6976",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3819,
+			"column": 6,
+			"endLine": 3819,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3f1c3ab42d55258681692dd93936af4c3114c774b2e19f27aca68b662fb7600e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the probing run in the claim of a verifier shown its probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3819,
+			"column": 6,
+			"endLine": 3819,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0f931367ea36b37b98b4ed7fff57470a139609018929adf594c6cbd9848e0d72",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"writes no verification record when git fails for the lens records alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3819,
+			"column": 6,
+			"endLine": 3819,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "facts !== undefined",
+			"status": "generated",
+			"id": "6d3af29cf906d55842888a170e6b8307610e0f9a3e6e902df1d5bf0c2b7b3c57",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"writes no verification record when git fails for the lens records alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3915,
+			"column": 48,
+			"endLine": 3915,
+			"endColumn": 64,
+			"mutatorName": "LogicalOperator",
+			"replacement": "lensResult && {}",
+			"status": "generated",
+			"id": "b4d18b1fe36ac0a60a5d96c0e3b4332e07827622fa03c839e110a3fa17069cf1",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the probing run in the claim of a verifier shown its probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3916,
+			"column": 17,
+			"endLine": 3916,
+			"endColumn": 30,
+			"mutatorName": "LogicalOperator",
+			"replacement": "written && []",
+			"status": "generated",
+			"id": "3a2d3b07a5023fda222bb25eb84dc0e5a3de960e50dc9924b3f3bb881f641fad",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"writes no verification record when git fails for the lens records alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3916,
+			"column": 28,
+			"endLine": 3916,
+			"endColumn": 30,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "b3e022765aa4afda80d8299e7479202f41f4dadd0a08b176132abb0c57553611",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"writes no verification record when git fails for the lens records alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3918,
+			"column": 23,
+			"endLine": 3918,
+			"endColumn": 44,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "283a15a748c615a0fecd4e620276a1c1dc0a07480c5db9ee5f441b16f27804c0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the probing run in the claim of a verifier shown its probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3918,
+			"column": 23,
+			"endLine": 3918,
+			"endColumn": 44,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "38e6bed63e9679d1cc25cebd523a0adf83973ac9acf1b492913e85c184499783",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"writes no verification record when git fails for the lens records alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3918,
+			"column": 23,
+			"endLine": 3918,
+			"endColumn": 44,
+			"mutatorName": "EqualityOperator",
+			"replacement": "written !== undefined",
+			"status": "generated",
+			"id": "8ae590defebd7d050b0f4147310e7f71d5bb11878067abf7dd3ac3beb2a4a618",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"writes no verification record when git fails for the lens records alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3918,
+			"column": 59,
+			"endLine": 3918,
+			"endColumn": 103,
+			"mutatorName": "OptionalChaining",
+			"replacement": "verify(lenses.map(({\n  record\n}) => record))",
+			"status": "generated",
+			"id": "9725e365f1d1cd838b86dc01ccd76934e48438a6da47089c89dad072031eaf1f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states the number of merge bases a criss-cross history gives"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3918,
+			"column": 79,
+			"endLine": 3918,
+			"endColumn": 101,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "95828f489c42e1f48fc4bbcc5b949bbedab98c4211ea2fe430520313e60b633b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the probing run in the claim of a verifier shown its probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4014,
+			"column": 17,
+			"endLine": 4014,
+			"endColumn": 55,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(await lensRecords(runs, fresh)) && []",
+			"status": "generated",
+			"id": "b69ce15119993a37eb1d0cd2573035da8ad666efad7319756557c4d04dcca120",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-export.test.ts",
+					"path": [
+						"a review that names a record store",
+						"exports each lens run as its lens ends, with no check, which the round's export adds"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4014,
+			"column": 53,
+			"endLine": 4014,
+			"endColumn": 55,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "49d37279625fa71105321e58cf6b93ddd34cb950bbd407bcced383f9054b5bed",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "reached only when git failed for an early copy: the mutant ends the early exporter where the original skips one wave, and the round's own export writes every lens record either way"
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4395,
+			"column": 36,
+			"endLine": 4395,
+			"endColumn": 86,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "40e0288da19a4828c1ca7eea5a5b74bee5f8fb7a721d7a8e690ce704ce20acac",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the probing run in the claim of a verifier shown its probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4395,
+			"column": 63,
+			"endLine": 4395,
+			"endColumn": 85,
+			"mutatorName": "LogicalOperator",
+			"replacement": "candidate.probes && {}",
+			"status": "generated",
+			"id": "17642b0efacba2d51e4b53eb4de05c50abfc86f2780dbeb815f8964e81fd010e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"writes no verification record when git fails for the lens records alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 585,
+			"column": 32,
+			"endLine": 585,
+			"endColumn": 68,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "3b71c228e1730373d12783e5a93b6c304dd4b444075a3b278b37073fe89982fd",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/read-at.test.ts",
+					"path": [
+						"reading a changeset at a commit of the branch",
+						"fails as unreachable when git cannot say whether it holds the commit, and never reads it as off the branch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 585,
+			"column": 33,
+			"endLine": 585,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "31a963aa8ee7f6bb7d57a8047ff87bf2ed96bea68d03020dfa7b610c27c7f5c6"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 585,
+			"column": 45,
+			"endLine": 585,
+			"endColumn": 49,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "62f409db5d271b229a514bbc6285637b3b0e414b829194ec5231fa6d5d145cdb"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 585,
+			"column": 51,
+			"endLine": 585,
+			"endColumn": 67,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "403fff919675f58e91a6f8ad33e15b3d9ae1b1229106dea29bd6f951a9f39057"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 586,
+			"column": 6,
+			"endLine": 586,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c2067d7a6255fca1c6249e8c9c9322fce15628f0534df4b98edcbcec598b9f17",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/read-at.test.ts",
+					"path": [
+						"reading a changeset at a commit of the branch",
+						"gives the records as that commit held them, not as the tip does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 586,
+			"column": 6,
+			"endLine": 586,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "54dfbaba342d764390b6a1a602c83e79d4764206fe781966c1a1708ba48dbdc6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/read-at.test.ts",
+					"path": [
+						"reading a changeset at a commit of the branch",
+						"fails as unreachable when git cannot say whether it holds the commit, and never reads it as off the branch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 586,
+			"column": 41,
+			"endLine": 586,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e140bed266feb53ca62729953aa9059f9528960a70bb9f6d9db54f776d3b8716"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 587,
+			"column": 9,
+			"endLine": 587,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d17572e57199b0c2993f4b43d3575c28be529cc3a467f7739da3057ea26a2f39",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/read-at.test.ts",
+					"path": [
+						"reading a changeset at a commit of the branch",
+						"refuses a commit of another branch of the remote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 587,
+			"column": 9,
+			"endLine": 587,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3838c1ea8b3b220336f6fdb55a63eb28b69cda390caaa9fe1df5616cbcdca415",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/read-at.test.ts",
+					"path": [
+						"reading a changeset at a commit of the branch",
+						"gives the records as that commit held them, not as the tip does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 587,
+			"column": 9,
+			"endLine": 587,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "result.code !== 0",
+			"status": "generated",
+			"id": "4f243d8a0f84e050c405986a9737ece4f6eaa8706575c2043698475f1d618151",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/read-at.test.ts",
+					"path": [
+						"reading a changeset at a commit of the branch",
+						"gives the records as that commit held them, not as the tip does"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 88,
+	"omitted": 0,
+	"unmutated": []
+}

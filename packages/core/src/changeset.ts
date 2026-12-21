@@ -181,6 +181,78 @@ export async function diff(repoRoot: string, base: string, head: string): Promis
 	return joinDiff(parseRaw(raw), parseNumstatBinary(numstat), parsePatchHunks(patch));
 }
 
+const commitShape = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+const moveStatus = /^(?:[ADMT]|[MR]\d{3})$/;
+
+/**
+ * Where each path that moved between commits `from` and `to` sits at `to`, by git's rename and copy detection with
+ * rewrites broken (`-B -M -C`), so a file renamed away while another takes its path is followed by content. These flags are this
+ * lookup's alone, never {@link diffFlags}, which key coverage. Git reads attributes from the commit `attributes`, which
+ * the caller trusts, as {@link diff} reads them from its base. `undefined` when git cannot answer: a commit missing
+ * from the clone, a failure, `deadlineMs` passed, a note on standard error such as a skipped rename search, or output
+ * this does not read. A copy is output this does not read: git prints one where a changed or deleted file's text also
+ * went to a new file, and a copy names no single place the file went.
+ */
+export async function movedPaths(
+	repoRoot: string,
+	attributes: string,
+	from: string,
+	to: string,
+	deadlineMs = 30_000,
+): Promise<Map<string, string> | undefined> {
+	if (![attributes, from, to].every((side) => commitShape.test(side))) return undefined;
+	// A head's .gitattributes, checked out or committed, could mark files binary and so change what git calls a rename.
+	const args = [
+		`--attr-source=${attributes}`,
+		"-c",
+		"diff.renames=true",
+		"diff",
+		"--no-color",
+		"--no-ext-diff",
+		"--no-relative",
+		"--ignore-submodules=none",
+		"-B",
+		"--find-renames",
+		// Copies only to refuse them: content copied away while its old path changes or goes has no single destination.
+		// It also sets the rename threshold, git's 50%, over any score --find-renames gives.
+		"--find-copies",
+		"-l1000",
+		// Cancels diff.orderFile, which a missing file turns into a failure.
+		"-O/dev/null",
+		"--name-status",
+		"-z",
+		from,
+		to,
+		"--",
+	];
+	const result = await git(repoRoot, args, { deadlineMs }).catch(() => undefined);
+	// Git warns, and still exits 0, when it skips its rename search past -l, so any note there leaves the answer in doubt.
+	if (result === undefined || result.code !== 0 || result.timedOut || result.stderr !== "") return undefined;
+	// A path may begin with U+FEFF, which a decoder that strips a byte-order mark would drop.
+	const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+	const fields: string[] = [];
+	try {
+		for (let start = 0; start < result.stdoutBytes.length; ) {
+			const end = result.stdoutBytes.indexOf(0, start);
+			if (end === -1) return undefined;
+			fields.push(decoder.decode(result.stdoutBytes.subarray(start, end)));
+			start = end + 1;
+		}
+	} catch {
+		return undefined;
+	}
+	const moved = new Map<string, string>();
+	for (let index = 0; index < fields.length; ) {
+		const status = fields[index]!;
+		if (!moveStatus.test(status)) return undefined;
+		const width = status.startsWith("R") ? 3 : 2;
+		if (index + width > fields.length) return undefined;
+		if (width === 3) moved.set(fields[index + 1]!, fields[index + 2]!);
+		index += width;
+	}
+	return moved;
+}
+
 const idDigits = 16;
 const idShape = new RegExp(`^(?:pull|range)-[0-9a-f]{${idDigits}}$`);
 

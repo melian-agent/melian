@@ -30,6 +30,7 @@ export {
 	type ChangesetFields,
 	diffFlags,
 	isChangesetId,
+	movedPaths,
 	parseRangeSpec,
 	pullRequestChangesetId,
 	type RangeMode,
@@ -564,6 +565,7 @@ export {
 	parseProcesses,
 	type RecordedProcess,
 	stopTree,
+	stopTreeWithin,
 	terminateRecorded,
 } from "./process-tree.ts";
 export {
@@ -574,6 +576,7 @@ export {
 	type RoundMembership,
 } from "./pull-request-rounds.ts";
 export {
+	canonicalHash,
 	canonicalJson,
 	everyRecordCounts,
 	hashPattern,
@@ -590,6 +593,7 @@ export {
 export {
 	type AccountPayload,
 	type AccountPayloadV2,
+	type AccountPayloadV4,
 	type AnyAccountPayload,
 	accountPayloadSchema,
 	accountPayloadV2Schema,
@@ -631,6 +635,7 @@ export {
 	triagePayloadSchema,
 	type VerificationPayload,
 	type VerificationPayloadV4,
+	type VerificationPayloadV6,
 	verificationPayloadSchema,
 	verifierVersionDigits,
 	type WalkthroughPayload,

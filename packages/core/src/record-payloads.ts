@@ -396,6 +396,30 @@ export const verificationPayloadSchema = Type.Object(
 	strict,
 );
 
+// A verification record's payload at version 6: each claim also names, in `from`, the lens record and finding hash of
+// every text its verifier was shown, none for a finding no lens record holds, and in `probed`, the lens records whose
+// probe evidence its verifier was shown. A claim may name in `checks` the one lens record whose check made it, for the
+// fix check of issue #865; it then judges one text, and no reader gives it meaning until that check is built.
+export const verificationPayloadV6Schema = Type.Object(
+	{
+		...verificationPayloadSchema.properties,
+		v: Type.Literal(6),
+		claims: Type.Array(
+			Type.Object(
+				{
+					...claim,
+					cited: Type.Array(fileEntriesSchema, { minItems: 1 }),
+					from: Type.Array(Type.Object({ record: recordId, finding: hash }, strict)),
+					probed: Type.Array(recordId),
+					checks: Type.Optional(recordId),
+				},
+				strict,
+			),
+		),
+	},
+	strict,
+);
+
 /** A verification record's payload as version 4 wrote it, whose outcomes name no members. */
 const verificationPayloadV4Schema = Type.Object(
 	{
@@ -588,6 +612,31 @@ export const accountPayloadSchema = Type.Object(
 	strict,
 );
 
+const commitId = Type.String({ pattern: objectIdPattern });
+
+// An account record's payload at version 4, which also names the basis of the answer its round acted on: the policy
+// commit, and the `melian/state` commit of a `git:` store or the sorted record IDs of a `dir:` store, or `null` for a
+// round that read no answer.
+export const accountPayloadV4Schema = Type.Object(
+	{
+		...accountPayloadSchema.properties,
+		v: Type.Literal(4),
+		basis: nullable(
+			Type.Object(
+				{
+					policy: commitId,
+					store: Type.Union([
+						Type.Object({ git: commitId }, strict),
+						Type.Object({ dir: Type.Array(recordId) }, strict),
+					]),
+				},
+				strict,
+			),
+		),
+	},
+	strict,
+);
+
 /** An account record's payload at version 2, which main wrote before a filled skip stated its cause. */
 export const accountPayloadV2Schema = Type.Object({ v: Type.Literal(2), ...accountFields, resolutionPolicy }, strict);
 
@@ -605,6 +654,9 @@ export function lensFindings(payload: LensPayload | LensPayloadV3 | LegacyLensPa
 	return payload.v === 4 ? payload.sightings.map(({ finding }) => finding) : payload.sightings;
 }
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;
+/** A verification record's payload at version 6, whose claims name the texts and probes their verifier was shown. */
+export type VerificationPayloadV6 = Static<typeof verificationPayloadV6Schema>;
+type VerificationClaimV6 = VerificationPayloadV6["claims"][number];
 /** A verification record's payload as version 4 wrote it, whose outcomes name no members. */
 export type VerificationPayloadV4 = Static<typeof verificationPayloadV4Schema>;
 export type LegacyVerificationPayload = Static<typeof legacyVerificationPayloadSchema>;
@@ -617,7 +669,9 @@ export type FileEntries = Static<typeof fileEntriesSchema>;
 export type AccountPayload = Static<typeof accountPayloadSchema>;
 export type AccountPayloadV2 = Static<typeof accountPayloadV2Schema>;
 /** An account record's payload of any version a reader accepts. */
-export type AnyAccountPayload = AccountPayload | AccountPayloadV2 | LegacyAccountPayload;
+export type AnyAccountPayload = AccountPayloadV4 | AccountPayload | AccountPayloadV2 | LegacyAccountPayload;
+/** An account record's payload at version 4, which names the basis its round read. */
+export type AccountPayloadV4 = Static<typeof accountPayloadV4Schema>;
 export type LegacyAccountPayload = Static<typeof legacyAccountPayloadSchema>;
 
 function shape(schema: TSchema, payload: RecordJson): string | undefined {
@@ -776,7 +830,9 @@ export const reviewPayloads: PayloadChecks = {
 						? verificationPayloadV3Schema
 						: named === 4
 							? verificationPayloadV4Schema
-							: verificationPayloadSchema;
+							: named === 5
+								? verificationPayloadSchema
+								: verificationPayloadV6Schema;
 		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
 		const { claims, dismissals, check, outcomes } = payload as VerificationPayload | LegacyVerificationPayload;
@@ -802,6 +858,19 @@ export const reviewPayloads: PayloadChecks = {
 			({ members }) => members !== undefined && !ordered(members, byText),
 		);
 		if (unordered !== -1) return `lists the members at /outcomes/${unordered}/members out of order, or one twice`;
+		for (const [index, claim] of (claims as readonly Partial<VerificationClaimV6>[]).entries()) {
+			const { from, probed, checks } = claim;
+			if (from === undefined || probed === undefined) continue;
+			if (checks !== undefined && from.length !== 1)
+				return `names a check at /claims/${index}/checks beside no text, or more than one, at /claims/${index}/from`;
+			if (!ordered(from, (a, b) => byText(a.record, b.record) || byText(a.finding, b.finding)))
+				return `lists the texts at /claims/${index}/from out of order, or one twice`;
+			if (!ordered(probed, byText))
+				return `lists the probed records at /claims/${index}/probed out of order, or one twice`;
+			const shown = new Set([...from.map((each) => each.record), ...(checks === undefined ? [] : [checks])]);
+			if (!probed.every((record) => shown.has(record)))
+				return `names a probed record at /claims/${index}/probed that its texts at /claims/${index}/from do not`;
+		}
 		return undefined;
 	},
 	walkthrough: (payload) => shape(walkthroughPayloadSchema, payload),
@@ -809,9 +878,19 @@ export const reviewPayloads: PayloadChecks = {
 	telemetry: (payload) => shape(telemetryPayloadSchema, payload),
 	account: (payload) => {
 		const v = typeof payload === "object" && payload !== null && "v" in payload ? payload.v : undefined;
-		const schema = v === 1 ? legacyAccountPayloadSchema : v === 2 ? accountPayloadV2Schema : accountPayloadSchema;
+		const schema =
+			v === 1
+				? legacyAccountPayloadSchema
+				: v === 2
+					? accountPayloadV2Schema
+					: v === 3
+						? accountPayloadSchema
+						: accountPayloadV4Schema;
 		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
+		const { basis } = payload as Partial<AccountPayloadV4>;
+		if (basis && "dir" in basis.store && !ordered(basis.store.dir, byText))
+			return "lists the records at /basis/store/dir out of order, or one twice";
 		const { checks, records, filled, allowSkip, producers } = payload as AnyAccountPayload;
 		// A review fills only the tier's lenses and questions and the verifier, so any other check arrives as its record,
 		// and an account cannot stand in for a record it left out. Version 1 is exempt: main's version-1 accounts honestly

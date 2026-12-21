@@ -7,6 +7,7 @@ import {
 	DirectoryRecordStore,
 	type DismissalKind,
 	describeInheritance,
+	everyRecordCounts,
 	FindingsLog,
 	Lens,
 	loadConfig,
@@ -14,6 +15,7 @@ import {
 	type MelianConfig,
 	type PullRequest,
 	type RecordEnvelope,
+	RecordSet,
 	Rendering,
 	type RepositoryPermission,
 	type RepositorySource,
@@ -33,16 +35,19 @@ import {
 import {
 	CallerContext,
 	ChangeLenses,
+	CoverageReader,
 	backgroundContext as context,
 	createNodeExecutionEnv,
 	DismissError,
 	DismissHarness,
+	FilePolicies,
 	NpmSource,
 	OwedRead,
 	type OwedRow,
 	openPublishHarness,
 	openReviewHarness,
 	PrepareSpans,
+	PresentChange,
 	type ProbeGap,
 	type Publication,
 	PublishError,
@@ -61,6 +66,7 @@ import {
 	StageTelemetry,
 	summarizeReview,
 	TelemetryReader,
+	triageFloor,
 	type WriterTrust,
 } from "@melian-agent/pipeline";
 import { DecisionIndexWarning } from "./decision-index.ts";
@@ -835,6 +841,41 @@ export class ReviewSource {
 		const selection = await ChangeLenses.read({ changeset, lenses, config, tier, policy: source, floor: "quick" });
 		return TierAccount.of(config, tier, selection.tierLenses());
 	}
+
+	// The policy of each changed file and lens a coverage answer reads under the source, with the source's tier.
+	async filePolicies(floor: "careful" | "quick"): Promise<{ readonly policies: FilePolicies; readonly tier: string }> {
+		const { changeset, source } = this;
+		// Coverage holds only under committed policy, so a working tree's has none to give.
+		if (source.kind !== "revision") throw new CliError("coverage reads only a committed policy");
+		const paths = changeset.revision.paths();
+		const { config } = await loadConfig(changeset.repoRoot, source, ".");
+		const tier = config.stages["pull-request"] ?? "full";
+		const lenses = await ChangeLenses.read({
+			changeset,
+			lenses: await Lens.load(changeset.repoRoot, source, paths),
+			config,
+			tier,
+			policy: source,
+			floor,
+		});
+		const policies = await FilePolicies.read({
+			changeset,
+			policy: source,
+			lenses,
+			config,
+			standards: await Standards.load(changeset.repoRoot, source, paths),
+			floor,
+		});
+		return { policies, tier };
+	}
+
+	// The lenses of `lenses` that owe nothing by the coverage answer `records` alone give under the source.
+	async covered(records: readonly RecordEnvelope[], lenses: readonly string[]): Promise<string[]> {
+		const { policies } = await this.filePolicies(triageFloor({ policy: this.source }));
+		const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
+		const present = await PresentChange.read(this.changeset, set);
+		return CoverageReader.of(set, this.changeset.id).read(present, policies).covered(lenses);
+	}
 }
 
 export async function findings(
@@ -977,7 +1018,13 @@ async function recordedFindings(
 			);
 		decided.push({
 			round: id,
-			verdict: await round.verdict({ revision: changeset.revision, config, repoRoot, policy: source, tier }),
+			verdict: await round.verdict({
+				revision: changeset.revision,
+				config,
+				repoRoot,
+				policy: source,
+				tier,
+			}),
 		});
 	}
 	io.stdout(

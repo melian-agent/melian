@@ -1,0 +1,309 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+	Changeset,
+	DirectoryRecordStore,
+	pullRequestChangesetId,
+	RecordError,
+	reviewPayloads,
+	type SharedRecord,
+} from "@melian-agent/core";
+import { createGitHubProvider } from "@melian-agent/github";
+import { TreePairs } from "@melian-agent/pipeline";
+import { GitRecordStore } from "@melian-agent/state-git";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
+import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
+import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
+import { ReviewRecords } from "../../pipeline/src/review-records.ts";
+import { baseAndHead, gitIn, isolatedGitEnv } from "../../pipeline/test/fixtures/repo.ts";
+import { ReviewSource } from "../src/commands.ts";
+import { main } from "../src/main.ts";
+import { sameRecords } from "../src/relay.ts";
+import * as targets from "../src/target.ts";
+
+// A base that trusts writers, with a tier of one lens, so a round that skips it as covered accounts for all of it.
+const policy =
+	"trust:\n  writers: true\ntiers:\n  full: [lens.correctness]\nmodels:\n  medium: { model: fake/medium }\n  heavy: { model: fake/heavy }\n";
+const cleanup: string[] = [];
+
+beforeEach(() => {
+	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
+});
+
+afterEach(() => {
+	vi.restoreAllMocks();
+	vi.unstubAllEnvs();
+	for (const path of cleanup.splice(0)) rmSync(path, { recursive: true, force: true });
+});
+
+function scratch(): string {
+	const path = realpathSync(mkdtempSync(join(tmpdir(), "melian-relay-covered-")));
+	cleanup.push(path);
+	return path;
+}
+
+// Pull request #7, which changes a.ts and b.ts and was pushed by a writer, in a clone whose origin is a bare repository
+// standing for GitHub's, and a store on that origin's melian/state.
+async function pullRequest() {
+	const repo = baseAndHead(
+		{ "melian.yaml": policy, "a.ts": "a\n", "b.ts": "b\n" },
+		{ "a.ts": "a2\n", "b.ts": "b2\n" },
+	);
+	cleanup.push(repo);
+	const remote = join(scratch(), "origin.git");
+	execFileSync("git", ["init", "--bare", "--quiet", remote], { env: { ...process.env, ...isolatedGitEnv } });
+	// A push starts git's automatic maintenance, which can still be writing into the remote when the test removes it.
+	for (const setting of ["receive.autogc", "maintenance.auto"])
+		execFileSync("git", ["-C", remote, "config", setting, "false"], { env: { ...process.env, ...isolatedGitEnv } });
+	gitIn(repo, "remote", "add", "origin", remote);
+	const range = await Changeset.resolve(repo, "main...feature");
+	const changeset = range.withId(pullRequestChangesetId("github", { owner: "melian-agent", name: "example" }, 7));
+	const state = pullRequestState();
+	moveTo(state, changeset);
+	state.author = "octocat";
+	state.permissions = { octocat: "write" };
+	state.activity = [
+		{
+			activity_type: "push",
+			actor: { login: "octocat" },
+			before: changeset.revision.base,
+			after: changeset.revision.head,
+			ref: `refs/heads/${state.pull.head.ref}`,
+		},
+	];
+	const provider = createGitHubProvider({
+		owner: state.owner,
+		repo: state.repo,
+		token: "t",
+		fetch: fakeGitHub(state),
+	});
+	vi.spyOn(targets, "gitHubFor").mockResolvedValue(provider);
+	vi.spyOn(targets, "fetchedPullRequest").mockResolvedValue({ pullRequest: await provider.pullRequest(7), changeset });
+	const records = ReviewRecords.of(changeset.id, changeset.revision);
+	const source = { kind: "revision", commit: changeset.revision.base } as const;
+	// The careful floor is the one a pull request's review takes, so its digests are those the relay reads.
+	const { policies } = await ReviewSource.of(changeset, source).filePolicies("careful");
+	const pairs = await TreePairs.ofChange(changeset);
+	// A counted correctness run that read `keys` whole at careful, with its round, as an earlier round left them.
+	const earlier = (keys: string[], request: string) => {
+		const lens = policies.lenses("a.ts").find(({ name }) => name === "correctness")!;
+		const run = records.lens(
+			{ name: lens.name, version: lens.version, level: "careful", request, probe: false },
+			{ status: "done", model: "fake/heavy" },
+			[],
+			{
+				name: "lens.correctness",
+				status: "ran",
+				version: lens.version,
+				level: "careful",
+				lineage: { model: "fake/heavy", by: "melian.yaml", outside: false },
+			},
+			{
+				coverageVersion: 1,
+				mergeBases: 1,
+				shown: keys.map((key) => ({
+					...pairs.entries(key),
+					rows: diffRowsDigest(reviewFiles(changeset.revision.files).find(({ path }) => path === key)!),
+					whole: true,
+					policy: policies.digest(key, policies.lenses(key).find(({ name }) => name === "correctness")!)!.value,
+				})),
+			},
+		);
+		return [run, records.round([run], undefined, [], [])];
+	};
+	const store = await GitRecordStore.open({ directory: scratch(), remote, payloads: reviewPayloads });
+	// Lands `written` on melian/state and gives the tip that holds them.
+	const land = async (written: SharedRecord[]) => {
+		await store.add(written.map((record) => record.toJSON()));
+		return (await store.read(changeset.id)).commit!;
+	};
+	// A round that skips correctness as covered, resting on `basis`.
+	const skipping = (basis: string, policyCommit = changeset.revision.base) => {
+		const account = records.account({
+			basis: { policy: policyCommit, store: { git: basis } },
+			checks: ["lens.correctness"],
+			records: [],
+			filled: [{ name: "lens.correctness", status: "skipped", reason: "owes nothing", cause: "covered" }],
+			allowSkip: ["lens.correctness"],
+			producers: [],
+			resolutionPolicy: null,
+		});
+		return [account, records.round([account], undefined, [], [])];
+	};
+	// A round that ran correctness on `keys` and skips nothing.
+	const running = (keys: string[], request: string) => {
+		const [run] = earlier(keys, request);
+		const account = records.account({
+			basis: null,
+			checks: ["lens.correctness"],
+			records: [run!],
+			filled: [],
+			allowSkip: [],
+			producers: [{ check: "lens.correctness", version: (run!.payload as { version: string }).version }],
+			resolutionPolicy: null,
+		});
+		return [run!, account, records.round([run!, account], undefined, [], [])];
+	};
+	let stderr = "";
+	const io = {
+		cwd: repo,
+		env: { ...process.env, MELIAN_STATE_DIR: scratch() } as NodeJS.ProcessEnv,
+		stdout: () => {},
+		stderr: (text: string) => {
+			stderr += text;
+		},
+		color: false,
+	};
+	const relay = async (written: SharedRecord[], ...extra: string[]) => {
+		const directory = scratch();
+		const artefact = await DirectoryRecordStore.open(directory, reviewPayloads);
+		await artefact.add(written.map((record) => record.toJSON()));
+		await artefact.close();
+		const { base, head } = changeset.revision;
+		return main(
+			[
+				"records",
+				"relay",
+				"#7",
+				"--from",
+				`dir:${directory}`,
+				"--expect-base",
+				base,
+				"--expect-head",
+				head,
+				...extra,
+			],
+			io,
+		);
+	};
+	const held = async () => (await store.read(changeset.id)).records.length;
+	return { earlier, running, land, skipping, relay, held, store, err: () => stderr };
+}
+
+describe("melian records relay, with a lens skipped as covered", { timeout: 60_000 }, () => {
+	it("relays a skip the store's state at its basis backs, and relays it again once it has landed", async () => {
+		const { earlier, land, skipping, relay, held, store, err } = await pullRequest();
+		try {
+			const basis = await land(earlier(["a.ts", "b.ts"], "e".repeat(64)));
+			const batch = skipping(basis);
+			expect([await relay(batch, "--check"), await held(), err()]).toEqual([0, 2, ""]);
+			expect([await relay(batch), await held(), err()]).toEqual([0, 4, ""]);
+			// A relay that landed the batch is repeated against a tip that now holds it.
+			expect([await relay(batch), await held(), err()]).toEqual([0, 4, ""]);
+		} finally {
+			await store.close();
+		}
+	});
+
+	it("refuses a skip the store's state at its basis does not back", async () => {
+		const { earlier, land, skipping, relay, held, store, err } = await pullRequest();
+		try {
+			const basis = await land(earlier(["a.ts"], "e".repeat(64)));
+			expect([await relay(skipping(basis)), await held()]).toEqual([1, 2]);
+			expect(err()).toContain("(otherSkips)");
+		} finally {
+			await store.close();
+		}
+	});
+
+	it("refuses a skip whose basis a record of the changeset landed after", async () => {
+		const { earlier, land, skipping, relay, held, store, err } = await pullRequest();
+		try {
+			const basis = await land(earlier(["a.ts", "b.ts"], "e".repeat(64)));
+			await land(earlier(["a.ts"], "f".repeat(64)));
+			expect([await relay(skipping(basis)), await held()]).toEqual([1, 4]);
+			expect(err()).toContain("whose records of the changeset differ from the tip's");
+		} finally {
+			await store.close();
+		}
+	});
+
+	it("refuses a skip when a record of the changeset lands between the relay's read and its add, and lands nothing", async () => {
+		const { earlier, land, skipping, relay, held, store, err } = await pullRequest();
+		try {
+			const basis = await land(earlier(["a.ts", "b.ts"], "e".repeat(64)));
+			const add = GitRecordStore.prototype.add;
+			const late = earlier(["a.ts"], "f".repeat(64));
+			vi.spyOn(GitRecordStore.prototype, "add").mockImplementationOnce(async function (
+				this: GitRecordStore,
+				...args
+			) {
+				await store.add(late.map((record) => record.toJSON()));
+				return add.apply(this, args);
+			});
+			expect([await relay(skipping(basis)), await held()]).toEqual([1, 4]);
+			expect(err()).toContain("the changeset's records on melian/state changed since the round's basis");
+		} finally {
+			await store.close();
+		}
+	});
+
+	it("adds a batch with no skip as covered with no check of the tip", async () => {
+		const { earlier, running, land, relay, held, store, err } = await pullRequest();
+		try {
+			await land(earlier(["a.ts", "b.ts"], "e".repeat(64)));
+			const adds = vi.spyOn(GitRecordStore.prototype, "add");
+			const reads = vi.spyOn(GitRecordStore.prototype, "readAt");
+			expect([await relay(running(["a.ts", "b.ts"], "c".repeat(64))), await held(), err()]).toEqual([0, 5, ""]);
+			expect([adds.mock.calls.map((call) => call.length), reads.mock.calls.length]).toEqual([[1], 0]);
+		} finally {
+			await store.close();
+		}
+	});
+
+	it("fails with the store's own error when it cannot read the basis, and never reads it as off the history", async () => {
+		const { earlier, land, skipping, relay, held, store, err } = await pullRequest();
+		try {
+			const basis = await land(earlier(["a.ts", "b.ts"], "e".repeat(64)));
+			vi.spyOn(GitRecordStore.prototype, "readAt").mockRejectedValueOnce(
+				new RecordError("unreachable", "the remote gave no answer"),
+			);
+			expect([await relay(skipping(basis)), await held()]).toEqual([1, 2]);
+			expect(err()).toContain("refused or failed the relay (unreachable)");
+		} finally {
+			await store.close();
+		}
+	});
+
+	it("refuses a skip whose basis is off melian/state's history", async () => {
+		const { earlier, land, skipping, relay, held, store, err } = await pullRequest();
+		try {
+			await land(earlier(["a.ts", "b.ts"], "e".repeat(64)));
+			expect([await relay(skipping("c".repeat(40))), await held()]).toEqual([1, 2]);
+			expect(err()).toContain("off the branch's history");
+		} finally {
+			await store.close();
+		}
+	});
+});
+
+// The cases are the decision's: every record of the changeset at the tip and not at the basis is a record of the batch,
+// and a batch carrying a copy of a record another round landed after the basis is refused.
+describe("sameRecords", () => {
+	it("takes a tip with nothing since the basis, in any order", () => {
+		expect(sameRecords(["b", "a"], ["a", "b"], ["x", "round-a"])).toBe(true);
+	});
+
+	it("takes a batch that reuses a record the basis already held", () => {
+		expect(sameRecords(["a", "round-1"], ["round-1", "a"], ["a", "x", "round-a"])).toBe(true);
+	});
+
+	it("takes a repeat that finds part of its own batch landed since the basis", () => {
+		expect(sameRecords(["x", "a"], ["a"], ["x", "round-a"])).toBe(true);
+	});
+
+	it("refuses another round's record on the tip since the basis", () => {
+		expect(sameRecords(["a", "y", "round-b"], ["a"], ["x", "round-a"])).toBe(false);
+	});
+
+	it("refuses a batch carrying a copy of a record another round landed after the basis", () => {
+		expect(sameRecords(["a", "x", "round-b"], ["a"], ["x", "round-a"])).toBe(false);
+	});
+
+	it("refuses a tip that no longer holds a record the basis held", () => {
+		expect(sameRecords(["a", "x"], ["a", "b"], ["x", "round-a"])).toBe(false);
+	});
+});

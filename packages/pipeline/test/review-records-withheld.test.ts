@@ -92,6 +92,7 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 
 	it("as a verification whose candidate failed with a provider's message", () => {
 		const record = records.verification("f".repeat(64), {
+			shown: [],
 			claims: [],
 			dismissals: [],
 			outcomes: [
@@ -108,6 +109,7 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 
 	it("save the code that the verifier left a claim unjudged, which its failed check carries", () => {
 		const record = records.verification("f".repeat(64), {
+			shown: [],
 			claims: [],
 			dismissals: [],
 			outcomes: [],
@@ -129,11 +131,12 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 				cited: [{ path: finding.properties.path, base: null, head: { mode: "100644", oid: "c".repeat(40) } }],
 			},
 		];
-		expect(bytes(records.verification("f".repeat(64), { claims, dismissals: [], outcomes: [] }))).not.toContain(
-			token,
-		);
+		expect(
+			bytes(records.verification("f".repeat(64), { shown: [], claims, dismissals: [], outcomes: [] })),
+		).not.toContain(token);
 		const producers = [{ check: "static.biome", version: token }];
 		const account = {
+			basis: null,
 			checks: ["static.biome"],
 			records: [],
 			filled: [],
@@ -165,6 +168,7 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 
 	it("as an account that filled a check with a reason and an error", () => {
 		const record = records.account({
+			basis: null,
 			checks: ["lens.tests"],
 			records: [],
 			filled: [{ name: "lens.tests", status: "failed", reason: token, error: token }],
@@ -283,14 +287,27 @@ describe("an exported record keeps what Melian defines", () => {
 				cited: [{ path: finding.properties.path, base: null, head: { mode: "100644", oid: "c".repeat(40) } }],
 			},
 		];
-		const record = records.verification("f".repeat(64), { claims, dismissals: [], outcomes: [] });
+		const lens = records.lens(
+			{ name: "security", version: "0123456789ab", level: "careful", request: "e".repeat(64), probe: false },
+			{ status: "unanswered", reason: "no reply" },
+			[{ finding, cited: claims[0]!.cited }],
+		);
+		const record = records.verification("f".repeat(64), { shown: [lens], claims, dismissals: [], outcomes: [] });
 		expect((payload(record).claims as { source: unknown }[])[0]!.source).toEqual({
 			check: "lens.security",
 			version: "0123456789ab@careful",
 		});
 		const producers = [{ check: "lens.security", version: "0123456789ab@careful" }];
 		const account = payload(
-			records.account({ checks: [], records: [], filled: [], allowSkip: [], producers, resolutionPolicy: null }),
+			records.account({
+				basis: null,
+				checks: [],
+				records: [],
+				filled: [],
+				allowSkip: [],
+				producers,
+				resolutionPolicy: null,
+			}),
 		);
 		expect((account.producers as { version: string }[])[0]!.version).toBe("0123456789ab@careful");
 	});
@@ -305,7 +322,15 @@ describe("an exported record keeps what Melian defines", () => {
 			{ check: "static.biome", version: "v2", ...(second === undefined ? {} : { ids: second }) },
 		];
 		const account = payload(
-			records.account({ checks: [], records: [], filled: [], allowSkip: [], producers, resolutionPolicy: null }),
+			records.account({
+				basis: null,
+				checks: [],
+				records: [],
+				filled: [],
+				allowSkip: [],
+				producers,
+				resolutionPolicy: null,
+			}),
 		);
 		expect(account.producers).toEqual([{ check: "static.biome", version: withheld, ids }]);
 	});
@@ -316,7 +341,15 @@ describe("an exported record keeps what Melian defines", () => {
 			{ check: "lens.security", version: "aaaaaaaaaaaa@careful" },
 		];
 		const account = payload(
-			records.account({ checks: [], records: [], filled: [], allowSkip: [], producers, resolutionPolicy: null }),
+			records.account({
+				basis: null,
+				checks: [],
+				records: [],
+				filled: [],
+				allowSkip: [],
+				producers,
+				resolutionPolicy: null,
+			}),
 		);
 		expect(account.producers).toEqual([
 			{ check: "lens.security", version: "aaaaaaaaaaaa@careful", ids: null },
@@ -352,6 +385,7 @@ describe("an exported record keeps what Melian defines", () => {
 
 	it("keeps the code of a check no record holds", () => {
 		const record = records.account({
+			basis: null,
 			checks: ["lens.tests"],
 			records: [],
 			filled: [{ name: "lens.tests", status: "skipped", reason: "no record" }],
@@ -391,6 +425,7 @@ describe("an exported record keeps what Melian defines", () => {
 
 	it("withholds a verifier candidate's reason and a triage failure, and keeps their codes", () => {
 		const record = records.verification("f".repeat(64), {
+			shown: [],
 			claims: [],
 			dismissals: [],
 			outcomes: [

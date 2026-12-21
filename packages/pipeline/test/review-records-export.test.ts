@@ -332,6 +332,7 @@ describe("a review that names a record store", () => {
 				fork: false,
 				tier: TierAccount.of(config, "full", selection.tierLenses()),
 				handedOver: headCodeChecks,
+				base: changeset.revision.base,
 			});
 			expect(batch.records).toHaveLength(stored.length);
 		} finally {

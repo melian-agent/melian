@@ -1,6 +1,7 @@
 import {
 	type AccountPayload,
 	type AccountPayloadV2,
+	type AccountPayloadV4,
 	Adjudication,
 	type ChangedFile,
 	type CheckPayload,
@@ -112,7 +113,7 @@ export type EndedDismissal = {
 type Pieces =
 	| {
 			readonly revision: string | undefined;
-			readonly account: AccountPayload | AccountPayloadV2;
+			readonly account: AccountPayloadV4 | AccountPayload | AccountPayloadV2;
 			readonly facts: RoundFacts;
 			readonly checks: CheckRecord[];
 			readonly sightings: StoredFinding[];
@@ -198,6 +199,15 @@ export class RecordedRound {
 		if ("refused" in contents) return notReviewed(this.id, contents.refused, context);
 		// `contents` refuses whatever the pieces refuse.
 		const pieces = this.#pieces as Decided;
+		// A round that read an answer leans on its basis whether or not it skips a lens, and this reader reads no store at
+		// one, so it reads every such round not reviewed, by the owed-only round decision; issue #877 reads them,
+		// under the basis policy alone, so the checkout's policy below never decides one.
+		if ("basis" in pieces.account && pieces.account.basis !== null)
+			return notReviewed(
+				this.id,
+				"names a basis, and no reader of a round's records reads a store at one yet",
+				context,
+			);
 		const producers: Producer[] = pieces.account.producers.map(({ check, version, ids }) => ({
 			check,
 			...(version === null ? {} : { version }),
@@ -315,7 +325,7 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 	if (accountRecord === undefined) return { refused: "names no account, or more than one" };
 	if ((accountRecord.payload as { v: number }).v === 1)
 		return { refused: "names an account written before accounts named their resolution policy" };
-	const account = accountRecord.payload as AccountPayload | AccountPayloadV2;
+	const account = accountRecord.payload as AccountPayloadV4 | AccountPayload | AccountPayloadV2;
 	const named = round.manifest()!.read.filter((entry) => entry.kind !== "account");
 	const ids = named.map((entry) => entry.id).sort();
 	if (accountRecord.key !== accountKey(round.revision ?? null, account) || account.records.join() !== ids.join())

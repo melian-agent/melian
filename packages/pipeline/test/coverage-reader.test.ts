@@ -1,7 +1,9 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import * as core from "@melian-agent/core";
 import {
 	Changeset,
 	canonicalJson,
@@ -19,12 +21,13 @@ import {
 	RecordSet,
 	Revision,
 	reviewPayloads,
+	type ScrutinyLevel,
 	SharedRecord,
 	StandardsReading,
 	type StoredFinding,
 	snippetHash,
 } from "@melian-agent/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
 	CoverageAnswer,
 	CoverageReader,
@@ -40,6 +43,12 @@ import { PolicyDigest } from "../src/policy-digest.ts";
 import type { LensRunOutcome } from "../src/review-records.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { baseAndHead, commit, gitIn, removeRepository } from "./fixtures/repo.ts";
+
+// The rename lookup, spied on and run as it is, so a test can see what each lookup was asked.
+vi.mock("@melian-agent/core", async (original) => {
+	const actual = await original<typeof core>();
+	return { ...actual, movedPaths: vi.fn(actual.movedPaths) };
+});
 
 // Each file's object at the base and the head, by one hex digit, `null` where the side holds no such path.
 type World = Readonly<Record<string, readonly [string | null, string | null]>>;
@@ -230,15 +239,54 @@ const round = (sides: Sides, read: readonly SharedRecord[]) =>
 // Lens runs with the round of their revision that names them.
 const reviewed = (...runs: SharedRecord[]) => [...runs, round(Revision.parseKey(runs[0]!.revision!)!, runs)];
 
-// A verification with one claim for each sighting given, each citing `cited`, or the first sighting's files.
+// A version 5 verification, whose claims name no texts and no probes.
+const verificationV5 = (record: SharedRecord) =>
+	older(record, (stored) => ({
+		v: 5,
+		claims: (stored.claims as { from: unknown; probed: unknown }[]).map(({ from: _, probed: __, ...claim }) => claim),
+	}));
+
+// A version 5 verification with one claim for each sighting given, each citing `cited`, or the first sighting's files.
 function verdict(
 	sightings: StoredFinding | readonly StoredFinding[],
 	world: World,
 	outcome: "confirmed" | "plausible" | "refuted",
 	cited?: readonly string[],
 ) {
+	return verificationV5(written(sightings, world, outcome, cited));
+}
+
+// The verification as the writer writes it, at the newest version.
+function written(
+	sightings: StoredFinding | readonly StoredFinding[],
+	world: World,
+	outcome: "confirmed" | "plausible" | "refuted",
+	cited?: readonly string[],
+) {
 	const each = [sightings].flat();
+	// The writer names the texts its verifier was shown, so each lens's sightings are shown in a record of their own; the
+	// version 5 form leaves those names out again.
+	const lenses = new Map<string, StoredFinding[]>();
+	for (const sighting of each) {
+		const { check, version } = sighting.properties.source;
+		lenses.set(`${check} ${version}`, [...(lenses.get(`${check} ${version}`) ?? []), sighting]);
+	}
+	const shown = [...lenses.entries()].map(([source, group]) => {
+		const [check, version] = source.split(" ") as [string, string];
+		const [lensVersion, level] = version.split("@") as [string, ScrutinyLevel];
+		return ReviewRecords.of(changeset, R1).lens(
+			{ name: check.slice("lens.".length), version: lensVersion, level, request: "f".repeat(64), probe: false },
+			{ status: "unanswered", reason: "shown to the verifier" },
+			group.map((finding) => ({
+				finding,
+				cited: Finding.from(finding)
+					.cited()
+					.map((path) => entries(world, path)),
+			})),
+		);
+	});
 	return ReviewRecords.of(changeset, R1).verification((++requests).toString(16).padStart(64, "0"), {
+		shown,
 		claims: each.map((sighting) => ({
 			id: sighting.properties.id,
 			source: sighting.properties.source,
@@ -298,10 +346,13 @@ type Now = {
 	readonly keys?: readonly string[];
 	readonly sides?: Sides;
 	readonly mergeBases?: MergeBases;
+	// Where each head's files went; by default every fixture head's stayed where they were.
+	readonly moved?: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
 };
 const present = (now: Now) => {
 	const keys = now.keys ?? ["a.ts"];
 	return PresentChange.of({
+		moved: now.moved ?? Object.fromEntries(["b", "c", "d"].map((digit) => [at(digit).head, {}])),
 		revision: Revision.key(now.sides ?? R1),
 		keys,
 		mergeBases: now.mergeBases ?? "one",
@@ -371,6 +422,7 @@ describe("rule 1: a lens record counts when a round of its own revision names it
 	it("counts a round that names an account record beside its lens record", () => {
 		const record = run({ world: W1 });
 		const account = ReviewRecords.of(changeset, R1).account({
+			basis: null,
 			checks: ["lens.correctness"],
 			records: [record],
 			filled: [],
@@ -490,6 +542,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			changed: pairs(W1, ["a.ts"]),
 			rows: { "a.ts": "e".repeat(64) },
 			cited: pairs(W1, ["a.ts"]),
+			moved: {},
 		});
 		const set = RecordSet.of(reviewed(record), { counts: everyRecordCounts, payloads: reviewPayloads });
 		expect(CoverageReader.of(set, changeset).read(now, lenses()).rows[0]!.reasons).toEqual(["fileChanged"]);
@@ -510,6 +563,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			}),
 			rows: { "a.ts": rowsOf(W1, "a.ts") },
 			cited: pairs(W1, ["a.ts"]),
+			moved: {},
 		});
 		const set = RecordSet.of(reviewed(record), { counts: everyRecordCounts, payloads: reviewPayloads });
 		expect(CoverageReader.of(set, changeset).read(now, lenses()).rows[0]!.reasons).toEqual(["fileChanged"]);
@@ -896,24 +950,28 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		]);
 	});
 
-	// Version 5 added each outcome's members; its claims are version 4's, so both judge alike.
-	it.each([
-		["4", (record: SharedRecord) => older(record, () => ({ v: 4 }))],
-		["5", (record: SharedRecord) => record],
+	// Version 5 added each outcome's members; its claims are version 4's, so both judge alike. Version 6 names the texts
+	// and probes each claim's verifier was shown, which the reader leaves to issue 873, so it judges alike too.
+	type Judged = (F: StoredFinding, world: World, outcome: "confirmed" | "refuted") => SharedRecord;
+	it.each<[string, Judged]>([
+		["4", (F, world, outcome) => older(verdict(F, world, outcome), () => ({ v: 4 }))],
+		["5", verdict],
+		["6", written],
 	])("applies a version %s verification's refutation, and a confirmation over it", (_, as) => {
 		const world: World = { ...W1, "x.ts": ["5", "5"] };
 		const F = finding("a.ts", { evidence: ["x.ts"] });
 		const sighted = reviewed(run({ world, sightings: [F] }));
-		const refuted = as(verdict(F, world, "refuted"));
+		const refuted = as(F, world, "refuted");
+		expect(refuted.payload).toMatchObject({ v: Number(_) });
 		expect(summary(read([...sighted, ...reviewed(refuted)], { world }), { F }).slice(1)).toEqual(["F: refuted"]);
-		const confirmed = as(verdict(F, world, "confirmed"));
+		const confirmed = as(F, world, "confirmed");
 		expect(summary(read([...sighted, ...reviewed(refuted, confirmed)], { world }), { F }).slice(1)).toEqual([
 			"F: verified",
 		]);
 	});
 
 	it("refuses a verification of a version past the newest, and never reads it as judging nothing", () => {
-		expect(() => older(verdict(finding("a.ts"), W1, "refuted"), () => ({ v: 6 }))).toThrow(
+		expect(() => older(verdict(finding("a.ts"), W1, "refuted"), () => ({ v: 7 }))).toThrow(
 			/at \/v: must be equal to constant/,
 		);
 	});
@@ -1315,6 +1373,37 @@ describe("the answer whole", () => {
 				"3 version 1 dismissals apply nowhere.",
 			].join("\n")}\n`,
 		);
+	});
+});
+
+describe("covered: a lens name with no owed row", () => {
+	const row = (key: string, lens: string, owed: boolean): ReadRow => ({
+		key,
+		lens,
+		version: correctness.version,
+		level: "careful",
+		owed,
+		reasons: owed ? ["noRecord"] : [],
+		records: {},
+		coveredBy: [],
+	});
+	const answer = (mergeBases: MergeBases) =>
+		new CoverageAnswer({
+			revision: "r",
+			mergeBases,
+			rows: [row("a.ts", "correctness", false), row("a.ts", "contracts", false), row("b.ts", "contracts", true)],
+			findings: [],
+			candidates: [],
+			stoppedShort: 0,
+			legacyDismissals: 0,
+		});
+
+	it("names each lens asked about with no owed row, one with no row at all included, in the order asked", () => {
+		expect(answer("one").covered(["tests", "contracts", "correctness"])).toEqual(["tests", "correctness"]);
+	});
+
+	it("names none for a head with no merge base, which nothing covers", () => {
+		expect(answer("none").covered(["tests", "correctness"])).toEqual([]);
 	});
 });
 
@@ -1747,7 +1836,11 @@ describe("on real git", () => {
 
 	// A counted lens run as the review records it: each changed file shown whole at its entries now, and each sighting
 	// citing its files at theirs.
-	async function reviewedNow(changeset: Changeset, sightings: readonly StoredFinding[] = []): Promise<RecordSet> {
+	async function reviewedNow(
+		changeset: Changeset,
+		sightings: readonly StoredFinding[] = [],
+		lens = correctness,
+	): Promise<RecordSet> {
 		const { revision } = changeset;
 		const changed = await TreePairs.ofChange(changeset);
 		const cited = sightings.flatMap((each) => Finding.from(each).cited());
@@ -1759,7 +1852,7 @@ describe("on real git", () => {
 		);
 		const rows = new Map(reviewFiles(revision.files).map((file) => [file.path, diffRowsDigest(file)]));
 		const record = ReviewRecords.of(changeset.id, revision).lens(
-			{ name: "correctness", version: correctness.version, level: "careful", request: "a".repeat(64), probe: false },
+			{ name: "correctness", version: lens.version, level: "careful", request: "a".repeat(64), probe: false },
 			{ status: "done", model: "fake/heavy" },
 			sightings.map((finding) => ({
 				finding,
@@ -1770,7 +1863,7 @@ describe("on real git", () => {
 			{
 				name: "lens.correctness",
 				status: "ran",
-				version: correctness.version,
+				version: lens.version,
 				level: "careful",
 				lineage: { model: "fake/heavy", by: "melian.yaml", outside: false },
 			},
@@ -1781,7 +1874,7 @@ describe("on real git", () => {
 					...changed.entries(path),
 					rows: rows.get(path)!,
 					whole: true,
-					policy: digestOf(correctness).value,
+					policy: digestOf(lens).value,
 				})),
 			},
 		);
@@ -1944,6 +2037,399 @@ describe("on real git", () => {
 		writeFileSync(Buffer.concat([Buffer.from(`${repo}/`), unchanged]), "changed\n");
 		commit(repo, {});
 		await expect(Changeset.resolve(repo, "main...feature")).rejects.toThrow(/not UTF-8/);
+	});
+
+	describe("a fallen sighting's debt follows its file through a rename (issue #870)", () => {
+		const body = (name: string, from = 0) =>
+			`${Array.from({ length: 40 }, (_, line) => `${line < from ? "rewritten" : name} line ${line}`).join("\n")}\n`;
+		const cart = { "src/cart.ts": body("cart"), "src/price.ts": "p1\n" };
+		const h1 = { "src/cart.ts": `${body("cart")}h1\n`, "src/price.ts": "p2\n" };
+
+		// A review at H1 of `main...feature` sighting a finding on `sighted`, then `move` makes H2: each row at H2.
+		async function rows(
+			repo: string,
+			sighted: string,
+			move: () => void,
+		): Promise<{ rows: string[]; set: RecordSet; changeset: Changeset }> {
+			repos.push(repo);
+			const set = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [finding(sighted)]);
+			move();
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const answered = summary(await answer(changeset, set)).filter((row) => row.includes(" correctness: "));
+			return { rows: answered, set, changeset };
+		}
+
+		it("follows a rename alone", async () => {
+			const repo = baseAndHead(cart, h1);
+			const {
+				rows: answered,
+				set,
+				changeset,
+			} = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				commit(repo, {});
+			});
+			// A lens record that names no revision counts for nothing, so it neither breaks the lookup nor moves a debt.
+			const { revision: _, ...unnamed } = set
+				.records()
+				.find((each) => each.kind === "lens")!
+				.toJSON();
+			const more = RecordSet.of([...set.records(), SharedRecord.parse(unnamed, reviewPayloads)], {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			expect(summary(await answer(changeset, more)).filter((row) => row.includes(" correctness: "))).toEqual(
+				answered,
+			);
+			expect(answered).toEqual([
+				"src/basket.ts correctness: changedFinding,noRecord",
+				"src/price.ts correctness: covered",
+			]);
+		});
+
+		it("follows a rename with an edit", async () => {
+			const repo = baseAndHead(cart, h1);
+			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				commit(repo, { "src/basket.ts": `${body("cart")}h2\n` });
+			});
+			expect(answered).toEqual([
+				"src/basket.ts correctness: changedFinding,noRecord",
+				"src/price.ts correctness: covered",
+			]);
+		});
+
+		it("follows a chain of renames across two revisions", async () => {
+			const repo = baseAndHead({ "src/a.ts": body("a"), "src/price.ts": "p1\n" }, { "src/price.ts": "p2\n" });
+			gitIn(repo, "mv", "src/a.ts", "src/b.ts");
+			commit(repo, {});
+			const { rows: answered } = await rows(repo, "src/b.ts", () => {
+				gitIn(repo, "mv", "src/b.ts", "src/c.ts");
+				commit(repo, {});
+			});
+			expect(answered).toEqual([
+				"src/c.ts correctness: changedFinding,noRecord",
+				"src/price.ts correctness: covered",
+			]);
+		});
+
+		// git's base-to-head diff calls src/cart.ts modified here; only a diff that breaks rewrites sees the swap.
+		it("follows the content, and keeps the old path, when another file is renamed into it", async () => {
+			const repo = baseAndHead({ ...cart, "src/other.ts": body("other") }, h1);
+			const swap = () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				gitIn(repo, "mv", "src/other.ts", "src/cart.ts");
+				commit(repo, {});
+			};
+			const { rows: answered, set, changeset } = await rows(repo, "src/cart.ts", swap);
+			const expected = [
+				"src/basket.ts correctness: changedFinding,noRecord",
+				"src/cart.ts correctness: changedFinding,fileChanged",
+				"src/other.ts correctness: noRecord",
+				"src/price.ts correctness: covered",
+			];
+			expect(answered).toEqual(expected);
+			// The same records in the other arrival order, and the answer computed again from nothing stored, agree.
+			const reversed = RecordSet.of([...set.records()].reverse(), {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			for (const records of [reversed, set])
+				expect(summary(await answer(changeset, records)).filter((row) => row.includes(" correctness: "))).toEqual(
+					expected,
+				);
+		});
+
+		// The superset takes in a file modified at its path, which a rewrite may have moved the content into.
+		it("follows each sighting through its own head's renames, one head's lookup at a time", async () => {
+			// H1 sights F on cart.ts; H2 moves it to basket.ts, writes a new cart.ts and sights G there; H3 moves that to bag.ts.
+			const repo = baseAndHead(cart, h1);
+			repos.push(repo);
+			const first = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [finding("src/cart.ts")]);
+			gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+			commit(repo, { "src/cart.ts": body("bag") });
+			const second = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [
+				finding("src/cart.ts", { rule: "other" }),
+			]);
+			gitIn(repo, "mv", "src/cart.ts", "src/bag.ts");
+			commit(repo, {});
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const [f, g] = [first, second].map((set) => set.records().find((each) => each.kind === "lens")!.id);
+			// A stand-in for git, first on PATH, that logs when each rename lookup starts and ends.
+			const bin = mkdtempSync(join(tmpdir(), "melian-git-"));
+			repos.push(bin);
+			const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+			const log = join(bin, "log");
+			writeFileSync(
+				join(bin, "git"),
+				`#!/bin/sh\ncase " $* " in *" -B "*) echo start >> '${log}'; sleep 0.3; '${real}' "$@"; code=$?; echo end >> '${log}'; exit $code ;; esac\nexec '${real}' "$@"\n`,
+				{ mode: 0o755 },
+			);
+			for (const records of [
+				[...first.records(), ...second.records()],
+				[...second.records(), ...first.records()],
+			]) {
+				const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
+				rmSync(log, { force: true });
+				vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+				let now: PresentChange;
+				try {
+					now = await PresentChange.read(changeset, set);
+				} finally {
+					vi.unstubAllEnvs();
+				}
+				expect(readFileSync(log, "utf8")).toBe("start\nend\nstart\nend\n");
+				const owed = CoverageReader.of(set, changeset.id)
+					.read(now, lenses())
+					.rows.filter(({ records }) => records.changedFinding !== undefined)
+					.map(({ key, records }) => [key, records.changedFinding]);
+				expect(owed).toEqual([
+					["src/bag.ts", [g]],
+					["src/basket.ts", [f]],
+				]);
+			}
+			// The second head has what the first lookup left of the pass's deadline, and no lookup once it is spent.
+			const set = RecordSet.of([...first.records(), ...second.records()], {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			const deadlines = async (times: number[], deadlineMs?: number) => {
+				vi.mocked(core.movedPaths).mockClear();
+				const clock = () => times.shift() ?? 61_000;
+				await PresentChange.read(changeset, set, deadlineMs === undefined ? { clock } : { clock, deadlineMs });
+				return vi.mocked(core.movedPaths).mock.calls.map((call) => call[4]);
+			};
+			expect(await deadlines([1_000, 1_000, 31_000])).toEqual([60_000, 30_000]);
+			expect(await deadlines([1_000, 1_000, 61_000])).toEqual([60_000]);
+			expect(await deadlines([1_000, 1_000, 1_050], 100)).toEqual([100, 50]);
+			expect(await deadlines([1_000, 1_000, 1_100], 100)).toEqual([100]);
+		});
+
+		it("tells a moved file's debt to a variant by the digest the sighting's own path was shown under", async () => {
+			// A1 sighted the finding and is gone; A2 shares its scope and so its digest, and B has its own.
+			const variant = (scope: string, digit: string) =>
+				Lens.from({ ...correctness.toJSON(), scope, version: digit.repeat(12) });
+			const [A1, A2, B] = [variant("a", "a"), variant("a", "c"), variant("b", "b")];
+			const repo = baseAndHead(cart, h1);
+			repos.push(repo);
+			const then = await reviewedNow(
+				await Changeset.resolve(repo, "main...feature"),
+				[finding("src/cart.ts", { version: A1.version })],
+				A1,
+			);
+			gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+			commit(repo, {});
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const silent = [A2, B].map(async (lens) => [...(await reviewedNow(changeset, [], lens)).records()]);
+			const set = RecordSet.of([...then.records(), ...(await Promise.all(silent)).flat()], {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			const answered = CoverageReader.of(set, changeset.id).read(await PresentChange.read(changeset, set), {
+				lenses: () => [A2, B],
+				digest: (_key: string, lens: Pick<Lens, "name" | "version">) =>
+					digestOf([A1, A2, B].find((each) => each.version === lens.version)!),
+			});
+			expect(
+				answered.rows
+					.filter(({ key }) => key === "src/basket.ts")
+					.map(({ version, owed, reasons }) => ({ version, owed, reasons })),
+			).toEqual([
+				{ version: A2.version, owed: true, reasons: ["changedFinding"] },
+				{ version: B.version, owed: false, reasons: [] },
+			]);
+		});
+
+		// Git ignores a CR before LF when it weighs text, but not in a file the head marks binary.
+		it("reads attributes from the change's base, never from a head", async () => {
+			const lines = (end: string) => Array.from({ length: 40 }, (_, line) => `cart line ${line}${end}`).join("");
+			const repo = baseAndHead(
+				{ "src/cart.ts": lines("\r\n"), "src/price.ts": "p1\n" },
+				{ "src/cart.ts": `${lines("\r\n")}h1\r\n`, "src/price.ts": "p2\n" },
+			);
+			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "rm", "--quiet", "src/cart.ts");
+				commit(repo, { ".gitattributes": "*.ts -diff\n", "src/basket.ts": `${lines("\n")}h1\n` });
+			});
+			expect(answered.filter((row) => row.startsWith("src/"))).toEqual([
+				"src/basket.ts correctness: changedFinding,noRecord",
+				"src/price.ts correctness: covered",
+			]);
+		});
+
+		// The destination may lie outside the lens's paths, so the old path keeps the debt beside it.
+		it("keeps the debt on the old path when the content moves to a file outside the lens's paths", async () => {
+			const repo = baseAndHead({ ...cart, "src/other.ts": body("other") }, h1);
+			const { set, changeset } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				gitIn(repo, "mv", "src/other.ts", "src/cart.ts");
+				commit(repo, {});
+			});
+			const answered = CoverageReader.of(set, changeset.id).read(await PresentChange.read(changeset, set), {
+				...lenses(),
+				lenses: (key: string) => (key === "src/cart.ts" ? [correctness] : []),
+			});
+			expect(summary(answered).filter((row) => row.includes(" correctness: "))).toEqual([
+				"src/cart.ts correctness: changedFinding,fileChanged",
+			]);
+		});
+
+		// A named limit, issue #875. Selection reads the base-to-head paths alone. A chain that leaves the lens's paths takes
+		// the debt where the lens has no row, and no review runs it there.
+		it("loses the debt when a chain of renames leaves the lens's paths", async () => {
+			const repo = baseAndHead(
+				{ "outside/a.ts": body("a"), "outside/price.ts": "p1\n" },
+				{ "outside/price.ts": "p2\n" },
+			);
+			mkdirSync(join(repo, "inside"));
+			gitIn(repo, "mv", "outside/a.ts", "inside/b.ts");
+			commit(repo, {});
+			const { set, changeset } = await rows(repo, "inside/b.ts", () => {
+				gitIn(repo, "mv", "inside/b.ts", "outside/c.ts");
+				commit(repo, {});
+			});
+			const answered = CoverageReader.of(set, changeset.id).read(await PresentChange.read(changeset, set), {
+				...lenses(),
+				lenses: (key: string) => (key.startsWith("inside/") ? [correctness] : []),
+			});
+			expect(changeset.revision.files.map(({ path }) => path)).toEqual(["outside/c.ts", "outside/price.ts"]);
+			expect(answered.rows).toEqual([]);
+			expect(answered.findings.map(({ standing }) => standing)).toEqual([false]);
+		});
+
+		// A named limit. A finding's ID hashes its path, so the same defect sighted again after a rename is another finding.
+		it("keeps the debt when the variant sights the same defect again at the renamed path", async () => {
+			const repo = baseAndHead(cart, h1);
+			const { set, changeset } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				commit(repo, {});
+			});
+			const [before, after] = [finding("src/cart.ts"), finding("src/basket.ts")];
+			const again = await reviewedNow(changeset, [after]);
+			const both = RecordSet.of([...set.records(), ...again.records()], {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			const answered = await answer(changeset, both);
+			expect(answered.findings.map(({ id, standing }) => [id, standing])).toEqual([
+				[after.properties.id, true],
+				[before.properties.id, false],
+			]);
+			expect(summary(answered).filter((row) => row.includes(" correctness: "))).toEqual([
+				"src/basket.ts correctness: changedFinding",
+				"src/price.ts correctness: covered",
+			]);
+		});
+
+		// Git calls the second copy a copy, and a copy leaves the destination unknown, so every changed file is owed.
+		it("owes every changed file when the content is duplicated into two additions", async () => {
+			const repo = baseAndHead(cart, h1);
+			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				commit(repo, { "src/bag.ts": `${body("cart")}h1\n` });
+			});
+			expect(answered).toEqual([
+				"src/bag.ts correctness: changedFinding,noRecord",
+				"src/basket.ts correctness: changedFinding,noRecord",
+				"src/price.ts correctness: changedFinding",
+			]);
+		});
+
+		// The old path leaves the change, so without the copy the debt would land on no row.
+		it("owes every changed file when the content is copied away and the old path restored to the base", async () => {
+			const repo = baseAndHead(cart, h1);
+			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+				commit(repo, { "src/basket.ts": `${body("cart")}h1\n`, "src/cart.ts": body("cart") });
+			});
+			expect(answered).toEqual([
+				"src/basket.ts correctness: changedFinding,noRecord",
+				"src/price.ts correctness: changedFinding",
+			]);
+		});
+
+		it("owes every file the change touches when the sighting's head is gone from the clone", async () => {
+			const repo = baseAndHead(cart, h1);
+			const gone = gitIn(repo, "rev-parse", "HEAD");
+			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "reset", "--quiet", "--hard", "main");
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				commit(repo, { "src/basket.ts": `${body("cart")}h2\n`, "src/new.ts": "n\n", "src/price.ts": "p3\n" });
+				gitIn(repo, "reflog", "expire", "--expire=now", "--all");
+				gitIn(repo, "gc", "--quiet", "--prune=now");
+				expect(() => gitIn(repo, "cat-file", "-e", gone)).toThrow();
+			});
+			expect(answered).toEqual([
+				"src/basket.ts correctness: changedFinding,noRecord",
+				"src/new.ts correctness: changedFinding,noRecord",
+				"src/price.ts correctness: changedFinding,fileChanged",
+			]);
+		});
+
+		it("looks up no head once the pass's one deadline of 60 seconds has gone", async () => {
+			const repo = baseAndHead(cart, h1);
+			const { set, changeset } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				commit(repo, {});
+			});
+			const { base, head } = changeset.revision;
+			const sightedAt = Revision.parseKey(set.records().find((each) => each.kind === "lens")!.revision!)!.head;
+			const lookups = async (elapsed: number) => {
+				vi.mocked(core.movedPaths).mockClear();
+				const times = [1_000, 1_000 + elapsed];
+				const now = await PresentChange.read(changeset, set, { clock: () => times.shift() ?? 1_000 + elapsed });
+				// Each lookup reads attributes from the change's base and has what is left of the pass; a head looked up
+				// nowhere owes every changed file.
+				return {
+					calls: vi.mocked(core.movedPaths).mock.calls,
+					price: now.reaches(sightedAt, "src/cart.ts", "src/price.ts"),
+				};
+			};
+			expect(await lookups(0)).toEqual({ calls: [[repo, base, sightedAt, head, 60_000]], price: false });
+			expect((await lookups(59_999)).calls).toEqual([[repo, base, sightedAt, head, 1]]);
+			expect(await lookups(60_000)).toEqual({ calls: [], price: true });
+		});
+
+		// The named limit: git pairs content only into an added file or a rewrite past -B's threshold. Past 50% similarity a
+		// rename reads as a deletion and an addition, the debt stays on the deleted path, and the new file is owed one read.
+		it("leaves the debt on the deleted path when the rewrite passes git's rename threshold", async () => {
+			const repo = baseAndHead(cart, h1);
+			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				commit(repo, { "src/basket.ts": body("cart", 30) });
+			});
+			expect(answered).toEqual([
+				"src/basket.ts correctness: noRecord",
+				"src/cart.ts correctness: changedFinding,fileChanged",
+				"src/price.ts correctness: covered",
+			]);
+		});
+
+		// The named limit. Both files are modified, so git pairs nothing, and the old path has left the change.
+		it("loses the debt when the content is written over an existing similar file and the old path restored", async () => {
+			const similar = `basket first\n${body("cart").split("\n").slice(1).join("\n")}`;
+			const repo = baseAndHead({ ...cart, "src/basket.ts": similar }, h1);
+			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
+				commit(repo, { "src/basket.ts": `${body("cart")}h1\n`, "src/cart.ts": body("cart") });
+			});
+			expect(answered).toEqual(["src/basket.ts correctness: noRecord", "src/price.ts correctness: covered"]);
+		});
+
+		// The named limit. Git's -C weighs only changed files as sources, and the sighted file is unchanged.
+		it("owes nothing for a copy of an unchanged sighted file", async () => {
+			const repo = baseAndHead(cart, { "src/price.ts": "p2\n" });
+			repos.push(repo);
+			const set = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [
+				finding("src/cart.ts", { evidence: ["src/price.ts"] }),
+			]);
+			commit(repo, { "src/basket.ts": body("cart"), "src/price.ts": "p3\n" });
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const answered = await answer(changeset, set);
+			expect(answered.findings.map(({ standing }) => standing)).toEqual([false]);
+			expect(summary(answered).filter((row) => row.includes(" correctness: "))).toEqual([
+				"src/basket.ts correctness: noRecord",
+				"src/price.ts correctness: fileChanged",
+			]);
+		});
 	});
 });
 
@@ -2331,5 +2817,38 @@ describe("rule 6 at later heads", () => {
 		const now: Now = { world: { "a.ts": ["1", "1"], "b.ts": ["7", "8"] }, keys: ["b.ts"], sides: R2 };
 		const answer = read([...records, ...reviewed(run({ world: now.world, shown: ["b.ts"], sides: R2 }))], now);
 		expect(summary(answer, { F })).toEqual(["b.ts correctness: covered", "F: fallen"]);
+	});
+});
+
+describe("a change given whole", () => {
+	const rows = (moved: Now["moved"]) =>
+		summary(
+			read(reviewed(run({ world: W1, sightings: [finding("a.ts")] })), {
+				world: { ...W2, "n.ts": [null, "4"] },
+				keys: ["a.ts", "n.ts"],
+				moved,
+			}),
+		).filter((row) => row.includes(" correctness: "));
+
+	it("follows each head's files where the caller says they went", () => {
+		expect(rows({ [R1.head]: {} })).toEqual([
+			"a.ts correctness: changedFinding,fileChanged",
+			"n.ts correctness: noRecord",
+		]);
+		expect(rows({ [R1.head]: { "a.ts": "n.ts" } })).toEqual([
+			"a.ts correctness: changedFinding,fileChanged",
+			"n.ts correctness: changedFinding,noRecord",
+		]);
+		// Another head, named first, says its files went elsewhere; the sighting's own head decides.
+		expect(rows({ [R2.head]: { "a.ts": "m.ts" }, [R1.head]: { "a.ts": "n.ts" } })).toEqual([
+			"a.ts correctness: changedFinding,fileChanged",
+			"n.ts correctness: changedFinding,noRecord",
+		]);
+	});
+
+	it("owes every key for a head the caller cannot place, or does not name", () => {
+		const every = ["a.ts correctness: changedFinding,fileChanged", "n.ts correctness: changedFinding,noRecord"];
+		expect(rows({ [R1.head]: null })).toEqual(every);
+		expect(rows({})).toEqual(every);
 	});
 });

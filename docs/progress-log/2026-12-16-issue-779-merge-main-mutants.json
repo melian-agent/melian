@@ -1,0 +1,117 @@
+{
+	"note": "Every mutant scripts/instrument-mutants.mjs gives on the lines of sandbox-workspace.ts the merge of main changed, from 3985be12e to 1985dd9e8, with the strengthened test of the next commit; the file sends signals, so melian mutants list sets it aside. The named test ran alone: it passed unmutated and failed under each mutant, with one test collected, and the runner checked the text each mutant replaced. None touches a kill call.",
+	"range": "3985be12e...1985dd9e8",
+	"total": 9,
+	"omitted": 0,
+	"unmutated": [],
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 426,
+			"column": 32,
+			"endLine": 426,
+			"endColumn": 38,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > refuses the network and a relative path",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 501,
+			"column": 40,
+			"endLine": 503,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > refuses the network and a relative path",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 502,
+			"column": 27,
+			"endLine": 502,
+			"endColumn": 40,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > refuses the network and a relative path",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 505,
+			"column": 81,
+			"endLine": 540,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > refuses the network and a relative path",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 509,
+			"column": 6,
+			"endLine": 509,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > refuses the network and a relative path",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 509,
+			"column": 6,
+			"endLine": 509,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > refuses the network and a relative path",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 509,
+			"column": 6,
+			"endLine": 509,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "request.reach === \"none\"",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > refuses the network and a relative path",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 509,
+			"column": 24,
+			"endLine": 509,
+			"endColumn": 30,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > refuses the network and a relative path",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 509,
+			"column": 57,
+			"endLine": 509,
+			"endColumn": 70,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > refuses the network and a relative path",
+			"survivorClasses": []
+		}
+	]
+}

@@ -1,0 +1,193 @@
+{
+	"note": "Mutants of the UTF-8 refusal in walk, the scratch removal in start, and the npm project removal the new assertion covers, enumerated with scripts/instrument-mutants.mjs over the changed lines at a961011, each claimed kill run alone against its named test, which passed unmutated first.",
+	"range": "4c786b0...a961011",
+	"total": 15,
+	"omitted": 0,
+	"unmutated": [],
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 337,
+			"column": 11,
+			"endLine": 339,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > opens no workspace when npm's configuration loader throws, and repeats none of its text",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 338,
+			"column": 20,
+			"endLine": 338,
+			"endColumn": 52,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > opens no workspace when npm's configuration loader throws, and repeats none of its text",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 338,
+			"column": 33,
+			"endLine": 338,
+			"endColumn": 37,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > opens no workspace when npm's configuration loader throws, and repeats none of its text",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 338,
+			"column": 46,
+			"endLine": 338,
+			"endColumn": 50,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"claim": "equivalent",
+			"evidence": "force only quiets a missing path, and mkdtemp made this project a few lines above, with nothing removing it before the finally",
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 522,
+			"column": 7,
+			"endLine": 522,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > opens a Gradle project, whose gradle.properties the list names only under ~/.gradle",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 522,
+			"column": 7,
+			"endLine": 522,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > refuses a name that is not UTF-8, whose decoded spelling can name a decoy beside it",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 522,
+			"column": 27,
+			"endLine": 522,
+			"endColumn": 37,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > opens a Gradle project, whose gradle.properties the list names only under ~/.gradle",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 522,
+			"column": 47,
+			"endLine": 522,
+			"endColumn": 109,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > refuses a name that is not UTF-8, whose decoded spelling can name a decoy beside it",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 522,
+			"column": 58,
+			"endLine": 522,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > openedDirectories > refuses a name that is not UTF-8, whose decoded spelling can name a decoy beside it",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 672,
+			"column": 47,
+			"endLine": 672,
+			"endColumn": 64,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > wraps the command with the home directory and the list denied, the copy and its scratch writable",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 673,
+			"column": 6,
+			"endLine": 702,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > removes the scratch it made when it cannot build the command",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 702,
+			"column": 18,
+			"endLine": 706,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > removes the scratch it made when it cannot build the command",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 704,
+			"column": 16,
+			"endLine": 704,
+			"endColumn": 48,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > removes the scratch it made when it cannot build the command",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 704,
+			"column": 29,
+			"endLine": 704,
+			"endColumn": 33,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.start > removes the scratch it made when it cannot build the command",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 704,
+			"column": 42,
+			"endLine": 704,
+			"endColumn": 46,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"claim": "equivalent",
+			"evidence": "force only quiets a missing path, and mkdtemp made this scratch at the top of start, with nothing removing it before the catch",
+			"survivorClasses": [
+				"seeded-default"
+			]
+		}
+	]
+}

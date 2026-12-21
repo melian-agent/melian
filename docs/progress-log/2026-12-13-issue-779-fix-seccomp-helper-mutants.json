@@ -1,0 +1,85 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "2383d0cc73c90c1a9ac0588fef0b601b8f00ed47",
+		"head": "18ad3e6311b4234a50ad9ddc9f0717166bc5fa92"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/sandbox-workspace.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 53,
+			"column": 64,
+			"endLine": 53,
+			"endColumn": 95,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cfe51061d380fa220004654e7768a576ed2773709a945229798aac23acdf8b49"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 54,
+			"column": 1,
+			"endLine": 54,
+			"endColumn": 9,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3c4a129089d7ef5250f3bccf87a4e9e6d7508f10cc71170a24466e837a25a795"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 55,
+			"column": 1,
+			"endLine": 55,
+			"endColumn": 10,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0dd51e92fe8e5ebad52c745cc43a9ec24a43873631e70f7bb0af8f7fd26baa6b"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 419,
+			"column": 9,
+			"endLine": 419,
+			"endColumn": 64,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "a76897d2105490ba4f972c7ede3bfd0b57027bd9837c53e9531e1980587644ca",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"wraps the command with the home directory and the list denied, the copy and its scratch writable"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 4,
+	"omitted": 0,
+	"unmutated": []
+}
