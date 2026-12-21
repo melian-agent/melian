@@ -8,6 +8,7 @@ import {
 	Lens,
 	loadConfig,
 	type RecordEnvelope,
+	RecordError,
 	Revision,
 	reviewPayloads,
 	type SharedRecord,
@@ -103,13 +104,18 @@ async function sighting(file: string): Promise<StoredFinding> {
 		severity: "P1",
 		cause: "introduced",
 		source: { check: "lens.correctness", version: `${lens.version}@careful` },
+		failureScenario: "It returns the wrong result.",
 		explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
 	}).toJSON();
 }
 
 // A full round: a careful correctness run that read `key` whole under the policy the reader reads, with `found` sighted
 // and confirmed when given, and its round, as an earlier review writes them.
-async function earlier(keys: readonly string[], found?: StoredFinding): Promise<SharedRecord[]> {
+async function earlier(
+	keys: readonly string[],
+	found?: StoredFinding,
+	outcome: "confirmed" | "refuted" = "confirmed",
+): Promise<SharedRecord[]> {
 	const source = basePolicy();
 	const { revision } = changeset;
 	const { config } = await loadConfig(repo, source, ".");
@@ -163,7 +169,7 @@ async function earlier(keys: readonly string[], found?: StoredFinding): Promise<
 								id: found.properties.id,
 								source: found.properties.source,
 								verification: {
-									verdict: "confirmed",
+									verdict: outcome,
 									reason: "Read it.",
 									executor: "llm",
 									model: "fake/heavy",
@@ -361,5 +367,39 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		}
 		expect(verdicts[1]).toEqual(verdicts[0]);
 		expect(verdicts[0]!.blocking).toBe(true);
+	});
+	// What `melian findings` exits with, and what it prints on stderr, from the remote with the head elsewhere.
+	async function refused(): Promise<[number, string]> {
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+		const code = await main(["findings", "main...feature", "--records", "git:shared"], io);
+		return [code, io.stderr.mock.calls.map(([text]) => text).join("")];
+	}
+
+	it("fails for a remote with no melian/state, which holds no round", async () => {
+		expect(await refused()).toEqual([1, "melian: shared has no melian/state, so it holds no round\n"]);
+	});
+
+	it("names only the store's error code when it cannot read melian/state", async () => {
+		gitIn(repo, "remote", "set-url", "shared", join(repo, "absent.git"));
+
+		expect(await refused()).toEqual([1, "melian: melian/state could not be read from shared (unreachable)\n"]);
+	});
+
+	it("fails, rather than reading the basis as off the history, when the store cannot read at the basis", async () => {
+		const basis = await share(await earlier(["a.ts", "b.ts"]));
+		await share(await skipping({ policy: changeset.revision.base, store: { git: basis } }));
+		vi.spyOn(GitRecordStore.prototype, "readAt").mockRejectedValue(new RecordError("unreachable", "secret-words"));
+
+		expect(await refused()).toEqual([1, "melian: melian/state could not be read from shared (unreachable)\n"]);
+	});
+	it("counts an earlier finding a verification refuted as refuted, so it blocks nothing", async () => {
+		const found = await sighting("b.ts");
+		const basis = await share(await earlier(["a.ts", "b.ts"], found, "refuted"));
+		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [found]);
+		await share(round);
+
+		const decided = await findingsOf(roundId(round));
+
+		expect([decided.verdict.blocking, refusal(decided)]).toEqual([false, undefined]);
 	});
 });

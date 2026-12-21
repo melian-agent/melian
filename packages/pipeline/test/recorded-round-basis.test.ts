@@ -50,9 +50,9 @@ const tier = () =>
 		selected: [{ name: "correctness", covers: ["src/a.ts"], band: LevelBand.of(undefined) }],
 	});
 
-const sighting = (severity: "P1" | "P3" = "P1"): StoredFinding =>
+const sighting = (severity: "P1" | "P3" = "P1", rule = "wrong-result"): StoredFinding =>
 	Finding.create({
-		rule: "wrong-result",
+		rule,
 		message: "Wrong result",
 		file: "src/a.ts",
 		startLine: 1,
@@ -61,6 +61,7 @@ const sighting = (severity: "P1" | "P3" = "P1"): StoredFinding =>
 		severity,
 		cause: "introduced",
 		source: { check: "lens.correctness", version: "0123456789ab@careful" },
+		failureScenario: "It returns the wrong result.",
 		explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
 	}).toJSON();
 
@@ -102,6 +103,8 @@ async function skipping(
 		fingerprint?: string | null;
 		counted?: SharedRecord[];
 		filled?: "covered" | "ran";
+		checks?: string[];
+		extra?: { name: string; status: "skipped"; reason: string; cause: "triage" }[];
 		resolves?: StoredFinding[];
 	} = {},
 ): Promise<SharedRecord[]> {
@@ -118,12 +121,21 @@ async function skipping(
 			: fields.fingerprint;
 	const account = records().account({
 		basis,
-		checks: ["lens.correctness"],
+		checks: fields.checks ?? ["lens.correctness"],
 		records: counted,
-		filled:
-			fields.filled === "ran"
+		filled: [
+			...(fields.filled === "ran"
 				? []
-				: [{ name: "lens.correctness", status: "skipped", reason: "owes nothing", cause: "covered" }],
+				: [
+						{
+							name: "lens.correctness",
+							status: "skipped" as const,
+							reason: "owes nothing",
+							cause: "covered" as const,
+						},
+					]),
+			...(fields.extra ?? []),
+		],
 		allowSkip: fields.filled === "ran" ? [] : ["lens.correctness"],
 		producers: [],
 		resolutionPolicy: fingerprint,
@@ -148,14 +160,19 @@ const answerOf = (fields: Answered) =>
 
 // A melian/state whose basis commit holds `held`, which answers only for the basis policy. `answered` is the answer for
 // the basis's records alone, and `joined` the answer once the round's own records join them.
-function stateOf(held: readonly SharedRecord[], answered: Answered = {}, joined: Answered = answered) {
+function stateOf(
+	held: readonly SharedRecord[],
+	answered: Answered = {},
+	joined: Answered = answered,
+	given: () => TierAccount = tier,
+) {
 	const asked: { policy: string; records: string[] }[] = [];
 	const state: StoredState = {
 		tip,
 		at: async (commit) => (commit === basisCommit ? held.map((record) => record.toJSON()) : undefined),
 		tier: async (policy) => {
 			if (policy !== basePolicy) throw new Error(`asked for the tier at ${policy}`);
-			return tier();
+			return given();
 		},
 		answer: async (policy, envelopes: readonly RecordEnvelope[]) => {
 			if (policy !== basePolicy) throw new Error(`asked for an answer at ${policy}`);
@@ -294,13 +311,13 @@ describe("RecordedRound.read at a round's basis", () => {
 						version: "1.0.0",
 						level: null,
 						owed: true,
-						reasons: ["noRecord" as const],
+						reasons: ["noRecord" as const, "unfinished" as const],
 						records: {},
 						coveredBy: [],
 					},
 				],
 			},
-			"still owes src/b.ts to lens.security (noRecord)",
+			"still owes src/b.ts to lens.security (noRecord, unfinished)",
 		],
 	])("reads a round whose answer at its basis holds %s not reviewed", async (_, answered, gap) => {
 		const written = await skipping(basisOf(), { filled: "ran", counted: [] });
@@ -316,7 +333,8 @@ describe("RecordedRound.read at a round's basis", () => {
 		const found = sighting();
 		const { run } = await earlier(found, null);
 		const written = await skipping(basisOf());
-		const open = (record: string): ReadFinding => ({
+		const fallen = "f".repeat(64);
+		const open = (record: string, ...others: string[]): ReadFinding => ({
 			id: found.properties.id,
 			standing: true,
 			sightings: [record],
@@ -324,13 +342,13 @@ describe("RecordedRound.read at a round's basis", () => {
 			refuted: [],
 			dismissed: [],
 			candidate: true,
-			open: [record],
+			open: [record, ...others],
 		});
 
-		const earlierOpen = await read(written, stateOf([run], { findings: [open(run.id)] }).state);
+		const earlierOpen = await read(written, stateOf([run], { findings: [open(run.id, fallen)] }).state);
 		expect([earlierOpen.verdict.status, reasonOf(earlierOpen.verdict)]).toEqual([
 			"not-reviewed",
-			`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${found.properties.id} undecided while ${run.id} stays open`,
+			`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${found.properties.id} undecided while ${run.id}, ${fallen} stays open`,
 		]);
 
 		const ownOpen = await read(written, stateOf([], { findings: [open(roundOf(written))] }).state);
@@ -448,5 +466,116 @@ describe("RecordedRound.read at a round's basis", () => {
 			answers.push(decided.verdict.renderJson());
 		}
 		expect(answers[0]).toBe(answers[1]);
+	});
+	it("counts an earlier finding a verification refuted as refuted, so it blocks nothing", async () => {
+		const found = sighting();
+		const { run, judged } = await earlier(found, "refuted");
+		const written = await skipping(basisOf(), { resolves: [found] });
+		const refuted: ReadFinding = {
+			id: found.properties.id,
+			standing: true,
+			sightings: [run.id],
+			verified: [],
+			refuted: [judged!.id],
+			dismissed: [],
+			candidate: false,
+			open: [],
+		};
+
+		const decided = await read(written, stateOf([run, judged!], { findings: [refuted] }).state);
+
+		expect([decided.verdict.status, decided.verdict.blocking, reasonOf(decided.verdict)]).toEqual([
+			"passed",
+			false,
+			undefined,
+		]);
+	});
+
+	it("counts every finding that stands at the basis, each from its own sighting", async () => {
+		const first = sighting();
+		const second = sighting("P1", "other-result");
+		const cited = (await TreePairs.ofChange(changeset)).entries("src/a.ts");
+		const run = records().lens(
+			{ name: "correctness", version: "0123456789ab", level: "careful", request: "a".repeat(64), probe: false },
+			{ status: "done", model: "fake/heavy" },
+			[first, second].map((finding) => ({ finding, cited: [cited] })),
+		);
+		const written = await skipping(basisOf(), { resolves: [first, second] });
+		const standing = (found: StoredFinding): ReadFinding => ({
+			id: found.properties.id,
+			standing: true,
+			sightings: [run.id],
+			verified: [],
+			refuted: [],
+			dismissed: [],
+			candidate: false,
+			open: [],
+		});
+
+		const decided = await read(written, stateOf([run], { findings: [standing(first), standing(second)] }).state);
+
+		expect(decided.verdict.findings.block.map(({ properties }) => properties.id).sort()).toEqual(
+			[first.properties.id, second.properties.id].sort(),
+		);
+	});
+
+	it("carries no static check's sighting, since every round runs its checks again", async () => {
+		const found = Finding.create({
+			rule: "lint/style",
+			message: "Lint",
+			file: "src/a.ts",
+			startLine: 1,
+			snippet: "export const a = 2;",
+			occurrence: 0,
+			severity: "P1",
+			cause: "introduced",
+			source: { check: "static.biome", version: "2.0.0" },
+			explanation: { what: "Lint", whyHere: "Here", whatToDo: "Fix it" },
+		}).toJSON();
+		const check = records().check(
+			"c".repeat(64),
+			{ name: "static.biome", status: "ran", version: "2.0.0", findings: 1, notes: [] },
+			[found],
+		);
+		const written = await skipping(basisOf());
+		const standing: ReadFinding = {
+			id: found.properties.id,
+			standing: true,
+			sightings: [check.id],
+			verified: [],
+			refuted: [],
+			dismissed: [],
+			candidate: false,
+			open: [],
+		};
+
+		const decided = await read(written, stateOf([check], { findings: [standing] }).state);
+
+		expect([decided.verdict.status, reasonOf(decided.verdict)]).toEqual(["passed", undefined]);
+	});
+
+	it("refuses only a record of a lens the round skips as covered, not of one it ran or triage skipped", async () => {
+		const both = () =>
+			TierAccount.of({ ...defaultConfig, tiers: { relay: ["lens.correctness", "lens.security"] } }, "relay", {
+				loaded: ["correctness", "security"],
+				selected: [
+					{ name: "correctness", covers: ["src/a.ts"], band: LevelBand.of(undefined) },
+					{ name: "security", covers: ["src/a.ts"], band: LevelBand.of(undefined) },
+				],
+			});
+		const ran = records().lens(
+			{ name: "security", version: "0123456789ab", level: "careful", request: "e".repeat(64), probe: false },
+			{ status: "done", model: "fake/heavy" },
+			[],
+		);
+		const written = await skipping(basisOf(), {
+			checks: ["lens.correctness", "lens.security"],
+			counted: [ran],
+			extra: [{ name: "lens.security", status: "skipped", reason: "triage chose skip", cause: "triage" }],
+		});
+
+		const decided = await read(written, stateOf([], {}, {}, both).state);
+
+		expect(reasonOf(decided.verdict) ?? "").not.toContain("which it skips as covered");
 	});
 });

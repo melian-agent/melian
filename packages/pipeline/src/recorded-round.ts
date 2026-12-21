@@ -294,7 +294,7 @@ export class RecordedRound {
 			const own = new Set(pieces.named.map((record) => SharedRecord.parseEnvelope(record).id));
 			const unread = answerGap(answer, own);
 			if (unread !== undefined) return refuse(`at its basis ${commit} ${unread}`, commit);
-			carried = carriedFrom(answer, [...held, ...pieces.named], pieces, own);
+			carried = carriedFrom(answer, [...held, ...pieces.named], own);
 		}
 		const own: Producer[] = pieces.account.producers.map(({ check, version, ids }) => ({
 			check,
@@ -302,9 +302,9 @@ export class RecordedRound {
 			...(ids === null ? {} : { ids }),
 		}));
 		const findings = mergeSightings(
-			[...contents.sightings, ...carried.sightings],
-			[...pieces.claims, ...carried.claims],
-			[...own, ...carried.producers],
+			[...carried.sightings, ...contents.sightings],
+			[...carried.claims, ...pieces.claims],
+			[...carried.producers, ...own],
 			byFinding(contents.dismissals),
 			contents.hunks,
 		);
@@ -537,52 +537,27 @@ function answerGap(answer: CoverageAnswer, own: ReadonlySet<string>): string | u
 }
 
 // Each sighting the answer holds standing that the round did not make, as its lens record holds it, and the claims of
-// the verification records that judge it. A finding the round sighted itself by the same producer keeps the round's
-// sighting; of two earlier sightings by one producer the lower record ID stands, whatever order the records arrived in.
-function carriedFrom(
-	answer: CoverageAnswer,
-	records: readonly RecordEnvelope[],
-	pieces: Decided,
-	own: ReadonlySet<string>,
-): Carried {
+// the verification records that judge its finding. `mergeSightings` keeps the last sighting and claim of a producer, so
+// a reader lists these before the round's own, and of two earlier sightings the higher record ID stands.
+function carriedFrom(answer: CoverageAnswer, records: readonly RecordEnvelope[], own: ReadonlySet<string>): Carried {
 	const byId = new Map(records.map((record) => [SharedRecord.parseEnvelope(record).id, record]));
-	const key = (id: string, source: FindingSource) => `${id} ${source.check}@${source.version ?? ""}`;
-	const taken = new Set(pieces.sightings.map(({ properties }) => key(properties.id, properties.source)));
 	const sightings: StoredFinding[] = [];
 	const claims: VerificationClaim[] = [];
-	const producers = new Map<string, Producer>();
 	for (const finding of answer.findings) {
-		if (!finding.standing) continue;
 		for (const id of [...finding.sightings].sort()) {
-			const record = byId.get(id);
-			if (record === undefined || own.has(id) || record.kind !== "lens") continue;
-			for (const sighting of lensFindings(record.payload as LensPayload | LensPayloadV3) as StoredFinding[]) {
-				const { properties } = sighting;
-				if (properties.id !== finding.id || taken.has(key(properties.id, properties.source))) continue;
-				taken.add(key(properties.id, properties.source));
-				sightings.push(sighting);
-				const { check, version } = properties.source;
-				producers.set(`${check}@${version ?? ""}`, { check, ...(version === undefined ? {} : { version }) });
-			}
+			const record = byId.get(id)!;
+			// A static check's sightings come from its rerun in every round, so only a lens's are carried.
+			if (own.has(id) || record.kind !== "lens") continue;
+			const found = lensFindings(record.payload as LensPayload | LensPayloadV3) as StoredFinding[];
+			sightings.push(...found.filter(({ properties }) => properties.id === finding.id));
 		}
 		for (const id of [...finding.verified, ...finding.refuted].sort()) {
-			const record = byId.get(id);
-			if (record === undefined || own.has(id) || record.kind !== "verification") continue;
-			const judged = (record.payload as VerificationPayload | VerificationPayloadV4)
+			const judged = (byId.get(id)!.payload as VerificationPayload | VerificationPayloadV4)
 				.claims as unknown as VerificationClaim[];
-			claims.push(
-				...judged.filter(
-					(claim) =>
-						claim.id === finding.id &&
-						sightings.some(
-							({ properties }) => key(properties.id, properties.source) === key(claim.id, claim.source),
-						) &&
-						!claims.some((each) => key(each.id, each.source) === key(claim.id, claim.source)),
-				),
-			);
+			claims.push(...judged.filter((claim) => claim.id === finding.id));
 		}
 	}
-	return { sightings, claims, producers: [...producers.values()] };
+	return { sightings, claims, producers: sightings.map(({ properties }) => properties.source) };
 }
 
 // The set's dismissal records of `round`'s changeset that no other supersedes, in ID order. A dismissal record names
