@@ -1379,6 +1379,34 @@ describe("a shared dismissal tested against what the round's account counts", { 
 		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
 	});
 
+	it("keeps it dismissed past a round between whose account, at version 3, names no basis", async () => {
+		const { verdict, id } = await betweenWithAccount((account) => {
+			const { basis: _, ...payload } = account.payload as AccountPayloadV4;
+			return rekeyed(account, { ...payload, v: 3, resolutionPolicy: "3:0000000000000000" });
+		});
+		expect(dismissedOf(verdict, id)).toEqual([[id, "dismissed", expect.objectContaining({ by: "maintainer" })]]);
+	});
+
+	it("counts every sighting of a round between that names no account", async () => {
+		const { reviewed, id } = await dismissedAcrossEscalation([
+			reports(quickly),
+			quiet,
+			reports(changedReturn),
+			quiet,
+			quiet,
+		]);
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ id: each }) => each === roundOf(reviewed.stored))!;
+		const changed = renamed(reviewed, records, round, (read) => read.filter(({ kind }) => kind !== "account"));
+		const added = changed.records.filter(
+			(each) => !records.some((record) => record.id === SharedRecord.parseEnvelope(each).id),
+		);
+		expect(added).toHaveLength(1);
+		const verdict = await read(reviewed, [...reviewed.stored, ...added], round.id);
+		expect(verdict.notRun.filter(({ name }) => name === "records")).toEqual([]);
+		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
+	});
+
 	it("counts every sighting of a round between whose account is keyed for another account", async () => {
 		const { verdict, id } = await betweenWithAccount((account) =>
 			rekeyed(account, account.payload as AccountPayload, "0".repeat(64)),
