@@ -1,0 +1,3 @@
+# Issue #805: the decision after its second review
+
+[Pull request #857](https://github.com/melian-agent/melian/pull/857)'s decision now takes in the second independent review. Carried candidates move into part (a), so a judgement is always made on the texts its verifier saw and a lapsed one is asked again. The read store gets its own option, `--owed-from`, apart from the export's `--records`. The account names the answer's basis, its policy commit and the records it read, so the round, the relay and `RecordedRound` judge a `covered` skip against one state. A plan names a `git:` store as `github:<owner>/<name>`. `docs/design.md` names the decision. What ends a probing finding after a silent rerun still waits for the maintainer. No code yet.
