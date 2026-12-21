@@ -1,7 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { lchown, lstat, mkdtemp, readdir, rm } from "node:fs/promises";
+import { lchown, lstat, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { platform as hostPlatform, tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { visibleText } from "@melian-agent/core";
@@ -615,12 +615,16 @@ export class DockerAdapter implements WorkspaceAdapter {
 	}
 
 	async #checkInSlot(tool: string, late: Promise<"late">): Promise<DockerRefusal | undefined> {
-		let directory: string | undefined;
+		let parent: string | undefined;
 		let kept = false;
 		const fail = (cause: DockerCause, reason: string) => refused(cause, reason);
 		const message = (failure: unknown) => visibleText(failure instanceof Error ? failure.message : String(failure));
 		try {
-			directory = await mkdtemp(join(tmpdir(), "melian-docker-check-"));
+			// Only the inner directory goes to 65534. Its parent stays root's at 0700, as a workspace copy's does, so no host
+			// process running as nobody can reach what root later removes.
+			parent = await mkdtemp(join(tmpdir(), "melian-docker-check-"));
+			const directory = join(parent, "work");
+			await mkdir(directory);
 			if (this.#walks) await this.#walk(directory);
 			const chunks: Buffer[] = [];
 			const check = this.#launch(
@@ -656,7 +660,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 		} finally {
 			if (!kept) {
 				this.#slots.release();
-				if (directory !== undefined) await rm(directory, { recursive: true, force: true });
+				if (parent !== undefined) await rm(parent, { recursive: true, force: true });
 			}
 		}
 	}

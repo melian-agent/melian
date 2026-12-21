@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ToolProcess, ToolResult } from "../src/container-command.ts";
@@ -1281,6 +1281,27 @@ describe("a root Melian's copy", () => {
 		expect(docker.walked[1]).toBe("/scratch/copy-1");
 		expect(docker.walked[2]).toBe("/scratch/copy-2");
 		expect(docker.commands()[0]!.args).toContain("65534:65534");
+	});
+
+	// A directory given to 65534 straight in the shared tmpdir is one a host process running as nobody can swap under root.
+	it("gives the kernel check only a directory inside a parent that root keeps at 0700, and removes both", async () => {
+		const docker = new FakeDocker();
+		const seen: { path: string; parent: string; mode: number }[] = [];
+		const adapter = await DockerAdapter.find({
+			...docker.options({ uid: 0, gid: 0 }),
+			walk: async (path) => {
+				const parent = dirname(path);
+				seen.push({ path, parent, mode: (await stat(parent)).mode & 0o777 });
+			},
+		});
+		expect(await adapter.refusal(recipe)).toBeUndefined();
+		expect(seen).toHaveLength(1);
+		const [{ path, parent, mode }] = seen as [(typeof seen)[0]];
+		expect(parent).not.toBe(tmpdir());
+		expect(dirname(parent)).toBe(tmpdir());
+		expect(mode).toBe(0o700);
+		expect(mounted(docker.runs[0]!.args)).toBe(path);
+		await expect(stat(parent)).rejects.toThrow(/ENOENT/);
 	});
 
 	it("walks a copy once, and starts no command in it, while a walk a command ended before still runs", async () => {
