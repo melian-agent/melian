@@ -1,0 +1,407 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "5eb952e2ee6018aabc8bde3e12c37e83883e8814",
+		"head": "9992ff437db629ac7afa731f10ce464522cb3681"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/review.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 253,
+			"column": 36,
+			"endLine": 253,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a00bf604c55b53745690a80b79430600dd0e7e564f8cfaec1c0bc9df9120518a"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3922,
+			"column": 3,
+			"endLine": 3924,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "335c27b8ac97fed4d15fdf6844a2b6e77ad775decf0826db632d533c0ac18940",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the probing run in the claim of a verifier shown its probe"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3922,
+			"column": 3,
+			"endLine": 3924,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f4c2ebcb9b153d9627aa80b15fb49680d2e6afda0628d0f4329af7cdcb96cd13",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"verification candidates",
+						"writes no verification record when the lens task ended with no result"
+					]
+				}
+			},
+			"claim": "new-test",
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3922,
+			"column": 3,
+			"endLine": 3924,
+			"endColumn": 62,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(written === undefined || lensResult === undefined) && runsOf(ran.lenses).some(run => run.request === undefined)",
+			"status": "generated",
+			"id": "5a9b51656e5fc6f0260ac47adc76ced51c9875ea0144f7af51986d3596ea501a",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"verification candidates",
+						"writes no verification record when the lens task ended with no result"
+					]
+				}
+			},
+			"claim": "new-test",
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3922,
+			"column": 3,
+			"endLine": 3923,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "aed8c6f3ba4626281eecb46d262c41c30c0c3aee6af1f3991d40ecae3ed5d482",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"verification candidates",
+						"writes no verification record when the lens task ended with no result"
+					]
+				}
+			},
+			"claim": "new-test",
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3922,
+			"column": 3,
+			"endLine": 3923,
+			"endColumn": 27,
+			"mutatorName": "LogicalOperator",
+			"replacement": "written === undefined && lensResult === undefined",
+			"status": "generated",
+			"id": "b9593775793d3e5687f3117c37a10f15c4404c93d887e03a38d08aaf0c32e00b",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"verification candidates",
+						"writes no verification record when the lens task ended with no result"
+					]
+				}
+			},
+			"claim": "new-test",
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3922,
+			"column": 3,
+			"endLine": 3922,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "44477910617f274c86366678a53ffc1f87adb2527d135b62ea3f59a99e7b0fdd",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"writes no verification record when git fails for the lens records alone"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3922,
+			"column": 3,
+			"endLine": 3922,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "written !== undefined",
+			"status": "generated",
+			"id": "dd6de055b40e77447f9deddcfbeac5ea2a7e0bf54641044f009e2520b65fc7ea",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the probing run in the claim of a verifier shown its probe"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3923,
+			"column": 3,
+			"endLine": 3923,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "83f4874fc6ea3e932e403cc09167fafd69a76767e1d50b5641b145d404ef61a0",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"verification candidates",
+						"writes no verification record when the lens task ended with no result"
+					]
+				}
+			},
+			"claim": "new-test",
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3923,
+			"column": 3,
+			"endLine": 3923,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lensResult !== undefined",
+			"status": "generated",
+			"id": "fc5030ce89a5a4b2482f853824680ff199517808802f99d6e716b5b1e62db78c",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the probing run in the claim of a verifier shown its probe"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 3,
+			"endLine": 3924,
+			"endColumn": 62,
+			"mutatorName": "MethodExpression",
+			"replacement": "runsOf(ran.lenses).every(run => run.request === undefined)",
+			"status": "generated",
+			"id": "b7b50ccf68bc9d76ff751db6774c401785ffaa9638d63dc6365a9f10ac6c0395",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"writes no verification record when one lens run, as an older Melian stored it, has no request key"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": [
+				"some-every"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 27,
+			"endLine": 3924,
+			"endColumn": 61,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "89b62bb9f23fbbf9fa43c337cf7d45feb9d3bb0729770bee91e510e59cc1ec25",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"writes no verification record when one lens run, as an older Melian stored it, has no request key"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 36,
+			"endLine": 3924,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a20b45926a5ed1917e06a053c6655618b65bcecbeae5400c6f070fc25abd0fcd",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the probing run in the claim of a verifier shown its probe"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 36,
+			"endLine": 3924,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cb6d24b7fdfa98675c351402a8f3b4179a9c26d42687984240e85a68b7f6438c",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"writes no verification record when one lens run, as an older Melian stored it, has no request key"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 36,
+			"endLine": 3924,
+			"endColumn": 61,
+			"mutatorName": "EqualityOperator",
+			"replacement": "run.request !== undefined",
+			"status": "generated",
+			"id": "6951ed8161c3ff2e6ea8b68dd27ae591f4e2a3f21f82ef08388fdedda692d50b",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the probing run in the claim of a verifier shown its probe"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3925,
+			"column": 47,
+			"endLine": 3925,
+			"endColumn": 91,
+			"mutatorName": "OptionalChaining",
+			"replacement": "verify(lenses.map(({\n  record\n}) => record))",
+			"status": "generated",
+			"id": "e6ec7862a8ae0658222e60a32e96b6e1290cc991ed99e051bee9221fce121736",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states the number of merge bases a criss-cross history gives"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3925,
+			"column": 67,
+			"endLine": 3925,
+			"endColumn": 89,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "80c619c07992890b539cf852e929b3c887fce4b4c9bf15322dc65a0161391cd3",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the probing run in the claim of a verifier shown its probe"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		}
+	],
+	"total": 17,
+	"omitted": 0,
+	"unmutated": []
+}

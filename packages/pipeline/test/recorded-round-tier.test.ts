@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+	type AccountPayloadV4,
 	Changeset,
 	type CheckRecord,
 	DirectoryRecordStore,
@@ -63,17 +64,20 @@ type Claim = {
 	checks?: string[];
 	allowSkip?: string[];
 	filled?: (CheckRecord & { status: "skipped" | "failed" })[];
+	basis?: AccountPayloadV4["basis"];
+	resolutionPolicy?: string | null;
 };
 
 // A round as a review writes it: the records its account counts, the account, and the round that reads them.
 function accounted(counted: SharedRecord[], claim: Claim = {}): SharedRecord[] {
 	const made = records().account({
+		basis: claim.basis ?? null,
 		checks: claim.checks ?? ["static.mutation"],
 		records: counted,
 		filled: claim.filled ?? [],
 		allowSkip: claim.allowSkip ?? [],
 		producers: [],
-		resolutionPolicy: fingerprint,
+		resolutionPolicy: claim.resolutionPolicy === undefined ? fingerprint : claim.resolutionPolicy,
 	});
 	return [...counted, made, records().round([...counted, made], undefined, [], [])];
 }
@@ -126,6 +130,7 @@ async function relayed(written: readonly SharedRecord[], tier: TierAccount): Pro
 		fork: false,
 		tier,
 		handedOver: [],
+		base: changeset.revision.base,
 	}).then(
 		() => [],
 		(error: unknown) => {
@@ -174,6 +179,7 @@ const cases = (): [string, SharedRecord[], SharedRecord[], TierAccount, string, 
 	const leave = mutation("noProductionLines");
 	const biome = ran("static.biome");
 	const verified = records().verification("f".repeat(64), {
+		shown: [],
 		claims: [],
 		dismissals: [],
 		outcomes: [],
@@ -402,5 +408,69 @@ describe("both readers of a round", () => {
 		});
 		expect(await relayed(written, tier)).toEqual(["otherCheck"]);
 		await expectRefused(written, tier, "otherChecks");
+	});
+});
+
+// The owed-only round decision's policy commit section: a reader decides a skip as covered only from the answer the
+// store's state at the account's basis gives, read by the reader's own store.
+// No reader of a round's records reads a store at an account's basis yet, so every round whose account names one reads
+// not reviewed, covered skip or not: a round that read an answer leans on its basis whether or not it skips a lens.
+describe("a round whose account names a basis", () => {
+	const git = { policy: "c".repeat(40), store: { git: "e".repeat(40) } } as const;
+	const triageSkip = (basis: AccountPayloadV4["basis"]) =>
+		accounted([triaged("skip")], {
+			checks: ["lens.correctness"],
+			allowSkip: ["lens.correctness"],
+			filled: [{ name: "lens.correctness", status: "skipped", reason: "triage chose skip", cause: "triage" }],
+			basis,
+		});
+	const coveredSkip = (basis: AccountPayloadV4["basis"]) =>
+		accounted([], {
+			checks: ["lens.correctness"],
+			allowSkip: ["lens.correctness"],
+			filled: [{ name: "lens.correctness", status: "skipped", reason: "owes nothing", cause: "covered" }],
+			basis,
+		});
+	const atBasis = (written: readonly SharedRecord[]) =>
+		`round ${roundOf(written)} names a basis, and no reader of a round's records reads a store at one yet`;
+
+	it.each([
+		["a melian/state commit, with a skip as covered", () => coveredSkip(git), undefined],
+		["a melian/state commit, with no skip as covered", () => triageSkip(git), "skip"],
+		["a directory store's records", () => triageSkip({ policy: git.policy, store: { dir: [] } }), "skip"],
+	] as const)("reads a round whose basis is %s not reviewed", async (_, write, triage) => {
+		const written = write();
+		const verdict = await decide(written, correctnessTier(triage));
+		expect([verdict.status, recordsReason(verdict)]).toEqual(["not-reviewed", atBasis(written)]);
+	});
+
+	// A round with a basis is read under its basis policy alone, by the maintainer's answer "805 basis policy decides", so
+	// the checkout's policy never decides it, and its refusal names the basis whatever the checkout's fingerprint is.
+	it.each([
+		["another policy", (): string | null => fingerprint.replace(/.$/, (last) => (last === "0" ? "1" : "0"))],
+		["no policy", (): string | null => null],
+	] as const)("reads a round with a basis decided under %s not reviewed for its basis", async (_, other) => {
+		const decidedUnder = other();
+		expect(decidedUnder).not.toBe(fingerprint);
+		const written = accounted([], {
+			checks: ["lens.correctness"],
+			allowSkip: ["lens.correctness"],
+			filled: [{ name: "lens.correctness", status: "skipped", reason: "owes nothing", cause: "covered" }],
+			basis: git,
+			resolutionPolicy: decidedUnder,
+		});
+		const verdict = await decide(written, correctnessTier(undefined));
+		expect([verdict.status, recordsReason(verdict)]).toEqual(["not-reviewed", atBasis(written)]);
+	});
+
+	it("reads a skip as covered with no basis as its account differing", async () => {
+		const written = coveredSkip(null);
+		const verdict = await decide(written, correctnessTier(undefined));
+		expect([verdict.status, recordsReason(verdict)]).toEqual(["not-reviewed", differs(written, "otherSkips")]);
+	});
+
+	it("reads a round with no basis as before", async () => {
+		const verdict = await decide(triageSkip(null), correctnessTier("skip"));
+		expect([verdict.status, recordsReason(verdict)]).toEqual(["passed", undefined]);
 	});
 });

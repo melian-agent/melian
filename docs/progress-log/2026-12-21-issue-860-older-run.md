@@ -1,0 +1,9 @@
+# Issue 860: a lens run an older Melian stored writes no verification record
+
+[Issue #860](https://github.com/melian-agent/melian/issues/860), [pull request #871](https://github.com/melian-agent/melian/pull/871). The own-build round on a2faf03 found that the round's export threw when a lens run, stored by a Melian from before request keys, had none.
+
+A verification claim names the lens texts its verifier was shown. A run with no request key writes no lens record, so a claim on its finding named no text, and the export threw a `TypeError`. The export now writes no verification record when any lens run has no request key, as it already did when git failed for the lens records.
+
+The fix started with a failing test. A new case in `packages/pipeline/test/verification.test.ts` runs two lenses, one of which stands for an older run with no request key. Before the fix it failed with the export's `TypeError`; after, it writes the account, the kept lens's record and the round, and no verification record. The same commit corrects two texts the round found stale: the decision's sentence on how the relay refuses a batch without its lens records, and the identity guideline's row for a claim's `from`, which named reader behaviour that [issue #873](https://github.com/melian-agent/melian/issues/873) has yet to build.
+
+`review.ts` writes a stored record, so its mutants were proved by hand at 8b4b796. The inventory is [2026-12-21-issue-860-older-run-mutants.json](2026-12-21-issue-860-older-run-mutants.json): 12 mutants in `review.ts`, 5 killed by the new test and 7 by existing tests. A scratch runner applied each mutant and ran its named test alone. In each run exactly one test was collected, and it passed unmutated and failed mutated. The range's one other mutant, in the generated `code-hashes.ts`, owes no claim.

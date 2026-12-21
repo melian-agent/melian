@@ -133,6 +133,11 @@ export function canonicalJson(value: unknown): string {
 	throw invalid(`a record holds JSON only, not ${typeof value === "object" ? "a class instance" : typeof value}`);
 }
 
+/** The SHA-256, in hex, of `value`'s {@link canonicalJson} bytes, so two values alike in every field hash alike. */
+export function canonicalHash(value: unknown): string {
+	return sha256(canonicalJson(value));
+}
+
 function frozen<T>(value: T): T {
 	if (typeof value === "object" && value !== null) {
 		for (const field of Object.values(value)) frozen(field);
