@@ -1,4 +1,4 @@
-import { rmSync, symlinkSync } from "node:fs";
+import { chmodSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { type CitedRegion, LineMap, Revision } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -247,5 +247,75 @@ describe("DismissedFindings", () => {
 		} as unknown as FindingsState;
 		const read = await DismissedFindings.read(repo, { base, head: at }, state);
 		expect(read.holds("live", state.items.live!.lifecycle, [head("a.ts", 5)])).toBeUndefined();
+	});
+});
+
+describe("DismissedFindings, by the entries and modes it compares", () => {
+	// A finding on `a.ts` line 5, dismissed at `base`...`at` as handled by `lib/x.ts`, at the entries it had there.
+	const state = (mitigating: ReturnType<typeof entriesOf>) =>
+		({
+			revisions: [],
+			items: {
+				f: {
+					lifecycle: {
+						status: "dismissed",
+						history: [],
+						proof: [],
+						dismissedKind: "mitigated-elsewhere",
+						dismissedMitigating: [mitigating],
+						dismissedSighting: {
+							revision: Revision.key({ base, head: at }),
+							sighting: {
+								ruleId: "r",
+								level: "warning",
+								message: { text: "m" },
+								partialFingerprints: {},
+								locations: [
+									{ physicalLocation: { artifactLocation: { uri: "a.ts" }, region: { startLine: 5 } } },
+								],
+								properties: { id: "f", path: "a.ts", occurrence: 0, severity: "P2" },
+							},
+						},
+					},
+					sightings: {},
+				},
+			},
+			versions: {},
+		}) as unknown as FindingsState;
+	const entriesOf = (path: string, at: { base: string; head: string }) => {
+		const read = (commit: string) => {
+			const [mode, , oid] = gitIn(repo, "ls-tree", commit, "--", path).split(/\s+/);
+			return { mode: mode!, oid: oid! };
+		};
+		return { path, base: read(at.base), head: read(at.head) };
+	};
+
+	it("ends a dismissal when only the present base's entry of a mitigating file changes", async () => {
+		const dismissal = state(entriesOf("lib/x.ts", { base, head: at }));
+		const lifecycle = dismissal.items.f!.lifecycle;
+		const same = await DismissedFindings.read(repo, { base, head: at }, dismissal);
+		expect(same.holds("f", lifecycle, [head("a.ts", 5)])).toBe(true);
+		// A merge of main changes the mitigating file on the base side alone; the head keeps the entry it was dismissed at.
+		gitIn(repo, "checkout", "--quiet", base);
+		const moved = commit(repo, { "lib/x.ts": lines(...edited("x", 2, "x on main")) });
+		const read = await DismissedFindings.read(repo, { base: moved, head: at }, dismissal);
+		expect(read.holds("f", lifecycle, [head("a.ts", 5)])).toBe(false);
+	});
+
+	it("ends a dismissal whose cited file becomes a symlink to the text it held, though its blob stays the same", async () => {
+		// The file's whole text is a path, so a symlink to that path stores the very same blob under another mode.
+		const file = commit(repo, { "t.ts": "a.ts" });
+		const cited = [head("t.ts", 1)];
+		const read = (to: string) =>
+			DismissedCode.read(new RegionMaps(repo, { base, head: to }), Revision.key({ base, head: file }), cited);
+		chmodSync(join(repo, "t.ts"), 0o755);
+		const executable = commit(repo, {});
+		// A mode change that keeps the file text keeps its lines, by the decision's rule that only a text change touches.
+		expect((await read(executable)).untouched()).toBe(true);
+		rmSync(join(repo, "t.ts"));
+		symlinkSync("a.ts", join(repo, "t.ts"));
+		const linked = commit(repo, {});
+		expect(gitIn(repo, "rev-parse", `${linked}:t.ts`)).toBe(gitIn(repo, "rev-parse", `${file}:t.ts`));
+		expect((await read(linked)).untouched()).toBe(false);
 	});
 });
