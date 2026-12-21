@@ -1387,6 +1387,29 @@ describe("a shared dismissal tested against what the round's account counts", { 
 		expect(dismissedOf(verdict, id)).toEqual([[id, "dismissed", expect.objectContaining({ by: "maintainer" })]]);
 	});
 
+	it("ends the dismissal past a round between that names two accounts, one of which names a basis", async () => {
+		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ id: each }) => each === roundOf(reviewed.stored))!;
+		const account = namedOf(records, round, "account");
+		const payload = account.payload as AccountPayloadV4;
+		const based = { ...payload, basis: { policy: "c".repeat(40), store: { git: "e".repeat(40) } } };
+		const other = SharedRecord.parseEnvelope({
+			...account.toJSON(),
+			key: accountKey(account.revision ?? null, based),
+			payload: based,
+		});
+		const changed = renamed(reviewed, [...records, other], round, (read) => [...read, other]);
+		const added = changed.records.filter(
+			(each) => !records.some((record) => record.id === SharedRecord.parseEnvelope(each).id),
+		);
+		expect(added).toHaveLength(2);
+		// The round read is the one the review wrote, with the two-account round beside it since the dismissal.
+		const verdict = await read(reviewed, [...reviewed.stored, ...added], round.id);
+		expect(verdict.notRun.filter(({ name }) => name === "records")).toEqual([]);
+		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
+	});
+
 	it("counts every sighting of a round between that names no account", async () => {
 		const { reviewed, id } = await dismissedAcrossEscalation([
 			reports(quickly),
@@ -2261,6 +2284,33 @@ describe("the dismissal records a reader applies", () => {
 		const { id, elsewhere, first, second, handedAfter, revision } = await citedAcross("lens");
 		const contents = await handedAfter([second], [first, second, elsewhere], [first]);
 		expect("refused" in contents ? contents.refused : contents.dismissals).toEqual([]);
+		expect("refused" in contents ? contents.refused : contents.ended).toEqual([
+			{
+				finding: id,
+				record: expect.any(String),
+				madeAt: Revision.key(revision),
+				round: second.id,
+				at: revisionOf("1", "2"),
+			},
+		]);
+	});
+
+	it("reads a dismissal as ended, naming the round, once a round at another revision whose account names a basis reviewed it", async () => {
+		const { id, elsewhere, first, roundAt, handedAfter, revision } = await citedAcross("lens");
+		const account = ReviewRecords.of(SharedRecord.parseEnvelope(elsewhere.toJSON()).changeset, {
+			base: side("1"),
+			head: side("2"),
+		}).account({
+			checks: [],
+			records: [elsewhere],
+			filled: [],
+			allowSkip: [],
+			producers: [],
+			resolutionPolicy: null,
+			basis: { policy: "c".repeat(40), store: { git: "e".repeat(40) } },
+		});
+		const second = roundAt("1", "2", [elsewhere, account], [first]);
+		const contents = await handedAfter([second], [first, second, elsewhere, account], [first]);
 		expect("refused" in contents ? contents.refused : contents.ended).toEqual([
 			{
 				finding: id,

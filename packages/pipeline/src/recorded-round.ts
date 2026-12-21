@@ -412,9 +412,6 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 			if (frontier === undefined || !("kind" in judged)) return [];
 			const since = roundsSince(set, round, frontier);
 			if (since === undefined) return [];
-			// A round that names a basis leans on an answer this reader cannot read, as `verdict` says, so a dismissal ends
-			// there until issue #877 reads a round at its basis.
-			if ([round, ...since].some((each) => namesBasis(set, each))) return [];
 			const { id, key, supersedes } = record;
 			// A round always names its revision, as the record's own check requires.
 			const moved = [round, ...since].find((each) => each.revision !== sighting.revision);
@@ -424,6 +421,9 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 						ended: { finding: key, record: id, madeAt: sighting.revision, round: moved.id, at: moved.revision! },
 					},
 				];
+			// A round that names a basis leans on an answer this reader cannot read, as `verdict` says, so a dismissal ends
+			// there until issue #877 reads a round at its basis.
+			if ([round, ...since].some((each) => namesBasis(set, each))) return [];
 			const dismissal = {
 				record: id,
 				finding: key,
@@ -524,9 +524,19 @@ function ownAccount(
 		: undefined;
 }
 
+// Every account `round` names is read, so a round that names two, one with a basis, cannot pass as naming none.
 function namesBasis(set: RecordSet, round: SharedRecord): boolean {
-	const payload = set.account(round)?.payload as Partial<AccountPayloadV4> | undefined;
-	return payload?.basis !== undefined && payload.basis !== null;
+	const named = new Set(
+		round
+			.manifest()!
+			.read.filter((entry) => entry.kind === "account")
+			.map((entry) => entry.id),
+	);
+	return set.records().some((record) => {
+		if (record.kind !== "account" || !named.has(record.id)) return false;
+		const { basis } = record.payload as Partial<AccountPayloadV4>;
+		return basis !== undefined && basis !== null;
+	});
 }
 
 function producersOf(account: AccountPayloadV4 | AccountPayload | AccountPayloadV2): Producer[] {
