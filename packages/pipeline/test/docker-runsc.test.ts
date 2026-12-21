@@ -268,8 +268,6 @@ describe("RunscRuntime.find with real binaries", () => {
 			}
 		writeFileSync(join(root, "bin", "slow"), '#!/bin/sh\nsleep 1\necho "runsc version release-20261207.4"\n');
 		chmodSync(join(root, "bin", "slow"), 0o755);
-		writeFileSync(join(root, "bin", "slower"), '#!/bin/sh\nsleep 4\necho "runsc version release-20261207.4"\n');
-		chmodSync(join(root, "bin", "slower"), 0o755);
 		process.env[marker] = "set";
 	});
 
@@ -298,11 +296,17 @@ describe("RunscRuntime.find with real binaries", () => {
 		);
 	});
 
-	// Four seconds is past every short deadline the other tests give, so only the default of 30 seconds lets it answer.
-	it("waits for a binary that answers after four seconds under the default timeout", { timeout: 20_000 }, async () => {
-		expect(await RunscRuntime.find(info({ path: join(root, "bin", "slower") }))).toEqual(
-			expect.objectContaining({ release: "release-20261207.4" }),
-		);
+	// A real answer under any cap would pass, so the delay the timer is scheduled with is what pins the default.
+	it("schedules the real binary's deadline at the default of 30 seconds", async () => {
+		const timers = vi.spyOn(globalThis, "setTimeout");
+		try {
+			expect(await RunscRuntime.find(info({ path: join(root, "bin", "slow") }))).toEqual(
+				expect.objectContaining({ release: "release-20261207.4" }),
+			);
+			expect(timers.mock.calls.map((call) => call[1])).toContain(30_000);
+		} finally {
+			timers.mockRestore();
+		}
 	});
 
 	it("runs a path with .. segments as the kernel resolves it, and keeps the text as given", async () => {
