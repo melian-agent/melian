@@ -56,6 +56,7 @@ import {
 	type Review,
 	ReviewError,
 	type ReviewHarness,
+	type ReviewOptions,
 	type ReviewOrigin,
 	RoundReader,
 	readProvenance,
@@ -283,7 +284,7 @@ export async function review(
 	// The reviewer vouches for the head on the command line, never in a file the repository holds.
 	if (options.trustHead === true) writer = { trusted: true, by: "reviewer" };
 	const { repoRoot } = changeset;
-	let owedAnswer: { readonly rows: readonly OwedRow[]; readonly hash: string } | undefined;
+	let owedAnswer: ReviewOptions["owed"];
 	// The store commit a review with no plan read from a git: store, kept as working state until the review decides.
 	let owedCommit: string | undefined;
 	if (options.owedFrom !== undefined) {
@@ -345,7 +346,7 @@ export async function review(
 				throw new CliError(
 					`the owed answer owes ${unselected.lens} a read of ${unselected.key}, which no lens this review selects covers; review without --owed-from`,
 				);
-			owedAnswer = { rows: owed.answer.rows, hash: owed.hash() };
+			owedAnswer = { rows: owed.answer.rows, hash: owed.hash(), basis: owed.basis() };
 			if (keeps && owed.read.commit !== null) owedCommit = owed.read.commit;
 		}
 	}

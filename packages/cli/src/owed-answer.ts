@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import {
+	type AccountPayloadV4,
 	type Changeset,
 	canonicalJson,
 	everyRecordCounts,
@@ -271,6 +272,15 @@ export class OwedAnswer {
 			policy: { commit: this.policyCommit, tier: this.tier, floor: this.floor },
 			records: { store: this.store, commit: read.commit, read: records.records().map(({ id }) => id) },
 		});
+	}
+
+	// What the round's account names as the answer's basis: the policy commit and the store state read. A `git:` store
+	// with no `melian/state` branch read no records, so its round is a full one and names none.
+	basis(): AccountPayloadV4["basis"] {
+		const { read, policyCommit: policy } = this;
+		if (read.commit !== null) return { policy, store: { git: read.commit } };
+		if (this.store?.startsWith("dir:")) return { policy, store: { dir: this.records.records().map(({ id }) => id) } };
+		return null;
 	}
 
 	// The rows that owe a read no lens the review selects covers, so no narrowed run would read them.

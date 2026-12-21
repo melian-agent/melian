@@ -20,6 +20,7 @@ import {
 	Lens,
 	loadConfig,
 	reviewPayloads,
+	SharedRecord,
 	Standards,
 } from "@melian-agent/core";
 import type * as Pipeline from "@melian-agent/pipeline";
@@ -246,12 +247,17 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 		expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
 		expect(errors()).not.toContain("standing finding");
 		expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 1, reviews: 1 });
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const store = await DirectoryRecordStore.open(owed, reviewPayloads);
+		const ids = (await store.list(changeset.id)).map((record) => SharedRecord.parseEnvelope(record).id);
+		await store.close();
 		expect(started.owed).toEqual([
 			{
 				rows: ["a.ts", "b.ts"].map((key) =>
 					expect.objectContaining({ key, lens: "correctness", version: expect.any(String), owed: false }),
 				),
 				hash: expect.stringMatching(/^[0-9a-f]{64}$/),
+				basis: { policy: changeset.revision.base, store: { dir: ids.sort() } },
 			},
 		]);
 	});
@@ -609,6 +615,24 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 		await review();
 
 		expect(owes()).toEqual([[true, true]]);
+	});
+
+	it("names the commit it read and the policy commit as the round's basis", async () => {
+		const tip = remote.tip()!;
+		await review();
+
+		const { base } = (await Changeset.resolve(repo, "main...feature")).revision;
+		expect((started.owed as { basis: unknown }[]).map(({ basis }) => basis)).toEqual([
+			{ policy: base, store: { git: tip } },
+		]);
+	});
+
+	it("names no basis when melian/state has no branch, so the round is a full one", async () => {
+		remote.git(["update-ref", "-d", "refs/heads/melian/state"]);
+		await review();
+
+		expect(owes()).toEqual([[true, true]]);
+		expect((started.owed as { basis: unknown }[]).map(({ basis }) => basis)).toEqual([null]);
 	});
 
 	it("times reading the store as the review's owed step", async () => {

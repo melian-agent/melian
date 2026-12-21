@@ -116,7 +116,7 @@ async function review(
 		checks: ran,
 		policy,
 		records,
-		...(rows === undefined ? {} : { owed: { rows, hash } }),
+		...(rows === undefined ? {} : { owed: { rows, hash, basis: null } }),
 	});
 	return { result, requests: requests[correctness]!, verifier: requests[verifierMarker]!, changeset };
 }

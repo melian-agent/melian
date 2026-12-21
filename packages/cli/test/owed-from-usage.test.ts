@@ -91,11 +91,10 @@ describe("review --owed-from, --plan and --expect-plan", () => {
 	it.each([
 		[["review", "main...feature", "--owed-from", "dir:a", "--records", "dir:b"]],
 		[["review", "main...feature", "--owed-from", "git:origin", "--records", "dir:b"]],
-	])("refuses %j until issue #860 lands, before it reads anything", async (args) => {
-		expect(await main(args, io)).toBe(64);
-		expect(errors()).toBe(
-			"melian: --owed-from cannot write --records until issue #860 lands: a reader would refuse an owed-only round's records, which do not yet carry the answer its skipped lenses rest on\nRun melian --help for usage.\n",
-		);
+	])("takes %j past usage, since an owed-only round's account names its basis", async (args) => {
+		// Past parsing, a range outside a repository fails as not reviewed, never as usage.
+		expect(await main(args, io)).not.toBe(64);
+		expect(errors()).not.toContain("--records");
 	});
 
 	it("refuses one store named through a link, as one store", async () => {
@@ -119,16 +118,16 @@ describe("review --owed-from, --plan and --expect-plan", () => {
 	it("tells two existing stores apart", async () => {
 		mkdirSync(join(cwd, "a"));
 		mkdirSync(join(cwd, "b"));
-		expect(await main(["review", "main...feature", "--owed-from", "dir:a", "--records", "dir:b"], io)).toBe(64);
-		expect(errors()).toContain("--owed-from cannot write --records until issue #860 lands");
+		expect(await main(["review", "main...feature", "--owed-from", "dir:a", "--records", "dir:b"], io)).not.toBe(64);
+		expect(errors()).not.toContain("name one store");
 	});
 
 	it("reads a deep path that does not exist without running out of stack", async () => {
 		const deep = "a/".repeat(200_000);
 		expect(
 			await main(["review", "main...feature", "--owed-from", `dir:${deep}x`, "--records", `dir:${deep}y`], io),
-		).toBe(64);
-		expect(errors()).toContain("--owed-from cannot write --records until issue #860 lands");
+		).not.toBe(64);
+		expect(errors()).not.toContain("name one store");
 	});
 
 	it("leaves --records alone on a review without --owed-from", async () => {

@@ -150,8 +150,7 @@ Options:
                          from a remote of the clone as git:<remote> (coverage).
   --plan <file>          Write the answer as a plan for a round to that new file (coverage). Act on that plan,
                          which needs --expect-plan and --owed-from (review).
-  --owed-from <store>    Read which files each lens owes from dir:<path> or git:<remote>; it writes no
-                         --records yet (review).
+  --owed-from <store>    Read which files each lens owes from dir:<path> or git:<remote> (review).
   --expect-plan <sha256> The sha256 of the plan's bytes, as 64 lowercase hex digits (review).
   --rerun                Run again the checks and lenses that failed in the last review of this base and head,
                          and ask triage again if its decision did not complete, rather than print what it
@@ -356,10 +355,6 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 		)
 			throw new UsageError(
 				"--owed-from and --records name one store; a review writes its records apart from the store it reads",
-			);
-		if (owedFrom !== undefined && values.records !== undefined)
-			throw new UsageError(
-				"--owed-from cannot write --records until issue #860 lands: a reader would refuse an owed-only round's records, which do not yet carry the answer its skipped lenses rest on",
 			);
 		if (!["review", "findings", "dismiss", "coverage"].includes(name) && values.records !== undefined)
 			throw new UsageError("--records is only available for review, findings, dismiss and coverage");

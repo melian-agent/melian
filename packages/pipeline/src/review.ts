@@ -1,4 +1,5 @@
 import {
+	type AccountPayloadV4,
 	type Changeset,
 	ChangesetError,
 	type CheckRecord,
@@ -1807,7 +1808,11 @@ interface ReviewSettings {
 	 * and a lens owed nothing is skipped as `covered`, which the tier lets pass. Static checks run whatever it says. Its
 	 * canonical `hash` keys every lens run and verification, so none is reused across answers.
 	 */
-	readonly owed?: { readonly rows: readonly OwedRow[]; readonly hash: string };
+	readonly owed?: {
+		readonly rows: readonly OwedRow[];
+		readonly hash: string;
+		readonly basis: AccountPayloadV4["basis"];
+	};
 	/** The host's spans, which the review's own steps between tasks join; the host stores them. */
 	readonly spans?: PrepareSpans;
 	/**
@@ -3966,8 +3971,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			allowSkip: accounted.skippable(),
 			producers,
 			resolutionPolicy,
-			// A round reads no answer until --owed-from is built, so no covered skip leans on a basis.
-			basis: null,
+			basis: options.owed?.basis ?? null,
 		});
 		const dismissals: SharedRecord[] = [];
 		const unsharedDismissals: UnsharedDismissal[] = [];
