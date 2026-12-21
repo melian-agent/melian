@@ -1,0 +1,73 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "e394a612a25022a2c22cdfdb28e7e676ba55c929",
+		"head": "6dfb5706d7bf838b12365fe11d6c5e7ec12d0c42"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/lens-tools.ts",
+		"packages/pipeline/src/probe.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 203,
+			"column": 40,
+			"endLine": 203,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "928b4928fb2c96e359e15bc9565e5080b567b28befcf5c83fac49fdfb87183b0"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 235,
+			"column": 35,
+			"endLine": 235,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e48a050c342e197e4f86c4802294d4ddf96e2973e3f87c0740ec6b5350afbbe7"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1962,
+			"column": 16,
+			"endLine": 1962,
+			"endColumn": 46,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "727b6fa93b1ac88122f17b3a47ad7794d7fc68fe889329ec773ef057cba985bb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a review that requires probes",
+						"passes a level whose prober corrected a call the tool refused for its files, then ran the probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 3,
+	"omitted": 0,
+	"unmutated": []
+}
