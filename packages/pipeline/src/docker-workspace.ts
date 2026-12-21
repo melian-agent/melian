@@ -600,19 +600,14 @@ export class DockerAdapter implements WorkspaceAdapter {
 
 	// Runs Melian's own image under every flag a command gets, in a slot of its own, and refuses unless gVisor's kernel
 	// answered. A check whose container outlives every kill keeps its slot and its directory, as a command does.
-	// Its bound covers the wait for a slot as well as the check's container.
+	// A full count is a wait, never a refusal, so the check's bound starts once its slot is granted.
 	async #kernelCheck(tool: string): Promise<DockerRefusal | undefined> {
+		await this.#slots.claim().granted;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const late = new Promise<"late">((resolve) => {
 			timer = setTimeout(() => resolve("late"), this.#checkTimeout);
 		});
 		try {
-			const claim = this.#slots.claim();
-			if ((await Promise.race([claim.granted, late])) === "late") {
-				claim.withdraw();
-				if (await claim.granted) this.#slots.release();
-				return refused("kernel-check-failed", `the kernel check waited past ${this.#checkTimeout} ms for a slot`);
-			}
 			return await this.#checkInSlot(tool, late);
 		} finally {
 			clearTimeout(timer);

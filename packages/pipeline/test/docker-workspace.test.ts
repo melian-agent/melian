@@ -10,6 +10,7 @@ import {
 	configRefusal,
 	DockerAdapter,
 	type DockerAdapterOptions,
+	type DockerRefusal,
 	dockerSettings,
 	giveAway,
 } from "../src/docker-workspace.ts";
@@ -824,49 +825,23 @@ describe("the kernel check at open", () => {
 		expect(granted).toBe(false);
 	});
 
-	it("counts its wait for a slot against its time, and gives the claim back once that time has passed", async () => {
+	it("waits for a slot past its own time, since a full count is a wait, and then passes", async () => {
 		const docker = new FakeDocker();
 		const slots = new ContainerSlots(1);
 		const adapter = await DockerAdapter.find(docker.options({ slots, checkTimeout: 50 }));
 		void slots.claim();
-		expect(await adapter.refusal(recipe)).toEqual({
-			cause: "kernel-check-failed",
-			reason: "the kernel check waited past 50 ms for a slot",
+		let refusal: DockerRefusal | undefined | "waiting" = "waiting";
+		void adapter.refusal(recipe).then((answer) => {
+			refusal = answer;
 		});
+		await new Promise((resolve) => setTimeout(resolve, 150));
+		expect(refusal).toBe("waiting");
 		expect(docker.runs).toEqual([]);
-		let granted = false;
-		void slots.claim().granted.then(() => {
-			granted = true;
-		});
-		await settled();
-		expect(granted).toBe(false);
 		slots.release();
-		await settled();
-		expect(granted).toBe(true);
-	});
-
-	it("gives back a slot granted just as its time passed", async () => {
-		const docker = new FakeDocker();
-		class LateSlots extends ContainerSlots {
-			released = 0;
-			override claim() {
-				return {
-					granted: new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 100)),
-					withdraw: () => undefined,
-				};
-			}
-			override release(): void {
-				this.released += 1;
-			}
-		}
-		const slots = new LateSlots(1);
-		const adapter = await DockerAdapter.find(docker.options({ slots, checkTimeout: 50 }));
-		expect(await adapter.refusal(recipe)).toEqual({
-			cause: "kernel-check-failed",
-			reason: "the kernel check waited past 50 ms for a slot",
-		});
-		expect(slots.released).toBe(1);
-		expect(docker.runs).toEqual([]);
+		await until(() => refusal !== "waiting");
+		expect(refusal).toBeUndefined();
+		expect(docker.checks()).toBe(1);
+		expect(await slots.claim().granted).toBe(true);
 	});
 
 	it("frees its slot and its directory once a check's container is gone", async () => {
