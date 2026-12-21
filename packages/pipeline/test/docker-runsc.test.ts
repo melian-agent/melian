@@ -296,6 +296,19 @@ describe("RunscRuntime.find with real binaries", () => {
 		);
 	});
 
+	// A real answer under any cap would pass, so the delay the timer is scheduled with is what pins the default.
+	it("schedules the real binary's deadline at the default of 30 seconds", async () => {
+		const timers = vi.spyOn(globalThis, "setTimeout");
+		try {
+			expect(await RunscRuntime.find(info({ path: join(root, "bin", "slow") }))).toEqual(
+				expect.objectContaining({ release: "release-20261207.4" }),
+			);
+			expect(timers.mock.calls.map((call) => call[1])).toContain(30_000);
+		} finally {
+			timers.mockRestore();
+		}
+	});
+
 	it("runs a path with .. segments as the kernel resolves it, and keeps the text as given", async () => {
 		const path = `${root}/sub/../bin/runsc`;
 		const found = await RunscRuntime.find(info({ path }));

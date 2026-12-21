@@ -27,7 +27,7 @@ declare module "ssri" {
 }
 
 declare module "@npmcli/config" {
-	type ConfigData = { readonly data: Record<string, unknown> };
+	type ConfigData = { readonly data: Record<string, unknown>; readonly source?: string };
 	class Config {
 		constructor(options: {
 			definitions: unknown;
@@ -35,10 +35,11 @@ declare module "@npmcli/config" {
 			flatten: unknown;
 			nerfDarts: unknown;
 			npmPath: string;
+			execPath?: string;
 			env: NodeJS.ProcessEnv;
 			argv: string[];
 			cwd: string;
-			excludeNpmCwd: boolean;
+			excludeNpmCwd?: boolean;
 			warn: boolean;
 		});
 		readonly data: Map<string, ConfigData>;

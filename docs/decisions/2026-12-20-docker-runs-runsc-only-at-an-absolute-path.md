@@ -36,10 +36,11 @@ The release goes into the `kind` and, as validated release fields, into a shared
 
 The call has a deadline of 30 seconds. `execFile`'s own timeout sends SIGTERM once, so a binary that ignores it ran on, and a child it started kept running after the call returned. At the deadline Melian stops the binary and every program below it by recorded pid, through core's `stopTreeWithin`, the stop `git()` uses too: SIGTERM, a wait of at most a second, then SIGKILL. Every read of the process table must start within ten seconds of the deadline, so a slow `ps` cannot hold the call. Melian then calls the binary's own `kill()`, closes both pipes and returns `runsc-no-release`. A run past its deadline never yields a release, even when the binary printed one first. So the call returns within about 40 seconds of its start, plus one read of the table.
 
-Two limits remain, and core's `git()` has both:
+Three limits remain. Core's `git()` has the first two:
 
 - The stop signals nothing once Node has reaped the binary, since its pid could then be another process's. A child whose parent already exited when the deadline arrives is not found and runs on.
 - When the process table cannot be read, or its ten seconds run out, the stop signals nothing more, and only the binary's own handle gets SIGTERM. A binary that ignores SIGTERM then runs on, with every child it started.
+- A binary that writes more than 64 KiB to either stream is ended by `execFile`'s own output bound, which signals the binary alone. A child it started runs on, and the call returns `runsc-no-release` at once. The maintainer named this a limit on 2026-12-21, in the coordinator's session: "869 output limit named". Six other source files that cap output with `execFile` have the same gap. [Issue #888](https://github.com/melian-agent/melian/issues/888) builds one capped runner, in core, that stops the whole tree for all five.
 
 In both cases Melian still returns without a release. The binary is the one the daemon names, which is the machine owner's.
 

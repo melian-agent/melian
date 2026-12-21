@@ -30,6 +30,7 @@ export const producers = {
 	workspace: [
 		"packages/pipeline/src/workspace.ts",
 		"packages/pipeline/src/container-workspace.ts",
+		"packages/pipeline/src/sandbox-workspace.ts",
 		"packages/pipeline/src/docker-workspace.ts",
 	],
 };

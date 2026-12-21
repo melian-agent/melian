@@ -1,0 +1,5 @@
+# Issue 779: merge main and its prepare network
+
+[Pull request #802](https://github.com/melian-agent/melian/pull/802) conflicted with `main` after macOS prepare gained a network of its own. `main` now asks every workspace adapter what prepare's network reaches, through `reach`, and to open that network, through `prepare()`. No prepare runs in a Linux workspace yet, so the sandbox-runtime adapter's `reach` is `none`, its `prepare()` refuses with the reason prepare is unruled, and `start` refuses any request whose reach is not `none`, where it refused `network: true` before. `melian doctor` takes main's leftovers line and its warning on a prepare that reaches the host, and still checks a Linux workspace under sandbox-runtime. The identity guideline's row for a kept prepare result holds both sides' additions.
+
+The adapter's three changes guard what a command can reach, so `2026-12-16-issue-779-merge-main-mutants.json` holds their inventory, each mutant run by hand against `refuses the network and a relative path`.
