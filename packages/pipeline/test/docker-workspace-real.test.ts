@@ -34,7 +34,9 @@ function call(...args: string[]): { status: number | null; stdout: string } {
 
 const reason = await (async () => {
 	const found = await DockerAdapter.find({ name });
-	return (await found.refusal(recipe))?.reason;
+	const refusal = await found.refusal(recipe);
+	// This is the local terminal, so the tools' own text in the detail belongs beside the reason.
+	return refusal === undefined ? undefined : [refusal.reason, refusal.detail].filter(Boolean).join(": ");
 })();
 const available = reason === undefined;
 const required = process.env.MELIAN_WORKSPACE_DOCKER === "1";

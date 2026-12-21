@@ -176,7 +176,7 @@ describe("the Docker client as the adapter runs it", () => {
 		const adapter = await DockerAdapter.find(options(path, { call: undefined, callTimeout: 200 }));
 		expect(await adapter.refusal({ image, prepare: [] })).toEqual({
 			cause: "daemon-unanswered",
-			reason: "Docker's daemon did not answer: ",
+			reason: "Docker's daemon did not answer",
 		});
 		expect(Date.now() - began).toBeLessThan(5_000);
 		expect(await leftovers()).toEqual([]);

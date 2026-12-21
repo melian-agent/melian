@@ -256,7 +256,8 @@ describe("find", () => {
 		const adapter = await DockerAdapter.find(docker.options());
 		expect(await adapter.refusal(recipe)).toEqual({
 			cause: "daemon-unanswered",
-			reason: "Docker's daemon did not answer: Cannot connect to the Docker daemon",
+			reason: "Docker's daemon did not answer",
+			detail: "Cannot connect to the Docker daemon",
 		});
 	});
 
@@ -765,11 +766,50 @@ describe("start", () => {
 	});
 });
 
+// A record, the round's comment and a prompt carry a refusal's reason, so the tools' own text goes only in its detail.
+describe("a refusal's reason", () => {
+	const marker = "tool-text-5e1a";
+
+	it("leaves the daemon's error out of the reason, and keeps it in the detail", async () => {
+		const docker = new FakeDocker();
+		docker.answers.set("version --format {{json .}}", { code: 1, stdout: versionJson(), stderr: `${marker}\n` });
+		const refusal = await (await DockerAdapter.find(docker.options())).refusal(recipe);
+		expect(refusal).toEqual({ cause: "daemon-unanswered", reason: "Docker's daemon did not answer", detail: marker });
+	});
+
+	it("leaves the kernel the check read out of the reason, and keeps it in the detail", async () => {
+		const docker = new FakeDocker();
+		docker.check = { output: `6.1-${marker}\nno-keys\n`, code: 0 };
+		const refusal = await (await DockerAdapter.find(docker.options())).refusal(recipe);
+		expect(refusal).toEqual({
+			cause: "kernel-not-gvisor",
+			reason: "the kernel check read a kernel that is not gVisor's",
+			detail: `kernel 6.1-${marker}`,
+		});
+	});
+
+	it("leaves a failed check's error out of the reason, and keeps it in the detail", async () => {
+		const docker = new FakeDocker();
+		const adapter = await DockerAdapter.find(
+			docker.options({ uid: 0, gid: 0, walk: () => Promise.reject(new Error(marker)) }),
+		);
+		expect(await adapter.refusal(recipe)).toEqual({
+			cause: "kernel-check-failed",
+			reason: "the kernel check failed",
+			detail: marker,
+		});
+	});
+});
+
 describe("the kernel check at open", () => {
 	it.each([
 		[
 			{ output: "6.18.44-fc-v3140\nno-keys\n", code: 0 },
-			{ cause: "kernel-not-gvisor", reason: "the kernel check read the kernel 6.18.44-fc-v3140, not gVisor's" },
+			{
+				cause: "kernel-not-gvisor",
+				reason: "the kernel check read a kernel that is not gVisor's",
+				detail: "kernel 6.18.44-fc-v3140",
+			},
 		],
 		[
 			{ output: "4.19.0-gvisor\nkeys\n", code: 0 },
@@ -810,12 +850,13 @@ describe("the kernel check at open", () => {
 		const adapter = await DockerAdapter.find(docker.options({ slots, checkTimeout: 50 }));
 		const refusal = await adapter.refusal(recipe);
 		expect(refusal?.cause).toBe("kernel-check-failed");
-		expect(refusal?.reason).toContain("did not stop after 5 kills");
+		expect(refusal?.reason).toBe("the kernel check failed");
+		expect(refusal?.detail).toContain("did not stop after 5 kills");
 		const kept = mounted(docker.runs[0]!.args);
 		try {
 			expect((await stat(kept)).isDirectory()).toBe(true);
 		} finally {
-			await rm(kept, { recursive: true, force: true });
+			await rm(dirname(kept), { recursive: true, force: true });
 		}
 		let granted = false;
 		void slots.claim().granted.then(() => {
@@ -996,11 +1037,7 @@ describe("the kernel check", () => {
 
 	it.each([
 		[{ output: "4.19.0-gvisor-extra\nno-keys\n", code: 0 }, "kernel-not-gvisor", "not gVisor's"],
-		[
-			{ output: "\u001b[2J4.19.0-gvisor\nno-keys\n", code: 0 },
-			"kernel-not-gvisor",
-			"the kernel \\u001b[2J4.19.0-gvisor, not gVisor's",
-		],
+		[{ output: "\u001b[2J4.19.0-gvisor\nno-keys\n", code: 0 }, "kernel-not-gvisor", "kernel \\u001b[2J4.19.0-gvisor"],
 		[{ output: "4.19.0-gvisor\n", code: 0 }, "kernel-keys", "/proc/keys"],
 	])("refuses the open where the check answers %j", async (check, cause, reason) => {
 		const docker = new FakeDocker();
@@ -1008,7 +1045,7 @@ describe("the kernel check", () => {
 		const adapter = await DockerAdapter.find(docker.options());
 		const refusal = await adapter.refusal(recipe);
 		expect(refusal?.cause).toBe(cause);
-		expect(refusal?.reason).toContain(reason);
+		expect(`${refusal?.reason} ${refusal?.detail ?? ""}`).toContain(reason);
 	});
 
 	it("passes for gVisor's kernel with no /proc/keys", async () => {
@@ -1051,8 +1088,8 @@ describe("the kernel check", () => {
 		);
 		expect(await adapter.refusal(recipe)).toEqual({
 			cause: "kernel-check-failed",
-			reason:
-				"the kernel check failed: the command never started: docker: Error response from daemon: No such image",
+			reason: "the kernel check failed",
+			detail: "the command never started: docker: Error response from daemon: No such image",
 		});
 		expect(await slots.claim().granted).toBe(true);
 	});
@@ -1066,7 +1103,8 @@ describe("the kernel check", () => {
 		try {
 			const refusal = await adapter.refusal(recipe);
 			expect(refusal?.cause).toBe("kernel-check-failed");
-			expect(refusal?.reason).toMatch(/^the kernel check failed: ENOENT/);
+			expect(refusal?.reason).toBe("the kernel check failed");
+			expect(refusal?.detail).toMatch(/^ENOENT/);
 		} finally {
 			if (before === undefined) delete process.env.TMPDIR;
 			else process.env.TMPDIR = before;
@@ -1088,7 +1126,8 @@ describe("the kernel check", () => {
 		);
 		expect(await adapter.refusal(recipe)).toEqual({
 			cause: "kernel-check-failed",
-			reason: "the kernel check failed: lchown failed",
+			reason: "the kernel check failed",
+			detail: "lchown failed",
 		});
 		expect(docker.runs).toEqual([]);
 		expect(await slots.claim().granted).toBe(true);

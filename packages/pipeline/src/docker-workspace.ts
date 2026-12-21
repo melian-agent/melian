@@ -71,8 +71,8 @@ export type DockerCause =
 	| "kernel-keys";
 
 /**
- * Why no Docker workspace opens. `reason` holds no text an image's publisher wrote, so a record or a prompt may carry
- * it; `detail`, for the local terminal and `melian doctor` alone, names the publisher's volumes or key, escaped.
+ * Why no Docker workspace opens. `reason` holds no text an image's publisher, the daemon or a container wrote, so a
+ * record or a prompt may carry it; `detail`, for the local terminal and `melian doctor` alone, holds that text, escaped.
  */
 export interface DockerRefusal {
 	readonly cause: DockerCause;
@@ -299,8 +299,8 @@ function commandUser(options: DockerAdapterOptions): { user: string; root: boole
 	return uid === 0 ? { user: `${nobody}:${nobody}`, root: true } : { user: `${uid}:${gid}`, root: false };
 }
 
-function refused(cause: DockerCause, reason: string): DockerRefusal {
-	return { cause, reason };
+function refused(cause: DockerCause, reason: string, detail?: string): DockerRefusal {
+	return detail === undefined || detail === "" ? { cause, reason } : { cause, reason, detail };
 }
 
 const limitFlags = ["MemoryLimit", "SwapLimit", "PidsLimit"] as const;
@@ -379,7 +379,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 		const version = await call(tool, ["version", "--format", "{{json .}}"], timeout);
 		if (version.code !== 0)
 			return none(
-				refused("daemon-unanswered", `Docker's daemon did not answer: ${visibleText(version.stderr.trim())}`),
+				refused("daemon-unanswered", "Docker's daemon did not answer", visibleText(version.stderr.trim())),
 			);
 		const versions = dockerVersion(version.stdout);
 		if (versions === undefined)
@@ -617,7 +617,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 	async #checkInSlot(tool: string, late: Promise<"late">): Promise<DockerRefusal | undefined> {
 		let parent: string | undefined;
 		let kept = false;
-		const fail = (cause: DockerCause, reason: string) => refused(cause, reason);
+		const fail = (cause: DockerCause, reason: string, detail?: string) => refused(cause, reason, detail);
 		const message = (failure: unknown) => visibleText(failure instanceof Error ? failure.message : String(failure));
 		try {
 			// Only the inner directory goes to 65534. Its parent stays root's at 0700, as a workspace copy's does, so no host
@@ -644,19 +644,23 @@ export class DockerAdapter implements WorkspaceAdapter {
 				await check.end();
 			} catch (failure) {
 				kept = true;
-				return fail("kernel-check-failed", `the kernel check failed: ${message(failure)}`);
+				return fail("kernel-check-failed", "the kernel check failed", message(failure));
 			}
 			if (exit === "late") return fail("kernel-check-failed", `the kernel check ran past ${this.#checkTimeout} ms`);
-			if (exit instanceof Error) return fail("kernel-check-failed", `the kernel check failed: ${message(exit)}`);
+			if (exit instanceof Error) return fail("kernel-check-failed", "the kernel check failed", message(exit));
 			if (exit.exitCode !== 0)
 				return fail("kernel-check-failed", `the kernel check exited ${exit.exitCode ?? exit.signal}`);
 			const [kernel = "", keys = ""] = Buffer.concat(chunks).toString("utf8").split("\n");
 			if (!/^[0-9][\x21-\x7e]*-gvisor$/.test(kernel))
-				return fail("kernel-not-gvisor", `the kernel check read the kernel ${visibleText(kernel)}, not gVisor's`);
+				return fail(
+					"kernel-not-gvisor",
+					"the kernel check read a kernel that is not gVisor's",
+					`kernel ${visibleText(kernel)}`,
+				);
 			if (keys !== "no-keys") return fail("kernel-keys", "the kernel check found /proc/keys, which gVisor has not");
 			return undefined;
 		} catch (failure) {
-			return fail("kernel-check-failed", `the kernel check failed: ${message(failure)}`);
+			return fail("kernel-check-failed", "the kernel check failed", message(failure));
 		} finally {
 			if (!kept) {
 				this.#slots.release();
