@@ -28,8 +28,8 @@ export const dockerSettings = {
 	/** Where Docker's packages put the client. A fixed list, never PATH, which the host's environment decides. */
 	paths: ["/usr/bin/docker", "/usr/local/bin/docker"],
 	/**
-	 * Melian's own image for the kernel check, named by digest, never the base's: busybox 1.37.0. Which image Melian
-	 * pins here awaits the maintainer's answer, as the decision of 2026-12-20 says.
+	 * The kernel check's image, named by digest, never the base's: the official busybox 1.37.0, by the maintainer's
+	 * choice of 2026-12-21, as the decision of 2026-12-20 records.
 	 */
 	checkImage: "busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028",
 	/** The user a root Melian gives the copy to and runs every command as: `nobody`. */
