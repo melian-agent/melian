@@ -1,0 +1,114 @@
+{
+	"note": "A hand inventory of the root refusal commit: melian mutants list sets sandbox-workspace.ts aside because it sends signals, so these are every mutant scripts/instrument-mutants.mjs gives on the lines the commit changed, lines 1-based and columns 0-based. Lines 402 and 404 were only reindented. Each killed claim ran at 0316df4a254e4267ba597fffeb1706181dbcc4c1 against its one named test alone, which passed unmutated first and collected one test.",
+	"range": {
+		"base": "5784faa7fbc1eaa745e29738445b6833b8ebd96f",
+		"head": "0316df4a254e4267ba597fffeb1706181dbcc4c1"
+	},
+	"total": 8,
+	"omitted": 0,
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 47,
+			"column": 1,
+			"endLine": 47,
+			"endColumn": 138,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"claim": "killed",
+			"evidence": "packages/cli/test/doctor.test.ts > doctor workspace > says no Linux workspace opens when Melian runs as root",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 400,
+			"column": 6,
+			"endLine": 400,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.find > opens nothing when Melian runs as root, and says why",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 400,
+			"column": 6,
+			"endLine": 400,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.find > opens nothing when Melian runs as root, and says why",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 400,
+			"column": 6,
+			"endLine": 400,
+			"endColumn": 47,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(options.uid ?? process.getuid?.()) !== 0",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.find > opens nothing when Melian runs as root, and says why",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 400,
+			"column": 7,
+			"endLine": 400,
+			"endColumn": 40,
+			"mutatorName": "LogicalOperator",
+			"replacement": "options.uid && process.getuid?.()",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.find > opens nothing when Melian runs as root, and says why",
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 400,
+			"column": 22,
+			"endLine": 400,
+			"endColumn": 40,
+			"mutatorName": "OptionalChaining",
+			"replacement": "process.getuid()",
+			"claim": "equivalent",
+			"evidence": "this branch runs only where the platform is linux, and process.getuid exists on every POSIX host",
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 402,
+			"column": 7,
+			"endLine": 402,
+			"endColumn": 16,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > listedPaths > opens no workspace when a variable names a relative path",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 404,
+			"column": 9,
+			"endLine": 404,
+			"endColumn": 48,
+			"mutatorName": "LogicalOperator",
+			"replacement": "options.sandbox && new RuntimeSandbox()",
+			"claim": "killed",
+			"evidence": "packages/pipeline/test/sandbox-workspace.test.ts > SandboxAdapter.find > opens nothing off Linux, or where the sandbox cannot run, and says why",
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		}
+	],
+	"unmutated": []
+}

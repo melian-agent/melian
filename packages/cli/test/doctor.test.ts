@@ -6,7 +6,7 @@ import * as githubProvider from "@melian-agent/github";
 import * as pipeline from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { GitRecordStore } from "@melian-agent/state-git";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { gitIn, isolatedGitEnv } from "../../core/test/fixtures/repo.ts";
 import { fakeGitHub, fakeState } from "../../github/test/fixtures/fake-github.ts";
 import type { Io } from "../src/commands.ts";
@@ -739,6 +739,23 @@ describe("doctor workspace", () => {
 		return gitIn(repo, "rev-parse", "--short=7", "HEAD");
 	}
 
+	// Each platform's adapter, found as `kind`; Linux takes sandbox-runtime's and every other platform the container's.
+	function found(kind: string, reach: pipeline.NetworkReach = "none") {
+		const adapter = { kind, reach, leftovers: async () => undefined } as unknown as pipeline.ContainerAdapter &
+			pipeline.SandboxAdapter;
+		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue(adapter);
+		vi.spyOn(pipeline.SandboxAdapter, "find").mockReturnValue(adapter);
+		return adapter;
+	}
+
+	function onPlatform(platform: string) {
+		const real = Object.getOwnPropertyDescriptor(process, "platform")!;
+		Object.defineProperty(process, "platform", { ...real, value: platform });
+		onTestFinished(() => {
+			Object.defineProperty(process, "platform", real);
+		});
+	}
+
 	it("says, outside a git repository, that the policy is unknown", async () => {
 		const cwd = outsideGit();
 		const { status, stdout } = await run(github(), undefined, { cwd });
@@ -751,24 +768,22 @@ describe("doctor workspace", () => {
 	});
 
 	it("says none opens when the base names no image, and opens nothing to say so", async () => {
-		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
-			kind: "container 1.7.1",
-			leftovers: async () => undefined,
-		} as pipeline.ContainerAdapter);
+		found("container 1.7.1");
+		const sandbox = vi.spyOn(pipeline.SandboxAdapter, "find");
 		const availability = vi.spyOn(pipeline.Workspace, "availability");
 		writeFileSync(join(repo, "melian.yaml"), `workspace: { image: '${image}' }\n`);
 		const { status, stdout } = await run(github());
 		expect(line(stdout)).toMatch(
 			/^ok {4}workspace\s+none opens: policy origin\/HEAD \([0-9a-f]{7}\) names no workspace.image$/,
 		);
+		expect(sandbox).not.toHaveBeenCalled();
 		expect(availability).not.toHaveBeenCalled();
 		expect(status).toBe(0);
 	});
 
 	it("says a workspace opens under the adapter it found, with the base's image", async () => {
 		const short = commitPolicy(`workspace: { image: '${image}' }\n`);
-		const adapter = { kind: "container 1.7.1", leftovers: async () => undefined } as pipeline.ContainerAdapter;
-		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue(adapter);
+		const adapter = found("container 1.7.1");
 		const availability = vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
 		const { status, stdout } = await run(github());
 		expect(availability).toHaveBeenCalledWith({ image, prepare: [] }, adapter);
@@ -785,10 +800,7 @@ describe("doctor workspace", () => {
 		const short = commitPolicy(`workspace: { image: '${image}' }\n`);
 		gitIn(repo, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD");
 		gitIn(repo, "update-ref", "-d", "refs/remotes/origin/main");
-		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
-			kind: "container 1.7.1",
-			leftovers: async () => undefined,
-		} as pipeline.ContainerAdapter);
+		found("container 1.7.1");
 		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
 		const { status, stdout } = await run(github());
 		expect(line(stdout)?.split(/ {2,}/)).toEqual([
@@ -801,12 +813,9 @@ describe("doctor workspace", () => {
 
 	// The maintainer's ruling of 2026-12-13: prepare may reach the host on macOS, and the reviewer is told.
 	it("warns that the base's prepare commands can reach this Mac, though a workspace opens", async () => {
+		onPlatform("darwin");
 		const short = commitPolicy(`workspace: { image: '${image}', prepare: [npm ci] }\n`);
-		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
-			kind: "container 1.7.1",
-			leftovers: async () => undefined,
-			reach: "internet-and-host",
-		} as pipeline.ContainerAdapter);
+		found("container 1.7.1", "internet-and-host");
 		const availability = vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
 		const { status, stdout } = await run(github());
 		expect(availability.mock.calls[0]![0]).toEqual({ image, prepare: ["npm ci"] });
@@ -822,12 +831,9 @@ describe("doctor workspace", () => {
 		["a recipe with no prepare commands", "", "internet-and-host"],
 		["an adapter whose prepare network reaches the internet alone", ", prepare: [npm ci]", "internet"],
 	])("warns of no reach for %s", async (_, prepare, reach) => {
+		onPlatform("darwin");
 		const short = commitPolicy(`workspace: { image: '${image}'${prepare} }\n`);
-		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
-			kind: "container 1.7.1",
-			leftovers: async () => undefined,
-			reach,
-		} as pipeline.ContainerAdapter);
+		found("container 1.7.1", reach as pipeline.NetworkReach);
 		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
 		const { stdout } = await run(github());
 		expect(line(stdout)?.split(/ {2,}/)).toEqual([
@@ -992,10 +998,7 @@ describe("doctor workspace", () => {
 
 	it("warns, without failing, why none can open, the base's prepare commands included", async () => {
 		commitPolicy(`workspace: { image: '${image}', prepare: [npm ci] }\n`);
-		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
-			kind: "container 1.7.1",
-			leftovers: async () => undefined,
-		} as pipeline.ContainerAdapter);
+		found("container 1.7.1");
 		const availability = vi
 			.spyOn(pipeline.Workspace, "availability")
 			.mockResolvedValue({ available: false, reason: "prepare reaches the host\u001b[2J" });
@@ -1007,5 +1010,95 @@ describe("doctor workspace", () => {
 			"none can open here: prepare reaches the host\\u001b[2J",
 		]);
 		expect(status).toBe(0);
+	});
+
+	it("opens a Linux workspace under sandbox-runtime, denying it the checkout and its git directory", async () => {
+		onPlatform("linux");
+		commitPolicy(`workspace: { image: '${image}', read: ['~/.nvm', /opt/tools] }\n`);
+		found("container 1.7.1");
+		const adapter = { kind: "sandbox-runtime 0.0.81 reading /opt/tools, ~/.nvm" } as pipeline.SandboxAdapter;
+		const sandbox = vi.spyOn(pipeline.SandboxAdapter, "find").mockReturnValue(adapter);
+		const availability = vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { stdout } = await run(github());
+		const root = realpathSync(repo);
+		expect(sandbox.mock.calls).toEqual([
+			[["~/.nvm", "/opt/tools"], { listed: [root, join(root, ".git")], checkout: root }],
+		]);
+		expect(availability.mock.calls).toEqual([[{ image, prepare: [] }, adapter]]);
+		expect(line(stdout)).toContain("opens under sandbox-runtime 0.0.81 reading /opt/tools, ~/.nvm with");
+	});
+
+	it("says no Linux workspace opens when Melian runs as root", async () => {
+		onPlatform("linux");
+		commitPolicy(`workspace: { image: '${image}' }\n`);
+		vi.spyOn(process, "getuid").mockReturnValue(0);
+		const { stdout } = await run(github());
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			"none can open here: Melian runs as root, so each command would run as root and read files no workspace may, such as /etc/shadow; run Melian as another user",
+		]);
+	});
+
+	it("denies a Linux workspace a linked worktree's checkout and the git directory it shares", async () => {
+		onPlatform("linux");
+		commitPolicy(`workspace: { image: '${image}' }\n`);
+		const linked = join(home, "linked");
+		gitIn(repo, "worktree", "add", "--quiet", "--detach", linked);
+		const sandbox = vi
+			.spyOn(pipeline.SandboxAdapter, "find")
+			.mockReturnValue({ kind: "sandbox-runtime" } as pipeline.SandboxAdapter);
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		await run(github(), undefined, { cwd: linked });
+		const root = realpathSync(linked);
+		expect(sandbox.mock.calls).toEqual([[[], { listed: [root, join(realpathSync(repo), ".git")], checkout: root }]]);
+	});
+
+	// Finding cfb953cd: a git that answers where the checkout is, and where Melian's store is, but refuses doctor's lookup.
+	it("warns, without failing, that it could not read the checkout's git directory", async () => {
+		onPlatform("linux");
+		commitPolicy(`workspace: { image: '${image}' }\n`);
+		const bin = join(home, "bin");
+		mkdirSync(bin);
+		const real = gitIn(repo, "--exec-path");
+		writeFileSync(
+			join(bin, "git"),
+			`#!/bin/sh\ncase "$*" in *"--path-format=absolute --git-common-dir"*) echo 'fatal: refused' >&2; exit 128;; esac\nexec '${real}/git' "$@"\n`,
+		);
+		chmodSync(join(bin, "git"), 0o755);
+		vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+		const sandbox = vi.spyOn(pipeline.SandboxAdapter, "find");
+		const { status, stdout } = await run(github());
+		expect(sandbox).not.toHaveBeenCalled();
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			"none can open here: Melian could not read the checkout's git directory: git rev-parse failed: fatal: refused",
+		]);
+		expect(status).toBe(0);
+	});
+
+	it("prints an opened directory's control characters as escapes", async () => {
+		onPlatform("linux");
+		commitPolicy(`workspace: { image: '${image}', read: ["/opt/\\e[2Jtools"] }\n`);
+		const adapter = { kind: "sandbox-runtime 0.0.81 reading /opt/\u001b[2Jtools" } as pipeline.SandboxAdapter;
+		vi.spyOn(pipeline.SandboxAdapter, "find").mockReturnValue(adapter);
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { stdout } = await run(github());
+		expect(stdout).not.toContain("\u001b");
+		expect(line(stdout)).toContain("opens under sandbox-runtime 0.0.81 reading /opt/\\u001b[2Jtools with");
+	});
+
+	it("opens a workspace under the container adapter off Linux", async () => {
+		onPlatform("darwin");
+		commitPolicy(`workspace: { image: '${image}' }\n`);
+		const sandbox = vi.spyOn(pipeline.SandboxAdapter, "find");
+		const container = vi
+			.spyOn(pipeline.ContainerAdapter, "find")
+			.mockResolvedValue({ kind: "container 1.7.1" } as pipeline.ContainerAdapter);
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		await run(github());
+		expect(container).toHaveBeenCalledOnce();
+		expect(sandbox).not.toHaveBeenCalled();
 	});
 });

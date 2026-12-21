@@ -30,6 +30,7 @@ export {
 	type ChangesetFields,
 	diffFlags,
 	isChangesetId,
+	movedPaths,
 	parseRangeSpec,
 	pullRequestChangesetId,
 	type RangeMode,
@@ -564,6 +565,7 @@ export {
 	parseProcesses,
 	type RecordedProcess,
 	stopTree,
+	stopTreeWithin,
 	terminateRecorded,
 } from "./process-tree.ts";
 export {

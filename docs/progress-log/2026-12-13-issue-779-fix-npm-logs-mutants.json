@@ -1,0 +1,222 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "5ba060fd12542017009b907a5f49488526358098",
+		"head": "4b867fd77013aa464fd8f1fc2f49cc6a21246f9c"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/sandbox-workspace.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 424,
+			"column": 14,
+			"endLine": 429,
+			"endColumn": 4,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "e75c78bcd06a64041d85aa5eb061bccfac0490ffb01aed8f6adbc86794de4766",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"wraps the command with the home directory and the list denied, the copy and its scratch writable"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 426,
+			"column": 7,
+			"endLine": 428,
+			"endColumn": 80,
+			"mutatorName": "MethodExpression",
+			"replacement": "sandboxWorkspaceSettings.convenience.map(path => join(homedir(), path))",
+			"status": "generated",
+			"id": "bc3064fddbc1b2519309b7a5b314c28a819912bce6f483e825c5353e8c87315b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"wraps the command with the home directory and the list denied, the copy and its scratch writable"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 427,
+			"column": 10,
+			"endLine": 427,
+			"endColumn": 41,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "4e45621412995439b642a623613e2db43279a751fd4559c57b552775469769a8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.find",
+						"denies Melian's own home directory and the list beside its Node when no host is given"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 428,
+			"column": 13,
+			"endLine": 428,
+			"endColumn": 79,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d34c3abd102a5177ce35e65634ae26f34c18d244ed58a6ec6c7b455c29f603e8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"denies writes to what sandbox-runtime would make writable under the home directory, where it exists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 428,
+			"column": 23,
+			"endLine": 428,
+			"endColumn": 79,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7b1b47d25220eb643f5d7c5dc46c7959bd89f1be1b2a8338f42d54663722e667",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"wraps the command with the home directory and the list denied, the copy and its scratch writable"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 428,
+			"column": 23,
+			"endLine": 428,
+			"endColumn": 79,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9ba19da4d5083d15625c448692fdaaa492b694cbc1133118721d435a057f80bf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"denies writes to what sandbox-runtime would make writable under the home directory, where it exists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 428,
+			"column": 23,
+			"endLine": 428,
+			"endColumn": 79,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lstatSync(path, {\n  throwIfNoEntry: false\n}) === undefined",
+			"status": "generated",
+			"id": "efa6b51979de18508e449e229afc85cd2932e2b352ae6605d7fbb7b3ecc84c03",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.start",
+						"wraps the command with the home directory and the list denied, the copy and its scratch writable"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 428,
+			"column": 39,
+			"endLine": 428,
+			"endColumn": 64,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c551ec040c11580a49be94d960e385054ac89ab8c31eb3cab3b9975c8e920b98",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.find",
+						"denies Melian's own home directory and the list beside its Node when no host is given"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"line": 428,
+			"column": 57,
+			"endLine": 428,
+			"endColumn": 62,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8d47dd76af3a6e781b48f089e8b4adeab6d8a15c594cfe89d8a5eacc3acc1e24",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-workspace.test.ts",
+					"path": [
+						"SandboxAdapter.find",
+						"denies Melian's own home directory and the list beside its Node when no host is given"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 9,
+	"omitted": 0,
+	"unmutated": []
+}

@@ -29,6 +29,7 @@ import {
 	Probe,
 	piAuthPath,
 	providersWithCredentials,
+	SandboxAdapter,
 	staticToolSource,
 	Workspace,
 } from "@melian-agent/pipeline";
@@ -682,19 +683,33 @@ async function probeCheck(): Promise<Check> {
 
 // Opens an empty workspace under the committed policy's image and runs `true` in it, so the line says whether one opens
 // here, not only whether the tool is installed. A policy that names no image opens none, which is no fault.
-async function workspaceCheck(cwd: string, adapter: ContainerAdapter): Promise<Check> {
+async function workspaceCheck(cwd: string, container: ContainerAdapter): Promise<Check> {
 	const name = "workspace";
 	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
 	if (root === undefined) return { name, state: "warn", detail: "not inside a git repository; its policy is unknown" };
 	const policy = await committedPolicy(root);
 	if ("unknown" in policy) return { name, state: "warn", detail: policy.unknown };
-	const { image, prepare } = policy.config.workspace;
+	const { image, prepare, read } = policy.config.workspace;
 	// A recipe from local main or the branch's own HEAD is not settled base policy, so the line warns and says so.
 	const caveat = policy.caveat === undefined ? "" : `; ${policy.caveat}`;
 	const settled = policy.caveat === undefined ? "ok" : "warn";
 	const source = `policy ${policy.base.ref} (${policy.base.commit.slice(0, 7)})`;
 	if (image === undefined)
 		return { name, state: settled, detail: `none opens: ${source} names no workspace.image${caveat}` };
+	let adapter: SandboxAdapter | ContainerAdapter;
+	if (process.platform === "linux") {
+		const common = await git(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).catch(
+			(error: Error) => ({ refused: error.message }),
+		);
+		if (typeof common !== "string")
+			return {
+				name,
+				state: "warn",
+				detail: `none can open here: Melian could not read the checkout's git directory: ${visibleText(common.refused)}${caveat}`,
+			};
+		// On Linux no workspace may read the checkout or its git directory, wherever the policy's opened directories lie.
+		adapter = SandboxAdapter.find(read, { listed: [root, common], checkout: root });
+	} else adapter = container;
 	const availability = await Workspace.availability({ image, prepare }, adapter);
 	if (!availability.available)
 		return { name, state: "warn", detail: `none can open here: ${visibleText(availability.reason)}${caveat}` };
@@ -706,7 +721,7 @@ async function workspaceCheck(cwd: string, adapter: ContainerAdapter): Promise<C
 	return {
 		name,
 		state: reach === "" ? settled : "warn",
-		detail: `opens under ${adapter.kind} with ${visibleText(image)}, by ${source}${reach}${caveat}`,
+		detail: `opens under ${visibleText(adapter.kind)} with ${visibleText(image)}, by ${source}${reach}${caveat}`,
 	};
 }
 
