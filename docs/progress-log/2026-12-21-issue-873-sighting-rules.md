@@ -38,3 +38,11 @@ By the coordinator's answer of 2026-12-21, no dismissal closes a fallen sighting
 - A fallen sighting that still owes its file leaves its finding open, in six tests that read it as fallen, and in the case "4a: merged, different evidence, y.ts changes", which read a candidate.
 
 `packages/pipeline/test/policy-digest.test.ts` tests `verifierAccepts`: the accept list alone, the model and fallbacks, the borrowed lens tiers, and a review configuration that tries to widen it.
+
+## The mutation proof
+
+`coverage-reader.ts` and `policy-digest.ts` guard trust: they decide which judgement applies to which sighting, and which verifier's claim counts. [The inventory](2026-12-21-issue-873-sighting-rules-mutants.json) lists every mutant of the range, from `melian mutants list origin/main...HEAD --claims-in` both files, at beda5eee3. It holds 228 generated mutants in those files.
+
+Each mutant was first applied and its whole test file run, only to find a test that fails; 31 survived that first pass. Twenty-two of those got the tests the second commit adds, and two guards that decided nothing were deleted. Four are equivalent, each with its reason in the inventory: two placeholders that can never match a record ID, the placeholder fallback a verification's model pattern refuses, and a model guard that only a version 6 claim, whose schema requires the model, reaches.
+
+Then each of the 224 others ran against its named test alone, at beda5eee3. All 41 named tests passed unmutated, each collected alone, and every one of the 224 mutants failed its named test: 204 killed by a test as the first commit wrote it, 20 by a test the second commit added.
