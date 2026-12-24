@@ -3950,13 +3950,14 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			const made = scenario();
 			// A claim of F's own round, which names F's record, stating the present entry of F's file.
 			const confirmed = judged([made.first], made.F, made.now, "confirmed");
-			expect(outcome(made, [confirmed])).toEqual(ends);
+			expect(outcome(made, [confirmed, round(R1, [made.first, confirmed])])).toEqual(ends);
 			const again = run({ world: W1, sightings: [made.F] });
 			const both = judged([made.first, again], made.F, made.now, "confirmed");
 			expect((both.payload as { claims: { from: unknown[] }[] }).claims[0]!.from).toHaveLength(2);
 			// With the checking record unnamed no claim confirms, so the reader reads every claim.
 			const unnamed = scenario({ nameChecking: false });
-			expect(outcome(unnamed, [again, both, verificationV5(confirmed)])).toEqual(keeps);
+			const five = verificationV5(confirmed);
+			expect(outcome(unnamed, [again, both, five, round(R1, [unnamed.first, again, both, five])])).toEqual(keeps);
 		});
 
 		it("lift a doubt that states another entry for one of the fallen sighting's paths", () => {
