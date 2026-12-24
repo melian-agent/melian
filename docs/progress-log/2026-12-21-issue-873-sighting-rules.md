@@ -70,3 +70,26 @@ A round of this branch's build over d27bee9...f294cca, on 2026-12-24, ran every 
 - Finding 6c836479ea06554b is a part of the rule not built yet. The policy answers which lenses apply to a changed file only. So a standing sighting on an unchanged file never reads as left by its lens, and a claim still closes it. [issue #897](https://github.com/melian-agent/melian/issues/897) builds it.
 
 The mutation proof covers `coverage-reader.ts` over f294cca...5cb6713, in `2026-12-21-issue-873-fix-pass-2-mutants.json`. Of 29 mutants, one is an equivalent placeholder seed. The other 28 each failed their named test, run alone with the rewritten test in place. Each of the 5 named tests was collected alone and passed unmutated.
+
+## Fix pass on the first final rounds
+
+On 2026-12-24 a full round of this branch's build over 7716019 ran every check, and blocked nothing. The `melian round` workflow's round over the same head read not reviewed, since the prober asked for a probe Melian refused. `main` now holds the fix for [issue #893](https://github.com/melian-agent/melian/issues/893), and this pass merges it. No code that decides anything changed here.
+
+- The decision's example said this repository's `melian.yaml` gives the verifier no route (finding 34e0782a67282afd). It gives one. The example now names no repository.
+- Finding e0417a073bdb6b2c showed that the limit named in the pass above loosened the earlier decision. By the coordinator's answer of 2026-12-24, the rule stands whole, and its part on an unchanged file is marked not built. [Issue #897](https://github.com/melian-agent/melian/issues/897) builds it.
+- Three tests passed because their claim was version 5 or an earlier verifier's, not for the reason they name (findings e951091e16d59ec6, ae3ca18c43595ccc and 13c0bd4527e4f5c2). Each now uses a claim that only the named rule stops.
+- New tests cover a claim whose `from` names two sightings (finding 8202da1ac563ae9c), a dismissal after a lens leaves the policy, a re-sighting both refuted and confirmed, and the light tier the verifier borrows.
+
+Nine mutants, one or more for each test above, each failed their named test run alone at 7e25915, where every named test passed unmutated:
+
+| Mutant | Test |
+| --- | --- |
+| `from` matched with `every`, not `some` | closes each sighting a claim's from names, two records of one source included |
+| The cited-entries check removed | applies no refutation that carries another finding's entries (1e) |
+| The cited-entries check removed | 1e: a refutation of X carrying Y's entries |
+| A claim with no `from` closes | closes nothing with a version 5 claim, though its round names both texts |
+| Only a re-sighting every claim refutes keeps the debt | keeps a fallen sighting's debt when one claim refutes the sighting again and another confirms it |
+| No dismissal once the lens has left | closes a standing sighting whose lens has left the policy by a dismissal |
+| The light tier not borrowed | borrows the light tier's model and fallbacks beside the other tiers' models |
+| A borrowed tier's fallbacks dropped | the same |
+| A borrowed tier's `accept` list ignored | borrows the light tier's accept list beside the other tiers' models |
