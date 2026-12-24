@@ -253,7 +253,8 @@ const refusal = (decided: Decided) => decided.verdict.notRun.find(({ name }) => 
 
 describe("melian findings --records git:<remote>, for a round with a basis", { timeout: 60_000 }, () => {
 	it("decides a skip as covered that the records at its basis back, and names what it read", async () => {
-		const basis = await share(await earlier(["a.ts", "b.ts"]));
+		const first = await earlier(["a.ts", "b.ts"]);
+		const basis = await share(first);
 		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } });
 		const tip = await share(round);
 
@@ -261,6 +262,8 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 
 		expect([decided.verdict.status, refusal(decided)]).toEqual(["passed", undefined]);
 		expect(decided.read).toEqual({ at: tip, basis, dismissals: [] });
+		// The earlier round names no basis, yet melian/state is still the commit its records were read at.
+		expect((await findingsOf(roundId(first))).read).toEqual({ at: tip, basis: null, dismissals: [] });
 	});
 
 	it("prints what each round was read at above its verdict, its basis only when it names one", async () => {
