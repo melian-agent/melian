@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { rmSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	type AccountPayloadV4,
@@ -45,6 +45,8 @@ let io: Io & {
 beforeEach(async () => {
 	repo = createRepository();
 	commit(repo, { "melian.yaml": policy, "a.ts": "a\n", "b.ts": "b\n" });
+	// A second commit, so the base branch has an older commit a basis can name.
+	commit(repo, { "notes.txt": "n\n" });
 	gitIn(repo, "checkout", "--quiet", "-b", "feature");
 	commit(repo, { "a.ts": "a2\n", "b.ts": "b2\n" });
 	remote = join(repo, "remote.git");
@@ -113,9 +115,10 @@ async function sighting(file: string): Promise<StoredFinding> {
 // and confirmed when given, and its round, as an earlier review writes them.
 async function earlier(
 	keys: readonly string[],
-	found?: StoredFinding,
+	found?: StoredFinding | readonly StoredFinding[],
 	outcome: "confirmed" | "refuted" = "confirmed",
 ): Promise<SharedRecord[]> {
+	const sighted = found === undefined ? [] : [found].flat();
 	const source = basePolicy();
 	const { revision } = changeset;
 	const { config } = await loadConfig(repo, source, ".");
@@ -139,7 +142,7 @@ async function earlier(
 			probe: false,
 		},
 		{ status: "done", model: "fake/heavy" },
-		found === undefined ? [] : [{ finding: found, cited: [pairs.entries(found.properties.path)] }],
+		sighted.map((finding) => ({ finding, cited: [pairs.entries(finding.properties.path)] })),
 		{
 			name: "lens.correctness",
 			status: "ran",
@@ -159,25 +162,23 @@ async function earlier(
 		},
 	);
 	const judged =
-		found === undefined
+		sighted.length === 0
 			? []
 			: [
 					records().verification("9".repeat(64), {
 						shown: [run],
-						claims: [
-							{
-								id: found.properties.id,
-								source: found.properties.source,
-								verification: {
-									verdict: outcome,
-									reason: "Read it.",
-									executor: "llm",
-									model: "fake/heavy",
-									version: verifierVersion,
-								},
-								cited: [pairs.entries(found.properties.path)],
+						claims: sighted.map((each) => ({
+							id: each.properties.id,
+							source: each.properties.source,
+							verification: {
+								verdict: outcome,
+								reason: "Read it.",
+								executor: "llm" as const,
+								model: "fake/heavy",
+								version: verifierVersion,
 							},
-						],
+							cited: [pairs.entries(each.properties.path)],
+						})),
 						dismissals: [],
 						outcomes: [],
 					}),
@@ -206,7 +207,7 @@ async function skipping(basis: AccountPayloadV4["basis"], resolves: readonly Sto
 }
 
 // The maintainer's dismissal of `found`, made with the store's records as they stand.
-async function dismissal(found: StoredFinding): Promise<SharedRecord> {
+async function dismissal(found: StoredFinding, fields: { at?: string; kind?: false } = {}): Promise<SharedRecord> {
 	const pairs = await TreePairs.ofChange(changeset);
 	const { trigger } = found.properties;
 	return records().made(
@@ -214,14 +215,14 @@ async function dismissal(found: StoredFinding): Promise<SharedRecord> {
 			finding: found.properties.id,
 			by: "maintainer",
 			reason: "Handled.",
-			at: "2026-12-21T00:00:00.000Z",
+			at: fields.at ?? "2026-12-21T00:00:00.000Z",
 			severity: "P1",
 			sighting: { revision: Revision.key(changeset.revision), finding: found },
 			rounds: [],
 			trigger: { hash: trigger?.hash ?? snippetHash(trigger?.snippet ?? ""), proof: [] },
-			kind: "false-positive",
-			cited: [pairs.entries(found.properties.path)],
-			mitigating: [],
+			...(fields.kind === false
+				? {}
+				: { kind: "false-positive" as const, cited: [pairs.entries(found.properties.path)], mitigating: [] }),
 		},
 		await held(),
 	);
@@ -287,9 +288,10 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 
 		const decided = await findingsOf(roundId(round));
 
-		expect([decided.verdict.status, refusal(decided)]).toEqual([
+		expect([decided.verdict.status, refusal(decided), decided.read]).toEqual([
 			"not-reviewed",
 			`round ${roundId(round)} names melian/state ${"e".repeat(40)} as its basis, which is not the tip ${tip} or an ancestor of it`,
+			{ at: tip, basis: "e".repeat(40), dismissals: [] },
 		]);
 	});
 
@@ -401,5 +403,109 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		const decided = await findingsOf(roundId(round));
 
 		expect([decided.verdict.blocking, refusal(decided)]).toEqual([false, undefined]);
+	});
+	it("names each dismissal its findings carry, and no other of the changeset", async () => {
+		const [first, second] = [await sighting("a.ts"), await sighting("b.ts")];
+		await share(await earlier(["a.ts", "b.ts"], [first, second]));
+		const early = "2026-12-20T00:00:00.000Z";
+		const late = "2026-12-21T00:00:00.000Z";
+		// The first finding carries its later dismissal; its earlier one, which has no kind and so supersedes nothing, was
+		// made when the second's was.
+		const kept = [await dismissal(first, { at: late }), await dismissal(second, { at: early })];
+		const passed = await dismissal(first, { at: early, kind: false });
+		const basis = await share([...kept, passed]);
+		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [first, second]);
+		const tip = await share(round);
+
+		const decided = await findingsOf(roundId(round));
+		expect([decided.verdict.blocking, decided.read.dismissals]).toEqual([false, kept.map(({ id }) => id).sort()]);
+
+		io.stdout.mockClear();
+		expect(await main(["findings", "main...feature", "--records", "git:shared"], io)).toBe(0);
+		expect(io.stdout.mock.calls.map(([text]) => text).join("")).toContain(
+			`read at melian/state ${tip}; basis ${basis}; dismissals applied: ${kept
+				.map(({ id }) => id)
+				.sort()
+				.join(", ")}\n`,
+		);
+	});
+
+	it("decides a round under its basis policy, whatever the checkout's policy now is", async () => {
+		const basis = await share(await earlier(["a.ts", "b.ts"]));
+		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } });
+		await share(round);
+		// The head is checked out, so a range reads the working tree's policy, which now adds a lens the round never ran.
+		writeFileSync(
+			join(repo, "melian.yaml"),
+			policy.replace("[lens.correctness]", "[lens.correctness, lens.security]"),
+		);
+
+		expect(await main(["findings", "main...feature", "--records", "git:shared", "--json"], io)).toBe(0);
+
+		const decided = (JSON.parse(io.stdout.mock.calls.map(([text]) => text).join("")) as Decided[]).find(
+			(each) => each.round === roundId(round),
+		)!;
+		expect([decided.verdict.status, refusal(decided)]).toEqual(["passed", undefined]);
+	});
+
+	it("passes on an error that is not the store's own, rather than naming melian/state unread", async () => {
+		vi.spyOn(GitRecordStore.prototype, "read").mockRejectedValue(new Error("the disk went away"));
+
+		const [code, stderr] = await refused();
+
+		expect([code, stderr.includes("the disk went away"), stderr.includes("could not be read")]).toEqual([
+			1,
+			true,
+			false,
+		]);
+	});
+	// The maintainer's ruling of 2026-12-24, "877 basis policy on base history", recorded on issue #877.
+	it("reads a round whose basis names a branch commit that weakens the policy not reviewed", async () => {
+		// The fixture's `commit` stages everything, the remote inside the repository included, so this commits one file.
+		gitIn(repo, "checkout", "--quiet", "-b", "weak", "main");
+		writeFileSync(join(repo, "melian.yaml"), policy.replace("[lens.correctness]", "[]"));
+		gitIn(repo, "commit", "--quiet", "-m", "weaken", "--", "melian.yaml");
+		const weak = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		const basis = await share(await earlier(["a.ts"]));
+		// Under the weakened policy no lens owes anything, so without the rule this round would pass.
+		const account = records().account({
+			basis: { policy: weak, store: { git: basis } },
+			checks: [],
+			records: [],
+			filled: [],
+			allowSkip: [],
+			producers: [],
+			resolutionPolicy: (await configsFor(repo, { kind: "revision", commit: weak }, [])).fingerprint,
+		});
+		const round = [account, records().round([account], undefined, [], [])];
+		await share(round);
+
+		const decided = await findingsOf(roundId(round));
+
+		expect([decided.verdict.status, refusal(decided)]).toEqual([
+			"not-reviewed",
+			`round ${roundId(round)} names policy commit ${weak} for its basis, which is not on the history of the base ${changeset.revision.base}`,
+		]);
+	});
+
+	it("decides a round whose basis names an older commit of the base branch, under that commit's policy", async () => {
+		const older = gitIn(repo, "rev-parse", `${changeset.revision.base}~1`);
+		const basis = await share(await earlier(["a.ts", "b.ts"]));
+		const account = records().account({
+			basis: { policy: older, store: { git: basis } },
+			checks: ["lens.correctness"],
+			records: [],
+			filled: [{ name: "lens.correctness", status: "skipped", reason: "owes nothing", cause: "covered" }],
+			allowSkip: ["lens.correctness"],
+			producers: [],
+			resolutionPolicy: (await configsFor(repo, { kind: "revision", commit: older }, [])).fingerprint,
+		});
+		const round = [account, records().round([account], undefined, [], [])];
+		await share(round);
+
+		const decided = await findingsOf(roundId(round));
+
+		expect([decided.verdict.status, refusal(decided)]).toEqual(["passed", undefined]);
 	});
 });

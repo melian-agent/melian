@@ -27,6 +27,7 @@ import { baseAndHead, commit, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 const worktree: RepositorySource = { kind: "worktree" };
 const tip = "1".repeat(40);
 const basisCommit = "2".repeat(40);
+const baseTip = "4".repeat(40);
 let repo: string;
 let changeset: Changeset;
 let basePolicy: string;
@@ -158,8 +159,9 @@ const answerOf = (fields: Answered) =>
 		legacyDismissals: 0,
 	});
 
-// A melian/state whose basis commit holds `held`, which answers only for the basis policy. `answered` is the answer for
-// the basis's records alone, and `joined` the answer once the round's own records join them.
+// A melian/state whose basis commit holds `held`, which answers only for the basis policy, the one commit it places on
+// the base's history. `answered` is the answer for the basis's records alone, and `joined` the answer once the round's
+// own records join them.
 function stateOf(
 	held: readonly SharedRecord[],
 	answered: Answered = {},
@@ -169,6 +171,8 @@ function stateOf(
 	const asked: { policy: string; records: string[] }[] = [];
 	const state: StoredState = {
 		tip,
+		base: baseTip,
+		onBase: async (commit) => commit === basePolicy,
 		at: async (commit) => (commit === basisCommit ? held.map((record) => record.toJSON()) : undefined),
 		tier: async (policy) => {
 			if (policy !== basePolicy) throw new Error(`asked for the tier at ${policy}`);
@@ -251,6 +255,19 @@ describe("RecordedRound.read at a round's basis", () => {
 		expect([decided.verdict.status, reasonOf(decided.verdict)]).toEqual([
 			"not-reviewed",
 			`round ${roundOf(written)} names melian/state ${"3".repeat(40)} as its basis, which is not the tip ${tip} or an ancestor of it`,
+		]);
+	});
+
+	it("reads a round whose basis names a policy commit off the base's history not reviewed", async () => {
+		const off = "5".repeat(40);
+		const written = await skipping({ policy: off, store: { git: basisCommit } });
+
+		const decided = await read(written, stateOf([]).state);
+
+		expect([decided.verdict.status, reasonOf(decided.verdict), decided.basis]).toEqual([
+			"not-reviewed",
+			`round ${roundOf(written)} names policy commit ${off} for its basis, which is not on the history of the base ${baseTip}`,
+			basisCommit,
 		]);
 	});
 

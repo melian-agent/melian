@@ -76,6 +76,10 @@ export type RecordedRoundContext = {
 export interface StoredState {
 	/** The `melian/state` commit the round's records, and the dismissals of its changeset, were read at. */
 	readonly tip: string;
+	/** The base whose history a basis's policy commit must be on: a pull request's base branch tip, or a range's base. */
+	readonly base: string;
+	/** Whether `commit` is `base` or an ancestor of it; `false` for a commit the checkout cannot place. */
+	onBase(commit: string): Promise<boolean>;
 	/** The changeset's records at `commit`, or `undefined` when `commit` is not the tip or an ancestor of it. */
 	at(commit: string): Promise<readonly RecordEnvelope[] | undefined>;
 	/** The tier account a round must account for under the policy at commit `policy`. */
@@ -270,9 +274,15 @@ export class RecordedRound {
 					`names melian/state ${commit} as its basis, which is not the tip ${state.tip} or an ancestor of it`,
 					commit,
 				);
+			// A branch commit could weaken the policy that decides its own round, so the maintainer ruled "877 basis policy on
+			// base history".
+			if (!(await state.onBase(basis.policy)))
+				return refuse(
+					`names policy commit ${basis.policy} for its basis, which is not on the history of the base ${state.base}`,
+					commit,
+				);
 			// The policy the basis names decides the round, and the one that applies as it is read does not, by the
-			// maintainer's ruling "805 basis policy decides". Whether that commit must be on the policy source's history waits
-			// on his answer, so nothing here tests it yet.
+			// maintainer's ruling "805 basis policy decides".
 			policy = { kind: "revision", commit: basis.policy };
 			tier = await state.tier(basis.policy);
 			const lenses = tier.checks

@@ -921,7 +921,9 @@ async function recordedFindings(
 		const read = await readShared(remote, () => shared!.read(changeset.id));
 		if (read.commit === null) throw new CliError(`${remote} has no melian/state, so it holds no round`);
 		stored = read.records;
-		state = storedState(shared, changeset, read.commit, remote);
+		// A pull request's source is its base branch's tip, and a range's base is its revision's.
+		const base = source.kind === "revision" ? source.commit : changeset.revision.base;
+		state = storedState(shared, changeset, { tip: read.commit, base }, remote);
 	} else {
 		const path = resolve(io.cwd, store.slice("dir:".length));
 		if (!existsSync(path)) throw new CliError(`no record store at ${path}`);
@@ -951,10 +953,22 @@ async function readShared<T>(remote: string, read: () => Promise<T>): Promise<T>
 }
 
 // What a round read from `store` at `tip` reads at its basis: the changeset's records at a commit of the branch's
-// history, and the tier and coverage answer the policy at a commit gives.
-function storedState(store: GitRecordStore, changeset: Changeset, tip: string, remote: string): StoredState {
+// history, whether a policy commit is on `base`'s history, and the tier and coverage answer the policy at a commit gives.
+function storedState(
+	store: GitRecordStore,
+	changeset: Changeset,
+	{ tip, base }: { readonly tip: string; readonly base: string },
+	remote: string,
+): StoredState {
 	return {
 		tip,
+		base,
+		// The commit is the account's text, so it follows `--end-of-options` and git never reads it as an option.
+		onBase: (commit) =>
+			git(changeset.repoRoot, ["merge-base", "--is-ancestor", "--end-of-options", commit, base]).then(
+				() => true,
+				() => false,
+			),
 		at: (commit) =>
 			readShared(remote, () =>
 				store.readAt(changeset.id, commit).then(
