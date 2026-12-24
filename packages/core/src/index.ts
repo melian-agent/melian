@@ -197,6 +197,7 @@ export {
 	StandardsError,
 	type StandardsErrorCode,
 } from "./errors.ts";
+export { FindingKey } from "./finding-key.ts";
 export {
 	type AlsoReportedAs,
 	alsoReportedAsSchema,

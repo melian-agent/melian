@@ -1,10 +1,10 @@
 import {
 	type Changeset,
-	canonicalHash,
 	canonicalJson,
 	type DismissalPayload,
 	type FileEntries,
 	Finding,
+	FindingKey,
 	type LensPayload,
 	movedPaths,
 	type RecordSet,
@@ -399,8 +399,8 @@ class Sighting {
 	readonly stored: unknown;
 	readonly citation: FindingCitation;
 	readonly cited: readonly FileEntries[];
-	// The hash of the finding as its record holds it, by which a claim's `from` names it.
-	readonly hash: string;
+	// The report as its record holds it, by which a claim's `from` names it.
+	readonly key: FindingKey;
 
 	constructor(record: CountedRead, stored: unknown, cited: readonly FileEntries[]) {
 		this.record = record;
@@ -409,7 +409,7 @@ class Sighting {
 		this.finding = finding;
 		this.citation = FindingCitation.from(finding);
 		this.cited = cited;
-		this.hash = canonicalHash(stored);
+		this.key = FindingKey.of(record.id, stored);
 	}
 
 	// Whether only a judgement shown this sighting's own probes can close it: a probing run's, not its planner's.
@@ -560,7 +560,7 @@ class Judgements {
 	#applies(claim: CountedClaim, named: ReadonlySet<string>, sighting: Sighting): boolean {
 		const { source } = sighting.finding.properties;
 		return (
-			(claim.from ?? []).some(({ record, finding }) => record === sighting.record.id && finding === sighting.hash) &&
+			(claim.from ?? []).some((pair) => sighting.key.names(pair)) &&
 			claim.checks === undefined &&
 			(!sighting.probing() ||
 				((claim.probed ?? []).includes(sighting.record.id) && named.has(sighting.record.id))) &&

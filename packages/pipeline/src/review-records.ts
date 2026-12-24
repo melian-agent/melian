@@ -3,12 +3,12 @@ import {
 	type AccountPayloadV4,
 	type CheckPayload,
 	type CheckRecord,
-	canonicalHash,
 	canonicalJson,
 	type DismissalKind,
 	type DismissalPayload,
 	type EnolaSnapshot,
 	type FileEntries,
+	FindingKey,
 	type FindingSource,
 	hashPattern,
 	isReceipt,
@@ -260,7 +260,7 @@ export class ReviewRecords {
 				probe: (payload as LensPayload).probe,
 				id: (finding as StoredFinding).properties.id,
 				source: (finding as StoredFinding).properties.source,
-				finding: canonicalHash(finding),
+				finding: FindingKey.of(record, finding).finding,
 			}));
 		});
 		const payload: VerificationPayloadV6 = {
