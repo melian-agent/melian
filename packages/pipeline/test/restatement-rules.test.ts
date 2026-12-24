@@ -626,6 +626,35 @@ describe("finding the roots a defect may restate", () => {
 		]);
 	});
 
+	it("offers nothing when the root was dismissed again after the review read what dismissals rest on", async () => {
+		const found = await dismissRoot();
+		const h2 = step(withLine5(), { "b.ts": "other\n" });
+		const restated = introduced("changed 5", 5, 5);
+		const { state, key, revision } = await reviewOf(h2);
+		await commit((tx) => upsertFinding(tx, root, restated, key));
+		const read = await dismissedAt(key);
+		// The root's dismissal is replaced after the read, so the read cannot say whether the new one holds.
+		await commit((tx) =>
+			dismissFinding(
+				tx,
+				root,
+				found.id,
+				{ ...kinded, reason: "Replaced." },
+				Revision.key({ base, head: h1 }),
+				"P2",
+				undefined,
+				entries,
+			),
+		);
+		const findings = await readFindings(harness, root, key, context, { asReported: true });
+		const [defect] = new Merge(findings, defaultConfig, revision).defects();
+		const predecessors = await Predecessors.open(harness, root, key, state, read, context);
+		expect((await predecessors.of(defect!))?.dismissed ?? []).toEqual([]);
+		// Read again, the same review offers the root, so only the stale read kept it out.
+		const fresh = await Predecessors.open(harness, root, key, state, await dismissedAt(key), context);
+		expect((await fresh.of(defect!))?.dismissed.map((each) => each.id)).toEqual([found.id]);
+	});
+
 	it("offers nothing once a region the root cites in another file is touched", async () => {
 		const cites = [
 			{
