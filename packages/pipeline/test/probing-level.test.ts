@@ -9,6 +9,7 @@ import {
 	Finding,
 	Lens,
 	type LensBudget,
+	type LensPayload,
 	type LensProbing,
 	type LensProbingWording,
 	lensProbingWording,
@@ -397,6 +398,26 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(requests[prober]).toHaveLength(3);
 		expect(lastResults(requests[prober]![1]!)).toMatch(/probe p[0-9]+ failed: it exited 1, so it shows the defect/);
 		expect(lastResults(requests[prober]![1]!)).toContain(`<untrusted-`);
+	});
+
+	it("names the probing run in the claim of a verifier shown its probe", async () => {
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { run, changeset } = await review({ planner: plan, prober: probing(failing) }, { records });
+		await run;
+		const stored = await records.list(changeset.id);
+		const probingRuns = new Set(
+			stored
+				.filter(({ kind, payload }) => kind === "lens" && (payload as LensPayload).probe)
+				.map((record) => SharedRecord.parseEnvelope(record).id),
+		);
+		const { claims } = stored.find(({ kind }) => kind === "verification")!.payload as {
+			claims: { from: { record: string }[]; probed: string[] }[];
+		};
+		expect(claims).toHaveLength(1);
+		const [{ from, probed }] = claims as [{ from: { record: string }[]; probed: string[] }];
+		expect(from).toHaveLength(1);
+		expect(probingRuns.has(from[0]!.record)).toBe(true);
+		expect(probed).toEqual([from[0]!.record]);
 	});
 
 	// Issue #357: a probe past the evidence budget is cut in the verifier's prompt alone. Its rerun reads the stored probe
@@ -6921,6 +6942,56 @@ describe("a review that requires probes", { timeout: 60_000 }, () => {
 			status: "failed",
 			reason: `probes are required, and 1 probe the deep prober asked for could not run; ${passed.reason}`,
 		});
+		expect(gaps).toEqual([{ check: "lens.trust-boundary", level: "deep", cause: "probe-refused" }]);
+	});
+
+	// Issue #893: a file named as Melian names the probe's script is an argument error, which the prober corrects.
+	const colliding = call("run_probe", { attack: 1, script: passing, files: [{ path: "probe.mjs", text: passing }] });
+
+	it("passes a level whose prober corrected a call the tool refused for its files, then ran the probe", async () => {
+		const gaps: unknown[] = [];
+		const { run } = await review(
+			{
+				planner: plan,
+				prober: [colliding, call("run_probe", { attack: 1, script: passing }), fauxAssistantMessage("Done.")],
+			},
+			{ lens: probingWith({ timeout: 2_000 }), requireProbes: true, probeGap: (gap) => gaps.push(gap) },
+		);
+		expect((await settled(run)).status).toBe("ran");
+		expect(gaps).toEqual([]);
+	});
+
+	it("still fails a level whose corrected probe the sandbox would not start, counting that probe alone", async () => {
+		const gaps: unknown[] = [];
+		const base = unconfinedSandbox();
+		const { run } = await review(
+			{
+				planner: plan,
+				prober: [
+					colliding,
+					call("run_probe", { attack: 1, script: passing }),
+					fauxAssistantMessage("Done."),
+					call("skip_attack", { attack: 1, reason: "the sandbox refused its probe" }),
+					fauxAssistantMessage("Skipped it."),
+				],
+			},
+			{
+				sandbox: {
+					...base,
+					wrap: async (command, policy) => {
+						if (inHeadTree(command)) throw new Error("no seatbelt now");
+						return base.wrap(command, policy);
+					},
+				},
+				requireProbes: true,
+				probeGap: (gap) => gaps.push(gap),
+			},
+		);
+		const failed = await settled(run);
+		expect([failed.status, failed.reason?.split("; ")[0]]).toEqual([
+			"failed",
+			"probes are required, and 1 probe the deep prober asked for could not run",
+		]);
 		expect(gaps).toEqual([{ check: "lens.trust-boundary", level: "deep", cause: "probe-refused" }]);
 	});
 

@@ -18,6 +18,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { rejection } from "../../core/test/fixtures/repo.ts";
+import { convenienceWrites, type ProbePolicy, RuntimeSandbox, readRules } from "../src/probe.ts";
 import { hostSeam, preparesUnruled, SandboxAdapter, sandboxWorkspaceSettings } from "../src/sandbox-workspace.ts";
 import { Workspace, WorkspaceError, type WorkspaceRecipe } from "../src/workspace.ts";
 
@@ -169,26 +170,88 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 			}
 		});
 
-		it.each([["~/.npm"], ["~/.npm/_logs"]])(
-			"writes nothing under %s, which sandbox-runtime makes writable for its own convenience",
-			async (read) => {
+		it.each([["present"], ["absent"]])(
+			"writes nothing to the host's ~/.npm/_logs, which sandbox-runtime makes writable for its own convenience, %s at the start",
+			async (state) => {
 				// sandbox-runtime finds the home directory itself, so it must be the fake one while the command is wrapped.
 				const ownHome = process.env.HOME;
 				process.env.HOME = home;
-				mkdirSync(join(home, ".npm", "_logs"), { recursive: true });
+				mkdirSync(join(home, ".npm", state === "present" ? "_logs" : ""), { recursive: true });
 				try {
+					// A write can land in the empty directory the read denial mounts there, which the host never sees.
 					const { run } = await ran(
-						`{ echo x > '${join(home, ".npm", "_logs", "planted")}'; } 2>/dev/null && echo written || echo refused`,
-						[read],
+						`mkdir -p '${join(home, ".npm", "_logs")}' 2>/dev/null; echo x 2>/dev/null > '${join(home, ".npm", "_logs", "planted")}'; echo ran`,
+						["~/.npm"],
 					);
-					expect(run.output).toBe("refused\n");
+					expect(run.output).toBe("ran\n");
 					expect(existsSync(join(home, ".npm", "_logs", "planted"))).toBe(false);
+					expect(existsSync(join(home, ".npm", "_logs"))).toBe(state === "present");
 				} finally {
-					process.env.HOME = ownHome;
+					if (ownHome === undefined) delete process.env.HOME;
+					else process.env.HOME = ownHome;
 					rmSync(join(home, ".npm"), { recursive: true, force: true });
 				}
 			},
 		);
+
+		it.each([
+			["the directory above npm's logs", ".npm", false],
+			["npm's logs", join(".npm", "_logs"), true],
+			["a directory under npm's logs", join(".npm", "_logs", "sub"), false],
+		])(
+			"makes npm's logs writable exactly when getDefaultWritePaths says so, for a policy that reads %s",
+			async (_, read, writable) => {
+				const ownHome = process.env.HOME;
+				const logs = join(home, ".npm", "_logs");
+				const sandbox = new RuntimeSandbox();
+				try {
+					process.env.HOME = home;
+					mkdirSync(join(logs, "sub"), { recursive: true });
+					const policy: ProbePolicy = {
+						deny: [home, ...convenienceWrites()],
+						denyGlobs: [],
+						read: [join(home, read)],
+						write: [],
+						denyWrite: [],
+					};
+					await sandbox.open();
+					expect(convenienceWrites(readRules(policy)).includes(logs)).toBe(writable);
+					const argv = await sandbox.wrap(`echo x 2>/dev/null > '${join(logs, "planted")}'; echo ran`, policy);
+					const output = await new Promise<string>((resolve, reject) => {
+						const child = spawn(argv[0]!, argv.slice(1), { stdio: ["ignore", "pipe", "ignore"] });
+						let text = "";
+						child.stdout.on("data", (chunk: Buffer) => {
+							text += chunk.toString();
+						});
+						child.once("error", reject);
+						child.once("close", () => resolve(text));
+					});
+					sandbox.cleanup();
+					expect(output).toBe("ran\n");
+					expect(existsSync(join(logs, "planted"))).toBe(writable);
+				} finally {
+					if (ownHome === undefined) delete process.env.HOME;
+					else process.env.HOME = ownHome;
+					rmSync(join(home, ".npm"), { recursive: true, force: true });
+					await sandbox.close();
+				}
+			},
+		);
+
+		it("runs no command in a workspace that reads ~/.npm/_logs, where an allowed read would make it writable again", async () => {
+			const ownHome = process.env.HOME;
+			process.env.HOME = home;
+			mkdirSync(join(home, ".npm", "_logs"), { recursive: true });
+			try {
+				await expect(ran("true", ["~/.npm/_logs"])).rejects.toThrow(
+					`sandbox-runtime would make ${join(home, ".npm", "_logs")} writable`,
+				);
+			} finally {
+				if (ownHome === undefined) delete process.env.HOME;
+				else process.env.HOME = ownHome;
+				rmSync(join(home, ".npm"), { recursive: true, force: true });
+			}
+		});
 
 		it("starts with no variable of Melian's but PATH and LANG", async () => {
 			process.env.JAVA_TOOL_OPTIONS = `-Dsecret=${canary}`;

@@ -3793,7 +3793,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		outcomes: LensResult,
 		decided: ReadonlyMap<string, CheckRecord> = new Map(),
 		read?: FindingsState,
-	): Promise<{ name: string; record: SharedRecord; check?: CheckRecord }[]> => {
+	): Promise<{ name: string; record: SharedRecord; check?: CheckRecord }[] | undefined> => {
 		const state = read ?? (await harness.snapshot(FindingsDocument, root, context));
 		const records = ReviewRecords.of(changeset.id, { base, head });
 		const sighted = new Map(
@@ -3816,7 +3816,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			]),
 			changeFactsOnce(),
 		]).catch(unlessGitFailed);
-		if (facts === undefined) return [];
+		if (facts === undefined) return undefined;
 		const [entries, [mergeBases, pairs, policies]] = facts;
 		const delivered = new Map(
 			await Promise.all(
@@ -3858,7 +3858,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		checks: readonly CheckRecord[],
 		adjudicated: readonly CheckRecord[],
 		decided: ReadonlyMap<string, CheckRecord>,
-		verification: SharedRecord | undefined,
+		verify: ((shown: readonly SharedRecord[]) => SharedRecord) | undefined,
 		accounted: Manifest,
 		producers: readonly Producer[],
 		walkthrough: SharedRecord | undefined,
@@ -3912,7 +3912,17 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			} as unknown as CheckRunRecord;
 			return [{ name: check.name, record: records.check(request, result, sightings) }];
 		});
-		const lenses = await lensRecords(ran.lenses, lensResult ?? {}, decided, state);
+		const written = await lensRecords(ran.lenses, lensResult ?? {}, decided, state);
+		const lenses = written ?? [];
+		// A claim names the lens texts its verifier was shown, so a round writes no verification record when a lens that
+		// reported may have written none: a failed git writes none, nor does a lens task that ended with no result, nor a run
+		// an older Melian stored with no request key. A run escalation planned and never started has no outcome and no
+		// findings, so it decides nothing here.
+		const unwritten =
+			written === undefined ||
+			lensResult === undefined ||
+			runsOf(ran.lenses).some((run) => run.request === undefined);
+		const verification = unwritten ? undefined : verify?.(lenses.map(({ record }) => record));
 		const counted = [
 			...exported,
 			...lenses,
@@ -3946,6 +3956,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			allowSkip: accounted.skippable(),
 			producers,
 			resolutionPolicy,
+			// A round reads no answer until --owed-from is built, so no covered skip leans on a basis.
+			basis: null,
 		});
 		const dismissals: SharedRecord[] = [];
 		const unsharedDismissals: UnsharedDismissal[] = [];
@@ -4006,7 +4018,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					task,
 				).ended() as unknown as LensResult;
 				const fresh = Object.fromEntries(Object.entries(ended).filter(([key]) => !exported.has(key)));
-				const made = await lensRecords(runs, fresh);
+				const made = (await lensRecords(runs, fresh)) ?? [];
 				if (made.length > 0) await store.add(made.map(({ record }) => record.toJSON()));
 				for (const key of Object.keys(fresh)) exported.add(key);
 				if (last) return;
@@ -4251,7 +4263,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	let verificationCheck: CheckRecord | undefined;
 	// The verification task's request key and the outcomes it reached, which its record carries.
 	let verified:
-		| { key: string; result: VerificationResult; dismissals: { finding: string; record: string }[] }
+		| {
+				key: string;
+				result: VerificationResult;
+				dismissals: { finding: string; record: string }[];
+				probed: ReadonlySet<string>;
+		  }
 		| undefined;
 	let verificationRefused = false;
 	let verifying: TaskId<VerificationResult> | undefined;
@@ -4368,11 +4385,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				// The index names the request key the task attached under, which its record is keyed by.
 				const attachedAs = (await harness.snapshot(ReviewIndex, root, context))?.reviews[reviewed]?.verification;
 				if (attachedAs?.task === verifying) {
+					const asked = ((await harness.getTask(verifying, context))!.input as unknown as VerificationInput)
+						.candidates;
 					// The dismissals the task's verifier was shown, each once; a task version 4 stored names no record.
 					const shown = new Map(
-						(
-							(await harness.getTask(verifying, context))!.input as unknown as VerificationInput
-						).candidates.flatMap((candidate) =>
+						asked.flatMap((candidate) =>
 							(candidate.dismissed ?? []).flatMap(({ id, record }) =>
 								record === undefined ? [] : [[id, record] as const],
 							),
@@ -4382,6 +4399,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						key: attachedAs.input,
 						result: results,
 						dismissals: [...shown].map(([finding, record]) => ({ finding, record })),
+						probed: new Set(asked.flatMap((candidate) => Object.keys(candidate.probes ?? {}))),
 					};
 				}
 				const ended = Object.values(results).find((result) => result.status === "ended");
@@ -4580,19 +4598,22 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const verification =
 			verified === undefined || verificationCheck === undefined || entries === undefined
 				? undefined
-				: ReviewRecords.of(changeset.id, { base, head }).verification(verified.key, {
-						claims: claims.map((claim) => ({
-							...claim,
-							cited: [...citing.get(claim.id)!].sort().map((path) => entries.entries(path)),
-						})),
-						dismissals: verified.dismissals,
-						outcomes: Object.entries(verified.result).map(([candidate, outcome]) => ({
-							candidate,
-							members: sentAbout(candidate, outcome),
-							outcome: verificationOutcome(outcome),
-						})),
-						check: verificationCheck,
-					});
+				: (shown: readonly SharedRecord[]) =>
+						ReviewRecords.of(changeset.id, { base, head }).verification(verified.key, {
+							claims: claims.map((claim) => ({
+								...claim,
+								cited: [...citing.get(claim.id)!].sort().map((path) => entries.entries(path)),
+							})),
+							dismissals: verified.dismissals,
+							outcomes: Object.entries(verified.result).map(([candidate, outcome]) => ({
+								candidate,
+								members: sentAbout(candidate, outcome),
+								outcome: verificationOutcome(outcome),
+							})),
+							check: verificationCheck,
+							shown,
+							probed: verified.probed,
+						});
 		// The round waits for the walkthrough for what is left of the wait, and a walkthrough that has not settled by then,
 		// or that failed or is not the one publication posts, leaves it with none.
 		const written =

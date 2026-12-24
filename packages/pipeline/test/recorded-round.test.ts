@@ -2571,6 +2571,7 @@ describe("a round whose account fills a check it already records", () => {
 		...(verified
 			? [
 					shared.verification("f".repeat(64), {
+						shown: [],
 						claims: [],
 						dismissals: [],
 						outcomes: [],
@@ -2590,6 +2591,7 @@ describe("a round whose account fills a check it already records", () => {
 	) => {
 		const records = counted(verified);
 		const account = shared.account({
+			basis: null,
 			checks: ["static.biome", "lens.correctness", "lens.contracts", "verifier"],
 			records,
 			filled,
@@ -2641,6 +2643,7 @@ describe("a round whose account fills a check it already records", () => {
 	it("refuses an account that fills a static check in place of its record", () => {
 		const made = shared
 			.account({
+				basis: null,
 				checks: ["static.mutation"],
 				records: [],
 				filled: [

@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import {
+	type AccountPayloadV4,
 	Changeset,
 	canonicalJson,
 	DirectoryRecordStore,
@@ -25,6 +26,7 @@ import {
 import { ChangeLenses, FilePolicies, TreePairs } from "@melian-agent/pipeline";
 import { GitRecordStore } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { configsFor } from "../../pipeline/src/configurations.ts";
 import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
@@ -161,6 +163,13 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 				coveredBy: [],
 			},
 		]);
+	});
+
+	it("refuses a policy read from a working tree, which no coverage answer can rest on", async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const source = ReviewSource.of(changeset, { kind: "worktree", preferences: undefined });
+
+		await expect(source.filePolicies("careful")).rejects.toThrow("coverage reads only a committed policy");
 	});
 
 	it("reads a pull request's policy from its base branch's tip, not from the diff's merge base", async () => {
@@ -712,5 +721,82 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		expect(await main(["coverage", "main...feature", "--records", "dir:git:origin"], io)).toBe(1);
 
 		expect(errors()).toContain(`no record store at ${join(repo, "git:origin")}`);
+	});
+});
+
+// The owed-only round decision's policy commit section: a reader of one directory store decides a round's skip as
+// covered from the records its account's basis lists, alone, when that store holds them all.
+describe("melian findings --records, with a lens skipped as covered", { timeout: 60_000 }, () => {
+	// No reader of a round's records reads a store at a basis yet, issue #877, so every such round reads not reviewed.
+	// A round that skips correctness as covered, resting on `store` for the records of the store when it is written.
+	async function skipping(store: string, basis: (listed: string[], base: string) => AccountPayloadV4["basis"]) {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const { revision } = changeset;
+		const reader = await DirectoryRecordStore.open(store, reviewPayloads);
+		const listed = (await reader.list(changeset.id)).map((each) => SharedRecord.parseEnvelope(each).id);
+		const records = ReviewRecords.of(changeset.id, revision);
+		const policy = { kind: "revision", commit: revision.base } as const;
+		const account = records.account({
+			basis: basis(listed, revision.base),
+			checks: ["lens.correctness"],
+			records: [],
+			filled: [{ name: "lens.correctness", status: "skipped", reason: "owes nothing", cause: "covered" }],
+			allowSkip: ["lens.correctness"],
+			producers: [],
+			resolutionPolicy: (await configsFor(repo, policy, [])).fingerprint,
+		});
+		const round = records.round([account], undefined, [], []);
+		await reader.add([account, round].map((record) => record.toJSON()));
+		await reader.close();
+		return round.id;
+	}
+
+	// The verdict `melian findings` prints for `round`, with the head elsewhere, so policy is read from the base.
+	async function verdictOf(store: string, round: string) {
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+		expect(await main(["findings", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
+		const decided = JSON.parse(printed()) as { round: string; verdict: { status: string; notRun: unknown[] } }[];
+		return decided.find((each) => each.round === round)!.verdict;
+	}
+
+	beforeEach(() => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+	});
+
+	it.each([
+		[
+			"lists every record the store holds",
+			(listed: string[], base: string) => ({ policy: base, store: { dir: listed } }),
+		],
+		[
+			"lists a record the store does not hold",
+			(listed: string[], base: string) => ({ policy: base, store: { dir: [...listed, "f".repeat(64)].sort() } }),
+		],
+		[
+			"names a melian/state commit",
+			(_: string[], base: string) => ({ policy: base, store: { git: "e".repeat(40) } }),
+		],
+	])("reads a round whose basis %s not reviewed", async (_, basis) => {
+		const store = join(repo, "store");
+		await stage(store, "careful", "a.ts");
+		await stage(store, "careful", "b.ts");
+		const round = await skipping(store, basis);
+
+		const verdict = await verdictOf(store, round);
+		expect([verdict.status, JSON.stringify(verdict.notRun)]).toEqual([
+			"not-reviewed",
+			expect.stringContaining("names a basis, and no reader of a round's records reads a store at one yet"),
+		]);
+	});
+
+	it("reads a round whose basis leaves out a record that owes a file not reviewed", async () => {
+		const store = join(repo, "store");
+		await stage(store, "careful", "a.ts");
+		const round = await skipping(store, (listed, base) => ({ policy: base, store: { dir: listed } }));
+
+		expect((await verdictOf(store, round)).status).toBe("not-reviewed");
 	});
 });

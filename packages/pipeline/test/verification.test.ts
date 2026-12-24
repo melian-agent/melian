@@ -7,6 +7,7 @@ import {
 	defaultConfig,
 	everyRecordCounts,
 	Finding,
+	KeyedRequest,
 	Lens,
 	type LensPayload,
 	loadConfig,
@@ -1274,6 +1275,88 @@ describe("the verifier", () => {
 
 	it("writes no lens or verification record when git cannot name the entries their findings cite", async () => {
 		vi.spyOn(TreePairs, "ofPaths").mockRejectedValue(new ChangesetError("gitFailed", "git failed"));
+		scripts();
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		const result = await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: {
+					heavy: { model: `${finder.provider}/${finder.modelId}` },
+					verifier: { model: `${judge.provider}/${judge.modelId}` },
+				},
+			},
+		});
+		expect(result.verdict.attention()).toHaveLength(1);
+		const kinds = (await records.list(changeset.id)).map(({ kind }) => kind);
+		expect(kinds.sort()).toEqual(["account", "round"]);
+	});
+
+	// A task an older Melian created keeps runs with no request key, which write no lens record, so no claim of its
+	// findings can name a text its verifier was shown.
+	it("writes no verification record when one lens run, as an older Melian stored it, has no request key", async () => {
+		const first = lenses[0]!.toJSON();
+		lenses = ["kept", "older"].map((name) =>
+			Lens.from({
+				...first,
+				name,
+				instructions: `${name} finder`,
+				rules: [{ id: `${name}-rule`, description: "R." }],
+			}),
+		);
+		const of = KeyedRequest.of.bind(KeyedRequest);
+		vi.spyOn(KeyedRequest, "of").mockImplementation((...args: Parameters<typeof KeyedRequest.of>) => {
+			const keyed = of(...args);
+			const older = args[0] === "lens" && (args[1] as { run: { name: string } }).run.name === "older";
+			return older ? ({ ...keyed, key: undefined } as unknown as typeof keyed) : keyed;
+		});
+		scripts();
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		const result = await reviewChangeset({
+			harness,
+			checks: [],
+			changeset,
+			lenses,
+			standards: [],
+			models: fake.review,
+			records,
+			config: {
+				...defaultConfig,
+				tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+				stages: { "pull-request": "full" },
+				models: {
+					heavy: { model: `${finder.provider}/${finder.modelId}` },
+					verifier: { model: `${judge.provider}/${judge.modelId}` },
+				},
+			},
+		});
+		expect(result.verdict.attention()).toHaveLength(1);
+		// The kept lens writes its records; the older one writes none, so no claim could name its text.
+		const stored = await records.list(changeset.id);
+		expect([...new Set(stored.map(({ kind }) => kind))].sort()).toEqual(["account", "lens", "round"]);
+		const named = stored.filter(({ kind }) => kind === "lens").map(({ payload }) => (payload as LensPayload).name);
+		expect([...new Set(named)]).toEqual(["kept"]);
+	});
+
+	it("writes no verification record when git fails for the lens records alone", async () => {
+		const ofPaths = TreePairs.ofPaths.bind(TreePairs);
+		vi.spyOn(TreePairs, "ofPaths").mockImplementation((...args) =>
+			(new Error().stack ?? "").includes("lensRecords")
+				? Promise.reject(new ChangesetError("gitFailed", "git failed"))
+				: ofPaths(...args),
+		);
 		scripts();
 		const records = new MemoryRecordStore({ payloads: reviewPayloads });
 		const finder = fake.ref("finder");
@@ -5710,6 +5793,51 @@ describe("verification candidates", () => {
 		]);
 		await expect(review()).rejects.toMatchObject({ code: "lensFailed" });
 		expect((await candidatesOf()).map((candidate) => candidate.finder)).toEqual([ref("finder")]);
+	});
+
+	// A lens task that ended with no result wrote no lens record, so no claim on its findings can name a text its
+	// verifier was shown, and the review ends with the lens's failure.
+	it("writes no verification record when the lens task ended with no result", async () => {
+		scriptConversations(fake, [
+			{
+				match: lenses[0]!.instructions,
+				replies: [
+					fauxAssistantMessage(fauxToolCall("report_finding", crashFinding), { stopReason: "toolUse" }),
+					async () => {
+						const root = await harness.root(context);
+						const index = await harness.snapshot(ReviewIndex, root.id, context);
+						await harness.abortTask(index!.reviews[Revision.key(changeset.revision)]!.task as TaskId, context);
+						return fauxAssistantMessage("Done.");
+					},
+				],
+			},
+			judged(),
+		]);
+		const records = new MemoryRecordStore({ payloads: reviewPayloads });
+		const finder = fake.ref("finder");
+		const judge = fake.ref("judge");
+		await expect(
+			reviewChangeset({
+				harness,
+				checks: [],
+				changeset,
+				lenses,
+				standards: [],
+				models: fake.review,
+				records,
+				config: {
+					...defaultConfig,
+					tiers: { full: lenses.map((lens) => `lens.${lens.name}`) },
+					stages: { "pull-request": "full" },
+					models: {
+						heavy: { model: `${finder.provider}/${finder.modelId}` },
+						verifier: { model: `${judge.provider}/${judge.modelId}` },
+					},
+				},
+			}),
+		).rejects.toMatchObject({ code: "lensFailed" });
+		expect((await candidatesOf()).length).toBe(1);
+		expect((await records.list(changeset.id)).map(({ kind }) => kind)).not.toContain("verification");
 	});
 
 	it("names the first model on the lens's route as finder when the lens never finished", async () => {

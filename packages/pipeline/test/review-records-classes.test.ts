@@ -21,6 +21,7 @@ const ran = (snapshots: unknown[]): CheckRunRecord =>
 const verifier = (check: Partial<CheckRecord>) =>
 	payload(
 		records.verification("f".repeat(64), {
+			shown: [],
 			claims: [],
 			dismissals: [],
 			outcomes: [],
@@ -38,6 +39,7 @@ describe("a record's classed fields as the producer writes them", () => {
 			(
 				payload(
 					records.account({
+						basis: null,
 						checks: [],
 						records: [],
 						filled: [{ name: "decisions.fast", status: "failed", version }],

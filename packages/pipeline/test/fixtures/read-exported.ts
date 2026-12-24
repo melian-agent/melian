@@ -45,6 +45,7 @@ export async function readExported(
 			fork: false,
 			tier: await reviewedTier(review),
 			handedOver: headCodeChecks,
+			base: changeset.revision.base,
 		}).then(
 			() => undefined,
 			(error: Error) => error.message,

@@ -1,0 +1,185 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "552d67be7564025c9b63610467450ca376c64640",
+    "head": "2b7c3e3fb4842231fc4f35ff7e7b69c3138dd44d"
+  },
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+  "mutants": [
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 205,
+      "column": 6,
+      "endLine": 205,
+      "endColumn": 64,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "ee0947b4de0ea77fc0e7491b888707050bd3785117fab2950a45ef224fe303b4",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "a round whose account names a basis",
+            "reads a round with no basis as before"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 205,
+      "column": 6,
+      "endLine": 205,
+      "endColumn": 64,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "717f85d4ee82f668e5cb1b5aee8848dfd498f5f214361ac5c7bff7b55380bd36",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "a round whose account names a basis",
+            "reads a round with a basis decided under another policy not reviewed for its basis"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 205,
+      "column": 6,
+      "endLine": 205,
+      "endColumn": 64,
+      "mutatorName": "LogicalOperator",
+      "replacement": "\"basis\" in pieces.account || pieces.account.basis !== null",
+      "status": "generated",
+      "id": "c9a264337553f0a89039cf9e7749582b28bb4153c72f898b5f0b7e041a6fc461",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "a round whose account names a basis",
+            "reads a round with no basis as before"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 205,
+      "column": 6,
+      "endLine": 205,
+      "endColumn": 13,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "552a0d6f2485d6c010c0b9c13b52967064113a4bcf07287034422149682b0ecf",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "a round whose account names a basis",
+            "reads a round with a basis decided under another policy not reviewed for its basis"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 205,
+      "column": 35,
+      "endLine": 205,
+      "endColumn": 64,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "140e36c8baa78f6aa0403bf752c5d61f2ccceb2f975464cb0a3de777a1ecaf12",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "a round whose account names a basis",
+            "reads a round with no basis as before"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 205,
+      "column": 35,
+      "endLine": 205,
+      "endColumn": 64,
+      "mutatorName": "EqualityOperator",
+      "replacement": "pieces.account.basis === null",
+      "status": "generated",
+      "id": "65223b775edb215de7438ee9857a77e8b9b1d87a4782404283ecad23bfa7fe6d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "a round whose account names a basis",
+            "reads a round with no basis as before"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/recorded-round.ts",
+      "line": 208,
+      "column": 4,
+      "endLine": 208,
+      "endColumn": 80,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "bb05b243a7fc4fb7a43a1f8655213a296ffd1b6c16c0f0dd7525ea03546b1d56",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/recorded-round-tier.test.ts",
+          "path": [
+            "a round whose account names a basis",
+            "reads a round with a basis decided under another policy not reviewed for its basis"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    }
+  ],
+  "total": 7,
+  "omitted": 0,
+  "unmutated": []
+}

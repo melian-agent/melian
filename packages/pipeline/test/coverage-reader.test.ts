@@ -21,6 +21,7 @@ import {
 	RecordSet,
 	Revision,
 	reviewPayloads,
+	type ScrutinyLevel,
 	SharedRecord,
 	StandardsReading,
 	type StoredFinding,
@@ -238,15 +239,54 @@ const round = (sides: Sides, read: readonly SharedRecord[]) =>
 // Lens runs with the round of their revision that names them.
 const reviewed = (...runs: SharedRecord[]) => [...runs, round(Revision.parseKey(runs[0]!.revision!)!, runs)];
 
-// A verification with one claim for each sighting given, each citing `cited`, or the first sighting's files.
+// A version 5 verification, whose claims name no texts and no probes.
+const verificationV5 = (record: SharedRecord) =>
+	older(record, (stored) => ({
+		v: 5,
+		claims: (stored.claims as { from: unknown; probed: unknown }[]).map(({ from: _, probed: __, ...claim }) => claim),
+	}));
+
+// A version 5 verification with one claim for each sighting given, each citing `cited`, or the first sighting's files.
 function verdict(
 	sightings: StoredFinding | readonly StoredFinding[],
 	world: World,
 	outcome: "confirmed" | "plausible" | "refuted",
 	cited?: readonly string[],
 ) {
+	return verificationV5(written(sightings, world, outcome, cited));
+}
+
+// The verification as the writer writes it, at the newest version.
+function written(
+	sightings: StoredFinding | readonly StoredFinding[],
+	world: World,
+	outcome: "confirmed" | "plausible" | "refuted",
+	cited?: readonly string[],
+) {
 	const each = [sightings].flat();
+	// The writer names the texts its verifier was shown, so each lens's sightings are shown in a record of their own; the
+	// version 5 form leaves those names out again.
+	const lenses = new Map<string, StoredFinding[]>();
+	for (const sighting of each) {
+		const { check, version } = sighting.properties.source;
+		lenses.set(`${check} ${version}`, [...(lenses.get(`${check} ${version}`) ?? []), sighting]);
+	}
+	const shown = [...lenses.entries()].map(([source, group]) => {
+		const [check, version] = source.split(" ") as [string, string];
+		const [lensVersion, level] = version.split("@") as [string, ScrutinyLevel];
+		return ReviewRecords.of(changeset, R1).lens(
+			{ name: check.slice("lens.".length), version: lensVersion, level, request: "f".repeat(64), probe: false },
+			{ status: "unanswered", reason: "shown to the verifier" },
+			group.map((finding) => ({
+				finding,
+				cited: Finding.from(finding)
+					.cited()
+					.map((path) => entries(world, path)),
+			})),
+		);
+	});
 	return ReviewRecords.of(changeset, R1).verification((++requests).toString(16).padStart(64, "0"), {
+		shown,
 		claims: each.map((sighting) => ({
 			id: sighting.properties.id,
 			source: sighting.properties.source,
@@ -382,6 +422,7 @@ describe("rule 1: a lens record counts when a round of its own revision names it
 	it("counts a round that names an account record beside its lens record", () => {
 		const record = run({ world: W1 });
 		const account = ReviewRecords.of(changeset, R1).account({
+			basis: null,
 			checks: ["lens.correctness"],
 			records: [record],
 			filled: [],
@@ -909,24 +950,28 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		]);
 	});
 
-	// Version 5 added each outcome's members; its claims are version 4's, so both judge alike.
-	it.each([
-		["4", (record: SharedRecord) => older(record, () => ({ v: 4 }))],
-		["5", (record: SharedRecord) => record],
+	// Version 5 added each outcome's members; its claims are version 4's, so both judge alike. Version 6 names the texts
+	// and probes each claim's verifier was shown, which the reader leaves to issue 873, so it judges alike too.
+	type Judged = (F: StoredFinding, world: World, outcome: "confirmed" | "refuted") => SharedRecord;
+	it.each<[string, Judged]>([
+		["4", (F, world, outcome) => older(verdict(F, world, outcome), () => ({ v: 4 }))],
+		["5", verdict],
+		["6", written],
 	])("applies a version %s verification's refutation, and a confirmation over it", (_, as) => {
 		const world: World = { ...W1, "x.ts": ["5", "5"] };
 		const F = finding("a.ts", { evidence: ["x.ts"] });
 		const sighted = reviewed(run({ world, sightings: [F] }));
-		const refuted = as(verdict(F, world, "refuted"));
+		const refuted = as(F, world, "refuted");
+		expect(refuted.payload).toMatchObject({ v: Number(_) });
 		expect(summary(read([...sighted, ...reviewed(refuted)], { world }), { F }).slice(1)).toEqual(["F: refuted"]);
-		const confirmed = as(verdict(F, world, "confirmed"));
+		const confirmed = as(F, world, "confirmed");
 		expect(summary(read([...sighted, ...reviewed(refuted, confirmed)], { world }), { F }).slice(1)).toEqual([
 			"F: verified",
 		]);
 	});
 
 	it("refuses a verification of a version past the newest, and never reads it as judging nothing", () => {
-		expect(() => older(verdict(finding("a.ts"), W1, "refuted"), () => ({ v: 6 }))).toThrow(
+		expect(() => older(verdict(finding("a.ts"), W1, "refuted"), () => ({ v: 7 }))).toThrow(
 			/at \/v: must be equal to constant/,
 		);
 	});
@@ -1328,6 +1373,37 @@ describe("the answer whole", () => {
 				"3 version 1 dismissals apply nowhere.",
 			].join("\n")}\n`,
 		);
+	});
+});
+
+describe("covered: a lens name with no owed row", () => {
+	const row = (key: string, lens: string, owed: boolean): ReadRow => ({
+		key,
+		lens,
+		version: correctness.version,
+		level: "careful",
+		owed,
+		reasons: owed ? ["noRecord"] : [],
+		records: {},
+		coveredBy: [],
+	});
+	const answer = (mergeBases: MergeBases) =>
+		new CoverageAnswer({
+			revision: "r",
+			mergeBases,
+			rows: [row("a.ts", "correctness", false), row("a.ts", "contracts", false), row("b.ts", "contracts", true)],
+			findings: [],
+			candidates: [],
+			stoppedShort: 0,
+			legacyDismissals: 0,
+		});
+
+	it("names each lens asked about with no owed row, one with no row at all included, in the order asked", () => {
+		expect(answer("one").covered(["tests", "contracts", "correctness"])).toEqual(["tests", "correctness"]);
+	});
+
+	it("names none for a head with no merge base, which nothing covers", () => {
+		expect(answer("none").covered(["tests", "correctness"])).toEqual([]);
 	});
 });
 

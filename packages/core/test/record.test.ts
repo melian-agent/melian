@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { canonicalJson, type RecordEnvelope, RecordError, SharedRecord } from "@melian-agent/core";
+import { canonicalHash, canonicalJson, type RecordEnvelope, RecordError, SharedRecord } from "@melian-agent/core";
 import { findingKey, recordKey, testPayloads } from "@melian-agent/core/testing";
 import { describe, expect, it } from "vitest";
 
@@ -31,6 +31,13 @@ function refusal(value: unknown): RecordError {
 	}
 	throw new Error("expected the envelope to be refused");
 }
+
+describe("canonicalHash", () => {
+	it("hashes the canonical bytes, so key order decides nothing", () => {
+		expect(canonicalHash({ b: 1, a: [true, null] })).toBe(sha256('{"a":[true,null],"b":1}'));
+		expect(canonicalHash({ a: [true, null], b: 1 })).toBe(canonicalHash({ b: 1, a: [true, null] }));
+	});
+});
 
 describe("canonicalJson", () => {
 	it("sorts keys by UTF-16 code units, as RFC 8785 does", () => {

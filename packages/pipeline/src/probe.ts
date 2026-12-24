@@ -5,7 +5,7 @@ import { homedir, constants as osConstants, platform, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
+import { type FilesystemPathEntry, getDefaultWritePaths, SandboxManager } from "@anthropic-ai/sandbox-runtime";
 import { probeConditions, probeTools } from "@melian-agent/core";
 import type { WriterTrust } from "./checks.ts";
 import { backgroundContext, createNodeExecutionEnv } from "./harness.ts";
@@ -546,7 +546,8 @@ function bounded(name: string, value: number | undefined, limit: { default: numb
 	return value;
 }
 
-function validFiles(input: ProbeInput): readonly ProbeFile[] {
+// A probe's files as given, or a ProbeError for a script or file out of bounds. It opens nothing.
+export function validFiles(input: ProbeInput): readonly ProbeFile[] {
 	if (typeof input.script !== "string" || Buffer.byteLength(input.script) > probeLimits.script)
 		throw new ProbeError("invalidProbe", `a probe's script is text of at most ${probeLimits.script} bytes`);
 	const files = input.files ?? [];
@@ -758,6 +759,21 @@ export type SandboxRuntime = Pick<
 	"isSupportedPlatform" | "checkDependencies" | "initialize" | "wrapWithSandboxArgv" | "cleanupAfterCommand" | "reset"
 >;
 
+type ReadRules = { denyRead: FilesystemPathEntry[]; allowRead: FilesystemPathEntry[] };
+
+// The read rules the wrap gives sandbox-runtime: every entry a literal path, but the deny globs.
+export function readRules(policy: ProbePolicy): ReadRules {
+	const literal = (path: string) => ({ path, literal: true as const });
+	return { denyRead: [...policy.deny.map(literal), ...policy.denyGlobs], allowRead: policy.read.map(literal) };
+}
+
+// What sandbox-runtime makes writable for its own convenience, under the home directory it finds now, that `rules` leave
+// writable; with no rules, all of it. A read denial of everything leaves only the writes every sandbox needs.
+export function convenienceWrites(rules?: ReadRules): string[] {
+	const own = getDefaultWritePaths({ denyRead: [{ path: "/", literal: true }] });
+	return getDefaultWritePaths(rules).filter((path) => !own.includes(path));
+}
+
 // sandbox-runtime's manager is one per process, so every wrapper of one runtime shares its session count and queue; a
 // count of its own would let one wrapper's last close reset the manager under another's open probe.
 const sessionsOf = new WeakMap<SandboxRuntime, { count: number; queue: Promise<void> }>();
@@ -831,8 +847,7 @@ export class RuntimeSandbox implements ProbeSandbox {
 		const { argv } = await this.#runtime.wrapWithSandboxArgv(command, "/bin/bash", {
 			network: { allowedDomains: [], deniedDomains: [] },
 			filesystem: {
-				denyRead: [...policy.deny.map(literal), ...policy.denyGlobs],
-				allowRead: policy.read.map(literal),
+				...readRules(policy),
 				allowWrite: policy.write.map(literal),
 				denyWrite: policy.denyWrite.map(literal),
 			},

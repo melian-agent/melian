@@ -55,6 +55,7 @@ const tier = TierAccount.of({ ...defaultConfig, tiers: { relay: ["static.biome"]
 const fork = {
 	changeset,
 	revision: `${revision.base}..${revision.head}`,
+	base: revision.base,
 	fork: true,
 	tier,
 	handedOver: ["static.biome"],

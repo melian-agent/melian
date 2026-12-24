@@ -1,0 +1,9 @@
+# Issue 860: a round with a basis is refused before the checkout's policy decides it
+
+[Issue #860](https://github.com/melian-agent/melian/issues/860), [pull request #871](https://github.com/melian-agent/melian/pull/871). The coordinator set this change on 2026-12-21, after the maintainer's answer "805 basis policy decides": a stored round with a basis is read under its basis policy alone.
+
+`RecordedRound` used to check a round's resolution fingerprint against the checkout's policy before it checked for a basis. So a round with a basis, decided under another policy or under none, read not reviewed for a policy mismatch, which is not why it fails. The basis refusal now comes first, straight after the records are read, so the checkout's policy never decides a round with a basis. [Issue #877](https://github.com/melian-agent/melian/issues/877) will give such a round a reader at its basis.
+
+The fix started with a failing test. Two new cases in `packages/pipeline/test/recorded-round-tier.test.ts` read a round with a `melian/state` basis whose account names another resolution policy, or none. Against the earlier order both failed with the fingerprint's reason, and after the move both read not reviewed for the basis. The type check passes, as does the gate on the merge of `main` before this commit (15,341 tests).
+
+`recorded-round.ts` guards trust, so its mutants were proved by hand at 2b7c3e3. The inventory is [2026-12-21-issue-860-basis-refusal-mutants.json](2026-12-21-issue-860-basis-refusal-mutants.json): 7 mutants, 3 killed by the existing test that a round with no basis reads as before, and 4 by the new test. A scratch runner applied each mutant to the file and ran its named test alone. In each run exactly one test was collected, and that test passed unmutated and failed mutated.

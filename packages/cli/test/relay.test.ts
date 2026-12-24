@@ -106,6 +106,7 @@ async function pullRequest(
 		[],
 	);
 	const account = records.account({
+		basis: null,
 		checks: ["static.biome"],
 		records: [check],
 		filled: [],
