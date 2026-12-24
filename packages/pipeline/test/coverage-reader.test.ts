@@ -3506,3 +3506,76 @@ describe("a fixed report in a version 5 record", () => {
 		);
 	});
 });
+
+// The fix check: F sighted at R1 on a.ts, a.ts changed since, and at R2 a run of the variant answers F's sighting "fixed".
+describe("a confirmed fix check ends a fallen sighting's debt", () => {
+	const W2: World = { "a.ts": ["1", "3"] };
+	const keyOf = (record: SharedRecord) =>
+		core.FindingKey.of(record.id, (record.payload as LensPayload).sightings[0]!.finding);
+	// The claim a verifier writes on a check: one pair in `from`, the entry, and `checks`, the checking record.
+	const onCheck = (verification: SharedRecord, checking: SharedRecord, entry: core.FindingKey, from = [entry]) =>
+		older(verification, (stored) => ({
+			claims: (stored.claims as object[]).map((claim) => ({
+				...claim,
+				checks: checking.id,
+				from: from.map(({ record, finding }) => ({ record, finding })),
+			})),
+		}));
+	type Scenario = {
+		world?: World;
+		F?: StoredFinding;
+		report?: StoredFinding;
+		run?: Partial<Run>;
+		verdict?: "confirmed" | "plausible" | "refuted";
+		cited?: readonly string[];
+		version?: string;
+		held?: boolean;
+		nameChecking?: boolean;
+	};
+	function scenario(options: Scenario = {}) {
+		const then: World = { ...W1, ...(options.world === undefined ? {} : { "lib/x.ts": ["5", "5"] as const }) };
+		const now = options.world ?? W2;
+		const F = options.F ?? finding("a.ts");
+		const first = run({ world: then, sightings: [F] });
+		const entry = keyOf(first);
+		const report = options.report ?? finding("a.ts", { why: "Guarded now" });
+		const pair = { record: entry.record, finding: entry.finding };
+		let checking = answered(run({ world: now, sides: R2, ...options.run }), pair, report, now);
+		if (options.held)
+			checking = older(checking, () => ({ held: [pair] }));
+		const verification = onCheck(
+			judged([first], report, now, options.verdict ?? "refuted", {
+				sides: R2,
+				...(options.cited === undefined ? {} : { cited: options.cited }),
+				...(options.version === undefined ? {} : { version: options.version }),
+			}),
+			checking,
+			entry,
+		);
+		const named = options.nameChecking === false ? [verification] : [checking, verification];
+		return {
+			F,
+			entry,
+			first,
+			checking,
+			verification,
+			records: [...reviewed(first), checking, verification, round(R2, named)],
+			now,
+		};
+	}
+	const answer = (records: readonly SharedRecord[], world: World) => read(records, { world, sides: R2 });
+
+	it("ends the debt when the verifier refutes the earlier finding at the code the check rests on", () => {
+		const { F, records, now } = scenario();
+		expect(summary(answer(records, now), { F })).toEqual(["a.ts correctness: covered", "F: fallen"]);
+	});
+
+	it("leaves the debt without a check, as a silent read does", () => {
+		const { F, first, now } = scenario();
+		const silent = run({ world: now, sides: R2 });
+		expect(summary(answer([...reviewed(first), ...reviewed(silent)], now), { F })).toEqual([
+			"a.ts correctness: changedFinding,fileChanged",
+			"F: fallen,open",
+		]);
+	});
+});

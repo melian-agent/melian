@@ -438,6 +438,11 @@ class CountedRecords {
 	readonly sightings: readonly Sighting[];
 	// The injection attempts a version 5 record's fixed reports flag: no finding, but no read of their run may cover.
 	readonly flags: readonly Sighting[];
+	// The injection attempts a lens record of the changeset no complete round names flags, in a sighting or a fixed report.
+	readonly unnamed: readonly Sighting[];
+	// Whether the changeset holds a lens record, named or not, that stops every fix check on its own: one of a payload
+	// version before 4, whose sightings cite nothing, or one with no revision that flags an injection.
+	readonly barsChecks: boolean;
 	readonly claims: readonly { id: string; claim: CountedClaim; named: ReadonlySet<string> }[];
 	readonly dismissals: readonly { record: SharedRecord; payload: DismissalPayload }[];
 	readonly legacyDismissals: number;
@@ -446,6 +451,8 @@ class CountedRecords {
 		this.reads = fields.reads;
 		this.sightings = fields.sightings;
 		this.flags = fields.flags;
+		this.unnamed = fields.unnamed;
+		this.barsChecks = fields.barsChecks;
 		this.claims = fields.claims;
 		this.dismissals = fields.dismissals;
 		this.legacyDismissals = fields.legacyDismissals;
@@ -467,6 +474,8 @@ class CountedRecords {
 		const reads: CountedRead[] = [];
 		const sightings: Sighting[] = [];
 		const flags: Sighting[] = [];
+		const unnamed: Sighting[] = [];
+		let barsChecks = false;
 		const claims: { id: string; claim: CountedClaim; named: ReadonlySet<string> }[] = [];
 		const dismissals: { record: SharedRecord; payload: DismissalPayload }[] = [];
 		let legacyDismissals = 0;
@@ -474,17 +483,32 @@ class CountedRecords {
 			const payload = record.payload as { v?: unknown };
 			const named = beside.get(canonicalJson([record.revision ?? null, record.key, record.id]));
 			if (record.kind === "lens") {
-				if (named === undefined) continue;
-				const lens = payload as LensPayload;
 				// A lens record of an earlier payload version has no delivery, and its sightings cite nothing.
-				if (!citesEntries(payload)) continue;
+				if (!citesEntries(payload)) {
+					barsChecks = true;
+					continue;
+				}
+				const lens = payload as LensPayload;
+				const flagged =
+					lens.v === 5 ? lens.checked.filter(({ finding }) => Finding.parse(finding).injectionAttempt()) : [];
+				if (named === undefined) {
+					const injections = [...lens.sightings, ...flagged].filter(({ finding }) =>
+						Finding.parse(finding).injectionAttempt(),
+					);
+					if (injections.length === 0) continue;
+					// With no revision there is no head to judge a dismissal against, so its injection stays unlifted.
+					if (record.revision === undefined) barsChecks = true;
+					else {
+						const read = new CountedRead(record, lens, lens.delivery?.shown ?? []);
+						for (const { finding, cited } of injections) unnamed.push(new Sighting(read, finding, cited));
+					}
+					continue;
+				}
 				// A v4 record with no delivery has no read to cover from, and its sightings still stand.
 				const read = new CountedRead(record, lens, lens.delivery?.shown ?? []);
 				if (lens.delivery !== null) reads.push(read);
 				for (const { finding, cited } of lens.sightings) sightings.push(new Sighting(read, finding, cited));
-				if (lens.v === 5)
-					for (const { finding, cited } of lens.checked)
-						if (Finding.parse(finding).injectionAttempt()) flags.push(new Sighting(read, finding, cited));
+				for (const { finding, cited } of flagged) flags.push(new Sighting(read, finding, cited));
 			} else if (record.kind === "verification" && named !== undefined)
 				for (const claim of citingClaims(payload)) claims.push({ id: record.id, claim, named });
 			else if (record.kind === "dismissal") {
@@ -492,7 +516,7 @@ class CountedRecords {
 				else legacyDismissals++;
 			}
 		}
-		return new CountedRecords({ reads, sightings, flags, claims, dismissals, legacyDismissals });
+		return new CountedRecords({ reads, sightings, flags, unnamed, barsChecks, claims, dismissals, legacyDismissals });
 	}
 }
 
@@ -645,6 +669,102 @@ function stoppedShort(read: CountedRead): boolean {
 	return (outcome.status === "done" && outcome.budgetEnded !== null) || (check?.budgetEnded ?? null) !== null;
 }
 
+// The one pair a claim on a fix check names in `from`: the entry it judged.
+const checkedEntry = (claim: CountedClaim) => (claim.from?.length === 1 ? claim.from[0] : undefined);
+
+/**
+ * Whether a confirmed fix check ends a lens variant's debt for a fallen sighting, by the fix-check decision as the
+ * shared-key decision amends it. A check and every claim on it name the sighting by its key alone.
+ */
+class FixChecks {
+	readonly #counted: CountedRecords;
+	readonly #present: PresentChange;
+	readonly #verifier: (model: string) => boolean;
+	readonly #barred: boolean;
+
+	constructor(
+		counted: CountedRecords,
+		present: PresentChange,
+		verifier: (model: string) => boolean,
+		judgements: Judgements,
+	) {
+		this.#counted = counted;
+		this.#present = present;
+		this.#verifier = verifier;
+		// "847 injection changeset": no check ends anything while any lens record of the changeset, named or not, is older
+		// than version 4, or flags an injection no dismissal lifts, standing or fallen, in a sighting or a fixed report.
+		this.#barred =
+			counted.barsChecks ||
+			[...counted.sightings, ...counted.flags, ...counted.unnamed].some(
+				(sighting) =>
+					sighting.citation.injection && judgements.dismissed(sighting.finding.id, [sighting]).length === 0,
+			);
+	}
+
+	ends(variant: { name: string; version: string }, fallen: Sighting): boolean {
+		return (
+			!this.#barred &&
+			!this.#doubted(fallen) &&
+			this.#counted.claims.some(({ claim, named }) => this.#confirms(claim, named, variant, fallen))
+		);
+	}
+
+	// A claim on a check by `variant`'s finished run that refutes `fallen` at the code the check rests on, from a round that
+	// names the checking record too, under the committed verifier route and version.
+	#confirms(
+		claim: CountedClaim,
+		named: ReadonlySet<string>,
+		variant: { name: string; version: string },
+		fallen: Sighting,
+	): boolean {
+		const pair = checkedEntry(claim);
+		if (pair === undefined || !fallen.key.names(pair) || claim.verification.verdict !== "refuted") return false;
+		const checking = this.#counted.reads.find(({ id }) => id === claim.checks);
+		if (checking === undefined || !named.has(checking.id)) return false;
+		const { payload } = checking;
+		if (payload.v !== 5 || payload.name !== variant.name || payload.version !== variant.version) return false;
+		if (!checking.finished() || stoppedShort(checking)) return false;
+		const names = (each: { record: string; finding: string }) => fallen.key.names(each);
+		const handed = payload.delivery?.handed.find(names);
+		const answer = payload.checked.find(({ entry }) => names(entry));
+		if (handed === undefined || answer === undefined || payload.held.some(names)) return false;
+		const report = Finding.parse(answer.finding);
+		const { source } = report.properties;
+		const rests = (cited: readonly FileEntries[]) =>
+			fallen.cited.every(({ path }) => cited.some((each) => each.path === path));
+		return (
+			claim.id === report.id &&
+			claim.source.check === source.check &&
+			(claim.source.version ?? null) === (source.version ?? null) &&
+			(!fallen.probing() ||
+				(handed.claims !== "fallback" && answer.probe !== null && (claim.probed ?? []).includes(checking.id))) &&
+			rests(answer.cited) &&
+			rests(claim.cited) &&
+			answer.cited.every((entry) => claim.cited.some((each) => same(each, entry))) &&
+			claim.cited.every((entry) => same(entry, this.#present.cited(entry.path))) &&
+			typeof claim.verification.model === "string" &&
+			this.#verifier(claim.verification.model) &&
+			claim.verification.version === verifierVersion
+		);
+	}
+
+	// The one place a doubt is decided, since when a doubt stops counting is open with the maintainer. A claim on a check
+	// of this report that does not refute it holds, whatever verifier, route or run wrote it, unless it states, for a path
+	// the fallen sighting cites, an entry other than the present one; a path it leaves out does not end it.
+	#doubted(fallen: Sighting): boolean {
+		return this.#counted.claims.some(
+			({ claim }) =>
+				claim.checks !== undefined &&
+				(claim.from ?? []).some((pair) => fallen.key.names(pair)) &&
+				claim.verification.verdict !== "refuted" &&
+				!fallen.cited.some(({ path }) => {
+					const stated = claim.cited.find((each) => each.path === path);
+					return stated !== undefined && !same(stated, this.#present.cited(path));
+				}),
+		);
+	}
+}
+
 /**
  * Computes from a changeset's shared records alone what each lens of the review's selection owes each changed file now,
  * which findings stand, and which judgements apply to them. It decides nothing: no round or status reads it yet.
@@ -696,7 +816,10 @@ export class CoverageReader {
 					!judgements.closing(each.finding.id, each).some(({ claim }) => claim.verification.verdict === "refuted"),
 			);
 		const owing = new Set<Sighting>();
-		const { rows, stopped } = this.#rows(present, lenses, voids, resighted, owing);
+		const checks = new FixChecks(counted, present, (model) => lenses.verifierAccepts(model), judgements);
+		const ended = (variant: { name: string; version: string }, fallen: Sighting) =>
+			resighted(variant, fallen) || checks.ends(variant, fallen);
+		const { rows, stopped } = this.#rows(present, lenses, voids, ended, owing);
 		const ids = sorted(counted.sightings.map(({ finding }) => finding.id));
 		const candidates: ReadCandidate[] = [];
 		const findings = ids.map((id): ReadFinding => {
@@ -740,7 +863,7 @@ export class CoverageReader {
 		present: PresentChange,
 		lenses: Lenses,
 		voids: InjectionVoids,
-		resighted: (variant: { name: string; version: string }, fallen: Sighting) => boolean,
+		ended: (variant: { name: string; version: string }, fallen: Sighting) => boolean,
 		owing: Set<Sighting>,
 	): { rows: ReadRow[]; stopped: number } {
 		const counted = this.#counted;
@@ -779,7 +902,7 @@ export class CoverageReader {
 						sighting.fallenAt(present, key) &&
 						// The run was shown the finding's file under its own path, which a rename since may have changed.
 						sighting.record.speaksFor(variant, sighting.citation.path, named) &&
-						!resighted(lens, sighting)
+						!ended(lens, sighting)
 					) {
 						owing.add(sighting);
 						give("changedFinding", sighting.record.id);
