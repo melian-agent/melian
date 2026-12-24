@@ -512,9 +512,10 @@ class CountedRecords {
 				const flagged =
 					lens.v === 5 ? lens.checked.filter(({ finding }) => Finding.parse(finding).injectionAttempt()) : [];
 				if (named === undefined) {
-					const injections = [...lens.sightings, ...flagged].filter(({ finding }) =>
-						Finding.parse(finding).injectionAttempt(),
-					);
+					const injections = [
+						...lens.sightings.filter(({ finding }) => Finding.parse(finding).injectionAttempt()),
+						...flagged,
+					];
 					if (injections.length === 0) continue;
 					// With no revision there is no head to judge a dismissal against, so its injection stays unlifted.
 					if (record.revision === undefined) barsChecks = true;
@@ -725,9 +726,8 @@ class FixChecks {
 	/** The check that ends `variant`'s debt for `fallen`, the first by verification record, or `undefined` for none. */
 	confirmed(variant: { name: string; version: string }, fallen: Sighting): ReadCheck | undefined {
 		if (this.#barred || this.#doubted(fallen)) return undefined;
-		const [first] = this.#counted.claims
-			.filter(({ claim, named }) => this.#confirms(claim, named, variant, fallen))
-			.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+		// The set holds its records in ID order, so the first claim found is the first by verification record.
+		const first = this.#counted.claims.find(({ claim, named }) => this.#confirms(claim, named, variant, fallen));
 		return first === undefined
 			? undefined
 			: {
@@ -886,7 +886,7 @@ export class CoverageReader {
 			candidates,
 			stoppedShort: stopped,
 			legacyDismissals: counted.legacyDismissals,
-			checks: [...confirmed.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, check]) => check),
+			checks: [...confirmed.keys()].sort().map((key) => confirmed.get(key)!),
 		});
 	}
 
