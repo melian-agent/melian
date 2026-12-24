@@ -56,12 +56,11 @@ export class RegionMaps {
 		return map;
 	}
 
-	// A path absent at both commits, or a regular file whose entry is the same at both, moved nowhere. Any other entry,
-	// such as a symlink whose target may have changed, or a submodule, is touched at either commit. A changed regular file
-	// needs the line map, which leaves one git cannot diff as text unmapped, so touched. A git that cannot run rejects, so
-	// the review ends not reviewed rather than read the code as changed.
+	// At one commit nothing moved. Between two, a path absent at both, or a regular file whose entry is the same at both,
+	// moved nowhere. Any other entry, such as a symlink whose target may have changed, or a submodule, is touched. A
+	// changed regular file needs the line map, which leaves one git cannot diff as text unmapped, so touched. A git that
+	// cannot start rejects, so the review ends not reviewed rather than read the code as changed.
 	async #read(from: string, to: string, path: string): Promise<Moves> {
-		// At the commit the dismissal was made at nothing moved, a link's target included, as `RecordedRound` reads it.
 		if (from === to) return still;
 		const entry = async (commit: string) => {
 			const found = (await TreeEntries.at(this.#repoRoot, commit, [path])).get(path);

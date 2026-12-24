@@ -149,8 +149,8 @@ export type UnsharedCode = "unprovenRun" | "madeWithoutStore";
  * made with no record store, so no record names the rounds its host held then, and none is shared; `melian dismiss
  * --records` shares it. `storeFailed` means the record store given failed, so nothing was recorded, on the host or in
  * the store. `reviewChanged` means a review of the revision changed the finding's sightings while the dismissal read the
- * files they cite, so nothing was recorded. `notNewest` means Melian has reviewed a newer revision of the changeset, or its store
- * records no order for the revision beside others, and a dismissal is taken only at the newest. `revision` is the revision's key and `finding` the ID.
+ * files they cite, so nothing was recorded. `notNewest` means a dismissal is taken only at the newest revision, and Melian has
+ * reviewed a newer one, or its store records no order for this one beside others. `revision` is the revision's key and `finding` the ID.
  */
 export class DismissError extends Error {
 	readonly code: DismissErrorCode;
