@@ -4243,7 +4243,8 @@ describe("code over 2 KiB, which a finding stores cut", () => {
 		}
 	}
 
-	// A reindent touches the lines the finding cites, so its dismissal no longer holds.
+	// A reindent of the trigger hunk away from the cited line keeps the trigger's hash, so the dismissal holds; one that
+	// reaches the lines the finding cites ends it.
 	it("keeps a dismissal over a trigger hunk over 2 KiB until a formatter reindents it", async () => {
 		commitOnFeature({ "src/table.ts": lines(...rows) }, "a generated table");
 		reportOn(10);
@@ -4252,6 +4253,12 @@ describe("code over 2 KiB, which a finding stores cut", () => {
 		await dismissAll(findings);
 
 		commitOnFeature({ "src/report.ts": lines("export const unrelated = 1;") }, "touch another file");
+		reportOn(10);
+		expect(await statuses()).toEqual([[findings[0]!.properties.id, "dismissed"]]);
+
+		// Lines 9 to 11, the cited line and the two beside it, keep their text; every other row of the hunk is reindented.
+		const around = rows.map((row, index) => (index >= 8 && index <= 10 ? row : reindented[index]!));
+		commitOnFeature({ "src/table.ts": lines(...around) }, "reindent the table around the cited line");
 		reportOn(10);
 		expect(await statuses()).toEqual([[findings[0]!.properties.id, "dismissed"]]);
 
