@@ -174,7 +174,8 @@ describe("DismissedCode", () => {
 
 	it("fails, rather than read the code as changed, when git cannot be started", async () => {
 		// Git starts in the repository's folder, so one that is gone fails to start, as a process limit can make it.
-		const maps = new RegionMaps(join(repo, "gone"), { base, head: at });
+		const later = commit(repo, { "other.ts": "o\n" });
+		const maps = new RegionMaps(join(repo, "gone"), { base, head: later });
 		await expect(DismissedCode.read(maps, Revision.key({ base, head: at }), dismissed)).rejects.toMatchObject({
 			name: "ChangesetError",
 			code: "gitUnavailable",
@@ -353,7 +354,7 @@ describe("DismissedFindings, by the entries and modes it compares", () => {
 		expect((await read(linked)).untouched()).toBe(false);
 	});
 
-	it("ends a dismissal citing a symlink whose target file changed, though the link itself did not", async () => {
+	it("ends a dismissal citing a symlink whose target file changed, though the link itself did not, and holds it at its own revision", async () => {
 		commit(repo, { "target.ts": lines(...twenty("t")) });
 		symlinkSync("target.ts", join(repo, "link.ts"));
 		const dismissedAt = commit(repo, {});
@@ -364,8 +365,8 @@ describe("DismissedFindings, by the entries and modes it compares", () => {
 				head("link.ts", 1),
 			]);
 		expect((await read(edited_)).untouched()).toBe(false);
-		// A link is never shown untouched, even where its entry is the same at both commits, since its target is not cited.
-		expect((await read(dismissedAt)).untouched()).toBe(false);
+		// At the revision it was made at nothing can have moved, a link's target included, as the shared reader holds it.
+		expect((await read(dismissedAt)).untouched()).toBe(true);
 	});
 
 	it("keeps a dismissal citing a path absent at both commits", async () => {

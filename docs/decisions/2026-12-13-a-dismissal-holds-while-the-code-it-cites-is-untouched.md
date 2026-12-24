@@ -51,7 +51,7 @@ These cases are all touched:
 - **A moved block.** git detects no moves, so a moved region is a deletion and an insertion.
 - **A renamed file.** `LineMap` never follows a rename.
 - **A changed file git cannot diff as text.**
-- **A path that is not a regular file at either commit**, such as a symlink or a submodule, changed or not. A link's own entry says nothing of the file it points to.
+- **A path that is not a regular file at either commit**, such as a symlink or a submodule, changed or not. A link's own entry says nothing of the file it points to. At the dismissal's own commit nothing moved, a link's target included, so it holds there, as `RecordedRound` reads it.
 - **A merge of `main` that edits a base-side region.**
 
 A path absent at both commits is untouched, and so is a regular file whose tree entry is the same at both, whatever git makes of its text. A deleted file, or a file marked `-diff`, that did not change keeps its dismissal, since none of its lines can have moved. The coordinator agreed this on 2026-12-20, in its session, as inside the maintainer's ruling, not as a ruling. Its choice of 2026-12-24, [recorded on the pull request](https://github.com/melian-agent/melian/pull/858#issuecomment-8047432753), also not a ruling, took symlinks and submodules out of it: an unchanged link can point to a file that changed.
@@ -164,7 +164,7 @@ The rule changes when the dismissal identity in [the identity guideline](../guid
   - A base-side region ends on a merge of `main` that edits it.
   - A mitigating file ends it on any change.
   - A deleted file and a file marked `-diff` each keep it while their tree entry is unchanged, and end it when the entry changes.
-  - A symlink ends it whether or not its entry changes, and so does a link whose target file changed.
+  - A symlink ends it whether or not its entry changes, and so does a link whose target file changed; at the dismissal's own commit it holds.
 - **Containment.**
   - A lens that drops an evidence location, or narrows one, on untouched code, keeps the dismissal.
   - A lens that widens a span by a line on each side ends it.

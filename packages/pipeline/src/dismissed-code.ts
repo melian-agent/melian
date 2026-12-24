@@ -61,6 +61,8 @@ export class RegionMaps {
 	// needs the line map, which leaves one git cannot diff as text unmapped, so touched. A git that cannot run rejects, so
 	// the review ends not reviewed rather than read the code as changed.
 	async #read(from: string, to: string, path: string): Promise<Moves> {
+		// At the commit the dismissal was made at nothing moved, a link's target included, as `RecordedRound` reads it.
+		if (from === to) return still;
 		const entry = async (commit: string) => {
 			const found = (await TreeEntries.at(this.#repoRoot, commit, [path])).get(path);
 			return found === null ? null : { mode: found.mode, oid: found.oid };
