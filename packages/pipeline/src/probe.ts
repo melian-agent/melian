@@ -546,7 +546,8 @@ function bounded(name: string, value: number | undefined, limit: { default: numb
 	return value;
 }
 
-function validFiles(input: ProbeInput): readonly ProbeFile[] {
+// A probe's files as given, or a ProbeError for a script or file out of bounds. It opens nothing.
+export function validFiles(input: ProbeInput): readonly ProbeFile[] {
 	if (typeof input.script !== "string" || Buffer.byteLength(input.script) > probeLimits.script)
 		throw new ProbeError("invalidProbe", `a probe's script is text of at most ${probeLimits.script} bytes`);
 	const files = input.files ?? [];
