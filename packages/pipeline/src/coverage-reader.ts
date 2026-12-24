@@ -436,6 +436,8 @@ class Sighting {
 class CountedRecords {
 	readonly reads: readonly CountedRead[];
 	readonly sightings: readonly Sighting[];
+	// The injection attempts a version 5 record's fixed reports flag: no finding, but no read of their run may cover.
+	readonly flags: readonly Sighting[];
 	readonly claims: readonly { id: string; claim: CountedClaim; named: ReadonlySet<string> }[];
 	readonly dismissals: readonly { record: SharedRecord; payload: DismissalPayload }[];
 	readonly legacyDismissals: number;
@@ -443,6 +445,7 @@ class CountedRecords {
 	private constructor(fields: Omit<CountedRecords, never>) {
 		this.reads = fields.reads;
 		this.sightings = fields.sightings;
+		this.flags = fields.flags;
 		this.claims = fields.claims;
 		this.dismissals = fields.dismissals;
 		this.legacyDismissals = fields.legacyDismissals;
@@ -463,6 +466,7 @@ class CountedRecords {
 		}
 		const reads: CountedRead[] = [];
 		const sightings: Sighting[] = [];
+		const flags: Sighting[] = [];
 		const claims: { id: string; claim: CountedClaim; named: ReadonlySet<string> }[] = [];
 		const dismissals: { record: SharedRecord; payload: DismissalPayload }[] = [];
 		let legacyDismissals = 0;
@@ -478,6 +482,9 @@ class CountedRecords {
 				const read = new CountedRead(record, lens, lens.delivery?.shown ?? []);
 				if (lens.delivery !== null) reads.push(read);
 				for (const { finding, cited } of lens.sightings) sightings.push(new Sighting(read, finding, cited));
+				if (lens.v === 5)
+					for (const { finding, cited } of lens.checked)
+						if (Finding.parse(finding).injectionAttempt()) flags.push(new Sighting(read, finding, cited));
 			} else if (record.kind === "verification" && named !== undefined)
 				for (const claim of citingClaims(payload)) claims.push({ id: record.id, claim, named });
 			else if (record.kind === "dismissal") {
@@ -485,7 +492,7 @@ class CountedRecords {
 				else legacyDismissals++;
 			}
 		}
-		return new CountedRecords({ reads, sightings, claims, dismissals, legacyDismissals });
+		return new CountedRecords({ reads, sightings, flags, claims, dismissals, legacyDismissals });
 	}
 }
 
@@ -608,7 +615,7 @@ class InjectionVoids {
 
 	static of(records: CountedRecords, judgements: Judgements): InjectionVoids {
 		return new InjectionVoids(
-			records.sightings.filter(
+			[...records.sightings, ...records.flags].filter(
 				(sighting) =>
 					sighting.citation.injection && judgements.dismissed(sighting.finding.id, [sighting]).length === 0,
 			),

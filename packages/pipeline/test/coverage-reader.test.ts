@@ -3461,3 +3461,48 @@ describe("a version 5 lens record reads as version 4 does", () => {
 		);
 	});
 });
+
+// A version 5 lens record that was handed `entry` and answered it "fixed" with `report`, its entries stated at `world`.
+const answered = (
+	record: SharedRecord,
+	entry: { record: string; finding: string },
+	report: StoredFinding,
+	world: World,
+) =>
+	older(record, (stored) => ({
+		v: 5,
+		delivery: {
+			...(stored.delivery as object),
+			handed: [{ ...entry, id: "lens.correctness/wrong-result/x", list: 1, claims: "version", cut: false }],
+		},
+		checked: [
+			{
+				entry,
+				finding: report,
+				cited: Finding.from(report)
+					.cited()
+					.map((path) => entries(world, path)),
+				probe: null,
+			},
+		],
+		held: [],
+	}));
+
+describe("a fixed report in a version 5 record", () => {
+	const entry = { record: "1".repeat(64), finding: "2".repeat(64) };
+
+	it("raises no finding", () => {
+		const F = finding("a.ts");
+		const records = reviewed(answered(run({ world: W1 }), entry, F, W1));
+		expect(summary(read(records, { world: W1 }), { F })).toEqual(["a.ts correctness: covered"]);
+	});
+
+	it("voids every read of its run when it flags an injection attempt", () => {
+		const world: World = { ...W1, "b.ts": ["3", "4"] };
+		const flag = injection("a.ts");
+		const records = reviewed(answered(run({ world, lens: "trust-boundary", shown: ["b.ts"] }), entry, flag, world));
+		expect(summary(read(records, { world, keys: ["b.ts"] }, ["trust-boundary"]))[0]).toBe(
+			"b.ts trust-boundary: injection",
+		);
+	});
+});

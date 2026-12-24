@@ -1,6 +1,7 @@
 # A fix and its doubt share one finding key
 
 Amends: [the fix-check decision](2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md), the doubt clause of "Whose judgement ends the debt"
+Amends: [the fix-check decision](2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md), the shape of a `checked` entry in "What it stores"
 
 Status: the maintainer's ruling of 2026-12-24, below. Not built; [issue #855](https://github.com/melian-agent/melian/issues/855) builds it.
 
@@ -30,6 +31,14 @@ The doubt clause now reads: a doubt is a claim with `checks` whose one `from` ke
 Every place issue #855 needs a finding's key calls `FindingKey.of`: the hash `ReviewRecords.verification` writes into a claim's `from`, the one `Sighting` computes, the pair `review-records.ts` writes by hand, the field comparison in `#applies`, and the entries of `handed`, `checked`, `held` and `restates`, and `probeClaimKey`, as each is built. A dismissal will name a report by the same pair once [issue #889](https://github.com/melian-agent/melian/issues/889) builds it. Moving the rest of the codebase's finding keys, such as the finding ID and a dismissal's key, to it belongs to [issue #885](https://github.com/melian-agent/melian/issues/885), which designs what a finding's identity is anchored to.
 
 [The identity guideline](../guidelines/identity.md)'s row for a claim's `from` gains the new function as its source, and a row for the `checked` key joins it, each saying what a match decides.
+
+## What a `checked` entry holds
+
+Version 5's `checked` entry is `{ entry, finding, cited, probe }`, not the six fields the fix-check decision's table lists. The fixed report, `finding`, already carries its explanation and its evidence locations, so storing them again beside it would be a second form of one fact.
+
+- `cited` states the entries of every file the check rests on that the lens record can know: each file the fixed report cites, and each file the fallen sighting cites, in path order, each once. Core requires every file the report cites and allows more, since it cannot see the sighting's record. The reader requires every path of the sighting the entry answers. In "What a check rests on"'s example, the report cites only the guard in `src/checkout.ts`, and `cited` holds `src/checkout.ts` and `src/price.ts`.
+- `probe` is the ID `run_probe` returned, such as `p3`, for a probe of this record's own run, and `null` for an entry that is not probing. It takes the pattern `report_finding` takes for a probe.
+- A fixed report is never a sighting, so it raises no finding. An injection attempt a fixed report flags still voids every read of its run, and `lensFindings` lists it after the record's sightings, so a stored round shows it.
 
 ## What this gives up
 

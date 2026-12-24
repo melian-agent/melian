@@ -356,8 +356,10 @@ const reportPair = Type.Object({ record: hash, finding: hash }, strict);
  * A lens record's payload at version 5, which keeps every field of version 4. Its delivery names each report the run was
  * handed, by its lens record and the hash of its finding, with its finding ID, its list, how the run's variant claims its
  * record and whether its diff was cut. `checked` holds each "fixed" answer: the entry, the report that answers it, which
- * carries its own explanation and evidence, the entries of every file that report cites, and its probe for a probing
- * entry, `null` otherwise. `held` names each entry a re-report restated.
+ * carries its own explanation and evidence, the entries of the files the check rests on, and, for a probing entry, the
+ * ID `run_probe` returned for a probe of this record's own run, `null` otherwise. Those files are every file the report
+ * cites and every file the fallen sighting cites, in path order; core cannot see the sighting, so the reader checks it.
+ * `held` names each entry a re-report restated.
  */
 export const lensPayloadV5Schema = Type.Object(
 	{
@@ -385,7 +387,12 @@ export const lensPayloadV5Schema = Type.Object(
 		),
 		checked: Type.Array(
 			Type.Object(
-				{ entry: reportPair, finding: Type.Unknown(), cited: Type.Array(fileEntriesSchema), probe: nullable(hash) },
+				{
+					entry: reportPair,
+					finding: Type.Unknown(),
+					cited: Type.Array(fileEntriesSchema),
+					probe: nullable(Type.String({ pattern: "^p[0-9]+$" })),
+				},
 				strict,
 			),
 		),
@@ -698,9 +705,17 @@ export type LegacyLensPayload = Static<typeof legacyLensPayloadSchema>;
 /** A lens record's payload as version 3 wrote it, its sightings bare findings. */
 export type LensPayloadV3 = Static<typeof lensPayloadV3Schema>;
 
-/** The findings a lens record's payload of any version holds, without the entries a version 4 sighting states. */
+/**
+ * The findings a lens record's payload of any version holds, without the entries a version 4 sighting states. A version 5
+ * record's fixed reports are no findings, but an injection attempt one flags is listed after its sightings.
+ */
 export function lensFindings(payload: LensPayload | LensPayloadV3 | LegacyLensPayload): unknown[] {
-	return payload.v === 4 || payload.v === 5 ? payload.sightings.map(({ finding }) => finding) : payload.sightings;
+	if (payload.v !== 4 && payload.v !== 5) return payload.sightings;
+	const sighted = payload.sightings.map(({ finding }) => finding);
+	// A fixed report answers a handed entry and raises no finding, but an injection attempt it flags is shown, never hidden.
+	const flagged =
+		payload.v === 5 ? payload.checked.filter(({ finding }) => Finding.parse(finding).injectionAttempt()) : [];
+	return [...sighted, ...flagged.map(({ finding }) => finding)];
 }
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;
 /** A verification record's payload at version 6, whose claims name the texts and probes their verifier was shown. */
@@ -782,7 +797,7 @@ const byPair = (a: { record: string; finding: string }, b: { record: string; fin
 	byText(a.record, b.record) || byText(a.finding, b.finding);
 
 // A version 5 record's answers: each names an entry its delivery handed, once, and a "fixed" answer is the lens's own
-// report, stating the entries of exactly the files it cites.
+// report, stating the entries of every file it cites, and of any other file the check rests on, in path order.
 function answersOf(payload: LensPayloadV5, check: string, versions: readonly string[]): string | undefined {
 	const handed = payload.delivery?.handed ?? [];
 	if (!ordered(handed, byPair))
@@ -800,9 +815,14 @@ function answersOf(payload: LensPayloadV5, check: string, versions: readonly str
 		"/finding",
 	);
 	if (foreign !== undefined) return `holds at /checked a report that ${foreign}`;
-	const uncited = payload.checked.findIndex(({ finding, cited }) => !names(cited, Finding.parse(finding).cited()));
-	if (uncited !== -1)
-		return `states the entries of other files at /checked/${uncited}/cited than those its report cites`;
+	const unordered = payload.checked.findIndex(({ cited }) => !ordered(cited, (a, b) => byText(a.path, b.path)));
+	if (unordered !== -1) return `lists the files at /checked/${unordered}/cited out of path order, or one twice`;
+	const uncited = payload.checked.findIndex(({ finding, cited }) =>
+		Finding.parse(finding)
+			.cited()
+			.some((path) => !cited.some((each) => each.path === path)),
+	);
+	if (uncited !== -1) return `leaves out at /checked/${uncited}/cited the entries of a file its report cites`;
 	if (!ordered(payload.held, byPair)) return "lists the reports it restated at /held out of order, or one twice";
 	const unheld = payload.held.findIndex(unhanded);
 	if (unheld !== -1) return `restates at /held/${unheld} a report it was not handed`;

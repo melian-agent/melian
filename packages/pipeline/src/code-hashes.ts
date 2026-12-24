@@ -46,7 +46,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/finding-key.ts": "3bbc2605d7b55eee1a78af1749f4c6868ce8dbbd1accbb22e8c90dab1ac78f81",
 
-	"packages/core/src/findings.ts": "fecd01959bfa2f56ce1066c8d2de9b741138910eb447187522a3471787f09650",
+	"packages/core/src/findings.ts": "1c916fc79d92220a418c99056ae8417de4aae621fb9f5da7546a9c99431f85a1",
 
 	"packages/core/src/git.ts": "12a13f33adf3cb88aa11562611d07f7ddc1eaed8173a50e237875fce3c2a16b0",
 
@@ -90,7 +90,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "32b9fdf852e8b53fe95803dc3f846005a0a89460913e639a7ef590392af3b698",
+	"packages/core/src/record-payloads.ts": "57f9a718d840126870bca5577cb4ff923a9205c4ef4b8619910f7a5eb0ddd2d8",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
@@ -184,7 +184,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/errors.ts": "a2ca66881be54c05764aa033d15ba2ed43cf235c22a12c50050bfc2bb9b49af7",
 
-	"packages/pipeline/src/file-coverage.ts": "e855f8c7fc140eee91c721c266259696efdc811965216b6bd468eb2854668d5f",
+	"packages/pipeline/src/file-coverage.ts": "99e8d5f21c82cc2f9f60988469d6b671e89a2e9a64f0ef897e930c322352aaf5",
 
 	"packages/pipeline/src/findings.ts": "9e0b160ef9898362ccbff247a1f00bb6502896852c2cdd97184261fd5b035f45",
 

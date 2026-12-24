@@ -1303,6 +1303,13 @@ export class Finding {
 		];
 	}
 
+	/** Whether the finding, or a claim merged into it, reports an injection attempt. */
+	injectionAttempt(): boolean {
+		return [this.ruleId, ...(this.properties.otherClaims ?? []).map((claim) => claim.ruleId)].includes(
+			injectionAttemptRuleId,
+		);
+	}
+
 	/** Every file the finding names, in order: its own, and each file its evidence or a merged claim's evidence cites. */
 	cited(): string[] {
 		const { path, evidence = [], otherClaims = [] } = this.properties;
