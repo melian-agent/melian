@@ -1,0 +1,671 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "f294cca020e1ce8d5e8c17e9cc82335d6cfa28ea",
+		"head": "5cb6713a53041c4468022b039433840c7afd0220"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/coverage-reader.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 453,
+			"column": 27,
+			"endLine": 459,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d5a1ab71fe43a39a79a2dbe94ed4af8af26264d97efa8080222aaeba7d82555b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 454,
+			"column": 16,
+			"endLine": 454,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c9bd7008e6780c1dbb16850383b62a04b0e472ac27c702b3eff1977d64fa1a9c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 454,
+			"column": 16,
+			"endLine": 454,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0c87b60c47dd5e159da741be43918655736ad9c91324f16a998bee667c739e00",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"counts no record named by a round that names a record the set lacks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 454,
+			"column": 16,
+			"endLine": 454,
+			"endColumn": 49,
+			"mutatorName": "EqualityOperator",
+			"replacement": "records.missing(round).length >= 0",
+			"status": "generated",
+			"id": "5ef90682517b97789f888a339f73a378a675a6da5958f5a660d53911edf4f344",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 454,
+			"column": 16,
+			"endLine": 454,
+			"endColumn": 49,
+			"mutatorName": "EqualityOperator",
+			"replacement": "records.missing(round).length <= 0",
+			"status": "generated",
+			"id": "1881b0bf1494563c9b119271ac6776b33b126ff73ab394285f842d6c367f6dff",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 454,
+			"column": 52,
+			"endLine": 454,
+			"endColumn": 54,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "aba682b69b21df47f7bf19adb11ed3db2fe8189e8f8c7d24d0883c675b064ced",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"counts no record named by a round that names a record the set lacks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 454,
+			"column": 58,
+			"endLine": 454,
+			"endColumn": 86,
+			"mutatorName": "LogicalOperator",
+			"replacement": "round.manifest()?.read && []",
+			"status": "generated",
+			"id": "0c471804621532f9c536c11d22698d4581555ba50617d57dfcf71ea196ff08ec",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 454,
+			"column": 58,
+			"endLine": 454,
+			"endColumn": 80,
+			"mutatorName": "OptionalChaining",
+			"replacement": "round.manifest().read",
+			"status": "generated",
+			"id": "82658d2ee8beb8e7982f36fff5e675ebdd9e8c9a7396524b324d130efda6e23b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 454,
+			"column": 84,
+			"endLine": 454,
+			"endColumn": 86,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "4a09c24d6b66709071bd6648c759d4d6d34aab9731fce86010559ba7c57169ac",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 455,
+			"column": 35,
+			"endLine": 458,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "cae06e523ccf9d1a9055d9e060212210e39f5f0a58bf22e3c0120d5a4da74307",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 456,
+			"column": 33,
+			"endLine": 456,
+			"endColumn": 66,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "42279c2fb45e7903ba4499c5a812d5ccb748e852e6fce287c33feb616ad932dc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 456,
+			"column": 34,
+			"endLine": 456,
+			"endColumn": 56,
+			"mutatorName": "LogicalOperator",
+			"replacement": "round.revision && null",
+			"status": "generated",
+			"id": "5f8c93aa2890a189668142c09d5634bbbe74fcacce988a27ba5443cfe2e1219f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 457,
+			"column": 31,
+			"endLine": 457,
+			"endColumn": 94,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "0cdd6f13c490a371a1336c233b0bd40f9e7a7cc160e9914c54cbc044305fb586",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 457,
+			"column": 36,
+			"endLine": 457,
+			"endColumn": 60,
+			"mutatorName": "LogicalOperator",
+			"replacement": "beside.get(naming) && []",
+			"status": "generated",
+			"id": "f5f233fcbe6b96a4b03fe4d388f498597f8b286f1b1692b7dec164e85c86554d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 457,
+			"column": 58,
+			"endLine": 457,
+			"endColumn": 60,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "b69e16e40f9caf7be386ae46256b89908d9b29364292fc971e21989ad22d7b0a",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The placeholder joins the records named beside a record, and it never equals a lens record's 64-hex ID, so `named.has` answers as before."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 457,
+			"column": 75,
+			"endLine": 457,
+			"endColumn": 92,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "cadd419f1f058185ebe5b933b42c29861f1fab36f24301915939784ba7df7d1e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 467,
+			"column": 42,
+			"endLine": 467,
+			"endColumn": 90,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "d34499768b0eed99de47a9bd14db90fa4fb56f14eb9f365e385e413c774f92c0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 467,
+			"column": 43,
+			"endLine": 467,
+			"endColumn": 66,
+			"mutatorName": "LogicalOperator",
+			"replacement": "record.revision && null",
+			"status": "generated",
+			"id": "2427e8b8cd0bdf073d2b4e4f0bede85544a937e2d761c8fa10a5b4641fdc02fa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 469,
+			"column": 8,
+			"endLine": 469,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "096de4c58857510f58db2117b70735506071cc29221a1665790d5cd04a393804",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 469,
+			"column": 8,
+			"endLine": 469,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "43154a5d0bba50b1e6d63b9a1d047a8f7fd00ec51973c6e241183f9986e27ddf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"counts no record no round names, or one a round of another revision names (3b')"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 469,
+			"column": 8,
+			"endLine": 469,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "named !== undefined",
+			"status": "generated",
+			"id": "58ab333685e21599bc32122187454179a68da536004734850589f67e41fff797",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 477,
+			"column": 14,
+			"endLine": 477,
+			"endColumn": 67,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "39999674d45694e6abe4f1daa4d09f856fcd80c3be960d4a9256511992e61070",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"applies a verification only when a round of its revision names it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 477,
+			"column": 14,
+			"endLine": 477,
+			"endColumn": 67,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1984642dc462b2aee22c854d4bba6c59a6c38104b845e61ca1eec53e7a5a4f0a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 477,
+			"column": 14,
+			"endLine": 477,
+			"endColumn": 67,
+			"mutatorName": "LogicalOperator",
+			"replacement": "record.kind === \"verification\" || named !== undefined",
+			"status": "generated",
+			"id": "7e50255bfd376d71878a86b9068acf68bb1fcc46047875f08f54ae1391c90510",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"counts a round that names an account record beside its lens record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 477,
+			"column": 14,
+			"endLine": 477,
+			"endColumn": 44,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1c2d34818bab0b39b64cbaa4108aec1ef4417fdc133ae5b288c6a5ef0eadaa9f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"counts a round that names an account record beside its lens record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 477,
+			"column": 14,
+			"endLine": 477,
+			"endColumn": 44,
+			"mutatorName": "EqualityOperator",
+			"replacement": "record.kind !== \"verification\"",
+			"status": "generated",
+			"id": "3bbedbd51c5f3aac5bb26231b1fc248075165d5265f6339811311cff9bb5aab0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 477,
+			"column": 30,
+			"endLine": 477,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "15afdd8b4a4fd2b23ee0d2f390dd7ab577988df3601218621221501ce6b66e2f"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 477,
+			"column": 48,
+			"endLine": 477,
+			"endColumn": 67,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "35d9850ee3cb6ba522e9164d69251110d41651de232aec68edaa77541b11a52d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"applies a verification only when a round of its revision names it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 477,
+			"column": 48,
+			"endLine": 477,
+			"endColumn": 67,
+			"mutatorName": "EqualityOperator",
+			"replacement": "named === undefined",
+			"status": "generated",
+			"id": "bdffa3015028770b302cd00e9a28987ae39284568676a956680be98a5335435d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 478,
+			"column": 59,
+			"endLine": 478,
+			"endColumn": 90,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "66bb23880586f6c4779f15fef6d650eb55a1e666697a8db31d2ecca8a55a5536",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 30,
+	"omitted": 0,
+	"unmutated": []
+}
