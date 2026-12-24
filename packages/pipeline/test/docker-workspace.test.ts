@@ -1719,7 +1719,11 @@ describe("a root Melian's copy", () => {
 			// Not root, the walk can give the copy only to its own owner, so a directory it may not read stands in: a walk
 			// that followed the link would read it and fail.
 			await chmod(join(outside, "dir"), 0o000);
-			await giveAway(copy, uid, process.getgid?.() ?? 0);
+			try {
+				await giveAway(copy, uid, process.getgid?.() ?? 0);
+			} finally {
+				await chmod(join(outside, "dir"), 0o700);
+			}
 		}
 		expect(await readFile(join(copy, "sub", "file"), "utf8")).toBe("f");
 	});
