@@ -777,19 +777,16 @@ class FixChecks {
 		);
 	}
 
-	// The one place a doubt is decided, since when a doubt stops counting is open with the maintainer. A claim on a check
-	// of this report that does not refute it holds, whatever verifier, route or run wrote it, unless it states, for a path
-	// the fallen sighting cites, an entry other than the present one; a path it leaves out does not end it.
+	// The one place a doubt is decided. A claim on a check of this report that does not refute it holds, whatever verifier,
+	// route or run wrote it, until a path its `cited` names has moved from the entry it states, by the maintainer's ruling
+	// "855 doubt follows its files" of 2026-12-24. A path the fallen sighting cites that the claim leaves out does not end it.
 	#doubted(fallen: Sighting): boolean {
 		return this.#counted.claims.some(
 			({ claim }) =>
 				claim.checks !== undefined &&
 				(claim.from ?? []).some((pair) => fallen.key.names(pair)) &&
 				claim.verification.verdict !== "refuted" &&
-				!fallen.cited.some(({ path }) => {
-					const stated = claim.cited.find((each) => each.path === path);
-					return stated !== undefined && !same(stated, this.#present.cited(path));
-				}),
+				claim.cited.every((stated) => same(stated, this.#present.cited(stated.path))),
 		);
 	}
 }

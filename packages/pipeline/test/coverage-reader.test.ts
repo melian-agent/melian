@@ -3673,6 +3673,27 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			expect(outcome(made, doubted(made, ["lib/e.ts"]), world)).toEqual(keeps);
 		});
 
+		// By the maintainer's ruling "855 doubt follows its files" of 2026-12-24, a doubt holds until a file it relied on moves.
+		describe("follows its own files", () => {
+			const then: World = { ...W2, "lib/e.ts": ["8", "8"] };
+			const now: World = { ...W2, "lib/e.ts": ["8", "9"] };
+
+			it("ends once a file only the doubt cites changes, and the check ends the debt", () => {
+				const made = scenario({ now });
+				expect(outcome(made, doubted(made, ["a.ts", "lib/e.ts"], then), now)).toEqual(ends);
+			});
+
+			it("holds when only a file the finding cites changes, and the doubt leaves it out", () => {
+				const made = scenario({ now: then });
+				expect(outcome(made, doubted(made, ["lib/e.ts"], { ...then, "a.ts": W1["a.ts"]! }), then)).toEqual(keeps);
+			});
+
+			it("holds when no file either cites has changed", () => {
+				const made = scenario({ now: then });
+				expect(outcome(made, doubted(made, ["a.ts", "lib/e.ts"], then), then)).toEqual(keeps);
+			});
+		});
+
 		it("stops counting once it states, for a path the sighting cites, an entry other than the present one", () => {
 			const made = scenario();
 			expect(outcome(made, doubted(made, ["a.ts"], W1))).toEqual(ends);
