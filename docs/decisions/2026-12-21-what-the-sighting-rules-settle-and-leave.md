@@ -20,7 +20,7 @@ Third, the decision says a finding whose lens has left the policy for its file i
 
 **Three rows of the table wait for [issue #889](https://github.com/melian-agent/melian/issues/889).** They are "131a39ba, a fallen sighting dismissed", "Edited after a dismissal" and "Restored after a dismissal". Until that issue builds them, no dismissal closes a fallen sighting, and its finding reads not reviewed.
 
-**The rule on a lens that has left the policy waits for [issue #897](https://github.com/melian-agent/melian/issues/897) on an unchanged file.** The rule stands whole; the reader meets it for a changed file only. Until that issue builds the rest, a claim still closes a standing sighting on an unchanged file after its lens has left that file's folder, and an unjudged one is a candidate. Nothing acts on the reader's answer yet, and that issue blocks [issue #806](https://github.com/melian-agent/melian/issues/806), whose workflow would.
+**The rule on a lens that has left the policy waits for [issue #897](https://github.com/melian-agent/melian/issues/897) on an unchanged file.** The rule stands whole; the reader meets it for a changed file only. Until that issue builds the rest, a claim still closes a standing sighting on an unchanged file after its lens has left that file's folder, and an unjudged one is a candidate. A fallen sighting of such a file, whose evidence elsewhere changed, is not kept open either. Nothing acts on the reader's answer yet, and that issue blocks [issue #806](https://github.com/melian-agent/melian/issues/806), whose workflow would.
 
 ## What this gives up
 

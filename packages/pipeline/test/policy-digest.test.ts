@@ -73,7 +73,7 @@ async function policiesAt(changeset: Changeset, commit: string, loaded: readonly
 			policy: source,
 			floor: "quick",
 		}),
-		standards: await Standards.load(repo, source, ["a.ts"]),
+		standards: await Standards.load(repo, source, ["a.ts", "melian.yaml"]),
 		floor: "quick",
 		config,
 	});
@@ -258,6 +258,22 @@ describe("the models whose verification the committed verifier route accepts", (
 		const route = `  light: { model: fake/light, fallbacks: [fake/light-spare]${accept} }`;
 		const models = ["fake/light", "fake/light-spare", "fake/listed", "fake/heavy", "fake/medium", "fake/other"];
 		expect(await accepts(route, models)).toEqual([...light, "fake/heavy", "fake/medium"]);
+	});
+
+	it("reads the route at the policy commit, never at the change's base or its head", async () => {
+		const route = (model: string) => `  verifier: { model: ${model} }`;
+		const { revisions } = await twoPolicies(route("fake/verifier"), route("fake/listed"));
+		gitIn(repo, "checkout", "--quiet", "feature");
+		commit({ "melian.yaml": policy(route("fake/other")) });
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const loaded = await lenses(changeset);
+		for (const [at, model] of [
+			[revisions[0], "fake/verifier"],
+			[revisions[1], "fake/listed"],
+		] as const) {
+			const policies = await policiesAt(changeset, at, loaded);
+			expect(all.filter((each) => policies.verifierAccepts(each))).toEqual([model]);
+		}
 	});
 
 	it("never widens what it accepts from the review's own configuration, which a preference file can change", async () => {

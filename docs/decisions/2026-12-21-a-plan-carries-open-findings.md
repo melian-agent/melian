@@ -12,7 +12,7 @@ Example: correctness sights a finding on `a.ts`, then the policy moves correctne
 
 ## Decision
 
-The plan, now version 2, lists every finding that stands or has an open sighting. Each finding carries `open`, the IDs of its open sightings' records, sorted. A finding with an open sighting is undecided whatever its other fields say.
+The plan, now version 2, lists every finding that stands or has an open sighting. Each finding carries `open`, its open sightings sorted. Each is named by its lens record and its finding's hash, as a claim's `from` names it. A record alone does not name one: a probing run's record can hold its planner's report and its prober's report of one finding, and a claim can close one and leave the other open. A finding with an open sighting is undecided whatever its other fields say.
 
 The version changes because a build that writes version 1 plans is already on `main`. A reader of version 1 would take `candidate: false` with empty judgements as decided. A reader must refuse a plan version it does not know. Nothing reads a plan yet; [issue #805](https://github.com/melian-agent/melian/issues/805)'s reader owes that refusal and its test.
 
