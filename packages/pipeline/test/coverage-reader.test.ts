@@ -1480,6 +1480,7 @@ describe("the answer whole", () => {
 				candidates: [],
 				stoppedShort: 2,
 				legacyDismissals,
+				checks: [],
 			});
 		const lines = [
 			`<a.ts  correctness ${correctness.version}  covered>`,
@@ -1525,6 +1526,7 @@ describe("covered: a lens name with no owed row", () => {
 			candidates: [],
 			stoppedShort: 0,
 			legacyDismissals: 0,
+			checks: [],
 		});
 
 	it("names each lens asked about with no owed row, one with no row at all included, in the order asked", () => {
@@ -3593,6 +3595,33 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 
 	it("ends the debt when the verifier refutes the earlier finding at the code the check rests on", () => {
 		expect(outcome(scenario())).toEqual(ends);
+	});
+
+	it("names each check that ended a debt, in the text and in no plan", () => {
+		const made = scenario();
+		const result = answer(made.records, made.now);
+		expect(result.checks).toEqual([
+			{
+				finding: made.F.properties.id,
+				sighting: made.first.id,
+				checking: made.checking.id,
+				verification: made.verification.id,
+			},
+		]);
+		expect(result.render((text) => text)).toContain(
+			`finding ${made.F.properties.id}: sighting ${made.first.id} checked fixed by ${made.checking.id}, confirmed by ${made.verification.id}`,
+		);
+		const plan = result.plan({
+			changeset,
+			base,
+			head: R2.head,
+			mergeBases: [base],
+			policy: { commit: base, tier: "full", floor: "careful" },
+			records: { store: null, commit: null, read: [] },
+		});
+		// The checking run's read covers the file, so the plan names its record as a row's cover, and nothing of the check.
+		expect(Object.keys(plan)).not.toContain("checks");
+		expect(JSON.stringify(plan)).not.toContain(made.verification.id);
 	});
 
 	it("leaves the debt without a check, as a silent read does", () => {

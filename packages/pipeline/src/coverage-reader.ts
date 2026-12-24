@@ -75,6 +75,17 @@ export interface ReadCandidate {
 	}[];
 }
 
+/**
+ * A confirmed fix check that ends a fallen sighting's debt: the finding, its sighting's lens record, the checking lens
+ * record and the verification that confirmed it.
+ */
+export interface ReadCheck {
+	readonly finding: string;
+	readonly sighting: string;
+	readonly checking: string;
+	readonly verification: string;
+}
+
 /** What a plan was computed from, beside the answer: see {@link CoverageAnswer.plan}. */
 export interface PlanInputs {
 	readonly changeset: string;
@@ -118,6 +129,8 @@ export class CoverageAnswer {
 	readonly stoppedShort: number;
 	/** Version 1 dismissals of the changeset, which apply nowhere. */
 	readonly legacyDismissals: number;
+	/** Each confirmed fix check that ends a fallen sighting's debt, which the text shows and no plan holds. */
+	readonly checks: readonly ReadCheck[];
 
 	constructor(fields: Omit<CoverageAnswer, "render" | "plan" | "covered">) {
 		this.revision = fields.revision;
@@ -127,6 +140,7 @@ export class CoverageAnswer {
 		this.candidates = fields.candidates;
 		this.stoppedShort = fields.stoppedShort;
 		this.legacyDismissals = fields.legacyDismissals;
+		this.checks = fields.checks;
 	}
 
 	/**
@@ -191,6 +205,12 @@ export class CoverageAnswer {
 								: "a candidate for the verifier";
 			lines.push(visible(`finding ${finding.id}: ${state}`));
 		}
+		for (const check of this.checks)
+			lines.push(
+				visible(
+					`finding ${check.finding}: sighting ${check.sighting} checked fixed by ${check.checking}, confirmed by ${check.verification}`,
+				),
+			);
 		if (this.mergeBases === "several")
 			lines.push("Every file is owed: the change has several merge bases, or one that is not the revision's base.");
 		if (this.mergeBases === "none")
@@ -701,12 +721,20 @@ class FixChecks {
 			);
 	}
 
-	ends(variant: { name: string; version: string }, fallen: Sighting): boolean {
-		return (
-			!this.#barred &&
-			!this.#doubted(fallen) &&
-			this.#counted.claims.some(({ claim, named }) => this.#confirms(claim, named, variant, fallen))
-		);
+	/** The check that ends `variant`'s debt for `fallen`, the first by verification record, or `undefined` for none. */
+	confirmed(variant: { name: string; version: string }, fallen: Sighting): ReadCheck | undefined {
+		if (this.#barred || this.#doubted(fallen)) return undefined;
+		const [first] = this.#counted.claims
+			.filter(({ claim, named }) => this.#confirms(claim, named, variant, fallen))
+			.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+		return first === undefined
+			? undefined
+			: {
+					finding: fallen.finding.id,
+					sighting: fallen.record.id,
+					checking: first.claim.checks!,
+					verification: first.id,
+				};
 	}
 
 	// A claim on a check by `variant`'s finished run that refutes `fallen` at the code the check rests on, from a round that
@@ -817,8 +845,13 @@ export class CoverageReader {
 			);
 		const owing = new Set<Sighting>();
 		const checks = new FixChecks(counted, present, (model) => lenses.verifierAccepts(model), judgements);
-		const ended = (variant: { name: string; version: string }, fallen: Sighting) =>
-			resighted(variant, fallen) || checks.ends(variant, fallen);
+		const confirmed = new Map<string, ReadCheck>();
+		const ended = (variant: { name: string; version: string }, fallen: Sighting) => {
+			if (resighted(variant, fallen)) return true;
+			const check = checks.confirmed(variant, fallen);
+			if (check !== undefined) confirmed.set(canonicalJson(check), check);
+			return check !== undefined;
+		};
 		const { rows, stopped } = this.#rows(present, lenses, voids, ended, owing);
 		const ids = sorted(counted.sightings.map(({ finding }) => finding.id));
 		const candidates: ReadCandidate[] = [];
@@ -855,6 +888,7 @@ export class CoverageReader {
 			candidates,
 			stoppedShort: stopped,
 			legacyDismissals: counted.legacyDismissals,
+			checks: [...confirmed.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, check]) => check),
 		});
 	}
 
