@@ -20,7 +20,7 @@ The reader applied a claim to a finding once the claims named every standing sig
 
 ## Left for issue 889
 
-By the coordinator's answer of 2026-12-21, no dismissal closes a fallen sighting here; the sighting stays owed. Three rows of the decision's table are left for that issue: "131a39ba, a fallen sighting dismissed", "Edited after a dismissal" and "Restored after a dismissal". The decision's "Probing check" row stays unbuilt until [issue #865](https://github.com/melian-agent/melian/issues/865).
+By the coordinator's answer of 2026-12-21, no dismissal closes a fallen sighting here; the sighting stays owed. Three rows of the decision's table are left for [issue #889](https://github.com/melian-agent/melian/issues/889): "131a39ba, a fallen sighting dismissed", "Edited after a dismissal" and "Restored after a dismissal". The decision's "Probing check" row stays unbuilt until [issue #865](https://github.com/melian-agent/melian/issues/865).
 
 ## Choices of the builder's
 
@@ -67,6 +67,6 @@ A round of this branch's build over d27bee9...f294cca, on 2026-12-24, ran every 
 - 5cb6713: the records named beside a verification came from every round that listed its ID, whatever that round's revision (findings 1197b464b71795d9 and c0752f0db1300053). A round at another revision could so vouch for probes the claim's own round never named. Before the fix the new test read `refuted: 1`; the probing sighting now stays open. One map, keyed by the revision, key and ID that make a record count, replaces the set and the map keyed by ID alone.
 - The arrival-order loop of the round-naming test proved nothing, since a record set sorts its records by ID (finding eced69903ebb020e). The test now builds rounds whose IDs sort each way.
 - Findings 1720584c78935fe6 and ea413ac64b67ee18 ask for the "Not yet built" marks back in the earlier decision's table. They stay out. The table lists the tests each part owes, and another entry's file is not this change's to edit. Instead [the decision this change adds](../decisions/2026-12-21-what-the-sighting-rules-settle-and-leave.md) amends that one, and says which three rows wait for [issue #889](https://github.com/melian-agent/melian/issues/889).
-- Finding 6c836479ea06554b is a named limit. The policy answers which lenses apply to a changed file only. So a standing sighting on an unchanged file never reads as left by its lens, and a claim still closes it.
+- Finding 6c836479ea06554b is a part of the rule not built yet. The policy answers which lenses apply to a changed file only. So a standing sighting on an unchanged file never reads as left by its lens, and a claim still closes it. [issue #897](https://github.com/melian-agent/melian/issues/897) builds it.
 
 The mutation proof covers `coverage-reader.ts` over f294cca...5cb6713, in `2026-12-21-issue-873-fix-pass-2-mutants.json`. Of 29 mutants, one is an equivalent placeholder seed. The other 28 each failed their named test, run alone with the rewritten test in place. Each of the 5 named tests was collected alone and passed unmutated.

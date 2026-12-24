@@ -1,16 +1,18 @@
 # What the reader's sighting rules settle, and what they leave
 
-Amends: [the decision that a round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), which models the committed verifier route accepts, and which rows of its test table are not built yet
+Amends: [the decision that a round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), which models the committed verifier route accepts, which parts are not built yet
 
-Status: built for [issue #873](https://github.com/melian-agent/melian/issues/873), in [pull request #892](https://github.com/melian-agent/melian/pull/892). These are choices of approach, not rulings. The coordinator accepted them on 2026-12-21 and 2026-12-24, in its messages to the builder's session.
+Status: built for [issue #873](https://github.com/melian-agent/melian/issues/873), in [pull request #892](https://github.com/melian-agent/melian/pull/892). These are choices of approach, not rulings. The coordinator accepted them, and said which parts wait, on 2026-12-21 and 2026-12-24, in its messages to the builder's session.
 
 ## Problem
 
-The earlier decision sets the rule for closing a sighting, and lists a test for each part of it. Building the rule left two things a reader of that decision cannot tell.
+The earlier decision sets the rule for closing a sighting, and lists a test for each part of it. Building the rule left three things a reader of that decision cannot tell.
 
-First, a judgement applies only while the committed verifier route accepts its claim's model, and the root `melian.yaml` may give the verifier no route of its own. Example: this repository's file routes the heavy, medium and light tiers and sets no `models.verifier`. If a missing route accepted nothing, no claim would ever apply, and every round would ask about every finding again.
+First, a judgement applies only while the committed verifier route accepts its claim's model, and the root `melian.yaml` may give the verifier no route of its own. Example: a repository's file routes the heavy, medium and light tiers and sets no `models.verifier`. If a missing route accepted nothing, no claim would ever apply, and every round would ask about every finding again.
 
 Second, the table lists tests for a dismissal that closes a fallen sighting, and nothing builds that dismissal yet.
+
+Third, the decision says a finding whose lens has left the policy for its file is no candidate. The reader learns which lenses apply from a policy that answers for changed files only.
 
 ## Decision
 
@@ -18,7 +20,8 @@ Second, the table lists tests for a dismissal that closes a fallen sighting, and
 
 **Three rows of the table wait for [issue #889](https://github.com/melian-agent/melian/issues/889).** They are "131a39ba, a fallen sighting dismissed", "Edited after a dismissal" and "Restored after a dismissal". Until that issue builds them, no dismissal closes a fallen sighting, and its finding reads not reviewed.
 
+**The rule on a lens that has left the policy waits for [issue #897](https://github.com/melian-agent/melian/issues/897) on an unchanged file.** The rule stands whole; the reader meets it for a changed file only. Until that issue builds the rest, a claim still closes a standing sighting on an unchanged file after its lens has left that file's folder, and an unjudged one is a candidate. Nothing acts on the reader's answer yet, and that issue blocks [issue #806](https://github.com/melian-agent/melian/issues/806), whose workflow would.
+
 ## What this gives up
 
-- A model added to a borrowed tier widens which claims apply, as it widens what the verifier may run.
-- A standing sighting on an unchanged file never reads as left by its lens. The policy answers which lenses apply to a changed file only, so the reader has nothing to ask, and a claim still closes the sighting after its lens has left that file's folder.
+A model added to a borrowed tier widens which claims apply, as it widens what the verifier may run.
