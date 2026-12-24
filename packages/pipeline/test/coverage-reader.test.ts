@@ -3105,14 +3105,18 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		});
 		const both = [...reviewed(probing), elsewhere, round(R2, [probing, elsewhere])];
 		expect(state(read(both, { world: W1, sides: R2 }))).toMatchObject({ refuted: 1, open: [] });
-		// Rounds naming the verification alone take nothing away. The reader takes records in ID order, so some of these
-		// come before the round naming both and some after.
-		const naming = round(R2, [probing, elsewhere]);
-		const silent = Array.from({ length: 16 }, () => run({ world: W1, sides: R2 }));
-		const alone = silent.map((each) => round(R2, [each, elsewhere]));
-		expect(new Set(alone.map(({ id }) => id < naming.id))).toEqual(new Set([true, false]));
-		const all = [...reviewed(probing), elsewhere, naming, ...silent, ...alone];
-		expect(state(read(all, { world: W1, sides: R2 }))).toMatchObject({ refuted: 1, open: [] });
+		// A round naming the verification alone takes nothing away. The reader takes records in ID order, so each order is
+		// built by varying a run both rounds name until their IDs sort that way.
+		const rounds = (aloneFirst: boolean): SharedRecord[] => {
+			const silent = run({ world: W1, sides: R2 });
+			const alone = round(R2, [silent, elsewhere]);
+			const naming = round(R2, [silent, probing, elsewhere]);
+			return alone.id < naming.id === aloneFirst ? [silent, alone, naming] : rounds(aloneFirst);
+		};
+		for (const aloneFirst of [true, false])
+			expect(
+				state(read([...reviewed(probing), elsewhere, ...rounds(aloneFirst)], { world: W1, sides: R2 })),
+			).toMatchObject({ refuted: 1, open: [] });
 	});
 
 	it("1197b464: lets no round of another revision vouch for the probes of a claim it does not count", () => {
