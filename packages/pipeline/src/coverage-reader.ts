@@ -65,7 +65,7 @@ export interface ReadFinding {
 	readonly open: readonly string[];
 }
 
-/** A finding the verifier would be asked about: each standing sighting, its finding as its lens record holds it. */
+/** A finding the verifier would be asked about: each open standing sighting it can judge, as its lens record holds it. */
 export interface ReadCandidate {
 	readonly id: string;
 	readonly sightings: readonly {

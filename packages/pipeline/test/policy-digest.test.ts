@@ -251,6 +251,15 @@ describe("the models whose verification the committed verifier route accepts", (
 		expect(await accepts(route, all)).toEqual(["fake/heavy", "fake/medium"]);
 	});
 
+	it.each([
+		["model and fallbacks", "", ["fake/light", "fake/light-spare"]],
+		["accept list", ", accept: [fake/light, fake/listed]", ["fake/light", "fake/listed"]],
+	])("borrows the light tier's %s beside the other tiers' models", async (_, accept, light) => {
+		const route = `  light: { model: fake/light, fallbacks: [fake/light-spare]${accept} }`;
+		const models = ["fake/light", "fake/light-spare", "fake/listed", "fake/heavy", "fake/medium", "fake/other"];
+		expect(await accepts(route, models)).toEqual([...light, "fake/heavy", "fake/medium"]);
+	});
+
 	it("never widens what it accepts from the review's own configuration, which a preference file can change", async () => {
 		const route = "  verifier: { model: fake/verifier, accept: [fake/verifier] }";
 		expect(await accepts(route, all, "fake/other")).toEqual(["fake/verifier"]);
