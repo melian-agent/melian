@@ -252,12 +252,14 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 		const store = await DirectoryRecordStore.open(owed, reviewPayloads);
 		const ids = (await store.list(changeset.id)).map((record) => SharedRecord.parseEnvelope(record).id);
 		await store.close();
+		// The answer's hash is the hash of the plan `melian coverage` writes from the same store.
+		const { sha256 } = await planned(owed);
 		expect(started.owed).toEqual([
 			{
 				rows: ["a.ts", "b.ts"].map((key) =>
 					expect.objectContaining({ key, lens: "correctness", version: expect.any(String), owed: false }),
 				),
-				hash: expect.stringMatching(/^[0-9a-f]{64}$/),
+				hash: sha256,
 				basis: { policy: changeset.revision.base, store: { dir: ids.sort() } },
 			},
 		]);
