@@ -120,7 +120,7 @@ When the user asks how Melian's review compares with CodeRabbit's or another rev
 
 ## Dismiss a finding
 
-A user who decides a finding does not apply can dismiss it with a reason. Melian then counts it out of the verdict and keeps it dismissed across new reviews and pushes. It holds while the code that triggered it and the code it cites stay unchanged, and each later report of it cites only that code. A push that changes that code, or a report that cites more, raises it again. Dismiss only when the user tells you to dismiss a finding; never to make a review pass, and never on your own judgement that a finding is wrong. Say what you think if asked, and let the user decide.
+A user who decides a finding does not apply can dismiss it with a reason. Melian then counts it out of the verdict and keeps it dismissed across new reviews and pushes. It holds while the code that triggered it is unchanged and the code it cites is untouched, and each later report of it cites only that code. A push that changes or touches that code, or a report that cites more, raises it again. Dismiss only when the user tells you to dismiss a finding; never to make a review pass, and never on your own judgement that a finding is wrong. Say what you think if asked, and let the user decide.
 
 ```sh
 melian dismiss origin/main...HEAD 0123456789abcdef --kind false-positive --reason "The input is a constant here."
