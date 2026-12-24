@@ -30,6 +30,7 @@ describe("the store a review reads its owed files from", () => {
 		git("remote", "add", "shouted", "HTTP://github.com/melian-agent/example.git");
 		git("remote", "add", "secure", "https://github.com/melian-agent/example.git");
 		git("remote", "add", "shell", "ssh://git@github.com/melian-agent/example.git");
+		git("remote", "add", "token", "https://oauth2:secret-token@github.com/melian-agent/example.git");
 	});
 
 	afterEach(() => rmSync(repo, { recursive: true, force: true }));
@@ -119,6 +120,17 @@ describe("the store a review reads its owed files from", () => {
 			);
 		},
 	);
+
+	it("names an https store by its repository alone, though its remote holds a credential", async () => {
+		const store = await RecordSource.owedBy(
+			"git:token",
+			pullRequest({ owner: "melian-agent", name: "example" }),
+			repo,
+			repo,
+		);
+		expect(store.name).toBe("github:melian-agent/example");
+		expect(JSON.stringify(store.name)).not.toContain("secret-token");
+	});
 
 	it("refuses a git store whose remote names no GitHub repository", async () => {
 		expect(

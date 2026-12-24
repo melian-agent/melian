@@ -642,7 +642,8 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 	it.each([
 		["an scp-style URL", "git@github.com:melian-agent/example.git"],
 		["an ssh URL in another case", "ssh://git@GitHub.com/Melian-Agent/Example"],
-		["a URL holding a credential", "ssh://oauth2:secret-token@github.com/melian-agent/example.git"],
+		// The fixture serves git over a stand-in ssh, so the token stands as the user; owed-store.test.ts names an https one.
+		["a URL whose user is a credential", "ssh://secret-token@github.com/melian-agent/example.git"],
 	])("names one store for %s, and no credential reaches the plan", async (_, url) => {
 		asGitHub(url);
 
@@ -651,6 +652,18 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		const written = readFileSync(planPath, "utf8");
 		expect(JSON.parse(written).records.store).toBe("github:melian-agent/example");
 		expect(written).not.toContain("secret-token");
+	});
+
+	// Git hands an ssh URL's whole user info to ssh as its host, so a password there names no repository.
+	it("refuses a plan for an ssh remote holding a password, and prints the password nowhere", async () => {
+		asGitHub("ssh://oauth2:secret-token@github.com/melian-agent/example.git");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(1);
+
+		expect(existsSync(planPath)).toBe(false);
+		expect(errors()).toContain("its remote names no GitHub repository");
+		expect(errors()).not.toContain("secret-token");
+		expect(io.stdout.mock.calls.join("")).not.toContain("secret-token");
 	});
 
 	it("names two repositories as two stores", async () => {
