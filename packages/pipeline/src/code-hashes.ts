@@ -44,6 +44,8 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/evidence.ts": "65751e0a862d45e26897ab76048736b48505b386fcd27f5c46eb0e1f2e47365b",
 
+	"packages/core/src/finding-key.ts": "c64701a86c62a6d42cc5d258c8ac261a84dfbd35ba7611fe17819c0967f75bd5",
+
 	"packages/core/src/findings.ts": "fecd01959bfa2f56ce1066c8d2de9b741138910eb447187522a3471787f09650",
 
 	"packages/core/src/git.ts": "12a13f33adf3cb88aa11562611d07f7ddc1eaed8173a50e237875fce3c2a16b0",
@@ -56,7 +58,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "5522e9c0f169e3e4aceeb0be1d1b82d228c07cbb534868919558836f497e84cd",
+	"packages/core/src/index.ts": "36a1e0d8a4b1535a9ddc8ee849e89ec63fbf33eb48df533da2083be4160ac4fb",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -248,7 +250,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-index.ts": "61b5a5a0fa2dc128a2e6199bec9cde0bc924793590ef98a5cc6f592263ecad9d",
 
-	"packages/pipeline/src/review-records.ts": "1342164a1ac0ef2752523675154168e0b805ffbc5cf49ce307ae8ed5856c8ed7",
+	"packages/pipeline/src/review-records.ts": "a1ece1d74d1db7860e43bba896820ddadab6c00d522dd6d0b2345726d84a98a9",
 
 	"packages/pipeline/src/review.ts": "f0d8a3b6adb123b54e4dee3b995ee5627b1eef1b18d0d034d318f4c2db26aef8",
 
@@ -333,6 +335,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/errors.ts",
 
 		"packages/core/src/evidence.ts",
+
+		"packages/core/src/finding-key.ts",
 
 		"packages/core/src/findings.ts",
 
@@ -584,6 +588,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/evidence.ts",
 
+		"packages/core/src/finding-key.ts",
+
 		"packages/core/src/findings.ts",
 
 		"packages/core/src/git.ts",
@@ -809,6 +815,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/errors.ts",
 
 		"packages/core/src/evidence.ts",
+
+		"packages/core/src/finding-key.ts",
 
 		"packages/core/src/findings.ts",
 
@@ -1090,6 +1098,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/evidence.ts",
 
+		"packages/core/src/finding-key.ts",
+
 		"packages/core/src/findings.ts",
 
 		"packages/core/src/git.ts",
@@ -1341,6 +1351,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/errors.ts",
 
 		"packages/core/src/evidence.ts",
+
+		"packages/core/src/finding-key.ts",
 
 		"packages/core/src/findings.ts",
 
@@ -1622,6 +1634,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/evidence.ts",
 
+		"packages/core/src/finding-key.ts",
+
 		"packages/core/src/findings.ts",
 
 		"packages/core/src/git.ts",
@@ -1871,6 +1885,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/errors.ts",
 
 		"packages/core/src/evidence.ts",
+
+		"packages/core/src/finding-key.ts",
 
 		"packages/core/src/findings.ts",
 
