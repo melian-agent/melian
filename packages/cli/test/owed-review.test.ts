@@ -541,17 +541,52 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 		);
 	};
 
-	it("reads the store at the commit the first attempt read, though the branch moved since", async () => {
-		const tip = remote.tip()!;
+	// A writer disposes the changeset's records on the branch's tip, as `melian records dispose` does.
+	const dispose = async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const writer = await GitRecordStore.open({
+			directory: join(outside, `disposer-${Math.random().toString(16).slice(2)}`),
+			remote: remote.url,
+			payloads: reviewPayloads,
+		});
+		try {
+			await writer.dispose(changeset.id);
+		} finally {
+			await writer.close();
+		}
+	};
+
+	it("reads the branch's tip on a resume once the changeset was disposed after the commit kept", async () => {
 		remote.git(["update-ref", "refs/heads/melian/state", covering]);
 		await review();
-		remote.git(["update-ref", "refs/heads/melian/state", tip]);
+		await dispose();
 		await review();
 
 		expect(owes()).toEqual([
 			[false, false],
+			[true, true],
+		]);
+	});
+
+	// The commit each review that read a store named as its answer's basis.
+	const bases = () =>
+		(started.owed as ({ basis: { store: { git?: string } } | null } | undefined)[])
+			.filter((owed) => owed !== undefined)
+			.map(({ basis }) => basis?.store.git);
+
+	it("reads the store at the commit the first attempt read, though the branch moved since", async () => {
+		remote.git(["update-ref", "refs/heads/melian/state", covering]);
+		await review();
+		// A later commit holding the same records of the changeset, as another changeset's write leaves it.
+		const later = remote.plant({});
+		await review();
+
+		expect(later).not.toBe(covering);
+		expect(owes()).toEqual([
+			[false, false],
 			[false, false],
 		]);
+		expect(bases()).toEqual([covering, covering]);
 	});
 
 	it("reads the branch's tip on a resume once a record of the changeset landed after the commit kept", async () => {
@@ -730,18 +765,18 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 			);
 
 		it("reads the store at the plan's commit, and keeps it for no later review", async () => {
-			const tip = remote.tip()!;
 			remote.git(["update-ref", "refs/heads/melian/state", covering]);
 			const plan = await plannedFromState();
-			remote.git(["update-ref", "refs/heads/melian/state", tip]);
+			const later = remote.plant({});
 			await reviewPlanned(plan);
 			await review();
 
 			expect(errors()).not.toContain("the plan");
 			expect(owes()).toEqual([
 				[false, false],
-				[true, true],
+				[false, false],
 			]);
+			expect(bases()).toEqual([covering, later]);
 		});
 
 		it.each([
@@ -761,6 +796,17 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 				expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
 			},
 		);
+
+		it("refuses a plan, before any check, once the changeset was disposed after the plan's commit", async () => {
+			remote.git(["update-ref", "refs/heads/melian/state", covering]);
+			const plan = await plannedFromState();
+			await dispose();
+			expect(await reviewPlanned(plan)).toBe(2);
+			expect(errors()).toMatch(
+				/the plan is stale: 2 records of the changeset left melian\/state after [0-9a-f]{40}, the plan's commit/,
+			);
+			expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
+		});
 
 		it("refuses a stale plan though the branch moves back to the plan's commit after the fetch that read it", async () => {
 			const plan = await plannedFromState();

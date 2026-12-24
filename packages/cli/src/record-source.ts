@@ -12,15 +12,19 @@ import { GitHubError, parseGitHubRemote } from "@melian-agent/github";
 import { GitRecordStore } from "@melian-agent/state-git";
 import { CliError, fromCheckout, git, stateDirectory } from "./repository.ts";
 
-// A `git:` store's commit was asked for after records of the changeset landed on the branch's tip.
+// A `git:` store's commit was asked for after records of the changeset landed on the branch's tip, or left it, as a
+// disposal removes them.
 export class StaleRead extends Error {
 	readonly commit: string;
 	readonly landed: number;
+	readonly left: number;
 
-	constructor(commit: string, landed: number) {
-		super(`${landed} ${landed === 1 ? "record" : "records"} of the changeset landed on melian/state after ${commit}`);
+	constructor(commit: string, landed: number, left = 0) {
+		const [count, moved] = landed > 0 ? [landed, "landed on"] : [left, "left"];
+		super(`${count} ${count === 1 ? "record" : "records"} of the changeset ${moved} melian/state after ${commit}`);
 		this.commit = commit;
 		this.landed = landed;
+		this.left = left;
 	}
 }
 
@@ -158,10 +162,13 @@ export class RecordSource {
 			});
 			if (at === undefined) return await store.read(changeset.id);
 			const { tip, ...pinned } = await store.readAtAndTip(changeset.id, at);
-			// Step 5 of the rebuild decision: a commit is read only while the tip holds no record of the changeset it lacks.
+			// Step 5 of the rebuild decision: a commit is read only while the tip holds no record of the changeset it lacks,
+			// and, since records only leave a branch by disposal or retirement, every record it holds.
 			const held = new Set(pinned.records.map((record) => canonicalJson(record)));
-			const landed = tip.records.filter((record) => !held.has(canonicalJson(record))).length;
-			if (landed > 0) throw new StaleRead(at, landed);
+			const atTip = new Set(tip.records.map((record) => canonicalJson(record)));
+			const landed = [...atTip].filter((record) => !held.has(record)).length;
+			const left = [...held].filter((record) => !atTip.has(record)).length;
+			if (landed > 0 || left > 0) throw new StaleRead(at, landed, left);
 			return pinned;
 		} catch (error) {
 			// A store's message can quote git's own words, which a public log must not carry.
