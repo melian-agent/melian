@@ -171,8 +171,9 @@ describe("review --owed-from, --plan and --expect-plan", () => {
 
 	it("tells an existing store apart from one not made yet", async () => {
 		mkdirSync(join(cwd, "a"));
-		expect(await main(["review", "main...feature", "--owed-from", "dir:a", "--records", "dir:b"], io)).not.toBe(64);
-		expect(errors()).not.toContain("name one store");
+		// Past parsing, a range outside a repository fails as not reviewed, there and nowhere sooner.
+		expect(await main(["review", "main...feature", "--owed-from", "dir:a", "--records", "dir:b"], io)).toBe(2);
+		expect(errors()).toBe(`melian: ${cwd} is not inside a git working tree\n`);
 	});
 
 	it("tells two existing stores apart", async () => {
