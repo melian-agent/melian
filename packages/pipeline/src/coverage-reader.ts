@@ -447,19 +447,16 @@ class CountedRecords {
 	static of(records: RecordSet, changeset: string): CountedRecords {
 		const own = records.records().filter((record) => record.changeset === changeset);
 		// Only a round has a manifest, and the set is asked only of lens and verification records, whose IDs no other record shares.
-		// A round missing any record it names is not reviewed, so it names nothing.
-		const manifests = own.map((round) =>
-			(records.missing(round).length > 0 ? [] : (round.manifest()?.read ?? [])).map(({ key, id }) => ({
-				id,
-				named: canonicalJson([round.revision ?? null, key, id]),
-			})),
-		);
-		const named = new Set(manifests.flat().map(({ named }) => named));
-		// The records named beside each record, by every round that names it: a claim's probes must be its own round's.
+		// A round missing any record it names is not reviewed, so it names nothing. Each record a round of its own revision
+		// names is held with every record such rounds name beside it, since a claim's probes must be its own round's.
 		const beside = new Map<string, Set<string>>();
-		for (const read of manifests)
-			for (const { id } of read)
-				beside.set(id, new Set([...(beside.get(id) ?? []), ...read.map((each) => each.id)]));
+		for (const round of own) {
+			const read = records.missing(round).length > 0 ? [] : (round.manifest()?.read ?? []);
+			for (const { key, id } of read) {
+				const naming = canonicalJson([round.revision ?? null, key, id]);
+				beside.set(naming, new Set([...(beside.get(naming) ?? []), ...read.map((each) => each.id)]));
+			}
+		}
 		const reads: CountedRead[] = [];
 		const sightings: Sighting[] = [];
 		const claims: { id: string; claim: CountedClaim; named: ReadonlySet<string> }[] = [];
@@ -467,8 +464,9 @@ class CountedRecords {
 		let legacyDismissals = 0;
 		for (const record of own) {
 			const payload = record.payload as { v?: unknown };
+			const named = beside.get(canonicalJson([record.revision ?? null, record.key, record.id]));
 			if (record.kind === "lens") {
-				if (!named.has(canonicalJson([record.revision ?? null, record.key, record.id]))) continue;
+				if (named === undefined) continue;
 				const lens = payload as LensPayload;
 				// A lens record of an earlier payload version has no delivery, and its sightings cite nothing.
 				if (payload.v !== 4) continue;
@@ -476,12 +474,8 @@ class CountedRecords {
 				const read = new CountedRead(record, lens, lens.delivery?.shown ?? []);
 				if (lens.delivery !== null) reads.push(read);
 				for (const { finding, cited } of lens.sightings) sightings.push(new Sighting(read, finding, cited));
-			} else if (
-				record.kind === "verification" &&
-				named.has(canonicalJson([record.revision ?? null, record.key, record.id]))
-			)
-				for (const claim of citingClaims(payload))
-					claims.push({ id: record.id, claim, named: beside.get(record.id) ?? new Set() });
+			} else if (record.kind === "verification" && named !== undefined)
+				for (const claim of citingClaims(payload)) claims.push({ id: record.id, claim, named });
 			else if (record.kind === "dismissal") {
 				if (payload.v === 2) dismissals.push({ record, payload: payload as DismissalPayload });
 				else legacyDismissals++;
@@ -554,9 +548,9 @@ class Judgements {
 	}
 
 	// A claim closes a sighting its `from` names, by record and hash, under the sighting's own source and every entry it
-	// cites, when every entry the claim cites is the present one; a probing sighting only when `probed` names its record too, and a round naming the claim's record, `named`,
-	// names it as well. A claim on a fix check closes nothing until the check is built, and neither does one the committed
-	// verifier route would not run or an earlier verifier wrote.
+	// cites, when every entry the claim cites is the present one. A probing sighting also needs its record in `probed`, and
+	// in `named`, the records named beside the claim's by the rounds that count it. A claim on a fix check closes nothing
+	// until the check is built, and neither does one the committed verifier route would not run or an earlier verifier wrote.
 	#applies(claim: CountedClaim, named: ReadonlySet<string>, sighting: Sighting): boolean {
 		const { source } = sighting.finding.properties;
 		return (

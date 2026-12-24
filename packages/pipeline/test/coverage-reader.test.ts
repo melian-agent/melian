@@ -3105,13 +3105,28 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		});
 		const both = [...reviewed(probing), elsewhere, round(R2, [probing, elsewhere])];
 		expect(state(read(both, { world: W1, sides: R2 }))).toMatchObject({ refuted: 1, open: [] });
-		// Another round naming the verification alone takes nothing away, whichever arrives first.
-		const rounds = [round(R2, [probing, elsewhere]), round(R2, [elsewhere])];
-		for (const order of [rounds, [...rounds].reverse()])
-			expect(state(read([...reviewed(probing), elsewhere, ...order], { world: W1, sides: R2 }))).toMatchObject({
-				refuted: 1,
-				open: [],
-			});
+		// Rounds naming the verification alone take nothing away. The reader takes records in ID order, so some of these
+		// come before the round naming both and some after.
+		const naming = round(R2, [probing, elsewhere]);
+		const silent = Array.from({ length: 16 }, () => run({ world: W1, sides: R2 }));
+		const alone = silent.map((each) => round(R2, [each, elsewhere]));
+		expect(new Set(alone.map(({ id }) => id < naming.id))).toEqual(new Set([true, false]));
+		const all = [...reviewed(probing), elsewhere, naming, ...silent, ...alone];
+		expect(state(read(all, { world: W1, sides: R2 }))).toMatchObject({ refuted: 1, open: [] });
+	});
+
+	it("1197b464: lets no round of another revision vouch for the probes of a claim it does not count", () => {
+		const probing = run({ world: W1, sightings: [P0()], probe: true });
+		const claim = judged([probing], P0(), W1, "refuted", { probed: true, sides: R2 });
+		const own = [...reviewed(probing), claim, round(R2, [claim])];
+		const other = round(at("d"), [probing, claim]);
+		expect(state(read([...own, other], { world: W1, sides: R2 }))).toEqual({
+			verified: 0,
+			refuted: 0,
+			dismissed: 0,
+			candidate: false,
+			open: [probing.id],
+		});
 	});
 
 	it("12ff6db9: closes nothing with a claim citing a file beyond the sighting's that changed since", () => {
