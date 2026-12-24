@@ -202,7 +202,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "ad3a7262fb4a72917125f2656b7e1323124de3f26d6191ba89ec2a526c55f7c7",
+	"packages/pipeline/src/lens-tools.ts": "9328772330b6f0b33c940337a2155d6c88e7541bd644b6a0804a698b2bfd5904",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -234,7 +234,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/probe-tools.ts": "da15d96e43e7260c4fefa61530e6c99601cc3452811ed73399b3fb5108b09afa",
 
-	"packages/pipeline/src/probe.ts": "6bb987e07f0314a96cf613fcfb6b03bd94fb01342c00c436373f5afd7eb9bde9",
+	"packages/pipeline/src/probe.ts": "31f8f18bc72c51b6ed90c3d68bf8f6fb6458b104207ef205dca5f3b377e242e6",
 
 	"packages/pipeline/src/probing.ts": "e2f821c4fb9ef4e9ccd1ff9ce99e13edfe8100580a74243b5b9d4dfc0a814ff2",
 
