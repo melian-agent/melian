@@ -826,7 +826,7 @@ describe("recording a dismissal", () => {
 				change: () => push("boss", unsafe, { "src/team.ts": team("6") }),
 			},
 		])(
-			"reopens when $changed, a hunk of its proof, changes, though the lens cites only the other",
+			"reopens when $changed, a file its dismissal cites, changes on a cited line, though the lens cites only the other",
 			async ({ cited, change }) => {
 				const harness = await reviewHarness(createMemoryStorage());
 				const { first } = await citeBothThenDismiss(harness);
@@ -844,6 +844,49 @@ describe("recording a dismissal", () => {
 			},
 		);
 
+		// Only the proof rule can reopen this one: the change is in a hunk of the proof, two lines below the cited line, so
+		// every region the dismissal cites stays untouched.
+		it("reopens when a hunk of its proof changes away from every line its dismissal cites", async () => {
+			rmSync(repo, { recursive: true, force: true });
+			const wide = (size: string, tail: string) =>
+				lines(
+					`export const teamSize = ${size};`,
+					`export const teamA = ${size};`,
+					`export const teamB = ${tail};`,
+					"",
+				);
+			repo = baseAndHead(
+				{
+					"src/user.ts": user("manager", '\treturn user.manager?.name ?? "none";'),
+					"src/team.ts": wide("4", "4"),
+					"src/org.ts": lines(
+						'import { managerName, type User } from "./user";',
+						"",
+						'export const describe = (user: User) => user.name + " reports to " + managerName(user);',
+					),
+				},
+				{ "src/user.ts": user("boss", unsafe), "src/team.ts": wide("5", "5") },
+			);
+			lenses = await Lens.load(repo, { kind: "revision", commit: gitIn(repo, "rev-parse", "main") }, [
+				"src/user.ts",
+			]);
+			const harness = await reviewHarness(createMemoryStorage());
+			cite("user", "team");
+			const [first] = (await reviewed(harness)).findings;
+			await dismiss(harness, first!.properties.id);
+			push("boss", unsafe, { "src/team.ts": wide("5", "6") });
+			cite("user");
+
+			const { verdict } = await reviewed(harness);
+
+			const [reopened] = verdict.findings.block;
+			expect(reopened!.properties).toMatchObject({ id: first!.properties.id, status: "new", cause: "affected" });
+			expect(reopened!.properties.pastDismissals).toEqual([
+				{ ...dismissal, reopenedRevision: Revision.key(await revision()) },
+			]);
+		});
+
+		// The cited line itself changes, so the region rule reopens it as well as the proof's.
 		it("reopens when the hunk it lists second changes", async () => {
 			const harness = await reviewHarness(createMemoryStorage());
 			twoCauses("user first");
