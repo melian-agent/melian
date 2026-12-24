@@ -93,3 +93,14 @@ Nine mutants, one or more for each test above, each failed their named test run 
 | The light tier not borrowed | borrows the light tier's model and fallbacks beside the other tiers' models |
 | A borrowed tier's fallbacks dropped | the same |
 | A borrowed tier's `accept` list ignored | borrows the light tier's accept list beside the other tiers' models |
+
+## Fix pass on the second final rounds
+
+On 2026-12-24 both full rounds over c3f5a43 completed with nothing blocking. The workflow's round raised one acknowledge finding, and this branch's own build raised seven advisories. Two were defects.
+
+- Finding 7387786a727dfdcb: the reader tracked what is open by lens record. A probing run's record can hold its planner's report and its prober's report of one finding. When a claim closed the planner's and the prober's stayed open, the verifier was offered the planner's again. Before the fix the new test read `candidate: true`; it now reads false, with no candidate.
+- The rest of that class: the answer's `sightings` and `open`, and the plan's `open`, named a sighting by its record alone. Each now holds the pair a claim's `from` uses, the record's ID and the finding's hash. `probed` still names a record, since probes belong to the run. Every other decision in the reader compares the sighting itself.
+- Finding 0084b49609bfe99c: no test showed that the verifier's route is read at the policy commit. The code was right, so the new test passes from the start. It fails when the route is read at the change's head, and when it is read at the change's base.
+- Finding bb26f76526bab56a repeats what [issue #897](https://github.com/melian-agent/melian/issues/897) builds, and adds a fallen sighting on an unchanged file. The decision now says so.
+
+The mutation proof covers `coverage-reader.ts` over c3f5a43...9d208cb, in `2026-12-21-issue-873-fix-pass-4-mutants.json`. All 37 mutants failed their named test run alone. Each of the 3 named tests was collected alone and passed unmutated.
