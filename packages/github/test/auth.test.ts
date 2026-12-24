@@ -47,6 +47,10 @@ describe("parseGitHubRemote", () => {
 		"https://evil.example%2F@github.com/acme/app",
 		"-oProxyCommand=x@github.com:acme/app",
 		"ssh://-oProxyCommand=x@github.com/acme/app",
+		"-x@github.com:acme/app",
+		"ssh://-x@github.com/acme/app",
+		"ssh://a:b%2F@github.com/acme/app",
+		"ssh://a:b@github.com/acme/app",
 	])("refuses %s, whose host is not plainly github.com", (url) => {
 		expect(() => parseGitHubRemote(url)).toThrow(GitHubError);
 	});
@@ -112,6 +116,10 @@ describe("parseGitHubRemote", () => {
 				"a@evil.example@github.com:acme/app",
 				"-oProxyCommand=x@github.com:acme/app",
 				"ssh://-oProxyCommand=x@github.com/acme/app",
+				"-x@github.com:acme/app",
+				"ssh://-x@github.com/acme/app",
+				"ssh://a:b%2F@github.com/acme/app",
+				"ssh://a:b@github.com/acme/app",
 			];
 			const hosts = grid
 				.filter((url) => {
