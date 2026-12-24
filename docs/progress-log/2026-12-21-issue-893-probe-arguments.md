@@ -18,4 +18,4 @@ A scratch run confirmed the second point: a prober that planned one attack and a
 
 ## Mutants
 
-`melian mutants list origin/main...HEAD --claims-in packages/pipeline/src/lens-tools.ts --json --all` lists one generated mutant; `probe.ts` changed only by exporting `validFiles`, and holds none: the call's argument emptied to `{}`. [The inventory](2026-12-21-issue-893-probe-arguments-mutants.json) records it killed by the first test. Two hand mutants fail both tests: deleting the call, and moving it after the attempt is committed. Each test passed unmutated first.
+`melian mutants list origin/main...HEAD --claims-in packages/pipeline/src/lens-tools.ts --json --all` lists one generated mutant, in `lens-tools.ts`: the `validFiles` call's argument emptied to `{}`. `probe.ts` changed only by exporting `validFiles`, and holds none. [The inventory](2026-12-21-issue-893-probe-arguments-mutants.json) records it killed by the first test. Two hand mutants fail both tests: deleting the call, and moving it after the attempt is committed. Each test passed unmutated first.
