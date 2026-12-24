@@ -1,3 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { GitHubError, parseGitHubRemote, resolveGitHubToken } from "@melian-agent/github";
 import { describe, expect, it } from "vitest";
 
@@ -36,6 +40,13 @@ describe("parseGitHubRemote", () => {
 		"https://a@evil.example@github.com/acme/app",
 		"ssh://evil.example#@github.com/acme/app",
 		"evil.example#@github.com:acme/app",
+		"evil.example:x@github.com:acme/app",
+		"ssh://evil.example%2F@github.com/acme/app",
+		"[evil.example]@github.com:acme/app",
+		"ssh://a%40evil.example@github.com/acme/app",
+		"https://evil.example%2F@github.com/acme/app",
+		"-oProxyCommand=x@github.com:acme/app",
+		"ssh://-oProxyCommand=x@github.com/acme/app",
 	])("refuses %s, whose host is not plainly github.com", (url) => {
 		expect(() => parseGitHubRemote(url)).toThrow(GitHubError);
 	});
@@ -43,7 +54,11 @@ describe("parseGitHubRemote", () => {
 	it.each([
 		"https://user@github.com/acme/app",
 		"https://oauth2:token@github.com/acme/app",
+		"https://x-access-token:ghs_A1b2.C3~d-4@github.com/acme/app",
 		"http://github.com/acme/app.git",
+		"git@github.com:acme/app",
+		"ssh://git@github.com/acme/app",
+		"ssh://git@github.com:22/acme/app",
 	])("reads %s, whose user info names no other host", (url) => {
 		expect(parseGitHubRemote(url)).toEqual({ owner: "acme", repo: "app" });
 	});
@@ -70,6 +85,74 @@ describe("parseGitHubRemote", () => {
 		});
 		expect(read.length).toBeGreaterThan(0);
 		expect(read.filter((url) => new URL(url).hostname !== "github.com")).toEqual([]);
+	});
+
+	// Git is the authority on where an ssh remote connects: a stand-in ssh records the host git hands it.
+	it("reads an ssh remote only where git hands ssh github.com as its host", () => {
+		const scratch = mkdtempSync(join(tmpdir(), "melian-ssh-host-"));
+		try {
+			const ssh = join(scratch, "ssh");
+			const seen = join(scratch, "seen");
+			writeFileSync(ssh, `#!/bin/sh\nprintf '%s\\n' "$@" > '${seen}'\nexit 1\n`);
+			chmodSync(ssh, 0o755);
+			const grid = [
+				"git@github.com:acme/app",
+				"ssh://git@github.com/acme/app",
+				"ssh://git@github.com:22/acme/app",
+				"github.com:acme/app",
+				"user.name~x@github.com:acme/app",
+				"evil.example:x@github.com:acme/app",
+				"ssh://evil.example%2F@github.com/acme/app",
+				"[evil.example]@github.com:acme/app",
+				"ssh://a%40evil.example@github.com/acme/app",
+				"ssh://evil.example#@github.com/acme/app",
+				"evil.example#@github.com:acme/app",
+				"evil.example?@github.com:acme/app",
+				"evil.example\\@github.com:acme/app",
+				"a@evil.example@github.com:acme/app",
+				"-oProxyCommand=x@github.com:acme/app",
+				"ssh://-oProxyCommand=x@github.com/acme/app",
+			];
+			const hosts = grid
+				.filter((url) => {
+					try {
+						parseGitHubRemote(url);
+						return true;
+					} catch {
+						return false;
+					}
+				})
+				.map((url) => {
+					rmSync(seen, { force: true });
+					try {
+						execFileSync("git", ["ls-remote", "--end-of-options", url], {
+							env: {
+								...process.env,
+								GIT_SSH_COMMAND: ssh,
+								GIT_CONFIG_GLOBAL: "/dev/null",
+								GIT_CONFIG_NOSYSTEM: "1",
+								GIT_CONFIG_COUNT: "0",
+							},
+							stdio: "ignore",
+						});
+					} catch {}
+					const args = (() => {
+						try {
+							return readFileSync(seen, "utf8").trimEnd().split("\n");
+						} catch {
+							return [];
+						}
+					})();
+					// The host is the argument before the remote command git asks ssh to run.
+					return [url, args.at(-2)];
+				});
+			expect(
+				hosts.filter(([, host]) => !/^(?:[A-Za-z0-9._~][A-Za-z0-9._~-]*@)?github\.com$/.test(host ?? "")),
+			).toEqual([]);
+			expect(hosts.map(([url]) => url)).toEqual(grid.slice(0, 5));
+		} finally {
+			rmSync(scratch, { recursive: true, force: true });
+		}
 	});
 
 	it("never puts the user info of a remote it refuses for its host in its error", () => {

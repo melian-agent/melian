@@ -8,14 +8,17 @@ export interface GitHubRepository {
 }
 
 const name = "[A-Za-z0-9_.-]+";
-// Git ends a URL's host at the first `#`, `?` or `/`, and URL parsers disagree on a backslash, so user info holds none
-// of them; a host that then holds anything but `github.com` fails the comparison below.
-const userInfo = "(?:[^@/?#\\\\]+@)?";
+// User info is a plain token, as a remote's user and any password are, so no spelling of it can move the host git
+// connects to: git ends a host at `#`, `?`, `/` or an scp form's `:`, decodes `%`, strips brackets and refuses a host that
+// starts with `-`. A host that then holds anything but `github.com` fails the comparison below.
+const user = "[A-Za-z0-9._~][A-Za-z0-9._~-]*";
+const userInfo = `(?:${user}(?::[A-Za-z0-9._~-]*)?@)?`;
+const scpUser = `(?:${user}@)?`;
 const host = "([^/:]+)";
 const remotePatterns = [
 	new RegExp(`^(?:https?|git)://${userInfo}${host}(?::\\d+)?/(${name})/(${name}?)(?:\\.git)?/?$`),
 	new RegExp(`^ssh://${userInfo}${host}(?::\\d+)?/(${name})/(${name}?)(?:\\.git)?/?$`),
-	new RegExp(`^${userInfo}${host}:(${name})/(${name}?)(?:\\.git)?/?$`),
+	new RegExp(`^${scpUser}${host}:(${name})/(${name}?)(?:\\.git)?/?$`),
 ];
 
 /**
