@@ -23,7 +23,7 @@ import {
 	PresentChange,
 	triageFloor,
 } from "@melian-agent/pipeline";
-import { type RecordSource, StaleRead, type StoreRead } from "./record-source.ts";
+import { OffBranchRead, type RecordSource, StaleRead, type StoreRead } from "./record-source.ts";
 import { CliError, git } from "./repository.ts";
 
 /**
@@ -215,8 +215,9 @@ export class OwedAnswer {
 					...(resumeAt === undefined ? {} : { at: resumeAt }),
 				});
 			} catch (error) {
-				// Records that landed since the earlier attempt change its answer, so the resume reads the tip instead.
-				if (!(error instanceof StaleRead)) throw error;
+				// Records that landed since the earlier attempt, or a branch that lost its commit, change its answer, so the
+				// resume reads the tip instead.
+				if (!(error instanceof StaleRead || error instanceof OffBranchRead)) throw error;
 				return OwedAnswer.read({ changeset, source, store, env });
 			}
 		}

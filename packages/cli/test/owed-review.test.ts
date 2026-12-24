@@ -19,6 +19,7 @@ import {
 	Finding,
 	Lens,
 	loadConfig,
+	RecordError,
 	reviewPayloads,
 	SharedRecord,
 	Standards,
@@ -668,14 +669,38 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 		]);
 	});
 
-	it("lets a failure to read the kept commit escape, and never reads the tip in its place", async () => {
+	it.each([
+		["deleted", () => remote.git(["update-ref", "-d", "refs/heads/melian/state"])],
+		[
+			"recreated with another history",
+			() => {
+				remote.git(["update-ref", "-d", "refs/heads/melian/state"]);
+				remote.plant({});
+			},
+		],
+	])("reads the branch's tip on a resume once the branch the kept commit was on is %s", async (_, change) => {
 		remote.git(["update-ref", "refs/heads/melian/state", covering]);
 		await review();
-		remote.git(["update-ref", "-d", "refs/heads/melian/state"]);
+		change();
+		await review();
+
+		expect(owes()).toEqual([
+			[false, false],
+			[true, true],
+		]);
+		expect(errors()).not.toContain("offBranch");
+	});
+
+	it("lets a failure to reach the store at the kept commit escape, and never reads the tip in its place", async () => {
+		remote.git(["update-ref", "refs/heads/melian/state", covering]);
+		await review();
+		vi.spyOn(GitRecordStore.prototype, "readAtAndTip").mockRejectedValue(new RecordError("unreachable", "gone"));
+		const tip = vi.spyOn(GitRecordStore.prototype, "read");
 		started.checks = 0;
 		expect(await review()).toBe(2);
 
-		expect(errors()).toContain("melian/state could not be read from state (offBranch)");
+		expect(errors()).toContain("melian/state could not be read from state (unreachable)");
+		expect(tip).not.toHaveBeenCalled();
 		expect(started.checks).toBe(0);
 	});
 

@@ -24,6 +24,9 @@ export class StaleRead extends Error {
 	}
 }
 
+// A `git:` store's commit was asked for once it was no longer the branch's tip or an ancestor of it.
+export class OffBranchRead extends CliError {}
+
 /** A record store a command reads, as `--records` or `--owed-from` named it, and the records read from it. */
 export interface StoreRead {
 	/** The `melian/state` commit a `git:` store was read at, or `null` for a `dir:` store or a missing branch. */
@@ -162,10 +165,10 @@ export class RecordSource {
 			return pinned;
 		} catch (error) {
 			// A store's message can quote git's own words, which a public log must not carry.
-			if (error instanceof RecordError)
-				throw new CliError(
-					`melian/state could not be read from ${this.#text.slice("git:".length)} (${error.code})`,
-				);
+			if (error instanceof RecordError) {
+				const message = `melian/state could not be read from ${this.#text.slice("git:".length)} (${error.code})`;
+				throw at !== undefined && error.code === "offBranch" ? new OffBranchRead(message) : new CliError(message);
+			}
 			throw error;
 		} finally {
 			await store?.close();
