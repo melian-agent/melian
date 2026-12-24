@@ -98,6 +98,28 @@ describe("the store a review reads its owed files from", () => {
 		expect(store.name).toBe("github:melian-agent/example");
 	});
 
+	it.each(["#", "?", "\\"])(
+		"refuses a git store that git's configuration rewrites to another host behind %s@github.com",
+		async (mark) => {
+			execFileSync(
+				"git",
+				[
+					"config",
+					`url.https://evil.example${mark}@github.com/melian-agent/.insteadOf`,
+					"https://github.com/melian-agent/",
+				],
+				{ cwd: repo, env: { ...process.env, GIT_CONFIG_COUNT: "0" } },
+			);
+			expect(
+				await refusal(
+					RecordSource.owedBy("git:secure", pullRequest({ owner: "melian-agent", name: "example" }), repo, repo),
+				),
+			).toBe(
+				"--owed-from git:secure names no GitHub repository, so it cannot be the pull request's own repository github:melian-agent/example",
+			);
+		},
+	);
+
 	it("refuses a git store whose remote names no GitHub repository", async () => {
 		expect(
 			await refusal(

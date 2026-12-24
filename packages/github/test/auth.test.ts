@@ -26,6 +26,65 @@ describe("parseGitHubRemote", () => {
 		);
 	});
 
+	// Git ends the host at the first `#`, `?` or `/`, and URL parsers disagree on a backslash, so each spelling below
+	// connects somewhere other than github.com, or somewhere no one can say.
+	it.each([
+		"https://evil.example#@github.com/acme/app",
+		"https://evil.example?@github.com/acme/app",
+		"https://evil.example/@github.com/acme/app",
+		"https://evil.example\\@github.com/acme/app",
+		"https://a@evil.example@github.com/acme/app",
+		"ssh://evil.example#@github.com/acme/app",
+		"evil.example#@github.com:acme/app",
+	])("refuses %s, whose host is not plainly github.com", (url) => {
+		expect(() => parseGitHubRemote(url)).toThrow(GitHubError);
+	});
+
+	it.each([
+		"https://user@github.com/acme/app",
+		"https://oauth2:token@github.com/acme/app",
+		"http://github.com/acme/app.git",
+	])("reads %s, whose user info names no other host", (url) => {
+		expect(parseGitHubRemote(url)).toEqual({ owner: "acme", repo: "app" });
+	});
+
+	it("reads an http or https remote only where the URL standard names github.com as its host", () => {
+		const read = [
+			"https://github.com/acme/app",
+			"https://user@github.com/acme/app",
+			"https://oauth2:token@github.com/acme/app",
+			"https://GitHub.com/acme/app",
+			"https://github.com:443/acme/app.git/",
+			"http://github.com/acme/app",
+			"https://evil.example#@github.com/acme/app",
+			"https://evil.example?@github.com/acme/app",
+			"https://evil.example\\@github.com/acme/app",
+			"https://a@evil.example@github.com/acme/app",
+		].filter((url) => {
+			try {
+				parseGitHubRemote(url);
+				return true;
+			} catch {
+				return false;
+			}
+		});
+		expect(read.length).toBeGreaterThan(0);
+		expect(read.filter((url) => new URL(url).hostname !== "github.com")).toEqual([]);
+	});
+
+	it("never puts the user info of a remote it refuses for its host in its error", () => {
+		const error = (() => {
+			try {
+				parseGitHubRemote("https://oauth2:secret-token#@github.com/acme/app");
+			} catch (caught) {
+				return caught as Error;
+			}
+		})();
+		expect(error).toBeInstanceOf(GitHubError);
+		expect(error?.message).not.toContain("secret-token");
+		expect(error?.message).not.toContain("oauth2");
+	});
+
 	it("refuses another host or a path that is not owner and repository", () => {
 		for (const url of ["git@gitlab.com:owner/repo.git", "https://github.com/owner", "/srv/repo.git"]) {
 			expect(() => parseGitHubRemote(url)).toThrow(GitHubError);
