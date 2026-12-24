@@ -62,7 +62,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/lens.ts": "98e68a5fd73e062eb19b46a06f6b2598d1d2a102ecb731cfc5e9eb76daa3a821",
 
-	"packages/core/src/line-map.ts": "3ddaab2f997180201c912ff097dc35d9d81a8575bd39217e381be7d0dc114497",
+	"packages/core/src/line-map.ts": "a94d63a49267591bbdae6f16441d7d61d4d8496764bddc40a4816751f850a6e4",
 
 	"packages/core/src/miss-cause.ts": "9a6eb40cf2ca3a974382dda220cb35bc9761bc169d89605b8c918eb8f1bbfe05",
 
@@ -176,7 +176,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
-	"packages/pipeline/src/dismissed-code.ts": "7e7d36c832e229f5b966a2f05478a6c9ec09e96be22ef9830bfb8409035e7500",
+	"packages/pipeline/src/dismissed-code.ts": "4ea7e2f75b5f7da9285453eae875ac0b09866191ab247288527caf4586755db9",
 
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 

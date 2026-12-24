@@ -222,6 +222,15 @@ describe("LineMap", () => {
 		expect(map.map({ startLine: 5, endLine: 5 })).toBeUndefined();
 	});
 
+	it("fails, rather than leave the map unmapped, when git cannot be started", async () => {
+		const before = commit({ "a.ts": lines(...ten) }, "base");
+		const after = commit({ "a.ts": lines("new 0", ...ten) }, "insert above");
+		// Git starts in the repository's folder, so one that is gone fails to start, as a process limit can make it.
+		await expect(
+			LineMap.between(join(repo, "gone"), { from: before, to: after, path: "a.ts", attributesFrom: before }),
+		).rejects.toMatchObject({ name: "ChangesetError", code: "gitUnavailable" });
+	});
+
 	it("refuses a ref that would read as an option", async () => {
 		const before = commit({ "a.ts": lines(...ten) }, "base");
 		expect((await mapOf(before, before, "a.ts", "--output=x")).mapped).toBe(false);

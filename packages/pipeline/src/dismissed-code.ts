@@ -1,4 +1,5 @@
 import {
+	ChangesetError,
 	type CitedRegion,
 	canonicalJson,
 	type FileEntries,
@@ -57,13 +58,18 @@ export class RegionMaps {
 
 	// A path absent at both commits, or a regular file whose entry is the same at both, moved nowhere. Any other entry,
 	// such as a symlink whose target may have changed, or a submodule, is touched at either commit. A changed regular file
-	// needs the line map, which leaves one git cannot diff as text unmapped, so touched.
+	// needs the line map, which leaves one git cannot diff as text unmapped, so touched. A git that cannot run rejects, so
+	// the review ends not reviewed rather than read the code as changed.
 	async #read(from: string, to: string, path: string): Promise<Moves> {
 		const entry = async (commit: string) => {
 			const found = (await TreeEntries.at(this.#repoRoot, commit, [path])).get(path);
 			return found === null ? null : { mode: found.mode, oid: found.oid };
 		};
-		const read = await Promise.all([entry(from), entry(to)]).catch(() => undefined);
+		// A commit git does not hold is git's answer, so touched; a git that never started answered nothing.
+		const read = await Promise.all([entry(from), entry(to)]).catch((error: unknown) => {
+			if (error instanceof ChangesetError && error.code === "gitUnavailable") throw error;
+			return undefined;
+		});
 		if (read === undefined) return touched;
 		const [older, newer] = read;
 		const regular = (each: typeof older) => each === null || each.mode === "100644" || each.mode === "100755";

@@ -77,7 +77,7 @@ One module derives a finding's regions and decides cover, and all four readers c
 
 - **Where they come from.** Before that commit, the review reads a snapshot of the findings document. For each dismissed finding, it maps each region's path from the dismissed side to the present one with `LineMap.between`. It reads the entries of each mitigating file with `TreePairs.ofPaths`, as `melian dismiss` reads them before its own commit. Inheritance uses this same read.
 - **When.** Outside the transaction, since a transaction cannot run git, once per review. The commit receives the maps and entries as data.
-- **When git cannot answer.** An unmapped map counts as touched, as `LineMap` already rules, so the dismissal ends. A failure to read the findings snapshot or a mitigating file's entries ends the review not reviewed, and changes no lifecycle.
+- **When git cannot answer.** A failure git reports, such as a commit the clone lacks, leaves the map unmapped, which counts as touched, as `LineMap` already rules, so the dismissal ends. A git that cannot be started reports nothing about the code, so it ends the review not reviewed and changes no lifecycle, as a failure to read the findings snapshot or a mitigating file's entries does.
 - **A dismissal the read did not cover.** One that lands between the snapshot and the commit could only come from `melian dismiss` on this revision, which the next point closes. If the commit still finds one, the review ends not reviewed and leaves it as it is.
 - **What the commit does.** It tests only the sightings of the producers the review selected, as the verdict reads them. It reopens a dismissed finding sighted there when any condition above fails. A dismissal with no stored trigger, which `reopenDismissals` skips today, is no longer skipped: it has no kind, so condition 1 reopens it. A reopened finding reaches the verifier like any live finding.
 - **`upsertFinding`.** It keeps its trigger rule and gains nothing. `reopenDismissals` sees every sighting at the revision before the verdict, so git in each lens's commit would change nothing.
@@ -105,7 +105,7 @@ The cost: while a newer revision is under review, and after it, the maintainer c
 
 - **Where.** The root's regions come from its `dismissedSighting`, and its maps from the lifecycle's read above, which covers every dismissed finding, roots included.
 - **The rule.** A root passes on its dismissal only while conditions 1 and 2 hold for it now. Every region the restatement cites must overlap one of the root's mapped regions, and be untouched since the root's revision. A restatement keeps overlap, by the maintainer's ruling "807 restatement keep overlap" of 2026-12-21, in the coordinator's session, as [recorded on the pull request](https://github.com/melian-agent/melian/pull/858#issuecomment-7898757951). The two rules differ because the verifier has already judged a restatement, a finding of another ID, the same defect as its root. Its lines differ from the root's by construction, so under containment it would inherit only when it cited fewer of them. The rest of the restatement decision still applies: the same rule and file, a region that overlaps, a proof that holds the defect's, and the verifier's judgement of sameness.
-- **When git cannot answer.** An unmapped region is touched, so the root passes nothing on. A failed read of the snapshot or of mitigating entries ends the review not reviewed, as the lifecycle's does.
+- **When git cannot answer.** An unmapped region is touched, so the root passes nothing on. A failed read of the snapshot or of mitigating entries, or a git that cannot be started, ends the review with no verdict, as the lifecycle's does.
 
 ### `RecordedRound`
 
@@ -175,7 +175,7 @@ The rule changes when the dismissal identity in [the identity guideline](../guid
 - **`#rests`.** A second lens sighting the finding with a new file keeps the reader from applying the dismissal.
 - **The lifecycle.**
   - A dismissal with no kind reopens.
-  - A failed read ends the review not reviewed, with the lifecycle unchanged.
+  - A failed read, or a git that cannot be started, ends the review not reviewed, with the lifecycle unchanged.
   - A sighting of a producer the review did not select reopens nothing.
 - **`melian dismiss`** refuses an older revision and takes the newest, and a newest revision with no verdict leaves nothing to dismiss.
 - **Inheritance.** A root passes nothing on when a region of it is touched, or when the restatement cites a region outside the root's.

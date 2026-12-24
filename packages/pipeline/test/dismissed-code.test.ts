@@ -172,6 +172,15 @@ describe("DismissedCode", () => {
 		expect((await DismissedCode.read(maps, gone, dismissed)).untouched()).toBe(false);
 	});
 
+	it("fails, rather than read the code as changed, when git cannot be started", async () => {
+		// Git starts in the repository's folder, so one that is gone fails to start, as a process limit can make it.
+		const maps = new RegionMaps(join(repo, "gone"), { base, head: at });
+		await expect(DismissedCode.read(maps, Revision.key({ base, head: at }), dismissed)).rejects.toMatchObject({
+			name: "ChangesetError",
+			code: "gitUnavailable",
+		});
+	});
+
 	it("holds nowhere for a dismissal stored with a kind and no frozen sighting", async () => {
 		const lifecycle = {
 			status: "dismissed",
