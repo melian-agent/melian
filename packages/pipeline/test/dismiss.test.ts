@@ -472,6 +472,34 @@ describe("recording a dismissal", () => {
 		expect(verdict.dismissed.map((each) => each.properties.id)).toEqual([id]);
 	});
 
+	// A Melian before this pull request recorded a revision only when a review created a lens task, so a store it wrote
+	// from a review with no lenses lists no revision, or lists the one reviewed before it. The list is set by hand here.
+	it.each([
+		["dismisses the finding when no revision is listed, as no other review is known", false],
+		["refuses, saying why, when the revision reviewed is not listed", true],
+	] as const)("%s", async (_, other) => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		const root = await harness.root(context);
+		await root.commit(async (tx) => {
+			(await tx.doc(FindingsDocument, root.id)).revisions = other ? ["0".repeat(40) + ".." + "1".repeat(40)] : [];
+		}, context);
+		const made = dismiss(harness, id);
+		if (!other) {
+			const { verdict } = await made;
+			expect(verdict.dismissed.map((each) => each.properties.id)).toEqual([id]);
+			return;
+		}
+		await expect(made).rejects.toMatchObject({
+			name: "DismissError",
+			code: "notNewest",
+			message: expect.stringContaining("recorded no order for the review of"),
+		});
+		const stored = (await harness.snapshot(FindingsDocument, root.id, context))!.items[id]!.lifecycle;
+		expect(stored.status).not.toBe("dismissed");
+	});
+
 	it("reviews nothing when git cannot read the code a dismissed finding cites", async () => {
 		const harness = await reviewHarness(createMemoryStorage());
 		scriptFinding();

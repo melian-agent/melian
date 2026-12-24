@@ -177,7 +177,7 @@ The rule changes when the dismissal identity in [the identity guideline](../guid
   - A dismissal with no kind reopens.
   - A failed read, or a git that cannot be started, ends the review not reviewed, with the lifecycle unchanged.
   - A sighting of a producer the review did not select reopens nothing.
-- **`melian dismiss`** refuses an older revision and takes the newest, and a newest revision with no verdict leaves nothing to dismiss.
+- **`melian dismiss`** refuses an older revision and takes the newest, and a newest revision with no verdict leaves nothing to dismiss. On a store that lists no revision it dismisses; on one that lists others but not the revision, it refuses and says why.
 - **Inheritance.** A root passes nothing on when a region of it is touched, or when the restatement cites a region outside the root's.
 - **`RecordedRound`.**
   - A version 1 record holds nowhere.
