@@ -3946,18 +3946,17 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 	});
 
 	describe("other claims of the changeset", () => {
-		it("read a claim that is no check as no doubt, and one that names two texts as no check", () => {
-			const world: World = { ...W2, "lib/e.ts": ["8", "8"] };
-			const made = scenario({ now: world });
-			const before: World = { ...W1, "lib/e.ts": ["8", "8"] };
-			// A claim of F's own round, which names F's record, on a file that has not moved.
-			const confirmed = judged([made.first], made.F, before, "confirmed", { cited: ["lib/e.ts"] });
-			expect(outcome(made, [confirmed], world)).toEqual(ends);
+		it("read a claim that is no check as no doubt, and one that names two texts or none as no check", () => {
+			const made = scenario();
+			// A claim of F's own round, which names F's record, stating the present entry of F's file.
+			const confirmed = judged([made.first], made.F, made.now, "confirmed");
+			expect(outcome(made, [confirmed])).toEqual(ends);
 			const again = run({ world: W1, sightings: [made.F] });
-			const both = judged([made.first, again], made.F, before, "confirmed", { cited: ["lib/e.ts"] });
+			const both = judged([made.first, again], made.F, made.now, "confirmed");
 			expect((both.payload as { claims: { from: unknown[] }[] }).claims[0]!.from).toHaveLength(2);
-			expect(outcome(made, [again, both], world)).toEqual(ends);
-			expect(outcome(made, [verificationV5(confirmed)], world)).toEqual(ends);
+			// With the checking record unnamed no claim confirms, so the reader reads every claim.
+			const unnamed = scenario({ nameChecking: false });
+			expect(outcome(unnamed, [again, both, verificationV5(confirmed)])).toEqual(keeps);
 		});
 
 		it("lift a doubt that states another entry for one of the fallen sighting's paths", () => {
