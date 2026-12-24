@@ -1,7 +1,7 @@
 # The Docker adapter as built
 
-Amends: [A Linux workspace runs commands in Docker on gVisor](2026-12-16-a-linux-workspace-runs-commands-in-docker-on-gvisor.md), the kernel check's image, the third availability condition, the platform in its Keys section, the process limit's measurement, when the kernel check runs, where the kernel check's directory lives, what a refusal carries, the CPU bound, and the bounds Docker must enforce
-Amends: [On macOS, prepare runs on a network that can reach the host](2026-12-13-prepare-on-macos-reaches-the-host.md), that `adapter.unavailable()` runs nothing
+Amends: [A Linux workspace runs commands in Docker on gVisor](2026-12-16-a-linux-workspace-runs-commands-in-docker-on-gvisor.md), the kernel check's image, the third availability condition, the platform in its Keys section, the image ID in its Keys section, the process limit's measurement, when the kernel check runs, where the kernel check's directory lives, what a refusal carries, the CPU bound, and the bounds Docker must enforce
+Amends: [On macOS, prepare runs on a network that can reach the host](2026-12-13-prepare-on-macos-reaches-the-host.md), that Docker's `unavailable()` runs nothing
 
 Status: active. The maintainer answered its open questions on 2026-12-21, in the coordinator's session, as each section below says. The rest records what [issue #836](https://github.com/melian-agent/melian/issues/836) built and measured. Its pull request adds `DockerAdapter` in `packages/pipeline/src/docker-workspace.ts`, and nothing chooses it until [issue #879](https://github.com/melian-agent/melian/issues/879) adds the choice between Docker and sandbox-runtime, `--workspace` and `melian doctor`'s line.
 
@@ -21,6 +21,10 @@ The adapter fails closed on any shape it does not recognise, and each reads as `
 
 The Keys section names the daemon's platform "from `docker info`". The adapter takes it from `docker version`'s `Server.Os` and `Server.Arch`, which name the architecture as Go does, `amd64`, as the decision's own example `linux/amd64` writes it. `docker info`'s `Architecture` names the same machine `x86_64`.
 
+## The image ID in the key
+
+The Keys section says the kept prepare result's key holds "the image ID Docker resolved for the recipe's digest". It does not hold it yet. The coordinator chose on 2026-12-24 to defer it to [issue #800](https://github.com/melian-agent/melian/issues/800), which lets prepare run under Docker and adds the image ID to the key. Until then the adapter's `refusal()` refuses every recipe with prepare commands as `prepare-unsupported`, so nothing is kept under Docker's kind. The test "keeps no prepare result under Docker until issue #800", in `packages/pipeline/test/docker-workspace.test.ts`, holds that: a `Workspace.open` with a prepare recipe and a keep directory under Docker rejects as unavailable, keeps nothing and runs no container.
+
 ## The process limit, measured
 
 The decision bounds a container at 1,280 host tasks and says a command gets about 45% of them. Measured on 2026-12-20 under runsc release-20261214.0, Docker 29.9.3 and cgroup v1: each process in the sandbox cost the host about two pids. At 1,273 host pids the command ran 605 processes. Past the limit, the sandbox failed as a whole: no fork failed inside it, and the container exited with code 2. So a command that forks past the limit loses its run, not one process. The real suite holds a command to at least 512 processes at the limit, and holds one that asks for 1,500 to a non-zero exit.
@@ -37,7 +41,7 @@ The decision proves gVisor "each time a workspace opens, before the workspace's 
 
 The decision also reads the image's `Config` before each command, and the adapter still does. That read is one client call, bounded by its own 30 seconds. It counts against the command's deadline. Ending a command does not wait for it, or for a root Melian's walk of the copy, and a command ended during either starts nothing. Every command in a copy shares the copy's one walk, so no command starts while a walk an ended command began still runs. An image removed since the open refuses the command with `image-missing`, which tells the reader to pull the recipe's image.
 
-So Docker's `unavailable()` runs the kernel check, unlike the rule in [the decision that prepare on macOS reaches the host](2026-12-13-prepare-on-macos-reaches-the-host.md) that `adapter.unavailable()` creates nothing and runs nothing. Once both images pass, it takes a slot, which can wait behind a busy host, makes a scratch directory, and starts the check's container from Melian's own image. It runs no command of the head's and makes nothing a kept-result lookup or a review reads, and it removes the directory when the check ends. The check must run before a workspace opens, so it cannot wait for a later step.
+So Docker's `unavailable()` runs the kernel check, unlike the rule in [the decision that prepare on macOS reaches the host](2026-12-13-prepare-on-macos-reaches-the-host.md) that `adapter.unavailable()` creates nothing and runs nothing. Once both images pass, it takes a slot, which can wait behind a busy host, makes a scratch directory, and starts the check's container from Melian's own image. It runs no command of the head's and makes nothing a kept-result lookup reads. It removes the directory and frees the slot when the check ends, unless its container outlives every kill. Then it keeps both, as above, and the kept slot can hold back later opens and commands in the same process. The check must run before a workspace opens, so it cannot wait for a later step.
 
 ## Where the kernel check's directory lives
 
