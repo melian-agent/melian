@@ -1,0 +1,978 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "6eb8d113a6cdc9120f9f2f1098057cc8a174326c",
+		"head": "e84e6917f13b3525ef37c4c2621314b7925099cc"
+	},
+	"claimsIn": [
+		"packages/cli/src/record-source.ts",
+		"packages/cli/src/owed-answer.ts",
+		"packages/cli/src/main.ts",
+		"packages/state-git/src/repository.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 354,
+			"column": 32,
+			"endLine": 354,
+			"endColumn": 49,
+			"mutatorName": "MethodExpression",
+			"replacement": "owedFrom",
+			"status": "generated",
+			"id": "dc5b5ca87c39f14e038b37096aaba2e4eefe78cdbd8c6d9e8b8c22cb3b52a1f1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses [\"review\",\"main...feature\",\"--owed-from\",\"dir:store\",\"--records\",\"dir:store\"]"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 354,
+			"column": 68,
+			"endLine": 354,
+			"endColumn": 91,
+			"mutatorName": "MethodExpression",
+			"replacement": "values.records",
+			"status": "generated",
+			"id": "cb4406eaa4ae4b230facf8ab822ab9693680844bf588763b5c12846b810c1c9c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses [\"review\",\"main...feature\",\"--owed-from\",\"dir:store\",\"--records\",\"dir:store\"]"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 681,
+			"column": 53,
+			"endLine": 685,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6703d3ea57ea6baba2f3b1aa0fc397df953f102c2e577369687ab54904b0bc92",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses [\"review\",\"main...feature\",\"--owed-from\",\"dir:store\",\"--records\",\"dir:store\"]"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 682,
+			"column": 22,
+			"endLine": 682,
+			"endColumn": 28,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "4aa7cf35b572de3b96f44751d0ffdf1bf71d7e159c6be31df0c24bfcb6af142b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses one store named through a bind mount, as one store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 682,
+			"column": 33,
+			"endLine": 682,
+			"endColumn": 98,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "acfcf7cdca2771412eca7b22e3b9d1a191792cab3c3f9d5506d9432958b855a3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses one store named through a bind mount, as one store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 682,
+			"column": 58,
+			"endLine": 682,
+			"endColumn": 97,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "48bf8022afec5e88e7fe889525ca9747c2c8e9792e117aab961e0b1ea46d24ab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses [\"review\",\"main...feature\",\"--owed-from\",\"dir:store\",\"--records\",\"dir:store\"]"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 682,
+			"column": 68,
+			"endLine": 682,
+			"endColumn": 72,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d1878f96f04602cfec4d01212de1ef190efcc5447786f16c7300d1c13157dfc2",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Without bigint, stat gives dev and ino as doubles, which hold them exactly while they stay below 2^53, as on every filesystem a review runs on."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 682,
+			"column": 90,
+			"endLine": 682,
+			"endColumn": 95,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4e82b8214d2fbace46f8c00ab402fc760a1a0d453c68ef3d4ccfe74bc3c7dc30",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses [\"review\",\"main...feature\",\"--owed-from\",\"dir:store\",\"--records\",\"dir:store\"]"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 683,
+			"column": 5,
+			"endLine": 683,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "27db99346176f5c785c44271c05b9b181be3ec0274151e5dbc4265a2fd214bb7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses [\"review\",\"main...feature\",\"--owed-from\",\"dir:store\",\"--records\",\"dir:store\"]"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 683,
+			"column": 5,
+			"endLine": 683,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "adae8474e89e20adf7bc6cc3ef47897f4d7a8c873e3f98df9388547dbd269a05",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses one store named through a bind mount, as one store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 683,
+			"column": 5,
+			"endLine": 683,
+			"endColumn": 47,
+			"mutatorName": "LogicalOperator",
+			"replacement": "one?.isDirectory() || other?.isDirectory()",
+			"status": "generated",
+			"id": "5e5885cc62fbdd40bf67816463a6bc93b7b3754f5a226fc0de332efa3079a1c9",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"tells an existing store apart from one not made yet"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 683,
+			"column": 5,
+			"endLine": 683,
+			"endColumn": 21,
+			"mutatorName": "OptionalChaining",
+			"replacement": "one.isDirectory",
+			"status": "generated",
+			"id": "8157a8cea4df988ed9071f2d84a988976bdf63afa68006b52ffce24d9428434d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses [\"review\",\"main...feature\",\"--owed-from\",\"dir:store\",\"--records\",\"dir:store\"]"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 683,
+			"column": 27,
+			"endLine": 683,
+			"endColumn": 45,
+			"mutatorName": "OptionalChaining",
+			"replacement": "other.isDirectory",
+			"status": "generated",
+			"id": "06fdeccc3e2b16fd992c8d7abeb059998b61d72a3e1966bb62ff7fc9019f5160",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"tells an existing store apart from one not made yet"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 683,
+			"column": 56,
+			"endLine": 683,
+			"endColumn": 102,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9e1d27f2094ba5a943be39a156cf331ac20cc278830ea0dee09980566747a41a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"tells two filesystems' roots apart, though they share an inode"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 683,
+			"column": 56,
+			"endLine": 683,
+			"endColumn": 102,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5d97bf23d2c4242c1df0f699b564682f298fb48d9bbb6f88bb4ffd49a207ff51",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses one store named through a link, as one store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 683,
+			"column": 56,
+			"endLine": 683,
+			"endColumn": 102,
+			"mutatorName": "LogicalOperator",
+			"replacement": "one.dev === other.dev || one.ino === other.ino",
+			"status": "generated",
+			"id": "0b33fcb190514ba6c0799f4b5d06ca1681c817c285903ee6c443a7817e707f1e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"tells two filesystems' roots apart, though they share an inode"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 683,
+			"column": 56,
+			"endLine": 683,
+			"endColumn": 77,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "dfecb3d431b24869236400ae71299997fb6119cd8be8b167e1b611994ae38186",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"tells two filesystems' roots apart, though they share an inode"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 683,
+			"column": 56,
+			"endLine": 683,
+			"endColumn": 77,
+			"mutatorName": "EqualityOperator",
+			"replacement": "one.dev !== other.dev",
+			"status": "generated",
+			"id": "71fd0f37f5d6b0ead69309993631affaeb84299c4815652143af82e4aa48cdbd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses one store named through a link, as one store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 683,
+			"column": 81,
+			"endLine": 683,
+			"endColumn": 102,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "563d3fbe3f42c3dccb1433cc78a83a0c46e84e7c0e553df7e440699d0f6de3af",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"tells two existing stores apart"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 683,
+			"column": 81,
+			"endLine": 683,
+			"endColumn": 102,
+			"mutatorName": "EqualityOperator",
+			"replacement": "one.ino !== other.ino",
+			"status": "generated",
+			"id": "73aeea7ddd681b536835518f5a1ae1bf1b908310c0eeea13ea769397437345b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses one store named through a link, as one store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 684,
+			"column": 8,
+			"endLine": 684,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b52f6c8013194a636c54f6bd0655ed8bf0f507961506b9a430aff79baf0c7f2b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"takes [\"review\",\"main...feature\",\"--owed-from\",\"dir:a\",\"--records\",\"dir:b\"] past usage, since an owed-only round's account names its basis"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 684,
+			"column": 8,
+			"endLine": 684,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b9e6ffaac9ac950a061ed7b086a9225a0a8f1ad0d1b9bc5f2c03b41f650c0868",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses [\"review\",\"main...feature\",\"--owed-from\",\"dir:store\",\"--records\",\"dir:store\"]"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 684,
+			"column": 8,
+			"endLine": 684,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "realPath(a) !== realPath(b)",
+			"status": "generated",
+			"id": "499d910dfd9036eac32a9900e271dd8e2443c3f3c79d17f9c43728d35c57efc4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses [\"review\",\"main...feature\",\"--owed-from\",\"dir:store\",\"--records\",\"dir:store\"]"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 220,
+			"column": 8,
+			"endLine": 220,
+			"endColumn": 71,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "error instanceof StaleRead || error instanceof OffBranchRead",
+			"status": "generated",
+			"id": "707a9e573f5beab349272101080c0e8378e39e048e315051fbb3078ad560586d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once a record of the changeset landed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 220,
+			"column": 8,
+			"endLine": 220,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "292bf3d887cbec9131048cd8829e38dc9a83be3543b644e545d72c6b83d96768",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once a record of the changeset landed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 220,
+			"column": 8,
+			"endLine": 220,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "eff7c2575520069350965f6325605fe7db998e63ccf653d64dc09183c3fe83f2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"lets a failure to reach the store at the kept commit escape, and never reads the tip in its place"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 220,
+			"column": 10,
+			"endLine": 220,
+			"endColumn": 70,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "61fab6f45609d32fc076e6028227dd2cdafda8ceb5af29cd17dfe4318c21f424",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"lets a failure to reach the store at the kept commit escape, and never reads the tip in its place"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 220,
+			"column": 10,
+			"endLine": 220,
+			"endColumn": 70,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a7ca526c4cb804de897e219dbbb896f7fca686aa77d24bd0d10636fe67c73967",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once a record of the changeset landed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 220,
+			"column": 10,
+			"endLine": 220,
+			"endColumn": 70,
+			"mutatorName": "LogicalOperator",
+			"replacement": "error instanceof StaleRead && error instanceof OffBranchRead",
+			"status": "generated",
+			"id": "8674e9ca977fedd40dc69d8da35b6402c6a256cb951a9a2fe52231fb2d2c0103",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once a record of the changeset landed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 168,
+			"column": 7,
+			"endLine": 168,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "287da990b65d34fbc0eb5126060a28cf9ddd414cf9e9ce62ed30b2bdb874f38e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once a record of the changeset landed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 168,
+			"column": 7,
+			"endLine": 168,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7600088602ae4b1b0dbe035a1985ef0b4cda220513bba1b2b4850d3a40545f8e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage --records git:<remote>",
+						"fails when the remote cannot be read, rather than owing everything"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 168,
+			"column": 37,
+			"endLine": 172,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ce9d3595f82d4396b0bd55b63193dbde024aa2a3de63b9721778b951197f67c5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage --records git:<remote>",
+						"fails when the remote cannot be read, rather than owing everything"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 169,
+			"column": 20,
+			"endLine": 169,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2d3f7295187cf3c52735714644a55695d62191c405d973b718f3ec499d0bb1bf"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 169,
+			"column": 59,
+			"endLine": 169,
+			"endColumn": 90,
+			"mutatorName": "MethodExpression",
+			"replacement": "this.#text",
+			"status": "generated",
+			"id": "d17cd31606560c4ff4c35cf0836ef5120b1a91ed7430d2ccc67bb60533b3b8a1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage --records git:<remote>",
+						"fails when the remote cannot be read, rather than owing everything"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 169,
+			"column": 76,
+			"endLine": 169,
+			"endColumn": 82,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7a799c187193576c291d9618d05db801c51920bea9d974514b796aec3d46ed45"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 171,
+			"column": 10,
+			"endLine": 171,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "62417522b9ee1433f28bcab6b1a56f11bb9e3573aab37b6134f9d77588eaea65",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"lets a failure to reach the store at the kept commit escape, and never reads the tip in its place"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 171,
+			"column": 10,
+			"endLine": 171,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5ee49cc4f9bec24a576e452daa8a6e92ae0f3fcfd8cbec17b3987e3a26e75759",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once the branch the kept commit was on is deleted"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 171,
+			"column": 10,
+			"endLine": 171,
+			"endColumn": 36,
+			"mutatorName": "EqualityOperator",
+			"replacement": "error.code !== \"offBranch\"",
+			"status": "generated",
+			"id": "3735dfdaa105a666e7bd3442fa864005b0fd52d3a127721ae30c2846161d84aa",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once the branch the kept commit was on is deleted"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 171,
+			"column": 25,
+			"endLine": 171,
+			"endColumn": 36,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "de1652b60b3b8a5dc6939aca2d10bfd7a0638cb949c767d5cbacd1008cc34910"
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 13,
+			"column": 17,
+			"endLine": 13,
+			"endColumn": 37,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "21b802dda92afc99fc88639d6e46ae67de82739df88c82f3162880e4a2d2e3e0"
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 14,
+			"column": 13,
+			"endLine": 14,
+			"endColumn": 23,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6624717cdc96f1e8c9d795b68decdd92a056af7a15c70e2f56451e0114798ac2"
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 16,
+			"column": 12,
+			"endLine": 16,
+			"endColumn": 95,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d7705571accdf5c72772b70e8f53d51f20ebcb729c53bc27847b22255e7ecbd3"
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 17,
+			"column": 12,
+			"endLine": 17,
+			"endColumn": 84,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dff3dc174076d8490a0f97a7f6409f005a400f69fd4a0a10805ac19f3ef51944"
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 18,
+			"column": 12,
+			"endLine": 18,
+			"endColumn": 68,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d980a02ef3ca1e96900e91392f51ae3a56c1784161bae004e6e72e5439b3cae3"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 339,
+			"column": 34,
+			"endLine": 339,
+			"endColumn": 85,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "2be1a2b8a3b3e60a09ec7dd3331545760eb1b8c38b901fdcc97808811b2bb713",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/fetch.test.ts",
+					"path": [
+						"reading the branch",
+						"fails the call when the fetch dies part-way through the pack, and answers once it does not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 339,
+			"column": 35,
+			"endLine": 339,
+			"endColumn": 46,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "577af4add37b49a9dfa213f71a51d46b1b153e0ff9f836b957e6da80a7603c3a"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 339,
+			"column": 48,
+			"endLine": 339,
+			"endColumn": 59,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c61e8b8f9785203f8e9bde3d663f011ec2b5d30a672ac5dfec0ef1c124ceaace"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 339,
+			"column": 61,
+			"endLine": 339,
+			"endColumn": 79,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bb82f27c854f4dd80f6360314513e3982147534d6a73a3c6b4dd55608180bedc"
+		}
+	],
+	"total": 48,
+	"omitted": 0,
+	"unmutated": []
+}
