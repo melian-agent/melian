@@ -4,6 +4,7 @@ import Value from "typebox/value";
 import { noRecord } from "./adjudication.ts";
 import { severitySchema, thinkingLevelSchema } from "./config.ts";
 import { type CheckErrorCode, FindingError } from "./errors.ts";
+import { FindingKey } from "./finding-key.ts";
 import { dismissalKindSchema, Finding, findingIdPattern, type StoredFinding } from "./findings.ts";
 import { lensVersionDigits, type ScrutinyLevel, scrutinyLevels } from "./lens.ts";
 import { canonicalJson, hashPattern, type PayloadChecks, type RecordJson } from "./record.ts";
@@ -349,6 +350,50 @@ export const lensPayloadSchema = Type.Object(
 	strict,
 );
 
+/** A report a run was handed, named as a claim's `from` names it: its lens record's ID and the hash of the finding there. */
+const reportPair = Type.Object({ record: hash, finding: hash }, strict);
+/**
+ * A lens record's payload at version 5, which keeps every field of version 4. Its delivery names each report the run was
+ * handed, by its lens record and the hash of its finding, with its finding ID, its list, how the run's variant claims its
+ * record and whether its diff was cut. `checked` holds each "fixed" answer: the entry, the report that answers it, which
+ * carries its own explanation and evidence, the entries of every file that report cites, and its probe for a probing
+ * entry, `null` otherwise. `held` names each entry a re-report restated.
+ */
+export const lensPayloadV5Schema = Type.Object(
+	{
+		...lensPayloadSchema.properties,
+		v: Type.Literal(5),
+		delivery: nullable(
+			Type.Object(
+				{
+					...deliverySchema.properties,
+					handed: Type.Array(
+						Type.Object(
+							{
+								...reportPair.properties,
+								id: text,
+								list: Type.Union([Type.Literal(1), Type.Literal(2)]),
+								claims: Type.Union([Type.Literal("version"), Type.Literal("digest"), Type.Literal("fallback")]),
+								cut: Type.Boolean(),
+							},
+							strict,
+						),
+					),
+				},
+				strict,
+			),
+		),
+		checked: Type.Array(
+			Type.Object(
+				{ entry: reportPair, finding: Type.Unknown(), cited: Type.Array(fileEntriesSchema), probe: nullable(hash) },
+				strict,
+			),
+		),
+		held: Type.Array(reportPair),
+	},
+	strict,
+);
+
 /** A lens record's payload as version 3 wrote it, whose sightings state no cited entries. */
 const lensPayloadV3Schema = Type.Object(
 	{ ...lensPayloadSchema.properties, v: Type.Literal(3), sightings, delivery: Type.Null() },
@@ -644,14 +689,18 @@ export const accountPayloadV2Schema = Type.Object({ v: Type.Literal(2), ...accou
 export const legacyAccountPayloadSchema = Type.Object({ v, ...accountFields }, strict);
 
 export type CheckPayload = Static<typeof checkPayloadSchema>;
-export type LensPayload = Static<typeof lensPayloadSchema>;
+/** A lens record's payload as version 4 wrote it, before a run could be handed reports to check. */
+export type LensPayloadV4 = Static<typeof lensPayloadSchema>;
+export type LensPayloadV5 = Static<typeof lensPayloadV5Schema>;
+/** A lens record's payload at version 4 or 5, whose sightings state their cited entries. */
+export type LensPayload = LensPayloadV4 | LensPayloadV5;
 export type LegacyLensPayload = Static<typeof legacyLensPayloadSchema>;
 /** A lens record's payload as version 3 wrote it, its sightings bare findings. */
 export type LensPayloadV3 = Static<typeof lensPayloadV3Schema>;
 
 /** The findings a lens record's payload of any version holds, without the entries a version 4 sighting states. */
 export function lensFindings(payload: LensPayload | LensPayloadV3 | LegacyLensPayload): unknown[] {
-	return payload.v === 4 ? payload.sightings.map(({ finding }) => finding) : payload.sightings;
+	return payload.v === 4 || payload.v === 5 ? payload.sightings.map(({ finding }) => finding) : payload.sightings;
 }
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;
 /** A verification record's payload at version 6, whose claims name the texts and probes their verifier was shown. */
@@ -729,6 +778,37 @@ function sightingsOf(
 	return undefined;
 }
 
+const byPair = (a: { record: string; finding: string }, b: { record: string; finding: string }) =>
+	byText(a.record, b.record) || byText(a.finding, b.finding);
+
+// A version 5 record's answers: each names an entry its delivery handed, once, and a "fixed" answer is the lens's own
+// report, stating the entries of exactly the files it cites.
+function answersOf(payload: LensPayloadV5, check: string, versions: readonly string[]): string | undefined {
+	const handed = payload.delivery?.handed ?? [];
+	if (!ordered(handed, byPair))
+		return "lists the reports it was handed at /delivery/handed out of order, or one twice";
+	const named = new Set(handed.map((each) => FindingKey.from(each).text));
+	const unhanded = (pair: { record: string; finding: string }) => !named.has(FindingKey.from(pair).text);
+	if (!ordered(payload.checked, (a, b) => byPair(a.entry, b.entry)))
+		return "lists its fixed answers at /checked out of order, or one entry twice";
+	const stray = payload.checked.findIndex(({ entry }) => unhanded(entry));
+	if (stray !== -1) return `answers at /checked/${stray}/entry a report it was not handed`;
+	const foreign = sightingsOf(
+		payload.checked.map(({ finding }) => finding),
+		check,
+		versions,
+		"/finding",
+	);
+	if (foreign !== undefined) return `holds at /checked a report that ${foreign}`;
+	const uncited = payload.checked.findIndex(({ finding, cited }) => !names(cited, Finding.parse(finding).cited()));
+	if (uncited !== -1)
+		return `states the entries of other files at /checked/${uncited}/cited than those its report cites`;
+	if (!ordered(payload.held, byPair)) return "lists the reports it restated at /held out of order, or one twice";
+	const unheld = payload.held.findIndex(unhanded);
+	if (unheld !== -1) return `restates at /held/${unheld} a report it was not handed`;
+	return undefined;
+}
+
 // Whether `entries` state exactly the files at `paths`, in their order.
 const names = (entries: readonly FileEntries[], paths: readonly string[]) =>
 	entries.length === paths.length && entries.every((each, index) => each.path === paths[index]);
@@ -793,7 +873,9 @@ export const reviewPayloads: PayloadChecks = {
 					? lensPayloadV2Schema
 					: named === 3
 						? lensPayloadV3Schema
-						: lensPayloadSchema;
+						: named === 4
+							? lensPayloadSchema
+							: lensPayloadV5Schema;
 		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
 		const { name, version, level, probe, sightings, check } = payload as LensPayloadV3 | LegacyLensPayload;
@@ -802,7 +884,7 @@ export const reviewPayloads: PayloadChecks = {
 		// Only a run that probes has a planner of its own, so only its record holds the planner's sightings.
 		const run = `${version}@${level}`;
 		const versions = probe ? [run, `${run}@${plannerRole}`] : [run];
-		if (named !== 4) return sightingsOf(sightings, `lens.${name}`, versions);
+		if (named !== 4 && named !== 5) return sightingsOf(sightings, `lens.${name}`, versions);
 		const cited = (payload as LensPayload).sightings;
 		const foreign = sightingsOf(
 			cited.map(({ finding }) => finding),
@@ -817,7 +899,7 @@ export const reviewPayloads: PayloadChecks = {
 		const { delivery } = payload as LensPayload;
 		if (delivery !== null && !ordered(delivery.shown, (a, b) => byText(a.path, b.path)))
 			return "lists the files it was shown at /delivery/shown out of path order, or one twice";
-		return undefined;
+		return named === 5 ? answersOf(payload as LensPayloadV5, `lens.${name}`, versions) : undefined;
 	},
 	verification: (payload) => {
 		const named = versioned(payload);

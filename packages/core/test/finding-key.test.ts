@@ -30,3 +30,11 @@ describe("FindingKey", () => {
 		expect(FindingKey.of(record, finding).text).not.toBe(FindingKey.of(record, other).text);
 	});
 });
+
+describe("FindingKey.from", () => {
+	it("reads back the key a record stored as a pair", () => {
+		const key = FindingKey.of(record, finding);
+		expect(FindingKey.from({ record: key.record, finding: key.finding }).equals(key)).toBe(true);
+		expect(FindingKey.from({ record: key.record, finding: "0".repeat(64) }).equals(key)).toBe(false);
+	});
+});

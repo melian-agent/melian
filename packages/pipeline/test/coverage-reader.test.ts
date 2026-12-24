@@ -3407,3 +3407,38 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		expect(answer.findings.find(({ id }) => id === P0().properties.id)!.open).toEqual([ran.id]);
 	});
 });
+
+// A version 5 lens record, which keeps every field of version 4 and was handed nothing.
+const lensV5 = (record: SharedRecord) =>
+	older(record, (stored) => ({
+		v: 5,
+		delivery: stored.delivery === null ? null : { ...(stored.delivery as object), handed: [] },
+		checked: [],
+		held: [],
+	}));
+
+describe("a version 5 lens record reads as version 4 does", () => {
+	it("covers a file it read whole at its present state", () => {
+		expect(summary(read(reviewed(lensV5(run({ world: W1 }))), { world: W1 }))).toEqual(["a.ts correctness: covered"]);
+	});
+
+	it("hands a finding's file back when a file its sighting cites changed", () => {
+		const F = finding("a.ts", { evidence: ["lib/x.ts"] });
+		const then: World = { ...W1, "lib/x.ts": ["5", "5"] };
+		const records = reviewed(lensV5(run({ world: then, sightings: [F] })));
+		expect(summary(read(records, { world: { ...W1, "lib/x.ts": ["5", "6"] } }), { F })).toEqual([
+			"a.ts correctness: changedFinding",
+			"F: fallen,open",
+		]);
+	});
+
+	it("voids every read of a run whose version 5 record sighted an injection", () => {
+		const world: World = { ...W1, "b.ts": ["3", "4"] };
+		const records = reviewed(
+			lensV5(run({ world, lens: "trust-boundary", shown: ["b.ts"], sightings: [injection("a.ts")] })),
+		);
+		expect(summary(read(records, { world, keys: ["b.ts"] }, ["trust-boundary"]))[0]).toBe(
+			"b.ts trust-boundary: injection",
+		);
+	});
+});

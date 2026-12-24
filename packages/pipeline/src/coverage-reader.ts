@@ -273,7 +273,7 @@ export class PresentChange {
 			const add = (entries: readonly FileEntries[]) => {
 				for (const { path } of entries) paths.add(path);
 			};
-			if (record.kind === "lens" && payload.v === 4)
+			if (record.kind === "lens" && citesEntries(payload))
 				for (const { cited } of (payload as LensPayload).sightings) add(cited);
 			if (record.kind === "dismissal" && payload.v === 2) {
 				add((payload as DismissalPayload).cited);
@@ -392,6 +392,10 @@ class CountedRead {
 }
 
 /** A finding a counted record sighted, with the entries it states of each file it cites. */
+// Whether a lens record's payload is of a version whose sightings state their cited entries: 4, or 5, which keeps every
+// field of 4. A test for 4 alone would skip a version 5 record's sightings and injection flags.
+const citesEntries = (payload: { v?: unknown }) => payload.v === 4 || payload.v === 5;
+
 class Sighting {
 	readonly record: CountedRead;
 	readonly finding: Finding;
@@ -471,7 +475,7 @@ class CountedRecords {
 				if (!named.has(canonicalJson([record.revision ?? null, record.key, record.id]))) continue;
 				const lens = payload as LensPayload;
 				// A lens record of an earlier payload version has no delivery, and its sightings cite nothing.
-				if (payload.v !== 4) continue;
+				if (!citesEntries(payload)) continue;
 				// A v4 record with no delivery has no read to cover from, and its sightings still stand.
 				const read = new CountedRead(record, lens, lens.delivery?.shown ?? []);
 				if (lens.delivery !== null) reads.push(read);

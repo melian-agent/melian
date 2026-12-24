@@ -21,6 +21,11 @@ export class FindingKey {
 		return new FindingKey(record, canonicalHash(stored));
 	}
 
+	/** The key a stored pair names, such as a claim's `from` entry or a handed entry, as a record wrote it. */
+	static from(pair: { readonly record: string; readonly finding: string }): FindingKey {
+		return new FindingKey(pair.record, pair.finding);
+	}
+
 	/** Whether a stored pair, such as a claim's `from` entry, names this report. */
 	names(pair: { readonly record: string; readonly finding: string }): boolean {
 		return pair.record === this.record && pair.finding === this.finding;
