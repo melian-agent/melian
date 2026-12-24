@@ -1,6 +1,8 @@
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { hostFacts } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Io } from "../src/commands.ts";
 import { main } from "../src/main.ts";
@@ -113,6 +115,38 @@ describe("review --owed-from, --plan and --expect-plan", () => {
 			64,
 		);
 		expect(errors()).toContain("--owed-from and --records name one store");
+	});
+
+	it("refuses one store named in another case, where the filesystem folds case", async (context) => {
+		if (!hostFacts(cwd).caseFolds) {
+			process.stderr.write(
+				"skipped: this filesystem tells cases apart, so a directory has one spelling of its case\n",
+			);
+			context.skip();
+		}
+		mkdirSync(join(cwd, "store"));
+		expect(await main(["review", "main...feature", "--owed-from", "dir:store", "--records", "dir:STORE"], io)).toBe(
+			64,
+		);
+		expect(errors()).toContain("--owed-from and --records name one store");
+	});
+
+	it("refuses one store named through a bind mount, as one store", async (context) => {
+		if (process.platform !== "linux" || process.getuid?.() !== 0) {
+			process.stderr.write("skipped: only root on Linux can bind-mount a directory\n");
+			context.skip();
+		}
+		mkdirSync(join(cwd, "store"));
+		mkdirSync(join(cwd, "mounted"));
+		execFileSync("mount", ["--bind", join(cwd, "store"), join(cwd, "mounted")]);
+		try {
+			expect(
+				await main(["review", "main...feature", "--owed-from", "dir:store", "--records", "dir:mounted"], io),
+			).toBe(64);
+			expect(errors()).toContain("--owed-from and --records name one store");
+		} finally {
+			execFileSync("umount", [join(cwd, "mounted")]);
+		}
 	});
 
 	it("tells two existing stores apart", async () => {

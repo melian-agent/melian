@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { join, parse, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import {
@@ -351,7 +351,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 		if (
 			owedFrom?.startsWith("dir:") &&
 			values.records?.startsWith("dir:") &&
-			realPath(resolve(io.cwd, owedFrom.slice(4))) === realPath(resolve(io.cwd, values.records.slice(4)))
+			oneDirectory(resolve(io.cwd, owedFrom.slice(4)), resolve(io.cwd, values.records.slice(4)))
 		)
 			throw new UsageError(
 				"--owed-from and --records name one store; a review writes its records apart from the store it reads",
@@ -676,6 +676,14 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 
 // The path the filesystem resolves an absolute `path` to, links followed. It walks down from the root and keeps, as
 // written, the parts from the first that does not exist.
+// Two spellings of one directory, in another case where the filesystem folds it, or through a bind mount, share its
+// device and inode; spellings of one store not made yet resolve to one path.
+function oneDirectory(a: string, b: string): boolean {
+	const [one, other] = [a, b].map((path) => statSync(path, { bigint: true, throwIfNoEntry: false }));
+	if (one?.isDirectory() && other?.isDirectory()) return one.dev === other.dev && one.ino === other.ino;
+	return realPath(a) === realPath(b);
+}
+
 function realPath(path: string): string {
 	const { root } = parse(path);
 	const parts = path.slice(root.length).split(sep).filter(Boolean);
