@@ -759,7 +759,7 @@ describe("the plan a round acts on", () => {
 			cited: [entries(world, "a.ts")],
 		});
 		expect(answer.plan(inputs)).toEqual({
-			v: 1,
+			v: 2,
 			changeset,
 			revision: Revision.key(R1),
 			base,
@@ -769,8 +769,15 @@ describe("the plan a round acts on", () => {
 			records: { store: "git:origin", commit: "e".repeat(40), read: ["a", "z"] },
 			rows: answer.rows,
 			findings: [
-				{ id: F.properties.id, verified: [], refuted: [], dismissed: [dismissed.id], candidate: false },
-				{ id: G.properties.id, verified: [], refuted: [], dismissed: [], candidate: true },
+				{ id: F.properties.id, verified: [], refuted: [], dismissed: [dismissed.id], open: [], candidate: false },
+				{
+					id: G.properties.id,
+					verified: [],
+					refuted: [],
+					dismissed: [],
+					open: [first.id, second.id].sort(),
+					candidate: true,
+				},
 			].sort((left, right) => (left.id < right.id ? -1 : 1)),
 			candidates: [
 				{
@@ -783,6 +790,38 @@ describe("the plan a round acts on", () => {
 			],
 		});
 		expect(answer.findings.map(({ id, standing }) => [id, standing])).toContainEqual([H.properties.id, false]);
+	});
+
+	it("f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not", () => {
+		const F = finding("a.ts");
+		const inputs = {
+			changeset,
+			base,
+			head: R1.head,
+			mergeBases: [base],
+			policy: { commit: base, tier: "full", floor: "careful" },
+			records: { store: null, commit: null, read: [] },
+		};
+		// Correctness sighted a.ts, and now covers b.ts alone while a.ts changed, so its fallen sighting stays open.
+		const then: World = { ...W1, "b.ts": ["3", "4"] };
+		const ran = run({ world: then, shown: ["a.ts", "b.ts"], sightings: [F] });
+		const split = { ...lenses(), lenses: (key: string) => (key === "b.ts" ? [correctness] : [security]) };
+		const left = CoverageReader.of(
+			RecordSet.of(reviewed(ran), { counts: everyRecordCounts, payloads: reviewPayloads }),
+			changeset,
+		).read(present({ world: { ...then, "a.ts": ["1", "5"] }, keys: ["a.ts", "b.ts"] }), split);
+		expect(left.findings).toMatchObject([{ standing: false, open: [ran.id] }]);
+		expect(left.plan(inputs)).toMatchObject({
+			v: 2,
+			findings: [
+				{ id: F.properties.id, verified: [], refuted: [], dismissed: [], open: [ran.id], candidate: false },
+			],
+		});
+		// A standing probing sighting no claim closed is open, and the plan says so.
+		const probing = run({ world: W1, sightings: [F], probe: true });
+		expect(read(reviewed(probing), { world: W1 }).plan(inputs).findings).toEqual([
+			{ id: F.properties.id, verified: [], refuted: [], dismissed: [], open: [probing.id], candidate: false },
+		]);
 	});
 
 	it("names each candidate with only its standing sightings, each as its own record stored it", () => {
@@ -892,8 +931,8 @@ describe("the plan a round acts on", () => {
 
 		expect(plan.findings).toEqual(
 			[
-				{ id: F.properties.id, verified: [confirmed.id], refuted: [], dismissed: [], candidate: false },
-				{ id: G.properties.id, verified: [], refuted: [refuted.id], dismissed: [], candidate: false },
+				{ id: F.properties.id, verified: [confirmed.id], refuted: [], dismissed: [], open: [], candidate: false },
+				{ id: G.properties.id, verified: [], refuted: [refuted.id], dismissed: [], open: [], candidate: false },
 			].sort((left, right) => (left.id < right.id ? -1 : 1)),
 		);
 		expect(plan.candidates).toEqual([]);
@@ -1568,8 +1607,9 @@ const twoLenses = (now: World): Case => {
 		expected: [
 			"a.ts correctness: covered",
 			`a.ts trust-boundary: ${now["y.ts"]?.[1] === "6" ? "covered" : "changedFinding"}`,
-			// Once y.ts changes, the trust-boundary sighting falls and owes y.ts a check, so the refutation decides nothing.
-			`F: ${now["y.ts"]?.[1] === "6" ? "refuted" : "open"}`,
+			// Once y.ts changes, the trust-boundary sighting falls and owes y.ts a check, and the refutation, which cites y.ts
+			// as it was, no longer applies to the correctness sighting either, so the verifier is asked about it again.
+			`F: ${now["y.ts"]?.[1] === "6" ? "refuted" : "candidate"}`,
 		],
 	};
 };
@@ -3051,6 +3091,50 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		const probed = read(reviewed(probing, judged([probing], P0(), W1, "refuted", { probed: true })), { world: W1 });
 		expect(state(probed)).toEqual({ verified: 0, refuted: 1, dismissed: 0, candidate: false, open: [] });
 	});
+
+	it("2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record", () => {
+		const probing = run({ world: W1, sightings: [P0()], probe: true });
+		const elsewhere = judged([probing], P0(), W1, "refuted", { probed: true, sides: R2 });
+		const records = [...reviewed(probing), elsewhere, round(R2, [elsewhere])];
+		expect(state(read(records, { world: W1, sides: R2 }))).toEqual({
+			verified: 0,
+			refuted: 0,
+			dismissed: 0,
+			candidate: false,
+			open: [probing.id],
+		});
+		const both = [...reviewed(probing), elsewhere, round(R2, [probing, elsewhere])];
+		expect(state(read(both, { world: W1, sides: R2 }))).toMatchObject({ refuted: 1, open: [] });
+		// Another round naming the verification alone takes nothing away, whichever arrives first.
+		const rounds = [round(R2, [probing, elsewhere]), round(R2, [elsewhere])];
+		for (const order of [rounds, [...rounds].reverse()])
+			expect(state(read([...reviewed(probing), elsewhere, ...order], { world: W1, sides: R2 }))).toMatchObject({
+				refuted: 1,
+				open: [],
+			});
+	});
+
+	it("12ff6db9: closes nothing with a claim citing a file beyond the sighting's that changed since", () => {
+		const before: World = { "a.ts": ["1", "2"], "y.ts": ["5", "5"] };
+		const after: World = { "a.ts": ["1", "2"], "y.ts": ["5", "6"] };
+		const first = run({ world: before, sightings: [P0()] });
+		const wider = judged([first], P0(), before, "refuted", { cited: ["a.ts", "y.ts"] });
+		expect(state(read(reviewed(first, wider), { world: before }))).toMatchObject({ refuted: 1, open: [] });
+		expect(state(read(reviewed(first, wider), { world: after }))).toEqual({
+			verified: 0,
+			refuted: 0,
+			dismissed: 0,
+			candidate: true,
+			open: [first.id],
+		});
+	});
+
+	it("2fcc5754: closes a plain sighting by a claim whose round does not name the sighting's record", () => {
+		const first = run({ world: W1, sightings: [P0()] });
+		const elsewhere = judged([first], P0(), W1, "refuted", { sides: R2 });
+		const records = [...reviewed(first), elsewhere, round(R2, [elsewhere])];
+		expect(state(read(records, { world: W1, sides: R2 }))).toMatchObject({ refuted: 1, open: [] });
+	});
 	// A claim is altered into the shape a static finding's claim or a fix check's claim has, which the writer never makes for a
 	// lens finding's plain judgement.
 	const altered = (record: SharedRecord, claim: (stored: Record<string, unknown>) => object) =>
@@ -3137,6 +3221,11 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 			candidate: false,
 			open: [probing.id],
 		});
+		const plain = run({ world: W1, sightings: [P0()] });
+		const again = judged([plain], P0(), W1, "refuted", { version: "0123456789abcdef" });
+		const answer = read(reviewed(plain, again), { world: W1 });
+		expect(state(answer)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: true, open: [plain.id] });
+		expect(answer.candidates.map(({ sightings }) => sightings.map(({ record }) => record))).toEqual([[plain.id]]);
 	});
 
 	describe("a fallen sighting's debt", () => {
@@ -3275,9 +3364,21 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 			expect(state(left)).toMatchObject({ candidate: false, open: [expect.any(String)] });
 		});
 
-		it("is not left while it covers any file the sighting may have reached", () => {
-			// The sighting's head is unknown, so its file may be any changed file, and correctness still covers b.ts.
-			expect(state(answer({}))).toMatchObject({ candidate: true });
+		it("732ea822: is left by its own file when git cannot say where the head's files went, as with a copy", () => {
+			// A standing sighting's file is where it cites, so another changed file correctness covers keeps nothing.
+			expect(state(answer({}))).toMatchObject({ candidate: false, open: [expect.any(String)] });
+			const refuting = (moved: Now["moved"]) => {
+				const ran = run({ world: W, shown: ["a.ts", "b.ts"], sightings: [P0()] });
+				return CoverageReader.of(
+					RecordSet.of(reviewed(ran, judged([ran], P0(), W, "refuted")), {
+						counts: everyRecordCounts,
+						payloads: reviewPayloads,
+					}),
+					changeset,
+				).read(present({ world: W, keys: ["a.ts", "b.ts"], moved }), split);
+			};
+			for (const moved of [{ [R1.head]: {} }, { [R1.head]: null }])
+				expect(state(refuting(moved))).toMatchObject({ refuted: 0, candidate: false, open: [expect.any(String)] });
 		});
 	});
 

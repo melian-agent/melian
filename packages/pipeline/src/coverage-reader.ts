@@ -93,11 +93,11 @@ export interface PlanInputs {
 
 /** A plan as {@link CoverageAnswer.plan} writes it. */
 export type CoveragePlan = Omit<PlanInputs, "records"> & {
-	readonly v: 1;
+	readonly v: 2;
 	readonly revision: string;
 	readonly records: PlanInputs["records"];
 	readonly rows: readonly ReadRow[];
-	readonly findings: readonly Omit<ReadFinding, "standing" | "sightings" | "open">[];
+	readonly findings: readonly Omit<ReadFinding, "standing" | "sightings">[];
 	readonly candidates: readonly ReadCandidate[];
 };
 
@@ -131,12 +131,13 @@ export class CoverageAnswer {
 
 	/**
 	 * The plan a round of this change acts on, by [the plan decision](../../../docs/decisions/2026-12-13-a-plan-names-what-it-was-computed-from.md):
-	 * what it was computed from, each row, the standing findings with the judgements that apply, and the candidates.
+	 * what it was computed from, each row, each finding that stands or is open with the judgements that apply and its open
+	 * sightings, and the candidates. Version 2 added the open findings and sightings, which a version 1 plan left out.
 	 * Every list is in a fixed order, so the same inputs give the same canonical JSON.
 	 */
 	plan(inputs: PlanInputs): CoveragePlan {
 		return {
-			v: 1,
+			v: 2,
 			changeset: inputs.changeset,
 			revision: this.revision,
 			base: inputs.base,
@@ -146,12 +147,13 @@ export class CoverageAnswer {
 			records: { ...inputs.records, read: sorted(inputs.records.read) },
 			rows: this.rows,
 			findings: this.findings
-				.filter(({ standing }) => standing)
-				.map(({ id, verified, refuted, dismissed, candidate }) => ({
+				.filter(({ standing, open }) => standing || open.length > 0)
+				.map(({ id, verified, refuted, dismissed, open, candidate }) => ({
 					id,
 					verified,
 					refuted,
 					dismissed,
+					open,
 					candidate,
 				})),
 			candidates: this.candidates,
@@ -397,7 +399,7 @@ class Sighting {
 	readonly stored: unknown;
 	readonly citation: FindingCitation;
 	readonly cited: readonly FileEntries[];
-	/** The hash of the finding as its record holds it, by which a claim's `from` names it. */
+	// The hash of the finding as its record holds it, by which a claim's `from` names it.
 	readonly hash: string;
 
 	constructor(record: CountedRead, stored: unknown, cited: readonly FileEntries[]) {
@@ -410,7 +412,7 @@ class Sighting {
 		this.hash = canonicalHash(stored);
 	}
 
-	/** Whether only a judgement shown this sighting's own probes can close it: a probing run's, not its planner's. */
+	// Whether only a judgement shown this sighting's own probes can close it: a probing run's, not its planner's.
 	probing(): boolean {
 		return this.record.payload.probe && !(this.finding.properties.source.version ?? "").endsWith("@planner");
 	}
@@ -430,7 +432,7 @@ class Sighting {
 class CountedRecords {
 	readonly reads: readonly CountedRead[];
 	readonly sightings: readonly Sighting[];
-	readonly claims: readonly { id: string; claim: CountedClaim }[];
+	readonly claims: readonly { id: string; claim: CountedClaim; named: ReadonlySet<string> }[];
 	readonly dismissals: readonly { record: SharedRecord; payload: DismissalPayload }[];
 	readonly legacyDismissals: number;
 
@@ -446,16 +448,21 @@ class CountedRecords {
 		const own = records.records().filter((record) => record.changeset === changeset);
 		// Only a round has a manifest, and the set is asked only of lens and verification records, whose IDs no other record shares.
 		// A round missing any record it names is not reviewed, so it names nothing.
-		const named = new Set(
-			own.flatMap((round) =>
-				(records.missing(round).length > 0 ? [] : (round.manifest()?.read ?? [])).map(({ key, id }) =>
-					canonicalJson([round.revision ?? null, key, id]),
-				),
-			),
+		const manifests = own.map((round) =>
+			(records.missing(round).length > 0 ? [] : (round.manifest()?.read ?? [])).map(({ key, id }) => ({
+				id,
+				named: canonicalJson([round.revision ?? null, key, id]),
+			})),
 		);
+		const named = new Set(manifests.flat().map(({ named }) => named));
+		// The records named beside each record, by every round that names it: a claim's probes must be its own round's.
+		const beside = new Map<string, Set<string>>();
+		for (const read of manifests)
+			for (const { id } of read)
+				beside.set(id, new Set([...(beside.get(id) ?? []), ...read.map((each) => each.id)]));
 		const reads: CountedRead[] = [];
 		const sightings: Sighting[] = [];
-		const claims: { id: string; claim: CountedClaim }[] = [];
+		const claims: { id: string; claim: CountedClaim; named: ReadonlySet<string> }[] = [];
 		const dismissals: { record: SharedRecord; payload: DismissalPayload }[] = [];
 		let legacyDismissals = 0;
 		for (const record of own) {
@@ -473,7 +480,8 @@ class CountedRecords {
 				record.kind === "verification" &&
 				named.has(canonicalJson([record.revision ?? null, record.key, record.id]))
 			)
-				for (const claim of citingClaims(payload)) claims.push({ id: record.id, claim });
+				for (const claim of citingClaims(payload))
+					claims.push({ id: record.id, claim, named: beside.get(record.id) ?? new Set() });
 			else if (record.kind === "dismissal") {
 				if (payload.v === 2) dismissals.push({ record, payload: payload as DismissalPayload });
 				else legacyDismissals++;
@@ -504,12 +512,10 @@ class Judgements {
 		);
 	}
 
-	/**
-	 * What closes each of the finding's open sightings, by the one rule of the owed-only round decision: a standing one by a
-	 * claim whose `from` names it, or by a dismissal that applies to it, unless its lens has left the policy, when only a
-	 * dismissal does. `fallen` are its fallen sightings still owed, which nothing here closes. The finding is decided only
-	 * once every open sighting is closed.
-	 */
+	// What closes each of the finding's open sightings, by the one rule of the owed-only round decision: a standing one by a
+	// claim whose `from` names it, or by a dismissal that applies to it, unless its lens has left the policy, when only a
+	// dismissal does. `fallen` are its fallen sightings still owed, which nothing here closes. The finding is decided only
+	// once every open sighting is closed.
 	of(
 		id: string,
 		standing: readonly Sighting[],
@@ -540,23 +546,28 @@ class Judgements {
 		};
 	}
 
-	/** The claims on `id` that apply to `sighting`, each with its verification record's ID. */
+	// The claims on `id` that apply to `sighting`, each with its verification record's ID.
 	closing(id: string, sighting: Sighting): readonly { id: string; claim: CountedClaim }[] {
-		return this.#records.claims.filter(({ claim }) => claim.id === id && this.#applies(claim, sighting));
+		return this.#records.claims.filter(
+			({ claim, named }) => claim.id === id && this.#applies(claim, named, sighting),
+		);
 	}
 
 	// A claim closes a sighting its `from` names, by record and hash, under the sighting's own source and every entry it
-	// cites; a probing sighting only when `probed` names its record too. A claim on a fix check closes nothing until the
-	// check is built, and neither does one the committed verifier route would not run or an earlier verifier wrote.
-	#applies(claim: CountedClaim, sighting: Sighting): boolean {
+	// cites, when every entry the claim cites is the present one; a probing sighting only when `probed` names its record too, and a round naming the claim's record, `named`,
+	// names it as well. A claim on a fix check closes nothing until the check is built, and neither does one the committed
+	// verifier route would not run or an earlier verifier wrote.
+	#applies(claim: CountedClaim, named: ReadonlySet<string>, sighting: Sighting): boolean {
 		const { source } = sighting.finding.properties;
 		return (
 			(claim.from ?? []).some(({ record, finding }) => record === sighting.record.id && finding === sighting.hash) &&
 			claim.checks === undefined &&
-			(!sighting.probing() || (claim.probed ?? []).includes(sighting.record.id)) &&
+			(!sighting.probing() ||
+				((claim.probed ?? []).includes(sighting.record.id) && named.has(sighting.record.id))) &&
 			claim.source.check === source.check &&
 			(claim.source.version ?? null) === (source.version ?? null) &&
 			sighting.cited.every((entry) => claim.cited.some((each) => same(each, entry))) &&
+			claim.cited.every((entry) => same(entry, this.#present.cited(entry.path))) &&
 			typeof claim.verification.model === "string" &&
 			this.#verifier(claim.verification.model) &&
 			claim.verification.version === verifierVersion
@@ -653,9 +664,15 @@ export class CoverageReader {
 		const counted = this.#counted;
 		const judgements = new Judgements(counted, present, (model) => lenses.verifierAccepts(model));
 		const voids = InjectionVoids.of(counted, judgements);
-		// A lens has left the policy for a sighting when no present variant of its name applies to the file it cites now.
+		// A lens has left the policy for a sighting when no present variant of its name applies to the file it cites now. A
+		// standing sighting cites its file where it is, so only a fallen one is followed through renames, where git can say.
 		const left = (sighting: Sighting) => {
-			const keys = present.keys.filter((key) => present.reaches(sighting.record.head, sighting.citation.path, key));
+			const standing = sighting.stands(present);
+			const keys = present.keys.filter((key) =>
+				standing
+					? key === sighting.citation.path
+					: present.reaches(sighting.record.head, sighting.citation.path, key),
+			);
 			return (
 				keys.length > 0 &&
 				keys.every((key) => !lenses.lenses(key).some(({ name }) => name === sighting.record.payload.name))
