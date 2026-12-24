@@ -421,8 +421,8 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 						ended: { finding: key, record: id, madeAt: sighting.revision, round: moved.id, at: moved.revision! },
 					},
 				];
-			// A round that names a basis leans on an answer this reader cannot read, as `verdict` says, so a dismissal ends
-			// there until issue #877 reads a round at its basis.
+			// A round that names a basis leans on an answer this reader cannot read, as `verdict` says, so no dismissal holds
+			// past it, and its finding stays live, until issue #877 reads a round at its basis.
 			if ([round, ...since].some((each) => namesBasis(set, each))) return [];
 			const dismissal = {
 				record: id,
