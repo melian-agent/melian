@@ -813,14 +813,19 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 		gitIn(repo, "checkout", "--quiet", "--detach", "main");
 
 		expect(await main(["findings", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
-		const decided = (JSON.parse(printed()) as { round: string; read?: unknown }[]).find(
-			(each) => each.round === round,
+		const decided = JSON.parse(printed()) as { round: string; read?: unknown }[];
+		// The round `stage` wrote names no basis, so nothing beyond its own records decided it.
+		expect(decided.map((each) => [each.round === round, "read" in each, each.read])).toEqual(
+			expect.arrayContaining([
+				[true, true, { at: null, basis, dismissals: [] }],
+				[false, false, undefined],
+			]),
 		);
-		expect(decided?.read).toEqual({ at: null, basis, dismissals: [] });
 
 		io.stdout.mockClear();
 		expect(await main(["findings", "main...feature", "--records", `dir:${store}`], io)).toBe(0);
 		expect(printed()).toContain(`Round ${round}\nbasis ${basis}; dismissals applied: none\n`);
+		expect(printed().match(/dismissals applied/g)).toHaveLength(1);
 	});
 
 	it("fails for a directory store that is not there", async () => {
