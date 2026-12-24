@@ -8,10 +8,10 @@ export interface GitHubRepository {
 }
 
 const name = "[A-Za-z0-9_.-]+";
-// Git ends a URL's host at the first `#`, `?` or `/`, and URL parsers disagree on a backslash, so user info and the host
-// hold none of them, and a host holds no `@`: a URL that spells its host any other way names no repository.
+// Git ends a URL's host at the first `#`, `?` or `/`, and URL parsers disagree on a backslash, so user info holds none
+// of them; a host that then holds anything but `github.com` fails the comparison below.
 const userInfo = "(?:[^@/?#\\\\]+@)?";
-const host = "([^@/:?#\\\\]+)";
+const host = "([^/:]+)";
 const remotePatterns = [
 	new RegExp(`^(?:https?|git)://${userInfo}${host}(?::\\d+)?/(${name})/(${name}?)(?:\\.git)?/?$`),
 	new RegExp(`^ssh://${userInfo}${host}(?::\\d+)?/(${name})/(${name}?)(?:\\.git)?/?$`),
