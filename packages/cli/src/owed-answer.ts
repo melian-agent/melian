@@ -1,4 +1,5 @@
-import { readFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { open } from "node:fs/promises";
 import {
 	type AccountPayloadV4,
 	type Changeset,
@@ -26,6 +27,8 @@ import {
 import { OffBranchRead, type RecordSource, StaleRead, type StoreRead } from "./record-source.ts";
 import { CliError, git } from "./repository.ts";
 
+// The most bytes a plan file is read to; a plan names records and rows, far below this.
+export const planByteLimit = 16 * 1024 * 1024;
 /**
  * What a store's records say each lens of a review still owes a read, under committed policy: the coverage answer, and
  * the records and policy it was read from, which a plan names. With no store nothing is recorded, so every file is owed.
@@ -138,6 +141,27 @@ export class OwedAnswer {
 		return { policy, config, tier, floor, commit };
 	}
 
+	// A plan comes from a job without logins, so it may be a FIFO that never ends or a link to a device: it is opened
+	// without waiting on a writer, and read only as a regular file, and only up to the cap, from that one handle.
+	static async #planBytes(path: string): Promise<Buffer> {
+		const handle = await open(path, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
+		try {
+			if (!(await handle.stat()).isFile()) throw new CliError(`the plan at ${path} is not a regular file`);
+			const buffer = Buffer.alloc(planByteLimit + 1);
+			let length = 0;
+			for (;;) {
+				const { bytesRead } = await handle.read(buffer, length, buffer.length - length, null);
+				if (bytesRead === 0) break;
+				length += bytesRead;
+				if (length === buffer.length)
+					throw new CliError(`the plan at ${path} is larger than ${planByteLimit} bytes`);
+			}
+			return buffer.subarray(0, length);
+		} finally {
+			await handle.close();
+		}
+	}
+
 	/**
 	 * Checks the first four steps of a plan against this review: its bytes hash to `plan.sha256`, they are a canonical,
 	 * strictly valid plan, and it names this review's changeset, revision, merge bases `bases` and policy. It reads no
@@ -154,7 +178,7 @@ export class OwedAnswer {
 		const { changeset, source } = options;
 		const { path, sha256 } = options.plan;
 		// The bytes are read once: the hash and the parse both read these, never the file again.
-		const bytes = await readFile(path);
+		const bytes = await OwedAnswer.#planBytes(path);
 		const hash = PlanBytes.hash(bytes);
 		if (hash !== sha256) throw new CliError(`the plan at ${path} hashes to ${hash}, not to --expect-plan ${sha256}`);
 		let file: PlanBytes;

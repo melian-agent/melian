@@ -1,12 +1,16 @@
 import { execFileSync } from "node:child_process";
 import {
+	closeSync,
+	constants,
 	cpSync,
 	mkdirSync,
 	mkdtempSync,
+	openSync,
 	readdirSync,
 	readFileSync,
 	realpathSync,
 	rmSync,
+	symlinkSync,
 	unlinkSync,
 	writeFileSync,
 } from "node:fs";
@@ -43,7 +47,7 @@ import { RecordRepository } from "../../state-git/src/repository.ts";
 import { Remote } from "../../state-git/test/fixtures/remote.ts";
 import type { Io } from "../src/commands.ts";
 import { main } from "../src/main.ts";
-import { OwedAnswer } from "../src/owed-answer.ts";
+import { OwedAnswer, planByteLimit } from "../src/owed-answer.ts";
 import { RecordSource } from "../src/record-source.ts";
 import type * as Repository from "../src/repository.ts";
 
@@ -879,6 +883,64 @@ describe("melian review --plan", { timeout: 60_000 }, () => {
 			`hashes to ${PlanBytes.hash(readFileSync(plan.path))}, not to --expect-plan ${plan.sha256}`,
 		);
 		expect(started.checks).toBe(0);
+	});
+
+	it("refuses a plan that is a FIFO with no writer, without waiting on it", { timeout: 15_000 }, async () => {
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+		const path = join(outside, "plan.fifo");
+		execFileSync("mkfifo", [path]);
+		try {
+			expect(await reviewWith(owed, { path, sha256: "a".repeat(64) })).toBe(2);
+			expect(errors()).toContain(`the plan at ${path} is not a regular file`);
+			expect(started.checks).toBe(0);
+		} finally {
+			// A read that blocked on the FIFO gets its end here, so nothing is left waiting.
+			try {
+				closeSync(openSync(path, constants.O_WRONLY | constants.O_NONBLOCK));
+			} catch {}
+			unlinkSync(path);
+		}
+	});
+
+	it("refuses a plan that links to a device", async () => {
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+		const path = join(outside, "plan-device.json");
+		symlinkSync("/dev/null", path);
+		try {
+			expect(await reviewWith(owed, { path, sha256: "a".repeat(64) })).toBe(2);
+			expect(errors()).toContain(`the plan at ${path} is not a regular file`);
+		} finally {
+			unlinkSync(path);
+		}
+	});
+
+	it("reads a plan through a link to a regular file", async () => {
+		const plan = await planned(owed);
+		const path = join(outside, "plan-link.json");
+		symlinkSync(plan.path, path);
+		try {
+			expect(await reviewWith(owed, { path, sha256: plan.sha256 })).toBe(2);
+			expect(errors()).not.toContain("plan");
+			expect(started.reviews).toBe(1);
+		} finally {
+			unlinkSync(path);
+		}
+	});
+
+	it.each([
+		[planByteLimit, "hashes to"],
+		[planByteLimit + 1, `is larger than ${planByteLimit} bytes`],
+	])("reads a plan of %i bytes only as far as its cap", async (size, said) => {
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+		const path = join(outside, "plan-large.json");
+		writeFileSync(path, Buffer.alloc(size, 0x20));
+		try {
+			expect(await reviewWith(owed, { path, sha256: "a".repeat(64) })).toBe(2);
+			expect(errors()).toContain(said);
+			expect(started.checks).toBe(0);
+		} finally {
+			unlinkSync(path);
+		}
 	});
 
 	it("refuses bytes that are not canonical, though they hash to what it was given", async () => {
