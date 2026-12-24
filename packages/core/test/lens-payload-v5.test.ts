@@ -157,6 +157,66 @@ describe("lens record payload version 5", () => {
 		expect(check(v5({ checked: [answer("p")] }))).toBeDefined();
 	});
 
+	it("takes a handed entry that holds its record only by the fallback", () => {
+		const [first, second] = delivery(v5()).handed as Record<string, RecordJson>[];
+		expect(
+			check(v5({ delivery: { ...delivery(v5()), handed: [{ ...first!, claims: "fallback" }, second!] } })),
+		).toBeUndefined();
+	});
+
+	it("orders entries of one record by their finding", () => {
+		const [first, second] = delivery(v5()).handed as Record<string, RecordJson>[];
+		const same = { ...second!, record: entry.record, finding: "f".repeat(64) };
+		expect(check(v5({ delivery: { ...delivery(v5()), handed: [first!, same] }, held: [] }))).toBeUndefined();
+		expect(check(v5({ delivery: { ...delivery(v5()), handed: [same, first!] }, held: [] }))).toBe(
+			"lists the reports it was handed at /delivery/handed out of order, or one twice",
+		);
+	});
+
+	it("refuses a restated list out of order or with an entry twice", () => {
+		expect(check(v5({ checked: [], held: [other, other] }))).toBe(
+			"lists the reports it restated at /held out of order, or one twice",
+		);
+		expect(check(v5({ checked: [], held: [entry, other] }))).toBeUndefined();
+		expect(check(v5({ checked: [], held: [other, entry] }))).toBe(
+			"lists the reports it restated at /held out of order, or one twice",
+		);
+	});
+
+	it("names the field of a fixed answer whose report is no finding", () => {
+		const answer = { entry, finding: { rule: "unsafe" }, cited, probe: null };
+		expect(check(v5({ checked: [answer] }))).toMatch(/^holds at \/checked a report that .*\/sightings\/0\/finding/);
+	});
+
+	it("refuses a fixed answer that states one of the two files its report cites", () => {
+		const two = Finding.create({
+			rule: "unsafe",
+			message: "Fixed now",
+			file: "src/run.ts",
+			startLine: 7,
+			snippet: "run(input)",
+			occurrence: 0,
+			severity: "P1",
+			cause: "introduced",
+			source: { check: "lens.security", version: source },
+			explanation: { what: "Fixed now", whyHere: "New input", whatToDo: "Validate it" },
+			evidence: [{ file: "src/price.ts", startLine: 1, role: "context", revision: "head", snippet: "x" }],
+		} as Parameters<typeof Finding.create>[0]).toJSON() as unknown as RecordJson;
+		expect(Finding.parse(two).cited()).toEqual(["src/price.ts", "src/run.ts"]);
+		expect(check(v5({ checked: [{ entry, finding: two, cited, probe: null }] }))).toMatch(/\/checked\/0\/cited/);
+	});
+
+	it("reads a version 4 record's findings from its sightings, and a version 3 record's as they are", () => {
+		const sighted = finding("lens.security", source);
+		const { delivery: whole, checked: _, held: __, ...rest } = v5() as Record<string, RecordJson>;
+		const { handed: ___, ...four } = whole as Record<string, RecordJson>;
+		const v4 = { ...rest, v: 4, delivery: four } as Parameters<typeof lensFindings>[0];
+		expect(check(v4 as RecordJson)).toBeUndefined();
+		expect(lensFindings(v4)).toEqual([sighted]);
+		const v3 = { v: 3, sightings: [sighted] } as unknown as Parameters<typeof lensFindings>[0];
+		expect(lensFindings(v3)).toEqual([sighted]);
+	});
+
 	it("refuses a handed entry whose list or claim is not one Melian writes", () => {
 		const [first, second] = delivery(v5()).handed as Record<string, RecordJson>[];
 		expect(check(v5({ delivery: { ...delivery(v5()), handed: [{ ...first!, list: 3 }, second!] } }))).toBeDefined();

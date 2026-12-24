@@ -519,7 +519,8 @@ class CountedRecords {
 					// With no revision there is no head to judge a dismissal against, so its injection stays unlifted.
 					if (record.revision === undefined) barsChecks = true;
 					else {
-						const read = new CountedRead(record, lens, lens.delivery?.shown ?? []);
+						// It covers nothing, so it needs nothing it was shown.
+						const read = new CountedRead(record, lens, []);
 						for (const { finding, cited } of injections) unnamed.push(new Sighting(read, finding, cited));
 					}
 					continue;
