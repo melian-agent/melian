@@ -167,7 +167,8 @@ export class RecordSource {
 			// A store's message can quote git's own words, which a public log must not carry.
 			if (error instanceof RecordError) {
 				const message = `melian/state could not be read from ${this.#text.slice("git:".length)} (${error.code})`;
-				throw at !== undefined && error.code === "offBranch" ? new OffBranchRead(message) : new CliError(message);
+				// Only a read at a commit refuses one as off the branch.
+				throw error.code === "offBranch" ? new OffBranchRead(message) : new CliError(message);
 			}
 			throw error;
 		} finally {

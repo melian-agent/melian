@@ -149,6 +149,32 @@ describe("review --owed-from, --plan and --expect-plan", () => {
 		}
 	});
 
+	it("tells two filesystems' roots apart, though they share an inode", async (context) => {
+		if (process.platform !== "linux" || process.getuid?.() !== 0) {
+			process.stderr.write("skipped: only root on Linux can mount a filesystem\n");
+			context.skip();
+		}
+		const roots = ["one", "other"].map((name) => join(cwd, name));
+		for (const root of roots) {
+			mkdirSync(root);
+			execFileSync("mount", ["-t", "tmpfs", "tmpfs", root]);
+		}
+		try {
+			expect(
+				await main(["review", "main...feature", "--owed-from", "dir:one", "--records", "dir:other"], io),
+			).not.toBe(64);
+			expect(errors()).not.toContain("name one store");
+		} finally {
+			for (const root of roots) execFileSync("umount", [root]);
+		}
+	});
+
+	it("tells an existing store apart from one not made yet", async () => {
+		mkdirSync(join(cwd, "a"));
+		expect(await main(["review", "main...feature", "--owed-from", "dir:a", "--records", "dir:b"], io)).not.toBe(64);
+		expect(errors()).not.toContain("name one store");
+	});
+
 	it("tells two existing stores apart", async () => {
 		mkdirSync(join(cwd, "a"));
 		mkdirSync(join(cwd, "b"));
