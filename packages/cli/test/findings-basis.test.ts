@@ -207,13 +207,16 @@ async function skipping(basis: AccountPayloadV4["basis"], resolves: readonly Sto
 }
 
 // The maintainer's dismissal of `found`, made with the store's records as they stand.
-async function dismissal(found: StoredFinding, fields: { at?: string; kind?: false } = {}): Promise<SharedRecord> {
+async function dismissal(
+	found: StoredFinding,
+	fields: { at?: string; kind?: false; by?: string } = {},
+): Promise<SharedRecord> {
 	const pairs = await TreePairs.ofChange(changeset);
 	const { trigger } = found.properties;
 	return records().made(
 		{
 			finding: found.properties.id,
-			by: "maintainer",
+			by: fields.by ?? "maintainer",
 			reason: "Handled.",
 			at: fields.at ?? "2026-12-21T00:00:00.000Z",
 			severity: "P1",
@@ -260,17 +263,20 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		expect(decided.read).toEqual({ at: tip, basis, dismissals: [] });
 	});
 
-	it("prints what the round was read at above its verdict", async () => {
-		const basis = await share(await earlier(["a.ts", "b.ts"]));
+	it("prints what each round was read at above its verdict, its basis only when it names one", async () => {
+		const first = await earlier(["a.ts", "b.ts"]);
+		const basis = await share(first);
 		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } });
 		const tip = await share(round);
 		gitIn(repo, "checkout", "--quiet", "--detach", "main");
 
 		expect(await main(["findings", "main...feature", "--records", "git:shared"], io)).toBe(0);
 
-		expect(io.stdout.mock.calls.map(([text]) => text).join("")).toContain(
+		const printed = io.stdout.mock.calls.map(([text]) => text).join("");
+		expect(printed).toContain(
 			`Round ${roundId(round)}\nread at melian/state ${tip}; basis ${basis}; dismissals applied: none\n`,
 		);
+		expect(printed).toContain(`Round ${roundId(first)}\nread at melian/state ${tip}; dismissals applied: none\n`);
 	});
 
 	it("reads a round whose basis still owes a file not reviewed", async () => {
@@ -507,5 +513,19 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		const decided = await findingsOf(roundId(round));
 
 		expect([decided.verdict.status, refusal(decided)]).toEqual(["passed", undefined]);
+	});
+	it("names the dismissal its finding carries, not another made at the same time by someone else", async () => {
+		const found = await sighting("b.ts");
+		await share(await earlier(["a.ts", "b.ts"], found));
+		// Both hold, and the finding carries the one listed last; the other, which has no kind, supersedes nothing.
+		const made = [await dismissal(found), await dismissal(found, { kind: false, by: "reviewer" })];
+		const basis = await share(made);
+		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [found]);
+		await share(round);
+
+		const decided = await findingsOf(roundId(round));
+
+		expect(decided.verdict.blocking).toBe(false);
+		expect(made.map(({ id }) => [id])).toContainEqual(decided.read.dismissals);
 	});
 });

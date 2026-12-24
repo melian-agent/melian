@@ -719,6 +719,12 @@ export class ReviewSource {
 		this.source = source;
 	}
 
+	// The commit whose history a basis's policy commit must be on: a pull request's base branch tip, which is its
+	// source, or a range's base.
+	get historyBase(): string {
+		return this.source.kind === "revision" ? this.source.commit : this.changeset.revision.base;
+	}
+
 	static of(changeset: Changeset, source: RepositorySource): ReviewSource {
 		return new ReviewSource(changeset, source);
 	}
@@ -921,9 +927,7 @@ async function recordedFindings(
 		const read = await readShared(remote, () => shared!.read(changeset.id));
 		if (read.commit === null) throw new CliError(`${remote} has no melian/state, so it holds no round`);
 		stored = read.records;
-		// A pull request's source is its base branch's tip, and a range's base is its revision's.
-		const base = source.kind === "revision" ? source.commit : changeset.revision.base;
-		state = storedState(shared, changeset, { tip: read.commit, base }, remote);
+		state = storedState(shared, changeset, { tip: read.commit, base: reviewed.historyBase }, remote);
 	} else {
 		const path = resolve(io.cwd, store.slice("dir:".length));
 		if (!existsSync(path)) throw new CliError(`no record store at ${path}`);

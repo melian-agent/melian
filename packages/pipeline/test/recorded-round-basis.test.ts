@@ -595,4 +595,68 @@ describe("RecordedRound.read at a round's basis", () => {
 
 		expect(reasonOf(decided.verdict) ?? "").not.toContain("which it skips as covered");
 	});
+	// One lens run that sighted both findings, and one verification that judged them as `outcomes` say.
+	async function both(outcomes: readonly ("confirmed" | "refuted")[]) {
+		const findings = [sighting(), sighting("P1", "other-result")];
+		const cited = (await TreePairs.ofChange(changeset)).entries("src/a.ts");
+		const run = records().lens(
+			{ name: "correctness", version: "0123456789ab", level: "careful", request: "a".repeat(64), probe: false },
+			{ status: "done", model: "fake/heavy" },
+			findings.map((finding) => ({ finding, cited: [cited] })),
+		);
+		const judged = records().verification("b".repeat(64), {
+			shown: [run],
+			claims: findings.map((found, index) => ({
+				id: found.properties.id,
+				source: found.properties.source,
+				verification: {
+					verdict: outcomes[index]!,
+					reason: "Read it.",
+					executor: "llm" as const,
+					model: "fake/heavy",
+					version: verifierVersion,
+				},
+				cited: [cited],
+			})),
+			dismissals: [],
+			outcomes: [],
+		});
+		const standing = (found: StoredFinding, verified: string[]): ReadFinding => ({
+			id: found.properties.id,
+			standing: true,
+			sightings: [run.id],
+			verified,
+			refuted: [],
+			dismissed: [],
+			candidate: false,
+			open: [],
+		});
+		return { findings, run, judged, standing };
+	}
+
+	it("carries no sighting of a finding the answer does not hold, though its lens record holds it", async () => {
+		const { findings, run, standing } = await both(["confirmed", "confirmed"]);
+		const [first] = findings;
+		const written = await skipping(basisOf(), { resolves: [first!] });
+
+		const decided = await read(written, stateOf([run], { findings: [standing(first!, [])] }).state);
+
+		expect(decided.verdict.findings.block.map(({ properties }) => properties.id)).toEqual([first!.properties.id]);
+	});
+
+	it("gives a finding no claim the answer gave another, though one verification judged both", async () => {
+		const { findings, run, judged, standing } = await both(["confirmed", "refuted"]);
+		const [first, second] = findings;
+		const written = await skipping(basisOf(), { resolves: [first!, second!] });
+
+		// The answer lets the verification judge the first finding alone, so the second stays unjudged and blocks.
+		const decided = await read(
+			written,
+			stateOf([run, judged], { findings: [standing(first!, [judged.id]), standing(second!, [])] }).state,
+		);
+
+		expect(decided.verdict.findings.block.map(({ properties }) => properties.id).sort()).toEqual(
+			[first!.properties.id, second!.properties.id].sort(),
+		);
+	});
 });

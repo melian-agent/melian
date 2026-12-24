@@ -804,4 +804,42 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 
 		expect((await verdictOf(store, round)).status).toBe("not-reviewed");
 	});
+
+	it("names the basis of a round read from a directory store, and no melian/state commit", async () => {
+		const store = join(repo, "store");
+		await stage(store, "careful", "a.ts");
+		const basis = "e".repeat(40);
+		const round = await skipping(store, (_, base) => ({ policy: base, store: { git: basis } }));
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+
+		expect(await main(["findings", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
+		const decided = (JSON.parse(printed()) as { round: string; read?: unknown }[]).find(
+			(each) => each.round === round,
+		);
+		expect(decided?.read).toEqual({ at: null, basis, dismissals: [] });
+
+		io.stdout.mockClear();
+		expect(await main(["findings", "main...feature", "--records", `dir:${store}`], io)).toBe(0);
+		expect(printed()).toContain(`Round ${round}\nbasis ${basis}; dismissals applied: none\n`);
+	});
+
+	it("fails for a directory store that is not there", async () => {
+		const missing = join(repo, "absent");
+
+		expect(await main(["findings", "main...feature", "--records", `dir:${missing}`], io)).toBe(1);
+
+		expect(errors()).toBe(`melian: no record store at ${missing}\n`);
+	});
+});
+
+describe("ReviewSource.historyBase", () => {
+	it("is a pull request's source, its base branch's tip, and a range's base otherwise", async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const tip = "a".repeat(40);
+
+		expect([
+			ReviewSource.of(changeset, { kind: "revision", commit: tip }).historyBase,
+			ReviewSource.of(changeset, { kind: "worktree" }).historyBase,
+		]).toEqual([tip, changeset.revision.base]);
+	});
 });

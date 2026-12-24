@@ -548,20 +548,21 @@ function answerGap(answer: CoverageAnswer, own: ReadonlySet<string>): string | u
 
 // Each sighting the answer holds standing that the round did not make, as its lens record holds it, and the claims of
 // the verification records that judge its finding. `mergeSightings` keeps the last sighting and claim of a producer, so
-// a reader lists these before the round's own, and of two earlier sightings the higher record ID stands.
+// a reader lists these before the round's own. The answer lists each finding's records in ID order, so of two earlier
+// sightings the higher record ID stands.
 function carriedFrom(answer: CoverageAnswer, records: readonly RecordEnvelope[], own: ReadonlySet<string>): Carried {
 	const byId = new Map(records.map((record) => [SharedRecord.parseEnvelope(record).id, record]));
 	const sightings: StoredFinding[] = [];
 	const claims: VerificationClaim[] = [];
 	for (const finding of answer.findings) {
-		for (const id of [...finding.sightings].sort()) {
+		for (const id of finding.sightings) {
 			const record = byId.get(id)!;
 			// A static check's sightings come from its rerun in every round, so only a lens's are carried.
 			if (own.has(id) || record.kind !== "lens") continue;
 			const found = lensFindings(record.payload as LensPayload | LensPayloadV3) as StoredFinding[];
 			sightings.push(...found.filter(({ properties }) => properties.id === finding.id));
 		}
-		for (const id of [...finding.verified, ...finding.refuted].sort()) {
+		for (const id of [...finding.verified, ...finding.refuted]) {
 			const judged = (byId.get(id)!.payload as VerificationPayload | VerificationPayloadV4)
 				.claims as unknown as VerificationClaim[];
 			claims.push(...judged.filter((claim) => claim.id === finding.id));
