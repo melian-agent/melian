@@ -176,7 +176,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
-	"packages/pipeline/src/dismissed-code.ts": "5d60dafc48de226a1486c28c405466936a14fd1e12936e624f5ec7dc88242709",
+	"packages/pipeline/src/dismissed-code.ts": "7e7d36c832e229f5b966a2f05478a6c9ec09e96be22ef9830bfb8409035e7500",
 
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 

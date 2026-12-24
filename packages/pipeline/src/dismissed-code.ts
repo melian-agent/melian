@@ -18,6 +18,9 @@ type Moves = Pick<LineMap, "map" | "untouchedAt">;
 // At the revision a dismissal was made at, nothing moved.
 const still: Moves = { map: (span) => span, untouchedAt: () => true };
 
+// Lines no map can show untouched.
+const touched: Moves = { map: () => undefined, untouchedAt: () => false };
+
 // How far a dismissal reaches. A later sighting of its finding is covered only inside the lines it names, by the
 // maintainer's ruling of 2026-12-21 on pull request #858. A restatement, which the verifier judged the same, is covered
 // wherever it overlaps them.
@@ -52,18 +55,21 @@ export class RegionMaps {
 		return map;
 	}
 
-	// A path whose tree entry is the same at both commits, both absent included, moved nowhere, whatever it is; only a
-	// changed one needs the line map, which leaves a changed path git cannot diff as text unmapped, so touched.
+	// A path absent at both commits, or a regular file whose entry is the same at both, moved nowhere. Any other entry,
+	// such as a symlink whose target may have changed, or a submodule, is touched at either commit. A changed regular file
+	// needs the line map, which leaves one git cannot diff as text unmapped, so touched.
 	async #read(from: string, to: string, path: string): Promise<Moves> {
 		const entry = async (commit: string) => {
 			const found = (await TreeEntries.at(this.#repoRoot, commit, [path])).get(path);
 			return found === null ? null : { mode: found.mode, oid: found.oid };
 		};
-		const same = await Promise.all([entry(from), entry(to)]).then(
-			([older, newer]) => canonicalJson(older) === canonicalJson(newer),
-			() => false,
-		);
-		return same ? still : LineMap.between(this.#repoRoot, { from, to, path, attributesFrom: this.#present.base });
+		const read = await Promise.all([entry(from), entry(to)]).catch(() => undefined);
+		if (read === undefined) return touched;
+		const [older, newer] = read;
+		const regular = (each: typeof older) => each === null || each.mode === "100644" || each.mode === "100755";
+		if (!regular(older) || !regular(newer)) return touched;
+		if (canonicalJson(older) === canonicalJson(newer)) return still;
+		return LineMap.between(this.#repoRoot, { from, to, path, attributesFrom: this.#present.base });
 	}
 }
 

@@ -139,10 +139,11 @@ describe("DismissedCode", () => {
 			expect((await read(at, appeared, [head("gone.ts", 1, 2)])).untouched()).toBe(false);
 		});
 
-		it("holds while a symlink keeps its target, and ends once it changes", async () => {
+		// A link's own entry says nothing of the file it points to, so it rests on code no map can show untouched.
+		it("never holds on a symlink, whether or not its target changes", async () => {
 			const from = link("a.ts");
 			const same = commit(repo, { "c.ts": "c\n" });
-			expect((await read(from, same, [head("link.ts", 1)])).untouched()).toBe(true);
+			expect((await read(from, same, [head("link.ts", 1)])).untouched()).toBe(false);
 			const moved = link("lib/x.ts");
 			expect((await read(from, moved, [head("link.ts", 1)])).untouched()).toBe(false);
 		});
@@ -169,6 +170,25 @@ describe("DismissedCode", () => {
 		expect((await DismissedCode.read(maps, "not a revision", dismissed)).untouched()).toBe(false);
 		const gone = Revision.key({ base: "0".repeat(40), head: "1".repeat(40) });
 		expect((await DismissedCode.read(maps, gone, dismissed)).untouched()).toBe(false);
+	});
+
+	it("holds nowhere for a dismissal stored with a kind and no frozen sighting", async () => {
+		const lifecycle = {
+			status: "dismissed",
+			history: [],
+			proof: [],
+			dismissedKind: "false-positive",
+			dismissedBy: "Maintainer",
+			dismissedReason: "Constant input.",
+			dismissedAt: "2026-12-20T00:00:00Z",
+		};
+		const state = {
+			revisions: [],
+			items: { f: { lifecycle, sightings: {} } },
+			versions: {},
+		} as unknown as FindingsState;
+		const read = await DismissedFindings.read(repo, { base, head: at }, state);
+		expect(read.holds("f", lifecycle as never, [head("a.ts", 5)])).toBe(false);
 	});
 
 	it("holds nowhere with no regions to rest on", async () => {
@@ -322,5 +342,30 @@ describe("DismissedFindings, by the entries and modes it compares", () => {
 		const linked = commit(repo, {});
 		expect(gitIn(repo, "rev-parse", `${linked}:t.ts`)).toBe(gitIn(repo, "rev-parse", `${file}:t.ts`));
 		expect((await read(linked)).untouched()).toBe(false);
+	});
+
+	it("ends a dismissal citing a symlink whose target file changed, though the link itself did not", async () => {
+		commit(repo, { "target.ts": lines(...twenty("t")) });
+		symlinkSync("target.ts", join(repo, "link.ts"));
+		const dismissedAt = commit(repo, {});
+		const edited_ = commit(repo, { "target.ts": lines(...edited("t", 3, "t changed")) });
+		expect(gitIn(repo, "rev-parse", `${edited_}:link.ts`)).toBe(gitIn(repo, "rev-parse", `${dismissedAt}:link.ts`));
+		const read = (to: string) =>
+			DismissedCode.read(new RegionMaps(repo, { base, head: to }), Revision.key({ base, head: dismissedAt }), [
+				head("link.ts", 1),
+			]);
+		expect((await read(edited_)).untouched()).toBe(false);
+		// A link is never shown untouched, even where its entry is the same at both commits, since its target is not cited.
+		expect((await read(dismissedAt)).untouched()).toBe(false);
+	});
+
+	it("keeps a dismissal citing a path absent at both commits", async () => {
+		const later = commit(repo, { "other.ts": "o\n" });
+		const code = await DismissedCode.read(
+			new RegionMaps(repo, { base, head: later }),
+			Revision.key({ base, head: at }),
+			[head("gone.ts", 1)],
+		);
+		expect(code.untouched()).toBe(true);
 	});
 });
