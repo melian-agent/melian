@@ -336,7 +336,7 @@ export class RecordRepository {
 	// not exist. Each fetch writes a ref of its own and deletes it, so concurrent fetches never share one.
 	async fetch(url: string, branch: string, deadline: Deadline): Promise<string | undefined> {
 		// A caller judged `url` as git resolved it once; a chain of `insteadOf` rules would fetch from another.
-		const resolved = await this.run(["ls-remote", "--get-url", "--", url], deadline);
+		const resolved = await this.run(["ls-remote", "--get-url", "--end-of-options", url], deadline);
 		if (resolved.timedOut) throw unreachable("resolving the clone's origin ran past its deadline");
 		if (resolved.code !== 0)
 			throw new RecordError(
