@@ -4563,13 +4563,13 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 
 		it("about another report of the finding leaves this one's check alone", () => {
 			const made = scenario();
-			const elsewhere = { record: "e".repeat(64), finding: made.entry.finding };
+			const elsewhere = run({ world: W1, sightings: [made.F] });
 			const doubt = onCheck(
 				judged([made.first], made.report, made.now, "confirmed", { sides: R2 }),
 				made.checking,
-				elsewhere,
+				keyOf(elsewhere),
 			);
-			expect(outcome(made, [doubt, round(R2, [made.checking, doubt])])).toEqual(ends);
+			expect(outcome(made, [elsewhere, doubt, round(R2, [made.checking, doubt])])).toEqual(ends);
 		});
 	});
 
@@ -5177,6 +5177,35 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			const whole = [...lost, doubt!, ...answering];
 			expect(summary(answer(whole, W2), { F: made.F })).toEqual(ends);
 			expect(missing(made, whole)).toEqual([]);
+		});
+
+		it("keeps the debt while the copy of the report a doubt names is missing with its round", () => {
+			const made = scenario();
+			const copy = run({ world: W1, sightings: [made.F] });
+			const doubt = doubted({ ...made, first: copy, entry: keyOf(copy) }, ["a.ts"]);
+			const lost = [...made.records, ...doubt];
+			expect(summary(answer(lost, W2), { F: made.F })).toEqual(keeps);
+			expect(missing(made, lost)).toEqual([{ namedBy: doubt[1]!.id, record: copy.id }]);
+		});
+
+		it.each<{ name: string; claim: object }>([
+			{ name: "a report it judges", claim: { from: [{ record: gone, finding: "1".repeat(64) }] } },
+			{
+				name: "a run whose probe it was shown",
+				claim: { probed: [gone], from: [{ record: gone, finding: "1".repeat(64) }] },
+			},
+			{ name: "the run that did the checking", claim: { checks: gone } },
+			{ name: "a doubt it answers", claim: { doubts: [gone] } },
+		])("keeps the debt while a verification no round names names $name that is missing", ({ claim }) => {
+			const made = scenario();
+			const naming = onCheck(
+				judged([made.first], made.report, W2, "refuted", { sides: R2 }),
+				made.checking,
+				made.entry,
+				() => claim,
+			);
+			expect(outcome(made, [naming])).toEqual(keeps);
+			expect(missing(made, [...made.records, naming])).toEqual([{ namedBy: naming.id, record: gone }]);
 		});
 
 		it("keeps the debt while a doubt a confirmation names is missing with the round that named it", () => {

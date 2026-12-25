@@ -95,7 +95,7 @@ export interface ReadCheck {
 	readonly verification: string;
 }
 
-/** A record the changeset does not hold, and the record that names it: a round, or a verification that answers its doubt. */
+/** A record the changeset does not hold, and the round or verification that names it. */
 export interface MissingRecord {
 	readonly namedBy: string;
 	readonly record: string;
@@ -146,7 +146,7 @@ export class CoverageAnswer {
 	readonly legacyDismissals: number;
 	/** Each confirmed fix check that closes a standing sighting or ends a variant's debt. The text shows it, no plan does. */
 	readonly checks: readonly ReadCheck[];
-	/** Each record another record of the changeset names and the store does not hold. While there is one, no fix check counts. */
+	/** Each record a round or a verification of the changeset names and the store does not hold. While there is one, no fix check counts. */
 	readonly missing: readonly MissingRecord[];
 	/**
 	 * The IDs, sorted, of the records the answer rested on, as a round that acts on it lists them in `relied`: the reads
@@ -281,10 +281,16 @@ const namesOf = (sightings: readonly Sighting[]): FindingPair[] => {
 const citingClaims = (payload: { v?: unknown }): VerificationPayload["claims"] =>
 	(payload.v as number) >= 4 ? (payload as VerificationPayload).claims : [];
 
-// The IDs of the doubts a verification's claims answer; none for a record of any other kind.
-const doubtsAnswered = ({ kind, payload }: SharedRecord): readonly string[] =>
+// Every record a verification's claims name: the reports they judge, the runs whose probes their verifier was shown, the
+// run whose check they judge and the doubts they answer. None for a record of any other kind.
+const recordsClaimed = ({ kind, payload }: SharedRecord): readonly string[] =>
 	kind === "verification"
-		? (citingClaims(payload as { v?: unknown }) as readonly CountedClaim[]).flatMap(({ doubts }) => doubts ?? [])
+		? (citingClaims(payload as { v?: unknown }) as readonly CountedClaim[]).flatMap((claim) => [
+				...(claim.from ?? []).map(({ record }) => record),
+				...(claim.probed ?? []),
+				...(claim.checks === undefined ? [] : [claim.checks]),
+				...(claim.doubts ?? []),
+			])
 		: [];
 
 /**
@@ -544,7 +550,7 @@ class CountedRecords {
 	// Whether the changeset holds a lens record, named or not, that stops every fix check on its own: one of a payload
 	// version before 4, whose sightings cite nothing, or one with no revision that flags an injection.
 	readonly barsChecks: boolean;
-	// Each record a round names in any of its lists, or a claim names as a doubt it answers, that the changeset does not
+	// Each record a round names in any of its lists, or a verification in any of its claims, that the changeset does not
 	// hold, by the record that names it and then by its own ID.
 	readonly missing: readonly MissingRecord[];
 	readonly claims: readonly { id: string; claim: CountedClaim; named: ReadonlySet<string> }[];
@@ -584,7 +590,7 @@ class CountedRecords {
 			const unread = records.missing(record).map(({ id }) => id);
 			const others =
 				manifest === undefined
-					? doubtsAnswered(record)
+					? recordsClaimed(record)
 					: [...manifest.replaces, ...manifest.before, ...manifest.relied];
 			for (const id of sorted([...unread, ...others.filter((id) => !held.has(id))]))
 				missing.push({ namedBy: record.id, record: id });
@@ -875,7 +881,7 @@ class FixChecks {
 		this.#verifier = verifier;
 		// "847 injection changeset": no check ends anything while any lens record of the changeset, named or not, is older
 		// than version 4, or flags an injection no dismissal lifts, standing or fallen, in a sighting or a fixed report. Nor
-		// does one while a record another names is missing, since that record may hold a doubt.
+		// does one while a record a round or a verification names is missing, since that record may hold a doubt.
 		const lifts = [...counted.met, ...counted.flags, ...counted.unnamed]
 			.filter((sighting) => sighting.citation.injection)
 			.map((sighting) => judgements.dismissed(sighting.finding.id, [sighting]));
