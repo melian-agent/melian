@@ -171,7 +171,7 @@
 			"survivorClasses": [],
 			"claim": "equivalent",
 			"evidence": {
-				"reason": "Only a task from before version 9 has no run, and the code check above fails it before this line runs."
+				"reason": "Claimed equivalent wrongly, as the review of record found: a dismissal over an earlier build's review reached this line with no run. Fix pass 1 removed the optional chain, and its own inventory covers the code that replaced it."
 			}
 		},
 		{
