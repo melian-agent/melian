@@ -4120,6 +4120,45 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		expect(state(alone)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: true, open: [second.id] });
 	});
 
+	it("settles a sighting both confirmed and refuted as verified, by the confirming claim, in either order", () => {
+		const sighted = run({ world: W1, sightings: [P0()] });
+		const claims = [1, 2, 3, 4].flatMap(() =>
+			(["confirmed", "refuted"] as const).map((outcome) => [outcome, judged([sighted], P0(), W1, outcome)] as const),
+		);
+		const confirming = claims.filter(([outcome]) => outcome === "confirmed").map(([, record]) => record);
+		const refuting = claims.filter(([outcome]) => outcome === "refuted").map(([, record]) => record);
+		const orders = confirming.flatMap((yes) => refuting.map((no) => [yes, no] as const));
+		for (const [yes, no] of [orders.find(([a, b]) => a.id < b.id)!, orders.find(([a, b]) => a.id > b.id)!]) {
+			const [settled] = read(reviewed(sighted, yes, no), { world: W1 }).settled;
+			expect([settled!.state, settled!.claim!.verification.verdict]).toEqual(["verified", "confirmed"]);
+		}
+		const [refuted] = read(reviewed(sighted, refuting[0]!), { world: W1 }).settled;
+		expect([refuted!.state, refuted!.claim!.verification.verdict]).toEqual(["refuted", "refuted"]);
+	});
+
+	it("lets a dismissal supersede one whose report cites the same lines in another order", () => {
+		const world: World = { ...W1, "x.ts": ["5", "5"], "y.ts": ["6", "6"] };
+		const [first, second] = [
+			["x.ts", "y.ts"],
+			["y.ts", "x.ts"],
+		].map((evidence) => finding("a.ts", { evidence }));
+		const sighted = run({ world, sightings: [first!, second!] });
+		const older = dismissal(first!, world);
+		const newer = SharedRecord.parse(
+			{ ...dismissal(second!, world, { reason: "Again." }).toJSON(), supersedes: [older.id] },
+			reviewPayloads,
+		);
+		const { settled } = read([...reviewed(sighted), older, newer], { world });
+		expect(settled.map(({ dismissals }) => dismissals.map(({ record }) => record))).toEqual([[newer.id], [newer.id]]);
+	});
+
+	it("settles a fallen sighting as open, with no lines, dismissal or claim", () => {
+		const F = finding("a.ts", { evidence: ["x.ts"] });
+		const fell = run({ world: { ...W1, "x.ts": ["5", "5"] }, sightings: [F] });
+		const { settled } = read(reviewed(fell), { world: { ...W1, "x.ts": ["5", "6"] } }, ["trust-boundary"]);
+		expect(settled).toStrictEqual([{ ...named(fell, F)[0]!, state: "open", sighting: F, dismissals: [] }]);
+	});
+
 	it("closes a planner's sighting in a probing record by a claim that names no probe, since it reports by reading", () => {
 		const planned = finding("a.ts", { level: "careful@planner" });
 		const record = run({ world: W1, sightings: [planned], probe: true });

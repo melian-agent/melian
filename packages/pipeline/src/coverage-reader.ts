@@ -779,8 +779,7 @@ class Judgements {
 							other.record.supersedes.includes(record.id) && answered(other.payload) === answered(payload),
 					) && this.#covers(payload, { finding, cited }),
 			)
-			.map(({ record, payload }) => sharedDismissal(record, payload))
-			.sort((a, b) => (a.record < b.record ? -1 : 1));
+			.map(({ record, payload }) => sharedDismissal(record, payload));
 	}
 
 	// What closes `sighting` alone: a dismissal first, whatever judged it, then a confirming claim before a refuting one.
@@ -960,7 +959,7 @@ export class CoverageReader {
 						: judgements.settle(sighting, advises.has(sighting), left(sighting)),
 				]),
 			);
-			settled.push(...[...alone].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, each]) => each));
+			settled.push(...alone.values());
 			return {
 				id,
 				standing: standing.length > 0,
@@ -975,8 +974,7 @@ export class CoverageReader {
 		if (rows.some(({ reasons }) => reasons.includes("injection"))) {
 			const names = new Set(settled.map(({ record, finding }) => `${record} ${finding}`));
 			const attempts = new Map(voids.sightings.map((each) => [`${each.record.id} ${each.hash}`, each]));
-			for (const [name, attempt] of [...attempts].sort(([a], [b]) => (a < b ? -1 : 1)))
-				if (!names.has(name)) settled.push(unsettled(attempt, present));
+			for (const [name, attempt] of attempts) if (!names.has(name)) settled.push(unsettled(attempt, present));
 		}
 		return new CoverageAnswer({
 			settled,
