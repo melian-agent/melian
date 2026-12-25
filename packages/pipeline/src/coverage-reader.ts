@@ -78,8 +78,8 @@ export interface ReadCandidate {
 }
 
 /**
- * A confirmed fix check that ends a fallen sighting's debt: the finding, the report it checks, the checking lens
- * record and the verification that confirmed it.
+ * A confirmed fix check that closes a sighting, a fallen one or a standing one: the finding, the report it checks, the
+ * checking lens record and the verification that confirmed it.
  */
 export interface ReadCheck {
 	readonly finding: string;
@@ -131,7 +131,7 @@ export class CoverageAnswer {
 	readonly stoppedShort: number;
 	/** Version 1 dismissals of the changeset, which apply nowhere. */
 	readonly legacyDismissals: number;
-	/** Each confirmed fix check that ends a fallen sighting's debt, which the text shows and no plan holds. */
+	/** Each confirmed fix check that closes a sighting, which the text shows and no plan holds. */
 	readonly checks: readonly ReadCheck[];
 
 	constructor(fields: Omit<CoverageAnswer, "render" | "plan" | "covered">) {
@@ -536,8 +536,14 @@ class CountedRecords {
 					continue;
 				}
 				const lens = payload as LensPayload;
-				const flagged =
-					lens.v === 5 ? lens.checked.filter(({ finding }) => Finding.parse(finding).injectionAttempt()) : [];
+				// An answer also states the files of the report it answers. A flag keeps its own alone, as a dismissal of it states.
+				const flagged = (lens.v === 5 ? lens.checked : []).flatMap(({ finding, cited }) => {
+					const report = Finding.parse(finding);
+					const own = report.cited();
+					return report.injectionAttempt()
+						? [{ finding, cited: cited.filter(({ path }) => own.includes(path)) }]
+						: [];
+				});
 				if (named === undefined) {
 					const injections = [
 						...lens.sightings.filter(({ finding }) => Finding.parse(finding).injectionAttempt()),
@@ -583,6 +589,9 @@ class CountedRecords {
 	}
 }
 
+// A claim that closes a sighting: the ID of its verification record, and its verdict.
+type Closing = { readonly record: string; readonly verdict: CountedClaim["verification"]["verdict"] };
+
 /** Which verifications, refutations and dismissals apply to each standing finding now (rule 5). */
 class Judgements {
 	readonly #records: CountedRecords;
@@ -609,14 +618,13 @@ class Judgements {
 	}
 
 	// What closes each of the finding's open sightings, by the one rule of the owed-only round decision: a standing one by a
-	// claim whose `from` names it, or by a dismissal that applies to it, unless its lens has left the policy, when only a
-	// dismissal does. `fallen` are its fallen sightings still owed, which nothing here closes. The finding is decided only
-	// once every open sighting is closed.
+	// claim `closing` gives for it, or by a dismissal that applies to it. `fallen` are its fallen sightings still owed, which
+	// nothing here closes. The finding is decided only once every open sighting is closed.
 	of(
 		id: string,
 		standing: readonly Sighting[],
 		fallen: readonly Sighting[],
-		left: (sighting: Sighting) => boolean,
+		closing: (sighting: Sighting) => readonly Closing[],
 	): Omit<ReadFinding, "id" | "standing" | "sightings" | "candidate"> {
 		const verified: string[] = [];
 		const refuted: string[] = [];
@@ -624,13 +632,12 @@ class Judgements {
 		const open = [...fallen];
 		let byDismissal = 0;
 		for (const sighting of standing) {
-			const closing = left(sighting) ? [] : this.closing(id, sighting);
+			const claims = closing(sighting);
 			const dismissing = this.dismissed(id, [sighting]);
-			if (closing.length === 0 && dismissing.length === 0) open.push(sighting);
+			if (claims.length === 0 && dismissing.length === 0) open.push(sighting);
 			if (dismissing.length > 0) byDismissal++;
 			dismissed.push(...dismissing);
-			for (const { id: record, claim } of closing)
-				(claim.verification.verdict === "refuted" ? refuted : verified).push(record);
+			for (const { record, verdict } of claims) (verdict === "refuted" ? refuted : verified).push(record);
 		}
 		if (open.length > 0) return { verified: [], refuted: [], dismissed: [], open: namesOf(open) };
 		return {
@@ -642,17 +649,18 @@ class Judgements {
 		};
 	}
 
-	// The claims on `id` that apply to `sighting`, each with its verification record's ID.
-	closing(id: string, sighting: Sighting): readonly { id: string; claim: CountedClaim }[] {
-		return this.#records.claims.filter(
-			({ claim, named }) => claim.id === id && this.#applies(claim, named, sighting),
-		);
+	// The verifier's own claims on `sighting`'s finding that apply to it.
+	closing(sighting: Sighting): readonly Closing[] {
+		return this.#records.claims
+			.filter(({ claim, named }) => claim.id === sighting.finding.id && this.#applies(claim, named, sighting))
+			.map(({ id, claim }) => ({ record: id, verdict: claim.verification.verdict }));
 	}
 
 	// A claim closes a sighting its `from` names, by record and hash, under the sighting's own source and every entry it
 	// cites, when every entry the claim cites is the present one. A probing sighting also needs its record in `probed`, and
 	// in `named`, the records named beside the claim's by the rounds that count it. A claim on a fix check closes nothing
-	// until the check is built, and neither does one the committed verifier route would not run or an earlier verifier wrote.
+	// here, only by {@link FixChecks}'s rule, and neither does one the committed verifier route would not run or an earlier
+	// verifier wrote.
 	#applies(claim: CountedClaim, named: ReadonlySet<string>, sighting: Sighting): boolean {
 		const { source } = sighting.finding.properties;
 		return (
@@ -878,6 +886,32 @@ export class CoverageReader {
 				const names = changed.has(path) ? lenses.lenses(path).map(({ name }) => name) : lenses.unchanged(path);
 				return !names.includes(sighting.record.payload.name);
 			});
+		const checks = new FixChecks(counted, present, (model) => lenses.verifierAccepts(model), judgements);
+		const confirmed = new Map<string, ReadCheck>();
+		const checked = (variant: { name: string; version: string }, sighting: Sighting) => {
+			const check = checks.confirmed(variant, sighting);
+			if (check !== undefined) confirmed.set(canonicalJson(check), check);
+			return check;
+		};
+		// What closes a standing sighting: the verifier's own claims on it, and the confirmed check of every present variant
+		// that owns its record, each answering for itself. A file outside the change has no policy digest here, so no check does.
+		const closing = (sighting: Sighting): readonly Closing[] => {
+			const { path } = sighting.citation;
+			const variants = (changed.has(path) ? lenses.lenses(path) : [])
+				.filter(({ name }) => name === sighting.record.payload.name)
+				.map((lens) => ({ name: lens.name, version: lens.version, digest: lenses.digest(path, lens)?.value }));
+			const found = variants
+				.filter((variant) => sighting.record.speaksFor(variant, path, variants))
+				.map((variant) => checked(variant, sighting));
+			const all = found.filter((check) => check !== undefined);
+			return [
+				...judgements.closing(sighting),
+				...(all.length === found.length ? all : []).map(({ verification }) => ({
+					record: verification,
+					verdict: "refuted" as const,
+				})),
+			];
+		};
 		// A fallen sighting's debt ends once a sighting of its finding by the variant stands again at its severity or higher,
 		// unless a claim that applies to the re-sighting refutes it, by the maintainer's answer "855 refuted resight keeps debt".
 		const resighted = (variant: { name: string; version: string }, fallen: Sighting) =>
@@ -888,17 +922,11 @@ export class CoverageReader {
 					each.record.payload.version === variant.version &&
 					each.stands(present) &&
 					stricter(each.finding.original(), fallen.finding.original()) === each.finding.original() &&
-					!judgements.closing(each.finding.id, each).some(({ claim }) => claim.verification.verdict === "refuted"),
+					!closing(each).some(({ verdict }) => verdict === "refuted"),
 			);
 		const owing = new Set<Sighting>();
-		const checks = new FixChecks(counted, present, (model) => lenses.verifierAccepts(model), judgements);
-		const confirmed = new Map<string, ReadCheck>();
-		const ended = (variant: { name: string; version: string }, fallen: Sighting) => {
-			if (resighted(variant, fallen)) return true;
-			const check = checks.confirmed(variant, fallen);
-			if (check !== undefined) confirmed.set(canonicalJson(check), check);
-			return check !== undefined;
-		};
+		const ended = (variant: { name: string; version: string }, fallen: Sighting) =>
+			resighted(variant, fallen) || checked(variant, fallen) !== undefined;
 		const { rows, stopped } = this.#rows(present, lenses, voids, ended, owing);
 		const ids = sorted(counted.sightings.map(({ finding }) => finding.id));
 		const candidates: ReadCandidate[] = [];
@@ -907,14 +935,15 @@ export class CoverageReader {
 			const fallen = counted.sightings.filter(
 				(each) => each.finding.id === id && !each.stands(present) && (owing.has(each) || left(each)),
 			);
-			const judged = judgements.of(id, standing, fallen, left);
+			const claimed = (sighting: Sighting) => (left(sighting) ? [] : closing(sighting));
+			const judged = judgements.of(id, standing, fallen, claimed);
 			// A verifier may judge an open sighting, but no reader can show it a probing sighting's probes, which only its own
 			// round holds, nor a lens's evidence once the lens has left the policy; either keeps the finding undecided.
 			const asked = standing.filter(
 				(sighting) =>
 					!sighting.probing() &&
 					!left(sighting) &&
-					judgements.closing(id, sighting).length === 0 &&
+					closing(sighting).length === 0 &&
 					judgements.dismissed(id, [sighting]).length === 0,
 			);
 			const candidate = asked.length > 0;
