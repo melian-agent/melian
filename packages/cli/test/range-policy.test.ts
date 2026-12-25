@@ -192,6 +192,17 @@ describe("ReviewSource.ofRange", { timeout: 60_000 }, () => {
 		await expect(Changeset.resolve(repo, "heads/main...feature")).resolves.toBeDefined();
 	});
 
+	it("refuses a remote branch's name that a pushed tag shares", async () => {
+		gitIn(repo, "update-ref", "refs/remotes/origin/main", "main");
+		await expect(Changeset.resolve(repo, "origin/main...feature")).resolves.toBeDefined();
+		gitIn(repo, "update-ref", "refs/tags/origin/main", "feature");
+
+		await expect(Changeset.resolve(repo, "origin/main...feature")).rejects.toMatchObject({
+			code: "ambiguousRef",
+			ref: "origin/main",
+		});
+	});
+
 	it("refuses a shared name where git speaks another language", async () => {
 		gitIn(repo, "update-ref", "refs/tags/main", "feature");
 		const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();

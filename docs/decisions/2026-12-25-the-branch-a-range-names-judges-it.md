@@ -15,7 +15,7 @@ Example: a branch holds one commit that empties the list of checks in `melian.ya
 ## Choice
 
 - A range's policy, lenses and standards come from the commit the base it names is at: `main`'s tip for `main...feature`. `review`, `coverage` and `findings` share it, through `ReviewSource.ofRange`. The diff still starts at the merge base.
-- A range whose head is checked out still reads the working tree, since its author runs Melian. What Melian takes from the base even then comes from the same commit: whether shared records count, the mutation check's settings, and the policy a coverage answer reads.
+- A range whose head is checked out still reads the working tree, since its author runs Melian. Three things Melian takes from the base even then come from the same commit: whether shared records count, the mutation check's settings, and the policy a coverage answer reads. The others are listed below.
 - The base is read once, when the range is resolved. Every use in a command is of that one commit, though the branch moves.
 - A base that can no longer be read is refused. For the policy, Melian never falls back to the merge base.
 - A name that several refs share is refused, with advice to write one in full, such as `refs/heads/main`. git reads a tag before a branch, so whoever pushes a tag named `main` would otherwise pick the policy. Melian asks git with its warning on, since a person's configuration can turn it off. The refusal covers both sides of a range.
@@ -29,9 +29,11 @@ The other way was to refuse a range whose merge base the branch was never at. It
 
 - A lens run's key holds the commit its standards were read from. When the named branch moves, even by an unrelated commit, a repeat of the same range asks every lens again, as a pull request's does. The coordinator chose to take that commit out of the key later, with [the parked fix on issue #921](https://github.com/melian-agent/melian/issues/921#issuecomment-8074855029).
 - A mutation run's stored results are kept under the policy commit. So once the named branch moves, the next mutation run of a range that is not checked out starts cold, as a pull request's does.
+- A coverage plan names its policy commit. So a plan made for a range is refused once the named branch moves, as a pull request's is, and is made again.
 
 ## What still reads the merge base
 
-- For a checked-out range, the probe settings and the writer trust that `review.ts` reads, and the Enola policy files. The probe settings apply only when the person vouches for the head, and all of it is on their own machine.
+- For a checked-out range, Enola's rules. A commit the change made can so switch one off, though the base branch and the working tree both hold it. The commit has to be stored with the run and held in its key, so [issue #932](https://github.com/melian-agent/melian/issues/932) carries it.
+- For a checked-out range, the probe settings and the writer trust that `review.ts` reads. They apply only when the person vouches for the head, on their own machine.
 - The Stryker configuration a lens's `list_mutants` tool reads, for a range and a pull request alike. It decides which mutants the lens is shown, so it can hide one from the lens. The merge base sits in a stored task's input, so moving it is a change of its own.
 - The Stryker configuration `melian mutants list` reads for a range. It lists mutants and judges nothing.
