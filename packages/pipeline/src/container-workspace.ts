@@ -3,18 +3,18 @@ import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { platform as hostPlatform } from "node:os";
 import { isAbsolute } from "node:path";
-import type { Readable } from "node:stream";
+import { ContainerCommand, type ToolProcess, type ToolResult } from "./container-command.ts";
 import {
 	type AdapterCommand,
-	type AdapterExit,
 	type AdapterRequest,
 	type NetworkReach,
 	type PrepareScope,
 	type WorkspaceAdapter,
 	WorkspaceError,
 	type WorkspaceRecipe,
-	workspaceLimits,
 } from "./workspace.ts";
+
+export type { ToolProcess, ToolResult } from "./container-command.ts";
 
 /**
  * The fixed shape of a command's machine under Apple's `container` tool. Every command runs in a machine of its own,
@@ -59,21 +59,6 @@ function listedEntries(result: ToolResult, what: string): Record<string, unknown
 	return entries;
 }
 
-/** What one call to the tool returned. */
-export interface ToolResult {
-	readonly code: number;
-	readonly stdout: string;
-	readonly stderr: string;
-}
-
-/** A started client of the tool, as much of a child process as the adapter reads. */
-export interface ToolProcess {
-	readonly stdout: Readable | null;
-	readonly stderr: Readable | null;
-	once(event: "close", listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown;
-	once(event: "error", listener: (error: Error) => void): unknown;
-}
-
 export interface ContainerAdapterOptions {
 	/** Where to look for the tool, in place of {@link containerSettings}' fixed list. */
 	readonly paths?: readonly string[];
@@ -102,11 +87,6 @@ function called(tool: string, args: readonly string[], timeout: number): Promise
 
 function spawned(tool: string, args: readonly string[]): ToolProcess {
 	return spawn(tool, args, { env: {}, stdio: ["ignore", "pipe", "pipe"] });
-}
-
-// A call the tool answers with "not found" found nothing left to end, which is what ending wants.
-function gone(result: ToolResult): boolean {
-	return result.code === 0 || result.stderr.includes("notFound");
 }
 
 /**
@@ -324,13 +304,21 @@ export class ContainerAdapter implements WorkspaceAdapter {
 			name,
 			marker,
 			output,
-			grace: this.#grace,
-			kill: (what) =>
-				this.#call(
-					tool,
-					what === "kill" ? ["kill", name] : ["delete", "--force", name],
-					containerSettings.callTimeout,
-				),
+			ending: {
+				noun: "machine",
+				tool: "container tool",
+				grace: this.#grace,
+				kills: containerSettings.kills,
+				launchText: containerSettings.launchText,
+				// A call the tool answers with "not found" found nothing left to end.
+				gone: (result) => result.code === 0 || result.stderr.includes("notFound"),
+				kill: (what) =>
+					this.#call(
+						tool,
+						what === "kill" ? ["kill", name] : ["delete", "--force", name],
+						containerSettings.callTimeout,
+					),
+			},
 		});
 	}
 }
@@ -354,112 +342,5 @@ class ContainerPrepare implements PrepareScope {
 
 	close(): Promise<void> {
 		return this.#remove();
-	}
-}
-
-// One command's machine. Output before the marker's line is the tool's own; after it, the command's.
-class ContainerCommand implements AdapterCommand {
-	readonly #name: string;
-	readonly #exit: Promise<AdapterExit>;
-	readonly #closed: Promise<boolean>;
-	readonly #kill: (what: "kill" | "delete") => Promise<ToolResult>;
-	readonly #grace: number;
-	readonly #process: ToolProcess;
-	#ending: Promise<void> | undefined;
-
-	constructor(
-		process: ToolProcess,
-		options: {
-			name: string;
-			marker: string;
-			output: (chunk: Buffer) => void;
-			grace: number;
-			kill: (what: "kill" | "delete") => Promise<ToolResult>;
-		},
-	) {
-		this.#name = options.name;
-		this.#kill = options.kill;
-		this.#grace = options.grace;
-		this.#process = process;
-		const expected = Buffer.from(`${options.marker}\n`);
-		let head = Buffer.alloc(0);
-		let started = false;
-		let early: Buffer[] = [];
-		let launch = Buffer.alloc(0);
-		const keep = (chunk: Buffer) => {
-			launch = Buffer.concat([launch, chunk]).subarray(0, containerSettings.launchText);
-		};
-		process.stdout?.on("data", (chunk: Buffer) => {
-			if (started) return options.output(chunk);
-			head = Buffer.concat([head, chunk]);
-			if (head.length < expected.length && expected.subarray(0, head.length).equals(head)) return;
-			if (head.subarray(0, expected.length).equals(expected)) {
-				started = true;
-				for (const each of early) options.output(each);
-				early = [];
-				const rest = head.subarray(expected.length);
-				if (rest.length > 0) options.output(rest);
-				return;
-			}
-			keep(head);
-			head = Buffer.alloc(0);
-		});
-		// The command's standard error can arrive before its standard output's marker, so it waits for the marker.
-		process.stderr?.on("data", (chunk: Buffer) => {
-			if (started) return options.output(chunk);
-			// Past the largest output limit a workspace takes, the workspace cuts the output anyway.
-			if (early.reduce((sum, each) => sum + each.length, 0) <= workspaceLimits.output.max) early.push(chunk);
-		});
-		this.#exit = new Promise<AdapterExit>((resolve, reject) => {
-			process.once("error", (error) =>
-				reject(new WorkspaceError("unavailable", `the container tool did not start: ${error.message}`)),
-			);
-			process.once("close", (code, signal) => {
-				if (started) return resolve({ exitCode: code, signal });
-				const text = Buffer.concat([launch, head, ...early])
-					.subarray(0, containerSettings.launchText)
-					.toString("utf8")
-					.trim();
-				reject(new WorkspaceError("unavailable", `the command never started${text === "" ? "" : `: ${text}`}`));
-			});
-		});
-		this.#closed = this.#exit.then(
-			() => true,
-			() => true,
-		);
-	}
-
-	wait(): Promise<AdapterExit> {
-		return this.#exit;
-	}
-
-	end(): Promise<void> {
-		this.#ending ??= this.#end();
-		return this.#ending;
-	}
-
-	// A kill sent before the tool has made the machine finds nothing, and the machine then starts, so Melian kills again
-	// until the client exits, which it does once its machine is gone.
-	async #end(): Promise<void> {
-		let failure = "";
-		for (let attempt = 0; attempt < containerSettings.kills; attempt++) {
-			const killed = await this.#kill("kill");
-			if (!gone(killed)) failure = killed.stderr.trim();
-			const exited = await Promise.race([
-				this.#closed,
-				new Promise<false>((resolve) => setTimeout(() => resolve(false), this.#grace).unref()),
-			]);
-			if (exited) {
-				const deleted = await this.#kill("delete");
-				if (!gone(deleted))
-					throw new Error(`the machine ${this.#name} could not be deleted: ${deleted.stderr.trim()}`);
-				return;
-			}
-		}
-		this.#process.stdout?.destroy();
-		this.#process.stderr?.destroy();
-		throw new Error(
-			`the machine ${this.#name} did not stop after ${containerSettings.kills} kills${failure === "" ? "" : `: ${failure}`}`,
-		);
 	}
 }
