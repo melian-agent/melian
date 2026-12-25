@@ -19,5 +19,5 @@ The reader lists such a report in the finding's new field `advice`. It is not op
 - **A run that moved on to a deeper run is not advice.** Its verifier judges what the deeper run left standing. A quick run that its level's ceiling stopped has no deeper run and no verifier, so its reports stay advice.
 - **A deeper report brings the advice along.** When a verifier must judge another report of the same finding, it sees this text too, as it does within one review.
 - **Closing another text hides no advice.** A refutation or a dismissal of the other report leaves this text standing, so the finding reads neither refuted nor dismissed.
-- **Advice pays no debt but that of other advice.** To end a deeper report's debt would turn a blocking finding into advice. Whether it leaves one is [a decision of its own](2026-12-25-advice-leaves-no-debt.md).
+- **Advice pays no debt.** It never ends the debt another report left, since that would turn a blocking finding into advice. Whether it leaves one is [a decision of its own](2026-12-25-advice-leaves-no-debt.md).
 - **Floors still apply.** `advice` says only that no judgement is owed. The part that puts carried findings in the verdict must resolve them with the trust floors, so an injection attempt nobody verified still needs acknowledgement. The attempt also voids the reads of its file until it is dismissed.

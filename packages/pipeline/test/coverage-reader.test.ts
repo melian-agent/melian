@@ -3617,7 +3617,8 @@ describe("rule 6 at later heads", () => {
 	it("keeps owing the file when the fixed finding is dismissed, since a dismissal applies only to a standing sighting", () => {
 		const F = finding("a.ts", { evidence: ["lib/x.ts"] });
 		const then: World = { ...W1, "lib/x.ts": ["5", "6"] };
-		const now: Now = { world: { ...W1, "lib/x.ts": ["5", "7"] }, sides: R2 };
+		// The lines the dismissal cites are untouched, so only the sighting's fall keeps it from applying.
+		const now: Now = { world: { ...W1, "lib/x.ts": ["5", "7"] }, sides: R2, lines: { "lib/x.ts": unmoved } };
 		const records = [
 			...reviewed(run({ world: then, sightings: [F] })),
 			dismissal(F, then),
@@ -5256,6 +5257,17 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			const I = injection("a.ts");
 			const flagged = run({ world: W2, sides: R2, lens: "trust-boundary", sightings: [I] });
 			expect(outcome(scenario(), [flagged, dismissal(I, W2, { sides: R2 })])).toEqual(ends);
+		});
+
+		it("lifts such an injection by its lines once its file changed", () => {
+			const before: World = { ...W1, "b.ts": ["3", "3"] };
+			const world: World = { ...W2, "b.ts": ["3", "4"] };
+			const I = injection("b.ts");
+			const flagged = run({ world: before, lens: "trust-boundary", shown: ["b.ts"], sightings: [I] });
+			const made = scenario({ now: world });
+			const extra = [flagged, dismissal(I, before)];
+			expect(outcome(made, extra, world, { "b.ts": unmoved })).toEqual(ends);
+			expect(outcome(made, extra, world)).toEqual(keeps);
 		});
 
 		it("lets no check end anything while a lens record no round names flags an injection", () => {
