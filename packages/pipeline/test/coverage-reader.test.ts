@@ -44,6 +44,7 @@ import { PolicyDigest } from "../src/policy-digest.ts";
 import { probeClaimKey } from "../src/probing.ts";
 import type { LensRunOutcome } from "../src/review-records.ts";
 import { ReviewRecords } from "../src/review-records.ts";
+import { countedSightings, settle } from "../src/settled-round.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
 import { baseAndHead, commit, gitIn, removeRepository } from "./fixtures/repo.ts";
 
@@ -4634,15 +4635,15 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			records: [...reviewed(first), checking, verification, round(R2, named)],
 		};
 	}
-	const answer = (records: readonly SharedRecord[], world: World, lines: Now["lines"] = {}) =>
-		read(records, { world, sides: R2, lines });
+	const answer = (records: readonly SharedRecord[], world: World, lines?: Now["lines"]) =>
+		read(records, { world, sides: R2, ...(lines === undefined ? {} : { lines }) });
 	const ends = ["a.ts correctness: covered", "F: fallen"];
 	const keeps = ["a.ts correctness: changedFinding,fileChanged", "F: fallen,open"];
 	const outcome = (
 		made: ReturnType<typeof scenario>,
 		extra: readonly SharedRecord[] = [],
 		world = made.now,
-		lines: Now["lines"] = {},
+		lines?: Now["lines"],
 	) => summary(answer([...made.records, ...extra], world, lines), { F: made.F });
 
 	it("ends the debt when the verifier refutes the earlier finding at the code the check rests on", () => {
@@ -4708,16 +4709,16 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 
 	it("gives one answer whatever order the records arrive in, and the same once rebuilt", () => {
 		const made = scenario();
-		const forward = JSON.stringify(answer(made.records, made.now));
-		expect(JSON.stringify(answer([...made.records].reverse(), made.now))).toBe(forward);
-		expect(
-			JSON.stringify(
-				answer(
-					made.records.map((record) => SharedRecord.parse(record.toJSON(), reviewPayloads)),
-					made.now,
-				),
-			),
-		).toBe(forward);
+		// `covering` is a function of the answer, new each time.
+		const stated = (records: readonly SharedRecord[]) => {
+			const { covering: _, ...rest } = answer(records, made.now);
+			return rest;
+		};
+		const forward = stated(made.records);
+		expect(stated([...made.records].reverse())).toEqual(forward);
+		expect(stated(made.records.map((record) => SharedRecord.parse(record.toJSON(), reviewPayloads)))).toEqual(
+			forward,
+		);
 	});
 
 	describe("a doubt", () => {
@@ -5438,9 +5439,10 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			const flagged = run({ world: before, lens: "trust-boundary", shown: ["b.ts"], sightings: [I] });
 			const made = scenario({ now: world });
 			const records = [...made.records, ...reviewed(flagged), dismissal(I, before)];
-			const now = (lines: Now["lines"]) => summary(answer(records, world, lines), { F: made.F, I });
+			const now = (lines?: Now["lines"]) => summary(answer(records, world, lines), { F: made.F, I });
 			expect(now({ "b.ts": unmoved })).toEqual([...ends, "I: fallen,open"]);
-			expect(now({ "b.ts": rewritten })).toEqual([...keeps, "I: fallen,open"]);
+			// An edit inside the injected lines ends the lift.
+			expect(now()).toEqual([...keeps, "I: fallen,open"]);
 		});
 
 		it("reads a lens record no round names and that flags nothing as nothing, with no revision too", () => {
@@ -5539,6 +5541,26 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			});
 			expect(result.checks).toHaveLength(1);
 		});
+
+		// The confirmation is filed under the checking report's level, which is not the level of the report it closes.
+		it.each(["quick", "careful"] as const)(
+			"settles a %s report as refuted, so a round that counts it reads it so",
+			(level) => {
+				const plain = finding("a.ts", { level });
+				const F = {
+					...plain,
+					properties: { ...plain.properties, failureScenario: "A caller gets the wrong result" },
+				};
+				const made = scenario({ F, first: { world: W2, sides: R2, level } });
+				const result = answer(made.records, W2);
+				expect(result.settled).toMatchObject([
+					{ ...named(made.first, F)[0]!, state: "refuted", claim: { verification: { verdict: "refuted" } } },
+				]);
+				const { findings, advice } = settle(countedSightings(result, []), () => core.defaultConfig);
+				expect(findings.map((each) => [each.id, each.refuted()])).toEqual([[F.properties.id, true]]);
+				expect([...advice]).toEqual([]);
+			},
+		);
 
 		it("is not asked about a fallen report that was advice, which owes nothing", () => {
 			const F = finding("a.ts", { level: "quick" });

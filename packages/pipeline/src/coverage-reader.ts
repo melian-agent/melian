@@ -301,8 +301,7 @@ const same = (left: FileEntries, right: FileEntries | undefined) =>
 		canonicalJson({ path: right.path, base: right.base, head: right.head });
 const rank = (level: string) => scrutinyLevels.indexOf(level as (typeof scrutinyLevels)[number]);
 const unsettled = (sighting: Sighting, present: PresentChange): SettledSighting => ({
-	record: sighting.record.id,
-	finding: sighting.key.finding,
+	...sighting.key.pair(),
 	state: "open",
 	sighting: sighting.stored as StoredFinding,
 	// Nothing maps the lines of one that has fallen and no dismissal answers.
@@ -1034,7 +1033,6 @@ class Judgements {
 	}
 
 	// What closes `sighting` alone: a dismissal first, whatever judged it, then a confirming claim before a refuting one.
-	// `closing` holds the claims on it: a fix check's confirmation refutes it, as a verifier's refutation does.
 	settle(sighting: Sighting, advice: boolean, closing: readonly Closing[]): SettledSighting {
 		const regions = sighting.regions(this.#present);
 		const dismissals = this.covering(sighting.finding, regions);
@@ -1043,8 +1041,7 @@ class Judgements {
 		const judged = claim?.verification.verdict === "refuted" ? "refuted" : "verified";
 		const state = dismissals.length > 0 ? "dismissed" : claim !== undefined ? judged : advice ? "advice" : "open";
 		return {
-			record: sighting.record.id,
-			finding: sighting.key.finding,
+			...sighting.key.pair(),
 			state,
 			sighting: sighting.stored as StoredFinding,
 			...regionsNow(regions),
@@ -1109,6 +1106,9 @@ const answers = (claim: CountedClaim, doubt: { id: string; claim: CountedClaim }
 	(claim.doubts ?? []).includes(doubt.id) &&
 	doubt.claim.cited.every(({ path }) => claim.cited.some((each) => each.path === path));
 
+// A confirmed fix check, and the claim that confirms it, which refutes the report it checks.
+type ConfirmedCheck = { readonly check: ReadCheck; readonly claim: CountedClaim };
+
 // Whether a confirmed fix check closes a sighting for a lens variant, by the fix-check decision as the shared-key decision
 // amends it. A check and every claim on it name the sighting by its key alone.
 class FixChecks {
@@ -1138,10 +1138,7 @@ class FixChecks {
 	}
 
 	// The check that closes `sighting` for `variant`, the first by verification record, or `undefined` for none.
-	confirmed(
-		variant: { name: string; version: string },
-		sighting: Sighting,
-	): { check: ReadCheck; claim: CountedClaim } | undefined {
+	confirmed(variant: { name: string; version: string }, sighting: Sighting): ConfirmedCheck | undefined {
 		const doubts = this.#counted.doubts.filter(({ claim }) => claim.from!.some((pair) => sighting.key.names(pair)));
 		if (this.#barred || doubts.some(({ claim }) => this.#stated(claim))) return undefined;
 		// The set holds its records in ID order, so the first claim found is the first by verification record.
@@ -1272,7 +1269,7 @@ export class CoverageReader {
 			const found = variants
 				.filter((variant) => sighting.record.speaksFor(variant, path, variants))
 				.map((variant) => checks.confirmed(variant, sighting));
-			const all = found.filter((check) => check !== undefined);
+			const all = found.filter((each) => each !== undefined);
 			// A check by some of the variants closes nothing, so the answer does not list it.
 			const closed = all.length === found.length ? all : [];
 			for (const { check } of closed) list(check);
@@ -1281,8 +1278,6 @@ export class CoverageReader {
 				...closed.map(({ check, claim }) => ({ record: check.verification, claim })),
 			];
 		};
-		// A fallen sighting's debt ends once a sighting of its finding by the variant stands again at its severity or higher,
-		// unless a claim that applies to the re-sighting refutes it, by the maintainer's answer "855 refuted resight keeps debt".
 		// A removed lens's report advises too, by the maintainer's ruling "Removed lens advises", unless it is an injection
 		// attempt, which waits for a person.
 		const advises = new Set(
@@ -1296,6 +1291,8 @@ export class CoverageReader {
 		// report's debt. An injection attempt does leave a debt, since a floor holds one at acknowledge though nobody judged
 		// it, and advice like it ends that.
 		const judged = counted.sightings.filter((sighting) => !advises.has(sighting) || sighting.citation.injection);
+		// A fallen sighting's debt ends once a sighting of its finding by the variant stands again at its severity or higher,
+		// unless a claim that applies to the re-sighting refutes it, by the maintainer's answer "855 refuted resight keeps debt".
 		const resighted = (variant: { name: string; version: string }, fallen: Sighting) =>
 			judged.some(
 				(each) =>
@@ -1340,7 +1337,7 @@ export class CoverageReader {
 				(sighting) =>
 					!sighting.probing() &&
 					!left(sighting) &&
-					claimed(sighting).length === 0 &&
+					closing(sighting).length === 0 &&
 					judgements.dismissed(sighting).length === 0,
 			);
 			const candidate = asked.some((sighting) => !advises.has(sighting));
@@ -1384,7 +1381,7 @@ export class CoverageReader {
 			};
 		});
 		if (rows.some(({ reasons }) => reasons.includes("injection"))) {
-			const names = new Set(settled.map(({ record, finding }) => FindingKey.from({ record, finding }).text));
+			const names = new Set(settled.map((each) => FindingKey.from(each).text));
 			const attempts = new Map(voids.sightings.map((each) => [each.key.text, each]));
 			for (const [name, attempt] of attempts) if (!names.has(name)) settled.push(unsettled(attempt, present));
 		}
