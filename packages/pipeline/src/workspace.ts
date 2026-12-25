@@ -132,7 +132,10 @@ export interface WorkspaceAdapter extends CommandStarter {
 	readonly kind: string;
 	/** What the network the adapter gives prepare reaches, which the key of a kept prepare result holds. */
 	readonly reach: NetworkReach;
-	/** Why no workspace can open here for `recipe`, or `undefined` when one can. Creates and runs nothing. */
+	/**
+	 * Why no workspace can open here for `recipe`, or `undefined` when one can. Creates nothing a workspace keeps, and
+	 * runs nothing of the recipe's; an adapter may run its own check, as Docker's proves gVisor's kernel.
+	 */
 	unavailable(recipe: WorkspaceRecipe): Promise<string | undefined>;
 	/** Opens a network for one prepare's commands, on {@link WorkspaceAdapter.reach}. */
 	prepare(): Promise<PrepareScope>;
