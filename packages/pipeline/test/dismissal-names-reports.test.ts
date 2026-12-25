@@ -687,6 +687,18 @@ describe("pushes", slow, () => {
 		const d = (await dismiss(T, finding(), {}, { applies: both }))!;
 		const out = await decide(T, { naming: [d], applies: both });
 		expect([named(d), out.status, out.states]).toEqual([2, "success", ["dismissed P1"]]);
+		expect(out.answer.findings[0]!.dismissed).toEqual([idOf(d)]);
+	});
+	it("a report of two files that fell for one of them did not stand, so its dismissal answers it alone", async () => {
+		const f = finding({ cites: [["lib/x.ts", 10, 10]] });
+		const S = await sighted(f);
+		commit(repo, { "lib/x.ts": thirty("x", { 20: "x twenty" }) });
+		const T = [...S, ...(await round([await run([], { shown: ["a.ts", "b.ts", "lib/x.ts"] })]))];
+		const d = (await dismiss(T, f))!;
+		const out = await decide(T, { naming: [d] });
+		expect([out.status, out.answer.findings[0]!.dismissed]).toEqual(["success", [idOf(d)]]);
+		const again = await sighted(finding({ cites: [["lib/x.ts", 10, 10]], why: "Again" }));
+		expect(await status([...T, ...again], { naming: [d] })).toBe("failure");
 	});
 	it("P7 a mitigating file changed ends a dismissal of a standing report and of a fallen one", async () => {
 		const S = await sighted();
@@ -728,6 +740,19 @@ describe("static checks and guardrails", slow, () => {
 		expect(await status([...S, ...(await reviewed("static.tsc", at(12)))], { naming: [d] })).toBe("failure");
 		commit(repo, { "a.ts": `new\n${thirty("a", { 5: "a five again" })}` });
 		expect(await status([...S, ...(await reviewed("static.tsc", at(6)))], { naming: [d] })).toBe("failure");
+	});
+	it("a static report named at a later head than its round's answers nothing there", async () => {
+		const S = await reviewed("static.tsc", at(5));
+		commit(repo, { "a.ts": `new\n${thirty("a", base)}` });
+		const now = await reviewed("static.tsc", at(5));
+		const d = (await dismiss([...S, ...now], at(5)))!;
+		const [round, record] = [S.at(-1)!.id, S.find(({ kind }) => kind === "check")!.id];
+		const stale: Naming = {
+			...d,
+			payload: { ...d.payload, sightings: [{ round, record, finding: canonicalHash(at(5)) }] },
+		};
+		expect(await status(now, { naming: [d], store: [...S, ...now] })).toBe("success");
+		expect(await status([...S, ...now], { naming: [stale] })).toBe("failure");
 	});
 	it("T3 a policy notice's dismissal ends at any edit to its file", async () => {
 		const notice = (blob: string) =>

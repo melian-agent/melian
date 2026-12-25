@@ -819,7 +819,7 @@ class CountedRecords {
 			}
 		}
 		const vouchers = new Map<string, ReadonlySet<string>>();
-		const byId = new Map(own.map((record) => [record.id, record]));
+		const byId = new Map(records.records().map((record) => [record.id, record]));
 		const reads: CountedRead[] = [];
 		const sightings: Sighting[] = [];
 		const planted: Sighting[] = [];
@@ -853,7 +853,7 @@ class CountedRecords {
 				if (lens.delivery !== null) reads.push(read);
 				const kept = keptBy(
 					lens,
-					[...named].flatMap((id) => byId.get(id) ?? []),
+					[...named].map((id) => byId.get(id)!),
 				);
 				sightings.push(...each.filter(({ finding }) => kept(finding.id)));
 			} else if (record.kind === "verification")
@@ -943,11 +943,10 @@ class Judgements {
 	}
 
 	/**
-	 * The dismissals that close `sighting`, which has fallen, by naming it. `silent` says whether its lens has read its file
+	 * The dismissals that close `sighting` once it has fallen, by naming it, and none while it stands. `silent` says whether its lens has read its file
 	 * again with every edit in place and did not report it.
 	 */
 	waiving(sighting: Sighting, silent = false): SharedDismissalRecord[] {
-		if (sighting.stands(this.#present)) return [];
 		return this.#records.naming.standing.flatMap(({ record, payload, reports }) => {
 			const { revision } = payload;
 			const named = reports.find((each) => sighting.key.names({ record: each.record, finding: each.hash }));
