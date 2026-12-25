@@ -12,6 +12,7 @@ import {
 	realpathSync,
 	rmSync,
 	symlinkSync,
+	watch,
 	writeFileSync,
 } from "node:fs";
 import type * as nodeFsPromises from "node:fs/promises";
@@ -1305,6 +1306,18 @@ describe("SandboxAdapter.start", () => {
 		expect(sandbox.policies[0]!.deny).toContain(join(host.home, ".npmrc"));
 		expect(sandbox.policies[0]!.deny).not.toContain(join(root, "decoy"));
 		expect(sandbox.policies[0]!.deny).not.toContain(join(root, "decoy-user"));
+	});
+
+	it("names npm's empty project for this process, so a later open removes one a dead run left", async () => {
+		const made = new Set<string | null>();
+		const watcher = watch(join(root, "scratch"), (_, name) => made.add(name));
+		try {
+			await started();
+			const project = new RegExp(`^melian-npm-[0-9a-f]{16}-${process.pid}-[0-9a-f]{8}$`);
+			await vi.waitFor(() => expect([...made].filter((name) => name?.match(project))).toHaveLength(1));
+		} finally {
+			watcher.close();
+		}
 	});
 
 	it("reads no .npmrc of the checkout it is given, which npm run reads inside the sandbox", async () => {

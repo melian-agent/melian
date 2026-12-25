@@ -772,7 +772,9 @@ describe("start", () => {
 			args.slice(0, end).filter((arg) => !arg.startsWith("melian-ws-") && !arg.startsWith("type=bind"));
 		expect(flags(check, at)).toEqual(flags(command, command.indexOf(image)));
 		expect(check[check.indexOf("--mount") + 1]).toMatch(
-			/^type=bind,source=.*melian-docker-check-[^,]*,target=\/work$/,
+			new RegExp(
+				`^type=bind,source=[^,]*/melian-docker-check-[0-9a-f]{16}-${process.pid}-[0-9a-f]{8}(/[^,]*)?,target=/work$`,
+			),
 		);
 	});
 
