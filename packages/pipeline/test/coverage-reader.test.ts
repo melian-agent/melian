@@ -972,6 +972,11 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		expect(summary(read(both, { world }), { F: wider }).slice(1)).toEqual(["F: candidate"]);
 		const each = [...both, dismissal(wider, world)];
 		expect(summary(read(each, { world }), { F: wider }).slice(1)).toEqual(["F: dismissed"]);
+		const twice = [
+			...reviewed(run({ world, sightings: [narrow] }), run({ world, sightings: [narrow] })),
+			dismissal(narrow, world),
+		];
+		expect(summary(read(twice, { world }), { F: narrow }).slice(1)).toEqual(["F: dismissed"]);
 	});
 
 	it("applies no dismissal that cites more than the standing sighting", () => {

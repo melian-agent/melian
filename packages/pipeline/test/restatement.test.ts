@@ -1,6 +1,7 @@
 import { rmSync } from "node:fs";
 import {
 	Changeset,
+	type DismissalKind,
 	defaultConfig,
 	everyRecordCounts,
 	Finding,
@@ -12,6 +13,7 @@ import {
 	Revision,
 	reviewPayloads,
 	SharedRecord,
+	type StoredFinding,
 } from "@melian-agent/core";
 import {
 	backgroundContext as context,
@@ -23,6 +25,7 @@ import {
 	type Review,
 	readFindings,
 	recordDismissal,
+	recordRevision,
 	reviewChangeset,
 	type TaskId,
 } from "@melian-agent/pipeline";
@@ -38,14 +41,17 @@ import {
 	textOf,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AdjudicationTask, VerdictDocument } from "../src/adjudication.ts";
+import { TreePairs } from "../src/file-coverage.ts";
 import {
 	dismissedRoots,
+	dismissFinding,
 	FindingsDocument,
 	findingsVersion,
 	replaceCheckFindings,
 	verificationClaims,
 } from "../src/findings.ts";
-import { ReviewIndex } from "../src/review-index.ts";
+import { ReviewIndex, type ReviewIndexState } from "../src/review-index.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import type * as Verification from "../src/verification.ts";
 import { type VerificationInput, verificationRequest } from "../src/verification.ts";
@@ -108,6 +114,7 @@ const dismissal = {
 	by: "Tal <tal@melian.invalid>",
 	reason: "Every user here has a manager.",
 	at: "2026-10-04T01:00:00.000Z",
+	kind: "false-positive" as DismissalKind,
 };
 
 const deterministicRan = [
@@ -146,6 +153,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
 	waves.off = false;
+	vi.restoreAllMocks();
 	await harness.close(context);
 	vi.unstubAllEnvs();
 	rmSync(repo, { recursive: true, force: true });
@@ -182,6 +190,26 @@ function script(
 	]);
 }
 
+// Replaces `root`'s dismissal at `at` in the store, as a dismissal that landed before a newer review moved its revision
+// to newest would. `melian dismiss` refuses an older revision once a newer review has, so it cannot reach this race.
+async function redismiss(target: Harness, root: string, at: Revision, replaced: typeof dismissal) {
+	const owner = await target.root(context);
+	const state = (await target.snapshot(FindingsDocument, owner.id, context))!;
+	const { dismissedSeverity, dismissedSighting } = state.items[root]!.lifecycle;
+	const cited = Finding.from({
+		...dismissedSighting!.sighting,
+		properties: { ...dismissedSighting!.sighting.properties, status: "new" },
+	} as StoredFinding).cited();
+	const pairs = await TreePairs.ofPaths(repo, at.base, at.head, cited);
+	await owner.commit(
+		(tx) =>
+			dismissFinding(tx, owner.id, root, replaced, Revision.key(at), dismissedSeverity, undefined, (path) =>
+				pairs.entries(path),
+			),
+		context,
+	);
+}
+
 // A verifier that confirms every claim as the same as `root`, and replaces `root`'s dismissal during its first
 // judgement; `judged` settles once that judgement has its replacement.
 function replacingVerifier(root: string, at: Revision, replaced: typeof dismissal) {
@@ -193,7 +221,7 @@ function replacingVerifier(root: string, at: Revision, replaced: typeof dismissa
 	const verify = async (messages: Messages) => {
 		if (pending) {
 			pending = false;
-			await recordDismissal({ harness, revision: at, id: root, dismissal: replaced, repoRoot: repo });
+			await redismiss(harness, root, at, replaced);
 			settle();
 		}
 		const claims = [...systemPromptOf(messages).matchAll(/Claim c[1-9][0-9]* finding ([0-9a-f]+)/g)].map(
@@ -296,6 +324,7 @@ describe("a dismissal carrying to a restatement", () => {
 			by: "melian",
 			reason: dismissal.reason,
 			at: dismissal.at,
+			kind: dismissal.kind,
 			inheritedFrom: root,
 		});
 		expect(JSON.stringify(second.verdict.toJSON())).not.toContain("Tal");
@@ -350,6 +379,7 @@ describe("a dismissal carrying to a restatement", () => {
 			by: "melian",
 			reason: dismissal.reason,
 			at: dismissal.at,
+			kind: dismissal.kind,
 			inheritedFrom: root,
 		});
 	});
@@ -525,7 +555,16 @@ describe("a dismissal carrying to a restatement", () => {
 		expect(judgements(asked[verifierMarker]!)).toBe(2);
 		expect(second.verdict.attention()).toEqual([]);
 		expect(second.verdict.dismissed.map((each) => [each.id, each.properties.dismissal])).toEqual([
-			[restated!.id, { by: "melian", reason: replaced.reason, at: replaced.at, inheritedFrom: root }],
+			[
+				restated!.id,
+				{
+					by: "melian",
+					reason: replaced.reason,
+					at: replaced.at,
+					inheritedFrom: root,
+					kind: "false-positive" as const,
+				},
+			],
 		]);
 		const owner = (await harness.root(context)).id;
 		const links = (await harness.snapshot(FindingsDocument, owner, context))!.inherited?.[
@@ -752,14 +791,7 @@ describe("a dismissal carrying to a restatement", () => {
 						entry?.verification === undefined &&
 						lensTask?.state.status === "terminal"
 					) {
-						if (!crashed)
-							await recordDismissal({
-								harness: target,
-								revision: first,
-								id: root,
-								dismissal: replaced,
-								repoRoot: repo,
-							});
+						if (!crashed) await redismiss(target, root, first, replaced);
 						crashed = true;
 						throw new Error("the process died");
 					}
@@ -775,7 +807,16 @@ describe("a dismissal carrying to a restatement", () => {
 		const [restated] = retry.findings;
 		expect(retry.verdict.attention()).toEqual([]);
 		expect(retry.verdict.dismissed.map((each) => [each.id, each.properties.dismissal])).toEqual([
-			[restated!.id, { by: "melian", reason: replaced.reason, at: replaced.at, inheritedFrom: root }],
+			[
+				restated!.id,
+				{
+					by: "melian",
+					reason: replaced.reason,
+					at: replaced.at,
+					inheritedFrom: root,
+					kind: "false-positive" as const,
+				},
+			],
 		]);
 		expect((await harness.snapshot(FindingsDocument, owner, context))!.inherited?.[at]?.[restated!.id]).toMatchObject(
 			{
@@ -1129,7 +1170,7 @@ describe("a dismissal carrying to a restatement", () => {
 			at: "2026-10-05T01:00:00.000Z",
 		};
 		const first = await Changeset.resolve(repo, "main...feature~1");
-		await recordDismissal({ harness, revision: first.revision, id: root, dismissal: replaced, repoRoot: repo });
+		await redismiss(harness, root, first.revision, replaced);
 		// The link names the old dismissal, which no longer stands, so a read shows the restatement live.
 		const at = Revision.key(await revision());
 		const owner = (await harness.root(context)).id;
@@ -1143,6 +1184,7 @@ describe("a dismissal carrying to a restatement", () => {
 			by: "melian",
 			reason: replaced.reason,
 			at: replaced.at,
+			kind: replaced.kind,
 			inheritedFrom: root,
 		});
 	});
@@ -1480,7 +1522,7 @@ describe("showing a carried dismissal", () => {
 		const { verdict } = await review();
 		const text = verdict.render(new Rendering({ all: true }));
 		expect(text.split("\n").filter((line) => line.startsWith("    Dismissed"))).toEqual([
-			`    Dismissed, inherited from ${root}, at ${dismissal.at}: ${dismissal.reason}`,
+			`    Dismissed, inherited from ${root}, at ${dismissal.at}, a false positive: ${dismissal.reason}`,
 		]);
 		expect(text).not.toContain("Tal");
 		expect(verdict.reviewStatus()).toEqual({
@@ -1503,5 +1545,195 @@ describe("showing a carried dismissal", () => {
 		const text = verdict.render(new Rendering({ all: true, ids: true }));
 		expect(text.split("\n").filter((line) => /inherited|Likely the same|Dismissed/.test(line))).toEqual([]);
 		expect(verdict.dismissed).toEqual([]);
+	});
+});
+
+describe("the order reviews start in", { timeout: 60_000 }, () => {
+	const order = async () =>
+		(await harness.snapshot(FindingsDocument, (await harness.root(context)).id, context))!.revisions;
+	// A newer review starts while this one's lens runs, as a push and a second `melian review` would.
+	const later = "later-base..later-head";
+	const startLater = async () => {
+		const owner = await harness.root(context);
+		await owner.commit((tx) => recordRevision(tx, owner.id, later), context);
+	};
+
+	it("ends a review not reviewed, changing no lifecycle, when a newer revision's review started after it", async () => {
+		scriptConversations(fake, [
+			{
+				match: correctness,
+				replies: [
+					async () => {
+						await startLater();
+						return fauxAssistantMessage("Done.");
+					},
+				],
+			},
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+		]);
+		const reviewed = Revision.key(await revision());
+		await expect(review()).rejects.toMatchObject({
+			name: "ReviewError",
+			code: "superseded",
+			message: expect.stringContaining(`a review of ${later} started after this review of ${reviewed}`),
+			lenses: ["contracts", "correctness"],
+		});
+		expect(await order()).toEqual([reviewed, later]);
+	});
+
+	it("ends a review not reviewed, recording no verdict, when a newer revision's review starts while its verifier judges", async () => {
+		// With no wave, the verifier judges only after the reopen commit, so the newer review starts past that fence.
+		waves.off = true;
+		const owner = await harness.root(context);
+		// A first revision before this one, so the newest is the last of three and not the second.
+		await owner.commit((tx) => recordRevision(tx, owner.id, "first-base..first-head"), context);
+		let started = false;
+		const verify = async (messages: Messages) => {
+			// This review's reopen commit has passed; a newer review starts before its adjudication records.
+			if (!started) {
+				started = true;
+				await startLater();
+			}
+			const claims = [...systemPromptOf(messages).matchAll(/Claim c[1-9][0-9]* finding ([0-9a-f]+)/g)].map(
+				(m) => m[1]!,
+			);
+			return scriptVerifier(
+				messages,
+				Object.fromEntries(claims.map((id) => [id, { verdict: "confirmed" as const, matches: {} }])),
+			);
+		};
+		scriptConversations(fake, [
+			{ match: correctness, replies: [report(nullDeref), fauxAssistantMessage("Done.")] },
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+			{ match: verifierMarker, replies: [verify, verify, verify, verify] },
+		]);
+		const reviewed = Revision.key(await revision());
+		await expect(review()).rejects.toMatchObject({
+			name: "ReviewError",
+			code: "superseded",
+			message: expect.stringContaining(`a review of ${later} started after this review of ${reviewed}`),
+			lenses: [],
+			findings: [expect.objectContaining({ ruleId: nullDeref.rule })],
+		});
+		expect(started).toBe(true);
+		expect((await harness.snapshot(VerdictDocument, owner.id, context))?.verdicts[reviewed]).toBeUndefined();
+	});
+
+	it("records a verdict when a review a newer revision superseded runs again with unchanged input", async () => {
+		waves.off = true;
+		const adjudicate = AdjudicationTask.definition.phases.adjudicate;
+		const reviewed = Revision.key(await revision());
+		const ran: number[] = [];
+		let before: ReviewIndexState | undefined;
+		vi.spyOn(AdjudicationTask.definition.phases, "adjudicate").mockImplementation(
+			async (task, runtime, taskContext) => {
+				if (ran.length === 0) {
+					const owner = await harness.root(context);
+					before = structuredClone(await harness.snapshot(ReviewIndex, owner.id, context));
+				}
+				ran.push(runtime.taskId);
+				await adjudicate(task, runtime, taskContext);
+			},
+		);
+		let started = false;
+		const verify = async (messages: Messages) => {
+			if (!started) {
+				started = true;
+				await startLater();
+				// The newer review's own entry, which the superseded adjudication must leave as it is.
+				const owner = await harness.root(context);
+				await owner.commit(async (tx) => {
+					const index = await tx.doc(ReviewIndex, owner.id);
+					index.reviews = { ...index.reviews, [later]: { lenses: [] } };
+				}, context);
+			}
+			const claims = [...systemPromptOf(messages).matchAll(/Claim c[1-9][0-9]* finding ([0-9a-f]+)/g)].map(
+				(m) => m[1]!,
+			);
+			return scriptVerifier(
+				messages,
+				Object.fromEntries(claims.map((id) => [id, { verdict: "confirmed" as const, matches: {} }])),
+			);
+		};
+		scriptConversations(fake, [
+			{ match: correctness, replies: [report(nullDeref), fauxAssistantMessage("Done.")] },
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+			{ match: verifierMarker, replies: [verify, verify, verify, verify] },
+		]);
+		await expect(review()).rejects.toMatchObject({ code: "superseded" });
+		// Only the superseded task leaves the index: this revision keeps the rest of its entry, and the newer one its own.
+		const { adjudication, ...kept } = before!.reviews[reviewed]!;
+		expect(adjudication?.task).toBe(ran[0]);
+		expect(before!.reviews[later]).toBeDefined();
+		const owner = await harness.root(context);
+		expect(await harness.snapshot(ReviewIndex, owner.id, context)).toEqual({
+			...before,
+			reviews: { ...before!.reviews, [reviewed]: kept },
+		});
+		// The same review again: its lenses and verifier attach, so only the adjudication can decide anew.
+		const again = await review();
+		expect(again.verdict.findings.block.map(({ ruleId }) => ruleId)).toEqual([nullDeref.rule]);
+		const stored = (await harness.snapshot(VerdictDocument, owner.id, context))!;
+		expect(stored.verdicts[reviewed]).toBeDefined();
+		// The retry decided in a task of its own, not by attaching to the one the newer revision superseded.
+		expect(ran).toHaveLength(2);
+		expect(ran[1]).not.toBe(ran[0]);
+		expect(stored.decisions?.[reviewed]?.task).toBe(ran[1]);
+	});
+
+	it("names a replaced adjudication, not a newer revision, when a review of its own revision replaced it", async () => {
+		const adjudicate = AdjudicationTask.definition.phases.adjudicate;
+		vi.spyOn(AdjudicationTask.definition.phases, "adjudicate").mockImplementationOnce(
+			async (task, runtime, taskContext) => {
+				const owner = await harness.root(context);
+				const at = Revision.key(task.input);
+				// Another review of this revision has created its own adjudication task since.
+				await owner.commit(async (tx) => {
+					const index = await tx.doc(ReviewIndex, owner.id);
+					const entry = index.reviews[at]!;
+					index.reviews = {
+						...index.reviews,
+						[at]: { ...entry, adjudication: { ...entry.adjudication!, task: -1 } },
+					};
+				}, context);
+				await adjudicate(task, runtime, taskContext);
+			},
+		);
+		scriptConversations(fake, [
+			{ match: correctness, replies: [fauxAssistantMessage("Done.")] },
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+		]);
+		const reviewed = Revision.key(await revision());
+		await expect(review()).rejects.toMatchObject({
+			name: "ReviewError",
+			code: "adjudicationFailed",
+			message: `adjudication of ${reviewed} did not complete: a later review of the head with other input replaced it`,
+		});
+		expect(await order()).toEqual([reviewed]);
+	});
+
+	it("records the verdict of a review whose revision is the newest of three", async () => {
+		const owner = await harness.root(context);
+		for (const each of ["first-base..first-head", later])
+			await owner.commit((tx) => recordRevision(tx, owner.id, each), context);
+		scriptConversations(fake, [
+			{ match: correctness, replies: [fauxAssistantMessage("Done.")] },
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+		]);
+		const reviewed = Revision.key(await revision());
+		await review();
+		expect(await order()).toEqual(["first-base..first-head", later, reviewed]);
+		expect((await harness.snapshot(VerdictDocument, owner.id, context))?.verdicts[reviewed]).toBeDefined();
+	});
+
+	it("moves a review's revision last when it starts again and attaches to its earlier lens task", async () => {
+		scriptConversations(fake, [
+			{ match: correctness, replies: [fauxAssistantMessage("Done.")] },
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+		]);
+		await review();
+		await startLater();
+		await review();
+		expect(await order()).toEqual([later, Revision.key(await revision())]);
 	});
 });

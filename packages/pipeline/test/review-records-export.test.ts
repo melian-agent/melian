@@ -553,7 +553,14 @@ describe("a review that names a record store", () => {
 	});
 });
 
-const dismissal = { by: "Maintainer", reason: "a is meant to be 2 now.", at: "2026-11-16T00:00:00.000Z" };
+const dismissal = {
+	by: "Maintainer",
+	reason: "a is meant to be 2 now.",
+	at: "2026-11-16T00:00:00.000Z",
+	kind: "false-positive" as const,
+};
+// A dismissal as one stored before findings document version 11 was: with no kind.
+const { kind: _, ...unkinded } = dismissal;
 const dismissalsOf = (stored: RecordEnvelope[]) => stored.filter(({ kind }) => kind === "dismissal");
 
 // A review, and its finding dismissed as `melian dismiss --records` dismisses it, into `store`, or with no store when
@@ -600,7 +607,7 @@ describe("a review that names a record store after a dismissal", () => {
 				kind: "dismissal",
 				key: id,
 				payload: {
-					v: 1,
+					v: 2,
 					by: dismissal.by,
 					reason: dismissal.reason,
 					at: dismissal.at,
@@ -621,6 +628,10 @@ describe("a review that names a record store after a dismissal", () => {
 						hash: lifecycle.dismissedTrigger!.hash,
 						proof: JSON.parse(JSON.stringify(lifecycle.dismissedTrigger!.proof)),
 					},
+					kind: dismissal.kind,
+					mitigatedBy: null,
+					cited: JSON.parse(JSON.stringify(lifecycle.dismissedCited)),
+					mitigating: [],
 				},
 			},
 		]);
@@ -741,12 +752,11 @@ describe("a review that names a record store after a dismissal", () => {
 		const id = first.verdict.all().find(({ ruleId }) => ruleId === "changed-return")!.id;
 		const root = await harness!.root(context);
 		const { base, head } = first.changeset.revision;
-		await root.commit((tx) => dismissFinding(tx, root.id, id, dismissal, `${base}..${head}`), context);
+		await root.commit((tx) => dismissFinding(tx, root.id, id, unkinded, `${base}..${head}`), context);
 
 		const { stored } = await review(store);
-		expect((await harness!.snapshot(FindingsDocument, root.id, context))!.items[id]!.lifecycle.status).toBe(
-			"dismissed",
-		);
+		// A dismissal with no kind holds nowhere, so the review reopens it.
+		expect((await harness!.snapshot(FindingsDocument, root.id, context))!.items[id]!.lifecycle.status).toBe("new");
 		expect(dismissalsOf(stored)).toEqual([]);
 	});
 
@@ -756,14 +766,14 @@ describe("a review that names a record store after a dismissal", () => {
 		const id = first.verdict.all().find(({ ruleId }) => ruleId === "changed-return")!.id;
 		const root = await harness!.root(context);
 		const { base, head } = first.changeset.revision;
-		await root.commit((tx) => dismissFinding(tx, root.id, id, dismissal, `${base}..${head}`), context);
+		await root.commit((tx) => dismissFinding(tx, root.id, id, unkinded, `${base}..${head}`), context);
 
 		const made = await recordDismissal({
 			harness: harness!,
 			repoRoot: repo,
 			revision: first.changeset.revision,
 			id,
-			dismissal,
+			dismissal: unkinded,
 			records: { store, changeset: first.changeset.id },
 		});
 
