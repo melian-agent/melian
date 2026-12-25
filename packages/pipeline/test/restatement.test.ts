@@ -1681,13 +1681,24 @@ describe("the order reviews start in", { timeout: 60_000 }, () => {
 		expect(stored.decisions?.[reviewed]?.task).toBe(ran[1]);
 	});
 
-	it("names a replaced adjudication, not a newer revision, when a review of its own revision replaced it", async () => {
+	it("names a replaced adjudication, not a newer revision nor the verdict of the review of its own revision that replaced it", async () => {
+		scriptConversations(fake, [
+			{ match: correctness, replies: [fauxAssistantMessage("Done.")] },
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+		]);
+		const reviewed = Revision.key(await revision());
+		const { verdict } = await review();
+		const owned = await harness.root(context);
+		await owned.commit(async (tx) => {
+			const document = await tx.doc(FindingsDocument, owned.id);
+			document.versions = { ...document.versions, [reviewed]: (document.versions[reviewed] ?? 0) + 1 };
+		}, context);
 		const adjudicate = AdjudicationTask.definition.phases.adjudicate;
 		vi.spyOn(AdjudicationTask.definition.phases, "adjudicate").mockImplementationOnce(
 			async (task, runtime, taskContext) => {
 				const owner = await harness.root(context);
 				const at = Revision.key(task.input);
-				// Another review of this revision has created its own adjudication task since.
+				// Another review of this revision has created its own adjudication task since, and decided.
 				await owner.commit(async (tx) => {
 					const index = await tx.doc(ReviewIndex, owner.id);
 					const entry = index.reviews[at]!;
@@ -1695,15 +1706,11 @@ describe("the order reviews start in", { timeout: 60_000 }, () => {
 						...index.reviews,
 						[at]: { ...entry, adjudication: { ...entry.adjudication!, task: -1 } },
 					};
+					(await tx.doc(VerdictDocument, owner.id)).verdicts[at] = structuredClone(verdict.toJSON());
 				}, context);
 				await adjudicate(task, runtime, taskContext);
 			},
 		);
-		scriptConversations(fake, [
-			{ match: correctness, replies: [fauxAssistantMessage("Done.")] },
-			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
-		]);
-		const reviewed = Revision.key(await revision());
 		await expect(review()).rejects.toMatchObject({
 			name: "ReviewError",
 			code: "adjudicationFailed",
