@@ -92,13 +92,13 @@ export class ContainerCommand implements AdapterCommand {
 			process.once("close", (code, signal) => {
 				if (started) return resolve({ exitCode: code, signal });
 				// The tool, its daemon or the image's shell wrote this, and a terminal or a log prints the error.
-				const tool = toolText(
+				const imageText = toolText(
 					Buffer.concat([launch, head, ...early])
 						.subarray(0, launchText)
 						.toString("utf8")
 						.trim(),
 				);
-				reject(new WorkspaceError("unavailable", "the command never started", { tool }));
+				reject(new WorkspaceError("unavailable", "the command never started", { imageText }));
 			});
 		});
 		this.#closed = this.#exit.then(

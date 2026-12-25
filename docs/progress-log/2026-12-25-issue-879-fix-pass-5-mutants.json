@@ -1,0 +1,85 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "d6294c3cb7f07225109402fb91e17e5157644a65",
+		"head": "0ba54631bee933a04483f4e8d1592406df57f618"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/workspace.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 304,
+			"column": 39,
+			"endLine": 304,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0d2e15f7363bb447677dd58897fe65a02cdb00e00898740d31c4f8ff4ec10802"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 249,
+			"column": 28,
+			"endLine": 249,
+			"endColumn": 41,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8668838bc5f150ded587b548f1f497cddaa475e5eb9d46cd8bb3af78cd5a5f14"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 249,
+			"column": 43,
+			"endLine": 249,
+			"endColumn": 80,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "002088c59553c052fe960ed6c144f3bcacb29e6817c34b8c00823f1d45b7167f"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 249,
+			"column": 82,
+			"endLine": 249,
+			"endColumn": 98,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5a99a5d58a20f070a7ba8dc8f33e45408eaaf2b2c0b518f8e8f21b5ac0a394e7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"an ending that could not be confirmed",
+						"keeps the host's own error as the cause when the ending fails too"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 4,
+	"omitted": 0,
+	"unmutated": []
+}

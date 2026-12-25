@@ -33,6 +33,8 @@ Run only the `melian` the shell finds on its path. Never build, install, or run 
   - Verification: a plan warning that verification falls back to lens tiers, or uses the finder's own model, does not stop a review; mention it once. Doctor prints the route. A refused verifier tier means exit `2` and no verifier request. Ask the user to fix its route or credentials as for the plan warning. The `--model` option routes lens tiers only; those routes supply verification when the verifier has no route of its own.
   - `static`: Biome or tsc comes from nowhere, so that check fails and the review reads not reviewed. The same line says whether each comes from the checkout or Melian's own copy; a result from Melian's copy can differ from the repository's own lint run.
 
+A "workspace" line marked `warn` does not affect a review, since no review opens a workspace yet. Mention it once. On Linux, `melian doctor --workspace docker` or `melian doctor --workspace sandbox` asks about one adapter alone.
+
 A manifest tool line saying “not yet fetched” is advisory. A review fetches it only when the repository enables its static check. A “manifest mismatch” fails doctor because the cached executable no longer matches its pin.
 
 When the user asks about pinned tools, run `melian tools` and relay readiness. When they ask to fetch Enola, run `melian tools fetch enola`. This downloads the pinned archive, verifies it and repairs a mismatched entry. It does not run the analyser. Doctor alone remains the only command to run without a trigger.

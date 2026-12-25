@@ -1,0 +1,633 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "e4676674d2646210687e0b638cb43683c37463b1",
+		"head": "67943776c781f9b397a162799cdfd5bcfc6b9f68"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/workspace.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 304,
+			"column": 39,
+			"endLine": 304,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0d2e15f7363bb447677dd58897fe65a02cdb00e00898740d31c4f8ff4ec10802"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 247,
+			"column": 65,
+			"endLine": 251,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d42e7a4245a0381dde06a57c31ec1799fb90a323f71df060a4ba36f900c9fa17",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"an ending that could not be confirmed",
+						"keeps the host's own error as the cause when the ending fails too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 248,
+			"column": 5,
+			"endLine": 248,
+			"endColumn": 39,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "error instanceof WorkspaceError",
+			"status": "generated",
+			"id": "2c059a569a3df1e5a412c8a34a182b59720368d476f21a8c3c5e08ab0cac3609",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"an ending that could not be confirmed",
+						"keeps the host's own error as the cause when the ending fails too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 248,
+			"column": 5,
+			"endLine": 248,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "094c28c6788292fbf7b468747366d7ad508eac927cf2333cbe59fd28978db598",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"names both a failed prepare command and a network it could not delete"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 248,
+			"column": 5,
+			"endLine": 248,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "459a3f97bec38bd5ec876c71bb57adfc297968c5f202de8a3ea900f9c047b58f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"an ending that could not be confirmed",
+						"keeps the host's own error as the cause when the ending fails too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 249,
+			"column": 28,
+			"endLine": 249,
+			"endColumn": 41,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8668838bc5f150ded587b548f1f497cddaa475e5eb9d46cd8bb3af78cd5a5f14"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 249,
+			"column": 43,
+			"endLine": 249,
+			"endColumn": 70,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e2c1f47331c525ac8d7f17e12bd2b89b206f45ff2b6659527f5a07fbe42ebfe2"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 249,
+			"column": 72,
+			"endLine": 249,
+			"endColumn": 88,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7881479463bd6910f3d9ed546a2ed53f2843d6919c714c33a961da670df5793f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"an ending that could not be confirmed",
+						"keeps the host's own error as the cause when the ending fails too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 250,
+			"column": 39,
+			"endLine": 250,
+			"endColumn": 63,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "64f7551732fb223242ec7d0ebdaef016bb90859765f951e9d7f947080f7e0e80"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 250,
+			"column": 65,
+			"endLine": 250,
+			"endColumn": 109,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "492004392ae494ad3da908e73759990eb14cd633f1053e12324af91ae22d4881",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"an ending that could not be confirmed",
+						"leaves a workspace whose command never started taking nothing more, and close removes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 339,
+			"column": 4,
+			"endLine": 339,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c0b88cbe4bc86268d0de5e2b53b0326175937a3950a62d6feebea791ddc8b9c0"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 404,
+			"column": 6,
+			"endLine": 404,
+			"endColumn": 223,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2c7918d18e734275d375ecb9461ec8999aa27b11b4148bf6025f1b0c7fa1312c"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 404,
+			"column": 25,
+			"endLine": 404,
+			"endColumn": 34,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "index - 1",
+			"status": "generated",
+			"id": "68c239a49e9002601aebaef42d3244a1144e50a21a9309d49443b102fb7ed1bd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"opens no workspace when a prepare command fails, saying which, and removes its scratch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 404,
+			"column": 74,
+			"endLine": 404,
+			"endColumn": 92,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5e2666e2a7ebe2885bc3ad761b994e3efce29f314dcacc0b29b499a3e51e1929",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"opens no workspace when a prepare command passed a bound, though it exited 0"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 404,
+			"column": 74,
+			"endLine": 404,
+			"endColumn": 92,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "25d79276949556cdb938834eb4d4b17e822ec98da19a8c05e2ca1b984cf06310",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"opens no workspace when a prepare command fails, saying which, and removes its scratch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 404,
+			"column": 74,
+			"endLine": 404,
+			"endColumn": 92,
+			"mutatorName": "EqualityOperator",
+			"replacement": "run.bound !== null",
+			"status": "generated",
+			"id": "f359edee03210c2fd9e7a74de66099c0996f516b9ba711edc48d10f31c818986",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"opens no workspace when a prepare command fails, saying which, and removes its scratch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 404,
+			"column": 95,
+			"endLine": 404,
+			"endColumn": 133,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d28bc023666acd4cd7900e6c0c69fb182ea09fce414fe4b51316b0b345486739"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 404,
+			"column": 105,
+			"endLine": 404,
+			"endColumn": 131,
+			"mutatorName": "LogicalOperator",
+			"replacement": "run.exitCode && run.signal",
+			"status": "generated",
+			"id": "cd271456e2e4900508e16c7c7867b151854783d36b0a12653c6e64174198ce53",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"opens no workspace when a prepare command fails, saying which, and removes its scratch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 404,
+			"column": 136,
+			"endLine": 404,
+			"endColumn": 167,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1f9c25559cb6c2324a762e775b6a11e1606c649507ab9e7fa277a0129abd7749"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 404,
+			"column": 170,
+			"endLine": 404,
+			"endColumn": 193,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "254a62c65cd177c79d1582696d00073336515b4f6bf82d8c7e3a7a93d5254138",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"opens no workspace when a prepare command could not be ended, though it exited 0"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 404,
+			"column": 170,
+			"endLine": 404,
+			"endColumn": 193,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "07f8d2cec0076819da0538bfb5d0d1acec353342febebcd2c09b50b81399e2ff",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"opens no workspace when a prepare command passed a bound, though it exited 0"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 404,
+			"column": 170,
+			"endLine": 404,
+			"endColumn": 193,
+			"mutatorName": "EqualityOperator",
+			"replacement": "run.error !== undefined",
+			"status": "generated",
+			"id": "423220d30cfdc6104660bcba7cf3071e93b90af3b97f7275f5ffac18bd58fad9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"opens no workspace when a prepare command passed a bound, though it exited 0"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 404,
+			"column": 196,
+			"endLine": 404,
+			"endColumn": 198,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a626c9389945d1568d7f64fbe30d2d597a47ecc1f868361b5fef6734d9f0af8d"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 404,
+			"column": 201,
+			"endLine": 404,
+			"endColumn": 221,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ac5446ed655acb87e8d077b332047ef18b4d68acec2123f972bccc0b08ec5c5f"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 405,
+			"column": 6,
+			"endLine": 405,
+			"endColumn": 54,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8f131ebb8a08cd9b21d5a73b95d6ec96425dfc6ba57dd3e32b112a7501202013",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"names the last 2048 characters of a failed prepare command's output"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 405,
+			"column": 28,
+			"endLine": 405,
+			"endColumn": 51,
+			"mutatorName": "MethodExpression",
+			"replacement": "run.output",
+			"status": "generated",
+			"id": "cf8fbe888853e579af6e106f45c1d5c3964b56082fc51595d3e79170ee10f75c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"names the last 2048 characters of a failed prepare command's output"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 405,
+			"column": 45,
+			"endLine": 405,
+			"endColumn": 50,
+			"mutatorName": "UnaryOperator",
+			"replacement": "+2048",
+			"status": "generated",
+			"id": "cdca848c83df5d5697262598e988dcff6a379586879cbb7479c1f566a9a6a1f5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"names the last 2048 characters of a failed prepare command's output"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 416,
+			"column": 6,
+			"endLine": 416,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "dbbb30fb242c5f3f39a4442f10cc0bd7f3bfc8267519d8ce5754b048de367269",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"names both a failed prepare command and a network it could not delete"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 416,
+			"column": 6,
+			"endLine": 416,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a9368d6a65773d1bd67a1669bf10ba43ca8bb19c7d5f4d838486045e01fe1ef4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"opens no workspace when its network cannot be deleted, keeping the result for the next open"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 416,
+			"column": 6,
+			"endLine": 416,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "failure !== undefined",
+			"status": "generated",
+			"id": "dd531ac0785a59efa4566ae5ce6e0f20b13eaaf89a1260ca99a49762e93df5cd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"opens no workspace when its network cannot be deleted, keeping the result for the next open"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 417,
+			"column": 28,
+			"endLine": 417,
+			"endColumn": 41,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ca56fddfb67fc7c76e2896b0cca4d2c26db1ce5bc1ee045da0344da54e4a71d9"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 418,
+			"column": 33,
+			"endLine": 418,
+			"endColumn": 51,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4c6e119449e172f3f1cc4932eed0724fe68a95ae55a2616efeb65bd78b0d6bb8"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 695,
+			"column": 26,
+			"endLine": 695,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9d48fdd6620e0e340654ff708b841acbb460e20999aaa3867e74bc71f40c6f34"
+		}
+	],
+	"total": 33,
+	"omitted": 0,
+	"unmutated": []
+}
