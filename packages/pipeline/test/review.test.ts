@@ -1409,6 +1409,22 @@ describe("reviewChangeset", () => {
 		});
 
 		it.each([
+			["the severity it first came down from", "P1"],
+			["a lower one", "P2"],
+		])(
+			"names the highest severity it held when it was raised between two corrections, back to %s",
+			async (_, last) => {
+				const raised = await told(
+					{ ...lower, corrects: true },
+					{ ...lower, severity: "P0" },
+					{ ...lower, severity: last, corrects: true },
+				);
+				expect(raised.held).toEqual([[last, lower.explanation.what]]);
+				expect(raised.reason).toContain(`corrected finding ${raised.id} down from P0 to ${last}`);
+			},
+		);
+
+		it.each([
 			["an equal", "P1"],
 			["a higher", "P0"],
 		])("replaces it at %s severity without being asked", async (_, severity) => {

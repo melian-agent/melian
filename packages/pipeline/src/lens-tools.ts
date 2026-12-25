@@ -2192,7 +2192,9 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 			replaced = undefined;
 			return true;
 		}
-		if (lowers) document.spend.lowered = { [id]: held, ...document.spend.lowered };
+		const highest = document.spend.lowered?.[id];
+		if (lowers && (highest === undefined || held < highest))
+			document.spend.lowered = { ...document.spend.lowered, [id]: held };
 		// A refutation stores no sighting: the lens says the finding an earlier run reported, by the ID it was given, is
 		// not a defect, so the refutation never depends on reproducing that finding's snippet.
 		if (refuted !== undefined) {
