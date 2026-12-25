@@ -1343,7 +1343,7 @@ export type DismissedRoot = {
 
 // Every finding a maintainer dismissed with a recorded severity and accepted content, in ID order. An inherited
 // dismissal lives only in a revision's links, never in a lifecycle, so none of these is one. A static check's finding is
-// never one: its dismissal may be unshareable (`unprovenRun`), and a restatement's record must name a shared one.
+// never one, since a verifier judges no restatement of it.
 export function dismissedRoots(state: FindingsState): DismissedRoot[] {
 	return Object.keys(state.items)
 		.sort()

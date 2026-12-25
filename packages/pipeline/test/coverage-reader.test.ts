@@ -46,6 +46,7 @@ import type { LensRunOutcome } from "../src/review-records.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { countedSightings, settle } from "../src/settled-round.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
+import { copiedDismissal as copied } from "./fixtures/dismissal-records.ts";
 import { baseAndHead, commit, gitIn, removeRepository } from "./fixtures/repo.ts";
 
 // The rename lookup, spied on and run as it is, so a test can see what each lookup was asked.
@@ -456,18 +457,12 @@ function dismissal(
 
 // A dismissal as an earlier Melian shared one, a copy of what it dismissed.
 const copiedDismissal = (sighting: StoredFinding) =>
-	ReviewRecords.of(changeset, R1).made(
-		{
-			finding: sighting.properties.id,
-			by: "maintainer",
-			reason: "Handled.",
-			at: "2026-12-12T00:00:00.000Z",
-			severity: "P1",
-			sighting: { revision: Revision.key(R1), finding: sighting },
-			rounds: [],
-			trigger: { hash: triggerOf(sighting), proof: [] },
-		},
-		[],
+	copied(
+		changeset,
+		sighting,
+		Revision.key(R1),
+		{ by: "maintainer", reason: "Handled.", at: "2026-12-12T00:00:00.000Z" },
+		triggerOf(sighting),
 	);
 
 // A verification as a review writes it after its verifier was shown `shown`, the round's own lens records: one claim for

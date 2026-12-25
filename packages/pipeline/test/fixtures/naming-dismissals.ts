@@ -1,4 +1,5 @@
 // Real git repositories, the records rounds leave of them, and the dismissals a person makes of what those report.
+
 import {
 	type AccountPayloadV4,
 	Adjudication,
@@ -19,7 +20,6 @@ import {
 	SharedRecord,
 	StandardsReading,
 	type StoredFinding,
-	snippetHash,
 	TierAccount,
 } from "@melian-agent/core";
 import { reportsOf } from "../../src/answered-reports.ts";
@@ -32,6 +32,7 @@ import { ReviewRecords } from "../../src/review-records.ts";
 import { countedSightings, owing, settle, unsettledBy } from "../../src/settled-round.ts";
 import { StoreFindings } from "../../src/store-findings.ts";
 import { verifierVersion } from "../../src/verification-instructions.ts";
+import { copiedDismissal } from "./dismissal-records.ts";
 import { commit, createRepository, gitIn, lines, removeRepository } from "./repo.ts";
 
 export type Named = DismissalPayloadV3["sightings"][number];
@@ -252,32 +253,16 @@ export async function round(read: readonly SharedRecord[]): Promise<SharedRecord
 	const cs = await change();
 	return [...read, ReviewRecords.of(cs.id, cs.revision).round(read, undefined, [], [])];
 }
-export async function dismiss2(
-	s: StoredFinding,
-	listing: readonly SharedRecord[] = [],
-	o: { trigger?: string; at?: string } = {},
-): Promise<SharedRecord> {
+/** The dismissal of `s` as an earlier Melian shared one, which closes nothing. */
+export async function dismiss2(s: StoredFinding): Promise<SharedRecord> {
 	const cs = await change();
-	return ReviewRecords.of(cs.id, cs.revision).made(
-		{
-			finding: s.properties.id,
-			by: "maintainer",
-			reason: `Handled ${canonicalHash(s).slice(0, 8)}.`,
-			at: o.at ?? "2026-12-12T00:00:00.000Z",
-			severity: "P1",
-			sighting: { revision: Revision.key(cs.revision), finding: s },
-			rounds: [],
-			trigger: {
-				hash: o.trigger ?? s.properties.trigger?.hash ?? snippetHash(s.properties.trigger?.snippet ?? ""),
-				proof: [],
-			},
-			kind: "false-positive",
-			cited: await pairsOf(cs, Finding.from(s).cited()),
-			mitigating: [],
-		},
-		listing.map((r) => r.toJSON()),
-		{ asks: () => true } as never,
-	);
+	const said = {
+		by: "maintainer",
+		reason: "Handled.",
+		at: "2026-12-12T00:00:00.000Z",
+		kind: "false-positive" as const,
+	};
+	return copiedDismissal(cs.id, s, Revision.key(cs.revision), said);
 }
 export async function check(
 	name: string,

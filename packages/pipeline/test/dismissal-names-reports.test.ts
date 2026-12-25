@@ -596,7 +596,7 @@ describe("order, parallel rounds and replacement", slow, () => {
 	});
 	it("O6 a version 2 dismissal closes nothing beside a version 3 one, and is replaced by none", async () => {
 		const S = await sighted();
-		const v2 = await dismiss2(finding(), S);
+		const v2 = await dismiss2(finding());
 		expect(await status([...S, v2])).toBe("failure");
 		const d = (await dismiss(S, finding()))!;
 		expect(await status([...S, v2], { naming: [{ ...d, supersedes: [v2.id] }] })).toBe("success");

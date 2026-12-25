@@ -4,6 +4,7 @@ import {
 	canonicalHash,
 	canonicalJson,
 	type Defect,
+	type DismissalKind,
 	type DismissalPayloadV3,
 	type Finding,
 	Merge,
@@ -22,6 +23,9 @@ import { DismissError } from "./errors.ts";
 import type { Dismissal } from "./findings.ts";
 import { asNew, type CountedSighting, countedSightings, refutedAway, settle } from "./settled-round.ts";
 
+/** A dismissal that says why it was made, as every shared one must. */
+export type ReasonedDismissal = Dismissal & { readonly kind: DismissalKind };
+
 type Name = DismissalPayloadV3["sightings"][number];
 type NamedReport = CountedSighting & { readonly id: string; readonly name: Name };
 
@@ -31,8 +35,8 @@ export type AnsweringDismissal = {
 	readonly defect: Defect;
 	/** The findings answered, the one named first. */
 	readonly findings: readonly string[];
-	/** The reports each answers, as the store holds them. */
-	readonly reports: readonly CountedSighting[];
+	/** The finding named, as one of the reports answered holds it. */
+	readonly finding: Finding;
 	/** The records the store lacks, none for a finding a dismissal there already answers in the same words. */
 	readonly records: readonly SharedRecord[];
 };
@@ -118,11 +122,7 @@ export class StoreFindings {
 	 * planted text is dismissed by its own ID alone. Throws `DismissError` `unknownFinding` for a finding the store does
 	 * not report, `refutedFinding` for one refuted, and `noSuchFile` for a mitigating path that is no regular file at the head.
 	 */
-	async dismiss(
-		id: string,
-		dismissal: Required<Pick<Dismissal, "kind">> & Dismissal,
-		only = false,
-	): Promise<AnsweringDismissal> {
+	async dismiss(id: string, dismissal: ReasonedDismissal, only = false): Promise<AnsweringDismissal> {
 		const { revision } = this.#changeset;
 		const where = { revision: Revision.key(revision), finding: id };
 		if (this.#refuted.has(id))
@@ -137,11 +137,10 @@ export class StoreFindings {
 			this.#reports.filter(({ sighting }) => asNew(sighting).injectionAttempt()).map((each) => each.id),
 		);
 		const findings = [...new Set(defect.dismiss(id, only || planted.has(id), planted))];
-		const reports = this.#reports.filter((each) => findings.includes(each.id));
 		return {
 			defect,
 			findings,
-			reports,
+			finding: asNew(this.#reports.find((each) => each.id === id)!.sighting),
 			records: findings.flatMap((finding) => {
 				const record = this.#record(finding, {
 					by: dismissal.by,

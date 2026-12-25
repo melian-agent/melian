@@ -5,11 +5,7 @@ import {
 	Changeset,
 	ChangesetError,
 	type CheckRecord,
-	canonicalHash,
-	canonicalJson,
-	Finding,
 	Lens,
-	type LensPayload,
 	loadConfig,
 	MemoryRecordStore,
 	type RecordEnvelope,
@@ -20,6 +16,7 @@ import {
 	type Verdict,
 } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
+import type { ReasonedDismissal } from "@melian-agent/pipeline";
 import {
 	backgroundContext as context,
 	createMemoryStorage,
@@ -51,9 +48,11 @@ import type { CountedSighting } from "../../pipeline/src/settled-round.ts";
 import { verifierMarker } from "../../pipeline/src/verification-instructions.ts";
 import { commit, createRepository, gitIn, lines, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { Io } from "../src/commands.ts";
+import { ReviewSource } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 import { OwedAnswer } from "../src/owed-answer.ts";
 import { RecordSource } from "../src/record-source.ts";
+import { SharedDismissal } from "../src/shared-dismissal.ts";
 
 // Issue #861: a review that acts on a store's answer decides what `melian findings` later decides from that store.
 
@@ -295,10 +294,9 @@ const state = (verdict: Verdict) => verdict.reviewStatus().state;
 const ids = (findings: readonly { id: string }[]) => findings.map(({ id }) => id);
 const shown = (verdict: Verdict) => ids(Object.values(verdict.findings).flat());
 
-// Dismisses `id` on the host that made `round`, writing to melian/state unless `local` a record that names each report of
-// it the round's own records hold, as issue #889's command will.
+// Dismisses `id` on the host that made `round`, writing to melian/state unless `local`.
 async function dismiss(
-	{ machine, changeset, id: roundId }: Reviewed,
+	{ machine, changeset }: Reviewed,
 	id: string,
 	{ local = false, mitigatedBy }: { local?: boolean; mitigatedBy?: string[] } = {},
 ) {
@@ -310,34 +308,22 @@ async function dismiss(
 			? { kind: "false-positive" as const }
 			: { kind: "mitigated-elsewhere" as const, mitigatedBy }),
 	};
-	if (!local)
-		await withRemote(async (store) => {
-			const held = [...(await store.list(changeset.id))].map((each) => SharedRecord.parseEnvelope(each));
-			const round = held.find((each) => each.id === roundId)!;
-			const sightings = round.manifest()!.read.flatMap(({ id: record }) => {
-				const run = held.find((each) => each.id === record);
-				const reports = run?.kind === "lens" ? (run.payload as unknown as LensPayload).sightings : [];
-				return reports
-					.filter(({ finding }) => Finding.parse(finding).id === id)
-					.map(({ finding }) => ({ round: roundId, record, finding: canonicalHash(finding) }));
-			});
-			const payload = {
-				v: 3,
-				mitigatedBy: null,
-				...said,
-				revision: Revision.key(changeset.revision),
-				sightings: sightings.sort((a, b) => (canonicalJson(a) < canonicalJson(b) ? -1 : 1)),
-			};
-			const made = { v: 1, changeset: changeset.id, kind: "dismissal", key: id, payload };
-			await store.add([SharedRecord.parse(made, reviewPayloads).toJSON()]);
-		});
+	const shared = local ? undefined : await sharedBy(changeset, id, said);
 	return await recordDismissal({
 		harness: machine.harness.harness,
 		revision: changeset.revision,
 		id,
 		dismissal: said,
 		repoRoot: repo,
+		...(shared === undefined ? {} : { records: await shared.here() }),
 	});
+}
+
+// The dismissal of `id` as the store's records alone make it, on a machine that need hold no review.
+async function sharedBy(changeset: Changeset, id: string, said: ReasonedDismissal): Promise<SharedDismissal> {
+	const base = { kind: "revision", commit: changeset.revision.base } as const;
+	const remote = await RecordSource.resolve("git:shared", repo, repo);
+	return SharedDismissal.in(remote, ReviewSource.of(changeset, base), env, id, said);
 }
 
 const second: Report = {
@@ -513,9 +499,35 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 
 		await expect(dismiss(round, shown(first.verdict)[0]!, { local: true })).rejects.toMatchObject({
 			code: "unknownFinding",
-			message: expect.stringContaining("until issue #889 lands"),
+			message: expect.stringContaining("name the store with --records to dismiss it there"),
 		});
 		expect(state(round.verdict)).toBe("failure");
+	});
+
+	it("dismisses a finding only another round's records report, once it writes to the store", async () => {
+		const first = await review({ reports: [report], owedFrom: null });
+		await first.relay();
+		const round = await review();
+		await round.relay();
+
+		const { verdict, finding } = await dismiss(round, shown(first.verdict)[0]!);
+
+		expect([state(verdict), finding.properties.status]).toEqual(["success", "dismissed"]);
+		expect(decided(await later(round.id))).toEqual(decided(verdict));
+		expect(decided(await round.stored())).toEqual(decided(verdict));
+	});
+
+	it("keeps what the round counted when the store it dismisses in lacks a record the round read", async () => {
+		await (await review({ owedFrom: null })).relay();
+		push({ "a.ts": thirty("a", { 5: "a six" }), "b.ts": thirty("b", { 5: "b six" }) });
+		const round = await review({ reports: [report, second] });
+		const elsewhere = await review({ reports: [report] });
+		await elsewhere.relay();
+		const [one] = shown(elsewhere.verdict);
+
+		const { verdict } = await dismiss(round, one!);
+
+		expect([state(verdict), ids(verdict.dismissed)]).toEqual(["failure", [one]]);
 	});
 
 	it("refuses it too on the host that reported it at an earlier revision", async () => {
@@ -564,7 +576,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		});
 	});
 
-	it("records a dismissal that leaves another round's report on other lines live, and says so", async () => {
+	it("says a dismissal kept to this machine leaves another round's report on other lines live", async () => {
 		const wider = { ...report, evidence: [...report.evidence, { file: "b.ts", line: 5, role: "context" }] };
 		await (await review({ reports: [wider], owedFrom: null })).relay();
 		push({ "c.ts": thirty("c") });
@@ -574,12 +586,24 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		await round.relay();
 		const [id] = shown(round.verdict);
 
-		await expect(dismiss(round, id!)).rejects.toMatchObject({
+		await expect(dismiss(round, id!, { local: true })).rejects.toMatchObject({
 			code: "adjudicationFailed",
 			message: expect.stringContaining(`the dismissal is recorded, and ${id} stays live`),
 		});
 		expect(state(await round.stored())).toBe("failure");
-		expect(decided(await later(round.id))).toEqual(decided(await round.stored()));
+	});
+
+	it("answers every round's report of the finding at once when it writes to the store", async () => {
+		const wider = { ...report, evidence: [...report.evidence, { file: "b.ts", line: 5, role: "context" }] };
+		await (await review({ reports: [wider], owedFrom: null })).relay();
+		push({ "c.ts": thirty("c") });
+		const round = await review({ reports: [report] });
+		await round.relay();
+
+		const { verdict } = await dismiss(round, shown(round.verdict)[0]!);
+
+		expect(state(verdict)).toBe("success");
+		expect(decided(await later(round.id))).toEqual(decided(verdict));
 	});
 
 	it("decides from its own reports and the earlier ones it carries, named apart, and each check as its record says", async () => {
