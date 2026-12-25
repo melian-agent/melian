@@ -155,9 +155,9 @@ describe("verificationRequest", () => {
 			});
 		const [lines] = text.prompt.split("\n\n## Claim c1's probe");
 		const alone =
-			"Claim <label> finding <id>, reported at P1. An earlier round reported it at an earlier head, and the files it cites are unchanged since. Judge it against the present head.";
+			"Claim <label> finding <id>, reported at P1. An earlier round reported it, at an earlier head. Judge it against the present head.";
 		const beside =
-			"Claim <label> finding <id>, reported at P1. An earlier round reported it too, at an earlier head, and the files that report cites are unchanged since. Judge it against the present head.";
+			"Claim <label> finding <id>, reported at P1. An earlier round reported it too, at an earlier head. Judge it against the present head.";
 		const answers = "Your one verdict answers for them all, so refute the claim only when every text is wrong.";
 		expect(lines!.split("\n\n").slice(-9)).toEqual([
 			"Claim c1 finding <id>, reported at P1",
@@ -210,7 +210,7 @@ describe("a verification no probe evidence reaches", () => {
 			identified: melianInstall().identified,
 		});
 		expect(KeyedRequest.of("verification", rest).key).toBe(
-			"781b86cdfb333deeffa8201ba7ba37e7e8c7770c17c11e34e4dc2db9bda48a57",
+			"f4abcd21786a04f9508226be51b9d77d4cddd215a4dbe4d4707886304de2947d",
 		);
 	});
 });
