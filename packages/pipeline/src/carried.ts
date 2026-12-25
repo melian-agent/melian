@@ -134,7 +134,7 @@ export class CarriedFindings {
 						cited,
 						answers: records
 							.filter((each) => answers.includes(each.id))
-							.flatMap((each) => answersTo({ record: id, finding: canonicalHash(stored) }, each)),
+							.flatMap((each) => answersTo(report.pair(), each)),
 						finding,
 						text: structuredClone(text),
 						finder: finder ?? undefined,
