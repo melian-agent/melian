@@ -350,7 +350,7 @@ export const lensPayloadSchema = Type.Object(
 	strict,
 );
 
-/** A report a run was handed, named as a claim's `from` names it: its lens record's ID and the hash of the finding there. */
+// A report a run was handed, named as a claim's `from` names it: its lens record's ID and the hash of the finding there.
 const reportPair = Type.Object({ record: hash, finding: hash }, strict);
 /**
  * A lens record's payload at version 5, which keeps every field of version 4. Its delivery names each report the run was
@@ -881,10 +881,11 @@ const namedSource = (source: { check: string; version: string | null }, where: s
 /**
  * The payload check of each kind a review writes, and of a dismissal, for {@link SharedRecord.parse}
  * and {@link RecordSet.of}. Each refuses a payload missing any field, holding one more, or of a version it does not
- * know: a lens payload takes version 4, and versions 3, 2 and 1, whose sightings state no cited entries, whose versions
- * 2 and 1 name no `answeredAt` in a lineage, and whose version 1 names no unreached attacks; a version 4 sighting must state
- * the entries of exactly the files it cites; a verification payload takes version 5, and version 4, whose outcomes name
- * no members, and versions 3, 2 and 1, whose claims state no entries, whose versions 2 and 1 state no choice of severity, and whose version 1 lineage names no `answeredAt`; an account takes version 2 and version 1, which names no resolution policy; a dismissal takes version
+ * know: a lens payload takes version 5, whose fixed answers must each keep the fix-check decision's rules, version 4, which
+ * holds none, and versions 3, 2 and 1, whose sightings state no cited entries, whose versions 2 and 1 name no `answeredAt`
+ * in a lineage, and whose version 1 names no unreached attacks; a sighting of version 4 or 5 must state the entries of
+ * exactly the files it cites; a verification payload takes version 6, whose claims name the texts their verifier was shown,
+ * version 5, version 4, whose outcomes name no members, and versions 3, 2 and 1, whose claims state no entries, whose versions 2 and 1 state no choice of severity, and whose version 1 lineage names no `answeredAt`; an account takes version 2 and version 1, which names no resolution policy; a dismissal takes version
  * 2, and version 1, which states no kind and no entries; every other is version 1. A version 2 dismissal must state the
  * entries of exactly the files its sighting cites.
  */

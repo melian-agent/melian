@@ -424,11 +424,11 @@ class CountedRead {
 	}
 }
 
-/** A finding a counted record sighted, with the entries it states of each file it cites. */
 // Whether a lens record's payload is of a version whose sightings state their cited entries: 4, or 5, which keeps every
 // field of 4. A test for 4 alone would skip a version 5 record's sightings and injection flags.
 const citesEntries = (payload: { v?: unknown }) => payload.v === 4 || payload.v === 5;
 
+/** A finding a counted record sighted, with the entries it states of each file it cites. */
 class Sighting {
 	readonly record: CountedRead;
 	readonly finding: Finding;
@@ -750,13 +750,8 @@ const answers = (claim: CountedClaim, doubt: { id: string; claim: CountedClaim }
 	(claim.doubts ?? []).includes(doubt.id) &&
 	doubt.claim.cited.every(({ path }) => claim.cited.some((each) => each.path === path));
 
-// The one pair a claim on a fix check names in `from`: the entry it judged.
-const checkedEntry = (claim: CountedClaim) => (claim.from?.length === 1 ? claim.from[0] : undefined);
-
-/**
- * Whether a confirmed fix check ends a lens variant's debt for a fallen sighting, by the fix-check decision as the
- * shared-key decision amends it. A check and every claim on it name the sighting by its key alone.
- */
+// Whether a confirmed fix check closes a sighting for a lens variant, by the fix-check decision as the shared-key decision
+// amends it. A check and every claim on it name the sighting by its key alone.
 class FixChecks {
 	readonly #counted: CountedRecords;
 	readonly #present: PresentChange;
@@ -782,53 +777,52 @@ class FixChecks {
 			);
 	}
 
-	/** The check that ends `variant`'s debt for `fallen`, the first by verification record, or `undefined` for none. */
-	confirmed(variant: { name: string; version: string }, fallen: Sighting): ReadCheck | undefined {
-		const doubts = this.#counted.doubts.filter(({ claim }) => claim.from!.some((pair) => fallen.key.names(pair)));
+	// The check that closes `sighting` for `variant`, the first by verification record, or `undefined` for none.
+	confirmed(variant: { name: string; version: string }, sighting: Sighting): ReadCheck | undefined {
+		const doubts = this.#counted.doubts.filter(({ claim }) => claim.from!.some((pair) => sighting.key.names(pair)));
 		if (this.#barred || doubts.some(({ claim }) => this.#stated(claim))) return undefined;
 		// The set holds its records in ID order, so the first claim found is the first by verification record.
 		const first = this.#counted.claims.find(
 			({ claim, named }) =>
-				this.#confirms(claim, named, variant, fallen) && doubts.every((each) => answers(claim, each)),
+				this.#confirms(claim, named, variant, sighting) && doubts.every((each) => answers(claim, each)),
 		);
 		return first === undefined
 			? undefined
 			: {
-					finding: fallen.finding.id,
-					sighting: fallen.key.pair(),
+					finding: sighting.finding.id,
+					sighting: sighting.key.pair(),
 					checking: first.claim.checks!,
 					verification: first.id,
 				};
 	}
 
-	// A claim on a check by `variant`'s finished run that refutes `fallen` at the code the check rests on, from a round that
+	// A claim on a check by `variant`'s finished run that refutes `sighting` at the code the check rests on, from a round that
 	// names the checking record too, under the committed verifier route and version.
 	#confirms(
 		claim: CountedClaim,
 		named: ReadonlySet<string>,
 		variant: { name: string; version: string },
-		fallen: Sighting,
+		sighting: Sighting,
 	): boolean {
-		const pair = checkedEntry(claim);
-		if (pair === undefined || !fallen.key.names(pair) || claim.verification.verdict !== "refuted") return false;
+		const names = (each: { record: string; finding: string }) => sighting.key.names(each);
+		if (!(claim.from ?? []).some(names) || claim.verification.verdict !== "refuted") return false;
 		const checking = this.#counted.reads.find(({ id }) => id === claim.checks);
 		if (checking === undefined || !named.has(checking.id)) return false;
 		const { payload } = checking;
 		if (payload.v !== 5 || payload.name !== variant.name || payload.version !== variant.version) return false;
 		if (!checking.finished() || stoppedShort(checking)) return false;
-		const names = (each: { record: string; finding: string }) => fallen.key.names(each);
 		const handed = payload.delivery?.handed.find(names);
 		const answer = payload.checked.find(({ entry }) => names(entry));
 		if (handed === undefined || answer === undefined || payload.held.some(names)) return false;
 		const report = Finding.parse(answer.finding);
 		const { source } = report.properties;
 		const rests = (cited: readonly FileEntries[]) =>
-			fallen.cited.every(({ path }) => cited.some((each) => each.path === path));
+			sighting.cited.every(({ path }) => cited.some((each) => each.path === path));
 		return (
 			claim.id === report.id &&
 			claim.source.check === source.check &&
 			(claim.source.version ?? null) === (source.version ?? null) &&
-			(!fallen.probing() ||
+			(!sighting.probing() ||
 				(handed.claims !== "fallback" && answer.probe !== null && (claim.probed ?? []).includes(checking.id))) &&
 			rests(answer.cited) &&
 			rests(claim.cited) &&

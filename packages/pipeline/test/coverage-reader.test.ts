@@ -2108,7 +2108,7 @@ describe("on real git", () => {
 	});
 
 	it("reads now the entries of every path a record of the changeset cites, and of no other", async () => {
-		const paths = ["lib/x.ts", "src/w.ts", "src/guard.ts", "docs/y.ts", "docs/v4.ts", "other/z.ts"];
+		const paths = ["lib/x.ts", "src/w.ts", "src/guard.ts", "docs/y.ts", "docs/v4.ts", "lib/v5.ts", "other/z.ts"];
 		const repo = baseAndHead(
 			{ "a.ts": "1\n", ...Object.fromEntries(paths.map((path) => [path, "x\n"])) },
 			{ "a.ts": "2\n" },
@@ -2122,7 +2122,8 @@ describe("on real git", () => {
 			mergeBases: () => resolved.mergeBases(),
 		} as unknown as Changeset;
 		const world: World = { ...W1, ...Object.fromEntries(paths.map((path) => [path, ["5", "5"]])) };
-		// Each path comes from one record alone: a sighting, a dismissal's cited and mitigating files, and claims of v5 and v4.
+		// Each path comes from one record alone: a sighting of v4 and of v5, a dismissal's cited and mitigating files, and
+		// claims of v5 and v4.
 		const sighted = run({ world, sightings: [finding("a.ts", { evidence: ["lib/x.ts"] })] });
 		const G = finding("a.ts", { rule: "other", evidence: ["src/w.ts"] });
 		const confirmed = verdict(G, world, "confirmed", ["a.ts", "docs/y.ts"]);
@@ -2137,6 +2138,7 @@ describe("on real git", () => {
 			refutedV4,
 			dismissal(G, world, { mitigating: ["src/guard.ts"] }),
 			dismissal(G, world, { legacy: true }),
+			lensV5(run({ world, sightings: [finding("a.ts", { rule: "fifth", evidence: ["lib/v5.ts"] })] })),
 			run({ world, changeset: "pr.2", sightings: [finding("other/z.ts")] }),
 		];
 		const now = await PresentChange.read(
@@ -2145,7 +2147,7 @@ describe("on real git", () => {
 		);
 		const tree = await TreePairs.ofPaths(repo, resolved.revision.base, resolved.revision.head, paths);
 		expect(paths.map((path) => now.cited(path))).toEqual([
-			...paths.slice(0, 5).map((path) => tree.entries(path)),
+			...paths.slice(0, 6).map((path) => tree.entries(path)),
 			undefined,
 		]);
 		// Several merge bases, though the first is the revision's base.
@@ -3221,7 +3223,7 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		expect(state(read(reviewed(first, empty), { world: W1 }))).toMatchObject({ refuted: 0, open: [first.id] });
 	});
 
-	it("closes nothing with a fix check's claim until the check is built, and changes nothing beside a plain claim", () => {
+	it("closes nothing with a claim on a check no lens record made, and changes nothing beside a plain claim", () => {
 		const first = run({ world: W1, sightings: [P0()] });
 		const check = altered(judged([first], P0(), W1, "confirmed"), () => ({ checks: first.id }));
 		expect(state(read(reviewed(first, check), { world: W1 }))).toMatchObject({ verified: 0, open: [first.id] });
@@ -3761,6 +3763,7 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 		verdict?: "confirmed" | "plausible" | "refuted";
 		cited?: readonly string[];
 		version?: string;
+		model?: string;
 		claim?: (stored: Record<string, unknown>) => object;
 		probed?: boolean;
 		nameChecking?: boolean;
@@ -3775,11 +3778,11 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 		let checking = answered(run({ world: now, sides: R2, ...options.checking }), entry, report, now);
 		if (options.patch !== undefined) checking = older(checking, options.patch);
 		const verification = onCheck(
-			// The verifier is shown the report's text under its own source: F's record, unless the checking run is another variant's.
+			// The verifier is shown the report's text under its own source: F's record, unless the two runs' variants differ.
 			judged(
-				options.checking?.version === undefined
+				options.checking?.version === options.first?.version
 					? [first]
-					: [run({ world: now, sides: R2, version: options.checking.version, sightings: [report] })],
+					: [run({ world: now, sides: R2, ...options.checking, sightings: [report] })],
 				report,
 				now,
 				options.verdict ?? "refuted",
@@ -3787,6 +3790,7 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 					sides: R2,
 					...(options.cited === undefined ? {} : { cited: options.cited }),
 					...(options.version === undefined ? {} : { version: options.version }),
+					...(options.model === undefined ? {} : { model: options.model }),
 				},
 			),
 			checking,
@@ -4143,6 +4147,10 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 
 		it("ends nothing unless the round that names the claim names the checking record too", () => {
 			expect(outcome(scenario({ nameChecking: false }))).toEqual(keeps);
+			// Another round names the checking record, so it counts, but no one round vouches for both.
+			const { F, first, checking, verification } = scenario();
+			const apart = [...reviewed(first), ...reviewed(checking), verification, round(R2, [verification])];
+			expect(summary(answer(apart, W2), { F })).toEqual(keeps);
 		});
 
 		it("ends nothing through a copy of the run's record no round names", () => {
@@ -4162,6 +4170,10 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 	describe("the claim", () => {
 		it("ends nothing under another verifier version", () => {
 			expect(outcome(scenario({ version: "fedcba9876543210" }))).toEqual(keeps);
+		});
+
+		it("ends nothing from a model the committed verifier route does not accept", () => {
+			expect(outcome(scenario({ model: "fake/other" }))).toEqual(keeps);
 		});
 
 		it("ends only the debt of the sighting it names, never another sighting of the same finding", () => {
@@ -4260,6 +4272,35 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			expect(answer(read.records, W2).findings[0]).toMatchObject({ refuted: [], open: open(read) });
 		});
 
+		it("needs a check from every present variant that owns its record, each for itself", () => {
+			// The record names a version and a digest neither variant has, so the fallback gives it to both.
+			const version = "fedcba987654";
+			const made = standing({
+				first: { world: W2, sides: R2, version, policy: () => null },
+				F: finding("a.ts", { version }),
+				report: finding("a.ts", { why: "Guarded now" }),
+			});
+			const other = { ...correctness, name: "correctness", version: "abcdefabcdef" } as Lens;
+			const both = {
+				...lenses(),
+				lenses: () => [correctness, other],
+				digest: () => digestOf(correctness),
+			};
+			const judge = (records: readonly SharedRecord[], policy: ReturnType<typeof lenses>) =>
+				CoverageReader.of(
+					RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
+					changeset,
+				).read(present({ world: W2, sides: R2 }), policy).findings[0];
+			expect(judge(made.records, lenses())).toMatchObject({ refuted: [made.verification.id], open: [] });
+			expect(judge(made.records, both)).toMatchObject({ refuted: [], open: open(made) });
+			const report = finding("a.ts", { why: "Guarded now", version: other.version });
+			const checking = answered(run({ world: W2, sides: R2, version: other.version }), made.entry, report, W2);
+			const shown = run({ world: W2, sides: R2, version: other.version, sightings: [report] });
+			const claim = onCheck(judged([shown], report, W2, "refuted", { sides: R2 }), checking, made.entry);
+			const all = [...made.records, checking, claim, round(R2, [checking, claim])];
+			expect(judge(all, both)).toMatchObject({ refuted: [made.verification.id, claim.id].sort(), open: [] });
+		});
+
 		it("no longer pays a fallen sighting's debt once a check refutes it", () => {
 			// F falls at R1, stands again at R2, and a check at R2 finds the new sighting does not hold.
 			const made = standing();
@@ -4290,6 +4331,13 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 				read(records, { world: now, sides: R2, keys: ["a.ts", "n.ts"], moved: { [R1.head]: { "a.ts": "n.ts" } } }),
 			).filter((row) => row.includes(" correctness: "));
 		expect(rows(made.records)).toEqual(["a.ts correctness: covered", "n.ts correctness: covered"]);
+		const { checks } = read(made.records, {
+			world: now,
+			sides: R2,
+			keys: ["a.ts", "n.ts"],
+			moved: { [R1.head]: { "a.ts": "n.ts" } },
+		});
+		expect(checks).toHaveLength(1);
 		const silent = run({ world: now, sides: R2, shown: ["a.ts", "n.ts"] });
 		expect(rows([...reviewed(made.first), ...reviewed(silent)])).toEqual([
 			"a.ts correctness: changedFinding,fileChanged",
@@ -4390,18 +4438,12 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 	});
 
 	describe("other claims of the changeset", () => {
-		it("read a claim that is no check as no doubt, and one that names two texts or none as no check", () => {
+		it("read a claim that is no check as no doubt", () => {
 			const made = scenario();
 			// A claim of F's own round, which names F's record, stating the present entry of F's file.
 			const confirmed = judged([made.first], made.F, made.now, "confirmed");
-			expect(outcome(made, [confirmed, round(R1, [made.first, confirmed])])).toEqual(ends);
-			const again = run({ world: W1, sightings: [made.F] });
-			const both = judged([made.first, again], made.F, made.now, "confirmed");
-			expect((both.payload as { claims: { from: unknown[] }[] }).claims[0]!.from).toHaveLength(2);
-			// With the checking record unnamed no claim confirms, so the reader reads every claim.
-			const unnamed = scenario({ nameChecking: false });
 			const five = verificationV5(confirmed);
-			expect(outcome(unnamed, [again, both, five, round(R1, [unnamed.first, again, both, five])])).toEqual(keeps);
+			expect(outcome(made, [confirmed, five, round(R1, [made.first, confirmed, five])])).toEqual(ends);
 		});
 
 		it("end a doubt that states another entry for one of the fallen sighting's paths, once a check answers it", () => {
