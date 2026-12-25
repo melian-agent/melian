@@ -720,6 +720,60 @@ describe("a dismissal past a round that names a basis", () => {
 		expect([decided.verdict.blocking, decided.dismissals]).toEqual([false, [made.id]]);
 	});
 
+	it.each([
+		["holds past a later round that carried a report on the lines it answered", 1, true],
+		["ends at a later round that carried a report on other lines", 2, false],
+	])("of a round that names no basis %s", async (_, startLine, holds) => {
+		const found = sighting();
+		const own = await earlier(found, "confirmed", { decided: true });
+		const plain = await skipping(null, {
+			counted: [own.run, own.judged!],
+			filled: "ran",
+			producers: [{ check: "lens.correctness", version: "0123456789ab@careful" }],
+			resolves: [found],
+		});
+		const made = await dismissal(found, plain);
+		const carried = await earlier(sighting("P1", "wrong-result", { startLine }), "confirmed", { request: "c" });
+		const since = await skipping(basisOf(), { resolves: [found] });
+
+		const decided = await read(plain, stateOf([carried.run, carried.judged!]).state, {
+			envelopes: [...plain, ...since, made],
+		});
+
+		expect([decided.basis, decided.dismissals]).toEqual([null, holds ? [made.id] : []]);
+	});
+
+	it("reports no dismissal a push ended that still covers one report while another keeps the finding live", async () => {
+		const found = sighting();
+		const { run, judged } = await earlier(found);
+		const elsewhere = await earlier(sighting("P1", "wrong-result", { startLine: 2 }), "confirmed", { request: "c" });
+		const written = await skipping(basisOf(), { resolves: [found] });
+		// Made at a revision this checkout can read, whose lines are untouched since.
+		commit(repo, { "src/b.ts": lines("export const b = 1;") });
+		const pushed = await Changeset.resolve(repo, "main...feature");
+		const made = await dismissal(found, [], Revision.key(pushed.revision));
+		const { state } = stateOf([run, judged!, elsewhere.run, elsewhere.judged!]);
+
+		const decided = await read(written, state, { envelopes: [...written, made] });
+
+		expect([decided.verdict.blocking, decided.dismissals, decided.ended]).toEqual([true, [], []]);
+	});
+
+	it("applies no dismissal and shows no finding with no checkout to read the policy from", async () => {
+		const { found, written, state } = await standing();
+
+		const decided = await read(written, state, {
+			envelopes: [...written, await dismissal(found)],
+			checkout: false,
+		});
+
+		expect([decided.verdict.status, reasonOf(decided.verdict), decided.dismissals]).toEqual([
+			"not-reviewed",
+			`round ${roundOf(written)} is read with no resolution policy to decide under`,
+			[],
+		]);
+	});
+
 	it("reports a dismissal a push ended only while no other holds its finding", async () => {
 		const { found, written, state } = await standing();
 		const before = await dismissal(found, [], Revision.key({ base: basePolicy, head: "6".repeat(40) } as never));
