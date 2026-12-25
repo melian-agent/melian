@@ -29,6 +29,8 @@ export async function coverage(
 			options.json,
 			new CoverageAnswer({
 				relied: [],
+				settled: [],
+				covering: () => [],
 				revision: argument,
 				mergeBases: "none",
 				rows: [],

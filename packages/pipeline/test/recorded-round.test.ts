@@ -26,6 +26,7 @@ import {
 	SharedRecord,
 	Standards,
 	type StoredFinding,
+	TierAccount,
 	type Verdict,
 } from "@melian-agent/core";
 import { recordKey } from "@melian-agent/core/testing";
@@ -1661,17 +1662,21 @@ describe("the dismissal records a reader applies", () => {
 				SharedRecord.parseEnvelope({ ...bad, changeset: "f".repeat(64) }).toJSON(),
 			],
 		],
-	])("reads as not reviewed when a dismissal record's key is not its sighting's finding, %s", async (_, set) => {
-		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
+	])("skips and counts a dismissal record whose key is not its sighting's finding, %s", async (label, set) => {
+		const { reviewed } = await dismissedAndReviewedAgain(blocks);
 		const good = redismissed(reviewed);
 		const bad = redismissed(reviewed, {}, { key: "f".repeat(16) });
 		const records = withDismissals(reviewed, set(good, bad));
-		const refused = `holds a dismissal record keyed ${"f".repeat(16)} whose sighting is of finding ${id}`;
 		const round = RecordedRound.of(records, roundOf(records), everyRecordCounts);
-		expect(round.refusal()).toBe(refused);
-		expect(await round.contents(reviewed.changeset.revision)).toEqual({ refused });
-		expect((await read(reviewed, records)).status).toBe("not-reviewed");
-		expect((await read(reviewed, withDismissals(reviewed, [good]))).status).toBe("passed");
+		expect(round.refusal()).toBeUndefined();
+		const { misfiled } = await round.read({
+			revision: reviewed.changeset.revision,
+			config: defaultConfig,
+			tier: TierAccount.of(defaultConfig, "full", { loaded: [], selected: [] }),
+		});
+		expect(misfiled).toBe(label === "of another changeset" ? 0 : 1);
+		// Alone it dismisses nothing, and beside a dismissal of the finding it takes nothing away.
+		expect((await read(reviewed, records)).status).toBe(label === "alone" ? "findings" : "passed");
 	});
 
 	it("applies no dismissal another record of its finding supersedes, so superseding only ever blocks more", async () => {

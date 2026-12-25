@@ -136,7 +136,6 @@ export {
 	RecordedRound,
 	type RecordedRoundContents,
 	type RecordedRoundContext,
-	type SharedDismissalRecord,
 	type StoredState,
 } from "./recorded-round.ts";
 export {

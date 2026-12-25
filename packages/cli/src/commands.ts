@@ -1107,7 +1107,11 @@ async function decideRounds(
 					`To share it at this one, dismiss it again: melian dismiss ${shellQuote(argument)} ${finding} --kind "<kind>" --reason "<text>" --records ${shellQuote(store)}`;
 		for (const ended of read.ended)
 			io.stderr(
-				`melian: finding ${ended.finding} is live again in round ${id}: it was dismissed at revision ${ended.madeAt}, and round ${ended.round} reviewed ${ended.at}, as after a push. A shared dismissal holds only at the revision it was made at. ${again(ended.finding)}\n`,
+				`melian: finding ${ended.finding} is live again in round ${id}: it was dismissed at revision ${ended.madeAt}, and round ${ended.round} reviewed ${ended.at}, as after a push. ${read.basis === null ? "A shared dismissal holds only at the revision it was made at." : "A shared dismissal holds while the lines it answered stay untouched."} ${again(ended.finding)}\n`,
+			);
+		if (read.misfiled > 0)
+			io.stderr(
+				`melian: round ${id} was read without ${read.misfiled} dismissal record${read.misfiled === 1 ? "" : "s"} filed under another finding than its own\n`,
 			);
 		decided.push({ round: id, read });
 	}

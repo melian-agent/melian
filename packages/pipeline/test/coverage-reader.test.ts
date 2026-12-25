@@ -2138,6 +2138,8 @@ describe("the answer whole", () => {
 		const answer = (mergeBases: MergeBases, legacyDismissals: number) =>
 			new CoverageAnswer({
 				relied: [],
+				settled: [],
+				covering: () => [],
 				revision: "r",
 				mergeBases,
 				rows: [row("a.ts", []), row("b.ts", ["fileChanged", "partial"])],
@@ -2190,6 +2192,8 @@ describe("covered: a lens name with no owed row", () => {
 	const answer = (mergeBases: MergeBases) =>
 		new CoverageAnswer({
 			relied: [],
+			settled: [],
+			covering: () => [],
 			revision: "r",
 			mergeBases,
 			rows: [row("a.ts", "correctness", false), row("a.ts", "contracts", false), row("b.ts", "contracts", true)],

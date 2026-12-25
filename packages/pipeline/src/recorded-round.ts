@@ -7,9 +7,8 @@ import {
 	type CheckRecord,
 	ConfigError,
 	type ConfigFor,
-	canonicalHash,
 	type DismissalPayload,
-	Finding,
+	type Finding,
 	type FindingSource,
 	Lens,
 	LensError,
@@ -25,7 +24,6 @@ import {
 	type RepositorySource,
 	Revision,
 	type RoundFacts,
-	resolutionOrder,
 	reviewPayloads,
 	SharedRecord,
 	StandardsError,
@@ -37,20 +35,34 @@ import {
 	type VerificationPayloadV4,
 } from "@melian-agent/core";
 import { configsFor } from "./configurations.ts";
-import type { CoverageAnswer, ReadFinding, SightingName } from "./coverage-reader.ts";
-import { DismissedCode, DismissedFindings, sightedBy } from "./dismissed-code.ts";
+import type { CoverageAnswer } from "./coverage-reader.ts";
+import {
+	DismissedCode,
+	DismissedFindings,
+	type SharedDismissalRecord,
+	sharedDismissal,
+	sightedBy,
+} from "./dismissed-code.ts";
 import {
 	mergeSightings,
 	type Producer,
 	type SharedDismissal,
 	selected,
-	severityRank,
 	sharedDismissalHolds,
 	type VerificationClaim,
 } from "./findings.ts";
 import { hunksOf, lensSources } from "./lens-tools.ts";
 import { roundFacts } from "./record-relay.ts";
 import { accountKey, inManifestOrder } from "./review-records.ts";
+import {
+	type CountedSighting,
+	countedSightings,
+	fingerprinted,
+	judged,
+	owing,
+	settle,
+	unsettledBy,
+} from "./settled-round.ts";
 
 /** What a recorded round's verdict is decided under, which its records do not hold. */
 export type RecordedRoundContext = {
@@ -111,18 +123,8 @@ export type RecordedRead = {
 	readonly dismissals: readonly string[];
 	/** Every dismissal a round at another revision ended, of a finding no other dismissal holds, in record ID order. */
 	readonly ended: readonly EndedDismissal[];
-};
-
-/** A dismissal record of a round's changeset, as a reader hands it over. */
-export type SharedDismissalRecord = SharedDismissal & {
-	/** The dismissal record's ID. */
-	readonly record: string;
-	/** The ID of the finding it dismisses. */
-	readonly finding: string;
-	/** The revision the dismissed sighting was seen at. */
-	readonly revision: string;
-	/** The IDs of the dismissal records this one names as superseded. */
-	readonly supersedes: readonly string[];
+	/** How many dismissal records of the changeset are filed under another finding than their own, which none applies. */
+	readonly misfiled: number;
 };
 
 /** What a round's records hold, for a caller that decides each sighting itself. */
@@ -194,6 +196,10 @@ type BasisRound = {
 	readonly id: string;
 	readonly account: AccountPayloadV4 | undefined;
 	readonly named: readonly RecordEnvelope[];
+	// Whether the round's account counts a sighting.
+	readonly counts: (sighting: StoredFinding) => boolean;
+	// Every dismissal record of the changeset the set holds.
+	readonly dismissals: readonly RecordEnvelope[];
 };
 
 // What a round reads at its basis, or why it cannot be read there.
@@ -203,9 +209,13 @@ type BasisRead =
 			readonly tier: TierAccount;
 			readonly policy: RepositorySource;
 			readonly covered: readonly string[];
-			readonly carried: readonly Judged[];
-			// The findings that earlier rounds' sightings leave open, each with those alone.
-			readonly open: readonly ReadFinding[];
+			readonly counted: readonly CountedSighting[];
+			// What it counted when it ran, before any dismissal made since.
+			readonly decidedOn: readonly CountedSighting[];
+			// The findings with a sighting an earlier round made, which a dismissal must also hold for.
+			readonly carried: readonly StoredFinding[];
+			// The merge base or file its answer still owes, `undefined` when it owes none.
+			readonly owing: string | undefined;
 	  };
 
 /**
@@ -220,10 +230,12 @@ type BasisRead =
 export class RecordedRound {
 	readonly id: string;
 	readonly #pieces: Pieces;
+	readonly #misfiled: number;
 
-	private constructor(id: string, pieces: Pieces) {
+	private constructor(id: string, pieces: Pieces, misfiled = 0) {
 		this.id = id;
 		this.#pieces = pieces;
+		this.#misfiled = misfiled;
 	}
 
 	/**
@@ -238,7 +250,9 @@ export class RecordedRound {
 			if (!(error instanceof RecordError)) throw error;
 			return new RecordedRound(id, { refused: `its records fail their checks: ${error.message}` });
 		}
-		return new RecordedRound(id, piecesOf(set, id));
+		const changeset = set.records().find((record) => record.id === id)?.changeset;
+		const skipped = set.records().filter((record) => record.changeset === changeset && misfiled(record));
+		return new RecordedRound(id, piecesOf(set, id), skipped.length);
 	}
 
 	/** Why the records cannot stand for the round, or `undefined` when they can. */
@@ -296,6 +310,7 @@ export class RecordedRound {
 			basis,
 			dismissals: [],
 			ended,
+			misfiled: this.#misfiled,
 		});
 		if ("refused" in contents) return refuse(contents.refused, null, []);
 		// `contents` refuses whatever the pieces refuse.
@@ -304,55 +319,36 @@ export class RecordedRound {
 		const named = basis?.account?.basis?.store;
 		const commit = named !== undefined && "git" in named ? named.git : null;
 		const readBasis = (round: BasisRound) => readOnce(round, context.state);
-		const { repoRoot } = context;
-		let { tier, policy } = context;
-		let covered: readonly string[] = [];
-		let carried: readonly Judged[] = [];
-		let open: readonly ReadFinding[] = [];
 		if (basis !== undefined) {
 			const read = await readBasis(basis);
 			if ("refused" in read) return refuse(read.refused, commit, contents.ended);
-			({ tier, policy, covered, carried, open } = read);
+			return await this.#atBasis(pieces, read, context, commit!);
 		}
 		const dismissals: SharedDismissalRecord[] = [];
 		for (const pending of pieces.dismissals)
 			if (!("ended" in pending) && (await holdsPastBases(pending, contents, readBasis)))
 				dismissals.push(pending.dismissal);
-		// The account's producers select the round's own sightings alone: what its basis carries stands whatever this round
-		// ran.
 		const counts = selected(producersOf(pieces.account));
-		const own = contents.sightings
-			.filter((sighting) => counts(producerOf(sighting.properties.source), sighting))
-			.map((sighting): Judged => {
-				const { id, source } = sighting.properties;
-				return {
-					sighting,
-					claim: pieces.claims.find((claim) => claim.id === id && producerOf(claim.source) === producerOf(source)),
-				};
-			});
-		const judged = await strictest([...carried, ...own], repoRoot, policy);
 		const findings = mergeSightings(
-			judged.map(({ sighting }) => sighting),
-			judged.flatMap(({ claim }) => claim ?? []),
-			judged.map(({ sighting }) => sighting.properties.source),
+			contents.sightings.filter((sighting) => counts(producerOf(sighting.properties.source), sighting)),
+			pieces.claims,
+			producersOf(pieces.account),
 			byFinding(dismissals),
 			contents.hunks,
 		);
-		const undecided = open.find((each) => !closedByDismissal(each, findings));
-		if (undecided !== undefined) {
-			const records = [...new Set(undecided.open.map(({ record }) => record))].join(", ");
-			return refuse(
-				`at its basis ${commit} leaves finding ${undecided.id} undecided while ${records} stays open`,
-				commit,
-				liveEnded(pieces, dismissals),
-			);
-		}
-		const verdict = await this.#decide(
-			pieces,
-			findings,
-			{ ...context, tier, ...(policy === undefined ? {} : { policy }) },
-			covered,
-		);
+		const { repoRoot, policy } = context;
+		const verifies = repoRoot === undefined || policy === undefined ? undefined : await verifyingAt(repoRoot, policy);
+		const verdict = await this.#decide(pieces, findings, context, {
+			covered: [],
+			// A finding the host asked its verifier about owes a judgement whatever its level, and the round is not reviewed
+			// without one. Any other report is capped at advisory only when its lens ran only at levels that do not verify,
+			// so a live finding the host's dismissal kept from the verifier blocks here as it would on the host.
+			verificationRan: (_, defect) => defect.reportIds().some((id) => pieces.asked.has(id)),
+			unverifiedLevel: (report, defect) =>
+				verifies !== undefined &&
+				!defect.reportIds().some((id) => pieces.asked.has(id)) &&
+				unverifiedAt(verifies, report),
+		});
 		const applied = dismissals
 			.filter(({ finding, by, at: made }) =>
 				findings.some(
@@ -364,14 +360,82 @@ export class RecordedRound {
 				),
 			)
 			.map(({ record }) => record);
-		return { verdict, at, basis: commit, dismissals: applied, ended: liveEnded(pieces, dismissals) };
+		return {
+			verdict,
+			at,
+			basis: null,
+			dismissals: applied,
+			ended: liveEnded(pieces, dismissals),
+			misfiled: this.#misfiled,
+		};
+	}
+
+	// The verdict of a round that names a basis: the coverage reader's answer over the records there, the round's own and
+	// the dismissals the tip holds, under the policy the basis names.
+	async #atBasis(
+		pieces: Decided,
+		{ tier, policy, covered, counted, decidedOn, owing }: Exclude<BasisRead, { readonly refused: string }>,
+		context: RecordedRoundContext,
+		commit: string,
+	): Promise<RecordedRead> {
+		const { repoRoot } = context;
+		const undecided = owing ?? unsettledBy(counted);
+		const settled =
+			repoRoot === undefined
+				? { findings: [], advice: new Set<string>(), dismissals: [] }
+				: settle(counted, await configsFor(repoRoot, policy, counted.map(judged)));
+		const closed = new Set(
+			settled.findings.flatMap(({ properties: { id, status } }) => (status === "dismissed" ? [id] : [])),
+		);
+		const covering = new Set(counted.flatMap(({ dismissals }) => dismissals.map(({ record }) => record)));
+		const verdict = await this.#decide(
+			undecided === undefined
+				? pieces
+				: {
+						...pieces,
+						refusal: {
+							name: "records",
+							status: "failed",
+							reason: `round ${this.id} at its basis ${commit} ${undecided}`,
+						},
+					},
+			settled.findings,
+			{ ...context, tier, policy },
+			{
+				covered,
+				decidedOn: fingerprinted(decidedOn),
+				verificationRan: false,
+				unverifiedLevel: (report) => settled.advice.has(report.id),
+			},
+		);
+		return {
+			verdict,
+			at: context.state!.tip,
+			basis: commit,
+			dismissals: settled.dismissals,
+			// A dismissal made at another revision that still covers its lines ended nothing.
+			ended: pieces.dismissals.flatMap((pending) =>
+				"ended" in pending && !closed.has(pending.ended.finding) && !covering.has(pending.ended.record)
+					? [pending.ended]
+					: [],
+			),
+			misfiled: this.#misfiled,
+		};
 	}
 
 	async #decide(
-		pieces: Decided,
+		pieces: Decided & { readonly refusal?: CheckRecord },
 		findings: Finding[],
 		context: RecordedRoundContext,
-		covered: readonly string[],
+		{
+			covered,
+			decidedOn = findings,
+			...verifying
+		}: {
+			readonly covered: readonly string[];
+			// The findings the round's fingerprint covers, when a dismissal made since could change which ones speak.
+			readonly decidedOn?: readonly Finding[];
+		} & Pick<ConstructorParameters<typeof Adjudication>[0], "verificationRan" | "unverifiedLevel">,
 	): Promise<Verdict> {
 		const { repoRoot, policy } = context;
 		// A null fingerprint stands for no policy, never for any policy, so it matches nothing on either side.
@@ -381,15 +445,17 @@ export class RecordedRound {
 		if (repoRoot === undefined || policy === undefined)
 			return notReviewed(this.id, "is read with no resolution policy to decide under", context);
 		const policies = await configsFor(repoRoot, policy, findings);
-		if (decidedUnder !== policies.fingerprint)
+		const { fingerprint } = decidedOn === findings ? policies : await configsFor(repoRoot, policy, decidedOn);
+		if (decidedUnder !== fingerprint)
 			return notReviewed(
 				this.id,
-				`was decided under resolution policy ${decidedUnder}, and this checkout's reads ${policies.fingerprint}`,
+				`was decided under resolution policy ${decidedUnder}, and this checkout's reads ${fingerprint}`,
 				context,
 			);
 		// The account says which skips its tier allows, and only the reader's own tier account may decide that.
 		const differs = context.tier.refusal(pieces.account, pieces.facts, covered);
-		if (differs !== undefined) {
+		// A basis that owes a file backs no skip of its lens either, and the file is what to act on.
+		if (differs !== undefined && pieces.refusal === undefined) {
 			const under = policy.kind === "revision" ? `the policy at ${policy.commit}` : "this checkout's policy";
 			return notReviewed(
 				this.id,
@@ -397,19 +463,14 @@ export class RecordedRound {
 				context,
 			);
 		}
-		const verifies = await verifyingAt(repoRoot, policy);
+		const { refusal } = pieces;
 		return new Adjudication({
 			findings,
-			manifest: pieces.account.checks,
-			checks: pieces.checks,
+			manifest: refusal === undefined ? pieces.account.checks : [...pieces.account.checks, refusal.name],
+			checks: refusal === undefined ? pieces.checks : [...pieces.checks, refusal],
 			config: policies,
 			allowSkip: context.tier.allowSkip(pieces.facts, covered),
-			// A finding the host asked its verifier about owes a judgement whatever its level, and the round is not reviewed
-			// without one. Any other report is capped at advisory only when its lens ran only at levels that do not verify,
-			// so a live finding the host's dismissal kept from the verifier blocks here as it would on the host.
-			verificationRan: (_, defect) => defect.reportIds().some((id) => pieces.asked.has(id)),
-			unverifiedLevel: (report, defect) =>
-				!defect.reportIds().some((id) => pieces.asked.has(id)) && unverifiedAt(verifies, report),
+			...verifying,
 			...(context.seenBefore === undefined ? {} : { seenBefore: context.seenBefore }),
 			revision: context.revision,
 		}).adjudicate();
@@ -463,14 +524,6 @@ function notReviewed(id: string, reason: string, context: RecordedRoundContext):
 function piecesOf(set: RecordSet, id: string): Pieces {
 	const round = set.records().find((record) => record.id === id && record.kind === "round");
 	if (round === undefined) return { refused: "is not among the records, or does not count" };
-	// Slots and supersession go by a dismissal's key and reopening reads its sighting, so a record whose two name other
-	// findings could dismiss one finding with another's evidence.
-	for (const record of set.records()) {
-		if (record.kind !== "dismissal") continue;
-		const sighted = sightedBy(record.payload as DismissalPayload);
-		if (record.key !== sighted)
-			return { refused: `holds a dismissal record keyed ${record.key} whose sighting is of finding ${sighted}` };
-	}
 	const missing = set.missing(round);
 	if (missing.length > 0)
 		return { refused: `names records the set does not hold: ${missing.map((each) => each.id).join(", ")}` };
@@ -552,45 +605,7 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 	};
 }
 
-// A sighting a round's verdict counts, with the claim that judges it, `undefined` for none.
-type Judged = { readonly sighting: StoredFinding; readonly claim: VerificationClaim | undefined };
-
 const producerOf = (source: FindingSource) => `${source.check}@${source.version ?? ""}`;
-
-// One sighting of each finding from each producer, which is all `mergeSightings` holds. Where a producer sighted a
-// finding more than once, the one whose own judgement asks for most under `policy` stands, so no order of the records
-// decides which. Of two that ask alike, one no verifier refuted stands first, and then the more severe.
-async function strictest(
-	judged: readonly Judged[],
-	repoRoot: string | undefined,
-	policy: RepositorySource | undefined,
-): Promise<Judged[]> {
-	// A round read with no checkout or policy is refused later, so nothing need stand here.
-	if (repoRoot === undefined || policy === undefined) return [];
-	const groups = Map.groupBy(
-		judged,
-		({ sighting }) => `${sighting.properties.id} ${producerOf(sighting.properties.source)}`,
-	);
-	const as = ({ sighting, claim }: Judged) => {
-		const finding = Finding.from({ ...sighting, properties: { ...sighting.properties, status: "new" } });
-		return claim === undefined ? finding : finding.verifiedAs(claim.verification);
-	};
-	const policies = await configsFor(repoRoot, policy, judged.map(as));
-	const rank = (each: Judged) => {
-		const finding = as(each);
-		const { resolution, decidedBy } = finding.decision(policies(finding.properties.path, finding.ruleId));
-		// Adjudication leaves a refuted finding out, unless a trust floor asks for a person's read of it, which the
-		// resolution then already says.
-		const asks = finding.refuted() && decidedBy.trustFloor === undefined ? "silent" : resolution;
-		return [resolutionOrder.indexOf(asks), finding.refuted() ? 1 : 0, severityRank[finding.properties.severity]];
-	};
-	return [...groups.values()].map(
-		(group) =>
-			group
-				.map((each) => ({ each, rank: rank(each) }))
-				.sort((a, b) => a.rank.reduce((order, value, index) => order || value - b.rank[index]!, 0))[0]!.each,
-	);
-}
 
 // Each round's read at its basis, once for every round read from one state: a dismissal is tested past every later
 // round, so without this a changeset's rounds would each read all the others again.
@@ -599,13 +614,18 @@ function readOnce(round: BasisRound, state: StoredState | undefined): Promise<Ba
 	if (state === undefined) return readAtBasis(round, state);
 	const reads = basisReads.get(state) ?? new Map<string, Promise<BasisRead>>();
 	basisReads.set(state, reads);
-	const read = reads.get(round.id) ?? readAtBasis(round, state);
-	reads.set(round.id, read);
+	// A dismissal made since is read beside the round, so the two together name the read.
+	const key = [round.id, ...round.dismissals.map((record) => SharedRecord.parseEnvelope(record).id)].join(" ");
+	const read = reads.get(key) ?? readAtBasis(round, state);
+	reads.set(key, read);
 	return read;
 }
 
 // What `round` reads at its basis in `state`, by the owed-only round decision, or why it cannot be read there.
-async function readAtBasis({ account, named }: BasisRound, state: StoredState | undefined): Promise<BasisRead> {
+async function readAtBasis(
+	{ account, named, counts, dismissals }: BasisRound,
+	state: StoredState | undefined,
+): Promise<BasisRead> {
 	if (!account?.basis) return { refused: "names a basis in an account that is not its own" };
 	const { basis } = account;
 	// A list of a directory store's records is the writer's word alone, which backs nothing after its review.
@@ -626,7 +646,7 @@ async function readAtBasis({ account, named }: BasisRound, state: StoredState | 
 			refused: `names policy commit ${basis.policy} for its basis, which is no commit that the base ${state.base} was ever at in this clone's history`,
 		};
 	try {
-		return await readUnder(state, basis.policy, commit, held, account, named);
+		return await readUnder(state, basis.policy, held, account, { named, counts, dismissals });
 	} catch (error) {
 		// One round's policy decides that round alone, so a policy that does not load leaves the others to be read.
 		if (error instanceof ConfigError || error instanceof LensError || error instanceof StandardsError)
@@ -637,14 +657,13 @@ async function readAtBasis({ account, named }: BasisRound, state: StoredState | 
 	}
 }
 
-// What a round reads at `commit`, whose records are `held`, under the policy at commit `policy`.
+// What a round reads at a basis whose records are `held`, under the policy at commit `policy`.
 async function readUnder(
 	state: StoredState,
 	policy: string,
-	commit: string,
 	held: readonly RecordEnvelope[],
 	account: AccountPayloadV4,
-	named: readonly RecordEnvelope[],
+	{ named, counts, dismissals }: Pick<BasisRound, "named" | "counts" | "dismissals">,
 ): Promise<BasisRead> {
 	// The policy the basis names decides the round, and the one that applies as it is read does not, by the maintainer's
 	// ruling "805 basis policy decides".
@@ -654,27 +673,29 @@ async function readUnder(
 	const skipped = new Set(
 		account.filled.filter((each) => "cause" in each && each.cause === "covered").map(({ name }) => name),
 	);
-	const ran = named.find((each) => each.kind === "lens" && skipped.has(`lens.${(each.payload as LensPayload).name}`));
-	if (ran !== undefined)
+	const both = named.find((each) => each.kind === "lens" && skipped.has(`lens.${(each.payload as LensPayload).name}`));
+	if (both !== undefined)
 		return {
-			refused: `holds a record of lens.${(ran.payload as LensPayload).name}, which it skips as covered`,
+			refused: `holds a record of lens.${(both.payload as LensPayload).name}, which it skips as covered`,
 		};
-	const records = [...held, ...named];
-	const answer = await state.answer(policy, records);
+	const ran = new Map([...held, ...named].map((record) => [SharedRecord.parseEnvelope(record).id, record]));
+	const since = dismissals.filter((record) => !ran.has(SharedRecord.parseEnvelope(record).id));
+	const before = await state.answer(policy, [...ran.values()]);
+	const answer = since.length === 0 ? before : await state.answer(policy, [...ran.values(), ...since]);
 	const own = new Set(named.map((record) => SharedRecord.parseEnvelope(record).id));
-	const gap = answerGap(answer);
-	if (gap !== undefined) return { refused: `at its basis ${commit} ${gap}` };
-	// The round's own sightings are judged by its own adjudication, as a round with no basis is, so only whose record an
-	// open sighting sits in matters here.
-	const open = answer.findings
-		.map((finding) => ({ ...finding, open: finding.open.filter(({ record }) => !own.has(record)) }))
-		.filter((finding) => finding.open.length > 0);
+	const reported = named
+		.filter((record) => record.kind === "check")
+		.flatMap((record) => (record.payload as CheckPayload).sightings as unknown as StoredFinding[]);
+	const counting = reported.filter(counts);
+	const counted = countedSightings(answer, counting);
 	return {
 		tier,
 		policy: { kind: "revision", commit: policy },
 		covered,
-		carried: carriedFrom(answer, records, own),
-		open,
+		counted,
+		decidedOn: countedSightings(before, counting),
+		carried: counted.flatMap(({ record, sighting }) => (record === undefined || own.has(record) ? [] : [sighting])),
+		owing: owing(answer),
 	};
 }
 
@@ -690,8 +711,8 @@ async function holdsPastBases(
 	const carried: StoredFinding[] = [];
 	for (const round of based) {
 		const read = await readBasis(round);
-		if ("refused" in read) return false;
-		carried.push(...read.carried.map(({ sighting }) => sighting).filter(ofFinding));
+		if ("refused" in read || read.owing !== undefined) return false;
+		carried.push(...read.carried.filter(ofFinding));
 	}
 	return (
 		carried.every((each) => code.covers(DismissedFindings.regionsOf(each))) &&
@@ -712,66 +733,10 @@ function liveEnded(pieces: Decided, held: readonly SharedDismissalRecord[]): End
 	);
 }
 
-// Why an answer at a round's basis decides no round, or `undefined`: a head with no merge base, or a row still owed.
-function answerGap(answer: CoverageAnswer): string | undefined {
-	if (answer.mergeBases === "none") return "shares no merge base with its base";
-	const owed = answer.rows.find((row) => row.owed);
-	return owed && `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})`;
-}
-
-// Whether a dismissal closes every open sighting of `open`. One that holds for the finding met each sighting of it that
-// stands, so it closes those. A fallen sighting stays open until issue #889 lets a dismissal name one.
-function closedByDismissal({ id, sightings, open }: ReadFinding, findings: readonly Finding[]): boolean {
-	const standing = new Set(sightings.map(({ record, finding }) => `${record} ${finding}`));
-	return (
-		open.every(({ record, finding }) => standing.has(`${record} ${finding}`)) &&
-		findings.some(({ properties }) => properties.id === id && properties.status === "dismissed")
-	);
-}
-
-// Each sighting the answer holds standing that the round did not make, as its lens record holds it, with the claim that
-// judges it.
-function carriedFrom(answer: CoverageAnswer, records: readonly RecordEnvelope[], own: ReadonlySet<string>): Judged[] {
-	const set = records.map((record) => SharedRecord.parseEnvelope(record));
-	const byId = new Map(set.map((record) => [record.id, record]));
-	return answer.findings.flatMap((finding) => {
-		// While a claim confirms the finding, the answer leaves out the refutations of its other sightings. Each sighting of
-		// a decided finding is closed, so one that no listed claim judges was closed by a refutation or a dismissal. It
-		// reads as refuted only where no dismissal of the finding could have closed it.
-		const hidden =
-			finding.verified.length > 0 && !set.some((record) => record.kind === "dismissal" && record.key === finding.id);
-		const listed = new Set([...finding.verified, ...finding.refuted]);
-		// A claim names each text it judged by its lens record and hash, so its finding needs no check beside them.
-		const claims = set
-			.filter((record) => record.kind === "verification")
-			.flatMap((record) =>
-				(record.payload as unknown as { claims: (VerificationClaim & { from?: SightingName[] })[] }).claims.map(
-					(claim) => ({
-						claim,
-						listed: listed.has(record.id),
-						refutes: claim.verification.verdict === "refuted",
-					}),
-				),
-			);
-		return finding.sightings
-			.filter(({ record }) => !own.has(record))
-			.flatMap((name) => {
-				// The coverage reader counts sightings in lens records alone.
-				const found = lensFindings(
-					byId.get(name.record)!.payload as LensPayload | LensPayloadV3,
-				) as StoredFinding[];
-				const judging = claims.filter(({ claim }) =>
-					(claim.from ?? []).some((each) => each.record === name.record && each.finding === name.finding),
-				);
-				const judged =
-					judging.find((each) => each.listed && !each.refutes) ??
-					judging.find((each) => each.refutes && (each.listed || hidden));
-				return found
-					.filter((each) => canonicalHash(each) === name.finding)
-					.map((sighting): Judged => ({ sighting, claim: judged?.claim }));
-			});
-	});
-}
+// Whether a dismissal record is filed under another finding than its own sighting's. Slots and supersession go by its
+// key and reopening reads its sighting, so it could dismiss one finding with another's evidence, and no reader applies it.
+const misfiled = (record: SharedRecord) =>
+	record.kind === "dismissal" && record.key !== sightedBy(record.payload as DismissalPayload);
 
 // The set's dismissal records of `round`'s changeset that no other supersedes, in ID order. A dismissal record names
 // no round to apply to, so every round of the changeset reads it. Superseding only removes a dismissal, so it can only
@@ -783,14 +748,14 @@ function carriedFrom(answer: CoverageAnswer, records: readonly RecordEnvelope[],
 function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 	return set
 		.unsuperseded()
-		.filter((record) => record.kind === "dismissal" && record.changeset === round.changeset)
+		.filter((record) => record.kind === "dismissal" && record.changeset === round.changeset && !misfiled(record))
 		.flatMap((record): PendingDismissal[] => {
 			const { by, reason, at, trigger, sighting, frontier, ...judged } = record.payload as DismissalPayload;
 			// A version 1 record names no kind, so nothing says what its dismissal rested on.
 			if (frontier === undefined || !("kind" in judged)) return [];
 			const since = roundsSince(set, round, frontier);
 			if (since === undefined) return [];
-			const { id, key, supersedes } = record;
+			const { id, key } = record;
 			// A round always names its revision, as the record's own check requires.
 			const moved = [round, ...since].find((each) => each.revision !== sighting.revision);
 			if (moved !== undefined)
@@ -799,19 +764,7 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 						ended: { finding: key, record: id, madeAt: sighting.revision, round: moved.id, at: moved.revision! },
 					},
 				];
-			const dismissal = {
-				record: id,
-				finding: key,
-				revision: sighting.revision,
-				supersedes,
-				by,
-				reason,
-				at,
-				kind: judged.kind,
-				// A version 2 payload writes `null` for no mitigating files, and version 1 has no field.
-				...(judged.mitigatedBy ? { mitigatedBy: judged.mitigatedBy } : {}),
-				trigger,
-			};
+			const dismissal = sharedDismissal(record, record.payload as DismissalPayload);
 			// The host reopens on any producer's trigger, and on regions only for the runs the account counts.
 			const sightings = since.flatMap((each) =>
 				sightingsOf(set, each).filter(({ properties }) => properties.id === key),
@@ -901,10 +854,17 @@ function basisRound(set: RecordSet, round: SharedRecord): BasisRound | undefined
 	const ids = new Set(round.manifest()!.read.map((entry) => entry.id));
 	const named = set.records().filter((record) => ids.has(record.id));
 	if (!named.some(({ payload }) => (payload as Partial<AccountPayloadV4>).basis)) return undefined;
+	const account = ownAccount(set, round) as AccountPayloadV4 | undefined;
+	const counts = selected(account === undefined ? undefined : producersOf(account));
 	return {
 		id: round.id,
-		account: ownAccount(set, round) as AccountPayloadV4 | undefined,
+		account,
 		named: [round, ...named].map((record) => record.toJSON()),
+		counts: (sighting) => counts(producerOf(sighting.properties.source), sighting),
+		dismissals: set
+			.records()
+			.filter((record) => record.kind === "dismissal" && record.changeset === round.changeset)
+			.map((record) => record.toJSON()),
 	};
 }
 
