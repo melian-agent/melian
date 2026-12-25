@@ -368,7 +368,7 @@ export class RecordedRound {
 		const closing = await context.naming?.(pieces.store);
 		const byName: SharedDismissalRecord[] = [];
 		const findings = merged.map((finding) => {
-			const by = closing && closedByName(finding, reports, pieces.claims, closing);
+			const by = closing && closedByName(finding.id, reports, pieces.claims, closing);
 			// Of a copied dismissal and one that names its reports, the later speaks.
 			if (by === undefined || (finding.properties.dismissal?.at ?? "") > by.at) return finding;
 			byName.push(by);
@@ -775,23 +775,23 @@ const storeOf = (set: RecordSet, round: SharedRecord) =>
 		.filter((record) => record.changeset === round.changeset)
 		.map((record) => record.toJSON());
 
-// The dismissal that closes `finding` in a round with no basis by naming a report like each of its own: the coverage
+// The dismissal that closes the finding `id` in a round with no basis by naming a report like each of its own: the coverage
 // reader's rule, asked of each report alone. One the round's verifier refuted needs no closing unless a trust floor
 // protects it, since a person may still have to read it.
 function closedByName(
-	finding: Finding,
+	id: string,
 	reports: readonly StoredFinding[],
 	claims: readonly VerificationClaim[],
 	closing: Closing,
 ): SharedDismissalRecord | undefined {
 	const refuted = (report: Finding) =>
 		claims.some(
-			({ id, source, verification }) =>
-				id === report.id &&
+			({ source, verification, ...claim }) =>
+				claim.id === id &&
 				producerOf(source) === producerOf(report.properties.source) &&
 				verification.verdict === "refuted",
 		) && !trustFloorProtects(report.properties.source.check, report.ruleId);
-	const live = reports.filter(({ properties }) => properties.id === finding.id).map(asNew);
+	const live = reports.filter(({ properties }) => properties.id === id).map(asNew);
 	const by = live.filter((report) => !refuted(report)).map(closing);
 	return by.length > 0 && by.every((each) => each.length > 0) ? latest(by.flat()) : undefined;
 }
