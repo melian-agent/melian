@@ -110,16 +110,18 @@ describe("the reports earlier rounds left for this review's verifier", () => {
 			finding("a.ts", { severity: "P1", why: "Severe" }),
 			finding("a.ts", { severity: "P2", why: "Middle" }),
 		];
-		const records = [lens([mild]), lens([severe], { model: "fake/two" }), lens([middle])];
-		const expected = {
-			alone: true,
-			ruleId: "wrong-result",
-			severity: "P1",
-			sightings: [name(records[1]!, severe), name(records[2]!, middle), name(records[0]!, mild)],
-			texts: [claimOf(middle), claimOf(mild)],
-		};
-		for (const order of [records, [...records].reverse()]) {
-			const carried = CarriedFindings.from(input(order));
+		// Several sets of records, so no set's IDs can happen to sort as the severities do.
+		for (const order of Array.from({ length: 6 }, (_, turn) => turn)) {
+			const [low, high, between] = [lens([mild]), lens([severe], { model: "fake/two" }), lens([middle])];
+			const records = [low, high, between];
+			const expected = {
+				alone: true,
+				ruleId: "wrong-result",
+				severity: "P1",
+				sightings: [name(high, severe), name(between, middle), name(low, mild)],
+				texts: [claimOf(middle), claimOf(mild)],
+			};
+			const carried = CarriedFindings.from(input(order % 2 === 0 ? records : records.reverse()));
 			expect(carried.under(claimOf(severe), undefined)).toEqual(expected);
 			expect(carried.speaking()).toEqual([severe]);
 			expect(carried.finder(severe.properties)).toBe("fake/two");

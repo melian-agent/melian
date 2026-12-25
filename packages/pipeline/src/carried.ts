@@ -114,7 +114,8 @@ export class CarriedFindings {
 
 	/** The model that wrote the speaking report of `claim`, when its record names one. */
 	finder(claim: { readonly id: string; readonly source: FindingSource }): string | undefined {
-		return this.#claims.get(claimKey(claim))?.[0]?.finder;
+		const [first] = this.#claims.get(claimKey(claim)) ?? [];
+		return first?.finder;
 	}
 
 	/** Every file an earlier report of the finding `id` cites. */
