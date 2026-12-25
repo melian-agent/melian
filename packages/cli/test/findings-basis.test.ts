@@ -715,6 +715,47 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		expect(io.stderr.mock.calls).toEqual([]);
 	});
 
+	it("applies a dismissal to a full round, which names no basis, by the lines it answered", async () => {
+		const found = await sighting("b.ts");
+		const [run] = (await earlier(["a.ts", "b.ts"], found)) as [SharedRecord];
+		const account = records().account({
+			basis: null,
+			checks: ["lens.correctness"],
+			records: [run],
+			filled: [],
+			allowSkip: [],
+			producers: [{ check: "lens.correctness", version: found.properties.source.version! }],
+			resolutionPolicy: (await configsFor(repo, basePolicy(), [Finding.from(found)])).fingerprint,
+		});
+		const round = [run, account, records().round([run, account], undefined, [], [])];
+		await share(round);
+		const live = await findingsOf(roundId(round));
+		expect([live.read.basis, live.read.dismissals]).toEqual([null, []]);
+
+		const made = await dismissal(found);
+		await share([made]);
+		expect((await findingsOf(roundId(round))).read.dismissals).toEqual([made.id]);
+	});
+
+	it("looks up a report a dismissal names in every record of the store, though the round's basis lacks it", async () => {
+		const found = await sighting("b.ts");
+		const basis = await share(await earlier(["a.ts", "b.ts"], found));
+		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [found]);
+		await share(round);
+		// Another round of the same head lands after the basis, and a person dismisses its report.
+		const other = Finding.from({
+			...found,
+			properties: { ...found.properties, explanation: { what: "Wrong", whyHere: "There", whatToDo: "Fix it" } },
+		} as StoredFinding).toJSON();
+		await share(await earlier(["b.ts"], other));
+		const made = await dismissal(other);
+		await share([made]);
+
+		const decided = await findingsOf(roundId(round));
+
+		expect([decided.verdict.blocking, decided.read.dismissals]).toEqual([false, [made.id]]);
+	});
+
 	it("names a dismissal that answers no report the store holds, and why", async () => {
 		const found = await sighting("a.ts");
 		const basis = await share(await earlier(["a.ts", "b.ts"], found));
