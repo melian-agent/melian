@@ -52,6 +52,7 @@ describe("parseGitHubRemote", () => {
 		"https://jane%00@github.com/acme/app",
 		"https://jane%1f@github.com/acme/app",
 		"https://jane%7F@github.com/acme/app",
+		"https://jane%7f@github.com/acme/app",
 		"https://jane:p%0A@github.com/acme/app",
 		"https://jane%4@github.com/acme/app",
 		"https://jane%zz@github.com/acme/app",
@@ -186,6 +187,7 @@ describe("parseGitHubRemote", () => {
 		"https://oauth2:secret/token@github.com/acme/app",
 		"https://jane@corp.example:secret-token@github.com/acme/app",
 		"oauth2:secret/token@ghe.example.com:acme/app",
+		"https://oauth2:secret\ntoken@ghe.example.com/acme/app",
 	])("never puts the user info of %s in its error, whatever its form", (url) => {
 		expect(() => parseGitHubRemote(url)).toThrow(GitHubError);
 		expect(() => parseGitHubRemote(url)).toThrow(
@@ -196,6 +198,12 @@ describe("parseGitHubRemote", () => {
 	it("names a refused remote on one line, by its scheme and host", () => {
 		expect(() => parseGitHubRemote("\thttps://oauth2:secret-token@ghe.example.com/o/r\n")).toThrow(
 			/^https:\/\/ghe\.example\.com\/o\/r is not a github\.com repository$/,
+		);
+	});
+
+	it("keeps a refused remote's scheme in its error, in any case", () => {
+		expect(() => parseGitHubRemote("HTTPS://oauth2:secret-token@ghe.example.com/o/r")).toThrow(
+			/^HTTPS:\/\/ghe\.example\.com\/o\/r is not a github\.com repository$/,
 		);
 	});
 

@@ -32,6 +32,9 @@ describe("a remote refused for the credential it holds", { timeout: 60_000 }, ()
 		[["coverage", "HEAD...HEAD", "--records", "git:origin", "--plan", "plan.json"]],
 		[["findings", "#7"]],
 		[["publish", "#7"]],
+		[["dismiss", "#7", "a".repeat(16), "--kind", "false-positive", "--reason", "r"]],
+		[["telemetry", "#7"]],
+		[["mutants", "list", "#7"]],
 		[["compare", "#7"]],
 		[["compare", "refresh", "#7"]],
 		[

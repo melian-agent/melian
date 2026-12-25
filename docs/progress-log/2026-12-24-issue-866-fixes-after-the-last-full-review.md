@@ -20,3 +20,7 @@ By the maintainer's ruling of 2026-12-24, "delta merge now", [recorded on pull r
 - The FIFO test ends a blocked read itself, so a regression fails the test and does not hang it.
 
 [2026-12-25-issue-866-parser-mutants.json](2026-12-25-issue-866-parser-mutants.json) covers d04b3781f...b300a4cc7 with claims in `auth.ts`: six mutants of the redaction, 5 killed and 1 equivalent. The patterns are strings Stryker ignores, so 27 more were written by hand, and all were killed. Each ran alone against its named test at b300a4cc7, which passed unmutated first.
+
+## The round on d04b3781f...24b9d4028
+
+It read `findings`, none blocking, with one acknowledge finding: no test pinned the redaction across a line break. Tests now pin that, a scheme in upper case, and `%7f` in lower case, and each fails when its part of the pattern is removed. `refused-remote.test.ts` also runs `dismiss`, `telemetry` and `mutants list`. No source file changed.
