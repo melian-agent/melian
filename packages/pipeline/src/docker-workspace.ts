@@ -137,21 +137,20 @@ function empty(value: unknown): boolean {
 	);
 }
 
-// What an image's `Config`, as `docker image inspect` prints it, would run or add that no flag turns off.
+// What an image's `Config`, as `docker image inspect` prints it, would run or add that no flag turns off. Its publisher
+// writes the names, and an agent may read the detail in doctor's output, so the detail counts them.
 export function configRefusal(config: unknown): DockerRefusal | undefined {
 	if (config === null) return undefined;
 	if (!isRecord(config)) return refused("image-config-key", toolText("the configuration is not an object"));
 	if (!empty(config.Volumes))
 		return refused(
 			"image-volumes",
-			toolText(
-				`volumes: ${(isRecord(config.Volumes) ? Object.keys(config.Volumes) : [String(config.Volumes)]).join(", ")}`,
-			),
+			toolText(`volumes: ${typeof config.Volumes === "object" ? Object.keys(config.Volumes!).length : 1}`),
 		);
 	const unknown = Object.keys(config).filter(
 		(key) => key !== "Volumes" && !handledConfig.has(key) && !empty(config[key]),
 	);
-	if (unknown.length > 0) return refused("image-config-key", toolText(`keys: ${unknown.join(", ")}`));
+	if (unknown.length > 0) return refused("image-config-key", toolText(`keys: ${unknown.length}`));
 	return undefined;
 }
 

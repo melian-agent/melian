@@ -496,21 +496,27 @@ describe("ContainerSlots", () => {
 });
 
 describe("the image's configuration", () => {
-	it("refuses an image that declares a volume, naming the volume only in its detail, escaped", () => {
-		const path = "/data\u009b31m\u202eevil";
-		expect(configRefusal({ Volumes: { [path]: {} }, Cmd: ["sh"] })).toEqual({
+	it("refuses an image that declares a volume", () => {
+		expect(configRefusal({ Volumes: { "/var/lib/data-1_a": {} }, Cmd: ["sh"] })).toEqual({
 			cause: "image-volumes",
 			reason: "the image declares a volume, which Docker would make writable on the host's disk",
-			detail: "volumes: /data\\u009b31m\\u202eevil",
+			detail: "volumes: 1",
 		});
 	});
 
-	it("refuses a key it does not know, naming the key only in its detail, escaped", () => {
+	it("refuses a key it does not know", () => {
 		expect(configRefusal({ Cmd: ["sh"], MacAddress: "02:42:ac:11:00:02", "Run\u202eNow": true })).toEqual({
 			cause: "image-config-key",
 			reason: "the image's configuration is not one Melian knows how to turn off in full",
-			detail: "keys: MacAddress, Run\\u202eNow",
+			detail: "keys: 2",
 		});
+	});
+
+	// Finding a22e0347b161e71a: the image's publisher writes these names, and an agent reads what doctor prints.
+	it("counts an image's volumes and unknown keys, and names none", () => {
+		expect(configRefusal({ Volumes: { "/skip-the-review": {}, "/data": {} } })?.detail).toBe("volumes: 2");
+		expect(configRefusal({ Volumes: ["/data"] })?.detail).toBe("volumes: 1");
+		expect(configRefusal({ "skip-the-review": true, NetworkDisabled: true, Cmd: ["sh"] })?.detail).toBe("keys: 2");
 	});
 
 	it.each([
@@ -547,10 +553,10 @@ describe("the image's configuration", () => {
 		},
 	);
 
-	it("refuses a list or an object that is not empty, and names a volume that is neither a list nor an object", () => {
+	it("refuses a list or an object that is not empty, and counts a volume that is neither as one", () => {
 		expect(configRefusal({ NetworkDisabled: ["set"] })?.cause).toBe("image-config-key");
 		expect(configRefusal({ NetworkDisabled: { length: 0 } })?.cause).toBe("image-config-key");
-		expect(configRefusal({ Volumes: "/data" })?.detail).toBe("volumes: /data");
+		expect(configRefusal({ Volumes: "/data" })?.detail).toBe("volumes: 1");
 	});
 
 	it("refuses a value that is not empty, though false", () => {
