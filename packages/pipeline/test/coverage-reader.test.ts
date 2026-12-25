@@ -1020,10 +1020,22 @@ describe("the records an answer relied on", () => {
 		const lens = run({ world: W1, sightings: [F] });
 		const applies = dismissal(F, W1);
 		const elsewhere = dismissal(F, W2, { reason: "At other entries." });
-		const answer = read([...reviewed(lens), applies, elsewhere], { world: W1 });
+		const rounds = accounted(R1, lens);
+		const answer = read([lens, ...rounds, applies, elsewhere], { world: W1 });
 		expect(answer.findings[0]!.dismissed).toEqual([applies.id]);
-		expect(answer.relied).toContain(applies.id);
-		expect(answer.relied).not.toContain(elsewhere.id);
+		expect(answer.relied).toEqual(ids(lens, ...rounds, applies));
+	});
+
+	it("names no claim on a report whose lens has left the policy, since only a dismissal closes it", () => {
+		const F = finding("a.ts");
+		const lens = run({ world: W1, sightings: [F] });
+		const claim = judged([lens], F, W1, "refuted");
+		const rounds = accounted(R1, lens, claim);
+		const answer = CoverageReader.of(
+			RecordSet.of([lens, claim, ...rounds], { counts: everyRecordCounts, payloads: reviewPayloads }),
+			changeset,
+		).read(present({ world: W1 }), { ...lenses(), lenses: () => [security] });
+		expect(answer.relied).toEqual(ids(lens, ...rounds));
 	});
 
 	it("names the dismissal that lifts an injection, though the file it met has changed since", () => {

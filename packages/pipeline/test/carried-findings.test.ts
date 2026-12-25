@@ -36,6 +36,8 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type CarriedInput, CarriedVerdictsDocument } from "../src/carried.ts";
 import { type CoverageAnswer, CoverageReader, PresentChange } from "../src/coverage-reader.ts";
+import { ReviewIndex } from "../src/review-index.ts";
+import type { VerificationInput } from "../src/verification.ts";
 import { verifierMarker } from "../src/verification-instructions.ts";
 import { baseAndHead, commit, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 
@@ -73,7 +75,7 @@ afterEach(async () => {
 });
 
 async function host(): Promise<{ harness: Harness; fake: ReturnType<typeof createFakeModels> }> {
-	const fake = createFakeModels({ models: [{ id: "heavy" }] });
+	const fake = createFakeModels({ models: [{ id: "heavy" }, { id: "other" }, { id: "judge" }] });
 	const harness = await openHarness(createMemoryStorage(), {
 		models: fake.models,
 		registry: createReviewRegistry(),
@@ -101,17 +103,27 @@ type Round = {
 	readonly verifier?: VerifierScript | false;
 	readonly carried?: CarriedInput;
 	readonly on?: Awaited<ReturnType<typeof host>>;
+	// The model the lenses run on, `heavy` by default; `judge` is the verifier's when `routed` names a verifier route.
+	readonly model?: string;
+	readonly routed?: boolean;
+	// Whether the correctness lens is one of the round's, as it is by default.
+	readonly correctness?: boolean;
 };
 
 // One round of the correctness lens, and the contracts lens when it is given reports, on the branch as it stands, on a host of its own unless `on` names one.
-async function round(store: MemoryRecordStore, { reports = [], contracts, verifier = {}, carried, on }: Round) {
+async function round(store: MemoryRecordStore, options: Round) {
+	const { reports = [], contracts, verifier = {}, carried, on, model = "heavy", routed = false } = options;
+	const own = options.correctness ?? true;
 	const { harness, fake } = on ?? (await host());
-	const heavy = fake.ref("heavy");
+	const [heavy, judge] = [fake.ref(model), fake.ref("judge")];
 	const config: MelianConfig = {
 		...defaultConfig,
-		tiers: { full: ["lens.correctness", ...(contracts === undefined ? [] : ["lens.contracts"])] },
+		tiers: { full: [...(own ? ["lens.correctness"] : []), ...(contracts === undefined ? [] : ["lens.contracts"])] },
 		stages: { "pull-request": "full" },
-		models: { heavy: { model: `${heavy.provider}/${heavy.modelId}` } },
+		models: {
+			heavy: { model: `${heavy.provider}/${heavy.modelId}` },
+			...(routed ? { verifier: { model: `${judge.provider}/${judge.modelId}` } } : {}),
+		},
 	};
 	const requests = scriptConversations(
 		fake,
@@ -129,7 +141,7 @@ async function round(store: MemoryRecordStore, { reports = [], contracts, verifi
 		changeset,
 		config,
 		lenses: (await Lens.builtins()).filter(
-			({ name }) => name === "correctness" || (name === "contracts" && contracts !== undefined),
+			({ name }) => (own && name === "correctness") || (name === "contracts" && contracts !== undefined),
 		),
 		standards: [],
 		models: fake.review,
@@ -290,7 +302,60 @@ describe("a review that carries earlier rounds' findings", { timeout: 60_000 }, 
 		expect((await round(store, { carried, on })).asked).toHaveLength(1);
 		expect((await round(store, { carried, on })).asked).toHaveLength(0);
 		const other = { ...carried, answer: "b".repeat(64) };
-		expect((await round(store, { carried: other, on })).asked).toHaveLength(1);
+		// The verdict the first answer got is cleared before the verifier is asked, or a refutation could not replace it.
+		const again = await round(store, {
+			carried: other,
+			on,
+			verifier: {
+				[carried.candidates[0]!.id]: {
+					verdict: "refuted",
+					evidence: [{ file: "src/a.ts", line: 1, role: "cause" }],
+				},
+			},
+		});
+		expect(again.asked).toHaveLength(1);
+		expect(again.claims[0]!.verification.verdict).toBe("refuted");
+	});
+
+	// The model each candidate's verification was routed against.
+	async function finders({ harness }: Awaited<ReturnType<typeof host>>): Promise<string[]> {
+		const root = await harness.root(context);
+		const index = await harness.snapshot(ReviewIndex, root.id, context);
+		const tasks = Object.values(index!.reviews).flatMap(({ verification }) => verification?.task ?? []);
+		const stored = await Promise.all(tasks.map((task) => harness.getTask(task as never, context)));
+		return stored.flatMap((task) =>
+			(task!.input as unknown as VerificationInput).candidates.map(({ finder }) => finder),
+		);
+	}
+
+	it("routes a carried report against the model that wrote it, not the one its lens runs on now", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried } = await unjudged(store);
+		const on = await host();
+		expect((await round(store, { carried, on, model: "other" })).asked).toHaveLength(1);
+		expect(await finders(on)).toEqual([expect.stringMatching(/\/heavy$/)]);
+		// A report this round makes again is routed against the model that made it now.
+		const again = await host();
+		await round(store, { carried, on: again, model: "other", reports: [report] });
+		expect(await finders(again)).toEqual([expect.stringMatching(/\/other$/)]);
+	});
+
+	it("judges a carried report whose lens is not one of the round's", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried, id } = await unjudged(store);
+		const on = await host();
+		const second = await round(store, { carried, on, correctness: false, contracts: [], routed: true });
+		expect(second.asked).toHaveLength(1);
+		expect(second.claims).toMatchObject([{ id, verification: { verdict: "confirmed" } }]);
+		expect(await finders(on)).toEqual([expect.stringMatching(/\/heavy$/)]);
+	});
+
+	it("judges a carried report in a round that runs no lens", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried, id } = await unjudged(store);
+		const second = await round(store, { carried, correctness: false, routed: true });
+		expect(second.asked).toHaveLength(1);
+		expect(second.claims).toMatchObject([{ id, verification: { verdict: "confirmed" } }]);
 	});
 
 	it("asks about a carried report this host's own dismissal would hide", async () => {
