@@ -10,6 +10,7 @@ import {
 	Finding,
 	type FindingSource,
 	type FindingTrigger,
+	findingTextRefusal,
 	type GraphKeyParts,
 	GraphSnapshot,
 	type LensRule,
@@ -20,6 +21,9 @@ import {
 	maxEvidenceLines,
 	maxEvidenceLocations,
 	maxFailureScenarioLength,
+	maxFindingTextBytes,
+	maxPathBytes,
+	maxVerdictTextBytes,
 	otherDefectRuleId,
 	otherDefectRuleOf,
 	type ProvingHunk,
@@ -40,6 +44,7 @@ import {
 	snippetHash,
 	snippetOccurrence,
 	type TreeConfiguration,
+	verdictTextRefusal,
 	visibleText,
 } from "@melian-agent/core";
 import type { TSchema } from "typebox";
@@ -256,6 +261,10 @@ type LensSpend = {
 	reports?: Record<string, number[]>;
 	// Those of `reports` that answered an attack no finding had, which are no corrections.
 	answers?: number[];
+	// The tool task of every report refused because its text was too large to store.
+	oversized?: number[];
+	// The highest severity the lens reported each finding at, for one it then corrected to a lower.
+	lowered?: Record<string, Severity>;
 	refuted?: string[];
 	// The dependencies the lens has asked to read, by ecosystem, name and version, which the per-lens bound counts.
 	dependencies?: string[];
@@ -266,9 +275,9 @@ type LensSpend = {
 	found?: Record<string, "kept" | "replaced">;
 };
 
-// Version 3 marks the reports that answered an attack. A version-2 document marks none, so every report after a finding's
-// first counts as a correction there, as it did when it was written; an older Melian refuses version 3, so it never
-// counts an answer as one.
+// Version 3 marks the reports that answered an attack, those whose text was too large, and the findings corrected to a
+// lower severity. A version-2 document marks none, so every report after a finding's first counts as a correction there,
+// as it did when it was written; an older Melian refuses version 3, so it never counts an answer as one.
 // Version 2 lets a prober's `probing` name the pinned tools its probes run; a version-1 document names none.
 // `diffRead` records what `read_diff` delivered of each file, inside each call's commit, so a replay records it too;
 // absent until the lens reads a diff, and from a lens an older Melian created.
@@ -624,6 +633,24 @@ export async function findingsCapped(
 	context: Context,
 ): Promise<number | undefined> {
 	return (await reader.snapshot(LensDocument, conversationId, context))?.spend?.capped;
+}
+
+// How many of a lens's reports were refused because their text was too large to store.
+export async function reportsOversized(
+	reader: DocumentReader,
+	conversationId: ConversationId,
+	context: Context,
+): Promise<number> {
+	return (await reader.snapshot(LensDocument, conversationId, context))?.spend?.oversized?.length ?? 0;
+}
+
+// The highest severity a lens reported each finding at, by ID, for those it then corrected to a lower.
+export async function findingsLowered(
+	reader: DocumentReader,
+	conversationId: ConversationId,
+	context: Context,
+): Promise<Readonly<Record<string, Severity>>> {
+	return (await reader.snapshot(LensDocument, conversationId, context))?.spend?.lowered ?? {};
 }
 
 // Core's BudgetEnd as a JSON type, for task results and stored check records.
@@ -1333,10 +1360,8 @@ export const readDiff = defineLensTool(
 					const { body, count, lineCut } = fitting(all.slice(start - 1));
 					const end = start - 1 + count;
 					delivered.push({ path: first.path, rows: all.length, first: start, last: lineCut ? start - 1 : end });
-					// The body fills the shown bound, so the first file's paths keep to 8 KiB of what remains below Pi's output limit.
-					blocks.push(
-						quoteUntrusted("diff", `${cutPath(paths(first), 8192)} (${first.status})\n${body}`, review.nonce),
-					);
+					// The body fills the shown bound, and two paths of `maxPathBytes`, however escaped, fit what the output limit leaves.
+					blocks.push(quoteUntrusted("diff", `${paths(first)} (${first.status})\n${body}`, review.nonce));
 					if (lineCut)
 						notes.push(
 							`[diff row ${start} is too long to show whole and was cut; this file does not count as read]`,
@@ -1495,6 +1520,16 @@ function malformed(args: unknown): string | undefined {
 	return bad === -1 ? undefined : `${evidenceShape}; evidence[${bad}] is not one`;
 }
 
+// A path a finding may hold. The review refuses a change that names a longer one, so only an unchanged file has one here.
+function citable(path: string): string {
+	const bytes = Buffer.byteLength(path);
+	if (bytes > maxPathBytes)
+		throw new Error(
+			`a finding may cite a file by a path of at most ${maxPathBytes} bytes, and this one takes ${bytes}; cite the code that uses it instead`,
+		);
+	return path;
+}
+
 // Melian reads each location's snippet from the revision it names, so the evidence a verifier and the author see is
 // the code itself, never the model's quotation of it.
 async function evidenceFrom(
@@ -1507,7 +1542,7 @@ async function evidenceFrom(
 	if (!Array.isArray(args)) throw new Error(evidenceShape);
 	return await Promise.all(
 		args.map(async ({ file: given, line, endLine: last, role, revision = "head" }) => {
-			const file = repositoryPath(given);
+			const file = citable(repositoryPath(given));
 			const endLine = last ?? line;
 			if (endLine - line >= maxEvidenceLines) {
 				throw new Error(
@@ -1539,7 +1574,7 @@ async function evidenceFrom(
 // The snippet comes from the head revision at the reported lines, never from the model, so a finding's ID does not
 // depend on how the model quoted the code.
 async function findingFromCall(args: ReportFindingInput, lens: LensPolicy, review: ReviewState): Promise<Finding> {
-	const path = repositoryPath(args.file);
+	const path = citable(repositoryPath(args.file));
 	if (!lensCovers(lens.coverage, path)) {
 		throw new Error(`${path} is outside the paths lens ${lens.name} reviews; report only within them`);
 	}
@@ -1600,7 +1635,7 @@ async function findingFromCall(args: ReportFindingInput, lens: LensPolicy, revie
 // document, keyed by the finding's stable ID, so it is safe to replay after a crash. The budget is checked inside the
 // commit, where parallel calls in one round see each other's findings, and where a finding this lens already reported
 // at this head always passes, so a replay or a correction succeeds at a full budget.
-export const reportFinding = defineTool({
+const reportFindingTool = defineTool({
 	name: "report_finding",
 	description:
 		"Report one finding at the head revision: the file and lines of the flagged code, one of your rules, a severity, an explanation, a failure scenario, and evidence locations. Call once per finding; never report findings in prose.",
@@ -1624,7 +1659,10 @@ export const reportFinding = defineTool({
 	},
 });
 
-export const reportVerdict = defineTool({
+// `textBytes` rides on the registration as data, as `argumentBytes` does, so a request's key can hold it.
+export const reportFinding = Object.assign(reportFindingTool, { textBytes: maxFindingTextBytes });
+
+const reportVerdictTool = defineTool({
 	name: "report_verdict",
 	executionMode: "sequential",
 	description:
@@ -1648,6 +1686,8 @@ export const reportVerdict = defineTool({
 		const { spent } = await meter(api, lens, "report", context);
 		const result = await (async () => {
 			if (lens.role !== "verifier") throw new Error("report_verdict runs only in a verifier conversation");
+			const oversized = verdictTextRefusal(args);
+			if (oversized !== undefined) throw new Error(oversized);
 			const claim = lens.claims?.find((each) => each.label === args.claim);
 			if (claim === undefined) throw new Error("claim label was not supplied to this verifier");
 			if (args.verdict === "refuted" && (args.evidence?.length ?? 0) === 0)
@@ -1771,6 +1811,8 @@ export const reportVerdict = defineTool({
 		return ending(result, lens, spent);
 	},
 });
+
+export const reportVerdict = Object.assign(reportVerdictTool, { textBytes: maxVerdictTextBytes });
 
 const bounded = (max: number) => Type.String({ minLength: 1, maxLength: max, pattern: "\\S" });
 
@@ -2046,12 +2088,26 @@ const maxCorrections = 3;
 async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, lens: LensPolicy, context: Context) {
 	const problem = refusal(lens, { name: "report_finding", arguments: args });
 	if (problem !== undefined) throw new Error(problem);
+	// Checked here and not in `prepareArguments`, which a replay after a crash skips, and which cannot count a refusal.
+	// A call an older Melian stored may lack its scenario, which reading its evidence then refuses.
+	const oversized = findingTextRefusal({ ...args, failureScenario: args.failureScenario ?? "" });
+	if (oversized !== undefined) {
+		await api.commit(async (tx) => {
+			const document = await tx.doc(LensDocument, api.conversationId);
+			document.spend ??= { calls: [] };
+			const counted = document.spend.oversized ?? [];
+			if (!counted.includes(api.taskId)) document.spend.oversized = [...counted, api.taskId];
+		}, context);
+		throw new Error(oversized);
+	}
 	const review = lens.revision;
 	const finding = await findingFromCall(args, lens, review);
 	const id = finding.properties.id;
 	const { refuted } = args;
 	// The prose of the finding this report replaces, when the lens already reported its ID at this head.
 	let replaced: string | undefined;
+	// The severity of the finding this report would lower without saying that it corrects it.
+	let kept: Severity | undefined;
 	const recorded = await api.commit(async (tx) => {
 		// One storage holds every review of a changeset, so the budget counts this lens's sightings at its own revision.
 		// The lens task that runs this conversation: its policy names it, and for a conversation an older Melian spawned,
@@ -2093,18 +2149,35 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 			document.spend.capped = lens.budget;
 			return "capped";
 		}
-		// Each report reads the code at every location it cites, and quotes it back, so corrections are capped. A report
-		// that answers an attack no finding has is no correction: the plan bounds those, and without it the attack ends
-		// the lens unanswered.
-		const answers = probe !== undefined && refuted === undefined && !probing!.answered?.includes(probe.attack);
 		document.spend.reports ??= {};
 		const calls = document.spend.reports[id] ?? [];
-		if (!calls.includes(api.taskId)) {
+		const replayed = calls.includes(api.taskId);
+		const held = refuted === undefined ? earlier?.properties.severity : undefined;
+		// P0 is the highest, so a severity that sorts after another is lower.
+		const lowers = held !== undefined && finding.properties.severity > held;
+		// One ID cannot tell a correction from a second defect on the same code, so a lower report must say which it is.
+		const unsaid = lowers && !args.corrects;
+		// Each report reads the code at every location it cites, and quotes it back, so corrections are capped. A report
+		// that answers an attack no finding has is no correction: the plan bounds those, and without it the attack ends
+		// the lens unanswered. One refused as unsaid answers nothing, so it counts.
+		const answers =
+			!unsaid && probe !== undefined && refuted === undefined && !probing!.answered?.includes(probe.attack);
+		if (!replayed) {
 			const corrections = calls.slice(1).filter((task) => !document.spend!.answers?.includes(task));
 			if (corrections.length >= maxCorrections && !answers) return false;
 			document.spend.reports[id] = [...calls, api.taskId];
 			if (answers) document.spend.answers = [...(document.spend.answers ?? []), api.taskId];
 		}
+		if (unsaid) {
+			kept = held;
+			return true;
+		}
+		// This report's own commit stored all it had to, and a later report of the finding may have followed it since.
+		if (replayed) {
+			replaced = undefined;
+			return true;
+		}
+		if (lowers) document.spend.lowered = { [id]: held, ...document.spend.lowered };
 		// A refutation stores no sighting: the lens says the finding an earlier run reported, by the ID it was given, is
 		// not a defect, so the refutation never depends on reproducing that finding's snippet.
 		if (refuted !== undefined) {
@@ -2136,6 +2209,14 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 			`[not recorded: this lens has corrected finding ${id} ${maxCorrections} times, the most it may; report another finding or finish]`,
 		);
 	}
+	if (kept !== undefined) {
+		return text(replaced!, (body) =>
+			[
+				`[not recorded: you already reported finding ${id} at ${kept}, and this report is at ${finding.properties.severity}. If it corrects that finding, report it again with corrects: true. If it is a different defect, report it at different lines or with a different snippet.]`,
+				`What you reported:\n${quoteUntrusted("findings", body, review.nonce)}`,
+			].join("\n"),
+		);
+	}
 	const { evidence = [] } = finding.properties;
 	const { cause } = finding.properties;
 	const unproven =
@@ -2151,7 +2232,7 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 		(body) =>
 			[
 				`recorded finding ${id} as ${cause}${unproven}\nThe first line of each evidence location:\n${quoteUntrusted("evidence", body, review.nonce)}`,
-				// Issue #676: one ID cannot tell a correction from a second defect on the same code.
+				// At an equal or higher severity nothing worse is lost, so the report stands and the lens is told.
 				...(replaced === undefined || replaced === finding.properties.explanation.what
 					? []
 					: [

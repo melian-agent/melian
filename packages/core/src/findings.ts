@@ -440,6 +440,12 @@ export const reportFindingInputSchema = Type.Object(
 					"Only in a level that runs probes: the ID run_probe returned for the probe that shows this finding, one that failed",
 			}),
 		),
+		corrects: Type.Optional(
+			Type.Boolean({
+				description:
+					"Only to lower a finding you already reported: true says this report corrects it. Leave it out for a different defect, and report that one at different lines",
+			}),
+		),
 	},
 	strict,
 );

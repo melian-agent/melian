@@ -86,6 +86,7 @@ type ToolSpec = {
 	parameters: unknown;
 	outputLimits?: { readonly maxBytes?: number; readonly maxLines?: number };
 	argumentBytes?: number;
+	textBytes?: number;
 };
 
 type LensRequestBody = {
@@ -109,12 +110,13 @@ type LensRequestBody = {
 };
 
 // What a tool shows a lens: its name, description and schema, and the limits on what it takes and returns.
-const specOf = ({ name, description, parameters, outputLimits, argumentBytes }: ToolSpec): ToolSpec => ({
+const specOf = ({ name, description, parameters, outputLimits, argumentBytes, textBytes }: ToolSpec): ToolSpec => ({
 	name,
 	description,
 	parameters,
 	...(outputLimits === undefined ? {} : { outputLimits: { ...outputLimits } }),
 	...(argumentBytes === undefined ? {} : { argumentBytes }),
+	...(textBytes === undefined ? {} : { textBytes }),
 });
 
 /**

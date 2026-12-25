@@ -146,6 +146,7 @@ import {
 	dependenciesUnread,
 	diffRowsDigest,
 	findingsCapped,
+	findingsLowered,
 	injectionPolicySection,
 	LensDocument,
 	type LensPolicy,
@@ -159,6 +160,7 @@ import {
 	readDiff,
 	recordPlan,
 	reportFinding,
+	reportsOversized,
 	reportVerdict,
 	reviewFiles,
 	runProbe,
@@ -378,6 +380,10 @@ type LensOutcome =
 			readonly budgetEnded?: StoredBudgetEnd;
 			// The findings budget, when a report past it was refused.
 			readonly capped?: number;
+			// How many reports were refused because their text was too large to store.
+			readonly oversized?: number;
+			// Each finding the lens corrected to a lower severity than it first reported, in ID order.
+			readonly lowered?: readonly { readonly id: string; readonly from: Severity; readonly to: Severity }[];
 			// The dependencies it asked to read and could not, for a reason of the host's, such as no network; a run with
 			// any is asked again rather than reused.
 			readonly unread?: readonly string[];
@@ -704,7 +710,9 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 	// Version 11 lets a probing environment name the pinned tools its probes run, in `tools`; an older environment names
 	// none, and its probes run as they did. The bump keeps an older build, which would run them without the tools, from
 	// resuming such a task.
-	version: 11,
+	// Version 12 lets an outcome count the reports refused for their size, in `oversized`, and name the findings the lens
+	// corrected to a lower severity, in `lowered`; an older outcome holds neither, and its run's note says neither.
+	version: 12,
 	initial: () => ({ phase: "spawn" }),
 	migrate: (input, checkpoint, from) => ({
 		input: LensTaskInput.upgrade(input, from),
@@ -1010,8 +1018,21 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				let ended: StoredBudgetEnd | undefined;
 				let refused: number | undefined;
 				const unread = new Set<string>();
+				let oversized = 0;
+				const lowered: { id: string; from: Severity; to: Severity }[] = [];
 				const spends: (readonly [string, { totalTokens: number; cost: { total: number } }])[] = [];
 				for (const conversation of conversations) {
+					oversized += await reportsOversized(runtime, conversation, context);
+					// A planner reports under a source of its own, so a finding both reported is corrected in each alone.
+					const planner = probed !== undefined && conversation === id;
+					const source = lensSources(lens.name, lens.version, lens.level)[planner ? 1 : 0]!;
+					const from = await findingsLowered(runtime, conversation, context);
+					for (const finding of await sighted(lens, [source])) {
+						const first = from[finding.id];
+						const { severity } = finding;
+						if (first !== undefined && severity > first)
+							lowered.push({ id: finding.id, from: first, to: severity });
+					}
 					ended ??= await budgetEnded(runtime, conversation, context);
 					refused ??= await findingsCapped(runtime, conversation, context);
 					for (const key of await dependenciesUnread(runtime, conversation, context)) unread.add(key);
@@ -1033,6 +1054,8 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					usage,
 					...(ended === undefined ? {} : { budgetEnded: ended }),
 					...(capped === undefined ? {} : { capped }),
+					...(oversized === 0 ? {} : { oversized }),
+					...(lowered.length === 0 ? {} : { lowered }),
 					...(probed === undefined ? {} : { probing: unprobed === 0 ? probed : { ...probed, unprobed } }),
 					...(unread.size === 0 ? {} : { unread: [...unread].sort() }),
 				};
@@ -2627,7 +2650,14 @@ function lensRecord(
 					...refusalNote("for its prober, ", probing?.refused, probing?.model),
 				]
 			: refusalNote("for its planner, ", outcome?.planner?.refused, outcome?.planner?.model);
-	const notes = [...given, ...refusals, ...(probing === undefined ? [] : [probingNote(probing)])];
+	const done = outcome?.status === "done" ? outcome : undefined;
+	const reported = [
+		...(done?.lowered ?? []).map(({ id, from, to }) => `corrected finding ${id} down from ${from} to ${to}`),
+		...(done?.oversized === undefined
+			? []
+			: [`refused ${done.oversized} report${done.oversized === 1 ? "" : "s"} whose text was too large to store`]),
+	];
+	const notes = [...given, ...refusals, ...(probing === undefined ? [] : [probingNote(probing)]), ...reported];
 	const noted = notes.length === 0 ? {} : { reason: notes.join("; ") };
 	const failed = (why: string) => [why, ...notes].join("; ");
 	if (!completed) return { name, status: "failed", level, reason: failed("the lens task did not complete") };

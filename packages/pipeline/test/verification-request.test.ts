@@ -1,7 +1,14 @@
-import { KeyedRequest, type LensProbingWording, lensProbingWording, type RecordJson } from "@melian-agent/core";
+import {
+	KeyedRequest,
+	type LensProbingWording,
+	lensProbingWording,
+	maxVerdictTextBytes,
+	type RecordJson,
+} from "@melian-agent/core";
 import { keyCoverage } from "@melian-agent/core/testing";
 import { describe, expect, it } from "vitest";
 import { codeVersion, melianInstall } from "../src/code-version.ts";
+import { reportVerdict } from "../src/lens-tools.ts";
 import { type ClaimProbe, evidenceWordingOf, probeClaimKey } from "../src/probing.ts";
 import {
 	candidateKey,
@@ -161,6 +168,21 @@ describe("verificationRequest", () => {
 		]);
 	});
 
+	it("keys the bound on a verdict's text, so a verifier is asked again under a new one", () => {
+		const before = verificationRequest(sample);
+		expect((before.request as { text: { verdictTextBytes: number } }).text.verdictTextBytes).toBe(
+			maxVerdictTextBytes,
+		);
+		const tool = reportVerdict as { textBytes: number };
+		try {
+			tool.textBytes = maxVerdictTextBytes + 1;
+			expect(verificationRequest(sample).key).not.toBe(before.key);
+		} finally {
+			tool.textBytes = maxVerdictTextBytes;
+		}
+		expect(verificationRequest(sample).key).toBe(before.key);
+	});
+
 	// Round two of pull request #436: the headings around the base decisions and design, and the bodies' prefixes, were
 	// shown to the verifier and keyed nowhere, so a changed heading reused a verification made under the old one.
 	it("keys the headings and body prefixes the verifier is shown", () => {
@@ -183,7 +205,8 @@ describe("verificationRequest", () => {
 // main's code gives it. Issue #493 changed the shared evidence wording on purpose, for a probe that ended with no record
 // of how and one that exited 125, so these values moved again. Issue #655 changed the verifier's instructions, and so
 // its version and the key, once more, and issue #688 did again by letting the verifier state "none". Issue #674 moved the
-// key again, by offering the verifier's read tools a dependency argument.
+// key again, by offering the verifier's read tools a dependency argument. Issue #635 moved it by the bound on a verdict's
+// text, and left the version alone.
 describe("a verification no probe evidence reaches", () => {
 	it("keeps, less the build, the key and the verifier's version main gave it", () => {
 		const { dismissed: _dismissed, dismissals: _dismissals, ...undismissed } = candidate;
@@ -196,7 +219,7 @@ describe("a verification no probe evidence reaches", () => {
 			identified: melianInstall().identified,
 		});
 		expect(KeyedRequest.of("verification", rest).key).toBe(
-			"39a4ac38fb20de207afa95fa4cc994e77f774d1f54f2f03420aeadea3e8581be",
+			"02af45cac9e4f13f67151dd600b5eac6e03cd54b5ae50796df14733b4c48ab6d",
 		);
 	});
 });

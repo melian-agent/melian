@@ -57,7 +57,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { dismissFinding, FindingsDocument, upsertFinding } from "../src/findings.ts";
 import type { ConversationId, TaskId } from "../src/harness.ts";
 import { handoverWording } from "../src/lens-request.ts";
-import { injectionPolicySection, type ReviewState, recordPlan } from "../src/lens-tools.ts";
+import { injectionPolicySection, LensDocument, type ReviewState, recordPlan } from "../src/lens-tools.ts";
 import { planInputs } from "../src/models.ts";
 import type * as Probing from "../src/probing.ts";
 import {
@@ -1146,6 +1146,17 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			backgroundContext,
 		);
 		expect(stored?.answered).toEqual([1, 2]);
+		// The third report answers no new attack, so it alone is a correction.
+		const { spend } = (await reviewer.snapshot(
+			LensDocument,
+			lens!.probing.prober as ConversationId,
+			backgroundContext,
+		))!;
+		const [reports] = Object.values(spend!.reports!);
+		expect(reports).toHaveLength(3);
+		expect(spend!.answers).toEqual(reports!.slice(0, 2));
+		expect(lens).not.toHaveProperty("lowered");
+		expect(lens).not.toHaveProperty("oversized");
 		// The finding rests on the probe that first showed the defect, which its verifier runs again.
 		const [first] = Object.keys(stored?.probes ?? {});
 		expect(stored?.findings).toEqual({ [verdict.counted()[0]!.id]: first });
@@ -1171,7 +1182,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 				call("run_probe", { attack: 2, script: failing }),
 				(messages) => call("report_finding", finding(probes(messages)[0]!)),
 				(messages) => call("report_finding", other(probes(messages)[1]!)),
-				(messages) => call("report_finding", { ...finding(probes(messages)[0]!), severity: "P2" }),
+				(messages) => call("report_finding", { ...finding(probes(messages)[0]!), severity: "P2", corrects: true }),
 				fauxAssistantMessage("Reported 2 findings."),
 			],
 		});
@@ -1257,6 +1268,131 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		const last = (index: number) => textOf(requests[prober]![index]!.at(-1)!);
 		expect(last(13)).toMatch(/^recorded finding/);
 		expect(last(14)).toMatch(/^\[not recorded: this lens has corrected finding [0-9a-f]+ 3 times/);
+	});
+
+	// Issue #676: the run's note says which findings came down, so a reader sees what a verdict no longer blocks on.
+	describe("a finding corrected to a lower severity", () => {
+		const { probe: _, ...plain } = finding("p0");
+		const down = { severity: "P2", corrects: true };
+		const noted = async (scripts: Parameters<typeof review>[0]) => {
+			const { run } = await review(scripts);
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			return [...record(verdict).reason!.matchAll(/corrected finding ([0-9a-f]+) down from (P\d) to (P\d)/g)].map(
+				([, id, from, to]) => ({ id: id!, from, to }),
+			);
+		};
+		const probeOf = (messages: readonly Parameters<typeof textOf>[0][]) =>
+			/probe (p[0-9]+)/.exec(messages.map(textOf).join("\n"))![1]!;
+
+		it("names each the prober lowered, in ID order whatever order it lowered them in", async () => {
+			const rules = ["path-traversal", "melian/other-defect", "secret-exposure", "injection-sink"];
+			const lowered = await noted({
+				planner: plan,
+				prober: [
+					call("run_probe", { attack: 1, script: failing }),
+					...rules.map(
+						(rule) => (messages: Parameters<typeof probeOf>[0]) =>
+							call("report_finding", { ...finding(probeOf(messages)), rule }),
+					),
+					...rules.map(
+						(rule) => (messages: Parameters<typeof probeOf>[0]) =>
+							call("report_finding", { ...finding(probeOf(messages)), rule, ...down }),
+					),
+					fauxAssistantMessage("Reported 4 findings."),
+				],
+			});
+			expect(lowered.map(({ from, to }) => [from, to])).toEqual(rules.map(() => ["P1", "P2"]));
+			const ids = lowered.map(({ id }) => id);
+			expect(new Set(ids).size).toBe(4);
+			expect(ids).toEqual([...ids].sort());
+		});
+
+		it("names one the planner lowered in its own report, and not the prober's higher one", async () => {
+			const lowered = await noted({
+				planner: [call("report_finding", plain), call("report_finding", { ...plain, ...down }), ...plan],
+				prober: [
+					call("run_probe", { attack: 1, script: failing }),
+					(messages) => call("report_finding", finding(probeOf(messages))),
+					fauxAssistantMessage("Reported 1 finding."),
+				],
+			});
+			expect(lowered).toEqual([{ id: expect.any(String), from: "P1", to: "P2" }]);
+		});
+
+		it("names one the prober lowered beside a planner's report that still stands", async () => {
+			const lowered = await noted({
+				planner: [call("report_finding", plain), ...plan],
+				prober: [
+					call("run_probe", { attack: 1, script: failing }),
+					(messages) => call("report_finding", finding(probeOf(messages))),
+					(messages) => call("report_finding", { ...finding(probeOf(messages)), ...down }),
+					fauxAssistantMessage("Reported 1 finding."),
+				],
+			});
+			expect(lowered).toEqual([{ id: expect.any(String), from: "P1", to: "P2" }]);
+		});
+
+		it("asks a prober that answers a new attack at a lower severity whether it corrects, and answers nothing until then", async () => {
+			const ids = (messages: Parameters<typeof probeOf>[0]) => [
+				...new Set(
+					[
+						...messages
+							.map(textOf)
+							.join("\n")
+							.matchAll(/probe (p[0-9]+)/g),
+					].map((match) => match[1]!),
+				),
+			];
+			const { run, requests } = await review({
+				planner: [call("record_plan", { attacks: [attack, attack] }), plan[1]!],
+				prober: [
+					call("run_probe", { attack: 1, script: failing }),
+					call("run_probe", { attack: 2, script: failing }),
+					(messages) => call("report_finding", finding(ids(messages)[0]!)),
+					(messages) => call("report_finding", { ...finding(ids(messages)[1]!), severity: "P2" }),
+					fauxAssistantMessage("Reported 1 finding."),
+					fauxAssistantMessage("Reported 1 finding."),
+				],
+			});
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			expect(textOf(requests[prober]![4]!.at(-1)!)).toContain("report it again with corrects: true");
+			expect(record(verdict)).toMatchObject({
+				status: "ended",
+				reason: expect.stringContaining("of attack 2 unanswered"),
+			});
+		});
+
+		it("stops a prober that keeps answering an attack lower without saying it corrects, and takes one that says so", async () => {
+			const ids = (messages: Parameters<typeof probeOf>[0]) => [
+				...new Set(
+					[
+						...messages
+							.map(textOf)
+							.join("\n")
+							.matchAll(/probe (p[0-9]+)/g),
+					].map((match) => match[1]!),
+				),
+			];
+			const lower = (messages: Parameters<typeof probeOf>[0]) =>
+				call("report_finding", { ...finding(ids(messages)[1]!), severity: "P2" });
+			const { run, requests } = await review({
+				planner: [call("record_plan", { attacks: [attack, attack] }), plan[1]!],
+				prober: [
+					call("run_probe", { attack: 1, script: failing }),
+					call("run_probe", { attack: 2, script: failing }),
+					(messages) => call("report_finding", finding(ids(messages)[0]!)),
+					...Array.from({ length: 4 }, () => lower),
+					(messages) => call("report_finding", { ...finding(ids(messages)[1]!), ...down }),
+					fauxAssistantMessage("Reported 1 finding."),
+				],
+			});
+			const { verdict } = await run.catch((error: ReviewError) => ({ verdict: error.verdict! }));
+			const replies = requests[prober]!.slice(4, 9).map((messages) => textOf(messages.at(-1)!));
+			for (const reply of replies.slice(0, 3)) expect(reply).toContain("report it again with corrects: true");
+			expect(replies[3]).toMatch(/not recorded: this lens has corrected finding [0-9a-f]+ 3 times/);
+			expect(replies[4]).toContain("recorded finding");
+			expect(record(verdict)).toMatchObject({ status: "ran" });
+		});
 	});
 
 	it("reads an attack skipped after a probe that showed nothing as skipped, and names it", async () => {
@@ -1651,7 +1787,13 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 						probe = /probe (p[0-9]+)/.exec(lastResults(messages))?.[1] ?? "p0";
 						return call("report_finding", { ...finding(probe), severity: "P1", failureScenario: probed });
 					},
-					() => call("report_finding", { ...finding(probe), severity: "P2", failureScenario: probed }),
+					() =>
+						call("report_finding", {
+							...finding(probe),
+							severity: "P2",
+							failureScenario: probed,
+							corrects: true,
+						}),
 					fauxAssistantMessage("Reported 1 finding."),
 				],
 			});
@@ -1870,6 +2012,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 						call("report_finding", {
 							...finding(probe),
 							severity: "P2",
+							corrects: true,
 							explanation: { ...finding(probe).explanation, what: "load reads a path outside fixture" },
 						}),
 					fauxAssistantMessage("Reported 1 finding."),

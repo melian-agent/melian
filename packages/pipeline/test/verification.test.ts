@@ -12,6 +12,7 @@ import {
 	type LensPayload,
 	loadConfig,
 	MemoryRecordStore,
+	maxVerdictTextBytes,
 	RecordSet,
 	ReviewPlan,
 	Revision,
@@ -2968,7 +2969,7 @@ describe("the verifier", () => {
 		}, context);
 		const requests = scripts();
 		const result = await review(false, undefined, true);
-		expect((await root.commit((tx) => tx.task(older), context))!.version).toBe(11);
+		expect((await root.commit((tx) => tx.task(older), context))!.version).toBe(12);
 		expect(requests[verifierMarker]).toHaveLength(2);
 		expect(result.findings[0]!.properties.verification?.verdict).toBe("confirmed");
 		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
@@ -2993,7 +2994,7 @@ describe("the verifier", () => {
 		const requests = scripts();
 		const result = await review();
 		const resumed = (await root.commit((tx) => tx.task(older), context))!;
-		expect(resumed.version).toBe(11);
+		expect(resumed.version).toBe(12);
 		expect((resumed.input as { lenses: { level?: string }[] }).lenses[0]!.level).toBeUndefined();
 		expect(requests[verifierMarker]).toHaveLength(2);
 		expect(result.findings[0]!.properties.verification?.verdict).toBe("confirmed");
@@ -3926,6 +3927,30 @@ describe("lowering a severity through report_verdict", () => {
 			{ match: verifierMarker, replies: [...reports.map(turn), turn(undefined)] },
 		])[verifierMarker]!;
 	}
+
+	// A control character is one byte of text and six of JSON, so each field passes its schema and the three do not fit.
+	it("refuses a verdict whose text is too large to store, by its sizes, and takes a shorter one", async () => {
+		const wide = "\u0001".repeat(2000);
+		const requests = reporting([
+			{
+				reason: `READ ME ${wide.slice(8)}`,
+				correction: wide,
+				evidence: cited,
+				lower: { severity: "P2", reason: wide },
+			},
+			{ reason: "Traced it.", evidence: cited, lower: narrow },
+		]);
+		const { findings } = await review();
+		const [refused, taken] = resultsOf(requests);
+		expect(refused).toMatch(
+			new RegExp(
+				`report_verdict was not recorded: its reason, correction and lowering take [0-9]+ bytes as Melian stores them, and a verdict may take ${maxVerdictTextBytes}: reason `,
+			),
+		);
+		expect(refused).not.toContain("READ ME");
+		expect(taken).toContain("recorded verdict for c1\nlowered P1 to P2");
+		expect(findings[0]!.properties.verification?.reason).toBe("Traced it.");
+	});
 
 	it("refuses a weaker later report, and keeps the first report's lowering", async () => {
 		const requests = reporting([

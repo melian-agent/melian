@@ -106,7 +106,8 @@ async function killWhen(
 		| "lens-failover"
 		| "verifier-failover"
 		| "wave"
-		| "again-verdict",
+		| "again-verdict"
+		| "reports",
 	reached: (events: ReturnType<typeof readEvents>) => boolean,
 	database: string,
 	log: string,
@@ -191,6 +192,36 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 		const root = await harness.root(context);
 		const findings = await readFindings(harness, root.id, reviewedRevision(), context);
 		expect(findings.map((finding) => finding.message.text)).toEqual(["Corrected."]);
+	});
+
+	// Issue #676's crash: the older of two reports lost only its result, and its replay wrote over the newer one.
+	it("leaves the newer of two reports standing when a crash replays the older one", async () => {
+		const database = join(dir, "reports.sqlite");
+		const log = join(dir, "reports.jsonl");
+		await killWhen("reports", (events) => count(events, "newer-settled") === 1, database, log);
+
+		const fake = createFakeModels({ models: [{ id: "orchestrator" }, { id: "heavy" }] });
+		const requests = scriptConversations(fake, [
+			{ match: "You are the correctness reviewer", replies: [fauxAssistantMessage("Done.")] },
+			{ match: "You are the contracts reviewer", replies: [fauxAssistantMessage("Done.")] },
+		]);
+		harness = await openHarness(await openSqliteStorage(database), {
+			models: fake.models,
+			registry: createReviewRegistry(),
+			settings: { retry: { enabled: false } },
+		});
+		harness.resume();
+		const lensTask = (await harness.inspect(context)).tasks.find((task) => task.record.kind === "melian.lenses");
+		await harness.waitForTask(lensTask!.record.id, context);
+
+		const results = toolResults(requests["You are the correctness reviewer"]![0]!);
+		expect(results).toHaveLength(2);
+		for (const result of results) expect(result).toMatch(/^recorded finding [0-9a-f]{16} as introduced\n/);
+		// The newer one did replace the older; the older's replay replaced nothing.
+		expect(results.map((result) => result.includes("This replaced your earlier finding"))).toEqual([false, true]);
+		const root = await harness.root(context);
+		const findings = await readFindings(harness, root.id, reviewedRevision(), context);
+		expect(findings.map((finding) => finding.message.text)).toEqual(["Newer."]);
 	});
 
 	it("refuses an older Melian's call replayed after a crash, saying what evidence must be, and takes the lens's retry", async () => {

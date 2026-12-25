@@ -25,7 +25,7 @@ export function verdictTextRefusal(verdict: {
 	const fields = [
 		{ name: "reason", text: reason },
 		{ name: "correction", text: correction },
-		{ name: "lower.reason", text: lower === "none" ? undefined : lower?.reason },
+		{ name: "lower.reason", text: typeof lower === "object" ? lower.reason : undefined },
 	].flatMap(({ name, text }) =>
 		text === undefined ? [] : [{ name, bytes: Buffer.byteLength(JSON.stringify(text)) }],
 	);

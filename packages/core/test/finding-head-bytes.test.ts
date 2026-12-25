@@ -36,6 +36,10 @@ describe("the bound on a stored snippet", () => {
 		expect(Buffer.byteLength(older)).toBe(maxSnippetBytes);
 		expect(wasCut(older)).toBe(true);
 		expect(wasCut(`a line${marker}`)).toBe(false);
+		// A cut before a character of six bytes can leave five of the bound unused, and no cut leaves six.
+		const ending = (bytes: number) => `${"a".repeat(bytes - marker.length)}${marker}`;
+		expect(wasCut(ending(maxSnippetBytes - 5))).toBe(true);
+		expect(wasCut(ending(maxSnippetBytes - 6))).toBe(false);
 	});
 
 	it("gives a finding the ID of its whole snippet", () => {

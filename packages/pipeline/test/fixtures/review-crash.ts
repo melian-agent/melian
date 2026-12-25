@@ -76,6 +76,7 @@ const [scenario, repo, database, log] = process.argv.slice(2) as [
 		| "verifier-failover"
 		| "wave"
 		| "again-verdict"
+		| "reports"
 	),
 	string,
 	string,
@@ -90,6 +91,30 @@ const parkedReport = defineTool({
 		const result = await reportFinding.execute(args, api, context);
 		record(log, { event: "finding-committed" });
 		await park();
+		return result;
+	},
+});
+// `reports` has correctness report one finding twice in one round. The older report commits first and parks before its
+// result is stored; the newer one then commits and settles.
+let olderCommitted = () => {};
+const older = new Promise<void>((resolve) => {
+	olderCommitted = resolve;
+});
+const orderedReport = defineTool({
+	...reportFinding,
+	execute: async (args, api, context) => {
+		const newer = args.explanation.what === "Newer.";
+		if (newer) await older;
+		const result = await reportFinding.execute(args, api, context);
+		if (!newer) {
+			olderCommitted();
+			await park();
+		}
+		const settled = setInterval(async () => {
+			if ((await harness.getTask(api.taskId, backgroundContext))?.state.status !== "terminal") return;
+			clearInterval(settled);
+			record(log, { event: "newer-settled" });
+		}, 10);
 		return result;
 	},
 });
@@ -164,7 +189,9 @@ const parked = defineExtension({
 					? tool
 					: scenario === "legacy"
 						? legacyReport
-						: parkedReport,
+						: scenario === "reports"
+							? orderedReport
+							: parkedReport,
 	),
 	tasks: lensExtension.tasks?.map((task) =>
 		scenario === "adjudication" && task === AdjudicationTask ? parkedAdjudication : task,
@@ -210,6 +237,14 @@ const correctness: Readonly<Record<typeof scenario, readonly ScriptedReply[]>> =
 	"lowered-verdict": [toolUse("report_finding", crashFinding), done],
 	finding: [toolUse("report_finding", crashFinding)],
 	legacy: [toolUse("report_finding", legacyCrashFinding)],
+	reports: [
+		fauxAssistantMessage(
+			["Older.", "Newer."].map((what) =>
+				fauxToolCall("report_finding", { ...crashFinding, explanation: { ...crashFinding.explanation, what } }),
+			),
+			{ stopReason: "toolUse" },
+		),
+	],
 	request: [requested("correctness")],
 	callers: [requested("correctness")],
 	functions: [requested("correctness")],

@@ -14,6 +14,8 @@ import {
 	type MelianConfig,
 	maxEvidenceLocations,
 	maxFailureScenarioLength,
+	maxFindingTextBytes,
+	maxPathBytes,
 	maxSnippetBytes,
 	mutationSkips,
 	Rendering,
@@ -1246,6 +1248,185 @@ describe("reviewChangeset", () => {
 			`This replaced your earlier finding ${id}. If that was a different defect, report it again at different lines or with a different snippet.`,
 		);
 		expect(findings.map((finding) => finding.message.text)).toEqual(["Other."]);
+	});
+
+	describe("a report whose text is too large to store", () => {
+		const large = {
+			...nullDeref,
+			explanation: { ...nullDeref.explanation, why: `HEAD TEXT ${"x".repeat(maxFindingTextBytes)}` },
+		};
+		// Runs correctness on `replies` alone and gives each reply's tool result, the findings and correctness's record.
+		const reports = async (replies: Arguments[], budget = 50) => {
+			const requests = scriptConversations(fake, [
+				{
+					match: correctness,
+					replies: [...replies.map((args) => call("report_finding", args)), fauxAssistantMessage("Done.")],
+				},
+				{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+			]);
+			const held = lenses.map((lens) =>
+				lens.name === "correctness" ? withBudget(lens, { findings: budget }) : lens,
+			);
+			const { findings, verdict } = await reviewed({ lenses: held });
+			return {
+				results: replies.map((_, index) => toolResults(requests[correctness]![index + 1]!).at(-1)!),
+				findings,
+				record: verdict.ran!.find(({ name }) => name === "lens.correctness")!,
+			};
+		};
+
+		it("stores nothing, says the sizes and none of the text, and takes a shorter retry under the same ID", async () => {
+			const { results, findings, record } = await reports([large, nullDeref], 1);
+			expect(results[0]).toMatch(
+				new RegExp(
+					`report_finding was not recorded: its text takes [0-9]+ bytes as Melian stores it, and a finding may take ${maxFindingTextBytes}\\. The largest fields are explanation\\.why `,
+				),
+			);
+			expect(results[0]).not.toContain("HEAD TEXT");
+			expect(results[1]).toMatch(/^recorded finding/);
+			// The ID a review of the finding alone gives, since an ID holds none of a lens's text.
+			expect(findings.map(({ id }) => id)).toEqual(["64f813a9f8e50dfe"]);
+			expect(record).toMatchObject({
+				status: "ran",
+				reason: expect.stringContaining("refused 1 report whose text was too large to store"),
+			});
+		});
+
+		it("says nothing of size where no report was refused for it", async () => {
+			expect((await reports([nullDeref])).record.reason ?? "").not.toContain("too large to store");
+		});
+
+		it("counts each refused report", async () => {
+			expect((await reports([large, large])).record.reason).toContain(
+				"refused 2 reports whose text was too large to store",
+			);
+		});
+
+		it("leaves the head's own bytes out of the text it measures", async () => {
+			// The finding's snippets are the head's: no lens can shorten them.
+			const wide = {
+				...nullDeref,
+				evidence: Array(10).fill({ file: "src/user.ts", line: 1, endLine: 8, role: "cause" }),
+			};
+			const explanation = { what: "w", why: "x".repeat(maxFindingTextBytes - 6 - 3 - 3 - 2), fix: "f" };
+			const { results } = await reports([
+				{ ...wide, explanation, failureScenario: "s" },
+				{ ...wide, explanation, failureScenario: "ss" },
+			]);
+			expect(results[0]).toMatch(/^recorded finding/);
+			expect(results[1]).toContain(`its text takes ${maxFindingTextBytes + 1} bytes`);
+		});
+	});
+
+	// Issue #676: a second defect at one place, at a lower severity, took the first one's record.
+	describe("a second report of one finding", () => {
+		const lower = {
+			...nullDeref,
+			severity: "P2",
+			explanation: { ...nullDeref.explanation, what: "No test covers the missing manager." },
+		};
+		const told = async (...second: Arguments[]) => {
+			const requests = scriptConversations(fake, [
+				{
+					match: correctness,
+					replies: [
+						...[nullDeref, ...second].map((args) => call("report_finding", args)),
+						fauxAssistantMessage("Done."),
+					],
+				},
+				{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+			]);
+			const { findings, verdict } = await reviewed();
+			return {
+				results: second.map((_, index) => toolResults(requests[correctness]![index + 2]!).at(-1)!),
+				held: findings.map((finding) => [finding.properties.severity, finding.message.text]),
+				id: findings[0]!.id,
+				reason: verdict.ran!.find(({ name }) => name === "lens.correctness")!.reason ?? "",
+			};
+		};
+		const first = ["P1", nullDeref.explanation.what];
+
+		it("keeps the higher one, and says what it holds and how to correct it", async () => {
+			const { results, held, id, reason } = await told(lower);
+			expect(held).toEqual([first]);
+			expect(results[0]).toMatch(
+				new RegExp(
+					`^\\[not recorded: you already reported finding ${id} at P1, and this report is at P2\\. If it corrects that finding, report it again with corrects: true\\. If it is a different defect, report it at different lines or with a different snippet\\.\\]\nWhat you reported:\n<untrusted-`,
+				),
+			);
+			expect(results[0]).toContain(nullDeref.explanation.what);
+			expect(reason).not.toContain("corrected");
+		});
+
+		it("takes the lower one that says it corrects, and the run says so", async () => {
+			const { results, held, id, reason } = await told({ ...lower, corrects: true });
+			expect(results[0]).toMatch(/^recorded finding/);
+			expect(held).toEqual([["P2", lower.explanation.what]]);
+			expect(reason).toContain(`corrected finding ${id} down from P1 to P2`);
+		});
+
+		it("names no correction once the finding is raised again", async () => {
+			const raised = await told({ ...lower, corrects: true }, { ...lower, severity: "P1" });
+			expect(raised.held).toEqual([["P1", lower.explanation.what]]);
+			expect(raised.reason).not.toContain("corrected");
+		});
+
+		it("names the highest severity it held after two corrections", async () => {
+			const twice = await told(
+				{ ...nullDeref, severity: "P0" },
+				{ ...lower, severity: "P1", corrects: true },
+				{ ...lower, corrects: true },
+			);
+			expect(twice.reason).toContain(`corrected finding ${twice.id} down from P0 to P2`);
+		});
+
+		it.each([
+			["an equal", "P1"],
+			["a higher", "P0"],
+		])("replaces it at %s severity without being asked", async (_, severity) => {
+			const { held, reason } = await told({ ...lower, severity });
+			expect(held).toEqual([[severity, lower.explanation.what]]);
+			expect(reason).not.toContain("corrected");
+		});
+
+		it("counts a refused lower report against the corrections, so a lens cannot read on through them", async () => {
+			const { results, held } = await told(lower, lower, lower, { ...lower, corrects: true });
+			expect(results[3]).toMatch(/^\[not recorded: this lens has corrected finding [0-9a-f]+ 3 times/);
+			expect(held).toEqual([first]);
+		});
+	});
+
+	it("refuses a report that cites an unchanged file by a path too long to store, and names only its length", async () => {
+		const path = (bytes: number) => `${`${"d".repeat(99)}/`.repeat(5)}${"a".repeat(bytes - 500)}`;
+		const cited = (bytes: number) => ({
+			...nullDeref,
+			evidence: [...nullDeref.evidence, { file: path(bytes), line: 1, role: "context" }],
+		});
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFiles(repo, { [path(maxPathBytes)]: "at\n", [path(maxPathBytes + 1)]: "over\n" });
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "-m", "long paths");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "rebase", "--quiet", "main");
+		const requests = scriptConversations(fake, [
+			{
+				match: correctness,
+				replies: [
+					call("report_finding", cited(maxPathBytes + 1)),
+					call("report_finding", cited(maxPathBytes)),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+		]);
+		const findings = await review();
+		const [over, at] = [1, 2].map((turn) => toolResults(requests[correctness]![turn]!).at(-1)!);
+		expect(over).toContain(
+			`a finding may cite a file by a path of at most ${maxPathBytes} bytes, and this one takes ${maxPathBytes + 1}`,
+		);
+		expect(over).not.toContain("dddd");
+		expect(at).toMatch(/^recorded finding/);
+		expect(findings).toHaveLength(1);
 	});
 
 	it("holds a parallel round to the budget inside the commit", async () => {

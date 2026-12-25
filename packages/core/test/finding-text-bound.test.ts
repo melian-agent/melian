@@ -6,6 +6,7 @@ import {
 	maxFindingTextBytes,
 	maxVerdictTextBytes,
 	parseLensFile,
+	reportFindingInputSchema,
 	verdictTextRefusal,
 } from "@melian-agent/core";
 import { afterEach, describe, expect, it } from "vitest";
@@ -82,6 +83,12 @@ describe("the bound on a finding's text", () => {
 	});
 });
 
+it("tells a lens what `corrects` is for", () => {
+	expect((reportFindingInputSchema.properties.corrects as { description?: string }).description).toMatch(
+		/^Only to lower a finding you already reported/,
+	);
+});
+
 describe("the bound on a verdict's text", () => {
 	const verdict = (reason: string, correction?: string, lowered?: string) => ({
 		reason,
@@ -143,7 +150,18 @@ describe("the cap on a lens's findings budget", () => {
 			parseLensFile("LENS.md", lensFile([...security, "levels:", "  deep: { budget: { findings: 64 } }"])),
 		).not.toThrow();
 		const level = caught(lensFile([...security, "levels:", "  deep: { budget: { findings: 65 } }"]));
+		expect(level.message).toBe(
+			'lenses/security/LENS.md: lens security, level deep: "levels.deep.budget.findings" is 65; a lens may report at most 64 findings, so that its record fits the store',
+		);
 		expect(level).toMatchObject({ code: "invalidValue", field: "levels.deep.budget.findings", level: "deep" });
+	});
+
+	it("says nothing of the store where another bound is passed", () => {
+		const problem = (...lines: string[]) => caught(lensFile([...security, ...lines])).message;
+		expect(problem("budget: { findings: 0 }")).toContain('"budget.findings" must be');
+		expect(problem("levels:", "  deep: { probe: { timeout: 600001 } }")).toContain(
+			'"levels.deep.probe.timeout" must be',
+		);
 	});
 
 	describe("a head's lens file past the cap", () => {

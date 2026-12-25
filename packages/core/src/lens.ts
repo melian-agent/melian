@@ -301,7 +301,7 @@ function validate(file: string, value: unknown): LensFrontMatter {
 	const problem =
 		allowed.length > 0
 			? `must be one of ${allowed.join(", ")}`
-			: first.keyword === "maximum" && field?.endsWith("budget.findings")
+			: first.keyword === "maximum" && dotted(first.instancePath).endsWith("budget.findings")
 				? `is ${Value.Pointer.Get(value, first.instancePath)}; a lens may report at most ${maxFindings} findings, so that its record fits the store`
 				: first.message;
 	const { prefix, ...named } = levelPrefix(value, field ?? "");

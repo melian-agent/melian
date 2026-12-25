@@ -656,6 +656,7 @@ function verifierText(): unknown {
 			description,
 			parameters,
 		})),
+		verdictTextBytes: reportVerdict.textBytes,
 		policy: verifierInjectionPolicy(nonce),
 		prompt: verifierPrompt(
 			{ decisionsAtBase: "<decisions>", designAtBase: { sections: "<sections>", files: "<files>" } },
