@@ -888,7 +888,7 @@ export async function runChecks(harness: Harness, input: RunChecksInput, context
 				const records = Object.values(runs.runs[identityKey(own)] ?? {}).filter(
 					({ status }) => status !== "failed",
 				);
-				const live = (await tx.task(existing as TaskId))?.state.status !== "terminal";
+				const live = (await tx.task(existing as TaskId))!.state.status !== "terminal";
 				if (live || proof.replaced(state, revision, records, request).length === 0)
 					return existing as TaskId<CheckRunRecord[]>;
 			}
