@@ -1,3 +1,5 @@
+import { realpathSync, statSync } from "node:fs";
+import { join, parse, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import {
 	ComparisonAdjudication,
@@ -43,6 +45,12 @@ export const usage = `Usage: melian <command> [options]
 Commands:
   review <range|#pr>     Review a git range, such as main or main...feature, or a pull request, such as "#12".
                          Exits 0 passed, 1 blocking findings, 2 not reviewed, 3 findings with none blocking.
+  review <range|#pr> --owed-from dir:<path>|git:<remote> [--plan <file> --expect-plan <sha256>]
+                         Run each lens on the files a record store says it still owes a read, and skip a lens that
+                         owes none as covered; the deterministic checks run whole. It needs trust.writers: true
+                         written out in the base's melian.yaml. A range reads only a dir: store, and git:<remote>
+                         must name the pull request's own repository. --plan acts on a plan melian coverage wrote,
+                         once its bytes hash to --expect-plan and it rebuilds byte for byte from the store.
   status merge-group [--head <sha>] [--base <sha>]
                          Copy the group’s own reviewed head status. Exits 0 success, 1 failure.
   publish <#pr>          Post the stored review of the pull request's current head to GitHub.
@@ -140,7 +148,10 @@ Options:
                          melian.yaml sets trust.writers: true; otherwise say so and export nothing (review). Read
                          the rounds a directory store holds (findings). Read a directory store, or melian/state
                          from a remote of the clone as git:<remote> (coverage).
-  --plan <file>          Write the answer as a plan for a round to that new file (coverage).
+  --plan <file>          Write the answer as a plan for a round to that new file (coverage). Act on that plan,
+                         which needs --expect-plan and --owed-from (review).
+  --owed-from <store>    Read which files each lens owes from dir:<path> or git:<remote> (review).
+  --expect-plan <sha256> The sha256 of the plan's bytes, as 64 lowercase hex digits (review).
   --rerun                Run again the checks and lenses that failed in the last review of this base and head,
                          and ask triage again if its decision did not complete, rather than print what it
                          stored; a completed triage decision is never asked again (review).
@@ -263,6 +274,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				"probe-gaps": { type: "string" },
 				records: { type: "string" },
 				plan: { type: "string" },
+				"owed-from": { type: "string" },
+				"expect-plan": { type: "string" },
 				check: { type: "boolean", default: false },
 				cold: { type: "boolean", default: false },
 				all: { type: "boolean", default: false },
@@ -318,8 +331,31 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			throw new UsageError("--timeout is only available for probe");
 		if (name !== "dismiss" && (values.kind !== undefined || values["mitigated-by"] !== undefined))
 			throw new UsageError("--kind and --mitigated-by are only available for dismiss");
-		if (name !== "coverage" && values.plan !== undefined)
-			throw new UsageError("--plan is only available for coverage");
+		if (name !== "coverage" && name !== "review" && values.plan !== undefined)
+			throw new UsageError("--plan is only available for review and coverage");
+		const owedFrom = values["owed-from"];
+		const expectPlan = values["expect-plan"];
+		if (name !== "review" && owedFrom !== undefined) throw new UsageError("--owed-from is only available for review");
+		if (name !== "review" && expectPlan !== undefined)
+			throw new UsageError("--expect-plan is only available for review");
+		// Git decides which names a remote may have, so only an empty one is refused here.
+		if (owedFrom !== undefined && !/^(dir|git):./.test(owedFrom))
+			throw new UsageError('--owed-from takes a store such as "dir:<path>" or "git:origin"');
+		if (name === "review" && values.plan !== undefined && expectPlan === undefined)
+			throw new UsageError("review --plan reads a plan, so it needs --expect-plan with the plan's sha256");
+		if (name === "review" && values.plan !== undefined && owedFrom === undefined)
+			throw new UsageError("review --plan acts on the owed files of a store, so it needs --owed-from");
+		if (expectPlan !== undefined && values.plan === undefined) throw new UsageError("--expect-plan needs --plan");
+		if (expectPlan !== undefined && !/^[0-9a-f]{64}$/.test(expectPlan))
+			throw new UsageError("--expect-plan takes the plan's sha256 as 64 lowercase hex digits");
+		if (
+			owedFrom?.startsWith("dir:") &&
+			values.records?.startsWith("dir:") &&
+			oneDirectory(resolve(io.cwd, owedFrom.slice(4)), resolve(io.cwd, values.records.slice(4)))
+		)
+			throw new UsageError(
+				"--owed-from and --records name one store; a review writes its records apart from the store it reads",
+			);
 		if (!["review", "findings", "dismiss", "coverage"].includes(name) && values.records !== undefined)
 			throw new UsageError("--records is only available for review, findings, dismiss and coverage");
 		// Git decides which names a remote may have, so only an empty one is refused here.
@@ -394,6 +430,10 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 						trustHead: values["trust-head"],
 						cold: values.cold,
 						...(values.records === undefined ? {} : { records: values.records }),
+						...(owedFrom === undefined ? {} : { owedFrom }),
+						...(values.plan === undefined || expectPlan === undefined
+							? {}
+							: { plan: { path: values.plan, sha256: expectPlan } }),
 						...(values.json ? { json: true } : {}),
 						...(values["require-probes"] ? { requireProbes: true } : {}),
 						...(values["probe-gaps"] === undefined ? {} : { probeGaps: values["probe-gaps"] }),
@@ -632,4 +672,28 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			);
 		return command === "review" ? reviewExitCodes.notReviewed : 1;
 	}
+}
+
+// The path the filesystem resolves an absolute `path` to, links followed. It walks down from the root and keeps, as
+// written, the parts from the first that does not exist.
+// Two spellings of one directory, in another case where the filesystem folds it, or through a bind mount, share its
+// device and inode; spellings of one store not made yet resolve to one path.
+function oneDirectory(a: string, b: string): boolean {
+	const [one, other] = [a, b].map((path) => statSync(path, { bigint: true, throwIfNoEntry: false }));
+	if (one?.isDirectory() && other?.isDirectory()) return one.dev === other.dev && one.ino === other.ino;
+	return realPath(a) === realPath(b);
+}
+
+function realPath(path: string): string {
+	const { root } = parse(path);
+	const parts = path.slice(root.length).split(sep).filter(Boolean);
+	let real = root;
+	for (const [index, part] of parts.entries()) {
+		try {
+			real = realpathSync(join(real, part));
+		} catch {
+			return join(real, parts.slice(index).join(sep));
+		}
+	}
+	return real;
 }

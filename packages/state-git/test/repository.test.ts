@@ -168,6 +168,38 @@ describe("fetching the tip", { timeout: 60_000 }, () => {
 		);
 	});
 
+	// Answers git's resolution of the URL as `answer` says, and runs every other command.
+	function resolveAs(answer: { code: number; timedOut: boolean }) {
+		const run = RecordRepository.prototype.run;
+		return vi.spyOn(RecordRepository.prototype, "run").mockImplementation(async function (
+			this: RecordRepository,
+			...args
+		) {
+			const result = await run.apply(this, args);
+			return args[0][0] === "ls-remote" ? { ...result, ...answer, stdout: "" } : result;
+		});
+	}
+
+	it("says resolving the URL ran past its deadline when git is stopped at it, and fetches nothing", async () => {
+		await (await remote.open()).add([check("a")]);
+		const repository = await opened();
+		const runs = resolveAs({ code: -1, timedOut: true });
+		await expect(repository.fetch(remote.url, remote.branch, time())).rejects.toSatisfy(
+			unreachable(/^resolving the clone's origin ran past its deadline$/),
+		);
+		expect(runs.mock.calls.filter(([args]) => args.includes("fetch"))).toEqual([]);
+	});
+
+	it("says resolving the URL failed, with git's exit, when git cannot resolve it, and fetches nothing", async () => {
+		await (await remote.open()).add([check("a")]);
+		const repository = await opened();
+		const runs = resolveAs({ code: 128, timedOut: false });
+		await expect(repository.fetch(remote.url, remote.branch, time())).rejects.toSatisfy(
+			unreachable(new RegExp(`^resolving the clone's origin failed, git exit 128; ${see}$`)),
+		);
+		expect(runs.mock.calls.filter(([args]) => args.includes("fetch"))).toEqual([]);
+	});
+
 	// Holds `packed-refs.lock` from the first ref deletion on, which fails only deletions, for `failures` of them.
 	function holdRefLock(repository: RecordRepository, failures: number) {
 		const run = RecordRepository.prototype.run;
@@ -364,8 +396,13 @@ describe("keeping git's words out of a remote's messages", { timeout: 60_000 }, 
 		try {
 			const { port } = silent.address() as AddressInfo;
 			const repository = await opened();
+			// The deadline holds for the fetch alone, so git's resolution of the URL runs whole first.
+			const run = RecordRepository.prototype.run;
+			vi.spyOn(RecordRepository.prototype, "run").mockImplementation(function (this: RecordRepository, ...args) {
+				return run.call(this, args[0], args[0][0] === "fetch" ? oneMillisecond() : args[1], args[2]);
+			});
 			await expect(
-				repository.fetch(secret.replace("127.0.0.1:9", `127.0.0.1:${port}`), remote.branch, oneMillisecond()),
+				repository.fetch(secret.replace("127.0.0.1:9", `127.0.0.1:${port}`), remote.branch, time()),
 			).rejects.toSatisfy(unreachable(/^fetching melian\/state from the clone's origin ran past its deadline$/));
 		} finally {
 			for (const socket of sockets) socket.destroy();
@@ -395,7 +432,7 @@ describe("keeping git's words out of a remote's messages", { timeout: 60_000 }, 
 			const error = await repository
 				.fetch("https://given.invalid/x.git", remote.branch, time())
 				.catch((caught: unknown) => caught);
-			expect(error).toSatisfy(unreachable(/^fetching melian\/state from the clone's origin failed, git exit \d+; /));
+			expect(error).toSatisfy(unreachable(/^git resolves the clone's origin again to another URL, /));
 			expect((error as RecordError).message).not.toMatch(/REWRITTENSECRET|given\.invalid|127\.0\.0\.1/);
 		} finally {
 			vi.unstubAllEnvs();

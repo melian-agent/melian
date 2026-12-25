@@ -148,7 +148,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/caveats.ts": "a3febc6a61106a2661287965bb5d01fc19219572a48f376810f248e152e1724c",
 
-	"packages/pipeline/src/change-lenses.ts": "6c90071119272e43900728074ac11fd272a8eb60c246caee202c8670dc28d665",
+	"packages/pipeline/src/change-lenses.ts": "3999928110211d901c33c2d7d7013f9bbf0624c3b48bb47c6d8e30fb8cfc9a0b",
 
 	"packages/pipeline/src/check-request.ts": "84f83b4cd46117352264b10e14cdf30cc020036977294d547a9743955c98b259",
 
@@ -204,7 +204,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/installed-version.ts": "5ed4bb5a70f85509a7e5fc0c91434a1810c2139d448878caae41336152ca4b46",
 
-	"packages/pipeline/src/lens-request.ts": "bb6547e61a0f03a9ce9281b7b960c7fb622021edb14e177834cbe6d977cf8941",
+	"packages/pipeline/src/lens-request.ts": "7d09034b94957469bd48e5ff918d5cd8e906ee7b9f25ea3e6f02dd740e56f78f",
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
@@ -232,7 +232,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/npm-source.ts": "c74fc08185c2d5c81ee2476269752eacb4685037448c7b3c52a43d32b73ab9ba",
 
-	"packages/pipeline/src/policy-digest.ts": "0d0a59205bba0cb7d178156422ff6f6e8c83eddd03c0560184c121c47b5b7908",
+	"packages/pipeline/src/policy-digest.ts": "079bd6a632d7e5497d384fd04de5a3f10161dcd4c5968062c1cebb32f6377b83",
 
 	"packages/pipeline/src/probe-git.ts": "d1bdb143eaf51f53f5cdf0a4e7d56c7e8187faabd7f2800dbf94a8128227c2b5",
 
@@ -258,7 +258,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "1342164a1ac0ef2752523675154168e0b805ffbc5cf49ce307ae8ed5856c8ed7",
 
-	"packages/pipeline/src/review.ts": "2106d837f1331d643426f81b35820d5eeaa070fe331c92df6113cac1ac37d3f4",
+	"packages/pipeline/src/review.ts": "4ce447200d560007eb5db6b538c8600ad8f9f3285d9b82d15f08faedc108f459",
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 

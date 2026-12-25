@@ -8,10 +8,22 @@ export interface GitHubRepository {
 }
 
 const name = "[A-Za-z0-9_.-]+";
+// User info is a plain token, so no spelling of it can move the host git connects to: git ends a host at `#`, `?`, `/`
+// or an scp form's `:`, decodes `%`, strips brackets and refuses a host that starts with `-`. An http URL's may be
+// percent-encoded, control characters aside, since curl finds the host before it decodes. Only http and git URLs take a
+// password: git hands an ssh URL's whole user info to ssh, which reads `a:b@github.com` its own way. A host that then holds
+// anything but `github.com` fails the comparison below.
+const user = "[A-Za-z0-9._~][A-Za-z0-9._~-]*";
+const userInfo = `(?:${user}(?::[A-Za-z0-9._~-]*)?@)?`;
+const sshUser = `(?:${user}@)?`;
+const encoded = "%(?![01]|7[Ff])[0-9A-Fa-f]{2}";
+const httpUserInfo = `(?:(?!-)(?:[A-Za-z0-9._~-]|${encoded})+(?::(?:[A-Za-z0-9._~-]|${encoded})*)?@)?`;
+const host = "([^/:]+)";
 const remotePatterns = [
-	new RegExp(`^(?:https?|git)://(?:[^@/]+@)?([^/:]+)(?::\\d+)?/(${name})/(${name}?)(?:\\.git)?/?$`),
-	new RegExp(`^ssh://(?:[^@/]+@)?([^/:]+)(?::\\d+)?/(${name})/(${name}?)(?:\\.git)?/?$`),
-	new RegExp(`^(?:[^@/]+@)?([^/:]+):(${name})/(${name}?)(?:\\.git)?/?$`),
+	new RegExp(`^https?://${httpUserInfo}${host}(?::\\d+)?/(${name})/(${name}?)(?:\\.git)?/?$`),
+	new RegExp(`^git://${userInfo}${host}(?::\\d+)?/(${name})/(${name}?)(?:\\.git)?/?$`),
+	new RegExp(`^ssh://${sshUser}${host}(?::\\d+)?/(${name})/(${name}?)(?:\\.git)?/?$`),
+	new RegExp(`^${sshUser}${host}:(${name})/(${name}?)(?:\\.git)?/?$`),
 ];
 
 /**
@@ -22,11 +34,12 @@ export function parseGitHubRemote(url: string, host = "github.com"): GitHubRepos
 	for (const pattern of remotePatterns) {
 		const match = pattern.exec(url.trim());
 		if (match !== null && match[1]!.toLowerCase() === host.toLowerCase() && match[3] !== "") {
-			return { owner: match[2]!, repo: match[3]!.replace(/\.git$/, "") };
+			return { owner: match[2]!, repo: match[3]! };
 		}
 	}
 	// A CI clone's remote can hold a token as its user info, as in https://oauth2:<token>@host/o/r.
-	const shown = url.trim().replace(/^([a-z+]+:\/\/)[^@/]*@/i, "$1");
+	// A refused form may hold anything there, so all up to the last `@` goes.
+	const shown = url.trim().replace(/^([a-z+]+:\/\/)?.*@/is, "$1");
 	throw new GitHubError("notGitHubRemote", `${shown} is not a ${host} repository`);
 }
 

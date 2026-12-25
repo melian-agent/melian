@@ -1,0 +1,1302 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "68670392a9520a9406284c05eab186b25a5fc36d",
+		"head": "3f91313e20c4c82d489ddce6bd78e44db60307b4"
+	},
+	"claimsIn": [
+		"packages/cli/src/record-source.ts",
+		"packages/cli/src/owed-answer.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 31,
+			"column": 29,
+			"endLine": 31,
+			"endColumn": 45,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "16 * 1024 / 1024",
+			"status": "generated",
+			"id": "12c9452e2401786a8a8d4266c2bdc7c8ca8946f2b557129f651ee49f78df2e16",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"on a range with several merge bases",
+						"checks a named plan against this revision, then reviews in full without reading the store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 31,
+			"column": 29,
+			"endLine": 31,
+			"endColumn": 38,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "16 / 1024",
+			"status": "generated",
+			"id": "9e557d8a593633ec72a612d2ceb10072f5386e912f498a821c5cf73074b729e1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"on a range with several merge bases",
+						"checks a named plan against this revision, then reviews in full without reading the store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 146,
+			"column": 56,
+			"endLine": 163,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "921b7ef01929ba4837ca99fc0586709e375055ea522a41a6e559455f8d4c63fb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"on a range with several merge bases",
+						"checks a named plan against this revision, then reviews in full without reading the store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 147,
+			"column": 56,
+			"endLine": 147,
+			"endColumn": 81,
+			"mutatorName": "LogicalOperator",
+			"replacement": "constants.O_NONBLOCK && 0",
+			"status": "generated",
+			"id": "e3d745eace8be5724d0873a3003b8276103b6065625c340e7d5eb1abe7a17ea2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --plan",
+						"refuses a plan that is a FIFO with no writer, without waiting on it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 148,
+			"column": 6,
+			"endLine": 160,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6ff7072a521a38a4c56a987eb6a79459d290d47b8c5034929e98dbe5cf99dc43",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"on a range with several merge bases",
+						"checks a named plan against this revision, then reviews in full without reading the store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 149,
+			"column": 7,
+			"endLine": 149,
+			"endColumn": 38,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "(await handle.stat()).isFile()",
+			"status": "generated",
+			"id": "a980904fe7d77e116132ebebabc1fb960d167780cbb9f48183c3d7f77c1e3f95",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"on a range with several merge bases",
+						"checks a named plan against this revision, then reviews in full without reading the store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 149,
+			"column": 7,
+			"endLine": 149,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "14999459015f76f19ed95b161c688b92bfd318e767fcba48d2f170ae1b51a05b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"on a range with several merge bases",
+						"checks a named plan against this revision, then reviews in full without reading the store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 149,
+			"column": 7,
+			"endLine": 149,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "292aedf274182000ef35a003540ed1b1e229018788171c297da4bd65d70a004c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-plan-file.test.ts",
+					"path": [
+						"reading a plan file",
+						"closes the plan's handle when it refuses a file that is not regular"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 149,
+			"column": 40,
+			"endLine": 149,
+			"endColumn": 104,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "e92abe71ed0967945b488422e3e84894db1ecdd843aa2ce0f7244f932b640d88",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-plan-file.test.ts",
+					"path": [
+						"reading a plan file",
+						"closes the plan's handle when it refuses a file that is not regular"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 149,
+			"column": 59,
+			"endLine": 149,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a7544e304df8289b9f7bf65e8c62e94314c4b16021d1d6ac023e8dc253952f5c"
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 150,
+			"column": 31,
+			"endLine": 150,
+			"endColumn": 48,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "planByteLimit - 1",
+			"status": "generated",
+			"id": "9fee7da38df8d4685e59769ba60f86f6bded99f2292192ee20ff43760456af9d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --plan",
+						"reads a plan of 16777216 bytes only as far as its cap"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 152,
+			"column": 3,
+			"endLine": 158,
+			"endColumn": 4,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "for (; false;) {\n  const {\n    bytesRead\n  } = await handle.read(buffer, length, buffer.length - length, null);\n  if (bytesRead === 0) break;\n  length += bytesRead;\n  if (length === buffer.length) throw new CliError(`the plan at ${path} is larger than ${planByteLimit} bytes`);\n}",
+			"status": "generated",
+			"id": "ee5e3ea00bbfdf7fef473691513687e9e598ab89500d248760054f668f7903e2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"on a range with several merge bases",
+						"checks a named plan against this revision, then reviews in full without reading the store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 152,
+			"column": 12,
+			"endLine": 158,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4feed22cd088879270cc4f8ce0389601b364f6da59cac6fa9c9e4ffbacc98aab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --plan",
+						"goes on to the review once the plan coverage wrote rebuilds from the store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 153,
+			"column": 60,
+			"endLine": 153,
+			"endColumn": 82,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "buffer.length + length",
+			"status": "generated",
+			"id": "89a636ca0911f32249ccf7852287e9112ff013f0809fce62138c8a776143b90a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"on a range with several merge bases",
+						"checks a named plan against this revision, then reviews in full without reading the store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 154,
+			"column": 8,
+			"endLine": 154,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "058f0e1e4afafc6bec186f09408265d6c2e87bda78d3292b0e9f7990d7e318af",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"on a range with several merge bases",
+						"checks a named plan against this revision, then reviews in full without reading the store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 154,
+			"column": 8,
+			"endLine": 154,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d20ea229984f9f8ec7693c363523b4ba0c5a3021a5dbaac414334060c18e9203",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-plan-file.test.ts",
+					"path": [
+						"reading a plan file",
+						"closes the plan's handle once it has read the bytes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 154,
+			"column": 8,
+			"endLine": 154,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "bytesRead !== 0",
+			"status": "generated",
+			"id": "54a841696d5b369653850a7f52c2c54fdc814e8c33ff227dc4294cb636e550d0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"on a range with several merge bases",
+						"checks a named plan against this revision, then reviews in full without reading the store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 155,
+			"column": 4,
+			"endLine": 155,
+			"endColumn": 23,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "length -= bytesRead",
+			"status": "generated",
+			"id": "a886b88e8e19d2cac9fc78bcf3d00e5392723d1f8384fcc2948d3b07c3e7ce5e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"on a range with several merge bases",
+						"checks a named plan against this revision, then reviews in full without reading the store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 156,
+			"column": 8,
+			"endLine": 156,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "15bfffd6e64177030f1882d7d8e92bbb48aa2640996adb0953b51b8856abf683",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-plan-file.test.ts",
+					"path": [
+						"reading a plan file",
+						"closes the plan's handle once it has read the bytes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 156,
+			"column": 8,
+			"endLine": 156,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9079f5be291566bba1190dba9d0bd34212f42896b870acfa1c14dc8f4413672d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --plan",
+						"reads a plan of 16777217 bytes only as far as its cap"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 156,
+			"column": 8,
+			"endLine": 156,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "length !== buffer.length",
+			"status": "generated",
+			"id": "8d9add10c1aacca762b84e60b901d421e2da94f72bed4c3998cdf14d8dc0c15f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"on a range with several merge bases",
+						"checks a named plan against this revision, then reviews in full without reading the store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 157,
+			"column": 5,
+			"endLine": 157,
+			"endColumn": 85,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "9a257d9f693d6f5d3c6fa9281387885e75059245e7d0f301e84554036b59de04",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --plan",
+						"reads a plan of 16777217 bytes only as far as its cap"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 157,
+			"column": 24,
+			"endLine": 157,
+			"endColumn": 83,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "44823a06ba5b2cff76e05af660085c57ebed34260ac7f19d91db1a7edd7445cc"
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 160,
+			"column": 12,
+			"endLine": 162,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0bc60d78c9960c8fca5e77874cf8332f0c7bb82382a66844f93c9951864496f2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-plan-file.test.ts",
+					"path": [
+						"reading a plan file",
+						"closes the plan's handle once it has read the bytes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 23,
+			"column": 25,
+			"endLine": 23,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "452f8f65ff8daf244cde079465109248221fb60596b5c2e9b1ec82bf29106348",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"with a plan",
+						"refuses a plan, before any check, once the changeset was disposed after the plan's commit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 23,
+			"column": 25,
+			"endLine": 23,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ea818eb4c49371565fffa050f734e322a05a63bd862df52e8d9f349c81ec3e50",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"with a plan",
+						"refuses a plan, before any check, once 1 record of the changeset landed after the plan's commit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 23,
+			"column": 25,
+			"endLine": 23,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "landed >= 0",
+			"status": "generated",
+			"id": "d6f54142cdf930076a6ee957f30bbf693d9cd0d9126810c7397f78269666c380",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"with a plan",
+						"refuses a plan, before any check, once the changeset was disposed after the plan's commit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 23,
+			"column": 25,
+			"endLine": 23,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "landed <= 0",
+			"status": "generated",
+			"id": "3d8fd79d1c94be6ffa663d1a18b1cf7d57359041ca80f1eee3c5672f48327e37",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"with a plan",
+						"refuses a plan, before any check, once 1 record of the changeset landed after the plan's commit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 23,
+			"column": 38,
+			"endLine": 23,
+			"endColumn": 59,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "53a0fbd45f9067659e2d697aed419ef477b985dda443d0252e7fca7085d76e96",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"with a plan",
+						"refuses a plan, before any check, once 1 record of the changeset landed after the plan's commit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 23,
+			"column": 47,
+			"endLine": 23,
+			"endColumn": 58,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7f47a78c4260252de610742a42ba9cbdbc417b6af11924f4835d48621d7dbb74"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 23,
+			"column": 62,
+			"endLine": 23,
+			"endColumn": 76,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "426799444f182c0c2fddbc5b347f61d2ca7bcb34710d8cfedb53247b8a555005",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"with a plan",
+						"refuses a plan, before any check, once the changeset was disposed after the plan's commit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 23,
+			"column": 69,
+			"endLine": 23,
+			"endColumn": 75,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4299a1abc987e0ca7248d8e22edd6e75278b84f67c75ecd5a492e0d177c38951"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 24,
+			"column": 8,
+			"endLine": 24,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e55ccefb0e45016086ea15ed5c76e458ce03d80b4c8e0ef5d1231dd0f753a85e"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 24,
+			"column": 20,
+			"endLine": 24,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a2d949457cf0cd73fbb8c89b8e6b0e0c161baffab3a1d1fd5e8d6b36c9923a11",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"with a plan",
+						"refuses a plan, before any check, once 2 record of the changeset landed after the plan's commit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 24,
+			"column": 20,
+			"endLine": 24,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "bda285b2f53d4fca183bc606ae0fb22fad0e57314af9e1412edd737afa5e02ad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"with a plan",
+						"refuses a plan, before any check, once 1 record of the changeset landed after the plan's commit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 24,
+			"column": 20,
+			"endLine": 24,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "count !== 1",
+			"status": "generated",
+			"id": "a5d623c52e1a61779ffbe242065a200eb70a97f2bea4c527df00cb5db4355cf4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"with a plan",
+						"refuses a plan, before any check, once 1 record of the changeset landed after the plan's commit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 24,
+			"column": 34,
+			"endLine": 24,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1b6c6f28de99f321eebd0c9a1be2c2b875211069b64450fd61dcf3cf38dff809"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 24,
+			"column": 45,
+			"endLine": 24,
+			"endColumn": 54,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dcd3f9b144b3137bcdab553e9ce12bb112a1127ad0baad2cf8438ae3c1bda3fb"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 168,
+			"column": 41,
+			"endLine": 168,
+			"endColumn": 74,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "bbcd6693804e4a3a563ecc2ea614bb552663a1ec49ff30eafa4c358e211d0185",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the store at the commit the first attempt read, though the branch moved since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 169,
+			"column": 18,
+			"endLine": 169,
+			"endColumn": 66,
+			"mutatorName": "MethodExpression",
+			"replacement": "[...atTip]",
+			"status": "generated",
+			"id": "b790c0d12378baf3c3de793767e913898aac5677a568e2378fef8d454514da40",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the store at the commit the first attempt read, though the branch moved since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 169,
+			"column": 18,
+			"endLine": 169,
+			"endColumn": 28,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "7af7e3b35d5ce907a80d0057dfe61ffaaf07c9ef0f45ee79efb0153937b6b5a2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once a record of the changeset landed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 169,
+			"column": 36,
+			"endLine": 169,
+			"endColumn": 65,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "4f98f798f2971edba4af35f583a0678253549e28a7ac74a121a7a4280ed9f5fd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once a record of the changeset landed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 169,
+			"column": 48,
+			"endLine": 169,
+			"endColumn": 65,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "held.has(record)",
+			"status": "generated",
+			"id": "5f541ccd2db0a14c82d3eb6951023b7737db694a35eb5a466803596141873b8b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the store at the commit the first attempt read, though the branch moved since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 170,
+			"column": 16,
+			"endLine": 170,
+			"endColumn": 64,
+			"mutatorName": "MethodExpression",
+			"replacement": "[...held]",
+			"status": "generated",
+			"id": "5c7357d3b3389514d6a212447a6a70ee371136426256d5cb63b42b6ac2fca635",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the store at the commit the first attempt read, though the branch moved since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 170,
+			"column": 16,
+			"endLine": 170,
+			"endColumn": 25,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "930d3592baf73f8fab1f1f167b64ba7033d7a2ed28460580449fdc1b2c157462",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once the changeset was disposed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 170,
+			"column": 33,
+			"endLine": 170,
+			"endColumn": 63,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "678167b9b591dbda81a1cc548cd010111ddaed511e66457d3b7d33fa86c67621",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once the changeset was disposed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 170,
+			"column": 45,
+			"endLine": 170,
+			"endColumn": 63,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "atTip.has(record)",
+			"status": "generated",
+			"id": "2499b58e9d9f8acd4d6e21b0e83c59bdbd83f55926d4d5b862588659f6f5205b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once the changeset was disposed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 171,
+			"column": 7,
+			"endLine": 171,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1e810df8b228abec701a52139a839b814114d47daba6b7fa3aa85d52f1a4acfb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the store at the commit the first attempt read, though the branch moved since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 171,
+			"column": 7,
+			"endLine": 171,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d6480e45c226823570aa0abe4703d11950dfa0e8f1759e2078062e5b2aaed03b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once the changeset was disposed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 171,
+			"column": 7,
+			"endLine": 171,
+			"endColumn": 29,
+			"mutatorName": "LogicalOperator",
+			"replacement": "landed > 0 && left > 0",
+			"status": "generated",
+			"id": "91a1c15374696dce2bdf9f4fcf9a55f0cb15d1d4d82423f4ef7aabf7ba578071",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once the changeset was disposed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 171,
+			"column": 7,
+			"endLine": 171,
+			"endColumn": 17,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5e99f9b8d5dd105ccc381c3d5256819d43c1bd5ab51afdbf25fdc755fa7f9e0b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once a record of the changeset landed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 171,
+			"column": 7,
+			"endLine": 171,
+			"endColumn": 17,
+			"mutatorName": "EqualityOperator",
+			"replacement": "landed >= 0",
+			"status": "generated",
+			"id": "6cfcf8733e00fa3b70b9b090d45b8c52fe7ac189e00b7817b4f03311b8ddf7cc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the store at the commit the first attempt read, though the branch moved since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 171,
+			"column": 7,
+			"endLine": 171,
+			"endColumn": 17,
+			"mutatorName": "EqualityOperator",
+			"replacement": "landed <= 0",
+			"status": "generated",
+			"id": "41edb129e4dc109b118ee31b0682a2683f6c72b1740f978271e3db45ea185937",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the store at the commit the first attempt read, though the branch moved since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 171,
+			"column": 21,
+			"endLine": 171,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0acbda2db41904a121b5a1ac101d37edf455630491dad5c8293393e7146981c0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once the changeset was disposed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 171,
+			"column": 21,
+			"endLine": 171,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "left >= 0",
+			"status": "generated",
+			"id": "75e8e7334e4e95ee38651437c6782326681d41402ff088fcb4d0f030b0f7b122",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the store at the commit the first attempt read, though the branch moved since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 171,
+			"column": 21,
+			"endLine": 171,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "left <= 0",
+			"status": "generated",
+			"id": "4e6a4567e9d59752e2a6d874f8422a6c7bda5ad264133baa5fcb6ebe71c876ef",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once the changeset was disposed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 171,
+			"column": 31,
+			"endLine": 171,
+			"endColumn": 69,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "53fcab46c2c35cfc3a30bc14076619ed5d2268a76b5e5bf662afff5f30fd8d7a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once the changeset was disposed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 15,
+			"column": 13,
+			"endLine": 15,
+			"endColumn": 45,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d5413a53a6374806951d6286b25178580a5bfe9ca235e2d93c6ae1ce7cec8eb4"
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 16,
+			"column": 17,
+			"endLine": 16,
+			"endColumn": 54,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a2433df75d36732a1ff1c1cf2bf9eecf43113840107fc132d8dfbd46cedb3eeb"
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 17,
+			"column": 16,
+			"endLine": 17,
+			"endColumn": 31,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "211bfa48e93ff05e31ff51f06f297bc869380d0a55d43dc2b895e65ed2d8a0e2"
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 21,
+			"column": 12,
+			"endLine": 21,
+			"endColumn": 83,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "33a51afa58477068a027bfe59300868f3eb99bfb3c74da4c002890e8bb6458f1"
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 22,
+			"column": 12,
+			"endLine": 22,
+			"endColumn": 67,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8509a2e2007e6471272e6f7170591ab22ddf3f30287d436d4a304597ada23e3c"
+		}
+	],
+	"total": 62,
+	"omitted": 0,
+	"unmutated": []
+}

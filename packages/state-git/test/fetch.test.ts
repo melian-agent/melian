@@ -40,6 +40,31 @@ describe("reading the branch", { timeout: 60_000 }, () => {
 		expect(keys(await reader.list(changeset))).toHaveLength(30);
 	});
 
+	it("refuses a URL git resolves again to another URL, before any fetch, and reads it once git does not", async () => {
+		await (await remote.open()).add([check("a")]);
+		const elsewhere = await Remote.create();
+		try {
+			await (await elsewhere.open()).add([check("b")]);
+			const global = join(remote.root, "global-config");
+			await writeFile(global, `[url "${elsewhere.url}"]\n\tinsteadOf = ${remote.url}\n`);
+			vi.stubEnv("GIT_CONFIG_GLOBAL", global);
+			const fetches = vi.spyOn(RecordRepository.prototype, "run");
+			const reader = await remote.open();
+			await expect(reader.list(changeset)).rejects.toMatchObject({
+				code: "unreachable",
+				message: expect.stringContaining("git resolves the clone's origin again to another URL"),
+			});
+			expect(String((await reader.list(changeset).catch((error: unknown) => error)) as Error)).not.toContain(
+				elsewhere.path,
+			);
+			expect(fetches.mock.calls.filter(([args]) => args.includes("fetch"))).toEqual([]);
+			vi.unstubAllEnvs();
+			expect(keys(await reader.list(changeset))).toEqual(["a"]);
+		} finally {
+			await elsewhere.close();
+		}
+	});
+
 	it("reads an absent branch as an empty store", async () => {
 		const store = await remote.open();
 		expect(await store.list(changeset)).toEqual([]);
@@ -106,5 +131,35 @@ describe("reading the branch", { timeout: 60_000 }, () => {
 		expect(await reader.list(other)).toEqual([]);
 		await (await remote.open()).add([check("late", other)]);
 		expect(keys(await reader.list(other))).toEqual(["late"]);
+	});
+});
+
+describe("reading a commit beside the tip", { timeout: 60_000 }, () => {
+	it("reads the commit and the tip from one fetch, each with its own records", async () => {
+		const writer = await remote.open();
+		await writer.add([check("a")]);
+		const pinned = remote.tip()!;
+		await writer.add([check("b")]);
+		const fetches = vi.spyOn(RecordRepository.prototype, "fetch");
+		const read = await (await remote.open()).readAtAndTip(changeset, pinned);
+		expect(fetches).toHaveBeenCalledTimes(1);
+		expect({
+			commit: read.commit,
+			records: keys(read.records),
+			tip: read.tip.commit,
+			at: keys(read.tip.records),
+		}).toEqual({ commit: pinned, records: ["a"], tip: remote.tip(), at: ["a", "b"] });
+	});
+
+	it("reads the tip's records once when the commit is the tip", async () => {
+		await (await remote.open()).add([check("a")]);
+		const tip = remote.tip()!;
+		const read = await (await remote.open()).readAtAndTip(changeset, tip);
+		expect({
+			commit: read.commit,
+			records: keys(read.records),
+			tip: read.tip.commit,
+			at: keys(read.tip.records),
+		}).toEqual({ commit: tip, records: ["a"], tip, at: ["a"] });
 	});
 });
