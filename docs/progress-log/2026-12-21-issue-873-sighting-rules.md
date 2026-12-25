@@ -104,3 +104,14 @@ On 2026-12-24 both full rounds over c3f5a43 completed with nothing blocking. The
 - Finding bb26f76526bab56a repeats what [issue #897](https://github.com/melian-agent/melian/issues/897) builds, and adds a fallen sighting on an unchanged file. The decision now says so.
 
 The mutation proof covers `coverage-reader.ts` over c3f5a43...9d208cb, in `2026-12-21-issue-873-fix-pass-4-mutants.json`. All 37 mutants failed their named test run alone. Each of the 3 named tests was collected alone and passed unmutated.
+
+## Fix for a lens that left the policy in an unchanged file
+
+The maintainer ruled on 2026-12-24, in the coordinator's session, that finding e0417a073bdb6b2c is fixed here and not in [issue #897](https://github.com/melian-agent/melian/issues/897). [The coordinator's comment](https://github.com/melian-agent/melian/pull/892#issuecomment-8050100744) records it. The entries above that leave this part to that issue are out of date.
+
+- The reader asked the policy which lenses apply to changed files only. So a finding in any other file kept its lens for good, and an earlier judgement closed it after the lens had gone. The new test of the whole command read `candidate: true` for such a finding at fc24d55, where its twin, whose lens still applies, passed. Both pass now.
+- `CoverageReader.unchangedFiles` names each file outside the change that a report sits in now, and `lensNamesByPath` reads the lenses that cover it from the policy commit. A fallen report's file is followed through renames.
+- A fallen report in an unchanged file whose lens has gone now stays open too.
+- The relay's check of a skipped lens reads the rows alone, which name changed files only, so it asks about no other file.
+
+The mutation proof covers the four source files that changed and hold a mutant, over fc24d55...a186855, in `2026-12-21-issue-873-fix-pass-5-mutants.json`. Of 46 mutants, one is equivalent: the relay reads no policy of a file outside the change. The other 45 each failed their named test run alone. Each of the 13 named tests was collected alone and passed unmutated. The first run found four gaps: a check such as `guardrails` read as a lens name, and three in the step that follows a renamed file. Each has a test now, or its code is gone.
