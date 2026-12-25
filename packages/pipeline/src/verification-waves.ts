@@ -21,7 +21,7 @@ export const VerificationWavesDocument = defineDoc<VerificationWavesState>({
 });
 
 /** A claim's identity across waves: its finding and the producer that sighted it. */
-export function claimKey(claim: StoredVerificationState["claims"][number]): string {
+export function claimKey(claim: Pick<StoredVerificationState["claims"][number], "id" | "source">): string {
 	return `${claim.id} ${claim.source.check}@${claim.source.version ?? ""}`;
 }
 

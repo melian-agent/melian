@@ -1,0 +1,235 @@
+import {
+	canonicalHash,
+	canonicalJson,
+	Finding,
+	type FindingSource,
+	type LensPayload,
+	type MemberClaim,
+	type RecordEnvelope,
+	type Severity,
+	SharedRecord,
+	type StoredFinding,
+	stricter,
+	type Verification,
+	VerificationRecord,
+} from "@melian-agent/core";
+import type { ReadCandidate, SightingName } from "./coverage-reader.ts";
+import { type Context, type ConversationId, type DocumentReader, defineDoc, type Tx } from "./harness.ts";
+import { claimKey } from "./verification-waves.ts";
+
+/** What a review that acts on a coverage answer carries from earlier rounds. */
+export type CarriedInput = {
+	/** The findings the answer leaves for a verifier, each with the reports it must judge. */
+	readonly candidates: readonly ReadCandidate[];
+	/** The lens records those reports are in, as the store holds them. */
+	readonly records: readonly RecordEnvelope[];
+	/** The IDs of the records the answer relied on, which the round's own record names. */
+	readonly relied: readonly string[];
+};
+
+// A claim's text as a verifier is shown it: severity goes on its label, outside the quoted data.
+type ClaimText = Omit<MemberClaim, "severity" | "verification">;
+
+// An earlier round's reports under one claim: the finding's ID and the source that reported it.
+export type CarriedClaim = {
+	// Whether this revision holds no report of the claim, so its own text is an earlier round's too.
+	alone: boolean;
+	ruleId: string;
+	// The strictest severity any of the claim's reports has, this round's included.
+	severity: Severity;
+	// Each earlier report the verifier is shown, by its lens record and finding hash.
+	sightings: SightingName[];
+	// The earlier texts shown beside the claim's own, each once.
+	texts: ClaimText[];
+};
+
+type Earlier = {
+	readonly name: SightingName;
+	readonly finding: Finding;
+	readonly text: ClaimText;
+	readonly finder: string | undefined;
+};
+
+// The reports of earlier rounds that this review's verifier must judge, since no judgement of them applies now.
+export class CarriedFindings {
+	readonly records: readonly SharedRecord[];
+	// By claim key, each claim's reports from the strictest down, then by record and hash, so no arrival order shows.
+	readonly #claims: ReadonlyMap<string, readonly Earlier[]>;
+
+	private constructor(records: readonly SharedRecord[], claims: ReadonlyMap<string, readonly Earlier[]>) {
+		this.records = records;
+		this.#claims = claims;
+	}
+
+	static readonly none = new CarriedFindings([], new Map());
+
+	// The reports `input` carries into a review of `changeset`. Throws for a record of another changeset, and for a report
+	// no record of `input` holds, since no claim could then name it.
+	static from(input: CarriedInput | undefined, changeset: string): CarriedFindings {
+		if (input === undefined) return CarriedFindings.none;
+		const records = input.records.map((each) => SharedRecord.parseEnvelope(each));
+		const foreign = records.find((record) => record.changeset !== changeset);
+		if (foreign !== undefined) throw new TypeError(`the answer carries record ${foreign.id} of another changeset`);
+		const claims = new Map<string, Earlier[]>();
+		for (const { sightings } of input.candidates)
+			for (const { record: id, finding: stored } of sightings) {
+				const hash = canonicalHash(stored);
+				const payload = records.find((record) => record.id === id && record.kind === "lens")?.payload as
+					| LensPayload
+					| undefined;
+				if (
+					payload === undefined ||
+					!payload.sightings.some((sighting) => canonicalHash(sighting.finding) === hash)
+				)
+					throw new TypeError(`the answer carries a report of lens record ${id} that no record given holds`);
+				const finding = Finding.parse(stored);
+				const { severity: _, verification: __, ...text } = finding.claimAs();
+				const { outcome } = payload;
+				// A run no model finished names those it tried, and one that names none has no finder.
+				const finder =
+					outcome.status === "exhausted" ? outcome.tried[0] : outcome.status === "done" ? outcome.model : null;
+				const key = claimKey(finding.properties);
+				claims.set(key, [
+					...(claims.get(key) ?? []),
+					{
+						name: { record: id, finding: hash },
+						finding,
+						text: structuredClone(text),
+						finder: finder ?? undefined,
+					},
+				]);
+			}
+		for (const reports of claims.values())
+			reports.sort((a, b) => {
+				const [left, right] = [a.finding.original(), b.finding.original()];
+				if (left !== right) return stricter(left, right) === left ? -1 : 1;
+				return `${a.name.record} ${a.name.finding}` < `${b.name.record} ${b.name.finding}` ? -1 : 1;
+			});
+		return new CarriedFindings(records, claims);
+	}
+
+	// The strictest report of each claim, which speaks for a claim this revision holds no report of.
+	speaking(): StoredFinding[] {
+		return [...this.#claims.values()].map(([first]) => first!.finding.toJSON());
+	}
+
+	// The model that wrote the speaking report of `claim`, when its record names one.
+	finder(claim: { readonly id: string; readonly source: FindingSource }): string | undefined {
+		const [first] = this.#claims.get(claimKey(claim)) ?? [];
+		return first?.finder;
+	}
+
+	// Every file an earlier report of the finding `id` cites.
+	cited(id: string): string[] {
+		return this.#all().flatMap(({ finding }) => (finding.id === id ? finding.cited() : []));
+	}
+
+	// What `claim`, as its verifier is shown it, carries from earlier rounds, or `undefined` for nothing. `reported` is the
+	// severity this revision's own report of it has, absent when it has none.
+	under(claim: ClaimText, reported: Severity | undefined): CarriedClaim | undefined {
+		const reports = this.#claims.get(claimKey(claim));
+		if (reports === undefined) return undefined;
+		const texts = new Map(reports.map(({ text }) => [canonicalJson(text), text]));
+		texts.delete(canonicalJson(claim));
+		return {
+			alone: reported === undefined,
+			ruleId: reports[0]!.finding.ruleId,
+			severity: [
+				...reports.map(({ finding }) => finding.original()),
+				...(reported === undefined ? [] : [reported]),
+			].reduce(stricter),
+			sightings: reports.map(({ name }) => ({ ...name })),
+			texts: [...texts.values()],
+		};
+	}
+
+	#all(): Earlier[] {
+		return [...this.#claims.values()].flat();
+	}
+}
+
+// What the verdict on a claim starts from, and whether this revision counts no report of its own under the claim.
+type CarriedReport = Pick<CarriedClaim, "alone" | "severity" | "ruleId">;
+type CarriedVerdict = CarriedReport & { verdicts: Record<string, Verification> };
+type CarriedVerdictsState = { revisions: Record<string, Record<string, CarriedVerdict>> };
+
+// The verdicts on earlier rounds' reports at each revision, by claim key, for claims this revision's findings hold no
+// report of. Working state: the verification that asked for them reads them back, and the round's record keeps them.
+export const CarriedVerdictsDocument = defineDoc<CarriedVerdictsState>({
+	kind: "melian.carried-verdicts",
+	version: 1,
+	scope: "conversation",
+	history: "latest",
+	fork: "current",
+	initial: () => ({ revisions: {} }),
+});
+
+type Claimed = { readonly id: string; readonly source: FindingSource };
+
+// The verdicts on one revision's carried claims.
+export class CarriedVerdicts {
+	readonly #state: Pick<CarriedVerdictsState, "revisions">;
+	readonly #revision: string;
+
+	private constructor(state: Pick<CarriedVerdictsState, "revisions">, revision: string) {
+		this.#state = state;
+		this.#revision = revision;
+	}
+
+	// To read and write in the commit `tx`.
+	static async in(tx: Tx, root: ConversationId, revision: string): Promise<CarriedVerdicts> {
+		return new CarriedVerdicts(await tx.doc(CarriedVerdictsDocument, root), revision);
+	}
+
+	// To read alone.
+	static async read(
+		reader: Pick<DocumentReader, "snapshot">,
+		root: ConversationId,
+		revision: string,
+		context: Context,
+	): Promise<CarriedVerdicts> {
+		const state = await reader.snapshot(CarriedVerdictsDocument, root, context);
+		return new CarriedVerdicts(state ?? { revisions: {} }, revision);
+	}
+
+	#held(claim: Claimed): CarriedVerdict | undefined {
+		return this.#state.revisions[this.#revision]?.[claimKey(claim)];
+	}
+
+	// Makes the place of a carried claim's verdict, keeping any verdict it holds.
+	expect(claim: Claimed, { alone, severity, ruleId }: CarriedReport): void {
+		this.#state.revisions[this.#revision] = {
+			...this.#state.revisions[this.#revision],
+			[claimKey(claim)]: { alone, severity, ruleId, verdicts: { ...this.#held(claim)?.verdicts } },
+		};
+	}
+
+	// What the claim's reports give it, `undefined` for a claim nothing earlier reported.
+	report(claim: Claimed): CarriedReport | undefined {
+		const held = this.#held(claim);
+		return held === undefined ? undefined : { alone: held.alone, severity: held.severity, ruleId: held.ruleId };
+	}
+
+	verdict(claim: Claimed, version: string): Verification | undefined {
+		return this.#held(claim)?.verdicts[version];
+	}
+
+	// Records a verdict as one on this revision's own report is recorded, and says what was kept of it.
+	record(claim: Claimed, verification: Verification): ReturnType<VerificationRecord["take"]>["taken"] {
+		const held = this.#held(claim);
+		if (held === undefined) throw new Error("the claim no longer has a sighting");
+		const { taken, kept } = new VerificationRecord(held.verdicts[verification.version]).take(verification);
+		held.verdicts = { ...held.verdicts, [verification.version]: kept };
+		return taken;
+	}
+
+	// Drops every claim `clears` names by its key, so a verification that starts judges it afresh. Says whether any was.
+	clear(clears: (claim: string) => boolean): boolean {
+		const held = this.#state.revisions[this.#revision];
+		if (held === undefined) return false;
+		const kept = Object.entries(held).filter(([key]) => !clears(key));
+		if (kept.length > 0) this.#state.revisions[this.#revision] = Object.fromEntries(kept);
+		else delete this.#state.revisions[this.#revision];
+		return kept.length < Object.keys(held).length;
+	}
+}

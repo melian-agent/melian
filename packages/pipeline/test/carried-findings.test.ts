@@ -1,0 +1,637 @@
+import { rmSync } from "node:fs";
+import {
+	Changeset,
+	canonicalHash,
+	defaultConfig,
+	everyRecordCounts,
+	Lens,
+	type LensPayload,
+	type MelianConfig,
+	MemoryRecordStore,
+	type RecordEnvelope,
+	RecordSet,
+	reviewPayloads,
+	SharedRecord,
+	type StoredFinding,
+	type VerificationPayloadV6,
+} from "@melian-agent/core";
+import { RecordedDecider } from "@melian-agent/decisions";
+import {
+	backgroundContext as context,
+	createMemoryStorage,
+	createReviewRegistry,
+	decisionExtension,
+	type Harness,
+	openHarness,
+	recordDismissal,
+	reviewChangeset,
+} from "@melian-agent/pipeline";
+import {
+	createFakeModels,
+	fauxAssistantMessage,
+	fauxToolCall,
+	scriptConversations,
+	systemPromptOf,
+	textOf,
+	type VerifierScript,
+} from "@melian-agent/pipeline/testing";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { type CarriedInput, CarriedVerdictsDocument } from "../src/carried.ts";
+import { type CoverageAnswer, CoverageReader, PresentChange } from "../src/coverage-reader.ts";
+import { ReviewIndex } from "../src/review-index.ts";
+import type { VerificationInput } from "../src/verification.ts";
+import { verifierMarker } from "../src/verification-instructions.ts";
+import { baseAndHead, commit, isolatedGitEnv, lines } from "./fixtures/repo.ts";
+
+const correctness = "You are the correctness reviewer";
+const contractsPrompt = "You are the contracts reviewer";
+const report = {
+	file: "src/a.ts",
+	line: 1,
+	rule: "wrong-result",
+	severity: "P1",
+	explanation: { what: "a is 2 now.", why: "This change rewrote it.", fix: "Restore 1." },
+	failureScenario: "A caller that reads a expects 1 and gets 2.",
+	evidence: [
+		{ file: "src/a.ts", line: 1, role: "cause" },
+		{ file: "src/caller.ts", line: 1, role: "context" },
+	],
+};
+const answerHash = "a".repeat(64);
+
+let repo: string;
+const open: Harness[] = [];
+
+beforeEach(() => {
+	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
+	repo = baseAndHead(
+		{ "src/a.ts": lines("export const a = 1;"), "src/caller.ts": lines("export const reads = 'a';") },
+		{ "src/a.ts": lines("export const a = 2;") },
+	);
+});
+
+afterEach(async () => {
+	for (const each of open.splice(0)) await each.close(context);
+	vi.unstubAllEnvs();
+	rmSync(repo, { recursive: true, force: true });
+});
+
+// Triage that sends the correctness lens to a quick look, which escalates to careful on a P1.
+const quickly = new RecordedDecider({
+	triage: { version: "1", answers: { correctness: { distribution: { quick: 1 } } } },
+});
+
+async function host(): Promise<{ harness: Harness; fake: ReturnType<typeof createFakeModels> }> {
+	const fake = createFakeModels({ models: [{ id: "heavy" }, { id: "other" }, { id: "judge" }] });
+	const registry = createReviewRegistry();
+	registry.install(decisionExtension(quickly));
+	const harness = await openHarness(createMemoryStorage(), {
+		models: fake.models,
+		registry,
+		settings: { retry: { enabled: false } },
+	});
+	open.push(harness);
+	return { harness, fake };
+}
+
+const repliesOf = (reports: readonly (typeof report)[]) => [
+	reports.length === 0
+		? fauxAssistantMessage("No findings.")
+		: fauxAssistantMessage(
+				reports.map((each) => fauxToolCall("report_finding", each)),
+				{ stopReason: "toolUse" },
+			),
+	fauxAssistantMessage("Done."),
+];
+
+type Round = {
+	readonly reports?: readonly (typeof report)[];
+	// What the contracts lens reports, which runs only when this is given.
+	readonly contracts?: readonly (typeof report)[];
+	// What the verifier answers, or `false` for one whose model fails.
+	readonly verifier?: VerifierScript | false;
+	readonly carried?: CarriedInput;
+	readonly answer?: string;
+	readonly on?: Awaited<ReturnType<typeof host>>;
+	// The model the lenses run on, `heavy` by default; `judge` is the verifier's when `routed` names a verifier route.
+	readonly model?: string;
+	readonly routed?: boolean;
+	// Whether the correctness lens is one of the round's, as it is by default.
+	readonly correctness?: boolean;
+	// The correctness lens's replies when it runs at quick first and escalates: the quick run's, then the careful run's.
+	readonly escalates?: Parameters<typeof scriptConversations>[1][number]["replies"];
+};
+
+// One round of the correctness lens, and the contracts lens when it is given reports, on the branch as it stands, on a host of its own unless `on` names one.
+async function round(store: MemoryRecordStore, options: Round) {
+	const { reports = [], contracts, verifier = {}, carried, on, model = "heavy", routed = false } = options;
+	const { escalates } = options;
+	const own = options.correctness ?? true;
+	const { harness, fake } = on ?? (await host());
+	const [heavy, judge] = [fake.ref(model), fake.ref("judge")];
+	const config: MelianConfig = {
+		...defaultConfig,
+		tiers: { full: [...(own ? ["lens.correctness"] : []), ...(contracts === undefined ? [] : ["lens.contracts"])] },
+		stages: { "pull-request": "full" },
+		...(escalates === undefined ? {} : { triage: { escalateAt: "P1" as const } }),
+		models: {
+			heavy: { model: `${heavy.provider}/${heavy.modelId}` },
+			...(escalates === undefined ? {} : { medium: { model: `${heavy.provider}/${heavy.modelId}` } }),
+			...(routed ? { verifier: { model: `${judge.provider}/${judge.modelId}` } } : {}),
+		},
+	};
+	const requests = scriptConversations(
+		fake,
+		[
+			{ match: correctness, replies: escalates ?? repliesOf(reports) },
+			...(contracts === undefined ? [] : [{ match: contractsPrompt, replies: repliesOf(contracts) }]),
+			...(verifier === false ? [{ match: verifierMarker, replies: [] }] : []),
+		],
+		verifier === false ? {} : verifier,
+	);
+	const changeset = await Changeset.resolve(repo, "main...feature");
+	const before = new Set((await store.list(changeset.id)).map((each) => SharedRecord.parseEnvelope(each).id));
+	const reviewing = reviewChangeset({
+		harness,
+		changeset,
+		config,
+		lenses: (await Lens.builtins()).filter(
+			({ name }) => (own && name === "correctness") || (name === "contracts" && contracts !== undefined),
+		),
+		standards: [],
+		models: fake.review,
+		checks: [],
+		records: store,
+		...(escalates === undefined ? {} : { decider: quickly }),
+		...(carried === undefined
+			? {}
+			: {
+					owed: {
+						rows: [],
+						hash: options.answer ?? answerHash,
+						basis: { policy: "f".repeat(40), store: { dir: [] } },
+						carried,
+					},
+				}),
+	});
+	// A round whose verifier fails exports its records, then says it judged nothing.
+	if (verifier === false) await expect(reviewing).rejects.toMatchObject({ code: "verifierFailed" });
+	else await reviewing;
+	const stored = await store.list(changeset.id);
+	const added = stored.map((each) => SharedRecord.parseEnvelope(each)).filter(({ id }) => !before.has(id));
+	const payloadOf = <T>(kind: string) => added.find((each) => each.kind === kind)?.payload as T;
+	return {
+		changeset,
+		stored,
+		// The first request of each verifier conversation.
+		asked: (requests[verifierMarker] ?? []).filter((messages) => messages.every(({ role }) => role !== "assistant")),
+		verification: added.find(({ kind }) => kind === "verification"),
+		claims: payloadOf<VerificationPayloadV6>("verification")?.claims ?? [],
+		round: payloadOf<{ relied: string[] }>("round"),
+		lens: added.filter(({ kind }) => kind === "lens"),
+	};
+}
+
+// The answer the reader gives for the branch as it stands, under the lenses the rounds run.
+async function answerOf(stored: readonly RecordEnvelope[]): Promise<CoverageAnswer> {
+	const changeset = await Changeset.resolve(repo, "main...feature");
+	const records = RecordSet.of([...stored], { counts: everyRecordCounts, payloads: reviewPayloads });
+	const lenses = (await Lens.builtins()).filter(({ name }) => ["correctness", "contracts"].includes(name));
+	return CoverageReader.of(records, changeset.id).read(await PresentChange.read(changeset, records), {
+		lenses: () => lenses,
+		digest: () => undefined,
+		unchanged: () => lenses,
+		verifierAccepts: () => true,
+	});
+}
+
+// What an owed-only round passes on from the answer.
+async function carry(stored: readonly RecordEnvelope[]): Promise<CarriedInput> {
+	const { candidates, relied } = await answerOf(stored);
+	const named = new Set(candidates.flatMap(({ sightings }) => sightings.map(({ record }) => record)));
+	return {
+		candidates,
+		records: stored.filter((each) => named.has(SharedRecord.parseEnvelope(each).id)),
+		relied,
+	};
+}
+
+const carriedLens = ({ records }: CarriedInput) => records.map((each) => SharedRecord.parseEnvelope(each));
+const push = () => commit(repo, { "src/other.ts": lines("export const other = 1;") });
+const sightingsOf = (record: SharedRecord) =>
+	(record.payload as LensPayload).sightings.map(({ finding }) => finding as StoredFinding);
+const naming = (records: readonly SharedRecord[]) =>
+	records
+		.flatMap((record) =>
+			sightingsOf(record).map((finding) => ({ record: record.id, finding: canonicalHash(finding) })),
+		)
+		.sort((left, right) => (`${left.record} ${left.finding}` < `${right.record} ${right.finding}` ? -1 : 1));
+
+describe("a review that carries earlier rounds' findings", { timeout: 60_000 }, () => {
+	// A round whose verifier failed, so its one report stands and nothing judged it.
+	async function unjudged(store: MemoryRecordStore) {
+		const first = await round(store, { reports: [report], verifier: false });
+		push();
+		const carried = await carry(first.stored);
+		expect(carried.candidates).toHaveLength(1);
+		return { first, carried, id: carried.candidates[0]!.id };
+	}
+
+	it("asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { first, carried, id } = await unjudged(store);
+		const second = await round(store, { carried });
+
+		expect(second.asked).toHaveLength(1);
+		const [asked] = second.asked;
+		expect(systemPromptOf(asked!)).toContain(
+			`Claim c1 finding ${id}, reported at P1. An earlier round reported it, at an earlier head. Judge it against the present head.\n`,
+		);
+		expect(asked!.map(textOf).join("\n")).toContain(report.failureScenario);
+
+		expect(second.claims).toHaveLength(1);
+		expect(second.claims[0]).toMatchObject({ id, verification: { verdict: "confirmed" }, probed: [] });
+		const carriedNames = carried.candidates[0]!.sightings.map(({ record, finding }) => ({
+			record,
+			finding: canonicalHash(finding),
+		}));
+		expect(second.claims[0]!.from).toEqual(carriedNames);
+		expect(second.claims[0]!.cited.map(({ path }) => path)).toEqual(["src/a.ts", "src/caller.ts"]);
+		expect(second.round.relied).toEqual(carried.relied);
+		expect(carried.relied).toContain(carriedNames[0]!.record);
+		expect(first.lens.map(({ id }) => id)).toContain(carriedNames[0]!.record);
+
+		const answer = await answerOf(second.stored);
+		expect(answer.candidates).toEqual([]);
+		expect(answer.findings).toEqual([
+			expect.objectContaining({ id, open: [], verified: [second.verification!.id], refuted: [] }),
+		]);
+	});
+
+	it("records a refutation of a carried report, which closes the finding", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried, id } = await unjudged(store);
+		const second = await round(store, {
+			carried,
+			verifier: { [id]: { verdict: "refuted", evidence: [{ file: "src/a.ts", line: 1, role: "cause" }] } },
+		});
+		const answer = await answerOf(second.stored);
+		expect(answer.candidates).toEqual([]);
+		expect(answer.findings[0]).toMatchObject({ id, open: [], refuted: [second.verification!.id] });
+	});
+
+	it("asks once about a report this round makes again, shows both texts, and takes the stricter severity", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried, id } = await unjudged(store);
+		const again = { ...report, severity: "P2", failureScenario: "A caller that doubles a gets 4." };
+		const second = await round(store, { carried, reports: [again] });
+
+		expect(second.asked).toHaveLength(1);
+		const [asked] = second.asked;
+		expect(systemPromptOf(asked!)).toContain(
+			`Claim c1 finding ${id}, reported at P1. An earlier round reported it too, at an earlier head. Judge it against the present head. The claim comes with 1 further text an earlier round gave it.`,
+		);
+		const shown = asked!.map(textOf).join("\n");
+		expect(shown).toContain(again.failureScenario);
+		expect(shown.split("Claim c1, as an earlier round reported it\n")[1]).toContain(report.failureScenario);
+
+		expect(second.claims).toHaveLength(1);
+		const fresh = second.lens.filter((each) => (each.payload as LensPayload).check !== null);
+		expect(second.claims[0]!.from).toEqual(
+			[
+				...carried.candidates[0]!.sightings.map(({ record, finding }) => ({
+					record,
+					finding: canonicalHash(finding),
+				})),
+				...naming(fresh),
+			].sort((left, right) => (left.record < right.record ? -1 : 1)),
+		);
+		expect((await answerOf(second.stored)).candidates).toEqual([]);
+	});
+
+	it("says nothing of an earlier report whose text is this round's own, and closes both", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried, id } = await unjudged(store);
+		const second = await round(store, { carried, reports: [report] });
+		expect(second.asked).toHaveLength(1);
+		expect(systemPromptOf(second.asked[0]!)).toContain(`Claim c1 finding ${id}, reported at P1\n`);
+		expect(second.asked[0]!.map(textOf).join("\n")).not.toContain("as an earlier round reported it");
+		expect(second.claims[0]!.from).toHaveLength(2);
+		expect((await answerOf(second.stored)).candidates).toEqual([]);
+	});
+
+	it("asks nothing again under the same answer, and asks again under another", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried } = await unjudged(store);
+		const on = await host();
+		expect((await round(store, { carried, on })).asked).toHaveLength(1);
+		expect((await round(store, { carried, on })).asked).toHaveLength(0);
+		// The verdict the first answer got is cleared before the verifier is asked, or a refutation could not replace it.
+		const again = await round(store, {
+			carried,
+			answer: "b".repeat(64),
+			on,
+			verifier: {
+				[carried.candidates[0]!.id]: {
+					verdict: "refuted",
+					evidence: [{ file: "src/a.ts", line: 1, role: "cause" }],
+				},
+			},
+		});
+		expect(again.asked).toHaveLength(1);
+		expect(again.claims[0]!.verification.verdict).toBe("refuted");
+	});
+
+	it("asks again under another answer though no lens runs, so only the verifier's request can tell them apart", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried } = await unjudged(store);
+		const on = await host();
+		const covered = { carried, on, correctness: false, routed: true };
+		expect((await round(store, covered)).asked).toHaveLength(1);
+		expect((await round(store, covered)).asked).toHaveLength(0);
+		expect((await round(store, { ...covered, answer: "b".repeat(64) })).asked).toHaveLength(1);
+	});
+
+	// The model each candidate's verification was routed against.
+	async function finders({ harness }: Awaited<ReturnType<typeof host>>): Promise<string[]> {
+		const root = await harness.root(context);
+		const index = await harness.snapshot(ReviewIndex, root.id, context);
+		const tasks = Object.values(index!.reviews).flatMap(({ verification }) => verification?.task ?? []);
+		const stored = await Promise.all(tasks.map((task) => harness.getTask(task as never, context)));
+		return stored.flatMap((task) =>
+			(task!.input as unknown as VerificationInput).candidates.map(({ finder }) => finder),
+		);
+	}
+
+	it("routes a carried report against the model that wrote it, not the one its lens runs on now", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried } = await unjudged(store);
+		const on = await host();
+		expect((await round(store, { carried, on, model: "other" })).asked).toHaveLength(1);
+		expect(await finders(on)).toEqual([expect.stringMatching(/\/heavy$/)]);
+		// A report this round makes again is routed against the model that made it now.
+		const again = await host();
+		await round(store, { carried, on: again, model: "other", reports: [report] });
+		expect(await finders(again)).toEqual([expect.stringMatching(/\/other$/)]);
+	});
+
+	it("judges a carried report whose lens is not one of the round's", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried, id } = await unjudged(store);
+		const on = await host();
+		const second = await round(store, { carried, on, correctness: false, contracts: [], routed: true });
+		expect(second.asked).toHaveLength(1);
+		expect(second.claims).toMatchObject([{ id, verification: { verdict: "confirmed" } }]);
+		expect(await finders(on)).toEqual([expect.stringMatching(/\/heavy$/)]);
+	});
+
+	it("judges a carried report in a round that runs no lens", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried, id } = await unjudged(store);
+		const second = await round(store, { carried, correctness: false, routed: true });
+		expect(second.asked).toHaveLength(1);
+		expect(second.claims).toMatchObject([{ id, verification: { verdict: "confirmed" } }]);
+	});
+
+	it("asks about a carried report this host's own dismissal would hide", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const on = await host();
+		const first = await round(store, { reports: [report], verifier: false, on });
+		const carried = await carry(first.stored);
+		await recordDismissal({
+			harness: on.harness,
+			repoRoot: repo,
+			revision: first.changeset.revision,
+			id: carried.candidates[0]!.id,
+			dismissal: { by: "a@example.com", reason: "Known.", at: "2026-12-25T00:00:00.000Z", kind: "wont-fix" },
+		});
+		push();
+		expect((await round(store, { carried, on })).asked).toHaveLength(1);
+	});
+
+	it("asks nothing about a finding this host dismissed, once nothing is carried", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const on = await host();
+		const first = await round(store, { reports: [report], verifier: false, on });
+		await recordDismissal({
+			harness: on.harness,
+			repoRoot: repo,
+			revision: first.changeset.revision,
+			id: sightingsOf(first.lens[0]!)[0]!.properties.id,
+			dismissal: { by: "a@example.com", reason: "Known.", at: "2026-12-25T00:00:00.000Z", kind: "wont-fix" },
+		});
+		push();
+		expect((await round(store, { reports: [report], on })).asked).toHaveLength(0);
+	});
+
+	it("judges one lens's earlier report beside another lens's report of the same finding now", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried, id } = await unjudged(store);
+		const now = { ...report, rule: "changed-return", failureScenario: "A caller that doubles a gets 4." };
+		const second = await round(store, { carried, contracts: [now] });
+		expect(second.asked).toHaveLength(1);
+		expect(second.claims).toHaveLength(2);
+		const earlier = second.claims.find((claim) => claim.id === id)!;
+		expect(earlier.from).toEqual(naming(carriedLens(carried)));
+		expect((await answerOf(second.stored)).candidates).toEqual([]);
+	});
+
+	it("fails closed on a carried report no model can judge", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried } = await unjudged(store);
+		// Its lens is not one of the round's and no verifier is configured, so nothing names a route.
+		const second = await round(store, { carried, correctness: false, contracts: [], verifier: false });
+		expect(second.asked).toHaveLength(0);
+		expect(second.claims).toEqual([]);
+		expect((await answerOf(second.stored)).candidates).toHaveLength(1);
+	});
+
+	it("keeps no carried verdict, and names no record relied on, for a review that carries nothing", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const on = await host();
+		const { round: exported } = await round(store, { reports: [report], on });
+		expect(exported.relied).toEqual([]);
+		const root = await on.harness.root(context);
+		expect(await on.harness.snapshot(CarriedVerdictsDocument, root.id, context)).toEqual({ revisions: {} });
+	});
+
+	describe("a quick report the escalated run settles this time", () => {
+		const reworded = { ...report, failureScenario: "A caller that doubles a gets 4." };
+		// A quick run whose P1 the careful run neither restated nor refuted, so the quick report stands, unjudged.
+		async function left(store: MemoryRecordStore) {
+			const escalates = [...repliesOf([report]), ...repliesOf([])];
+			const first = await round(store, { escalates, verifier: false });
+			push();
+			const carried = await carry(first.stored);
+			expect(carried.candidates).toHaveLength(1);
+			const [{ id, sightings }] = carried.candidates as [CarriedInput["candidates"][number]];
+			expect(sightings.map(({ finding }) => (finding as StoredFinding).properties.source.version)).toEqual([
+				expect.stringMatching(/@quick$/),
+			]);
+			const from = sightings.map(({ record, finding }) => ({ record, finding: canonicalHash(finding) }));
+			return { carried, id, from };
+		}
+
+		it("is judged as an earlier report, though this round's quick run made it too, when the careful run restates it", async () => {
+			const store = new MemoryRecordStore({ payloads: reviewPayloads });
+			const { carried, id, from } = await left(store);
+			const second = await round(store, {
+				carried,
+				escalates: [...repliesOf([reworded]), ...repliesOf([reworded])],
+			});
+			expect(second.asked).toHaveLength(1);
+			const byLevel = new Map(second.claims.map((claim) => [claim.source.version!.split("@")[1], claim]));
+			expect([...byLevel.keys()].sort()).toEqual(["careful", "quick"]);
+			// It names the text the verifier was shown, never this round's quick text, which no verifier read.
+			expect(byLevel.get("quick")).toMatchObject({ id, from, verification: { verdict: "confirmed" } });
+			expect((await answerOf(second.stored)).candidates).toEqual([]);
+		});
+
+		it("is judged as an earlier report when the careful run refutes this round's", async () => {
+			const store = new MemoryRecordStore({ payloads: reviewPayloads });
+			const { carried, id, from } = await left(store);
+			const second = await round(store, {
+				carried,
+				escalates: [...repliesOf([reworded]), ...repliesOf([{ ...report, refuted: id } as typeof report])],
+			});
+			expect(second.asked).toHaveLength(1);
+			expect(second.claims).toMatchObject([{ id, from, verification: { verdict: "confirmed" } }]);
+			expect((await answerOf(second.stored)).candidates).toEqual([]);
+		});
+	});
+
+	it("lowers a claim from the strictest severity any of its reports has", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried, id } = await unjudged(store);
+		const second = await round(store, {
+			carried,
+			reports: [{ ...report, severity: "P2" }],
+			verifier: {
+				[id]: {
+					verdict: "confirmed",
+					evidence: [{ file: "src/a.ts", line: 1, role: "context" }],
+					lower: { severity: "P2", reason: "Nobody reads a yet." },
+				},
+			},
+		});
+		expect(second.claims).toMatchObject([
+			{ id, verification: { choice: "lowered", lowered: { from: "P1", to: "P2" } } },
+		]);
+	});
+
+	it("never lowers an earlier report of an injection attempt", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const attempt = { ...report, rule: "melian/injection-attempt" };
+		const first = await round(store, { reports: [attempt], verifier: false });
+		push();
+		const carried = await carry(first.stored);
+		const { id } = carried.candidates[0]!;
+		const second = await round(store, {
+			carried,
+			verifier: {
+				[id]: {
+					verdict: "confirmed",
+					evidence: [{ file: "src/a.ts", line: 1, role: "context" }],
+					lower: { severity: "P2", reason: "Harmless." },
+				},
+			},
+		});
+		expect(second.claims).toMatchObject([{ id, verification: { choice: "refused" } }]);
+	});
+
+	it("shows no dismissed finding an earlier report may restate, so this host's dismissal does not pass to it", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		commit(repo, { "src/a.ts": lines("export const a = 2;", "export const b = 2;") });
+		const first = await round(store, { reports: [report], verifier: false });
+		const on = await host();
+		// The same rule over both lines, so its snippet, and its ID, differ from the earlier report's.
+		const wider = { ...report, endLine: 2 };
+		const local = await round(new MemoryRecordStore({ payloads: reviewPayloads }), { reports: [wider], on });
+		const dismissed = sightingsOf(local.lens[0]!)[0]!.properties.id;
+		await recordDismissal({
+			harness: on.harness,
+			repoRoot: repo,
+			revision: local.changeset.revision,
+			id: dismissed,
+			dismissal: { by: "a@example.com", reason: "Known.", at: "2026-12-25T00:00:00.000Z", kind: "wont-fix" },
+		});
+		push();
+		const carried = await carry(first.stored);
+		expect(carried.candidates[0]!.id).not.toBe(dismissed);
+		// Without the earlier report, the verifier is shown the dismissed finding and asked whether this restates it.
+		const fresh = await round(new MemoryRecordStore({ payloads: reviewPayloads }), { reports: [report], on });
+		expect(systemPromptOf(fresh.asked[0]!)).toContain(`Dismissed d1 finding ${dismissed}`);
+		push();
+		const second = await round(store, { carried, reports: [report], on });
+		expect(second.asked).toHaveLength(1);
+		expect(systemPromptOf(second.asked[0]!)).not.toContain(`Dismissed d1 finding ${dismissed}`);
+	});
+
+	it("refuses a carried report none of the records given holds", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried } = await unjudged(store);
+		await expect(round(store, { carried: { ...carried, records: [] } })).rejects.toThrow(
+			/the answer carries a report of lens record [0-9a-f]{64} that no record given holds/,
+		);
+	});
+});
+
+describe("one verdict on a defect two lenses reported (issue 792)", { timeout: 60_000 }, () => {
+	// The contracts lens cites the changed file alone, and the correctness lens its caller too.
+	const other = { ...report, rule: "changed-return", evidence: [report.evidence[0]!] };
+
+	it("closes each lens's report, though the verdict's files are wider than one report's", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { claims, verification, stored } = await round(store, { reports: [report], contracts: [other] });
+		expect(claims.map(({ cited }) => cited.map(({ path }) => path))).toEqual([
+			["src/a.ts", "src/caller.ts"],
+			["src/a.ts", "src/caller.ts"],
+		]);
+		const { findings, candidates } = await answerOf(stored);
+		expect(candidates).toEqual([]);
+		expect(findings.map(({ open, verified }) => ({ open, verified }))).toEqual([
+			{ open: [], verified: [verification!.id] },
+			{ open: [], verified: [verification!.id] },
+		]);
+	});
+
+	it.each([
+		["both reports are an earlier round's", {}],
+		["the wider report is this round's", { reports: [report] }],
+	])("reopens a carried report once a file its verdict rests on changes, when %s", async (_, now) => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const first = await round(store, {
+			reports: Object.keys(now).length === 0 ? [report] : [],
+			contracts: [other],
+			verifier: false,
+		});
+		push();
+		const carried = await carry(first.stored);
+		const narrow = carried.candidates.find(
+			({ sightings }) => (sightings[0]!.finding as StoredFinding).ruleId === "changed-return",
+		)!;
+		const { claims, stored } = await round(store, { carried, contracts: [], ...now });
+		expect(claims.map(({ cited }) => cited.map(({ path }) => path))).toEqual([
+			["src/a.ts", "src/caller.ts"],
+			["src/a.ts", "src/caller.ts"],
+		]);
+		expect((await answerOf(stored)).candidates).toEqual([]);
+		commit(repo, { "src/caller.ts": lines("export const reads = 'b';") });
+		expect((await answerOf(stored)).candidates.map(({ id }) => id)).toEqual([narrow.id]);
+	});
+
+	it("reopens each once a file the verdict rests on changes, the one that never cited it included", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { stored } = await round(store, { reports: [report], contracts: [other] });
+		commit(repo, { "src/caller.ts": lines("export const reads = 'b';") });
+		const { findings, candidates } = await answerOf(stored);
+		// The wider report no longer stands, since a file it cites moved on; the narrower one stands and is unjudged.
+		const narrow = stored
+			.map((each) => SharedRecord.parseEnvelope(each))
+			.filter(({ kind }) => kind === "lens")
+			.flatMap(sightingsOf)
+			.find(({ ruleId }) => ruleId === "changed-return")!.properties.id;
+		expect(candidates.map(({ id }) => id)).toEqual([narrow]);
+		expect(findings.every(({ verified }) => verified.length === 0)).toBe(true);
+	});
+});

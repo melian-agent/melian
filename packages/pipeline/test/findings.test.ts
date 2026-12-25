@@ -44,6 +44,7 @@ import {
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { VerdictDocument } from "../src/adjudication.ts";
+import { CarriedVerdicts } from "../src/carried.ts";
 import {
 	clearVerifications,
 	FindingsDocument,
@@ -52,6 +53,7 @@ import {
 	replaceCheckFindings,
 	seenBefore,
 	sharedDismissalHolds,
+	sightingVerification,
 	upsertVerification,
 } from "../src/findings.ts";
 import { PublishedDocument, PublisherDocument } from "../src/publish.ts";
@@ -220,6 +222,47 @@ describe("the findings document", () => {
 		await root.commit((tx) => clearVerifications(tx, root.id, "rev1"), context);
 		expect((await harness.snapshot(FindingsDocument, root.id, context))!.items[other.id]!.verifications).toEqual({});
 		expect(await findingsVersion(harness, root.id, "rev1", context)).toBe(before + 2);
+	});
+	it("judges an earlier round's report apart from this revision's own, and counts each write and clear", async () => {
+		const { harness, root } = await open(createMemoryStorage());
+		const { id } = evalFinding;
+		const { source } = input;
+		const verification: Verification = {
+			verdict: "confirmed",
+			reason: "Traced the code.",
+			executor: "llm",
+			model: "fake/judge",
+			version: "1",
+		};
+		const version = () => findingsVersion(harness, root.id, "rev1", context);
+		const expecting = (alone: boolean) =>
+			root.commit(async (tx) => {
+				const carried = await CarriedVerdicts.in(tx, root.id, "rev1");
+				carried.expect({ id, source }, { alone, severity: "P1", ruleId: "no-eval" });
+			}, context);
+		const judge = (each = verification) =>
+			root.commit((tx) => upsertVerification(tx, root.id, "rev1", id, source, each), context);
+		const stored = () => sightingVerification(harness, root.id, "rev1", id, source, "1", context);
+		const own = async () =>
+			(await harness.snapshot(FindingsDocument, root.id, context))!.items[id]!.verifications?.rev1;
+		// This revision holds a sighting the review does not count, as a quick run's an escalation settled.
+		await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev1"), context);
+		await expecting(true);
+		const before = await version();
+		expect(await judge()).toBe("whole");
+		expect(await stored()).toEqual(verification);
+		expect(await own()).toBeUndefined();
+		expect(await version()).toBe(before + 1);
+		await judge({ ...verification });
+		expect(await version()).toBe(before + 1);
+		await root.commit((tx) => clearVerifications(tx, root.id, "rev1"), context);
+		expect(await stored()).toBeUndefined();
+		expect(await version()).toBe(before + 2);
+		// A claim this revision counts its own report of keeps its verdict on that report.
+		await expecting(false);
+		await judge();
+		expect(await stored()).toEqual(verification);
+		expect(await own()).toEqual({ "lens.security@1": { "1": verification } });
 	});
 	it.each(["confirmed", "plausible", "refuted"] as const)(
 		"replays an identical %s verification without changing the findings version",

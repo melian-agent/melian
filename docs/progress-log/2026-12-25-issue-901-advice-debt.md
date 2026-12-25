@@ -1,0 +1,5 @@
+A Melian round on `7d811bb6e...f53fa1b42`, the first fixes for [issue #901](https://github.com/melian-agent/melian/issues/901), found one defect above advisory, and `f33ecc1e3` fixes it. Advice leaves no debt, except an injection attempt. That exception also let a quick report of an attempt end the debt of a deeper report of it, which [the decision](../decisions/2026-12-25-advice-leaves-no-debt.md) forbids. Advice now ends only the debt of other advice. Its test failed first, 1 of 248, and then all 248 passed.
+
+`82401f6ab` answers the round's advisories. Tests now hold that the first model tried is the finder, that a refused verdict throws `RangeError`, and that advice reads the lens settings of every changed file; each fails when its code is changed. The decision on earlier reports no longer says the type refuses a caller that mixes two answers: the caller vouches for the answer it passes. One advisory was refuted by the round's own verifier.
+
+[The inventory](2026-12-25-issue-901-advice-debt-mutants.json) covers both commits: 3 mutants in the one trust file whose logic changed, `coverage-reader.ts`, each run by hand and killed.
