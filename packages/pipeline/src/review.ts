@@ -4784,7 +4784,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							record === undefined || written.has(record) ? [] : [sighting.properties.id],
 						),
 					),
-				].sort(),
+				],
 				hunks: hunksOf(changeset.revision.files).map(({ file, hash }) => ({ file, hash })),
 				since: [],
 			},

@@ -746,6 +746,37 @@ describe("a dismissal past a round that names a basis", () => {
 		expect([decided.basis, decided.dismissals]).toEqual([null, holds ? [made.id] : []]);
 	});
 
+	it("ends at a later round whose own basis leaves a file owed", async () => {
+		const found = sighting();
+		const own = await earlier(found, "confirmed", { decided: true });
+		const plain = await skipping(null, {
+			counted: [own.run, own.judged!],
+			filled: "ran",
+			producers: [{ check: "lens.correctness", version: "0123456789ab@careful" }],
+			resolves: [found],
+		});
+		const made = await dismissal(found, plain);
+		const since = await skipping(basisOf(), { resolves: [found] });
+
+		const row: ReadRow = {
+			key: "src/b.ts",
+			lens: "security",
+			version: "1.0.0",
+			level: null,
+			owed: true,
+			reasons: ["noRecord"],
+			records: {},
+			coveredBy: [],
+		};
+		const under = async (rows: ReadRow[]) => {
+			const { state } = stateOf([], {}, { rows });
+			return (await read(plain, state, { envelopes: [...plain, ...since, made] })).dismissals;
+		};
+
+		expect(await under([{ ...row, owed: false, reasons: [] }])).toEqual([made.id]);
+		expect(await under([row])).toEqual([]);
+	});
+
 	it("reports no dismissal a push ended that still covers one report while another keeps the finding live", async () => {
 		const found = sighting();
 		const { run, judged } = await earlier(found);

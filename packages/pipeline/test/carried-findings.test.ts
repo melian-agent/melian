@@ -48,7 +48,7 @@ import { ReviewIndex } from "../src/review-index.ts";
 import type { CountedSighting } from "../src/settled-round.ts";
 import type { VerificationInput } from "../src/verification.ts";
 import { verifierMarker } from "../src/verification-instructions.ts";
-import { baseAndHead, commit, isolatedGitEnv, lines } from "./fixtures/repo.ts";
+import { baseAndHead, commit, gitIn, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 
 const correctness = "You are the correctness reviewer";
 const contractsPrompt = "You are the contracts reviewer";
@@ -125,6 +125,8 @@ type Round = {
 	// The model the lenses run on, `heavy` by default; `judge` is the verifier's when `routed` names a verifier route.
 	readonly model?: string;
 	readonly routed?: boolean;
+	// The commit whose policy decides the round, none by default.
+	readonly policy?: string;
 	// Checks handed to the round with no run, none by default.
 	readonly checks?: readonly CheckRecord[];
 	// Whether the correctness lens is one of the round's, as it is by default.
@@ -173,6 +175,7 @@ async function round(store: MemoryRecordStore, options: Round) {
 		standards: [],
 		models: fake.review,
 		checks: options.checks ?? [],
+		...(options.policy === undefined ? {} : { policy: { kind: "revision" as const, commit: options.policy } }),
 		records: store,
 		...(escalates === undefined ? {} : { decider: quickly }),
 		...(carried === undefined
@@ -702,6 +705,24 @@ describe("one verdict on a defect two lenses reported (issue 792)", { timeout: 6
 		});
 
 		expect(second.claims.map(({ cited }) => cited.map(({ path }) => path))).toEqual([["src/a.ts"]]);
+	});
+
+	it("merges what it rests a verdict on under the round's own policy", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const carried = { candidates: [], records: [], relied: [] };
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, {
+			"melian.yaml": `ruleAliases:\n  ${report.rule}: { rules: [${other.rule}], distinct: true }\n`,
+		});
+		const policy = gitIn(repo, "rev-parse", "HEAD").trim();
+		gitIn(repo, "checkout", "--quiet", "feature");
+
+		const { claims } = await round(store, { carried, policy, reports: [report], contracts: [other] });
+
+		expect(claims.map(({ cited }) => cited.map(({ path }) => path)).sort()).toEqual([
+			["src/a.ts"],
+			["src/a.ts", "src/caller.ts"],
+		]);
 	});
 
 	it("counts another check's report as this round's own, and never as an earlier round's", async () => {

@@ -1350,10 +1350,14 @@ describe("the verifier", () => {
 		expect([...new Set(named)]).toEqual(["kept"]);
 	});
 
-	it("writes no verification record when git fails for the lens records alone", async () => {
+	it.each([
+		["the lens records alone", "lensRecords", []],
+		["the verification record alone", "recordsOf", ["lens"]],
+	])("writes no verification record when git fails for %s", async (_, caller, others) => {
 		const ofPaths = TreePairs.ofPaths.bind(TreePairs);
+		// The lens records are read below `recordsOf` too, so only the nearest of the two names decides.
 		vi.spyOn(TreePairs, "ofPaths").mockImplementation((...args) =>
-			(new Error().stack ?? "").includes("lensRecords")
+			/lensRecords|recordsOf/.exec(new Error().stack ?? "")?.[0] === caller
 				? Promise.reject(new ChangesetError("gitFailed", "git failed"))
 				: ofPaths(...args),
 		);
@@ -1381,7 +1385,7 @@ describe("the verifier", () => {
 		});
 		expect(result.verdict.attention()).toHaveLength(1);
 		const kinds = (await records.list(changeset.id)).map(({ kind }) => kind);
-		expect(kinds.sort()).toEqual(["account", "round"]);
+		expect([...new Set(kinds)].sort()).toEqual(["account", ...others, "round"]);
 	});
 
 	it.each([
