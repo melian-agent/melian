@@ -707,15 +707,25 @@ export type LensPayloadV3 = Static<typeof lensPayloadV3Schema>;
 
 /**
  * The findings a lens record's payload of any version holds, without the entries a version 4 sighting states. A version 5
- * record's fixed reports are no findings, but an injection attempt one flags is listed after its sightings.
+ * record's fixed reports are no findings, but an injection attempt one flags is listed after its sightings, unless the
+ * record already lists that finding from that producer.
  */
 export function lensFindings(payload: LensPayload | LensPayloadV3 | LegacyLensPayload): unknown[] {
 	if (payload.v !== 4 && payload.v !== 5) return payload.sightings;
 	const sighted = payload.sightings.map(({ finding }) => finding);
+	if (payload.v === 4) return sighted;
 	// A fixed report answers a handed entry and raises no finding, but an injection attempt it flags is shown, never hidden.
-	const flagged =
-		payload.v === 5 ? payload.checked.filter(({ finding }) => Finding.parse(finding).injectionAttempt()) : [];
-	return [...sighted, ...flagged.map(({ finding }) => finding)];
+	const flagged = payload.checked
+		.map(({ finding }) => finding)
+		.filter((each) => Finding.parse(each).injectionAttempt());
+	const producer = (each: unknown) => {
+		const { id, source } = Finding.parse(each).properties;
+		return canonicalJson([id, source.version ?? null]);
+	};
+	const seen = new Set(sighted.map(producer));
+	// A set keeps its size when it holds the value already.
+	const unseen = (each: unknown) => seen.size < seen.add(producer(each)).size;
+	return [...sighted, ...flagged.filter(unseen)];
 }
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;
 /** A verification record's payload at version 6, whose claims name the texts and probes their verifier was shown. */
@@ -782,13 +792,14 @@ function sightingsOf(
 	check: string,
 	versions: readonly (string | undefined)[],
 	field = "",
+	list = "/sightings",
 ): string | undefined {
 	for (const [index, value] of values.entries()) {
-		const parsed = finding(value, `/sightings/${index}${field}`);
+		const parsed = finding(value, `${list}/${index}${field}`);
 		if (typeof parsed === "string") return parsed;
 		const { source } = parsed.properties;
 		if (source.check !== check || !versions.includes(source.version))
-			return `holds a sighting at /sightings/${index} from another producer than the record's`;
+			return `holds a sighting at ${list}/${index} from another producer than the record's`;
 	}
 	return undefined;
 }
@@ -796,9 +807,10 @@ function sightingsOf(
 const byPair = (a: { record: string; finding: string }, b: { record: string; finding: string }) =>
 	byText(a.record, b.record) || byText(a.finding, b.finding);
 
-// A version 5 record's answers: each names an entry its delivery handed, once, and a "fixed" answer is the lens's own
-// report, stating the entries of every file it cites, and of any other file the check rests on, in path order.
-function answersOf(payload: LensPayloadV5, check: string, versions: readonly string[]): string | undefined {
+// A version 5 record's answers: each names an entry its delivery handed, once. A "fixed" answer is the run's own report,
+// never its planner's, to an entry shown whole. It names a probe only where the run probed, and states the entries of
+// every file it cites, and of any other file the check rests on, in path order.
+function answersOf(payload: LensPayloadV5, check: string, run: string): string | undefined {
 	const handed = payload.delivery?.handed ?? [];
 	if (!ordered(handed, byPair))
 		return "lists the reports it was handed at /delivery/handed out of order, or one twice";
@@ -808,13 +820,19 @@ function answersOf(payload: LensPayloadV5, check: string, versions: readonly str
 		return "lists its fixed answers at /checked out of order, or one entry twice";
 	const stray = payload.checked.findIndex(({ entry }) => unhanded(entry));
 	if (stray !== -1) return `answers at /checked/${stray}/entry a report it was not handed`;
+	const cut = new Set(handed.filter((each) => each.cut).map((each) => FindingKey.from(each).text));
+	const partial = payload.checked.findIndex(({ entry }) => cut.has(FindingKey.from(entry).text));
+	if (partial !== -1) return `answers at /checked/${partial}/entry a report whose diff was cut`;
+	const unprobed = payload.probe ? -1 : payload.checked.findIndex(({ probe }) => probe !== null);
+	if (unprobed !== -1) return `names a probe at /checked/${unprobed}/probe, though its run did not probe`;
 	const foreign = sightingsOf(
 		payload.checked.map(({ finding }) => finding),
 		check,
-		versions,
+		[run],
 		"/finding",
+		"/checked",
 	);
-	if (foreign !== undefined) return `holds at /checked a report that ${foreign}`;
+	if (foreign !== undefined) return foreign;
 	const unordered = payload.checked.findIndex(({ cited }) => !ordered(cited, (a, b) => byText(a.path, b.path)));
 	if (unordered !== -1) return `lists the files at /checked/${unordered}/cited out of path order, or one twice`;
 	const uncited = payload.checked.findIndex(({ finding, cited }) =>
@@ -919,7 +937,7 @@ export const reviewPayloads: PayloadChecks = {
 		const { delivery } = payload as LensPayload;
 		if (delivery !== null && !ordered(delivery.shown, (a, b) => byText(a.path, b.path)))
 			return "lists the files it was shown at /delivery/shown out of path order, or one twice";
-		return named === 5 ? answersOf(payload as LensPayloadV5, `lens.${name}`, versions) : undefined;
+		return named === 5 ? answersOf(payload as LensPayloadV5, `lens.${name}`, run) : undefined;
 	},
 	verification: (payload) => {
 		const named = versioned(payload);

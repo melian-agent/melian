@@ -4030,15 +4030,28 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			});
 
 		it("ends the debt only on an answer that names its probe and a claim whose `probed` names the checking record", () => {
-			expect(outcome(scenario({ first: { probe: true }, patch: probe("p1"), probed: true }))).toEqual(ends);
-			expect(outcome(scenario({ first: { probe: true }, patch: probe(null), probed: true }))).toEqual(keeps);
-			expect(outcome(scenario({ first: { probe: true }, patch: probe("p1") }))).toEqual(keeps);
+			expect(
+				outcome(scenario({ first: { probe: true }, checking: { probe: true }, patch: probe("p1"), probed: true })),
+			).toEqual(ends);
+			expect(
+				outcome(scenario({ first: { probe: true }, checking: { probe: true }, patch: probe(null), probed: true })),
+			).toEqual(keeps);
+			expect(outcome(scenario({ first: { probe: true }, checking: { probe: true }, patch: probe("p1") }))).toEqual(
+				keeps,
+			);
 		});
 
 		it("ends nothing for a variant that holds the record only by the fallback", () => {
-			expect(outcome(scenario({ first: { probe: true }, patch: probe("p1", "fallback"), probed: true }))).toEqual(
-				keeps,
-			);
+			expect(
+				outcome(
+					scenario({
+						first: { probe: true },
+						checking: { probe: true },
+						patch: probe("p1", "fallback"),
+						probed: true,
+					}),
+				),
+			).toEqual(keeps);
 		});
 	});
 

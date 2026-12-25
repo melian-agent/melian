@@ -94,9 +94,20 @@ describe("lens record payload version 5", () => {
 			{ entry, finding: flag, cited, probe: null },
 			{ entry: other, finding: finding("lens.security", source, "Fixed now"), cited, probe: null },
 		];
-		const payload = v5({ checked: answers, held: [] }) as Parameters<typeof lensFindings>[0];
-		expect(check(payload as RecordJson)).toBeUndefined();
-		expect(lensFindings(payload)).toEqual([finding("lens.security", source), flag]);
+		const uncut = {
+			...delivery(v5()),
+			handed: (delivery(v5()).handed as object[]).map((each) => ({ ...each, cut: false })),
+		};
+		const payload = (fields: Record<string, RecordJson>) =>
+			v5({ delivery: uncut as RecordJson, held: [], ...fields }) as Parameters<typeof lensFindings>[0];
+		expect(check(payload({ checked: answers }) as RecordJson)).toBeUndefined();
+		expect(lensFindings(payload({ checked: answers }))).toEqual([finding("lens.security", source), flag]);
+		// One flag in two answers, or in a sighting too, is one finding of the run, which a stored round takes once.
+		const twice = [answers[0]!, { ...answers[0]!, entry: other }];
+		expect(check(payload({ checked: twice }) as RecordJson)).toBeUndefined();
+		expect(lensFindings(payload({ checked: twice }))).toEqual([finding("lens.security", source), flag]);
+		const sighted = payload({ checked: twice, sightings: [{ finding: flag, cited }] });
+		expect(lensFindings(sighted)).toEqual([flag]);
 	});
 
 	it("refuses a fixed answer or a restatement of an entry it was not handed", () => {
@@ -152,9 +163,46 @@ describe("lens record payload version 5", () => {
 
 	it("names a probe of its own run by the ID run_probe returned, and nothing else", () => {
 		const answer = (probe: RecordJson) => ({ entry, finding: finding("lens.security", source), cited, probe });
-		expect(check(v5({ checked: [answer("p3")] }))).toBeUndefined();
-		expect(check(v5({ checked: [answer(hash("9"))] }))).toBeDefined();
-		expect(check(v5({ checked: [answer("p")] }))).toBeDefined();
+		expect(check(v5({ probe: true, checked: [answer("p3")] }))).toBeUndefined();
+		expect(check(v5({ probe: true, checked: [answer(hash("9"))] }))).toMatch(/schema at \/checked\/0\/probe/);
+		expect(check(v5({ probe: true, checked: [answer("p")] }))).toMatch(/schema at \/checked\/0\/probe/);
+	});
+
+	it("refuses a fixed answer that names a probe of a run that did not probe", () => {
+		const answer = { entry, finding: finding("lens.security", source), cited, probe: "p3" };
+		expect(check(v5({ checked: [answer] }))).toBe("names a probe at /checked/0/probe, though its run did not probe");
+		expect(check(v5({ checked: [{ ...answer, probe: null }] }))).toBeUndefined();
+	});
+
+	it("refuses a fixed answer to an entry whose diff was cut", () => {
+		const [first, second] = delivery(v5()).handed as Record<string, RecordJson>[];
+		const answers = [entry, other].map((each) => ({
+			entry: each,
+			finding: finding("lens.security", source, "Fixed now"),
+			cited,
+			probe: null,
+		}));
+		const handed = (cut: boolean) => ({ ...delivery(v5()), handed: [first!, { ...second!, cut }] });
+		expect(check(v5({ delivery: handed(true), checked: answers, held: [] }))).toBe(
+			"answers at /checked/1/entry a report whose diff was cut",
+		);
+		expect(check(v5({ delivery: handed(false), checked: answers, held: [] }))).toBeUndefined();
+	});
+
+	it("refuses a fixed answer a probing run's planner wrote, and takes its prober's", () => {
+		const by = (version: string) => ({
+			entry,
+			finding: finding("lens.security", version, "Fixed now"),
+			cited,
+			probe: "p3",
+		});
+		expect(check(v5({ probe: true, checked: [by(`${source}@planner`)] }))).toBe(
+			"holds a sighting at /checked/0 from another producer than the record's",
+		);
+		expect(check(v5({ probe: true, checked: [by(source)] }))).toBeUndefined();
+		// The planner still sights findings of its own.
+		const planned = [{ finding: finding("lens.security", `${source}@planner`), cited }];
+		expect(check(v5({ probe: true, sightings: planned }))).toBeUndefined();
 	});
 
 	it("takes a handed entry that holds its record only by the fallback", () => {
@@ -185,7 +233,9 @@ describe("lens record payload version 5", () => {
 
 	it("names the field of a fixed answer whose report is no finding", () => {
 		const answer = { entry, finding: { rule: "unsafe" }, cited, probe: null };
-		expect(check(v5({ checked: [answer] }))).toMatch(/^holds at \/checked a report that .*\/sightings\/0\/finding/);
+		expect(check(v5({ checked: [answer] }))).toMatch(
+			/^holds a sighting at \/checked\/0\/finding that is not a finding: /,
+		);
 	});
 
 	it("refuses a fixed answer that states one of the two files its report cites", () => {
