@@ -1,5 +1,7 @@
 # Working in Melian
 
+Read [docs/promises.md](docs/promises.md) first: two pages on what Melian must do for the people who use it. Only the maintainer changes it. An issue that changes what Melian does names the promise it serves, and its plan is checked against that page before anything is built, as the page's last section says.
+
 Read [docs/design.md](docs/design.md) before changing anything. It holds the decisions and the reasons for them. If you change a decision, change the document in the same commit and add a decision file to [docs/decisions/](docs/decisions/), the decision log. [docs/design-implementation-plan.md](docs/design-implementation-plan.md) tracks what is built and what is deferred; update its status, and add an entry file to [docs/progress-log/](docs/progress-log/), in the same commit as the work.
 
 Melian is a TypeScript monorepo built on Pi Durable. It follows Pi's conventions wherever it has no reason to differ, so a contributor moving between the two repositories finds nothing surprising.
