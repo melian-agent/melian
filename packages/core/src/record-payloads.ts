@@ -725,7 +725,7 @@ function sightingsOf(
 		if (typeof parsed === "string") return parsed;
 		const { source } = parsed.properties;
 		const { version } = source;
-		const written = versions?.includes(version) ?? (version === undefined || sourceVersion(check, version));
+		const written = versions?.includes(version) ?? (version === undefined || checkVersion(check, version));
 		if (source.check !== check || !written)
 			return `holds a sighting at /sightings/${index} from another producer than the record's`;
 	}
@@ -784,7 +784,11 @@ export const reviewPayloads: PayloadChecks = {
 		);
 		if (unread !== -1) return `names a version at /result/snapshots/${unread}/receipt that is not one Melian writes`;
 		if (result.status === "failed" && sightings.length > 0) return "holds sightings for a check that failed";
-		// A skipped check can raise a finding, and its result names no version to hold the finding's own to.
+		// Of the skipped checks, only the guardrails or a static check can raise a finding, and the result names no version to
+		// hold the finding's own to. Any other's would pass for a producer whose own kind of record proves more, such as a lens.
+		const raises = result.name === "guardrails" || result.name.startsWith("static.");
+		if (result.status === "skipped" && !raises && sightings.length > 0)
+			return "holds sightings for a check that was skipped";
 		return sightingsOf(sightings, result.name, "version" in result ? [result.version ?? undefined] : undefined);
 	},
 	lens: (payload) => {

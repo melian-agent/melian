@@ -685,6 +685,28 @@ describe("review payload checks", () => {
 		},
 	);
 
+	// Only these checks raise a finding when skipped. A lens's finding sits in a lens record, which proves more of it.
+	it.each([
+		["lens.security", `${lensVersion}@careful`],
+		["lens.security", lensVersion],
+		["lens.security", undefined],
+		["verifier", undefined],
+		["decisions.triage", undefined],
+		["custom.tool", "10.0.0"],
+		["guardrails.extra", undefined],
+	])("refuses a sighting of %s at version %s under a skip", (name, version) => {
+		const result = { ...(settled("skipped").payload.result as object), name };
+		expect(check("check", { v: 1, result, sightings: [] })).toBeUndefined();
+		expect(check("check", { v: 1, result, sightings: [finding(name, version)] })).toBe(
+			"holds sightings for a check that was skipped",
+		);
+	});
+
+	it("accepts a skipped guardrails' sighting", () => {
+		const result = { ...(settled("skipped").payload.result as object), name: "guardrails" };
+		expect(check("check", { v: 1, result, sightings: [finding("guardrails", undefined)] })).toBeUndefined();
+	});
+
 	it("refuses a skipped check's sighting from another check, or at a version Melian does not write", () => {
 		const { payload, name } = settled("skipped");
 		const refusal = "holds a sighting at /sightings/1 from another producer than the record's";

@@ -3980,10 +3980,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					: [];
 			// An empty result needs the proof too: a stale run that found nothing replaces the sightings and stamps its own key.
 			// So does a skip, which can raise findings: the verdict reads one another run replaced as failed. A skip that
-			// raised none shares only that it was skipped, so it needs no more.
+			// raised none shares only that it was skipped, so it needs no more. One that holds a finding needs the proof whatever
+			// the check, since no proof covers a check that only a caller names.
 			const proven = stored === undefined ? "withheld" : unshared(check.name);
 			const skipReplaced = check.status === "skipped" && run !== undefined && proven === "withheld";
-			const reason = covered && (counted || skipReplaced || sightings.length > 0) ? proven : undefined;
+			const reason =
+				(covered && (counted || skipReplaced)) || (!counted && sightings.length > 0) ? proven : undefined;
 			if (reason !== undefined) {
 				const withheld: CheckRunRecord = { name: check.name, status: "failed", reason, error: "" };
 				return [{ name: check.name, record: records.check(request, withheld, []) }];

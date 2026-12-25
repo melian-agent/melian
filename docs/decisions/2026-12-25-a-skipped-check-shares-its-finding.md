@@ -17,6 +17,7 @@ Example: the policy lets the review pass with `static.mutation` skipped, and mak
 - The findings need the proof a check that ran needs: the review's own run wrote them, under a request that keyed everything the run read. Without it the check is shared as `failed`, `withheld` or `unkeyed`, with no findings, and a reader reads the round as not reviewed. A review handed bare check records has no run, so its static checks' skips fall here too.
 - A skip that raised nothing is shared as before.
 - A skipped check's record names no tool version, and its finding does. The export takes the check's findings of any version, as the verdict counts them. The payload check accepts any version Melian writes there. It still refuses a finding from another check.
+- Only the guardrails or a static check may hold a finding under a skip. The payload check refuses one under any other name. Example: a forged skip named for a lens would otherwise carry that lens's findings past the proof a lens record owes. A host's own check that is skipped and holds a finding has no proof, so it is shared as `failed`, `withheld`.
 - The payload keeps version 1. Every record an earlier build wrote still reads, since the new form only allows findings where a skip had to hold none. An earlier build refuses a record in the new form, so it cannot read the round as passed.
 
 ## Why not mark such a check failed
