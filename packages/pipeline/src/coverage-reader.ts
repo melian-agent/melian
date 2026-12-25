@@ -72,8 +72,9 @@ export interface ReadFinding {
 	 */
 	readonly open: readonly SightingName[];
 	/**
-	 * Its standing sightings from a run at `quick` that no judgement names, which are advice: no verifier is asked about
-	 * them, and they leave the finding decided. While it has any, `refuted` and `dismissed` are empty.
+	 * Its standing sightings that no judgement names, from a run at a level no verifier follows, as `quick` is by default.
+	 * They are advice: no verifier is asked about them, and they leave the finding decided, though a floor still applies
+	 * to it. While it has any, `refuted` and `dismissed` are empty.
 	 */
 	readonly advice: readonly SightingName[];
 }
@@ -212,7 +213,7 @@ export class CoverageAnswer {
 								? `refuted by ${finding.refuted.join(", ")}`
 								: finding.candidate
 									? "a candidate for the verifier"
-									: "advice from a quick look, which no verifier judges";
+									: "advice from a level no verifier follows";
 			lines.push(visible(`finding ${finding.id}: ${state}`));
 		}
 		if (this.mergeBases === "several")
@@ -453,20 +454,17 @@ class Sighting {
 	}
 
 	/**
-	 * Whether it is advice, by the maintainer's ruling "901 quick stays advice": its run was at `quick`, which no verifier
-	 * follows unless `lenses` says that lens's quick level has one. A verifier judges what a run that escalated reported.
+	 * Whether it is advice, by the maintainer's ruling "901 quick stays advice": no verifier follows the level its run was
+	 * at. The lens's setting under `lenses`, the policy now, decides, and where the policy no longer has the lens or its
+	 * level, every level but `quick` has a verifier. One judges what a run that escalated reported.
 	 */
 	advises(lenses: Lenses, keys: readonly string[]): boolean {
-		const { name, version, level, outcome } = this.record.payload;
-		return (
-			level === "quick" &&
-			!(outcome.status === "done" && outcome.escalation !== null) &&
-			!keys.some((key) =>
-				lenses
-					.lenses(key)
-					.some((lens) => lens.name === name && lens.version === version && lens.level(level).verify),
-			)
-		);
+		const { name, level, outcome } = this.record.payload;
+		if (outcome.status === "done" && outcome.escalation !== null) return false;
+		const settings = keys
+			.flatMap((key) => lenses.lenses(key))
+			.flatMap((lens) => (lens.name === name ? (lens.levels[level] ?? []) : []));
+		return settings.length === 0 ? level === "quick" : !settings.some(({ verify }) => verify);
 	}
 
 	/** Rule 4: each file it cites is at its entries now; the record's validation holds that it cites every file its finding does (1d). */
@@ -814,7 +812,7 @@ export class CoverageReader {
 					judgements.dismissed(id, [sighting]).length === 0,
 			);
 			const candidate = asked.some((sighting) => !advises.has(sighting));
-			// A verifier asked about a deeper report is shown the quick one beside it, as the review's own verifier is.
+			// A verifier asked about a deeper report is shown the advice beside it, as the review's own verifier is.
 			const advice = standing.filter(
 				(sighting) =>
 					advises.has(sighting) &&

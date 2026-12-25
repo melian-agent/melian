@@ -650,14 +650,16 @@ describe("an escalation's quick run counts only the findings its escalated run l
 });
 
 // The maintainer ruled on 2026-12-24: "901 quick stays advice".
-describe("a report from a run at quick is advice, which no later round's verifier is asked about", () => {
+describe("a report from a level no verifier follows is advice, which no later round's verifier is asked about", () => {
 	const quick = () => finding("a.ts", { level: "quick", why: "A quick look" });
 	const looked = (fields: Partial<Run> = {}) => run({ world: W1, level: "quick", sightings: [quick()], ...fields });
-	// The policy whose correctness lens, at the version the records name, verifies its quick level.
-	const verifying = () => {
-		const level = correctness.level.bind(correctness);
+	// The policy whose correctness lens has a verifier judge each level named, and no other.
+	const verifying = (...levels: string[]) => {
+		const settings = correctness.level("careful");
 		const lens = Object.assign(Object.create(correctness), {
-			level: (name: "quick" | "careful" | "deep") => ({ ...level(name), verify: true }),
+			levels: Object.fromEntries(
+				["quick", "careful", "deep"].map((level) => [level, { ...settings, verify: levels.includes(level) }]),
+			),
 		}) as Lens;
 		return { ...lenses(), lenses: () => [lens] };
 	};
@@ -685,25 +687,48 @@ describe("a report from a run at quick is advice, which no later round's verifie
 			},
 		]);
 		expect(answer.render((text) => text)).toContain(
-			`finding ${quick().properties.id}: advice from a quick look, which no verifier judges`,
+			`finding ${quick().properties.id}: advice from a level no verifier follows`,
 		);
 	});
 
 	it("asks about it where the policy has a verifier judge that lens's quick level", () => {
-		const answer = under(reviewed(looked()), verifying());
+		const answer = under(reviewed(looked()), verifying("quick"));
 		expect(answer.findings[0]).toMatchObject({ candidate: true, advice: [] });
 		expect(answer.candidates).toHaveLength(1);
-		// A lens at another version is not the one that ran, so its level says nothing of the run's.
-		const other = under(
-			reviewed(
-				looked({
-					version: "0123456789ab",
-					sightings: [finding("a.ts", { level: "quick", version: "0123456789ab" })],
-				}),
-			),
-			verifying(),
-		);
-		expect(other.findings[0]).toMatchObject({ candidate: false, advice: [{}] });
+	});
+
+	it("leaves a careful report as advice where the policy has no verifier judge that level", () => {
+		const careful = run({ world: W1, sightings: [finding("a.ts")] });
+		const answer = under(reviewed(careful), verifying("quick", "deep"));
+		expect(answer.candidates).toEqual([]);
+		expect(answer.findings[0]).toMatchObject({ candidate: false, open: [], advice: named(careful, finding("a.ts")) });
+		expect(under(reviewed(careful), verifying("careful")).findings[0]).toMatchObject({ candidate: true, advice: [] });
+	});
+
+	it("follows the setting the policy has now, whatever version of the lens ran", () => {
+		const version = "0123456789ab";
+		const at = (level: "quick" | "careful") =>
+			reviewed(run({ world: W1, level, version, sightings: [finding("a.ts", { level, version })] }));
+		expect(under(at("quick"), verifying("quick")).findings[0]).toMatchObject({ candidate: true });
+		expect(under(at("quick"), verifying("careful")).findings[0]).toMatchObject({ candidate: false, advice: [{}] });
+		expect(under(at("careful"), verifying("quick")).findings[0]).toMatchObject({ candidate: false, advice: [{}] });
+	});
+
+	it("goes by the level's name where the lens no longer declares it", () => {
+		const lens = Object.assign(Object.create(correctness), {
+			levels: { careful: correctness.level("careful") },
+		}) as Lens;
+		const policy = { ...lenses(), lenses: () => [lens] };
+		expect(under(reviewed(looked()), policy).findings[0]).toMatchObject({ candidate: false, advice: [{}] });
+		const deep = run({ world: W1, level: "deep", sightings: [finding("a.ts", { level: "deep" })] });
+		expect(under(reviewed(deep), policy).findings[0]).toMatchObject({ candidate: true, advice: [] });
+	});
+
+	it("asks where either of two variants of the lens in the change has a verifier", () => {
+		const [asks, never] = [verifying("careful").lenses()[0]!, verifying().lenses()[0]!];
+		const split = { ...lenses(), lenses: () => [never, asks] };
+		const careful = reviewed(run({ world: W1, sightings: [finding("a.ts")] }));
+		expect(under(careful, split).findings[0]).toMatchObject({ candidate: true, advice: [] });
 	});
 
 	it("shows it to a verifier asked about a deeper report of the same finding", () => {

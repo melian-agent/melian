@@ -3,7 +3,7 @@
 Amends: [the decision that a plan carries its open findings](2026-12-21-a-plan-carries-open-findings.md), the plan's version
 Amends: [the decision that a round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), which standing findings are candidates
 
-Status: the maintainer ruled on 2026-12-24, in the coordinator's session: "901 quick stays advice", [recorded on issue #901](https://github.com/melian-agent/melian/issues/901#issuecomment-8051457888). A finding from a lens that ran at `quick` goes to no verifier. It needs no judgement, stays capped at advisory, and does not make a later review read not reviewed. The cases below are the builder's reading of it.
+Status: the maintainer ruled on 2026-12-24, in the coordinator's session: "901 quick stays advice", [recorded on issue #901](https://github.com/melian-agent/melian/issues/901#issuecomment-8051457888). A finding from a lens that ran at `quick` goes to no verifier. It needs no judgement, stays capped at advisory, and does not make a later review read not reviewed. The coordinator [reads the ruling](https://github.com/melian-agent/melian/issues/901#issuecomment-8051738960) as following a level's `verify` setting, whatever the level is called; that is not a second ruling. The other cases below are the builder's.
 
 ## Problem
 
@@ -13,12 +13,11 @@ A lens at `quick` looks fast, and Melian asks no verifier about what it reports,
 
 The reader lists such a report in the finding's new field `advice`. It is not open and not a candidate. The plan carries the field, so it is version 3.
 
-- **A repository can still ask for a judgement.** A lens may set `verify: true` on its `quick` level. A review asks a verifier there, so the reader does too. It reads the setting from the policy's lens of the same name and version, and takes a lens the policy no longer has as not verifying, as the review does.
+- **The level's `verify` setting decides, not its name.** `quick` has no verifier unless the lens sets `verify: true` there, and the other levels have one unless it sets `verify: false`.
+- **The policy now decides, not the one the run had.** A record names the level it ran at and not the setting. So when a lens changes the setting, a later round follows the new one: a report that was advice needs a judgement once the level has a verifier, and one that needed a judgement becomes advice once it has none. The policy is read from the base, so a pull request cannot change it for itself. Where two variants of the lens cover changed files, a verifier on either is enough.
+- **A lens or level the policy no longer has goes by the level's name:** `quick` is advice, and any other level needs a judgement, as the review itself falls back.
 - **A run that escalated is not advice.** Its verifier judges what the deeper run left standing.
-- **A deeper report brings the quick one along.** When a verifier must judge a deeper report of the same finding, it sees the quick text too, as it does within one review.
-- **Closing another text hides no advice.** A refutation or a dismissal of the deeper report leaves the quick text standing, so the finding reads neither refuted nor dismissed.
-- **Advice leaves no debt, and pays none.** Once a file it cites changes, nothing asks the lens to check it again. And a quick report never ends the debt a deeper report left, since that would turn a blocking finding into advice.
-
-An injection a quick run met still voids the reads of that file until it is dismissed.
-
-A lens that sets `verify: false` on a deeper level is not covered by the ruling. Its reports still ask for a verifier in a later round.
+- **A deeper report brings the advice along.** When a verifier must judge another report of the same finding, it sees this text too, as it does within one review.
+- **Closing another text hides no advice.** A refutation or a dismissal of the other report leaves this text standing, so the finding reads neither refuted nor dismissed.
+- **Advice leaves no debt, and pays none.** Once a file it cites changes, nothing asks the lens to check it again. And advice never ends the debt another report left, since that would turn a blocking finding into advice.
+- **Floors still apply.** `advice` says only that no judgement is owed. The part that puts carried findings in the verdict must resolve them with the trust floors, so an injection attempt nobody verified still needs acknowledgement. The attempt also voids the reads of its file until it is dismissed.
