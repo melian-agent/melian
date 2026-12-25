@@ -251,6 +251,27 @@ describe("ChangeLenses", () => {
 			});
 		});
 
+		it("holds a narrowed lens to the floor of a file the answer dropped", async () => {
+			gitIn(repo, "checkout", "--quiet", "main");
+			writeFiles(repo, { "strict/melian.yaml": "lenses:\n  correctness:\n    level: { floor: deep }\n" });
+			gitIn(repo, "add", "--all");
+			gitIn(repo, "commit", "--quiet", "-m", "strict");
+			gitIn(repo, "checkout", "--quiet", "feature");
+			gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+			const correctness = (lenses: ChangeLenses) =>
+				lenses.band(lenses.covering.find(({ lens }) => lens.name === "correctness")!.lens).floor;
+			// Without the strict file in the change, no kept file asks for more than a quick look.
+			expect(correctness(await read())).toBe("quick");
+			writeFiles(repo, { "strict/c.ts": "c\n" });
+			gitIn(repo, "add", "--all");
+			gitIn(repo, "commit", "--quiet", "-m", "c");
+
+			const lenses = await owing([{ key: "strict/c.ts", lens: "correctness", owed: false }]);
+
+			expect(covers(lenses).correctness).not.toContain("strict/c.ts");
+			expect(correctness(lenses)).toBe("deep");
+		});
+
 		it("gives TierAccount and the digests every selected file, and keeps each band", async () => {
 			const full = await owing([]);
 			const lenses = await owing([
