@@ -38,6 +38,12 @@ export interface StoreRead {
 	readonly records: RecordEnvelope[];
 }
 
+// The repository a pull request is in and the one its head is in, as the provider's answer names them.
+interface PullRequestRepositories {
+	readonly repository: { readonly owner: string; readonly name: string };
+	readonly head?: { readonly owner: string; readonly name: string } | undefined;
+}
+
 /**
  * A record store named `git:<remote>` or `dir:<path>`, opened to be read. Its `name` is how a plan names it: a `git:`
  * store by the GitHub repository its remote resolves to, `github:<owner>/<name>` lower-cased, so two spellings of one
@@ -78,40 +84,40 @@ export class RecordSource {
 	}
 
 	/**
-	 * The store `text` names, as a review reads its owed files from it. A range reads a `dir:` store alone. A pull
-	 * request's head must sit in the pull request's own repository, and a `git:` store must name that repository, so a
-	 * round never reads another repository's records as its own.
+	 * The store `text` names, as a review reads its owed files from it. A range reads a `dir:` store alone, and a pull
+	 * request the store {@link RecordSource.ofPullRequest} gives.
 	 */
 	static async owedBy(
 		text: string,
-		review:
-			| { readonly kind: "range" }
-			| {
-					readonly kind: "pullRequest";
-					readonly repository: { readonly owner: string; readonly name: string };
-					readonly head?: { readonly owner: string; readonly name: string };
-			  },
+		review: { readonly kind: "range" } | ({ readonly kind: "pullRequest" } & PullRequestRepositories),
 		repoRoot: string,
 		cwd: string,
 	): Promise<RecordSource> {
-		if (review.kind === "range") {
-			if (text.startsWith("git:"))
-				throw new CliError(
-					"a range reads its owed files from a dir: store alone; a git store holds a pull request's records",
-				);
-			return RecordSource.resolve(text, repoRoot, cwd);
-		}
-		const own = `github:${review.repository.owner}/${review.repository.name}`.toLowerCase();
-		const { head } = review;
-		if (head === undefined)
+		if (review.kind === "pullRequest") return RecordSource.ofPullRequest(text, review, "--owed-from", repoRoot, cwd);
+		if (text.startsWith("git:"))
 			throw new CliError(
-				"--owed-from reads a pull request whose head is in its own repository, and the provider names no repository for this head",
+				"a range reads its owed files from a dir: store alone; a git store holds a pull request's records",
 			);
-		if (`github:${head.owner}/${head.name}`.toLowerCase() !== own)
-			throw new CliError(
-				`--owed-from reads a pull request whose head is in its own repository, and this head is in ${head.owner}/${head.name}`,
-			);
-		return RecordSource.ofRepository(text, review.repository, `--owed-from ${text}`, repoRoot, cwd);
+		return RecordSource.resolve(text, repoRoot, cwd);
+	}
+
+	/**
+	 * The store `text` names, given by the option `flag`, for reading a pull request's records. Its head must sit in the
+	 * pull request's own repository, since a fork's records count only when a trusted host signed them and Melian checks no
+	 * signature yet, and a `git:` store must be that repository's, by {@link RecordSource.ofRepository}.
+	 */
+	static async ofPullRequest(
+		text: string,
+		{ repository, head }: PullRequestRepositories,
+		flag: string,
+		repoRoot: string,
+		cwd: string,
+	): Promise<RecordSource> {
+		const reads = `${flag} reads a pull request whose head is in its own repository`;
+		if (head === undefined) throw new CliError(`${reads}, and the provider names no repository for this head`);
+		if (`${head.owner}/${head.name}`.toLowerCase() !== `${repository.owner}/${repository.name}`.toLowerCase())
+			throw new CliError(`${reads}, and this head is in ${head.owner}/${head.name}`);
+		return RecordSource.ofRepository(text, repository, `${flag} ${text}`, repoRoot, cwd);
 	}
 
 	/**

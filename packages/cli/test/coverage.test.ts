@@ -1,6 +1,7 @@
 import {
 	chmodSync,
 	existsSync,
+	mkdirSync,
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
@@ -25,9 +26,12 @@ import {
 	SharedRecord,
 	Standards,
 } from "@melian-agent/core";
+import { createGitHubProvider } from "@melian-agent/github";
 import { ChangeLenses, FilePolicies, TreePairs } from "@melian-agent/pipeline";
 import { GitRecordStore } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
+import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
 import { configsFor } from "../../pipeline/src/configurations.ts";
 import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
@@ -35,6 +39,9 @@ import { commit, createRepository, gitIn, removeRepository } from "../../pipelin
 import { RecordRepository } from "../../state-git/src/repository.ts";
 import { type Io, ReviewSource } from "../src/commands.ts";
 import { main } from "../src/main.ts";
+import { OwedAnswer } from "../src/owed-answer.ts";
+import * as targets from "../src/target.ts";
+import { ownRemote, sshServing } from "./fixtures/github-remote.ts";
 
 const policy =
 	"tiers:\n  full: [lens.correctness]\nmodels:\n  medium: { model: fake/medium }\n  heavy: { model: fake/heavy }\n";
@@ -928,5 +935,77 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 		const round = await skipping(store, (listed, base) => ({ policy: base, store: { dir: listed } }));
 
 		expect((await verdictOf(store, round)).status).toBe("not-reviewed");
+	});
+});
+
+describe('melian coverage "#7" --records', { timeout: 60_000 }, () => {
+	const own = { owner: "melian-agent", name: "example" };
+
+	// Pull request #7, fetched, in a clone of its own repository, whose head GitHub says is in `head`.
+	async function pullRequest(head: { owner: string; name: string } | null) {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const remote = join(outside, "remote.git");
+		gitIn(repo, "init", "--quiet", "--bare", remote);
+		gitIn(repo, "remote", "add", "origin", ownRemote);
+		vi.stubEnv("GIT_SSH_COMMAND", sshServing(outside, remote));
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		for (const side of ["base", "head"] as const)
+			gitIn(repo, "update-ref", `refs/melian/pull/7/${side}`, changeset.revision[side]);
+		mkdirSync(join(outside, "store"));
+		const state = pullRequestState();
+		moveTo(state, changeset);
+		state.headRepository = head;
+		const provider = createGitHubProvider({ ...state, token: "t", fetch: fakeGitHub(state) });
+		return vi.spyOn(targets, "gitHubFor").mockResolvedValue(provider);
+	}
+	const stores = () => [`dir:${join(outside, "store")}`, "git:origin"];
+	const cover = (store: string) => main(["coverage", "#7", "--records", store], io);
+
+	it("reads either store for a head in the pull request's own repository", async () => {
+		await pullRequest(own);
+		for (const store of stores()) expect([store, await cover(store), errors()]).toEqual([store, 0, ""]);
+	});
+
+	it.each([
+		["is in a fork", { owner: "someone", name: "example" }, "and this head is in someone/example"],
+		["GitHub names no repository for", null, "and the provider names no repository for this head"],
+	])("refuses either store for a head that %s, whose records no signature vouches for", async (_, head, said) => {
+		await pullRequest(head);
+		const read = vi.spyOn(OwedAnswer, "read");
+		for (const store of stores()) {
+			io.stderr.mockClear();
+			expect(await cover(store)).toBe(1);
+			expect(errors()).toBe(`melian: --records reads a pull request whose head is in its own repository, ${said}\n`);
+		}
+		expect(printed()).toBe("");
+		expect(read).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		[
+			"another repository",
+			"git@github.com:someone/else.git",
+			"names github:someone/else, not the pull request's own",
+		],
+		["a server no one authenticates", "http://github.com/melian-agent/example.git", "reads over http://, which"],
+	])("refuses a git store at %s, with no plan asked for", async (_, url, said) => {
+		await pullRequest(own);
+		gitIn(repo, "remote", "add", "shared", url);
+
+		expect(await cover("git:shared")).toBe(1);
+
+		expect(errors()).toContain(`--records git:shared ${said}`);
+		expect(printed()).toBe("");
+	});
+
+	it("asks GitHub nothing when it reads no store", async () => {
+		const asked = await pullRequest({ owner: "someone", name: "example" });
+
+		expect(await main(["coverage", "#7"], io)).toBe(0);
+
+		expect(asked).not.toHaveBeenCalled();
 	});
 });

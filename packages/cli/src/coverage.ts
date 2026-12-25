@@ -6,6 +6,7 @@ import { type Io, ReviewSource, StoredReview } from "./commands.ts";
 import { OwedAnswer } from "./owed-answer.ts";
 import { RecordSource } from "./record-source.ts";
 import { CliError } from "./repository.ts";
+import { gitHubFor, parseTarget } from "./target.ts";
 
 /**
  * Prints, for each changed file of a range or pull request and each lens of the review's selection, whether the records
@@ -46,7 +47,18 @@ export async function coverage(
 			throw new CliError(
 				"the base's melian.yaml does not set trust.writers: true, so no record in the store counts",
 			);
-		store = await RecordSource.resolve(options.records, changeset.repoRoot, io.cwd);
+		const target = parseTarget(argument);
+		if (target.kind === "pullRequest") {
+			// The fetched refs do not say which repository the head came from, so the provider is asked.
+			const { repository, head } = await (await gitHubFor(io.cwd, io.env)).pullRequest(target.number);
+			store = await RecordSource.ofPullRequest(
+				options.records,
+				{ repository, head: head.repository },
+				"--records",
+				changeset.repoRoot,
+				io.cwd,
+			);
+		} else store = await RecordSource.resolve(options.records, changeset.repoRoot, io.cwd);
 		const scheme = store.unauthenticated();
 		if (plan !== undefined && scheme !== undefined)
 			throw new CliError(
