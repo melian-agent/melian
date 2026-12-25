@@ -947,9 +947,9 @@ export const payloadSchemas = {
 	dismissal: [legacyDismissalPayloadSchema, dismissalPayloadSchema],
 } satisfies Record<string, readonly TSchema[]>;
 
-// The schema of version `v`, or the newest for a version Melian never wrote, which that schema then refuses.
+// The schema of version `v`. For a version Melian never wrote it is version 1's, which refuses it, as every schema does.
 const atVersion = (schemas: readonly TSchema[], v: RecordJson | undefined): TSchema =>
-	(typeof v === "number" ? schemas[v - 1] : undefined) ?? schemas.at(-1)!;
+	schemas[(v as number) - 1] ?? schemas[0]!;
 
 /**
  * The payload check of each kind a review writes, and of a dismissal, for {@link SharedRecord.parse}
