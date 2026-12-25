@@ -611,6 +611,7 @@ export {
 	dismissalPayloadV3Schema,
 	type FileEntries,
 	fileEntriesSchema,
+	hasOwnRecord,
 	isReceipt,
 	isToolVersion,
 	type LegacyAccountPayload,

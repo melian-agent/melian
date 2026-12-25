@@ -807,6 +807,17 @@ describe("policy-change-review", () => {
 		});
 	});
 
+	it("raises a blocking notice for an edit to this repository's promises page", async () => {
+		const own = readFileSync(new URL("../../../melian.yaml", import.meta.url), "utf8");
+		const page = "docs/promises.md";
+		const { findings } = await guardrails({ "melian.yaml": own, [page]: lines("a") }, { [page]: lines("b") });
+		expect(
+			findings
+				.filter((finding) => finding.ruleId === "guardrail/policy-change-review")
+				.map((finding) => [finding.properties.path, finding.properties.severity]),
+		).toEqual([[page, "P1"]]);
+	});
+
 	it("covers a Stryker configuration at the root and in a package, whatever its extension", async () => {
 		const { findings } = await guardrails(
 			{ "src/a.ts": lines("a") },

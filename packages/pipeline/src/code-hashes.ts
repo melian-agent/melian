@@ -58,7 +58,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "d257b0f44b94c5abeac9cdad6675a64e08e5a5a8a5e19bd96c068f162a60d23c",
+	"packages/core/src/index.ts": "cede33476d7b1d7119ef2392775bb29694fd7bb54c2642fceb62a9f9a0315d8e",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -90,7 +90,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "9b7fba602d3c3025b54b6080c601b0835d52a4357d2f9e23c36c82444c152502",
+	"packages/core/src/record-payloads.ts": "234a699246f54d2626510ecb380381424b51f7d33d611eacd164c5a2c18f4b60",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
@@ -200,7 +200,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/file-coverage.ts": "1554f8df7529867da5452bf65769cab30bf53894420aff06d7d187c6b3307a78",
 
-	"packages/pipeline/src/findings.ts": "9d060ca7d20e4cd7b6cefc4d8b47124dfe4c41b280081dec0e691b86232b7de7",
+	"packages/pipeline/src/findings.ts": "f8aa29b0090021fb06c0d4b49096cba846ab9ac398f0e788c097751ac777e366",
 
 	"packages/pipeline/src/graph-cache.ts": "e1e730c5a1f86852d9159f67664b36abc5fc69fad4c9bf56595e99289d194039",
 
@@ -266,7 +266,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "2d8382721eb4d837424968476da7807b5f0a356fed059ff18fce256bcc8a9364",
 
-	"packages/pipeline/src/review.ts": "707e84d7c47bf8c7a3bbbe59167e64d7f8dc97c9b22f63381be00185723450bd",
+	"packages/pipeline/src/review.ts": "4633a6ec674f286722e2f381544771ddc1e58822645ee0f28d5c617c84ceed03",
 
 	"packages/pipeline/src/round-account.ts": "1abb79126f2c1f42d20abd03215bbbc72a3afafebf75f0f636b99374e0d155cc",
 

@@ -216,6 +216,35 @@ describe("lens record payload version 5", () => {
 		expect(check(v5({ probe: true, sightings: planned }))).toBeUndefined();
 	});
 
+	// A skipped check's result names no version, so its finding may name any Melian writes. A lens record names its run's.
+	it("holds a fixed answer to its run's version, where a skipped check's finding may name any", () => {
+		const skipped = (name: string, version: string) =>
+			reviewPayloads.check!({
+				v: 1,
+				result: {
+					name,
+					status: "skipped",
+					reason: "Melian shares none of this text, which the reviewing host's store and terminal hold",
+					cause: null,
+				},
+				sightings: [finding(name, version)],
+			});
+		expect(skipped("static.mutation", "10.0.0")).toBeUndefined();
+		expect(skipped("static.mutation", "not a version")).toBe(
+			"holds a sighting at /sightings/0 from another producer than the record's",
+		);
+
+		const stray = finding("lens.security", lensVersion, "Fixed now");
+		expect(check(v5({ checked: [{ entry, finding: stray, cited, probe: null }] }))).toBe(
+			"holds a sighting at /checked/0 from another producer than the record's",
+		);
+		expect(check(v5({ sightings: [{ finding: stray, cited }] }))).toBe(
+			"holds a sighting at /sightings/0 from another producer than the record's",
+		);
+		// Nor does a check record named for the lens carry the report past those rules.
+		expect(skipped("lens.security", source)).toBe("names a producer that has a record of its own kind");
+	});
+
 	it("takes a handed entry that holds its record only by the fallback", () => {
 		const [first, second] = delivery(v5()).handed as Record<string, RecordJson>[];
 		expect(

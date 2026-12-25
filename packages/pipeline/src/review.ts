@@ -19,6 +19,7 @@ import {
 	type FindingPair,
 	type FindingSource,
 	GraphSnapshot,
+	hasOwnRecord,
 	Lens,
 	type LensBudget,
 	type LensCoverage,
@@ -103,6 +104,7 @@ import { cutDiffNote, EnclosingFunctions } from "./enclosing-functions.ts";
 import { DismissError, ReviewError, type UnsharedCode } from "./errors.ts";
 import { coverageVersion, TreePairs } from "./file-coverage.ts";
 import {
+	checkSightings,
 	clearSightings,
 	clearVerifications,
 	FindingsDocument,
@@ -2786,14 +2788,12 @@ function verificationOutcome(outcome: VerificationResult[string]): VerificationO
 	return { status: outcome.status, reason: outcome.reason };
 }
 
-// The host's records of the checks the tier names. The lens step owns `lens.*` and `decisions.*`, so the host's
-// records of them give way. The plan's `failed` record of a lens it refused at the level triage chose is the lens
-// step's own, beside the record of a variant in another folder that ran, so a refused lens never reads as one no lens
-// is named for.
+// The host's records of the checks the tier names. The lens step owns `lens.*` and `decisions.*`, and the verification
+// step owns `verifier`, so the host's records of them give way. The plan's `failed` record of a lens it refused at the
+// level triage chose is the lens step's own, beside the record of a variant in another folder that ran, so a refused
+// lens never reads as one no lens is named for.
 function suppliedChecks(options: Pick<ReviewOptions, "checks">): CheckRecord[] {
-	return (options.checks ?? []).filter(
-		(check) => !check.name.startsWith("decisions.") && !check.name.startsWith("lens."),
-	);
+	return (options.checks ?? []).filter((check) => !hasOwnRecord(check.name));
 }
 
 // The sources whose findings the review counts: each lens at the level of the run that stands for it, under both of a
@@ -4029,7 +4029,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					? undefined
 					: "unkeyed";
 		const exported = checks.flatMap((handed) => {
-			if (handed.name.startsWith("lens.") || handed.name.startsWith("decisions.")) return [];
+			if (hasOwnRecord(handed.name)) return [];
 			// Handed in with no run, guardrails are the caller's word, as the verdict reads them; a static check, which can hold
 			// its tool's text, still needs the proof.
 			const covered = StaticProof.covers(handed.name) && (run !== undefined || handed.name.startsWith("static."));
@@ -4038,15 +4038,21 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			const check = stored ?? handed;
 			if (!["ran", "provisional", "skipped", "failed"].includes(check.status)) return [];
 			const counted = check.status === "ran" || check.status === "provisional";
+			// A skip's record names no version, so a finding it raised counts at whichever version it names, as the verdict
+			// counts it.
 			const sightings = counted
 				? sighted({ check: check.name, ...(check.version === undefined ? {} : { version: check.version }) })
-				: [];
+				: check.status === "skipped" && state !== undefined
+					? checkSightings(state, reviewed, check.name)
+					: [];
 			// An empty result needs the proof too: a stale run that found nothing replaces the sightings and stamps its own key.
-			// So does a skip, which can raise findings: the verdict reads one another run replaced as failed. A skip shares no
-			// sighting, so a request that keyed too little withholds nothing of it.
+			// So does a skip, which can raise findings: the verdict reads one another run replaced as failed. A skip that
+			// raised none shares only that it was skipped, so it needs no more. One that holds a finding needs the proof whatever
+			// the check, since no proof covers a check that only a caller names.
 			const proven = stored === undefined ? "withheld" : unshared(check.name);
 			const skipReplaced = check.status === "skipped" && run !== undefined && proven === "withheld";
-			const reason = covered && (counted || skipReplaced) ? proven : undefined;
+			const reason =
+				(covered && (counted || skipReplaced)) || (!counted && sightings.length > 0) ? proven : undefined;
 			if (reason !== undefined) {
 				const withheld: CheckRunRecord = { name: check.name, status: "failed", reason, error: "" };
 				return [{ name: check.name, record: records.check(request, withheld, []) }];
