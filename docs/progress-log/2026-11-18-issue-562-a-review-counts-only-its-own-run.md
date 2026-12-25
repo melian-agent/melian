@@ -29,3 +29,5 @@ Fix pass 1, on the reviews of ab88145b6:
 Fix pass 2, on the round over fix pass 1: no test dismissed over an earlier build's review that held a lens beside static checks. `caveats-reopen.test.ts` now does, on the store `main` wrote.
 
 The whole gate then failed one test, `stage-telemetry-terminal.test.ts`, with `expected 'failed' to be 'completed'`. A task whose input names no run failed even when a later review had replaced it, so a dismissal would ask for a review it did not need. The round had raised this as an advisory. Such a task now ends superseded, and the test passes unchanged.
+
+Fix pass 2's inventory, [2026-12-25-issue-562-fix-2-mutants.json](2026-12-25-issue-562-fix-2-mutants.json), holds 12 generated mutants of `adjudication.ts`. Each was run by hand, and a named test alone kills all 12 after passing unmutated. One of those kills is the test's own 120-second timeout, since the mutant leaves the task with no end. One survived at first, for a review that has started and not yet begun deciding, and got a test.

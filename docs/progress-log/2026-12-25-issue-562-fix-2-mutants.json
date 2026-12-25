@@ -1,0 +1,376 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "5ff8d38f715f02cd1817b470f74911d971efca99",
+		"head": "ee40471d9e292a94ec627d7bb94578188ccc54c9"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/adjudication.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 333,
+			"column": 5,
+			"endLine": 333,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d4d49edd9680f7fb53c103d24cefade0e2a415ac63d8202b9912cbb46eab1a69"
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 334,
+			"column": 39,
+			"endLine": 342,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "cc272abb2573cbdc3b64842c10a1b970d518e750a44b60b52c331aba964febbe",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"keeps the dismissal and the old verdict when an earlier build's review names no run, and the next review counts it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 338,
+			"column": 74,
+			"endLine": 338,
+			"endColumn": 88,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d4fa9c2842c90bed47c99d275f50db329d333eb4fdc63ebb6ad9bd3a475cb909",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"keeps the dismissal and the old verdict when an earlier build's review names no run, and the next review counts it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 339,
+			"column": 12,
+			"endLine": 339,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3d66498220457dac14df8012ea2176737455adee1a336dcb538c58d5ef811862",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/stage-telemetry-terminal.test.ts",
+					"path": [
+						"records the terminal end for melian.adjudication on superseded"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 339,
+			"column": 12,
+			"endLine": 339,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "afc05e4a3ee4e3bf4e11ac422c7585c7e24ae748aea0820067295d47d2afecec",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"keeps the dismissal and the old verdict when an earlier build's review names no run, and the next review counts it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 339,
+			"column": 12,
+			"endLine": 339,
+			"endColumn": 56,
+			"mutatorName": "EqualityOperator",
+			"replacement": "entry?.adjudication?.task !== runtime.taskId",
+			"status": "generated",
+			"id": "92c09ef5c18348c379e8aa11bded98bb930b53e056d495eda76b6ba84035f9a5",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"keeps the dismissal and the old verdict when an earlier build's review names no run, and the next review counts it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 339,
+			"column": 12,
+			"endLine": 339,
+			"endColumn": 37,
+			"mutatorName": "OptionalChaining",
+			"replacement": "entry?.adjudication.task",
+			"status": "generated",
+			"id": "6876dd96770e4e0a79227c6cb62f60a2ce693dd35eec20c14669b2e86565269a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"gives way to a newer review that has taken the revision and not yet begun deciding"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 339,
+			"column": 12,
+			"endLine": 339,
+			"endColumn": 31,
+			"mutatorName": "OptionalChaining",
+			"replacement": "entry.adjudication",
+			"status": "generated",
+			"id": "fb7dc91a25ce8f4850323f4a9c99f894c77f87a77ba5951574621dd71ae9a75a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/stage-telemetry-terminal.test.ts",
+					"path": [
+						"records the terminal end for melian.adjudication on superseded"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 340,
+			"column": 8,
+			"endLine": 340,
+			"endColumn": 81,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4289d8e9f647d6045037edcda92c0e86d7b88bde24d6e22de45440b2e7cf6f26",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"keeps the dismissal and the old verdict when an earlier build's review names no run, and the next review counts it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 340,
+			"column": 18,
+			"endLine": 340,
+			"endColumn": 28,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f5fbbd466d269b150237f169a24a478f13e3b22e205372431540890f703765e8"
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 340,
+			"column": 39,
+			"endLine": 340,
+			"endColumn": 79,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a18e0a05b211e3bad8fd68037fc87bad3ac43e316c2c13ef460337630599ed28",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"keeps the dismissal and the old verdict when an earlier build's review names no run, and the next review counts it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 340,
+			"column": 49,
+			"endLine": 340,
+			"endColumn": 57,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dd02098229cfee0112c97655bc73fcea108d4e3874d77015e7a3e1e81e54c162"
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 340,
+			"column": 66,
+			"endLine": 340,
+			"endColumn": 77,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4c86f511b8cfc86db3fa2c7a1728979c05a27f5da9d2f1b25dd7ee13abdcf581",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"keeps the dismissal and the old verdict when an earlier build's review names no run, and the next review counts it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 341,
+			"column": 8,
+			"endLine": 341,
+			"endColumn": 86,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6fd9f81496b486043db8e42c3567836ca5a720fa7b7d60fe6aa0dfcde36605f8",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/stage-telemetry-terminal.test.ts",
+					"path": [
+						"records the terminal end for melian.adjudication on superseded"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 341,
+			"column": 18,
+			"endLine": 341,
+			"endColumn": 28,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d1d124abd73b119557366d76b0b961c14de86c76b5b1fcede35ba69e718cc469"
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 341,
+			"column": 39,
+			"endLine": 341,
+			"endColumn": 84,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "42d9f66f965900d96407da4b26fa38dc740b30e511944b15219764c163832c57",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"gives way to a newer review that has taken the revision and not yet begun deciding"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 341,
+			"column": 49,
+			"endLine": 341,
+			"endColumn": 60,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3b37b30e0a30879fce3c9cf0fbb176586daa5e5c05efbd16e5be5200765e3ca8"
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 341,
+			"column": 70,
+			"endLine": 341,
+			"endColumn": 82,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "364fe5b3588c6d9cc273a0bd4441ca5706e8dd4fa89e477368a7a57085a0b36d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 141,
+			"column": 42,
+			"endLine": 141,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "31f6cee7e152bbc41fd4f28284cb0370f5c39ed9cd6425c9c06627e12ec2d003"
+		}
+	],
+	"total": 19,
+	"omitted": 0,
+	"unmutated": []
+}
