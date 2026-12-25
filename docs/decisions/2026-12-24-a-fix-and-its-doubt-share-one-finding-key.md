@@ -45,7 +45,7 @@ Version 5's `checked` entry is `{ entry, finding, cited, probe }`, not the six f
 - `cited` states the entries of every file the check rests on that the lens record can know: each file the fixed report cites, and each file the fallen sighting cites, in path order, each once. Core requires every file the report cites and allows more, since it cannot see the sighting's record. The reader requires every path of the sighting the entry answers. In "What a check rests on"'s example, the report cites only the guard in `src/checkout.ts`, and `cited` holds `src/checkout.ts` and `src/price.ts`.
 - `probe` is the ID `run_probe` returned, such as `p3`, for a probe of this record's own run, and `null` for an entry that is not probing. It takes the pattern `report_finding` takes for a probe.
 - Core refuses an answer to an entry handed `cut`, an answer the run's planner wrote, and a `probe` in a record whose run did not probe.
-- A fixed report is never a sighting, so it raises no finding. An injection attempt a fixed report flags still voids every read of its run, and `lensFindings` lists it once after the record's sightings, so a stored round shows it. A dismissal of the report lifts the flag, judged by the files the report itself cites.
+- A fixed report is never a sighting, so it raises no finding. An injection attempt a fixed report flags still voids every read of its run, and `lensFindings` lists it after the record's sightings, so a stored round shows it. It lists an identical copy once. Two reports of one ID that differ in any word both stay, and a stored round holding them is refused. A dismissal of the report lifts the flag, judged by the files the report itself cites.
 
 ## What this gives up
 

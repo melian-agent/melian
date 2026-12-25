@@ -14,6 +14,16 @@ Each began as a test that failed on the code before it.
 - 94f1c83b4: no dismissal could lift an injection flagged by a fixed report whose answer also states the files of the report it answers. The reader now judges the flag by the files the flagged report cites.
 - 0e5e3bc34: tests for a claim from a refused model, a version 5 record's cited paths, and a claim and a checking record named by two rounds. Two tests that passed whatever the code did are replaced or gone.
 
+## What a round on the fixes found
+
+Melian's round over b1ab0d051...3ea97b237 raised 11 findings, none blocking. They were five points, each fixed.
+
+- One flag was to be listed once, by its ID and producer. A copy with other text was dropped too, and could hold the only flag. Now only an identical copy is dropped, and a round holding two that differ is refused, as before these fixes.
+- `melian coverage` listed a check by one of two lens variants as confirmed, though the report stayed open. It now lists only checks that close something.
+- `docs/design.md` said both that a fix check's claim closes nothing and that it closes a report. The first sentence now names the rule it is about.
+- The plan's line went back to its text at b1ab0d051, since a fix pass leaves the plan alone.
+- The comment on `Sighting` is a plain one, since the class is not exported.
+
 ## Left alone
 
 - A fixed report may carry another finding ID than the report it answers, since the answer is tied to that report by its record and hash.
