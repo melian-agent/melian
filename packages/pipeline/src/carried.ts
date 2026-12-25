@@ -68,6 +68,12 @@ type Earlier = {
 	readonly finder: string | undefined;
 };
 
+// Every answer `reports` had, each once, in the order a claim names them.
+const answersOf = (reports: readonly Earlier[]): EarlierAnswer[] =>
+	[...new Map(reports.flatMap(({ answers }) => answers).map((each) => [each.record, each])).values()]
+		.sort((a, b) => (a.record < b.record ? -1 : 1))
+		.map((each) => structuredClone(each));
+
 // What the verification `record` said of the report `name` without refuting it.
 function answersTo(name: FindingPair, record: SharedRecord): EarlierAnswer[] {
 	const { claims } = record.payload as VerificationPayloadV6;
@@ -182,10 +188,14 @@ export class CarriedFindings {
 			].reduce(stricter),
 			sightings: reports.map(({ name }) => ({ ...name })),
 			texts: [...texts.values()],
-			answers: [...new Map(reports.flatMap(({ answers }) => answers).map((each) => [each.record, each])).values()]
-				.sort((a, b) => (a.record < b.record ? -1 : 1))
-				.map((each) => structuredClone(each)),
+			answers: answersOf(reports),
 		};
+	}
+
+	/** The answers earlier rounds gave `claim`, or `undefined` for one no earlier round reported. */
+	answers(claim: { readonly id: string; readonly source: FindingSource }): EarlierAnswer[] | undefined {
+		const reports = this.#claims.get(claimKey(claim));
+		return reports === undefined ? undefined : answersOf(reports);
 	}
 
 	/** The entries each report of `claim` states of the files it cites, as they were when it was reported. */

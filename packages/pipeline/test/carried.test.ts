@@ -84,6 +84,7 @@ const input = (records: readonly SharedRecord[], held: readonly SharedRecord[] =
 		(record.payload as unknown as { sightings: { finding: StoredFinding }[] }).sightings.map(({ finding: each }) => ({
 			id: each.properties.id,
 			sightings: [{ record: record.id, finding: each, cited: [] }],
+			answers: [],
 		})),
 	),
 });

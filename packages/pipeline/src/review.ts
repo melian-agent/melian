@@ -4739,6 +4739,16 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			const files = asked.flatMap(({ id }) => [...(citing.get(id) ?? []), ...earlier.cited(id)]);
 			for (const { id } of asked) cite(id, files);
 		}
+		// A judgement of an earlier report also rests on the files it names, such as the one that holds the fix, and on every
+		// file an answer it outweighs rested on.
+		const answered = new Map(
+			claims.map((claim) => [claim, earlier.answers(claim)] as const).filter(([, answers]) => answers !== undefined),
+		);
+		for (const [{ id, verification }, answers] of answered)
+			cite(id, [
+				...(verification.evidence ?? []).map(({ file }) => file),
+				...answers!.flatMap(({ cited }) => cited.map(({ path }) => path)),
+			]);
 		// Without the entries no claim can state what it rests on, so a failed git writes no verification record.
 		const entries = await TreePairs.ofPaths(changeset.repoRoot, base, head, [
 			...new Set([...citing.values()].flatMap((paths) => [...paths])),
@@ -4751,6 +4761,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							claims: claims.map((claim) => ({
 								...claim,
 								cited: [...citing.get(claim.id)!].sort().map((path) => entries.entries(path)),
+								doubts: (answered.get(claim) ?? []).map(({ record }) => record),
 							})),
 							dismissals: verified.dismissals,
 							outcomes: Object.entries(verified.result).map(([candidate, outcome]) => ({
