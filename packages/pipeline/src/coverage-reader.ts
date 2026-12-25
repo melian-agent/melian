@@ -12,6 +12,7 @@ import {
 	movedPaths,
 	type RecordSet,
 	Revision,
+	recordsNamed,
 	type ScrutinyLevel,
 	type SharedRecord,
 	scrutinyLevels,
@@ -29,6 +30,7 @@ export type ReadReason =
 	| "noRecord"
 	| "unfinished"
 	| "injection"
+	| "missingRecord"
 	| "partial"
 	| "fileChanged"
 	| "level"
@@ -96,7 +98,7 @@ export interface ReadCheck {
 	readonly verification: string;
 }
 
-/** A record the changeset does not hold, and the round or verification that names it. */
+/** A record the changeset does not hold, and the record that names it. */
 export interface MissingRecord {
 	readonly namedBy: string;
 	readonly record: string;
@@ -147,7 +149,10 @@ export class CoverageAnswer {
 	readonly legacyDismissals: number;
 	/** Each confirmed fix check that closes a standing sighting or ends a variant's debt. The text shows it, no plan does. */
 	readonly checks: readonly ReadCheck[];
-	/** Each record a round or a verification of the changeset names and the store does not hold. While there is one, no fix check counts. */
+	/**
+	 * Each record another record of the changeset names and the store does not hold. It may be a finding or a doubt nobody
+	 * can now see, so while there is one, no run of the changeset counts and every file is owed.
+	 */
 	readonly missing: readonly MissingRecord[];
 	/**
 	 * Each report of planted text no person has answered. While there is one, no run of the changeset counts, so every
@@ -247,16 +252,13 @@ export class CoverageAnswer {
 					`finding ${check.finding}: report ${check.sighting.finding} of ${check.sighting.record} checked fixed by ${check.checking}, confirmed by ${check.verification}`,
 				),
 			);
-		for (const { namedBy, record } of this.missing)
+		if (this.missing.length > 0) {
+			lines.push("No review counts while the store lacks a record another record names, so every row is owed.");
+			for (const { namedBy, record } of this.missing) lines.push(`missing record ${record}, named by ${namedBy}`);
 			lines.push(
-				visible(
-					`record ${namedBy} names record ${record}, which the store does not hold: no fix check counts while it is missing`,
-				),
+				"Restore each from a store that holds it. If one is gone for good, run a full review, without --owed-from, which does not read this answer.",
 			);
-		if (this.missing.length > 0)
-			lines.push(
-				"To let fix checks count again, restore each missing record from a store that holds it. Undoing the change to a file still ends what it owes.",
-			);
+		}
 		if (this.planted.length > 0) {
 			lines.push("No review counts until a person answers each report of planted text, so every row is owed.");
 			for (const { record, finding } of this.planted)
@@ -299,18 +301,6 @@ const namesOf = (sightings: readonly Sighting[]): FindingPair[] => {
 // refuses a version past the newest, so each later version, version 5 with its members included, reads here as 4 did.
 const citingClaims = (payload: { v?: unknown }): VerificationPayload["claims"] =>
 	(payload.v as number) >= 4 ? (payload as VerificationPayload).claims : [];
-
-// Every record a verification's claims name: the reports they judge, the runs whose probes their verifier was shown, the
-// run whose check they judge and the doubts they answer. None for a record of any other kind.
-const recordsClaimed = ({ kind, payload }: SharedRecord): readonly string[] =>
-	kind === "verification"
-		? (citingClaims(payload as { v?: unknown }) as readonly CountedClaim[]).flatMap((claim) => [
-				...(claim.from ?? []).map(({ record }) => record),
-				...(claim.probed ?? []),
-				...(claim.checks === undefined ? [] : [claim.checks]),
-				...(claim.doubts ?? []),
-			])
-		: [];
 
 /**
  * A change as it stands now: its revision, its merge bases, each changed file's entries and diff-rows hash, and the
@@ -567,8 +557,7 @@ class CountedRecords {
 	readonly unanswerable: readonly PlantedReport[];
 	// Whether the changeset holds a lens record, named or not, of a payload version before 4, which stops every fix check.
 	readonly barsChecks: boolean;
-	// Each record a round names in any of its lists, or a verification in any of its claims, that the changeset does not
-	// hold, by the record that names it and then by its own ID.
+	// Each record a record of the changeset names that it does not hold, by the record that names it and then by its own ID.
 	readonly missing: readonly MissingRecord[];
 	readonly claims: readonly { id: string; claim: CountedClaim; named: ReadonlySet<string> }[];
 	// Each claim on a fix check that does not refute it, in any verification record of the changeset, named or not.
@@ -604,12 +593,8 @@ class CountedRecords {
 		for (const record of own) {
 			const manifest = record.manifest();
 			const unread = records.missing(record).map(({ id }) => id);
-			const others =
-				manifest === undefined
-					? recordsClaimed(record)
-					: [...manifest.replaces, ...manifest.before, ...manifest.relied];
-			for (const id of sorted([...unread, ...others.filter((id) => !held.has(id))]))
-				missing.push({ namedBy: record.id, record: id });
+			const unheld = recordsNamed(record).filter((id) => !held.has(id));
+			for (const id of sorted([...unread, ...unheld])) missing.push({ namedBy: record.id, record: id });
 			if (manifest === undefined) continue;
 			const read = unread.length > 0 ? [] : manifest.read;
 			const accounts = read.filter(({ kind }) => kind === "account").map(({ id }) => id);
@@ -865,9 +850,8 @@ class FixChecks {
 		this.#present = present;
 		this.#verifier = verifier;
 		// "847 injection changeset": no check ends anything while any lens record of the changeset, named or not, is older
-		// than version 4, or reports planted text nobody has answered. Nor
-		// does one while a record a round or a verification names is missing, since that record may hold a doubt.
-		this.#barred = counted.barsChecks || counted.missing.length > 0 || planted.open.length > 0;
+		// than version 4, or reports planted text nobody has answered.
+		this.#barred = counted.barsChecks || planted.open.length > 0;
 	}
 
 	// The check that closes `sighting` for `variant`, the first by verification record, or `undefined` for none.
@@ -1145,11 +1129,13 @@ export class CoverageReader {
 						give("changedFinding", sighting.record.id);
 					}
 				for (const { record } of planted) give("injection", record);
+				for (const { namedBy } of counted.missing) give("missingRecord", namedBy);
 				if (present.mergeBases === "several") give("mergeBases");
 				const owed =
 					covering.length === 0 ||
 					given.has("changedFinding") ||
 					planted.length > 0 ||
+					counted.missing.length > 0 ||
 					present.mergeBases === "several";
 				if (!owed) stopped += covering.filter(stoppedShort).length;
 				const reasons = owed ? ([...given.keys()].sort() as ReadReason[]) : [];

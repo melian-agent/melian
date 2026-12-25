@@ -1,6 +1,6 @@
 # Issue 905: a missing record stops every fix check
 
-[Issue #905](https://github.com/melian-agent/melian/issues/905) asks that a lost record never hide a doubt about a fix. [The decision](../decisions/2026-12-25-a-missing-record-stops-every-fix-check.md) sets out the rule.
+[Issue #905](https://github.com/melian-agent/melian/issues/905) asks that a lost record never hide a doubt about a fix. [The decision](../decisions/2026-12-25-a-missing-record-stops-every-review.md) sets out the rule as it ended, which is wider than the first one described here.
 
 ## What changed
 

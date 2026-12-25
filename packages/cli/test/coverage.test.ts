@@ -436,7 +436,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		await (await DirectoryRecordStore.open(store, reviewPayloads)).add([round.toJSON()]);
 
 		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`], io)).toBe(0);
-		expect(printed()).toContain(`record ${round.id} names record ${record}, which the store does not hold`);
+		expect(printed()).toContain(`missing record ${record}, named by ${round.id}`);
 		io.stdout.mockClear();
 		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
 		expect(JSON.parse(printed()).missing).toEqual([{ namedBy: round.id, record }]);

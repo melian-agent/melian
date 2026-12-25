@@ -505,7 +505,7 @@ describe("rule 1: a lens record counts when a round of its own revision names it
 		const record = run({ world: W1 });
 		const absent = run({ world: W1, lens: "trust-boundary" });
 		expect(summary(read([record, round(R1, [record, absent])], { world: W1 }))).toEqual([
-			"a.ts correctness: noRecord",
+			"a.ts correctness: missingRecord,noRecord",
 		]);
 		expect(summary(read([record, absent, round(R1, [record, absent])], { world: W1 }))).toEqual([
 			"a.ts correctness: covered",
@@ -1181,7 +1181,8 @@ describe("the records an answer relied on", () => {
 	});
 
 	it("names every complete round of its revision that names a record it relied on, in one order whatever the arrival", () => {
-		const covering = run({ world: W1 });
+		// Its finding stands, which the answer rests on though the incomplete round leaves every file owed.
+		const covering = run({ world: W1, sightings: [finding("a.ts")] });
 		const partial = run({ world: W1, whole: [] });
 		const absent = run({ world: W1, whole: [] });
 		const [one, two] = [accounted(R1, covering), accounted(R1, covering, partial)];
@@ -1918,9 +1919,9 @@ describe("rule 7: while a report of planted text is unanswered, no run of the ch
 		const world: World = { ...W1, "b.ts": ["3", "4"] };
 		const [I, J] = [injection("a.ts"), injection("b.ts")];
 		const met = [R1, R2].map((sides) => run({ world, lens: "trust-boundary", sightings: [I, J], sides }));
-		const other = { record: "1".repeat(64), finding: "2".repeat(64) };
+		const { held, other } = stray();
 		const twice = answered(run({ world, sides: at("d"), lens: "trust-boundary", sightings: [I] }), other, I, world);
-		const records = [...met.flatMap((each) => reviewed(each)), twice];
+		const records = [...met.flatMap((each) => reviewed(each)), held, twice];
 		const forward = read(records, { world }).planted;
 		expect(forward).toHaveLength(5);
 		expect(read([...records].reverse(), { world }).planted).toEqual(forward);
@@ -4310,6 +4311,12 @@ describe("a version 5 lens record reads as version 4 does", () => {
 	});
 });
 
+// A report in a run no round names, for a version 5 record to have been handed: held, so no record is missing.
+const stray = () => {
+	const held = run({ world: W1 });
+	return { held, other: { record: held.id, finding: "2".repeat(64) } };
+};
+
 // A version 5 lens record that was handed `entry` and answered it "fixed" with `report`, its entries stated at `world`.
 const answered = (
 	record: SharedRecord,
@@ -4337,18 +4344,19 @@ const answered = (
 	}));
 
 describe("a fixed report in a version 5 record", () => {
-	const entry = { record: "1".repeat(64), finding: "2".repeat(64) };
-
 	it("raises no finding", () => {
+		const { held, other } = stray();
 		const F = finding("a.ts");
-		const records = reviewed(answered(run({ world: W1 }), entry, F, W1));
+		const records = [held, ...reviewed(answered(run({ world: W1 }), other, F, W1))];
 		expect(summary(read(records, { world: W1 }), { F })).toEqual(["a.ts correctness: covered"]);
 	});
 
 	it("voids every read of its run when it flags an injection attempt", () => {
 		const world: World = { ...W1, "b.ts": ["3", "4"] };
 		const flag = injection("a.ts");
-		const records = reviewed(answered(run({ world, lens: "trust-boundary", shown: ["b.ts"] }), entry, flag, world));
+		const { held, other } = stray();
+		const flagged = answered(run({ world, lens: "trust-boundary", shown: ["b.ts"] }), other, flag, world);
+		const records = [held, ...reviewed(flagged)];
 		expect(summary(read(records, { world, keys: ["b.ts"] }, ["trust-boundary"]))[0]).toBe(
 			"b.ts trust-boundary: injection",
 		);
@@ -4686,19 +4694,15 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			const [again, doubt] = doubted(made, ["a.ts"]) as [SharedRecord, SharedRecord, SharedRecord];
 			const absent = run({ world: W2, sides: R2, lens: "trust-boundary" });
 			const { revision: _, ...bare } = doubt.toJSON();
-			for (const extra of [
-				[again, doubt, round(R2, [again, doubt, absent])],
-				[doubt],
-				[SharedRecord.parse(bare, reviewPayloads)],
-			])
-				expect(outcome(made, extra)).toEqual(keeps);
+			const lacking = ["a.ts correctness: changedFinding,fileChanged,missingRecord", "F: fallen,open"];
+			expect(outcome(made, [again, doubt, round(R2, [again, doubt, absent])])).toEqual(lacking);
+			for (const each of [doubt, SharedRecord.parse(bare, reviewPayloads)])
+				expect(outcome(made, [again, each])).toEqual(keeps);
 			const { first, checking, verification } = made;
-			const unconfirmed = [
-				[checking, verification, round(R2, [checking, verification, absent])],
-				[checking, verification],
-			];
-			for (const records of unconfirmed)
-				expect(summary(answer([...reviewed(first), ...records], W2), { F: made.F })).toEqual(keeps);
+			const unnamed = [...reviewed(first), checking, verification];
+			expect(summary(answer(unnamed, W2), { F: made.F })).toEqual(keeps);
+			const incomplete = [...unnamed, round(R2, [checking, verification, absent])];
+			expect(summary(answer(incomplete, W2), { F: made.F })).toEqual(lacking);
 		});
 
 		it("about another report of the finding leaves this one's check alone", () => {
@@ -5039,13 +5043,13 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 	describe("the checking record", () => {
 		it("ends nothing when the claim names another entry of the record the check answered", () => {
 			const made = scenario();
-			const elsewhere = { record: "e".repeat(64), finding: made.entry.finding };
+			const elsewhere = run({ world: W1, sightings: [made.F] });
 			const claim = onCheck(
 				judged([made.first], made.report, made.now, "refuted", { sides: R2 }),
 				made.checking,
-				elsewhere,
+				keyOf(elsewhere),
 			);
-			const records = [...reviewed(made.first), made.checking, claim, round(R2, [made.checking, claim])];
+			const records = [...reviewed(made.first), elsewhere, made.checking, claim, round(R2, [made.checking, claim])];
 			expect(summary(answer(records, made.now), { F: made.F })).toEqual(keeps);
 		});
 
@@ -5235,10 +5239,10 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 				const { revision: _, ...rest } = record.toJSON();
 				return SharedRecord.parse(rest, reviewPayloads);
 			};
-			const other = { record: "1".repeat(64), finding: "2".repeat(64) };
+			const { held, other } = stray();
 			const sighted = run({ world: W2, sides: R2, sightings: [finding("a.ts", { why: "Another text" })] });
 			const fixed = answered(run({ world: W2, sides: R2 }), other, finding("a.ts", { why: "Guarded now" }), W2);
-			expect(outcome(scenario(), [bare(sighted), bare(fixed)])).toEqual(ends);
+			expect(outcome(scenario(), [held, bare(sighted), bare(fixed)])).toEqual(ends);
 		});
 
 		it("lets no check end anything while a lens record that names no revision flags an injection", () => {
@@ -5259,15 +5263,15 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 		});
 
 		it("lets no check end anything while another lens's fixed report flags an injection", () => {
-			const other = { record: "1".repeat(64), finding: "2".repeat(64) };
+			const { held, other } = stray();
 			const flagged = answered(run({ world: W2, sides: R2, lens: "trust-boundary" }), other, injection("a.ts"), W2);
-			expect(outcome(scenario(), [flagged])).toEqual(planted);
-			expect(outcome(scenario(), reviewed(flagged))[1]).toBe("F: fallen,open");
+			expect(outcome(scenario(), [held, flagged])).toEqual(planted);
+			expect(outcome(scenario(), [held, ...reviewed(flagged)])[1]).toBe("F: fallen,open");
 		});
 
 		it("lets a dismissal lift a fixed report's injection whose answer also states another report's files", () => {
 			const world: World = { ...W2, "lib/price.ts": ["5", "6"] };
-			const other = { record: "1".repeat(64), finding: "2".repeat(64) };
+			const { held, other } = stray();
 			const I = injection("a.ts");
 			// The answered report cites lib/price.ts, which the injection does not, so the answer states both.
 			const flagged = older(
@@ -5281,17 +5285,20 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			);
 			const lifting = dismissal(I, world, { sides: R2 });
 			const made = scenario({ now: world });
-			for (const records of [[flagged], reviewed(flagged)]) {
+			for (const records of [
+				[held, flagged],
+				[held, ...reviewed(flagged)],
+			]) {
 				expect(outcome(made, records)[1]).toBe("F: fallen,open");
 				expect(outcome(made, [...records, lifting])).toEqual(ends);
 			}
-			const own = reviewed(flagged);
+			const own = [held, ...reviewed(flagged)];
 			const rows = (records: readonly SharedRecord[]) =>
 				summary(read(records, { world, sides: R2 }, ["trust-boundary"]));
 			expect(rows(own)).toEqual(["a.ts trust-boundary: injection"]);
 			expect(rows([...own, lifting])).toEqual(["a.ts trust-boundary: covered"]);
 			const { revision: _, ...bare } = flagged.toJSON();
-			const covered = reviewed(run({ world, sides: R2, lens: "trust-boundary" }));
+			const covered = [held, ...reviewed(run({ world, sides: R2, lens: "trust-boundary" }))];
 			expect(rows([...covered, SharedRecord.parse(bare, reviewPayloads), lifting])).toEqual([
 				"a.ts trust-boundary: injection",
 			]);
@@ -5303,119 +5310,128 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 		});
 	});
 
-	// By issue #905, a missing record may hold a doubt, or the report a doubt names, so no check counts beside one.
-	describe("a record a round names that the store does not hold", () => {
+	// By issues #905 and #930, a missing record may be a finding, its judgement or a doubt, so no run counts beside one.
+	describe("a record another names that the store does not hold", () => {
 		const gone = "9".repeat(64);
-		const missing = (made: ReturnType<typeof scenario>, records: readonly SharedRecord[]) =>
-			answer(records, made.now).missing;
+		const lacks = (records: readonly SharedRecord[], naming: SharedRecord, record: string, world = W2) => {
+			const result = answer(records, world);
+			for (const { owed, reasons, records: by } of result.rows) {
+				expect({ owed, missing: reasons.includes("missingRecord") }).toEqual({ owed: true, missing: true });
+				expect(by.missingRecord).toEqual([naming.id]);
+			}
+			expect(result.rows).not.toEqual([]);
+			expect(result.missing).toEqual([{ namedBy: naming.id, record }]);
+		};
 		// A round at R2 that names nothing it read, and `lists` beside it.
 		const listing = (lists: { replaces?: string[]; before?: string[]; relied?: string[] }) =>
 			ReviewRecords.of(changeset, R2).round([], undefined, lists.replaces ?? [], lists.before ?? [], lists.relied);
 
-		it("keeps the debt while a doubt's own record is missing, and ends it once the record is back and answered", () => {
+		it("owes the file of a lost finding a later run read and did not report", () => {
+			const F = finding("a.ts");
+			const first = run({ world: W1, sightings: [F] });
+			const [, named] = reviewed(first);
+			const later = reviewed(run({ world: W2, sides: R2 }));
+			expect(summary(answer([first, named!, ...later], W2), { F })).toEqual([
+				"a.ts correctness: changedFinding,fileChanged",
+				"F: fallen,open",
+			]);
+			lacks([named!, ...later], named!, first.id);
+		});
+
+		it("owes the file of a finding whose confirmation is lost, though a refutation of it is held", () => {
+			const F = finding("a.ts");
+			const first = run({ world: W2, sides: R2, sightings: [F] });
+			const [confirmed, refuted] = (["confirmed", "refuted"] as const).map((verdict) =>
+				judged([first], F, W2, verdict, { sides: R2 }),
+			);
+			const one = round(R2, [first, confirmed!]);
+			const held = [first, one, refuted!, round(R2, [first, refuted!])];
+			expect(summary(answer([...held, confirmed!], W2), { F })).toEqual([
+				"a.ts correctness: covered",
+				"F: verified",
+			]);
+			lacks(held, one, confirmed!.id);
+		});
+
+		it("owes the file while a doubt's own record is lost, and not once it is back and answered", () => {
 			const made = scenario();
 			const [again, doubt, third] = doubted(made, ["a.ts"], W1);
-			const answering = rechecked(made, [[again!, doubt!]], ["a.ts"]);
 			const lost = [...made.records, again!, third!];
-			expect(summary(answer(lost, W2), { F: made.F })).toEqual(keeps);
-			expect(missing(made, lost)).toEqual([{ namedBy: third!.id, record: doubt!.id }]);
-			const whole = [...lost, doubt!, ...answering];
+			lacks(lost, third!, doubt!.id);
+			const whole = [...lost, doubt!, ...rechecked(made, [[again!, doubt!]], ["a.ts"])];
 			expect(summary(answer(whole, W2), { F: made.F })).toEqual(ends);
-			expect(missing(made, whole)).toEqual([]);
+			expect(answer(whole, W2).missing).toEqual([]);
 		});
 
-		it("keeps the debt while the copy of the report a doubt names is missing with its round", () => {
-			const made = scenario();
-			const copy = run({ world: W1, sightings: [made.F] });
-			const doubt = doubted({ ...made, first: copy, entry: keyOf(copy) }, ["a.ts"]);
-			const lost = [...made.records, ...doubt];
-			expect(summary(answer(lost, W2), { F: made.F })).toEqual(keeps);
-			expect(missing(made, lost)).toEqual([{ namedBy: doubt[1]!.id, record: copy.id }]);
-		});
-
-		it.each<{ name: string; claim: object }>([
-			{ name: "a report it judges", claim: { from: [{ record: gone, finding: "1".repeat(64) }] } },
-			{
-				name: "a run whose probe it was shown",
-				claim: { probed: [gone], from: [{ record: gone, finding: "1".repeat(64) }] },
-			},
-			{ name: "the run that did the checking", claim: { checks: gone } },
-			{ name: "a doubt it answers", claim: { doubts: [gone] } },
-		])("keeps the debt while a verification no round names names $name that is missing", ({ claim }) => {
-			const made = scenario();
-			const naming = onCheck(
-				judged([made.first], made.report, W2, "refuted", { sides: R2 }),
-				made.checking,
-				made.entry,
-				() => claim,
-			);
-			expect(outcome(made, [naming])).toEqual(keeps);
-			expect(missing(made, [...made.records, naming])).toEqual([{ namedBy: naming.id, record: gone }]);
-		});
-
-		it("keeps the debt while a doubt a confirmation names is missing with the round that named it", () => {
+		it("owes the file while a doubt is lost with its round, which the confirmation that answers it still names", () => {
 			const made = scenario();
 			const doubt = doubted(made, ["a.ts"]);
 			const answering = rechecked(made, [doubt], ["a.ts"]);
-			const lost = [...made.records, ...answering];
-			expect(summary(answer([...lost, ...doubt], W2), { F: made.F })).toEqual(keeps);
-			expect(summary(answer(lost, W2), { F: made.F })).toEqual(keeps);
-			expect(missing(made, lost)).toEqual([{ namedBy: answering[0]!.id, record: doubt[1]!.id }]);
+			lacks([...made.records, ...answering], answering[0]!, doubt[1]!.id);
 		});
 
-		it("keeps the debt while the round that holds the doubted copy of the report has lost another record", () => {
+		it("owes the file while the copy of the report a doubt names is lost with its round", () => {
 			const made = scenario();
-			// The same report from a second run at R1, whose round also read a check's record.
 			const copy = run({ world: W1, sightings: [made.F] });
-			const beside = run({ world: W1, lens: "trust-boundary" });
-			const second = round(R1, [copy, beside]);
 			const doubt = doubted({ ...made, first: copy, entry: keyOf(copy) }, ["a.ts"]);
-			const lost = [...made.records, copy, second, ...doubt];
-			expect(summary(answer(lost, W2), { F: made.F })).toEqual(keeps);
-			expect(missing(made, lost)).toEqual([{ namedBy: second.id, record: beside.id }]);
-			// With the record back, the second copy counts again and its doubt keeps the debt.
-			expect(summary(answer([...lost, beside], W2), { F: made.F })).toEqual(keeps);
-			expect(missing(made, [...lost, beside])).toEqual([]);
+			const result = answer([...made.records, ...doubt], W2);
+			expect(result.rows.map(({ owed }) => owed)).toEqual([true]);
+			// The run whose check was doubted was handed the copy, so it names it as well.
+			const namers = doubt.slice(0, 2).map(({ id }) => id);
+			expect(result.missing).toEqual(namers.sort().map((namedBy) => ({ namedBy, record: copy.id })));
+		});
+
+		it("owes the file while a round is lost with a record its account still names", () => {
+			const lost = run({ world: W2, sides: R2, lens: "trust-boundary" });
+			const account = ReviewRecords.of(changeset, R2).account({
+				basis: null,
+				checks: [],
+				records: [lost],
+				filled: [],
+				allowSkip: [],
+				producers: [],
+				resolutionPolicy: null,
+			});
+			lacks([...scenario().records, account], account, lost.id);
 		});
 
 		it.each<{ name: string; lists: Parameters<typeof listing>[0] }>([
 			{ name: "a round it replaces", lists: { replaces: [gone] } },
 			{ name: "a round it follows", lists: { before: [gone] } },
 			{ name: "an earlier record it relied on", lists: { relied: [gone] } },
-		])("keeps the debt while a round names $name that is missing", ({ lists }) => {
-			const made = scenario();
+			{ name: "one record in two lists", lists: { before: [gone], relied: [gone] } },
+		])("owes every file while a round names $name that is lost", ({ lists }) => {
 			const naming = listing(lists);
-			expect(outcome(made, [naming])).toEqual(keeps);
-			expect(missing(made, [...made.records, naming])).toEqual([{ namedBy: naming.id, record: gone }]);
+			lacks([...scenario().records, naming], naming, gone);
 		});
 
-		it("ends the debt beside a round whose every list names records the store holds", () => {
+		it("changes nothing beside a round whose every list names records the store holds", () => {
 			const made = scenario();
-			const [first, , , last] = [made.first, made.checking, made.verification, made.records.at(-1)!];
-			const naming = listing({ replaces: [last.id], before: [made.records[1]!.id], relied: [first.id] });
+			const naming = listing({
+				replaces: [made.records.at(-1)!.id],
+				before: [made.records[1]!.id],
+				relied: [made.first.id],
+			});
 			expect(outcome(made, [naming])).toEqual(ends);
-			expect(missing(made, [...made.records, naming])).toEqual([]);
+			expect(answer([...made.records, naming], W2).missing).toEqual([]);
 		});
 
-		it("ends the debt beside a missing record of another changeset", () => {
+		it("changes nothing for a lost record of another changeset", () => {
 			const other = ReviewRecords.of("pr.2", R2).round([], undefined, [], [gone]);
 			const made = scenario();
 			expect(outcome(made, [other])).toEqual(ends);
-			expect(missing(made, [...made.records, other])).toEqual([]);
+			expect(answer([...made.records, other], W2).missing).toEqual([]);
 		});
 
-		it("keeps the debt while a round names a record the store holds under another changeset alone", () => {
+		it("owes every file while a round names a record the store holds under another changeset alone", () => {
 			const other = run({ world: W2, sides: R2, changeset: "pr.2" });
-			const made = scenario();
 			const naming = listing({ relied: [other.id] });
-			expect(outcome(made, [other, naming])).toEqual(keeps);
-			expect(missing(made, [...made.records, other, naming])).toEqual([{ namedBy: naming.id, record: other.id }]);
+			lacks([...scenario().records, other, naming], naming, other.id);
 		});
 
-		it("gives one answer in every order the records arrive in, with each record named by its rounds in order", () => {
-			const made = scenario();
+		it("gives one answer in every order the records arrive in, each record listed by the one that names it", () => {
 			const rounds = [listing({ before: [gone] }), listing({ before: [gone], relied: ["8".repeat(64)] })];
-			const all = [...made.records, ...rounds];
+			const all = [...scenario().records, ...rounds];
 			const forward = answer(all, W2);
 			expect(forward.missing).toEqual(
 				[
@@ -5429,16 +5445,16 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			expect(answer([...all].reverse(), W2)).toEqual(forward);
 		});
 
-		it("names a record once for a round that lists it twice", () => {
-			const naming = listing({ before: [gone], relied: [gone] });
-			expect(answer([naming], W2).missing).toEqual([{ namedBy: naming.id, record: gone }]);
-		});
-
-		it("is named in the text, and in no plan", () => {
+		it("is named in the text with what to do, and in the plan by its reason alone", () => {
 			const naming = listing({ before: [gone] });
 			const result = answer([naming], W2);
-			expect(result.render((text) => `<${text}>`)).toContain(
-				`<record ${naming.id} names record ${gone}, which the store does not hold: no fix check counts while it is missing>\nTo let fix checks count again, restore each missing record from a store that holds it. Undoing the change to a file still ends what it owes.\n`,
+			expect(result.render((text) => text)).toContain(
+				[
+					"No review counts while the store lacks a record another record names, so every row is owed.",
+					`missing record ${gone}, named by ${naming.id}`,
+					"Restore each from a store that holds it. If one is gone for good, run a full review, without --owed-from, which does not read this answer.",
+					"",
+				].join("\n"),
 			);
 			expect(answer([listing({})], W2).render((text) => text)).not.toContain("missing");
 			const plan = result.plan({
@@ -5449,6 +5465,7 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 				policy: { commit: base, tier: "full", floor: "careful" },
 				records: { store: null, commit: null, read: [] },
 			});
+			expect(plan.rows[0]!.records).toEqual({ missingRecord: [naming.id], noRecord: [] });
 			expect(JSON.stringify(plan)).not.toContain(gone);
 		});
 
