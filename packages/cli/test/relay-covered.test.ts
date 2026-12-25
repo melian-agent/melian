@@ -329,9 +329,10 @@ describe("an owed-only round's records", { timeout: 60_000 }, () => {
 					out += text;
 				},
 			};
-			// No reader reads a store at a basis until issue #877, so the stored round reads not reviewed, saying why.
+			const { git: gitCommit } = (round.basis as { store: { git: string } }).store;
+			// A directory store holds no history, so the stored round reads not reviewed from one, saying why.
 			expect(await main(["findings", "#7", "--records", `dir:${round.out}`], read)).toBe(0);
-			expect(out).toContain("names a basis, and no reader of a round's records reads a store at one yet");
+			expect(out).toContain(`names melian/state ${gitCommit} as its basis, and was read from no melian/state`);
 		} finally {
 			await fixture.store.close();
 		}
