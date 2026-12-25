@@ -39,7 +39,7 @@ import {
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { type AdjudicationTaskInput, adjudicationKey, VerdictDocument } from "../src/adjudication.ts";
-import type { CheckRunRecord } from "../src/checks.ts";
+import type { CheckRunRecord, RunIdentity } from "../src/checks.ts";
 import { codeVersion, melianInstall } from "../src/code-version.ts";
 import { ComparisonDocument } from "../src/compare.ts";
 import * as configurations from "../src/configurations.ts";
@@ -410,8 +410,8 @@ it.each(["import", "adjudicate"])("records the legacy verdict before a compariso
 
 // Main's key names no code or package version, so this build's first review of main's store decides again, as
 // adjudication-key-reopen.test.ts shows. The tests below are about the round an attachment keeps, so they give the
-// stored key this build's code, packages, identification and asked claims before they review.
-async function withCurrentKey(harness: Harness) {
+// stored key this build's code, packages, identification, asked claims and check run before they review.
+async function withCurrentKey(harness: Harness, run: { identity: RunIdentity; request: string } | null) {
 	const root = await harness.root(context);
 	await root.commit(async (tx) => {
 		const adjudication = (await tx.doc(ReviewIndex, root.id)).reviews[legacy.key]!.adjudication!;
@@ -422,6 +422,7 @@ async function withCurrentKey(harness: Harness) {
 			code: codeVersion("adjudication"),
 			packages: melianInstall().digest,
 			identified: melianInstall().identified,
+			run,
 		});
 	}, context);
 }
@@ -436,7 +437,7 @@ it.each([
 	const { storage } = await oldStorage("decided");
 	const reopened = await openHarness(storage, { models: fake.models, registry: createReviewRegistry() });
 	try {
-		await withCurrentKey(reopened);
+		await withCurrentKey(reopened, checkRun === undefined ? null : { identity: checkRun, request: "a".repeat(64) });
 		const root = await reopened.root(context);
 		const before = (await reopened.snapshot(ReviewIndex, root.id, context))!.reviews[legacy.key]!.adjudication!;
 		const input = JSON.parse(before.input) as AdjudicationTaskInput;
@@ -483,8 +484,11 @@ it("mints after a legacy attachment when the CLI supplies a distinct check run w
 	const { storage } = await oldStorage("decided");
 	const reopened = await openHarness(storage, { models: fake.models, registry: createReviewRegistry() });
 	try {
-		await withCurrentKey(reopened);
 		const root = await reopened.root(context);
+		const stored = (await reopened.snapshot(ReviewIndex, root.id, context))!.reviews[legacy.key]!.adjudication!;
+		const { base, head } = JSON.parse(stored.input) as AdjudicationTaskInput;
+		const checkRun = { base, head, tier: "full", policy: "cli-policy", task: 1 };
+		await withCurrentKey(reopened, { identity: checkRun, request: "a".repeat(64) });
 		const before = (await reopened.snapshot(ReviewIndex, root.id, context))!.reviews[legacy.key]!.adjudication!;
 		const input = JSON.parse(before.input) as AdjudicationTaskInput;
 		gitIn(
@@ -496,7 +500,6 @@ it("mints after a legacy attachment when the CLI supplies a distinct check run w
 		);
 		const resolved = await Changeset.resolve(repo, "legacy-base...legacy-head");
 		const changeset = Changeset.from({ ...resolved.toJSON(), id: legacy.changeset, repoRoot: input.repoRoot });
-		const checkRun = { base: input.base, head: input.head, tier: "full", policy: "cli-policy", task: 1 };
 		const options = {
 			harness: reopened,
 			changeset,
@@ -519,7 +522,8 @@ it("mints after a legacy attachment when the CLI supplies a distinct check run w
 		await reviewChangeset({ ...options, checkRun: { ...options.checkRun, identity: { ...checkRun, task: 2 } } });
 		const minted = await reopened.snapshot(rounds, root.id, context);
 		expect(minted?.sequence).toBe(1);
-		expect(minted?.items.r1).toMatchObject({ verdict: { status: "passed" } });
+		// A hand-built run stamped no sightings, so its mutation check proves nothing and the minted round is not reviewed.
+		expect(minted?.items.r1).toMatchObject({ verdict: { status: "not-reviewed" } });
 		expect(minted?.items[attached.current[legacy.key]!]).toEqual(attached.items[attached.current[legacy.key]!]);
 		expect(
 			(await reopened.snapshot(ReviewIndex, root.id, context))!.reviews[legacy.key]!.adjudication!.task,
