@@ -12,6 +12,7 @@ import {
 	type LensBudget,
 	loadConfig,
 	type MelianConfig,
+	MemoryRecordStore,
 	maxEvidenceLocations,
 	maxFailureScenarioLength,
 	maxFindingTextBytes,
@@ -21,6 +22,7 @@ import {
 	Rendering,
 	type RepositorySource,
 	Revision,
+	reviewPayloads,
 	type Verdict,
 } from "@melian-agent/core";
 import { DecisionFiles, DesignSections, RecordedDecider } from "@melian-agent/decisions";
@@ -168,6 +170,7 @@ type ReviewWith = {
 	decider?: Decider;
 	spans?: PrepareSpans;
 	writer?: WriterTrust;
+	records?: MemoryRecordStore;
 };
 
 // The default tiers' checks that run without a model, recorded as ran: `static` expands to each static tool.
@@ -203,6 +206,7 @@ async function reviewed(options: ReviewWith = {}): Promise<Review> {
 		...(options.decider === undefined ? {} : { decider: options.decider }),
 		...(options.spans === undefined ? {} : { spans: options.spans }),
 		...(options.writer === undefined ? {} : { writer: options.writer }),
+		...(options.records === undefined ? {} : { records: options.records }),
 	});
 }
 
@@ -1289,6 +1293,30 @@ describe("reviewChangeset", () => {
 			expect(record).toMatchObject({
 				status: "ran",
 				reason: expect.stringContaining("refused 1 report whose text was too large to store"),
+			});
+		});
+
+		// A record holds no lone surrogate, so the review once threw as it exported a report that held one.
+		it("keeps half of a character a lens wrote as a replacement character, and exports the finding", async () => {
+			scriptConversations(fake, [
+				{
+					match: correctness,
+					replies: [
+						call("report_finding", {
+							...nullDeref,
+							explanation: { what: "w\ud800", why: "y\udc00", fix: "f\ud800" },
+							failureScenario: "s\ud800",
+						}),
+						fauxAssistantMessage("Done."),
+					],
+				},
+				{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+			]);
+			const { findings } = await reviewed({ records: new MemoryRecordStore({ payloads: reviewPayloads }) });
+			expect(findings[0]!.message.text).toBe("w\ufffd");
+			expect(findings[0]!.properties).toMatchObject({
+				explanation: { what: "w\ufffd", whyHere: "y\ufffd", whatToDo: "f\ufffd" },
+				failureScenario: "s\ufffd",
 			});
 		});
 

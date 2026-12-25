@@ -1610,23 +1610,25 @@ async function findingFromCall(args: ReportFindingInput, lens: LensPolicy, revie
 					hash: snippetHash(introducing.added),
 				};
 	const { severity } = args;
+	// A record holds no lone surrogate, so half of a character is stored as the replacement character.
+	const what = args.explanation.what.toWellFormed();
 	return Finding.create({
 		rule: args.rule === otherDefectRuleId ? otherDefectRuleOf(lens.name) : args.rule,
-		message: args.explanation.what,
+		message: what,
 		file: path,
 		startLine: args.line,
 		...(args.endLine === undefined ? {} : { endLine }),
 		snippet,
 		occurrence: snippetOccurrence(content, snippet, { startLine: args.line, endLine }),
 		cause,
-		failureScenario: args.failureScenario,
+		failureScenario: args.failureScenario?.toWellFormed(),
 		evidence,
 		...(trigger === undefined ? {} : { trigger }),
 		severity,
 		explanation: {
-			what: args.explanation.what,
-			whyHere: args.explanation.why,
-			whatToDo: args.explanation.fix,
+			what,
+			whyHere: args.explanation.why.toWellFormed(),
+			whatToDo: args.explanation.fix.toWellFormed(),
 		},
 		// A probing level's planner reports under a source of its own, so the prober's report of the same finding stands
 		// beside it rather than replacing it.
@@ -1774,12 +1776,13 @@ const reportVerdictTool = defineTool({
 								: "refused";
 				const verification: Verification = {
 					verdict: args.verdict,
-					reason: args.reason,
-					...(args.correction === undefined ? {} : { correction: args.correction }),
+					// Half of a character is stored as the replacement character, as a finding's text is.
+					reason: args.reason.toWellFormed(),
+					...(args.correction === undefined ? {} : { correction: args.correction.toWellFormed() }),
 					answers: { ...args.answers },
 					...(evidence.length === 0 ? {} : { evidence }),
 					...(choice === "lowered"
-						? { lowered: { from: severity, to: lower!.severity, reason: lower!.reason } }
+						? { lowered: { from: severity, to: lower!.severity, reason: lower!.reason.toWellFormed() } }
 						: {}),
 					...(choice === undefined ? {} : { choice }),
 					...(listed.length === 0 ? {} : { matches: { ...args.matches } }),

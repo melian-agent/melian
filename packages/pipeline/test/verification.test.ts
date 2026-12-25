@@ -3952,6 +3952,22 @@ describe("lowering a severity through report_verdict", () => {
 		expect(findings[0]!.properties.verification?.reason).toBe("Traced it.");
 	});
 
+	it("keeps half of a character a verifier wrote as a replacement character, which a record can hold", async () => {
+		reporting([
+			{
+				reason: "r\ud800",
+				correction: "c\udc00",
+				evidence: cited,
+				lower: { severity: "P2", reason: "l\ud800" },
+			},
+		]);
+		const { findings } = await review();
+		const stored = findings[0]!.properties.verification!;
+		expect(stored).toMatchObject({ reason: "r\ufffd", correction: "c\ufffd" });
+		expect(JSON.stringify(stored)).toContain("l\ufffd");
+		expect(JSON.stringify(stored)).not.toMatch(/\\ud[89a-f]/);
+	});
+
 	it("refuses a weaker later report, and keeps the first report's lowering", async () => {
 		const requests = reporting([
 			{ evidence: cited, lower: narrow },
