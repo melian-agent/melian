@@ -326,3 +326,38 @@ describe("a review that carries earlier rounds' findings", { timeout: 60_000 }, 
 		);
 	});
 });
+
+describe("one verdict on a defect two lenses reported (issue 792)", { timeout: 60_000 }, () => {
+	// The contracts lens cites the changed file alone, and the correctness lens its caller too.
+	const other = { ...report, rule: "changed-return", evidence: [report.evidence[0]!] };
+
+	it("closes each lens's report, though the verdict's files are wider than one report's", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { claims, verification, stored } = await round(store, { reports: [report], contracts: [other] });
+		expect(claims.map(({ cited }) => cited.map(({ path }) => path))).toEqual([
+			["src/a.ts", "src/caller.ts"],
+			["src/a.ts", "src/caller.ts"],
+		]);
+		const { findings, candidates } = await answerOf(stored);
+		expect(candidates).toEqual([]);
+		expect(findings.map(({ open, verified }) => ({ open, verified }))).toEqual([
+			{ open: [], verified: [verification!.id] },
+			{ open: [], verified: [verification!.id] },
+		]);
+	});
+
+	it("reopens each once a file the verdict rests on changes, the one that never cited it included", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { stored } = await round(store, { reports: [report], contracts: [other] });
+		commit(repo, { "src/caller.ts": lines("export const reads = 'b';") });
+		const { findings, candidates } = await answerOf(stored);
+		// The wider report no longer stands, since a file it cites moved on; the narrower one stands and is unjudged.
+		const narrow = stored
+			.map((each) => SharedRecord.parseEnvelope(each))
+			.filter(({ kind }) => kind === "lens")
+			.flatMap(sightingsOf)
+			.find(({ ruleId }) => ruleId === "changed-return")!.properties.id;
+		expect(candidates.map(({ id }) => id)).toEqual([narrow]);
+		expect(findings.every(({ verified }) => verified.length === 0)).toBe(true);
+	});
+});
