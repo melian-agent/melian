@@ -2,10 +2,12 @@
 	"melianMutants": 2,
 	"range": {
 		"base": "6aaf7135fb3a3fedb06a69d2fdda9212dc0d7ccf",
-		"head": "6a5993a2888d6e1ce9be6162d3de06a0f2aeea3c"
+		"head": "7bd802669fa0d1109012fac83b8ef54c4ed2bcdd"
 	},
 	"claimsIn": [
-		"packages/pipeline/src/lens-tools.ts"
+		"packages/pipeline/src/lens-tools.ts",
+		"packages/pipeline/src/harness.ts",
+		"packages/pipeline/src/summarize.ts"
 	],
 	"adapters": [
 		{
@@ -17,6 +19,19 @@
 	],
 	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
 	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 205,
+			"column": 37,
+			"endLine": 205,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "53106361f8f16a37469419f276899a22cb7321c60ce16a94e1a7c14c4021f6c3"
+		},
 		{
 			"file": "packages/pipeline/src/code-hashes.ts",
 			"line": 215,
@@ -31,138 +46,188 @@
 			"id": "47afb2efe2e1d30300b26b6ea96abadb5672d8d3ffc1ab649ec197f24d6fbe20"
 		},
 		{
-			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 312,
-			"column": 44,
-			"endLine": 314,
-			"endColumn": 1,
-			"mutatorName": "BlockStatement",
-			"replacement": "{}",
-			"status": "generated",
-			"id": "b709b3e7b5b9c7ea71d4e4bda2e90223f4e68890caf44563afec8644d5c6d6dc",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/probing-level.test.ts",
-					"path": [
-						"a level that probes",
-						"exports the reason a prober closed a probe with, half of a character in it stored as the replacement character"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 313,
-			"column": 41,
-			"endLine": 313,
-			"endColumn": 113,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "f8df1911a77e5ac4b227847a1215a852f2f64f9d0bf7f110b0dabde40a570c69",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/probing-level.test.ts",
-					"path": [
-						"a level that probes",
-						"exports the reason a prober closed a probe with, half of a character in it stored as the replacement character"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 313,
-			"column": 56,
-			"endLine": 313,
-			"endColumn": 81,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
-			"status": "generated",
-			"id": "1ed65f62e2a577a3a5e459dcf232fddbcda96a11bcd485da0765c5e13471390c",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/probing-level.test.ts",
-					"path": [
-						"a level that probes",
-						"exports the reason a prober closed a probe with, half of a character in it stored as the replacement character"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 313,
-			"column": 56,
-			"endLine": 313,
-			"endColumn": 81,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "false",
-			"status": "generated",
-			"id": "e41373050d2988da63492292328c76f715d3dc7e5219ff906fc85388f20a5ad7",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/probing-level.test.ts",
-					"path": [
-						"a level that probes",
-						"exports the reason a prober closed a probe with, half of a character in it stored as the replacement character"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 313,
-			"column": 56,
-			"endLine": 313,
-			"endColumn": 81,
-			"mutatorName": "EqualityOperator",
-			"replacement": "typeof value !== \"string\"",
-			"status": "generated",
-			"id": "a705a0db590bde86e759854e4a0c083e77e2cd5b5c19432f0e1f6b42a2760af2",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/probing-level.test.ts",
-					"path": [
-						"a level that probes",
-						"exports the reason a prober closed a probe with, half of a character in it stored as the replacement character"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 313,
-			"column": 73,
-			"endLine": 313,
-			"endColumn": 81,
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 277,
+			"column": 39,
+			"endLine": 277,
+			"endColumn": 105,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "4434c075e3d59f226982a17e67774e7be160e479eac5dc02f211d15459c19d53"
+			"id": "9bb4bc6ebfa0a4a5258c5d32e818d4938af51ce657a154c4f0248a4e149c1976"
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 180,
+			"column": 94,
+			"endLine": 190,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a0b436e4e3b6d4de1070eda89b80c8ba26c6cf9711d3f422fd4d0fb600f4a3b2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-text.test.ts",
+					"path": [
+						"gives a tool's code half of a character as the replacement character, at any depth, and all else as it came"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 181,
+			"column": 8,
+			"endLine": 189,
+			"endColumn": 2,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "80fe7d4bb405ff81385729cef462678b37578a539fc19fbadcbf3b12216d19ee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-text.test.ts",
+					"path": [
+						"gives a tool's code half of a character as the replacement character, at any depth, and all else as it came"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 183,
+			"column": 11,
+			"endLine": 188,
+			"endColumn": 4,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "592a695d068ad93d5a1ebb348d8166b10219b631dd3cdd4cdf297d5f3e9b50c0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-text.test.ts",
+					"path": [
+						"gives a tool's code half of a character as the replacement character, at any depth, and all else as it came"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 185,
+			"column": 37,
+			"endLine": 185,
+			"endColumn": 109,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "497219969dc2a0917abd2101e2d2815581ab3d9ed08ed70fccfe18f7798f1adb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-text.test.ts",
+					"path": [
+						"gives a tool's code half of a character as the replacement character, at any depth, and all else as it came"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 185,
+			"column": 52,
+			"endLine": 185,
+			"endColumn": 77,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d2e7a5048ed181de534768b9976e424ca6365a9e91b1ca62d714ef53d9bf7dbf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-text.test.ts",
+					"path": [
+						"gives a tool's code half of a character as the replacement character, at any depth, and all else as it came"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 185,
+			"column": 52,
+			"endLine": 185,
+			"endColumn": 77,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "750ee1df202a3e663cf7da69813b6a029a2a4f9224788cedfae386f9dd4af62d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-text.test.ts",
+					"path": [
+						"gives a tool's code half of a character as the replacement character, at any depth, and all else as it came"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 185,
+			"column": 52,
+			"endLine": 185,
+			"endColumn": 77,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof value !== \"string\"",
+			"status": "generated",
+			"id": "532de8ec6cf57d318897e4deb0ae670b1ba8ceaa3e36bb335f908360de16fb16",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-text.test.ts",
+					"path": [
+						"gives a tool's code half of a character as the replacement character, at any depth, and all else as it came"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 185,
+			"column": 69,
+			"endLine": 185,
+			"endColumn": 77,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dd918b4b064b76f4f5c4d7fca74d7cb032ff7ace85bcb7a46fb09961cf94cc82"
 		},
 		{
 			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 1787,
+			"line": 1781,
 			"column": 9,
-			"endLine": 1787,
+			"endLine": 1781,
 			"endColumn": 38,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "80d2501e87e628a8c504245d5c5561a18b8fb4d1fe5fdd8668e2277fad62be85",
+			"id": "62f0a0806ebcf73fd8e76890f1f8c401c80d82c9deef407396f9d805bb270457",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -177,14 +242,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 1787,
+			"line": 1781,
 			"column": 9,
-			"endLine": 1787,
+			"endLine": 1781,
 			"endColumn": 38,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "dc933571fc65aec56e94df250dd38bf112293a1338e0932ac4684036cbcf2b08",
+			"id": "8f5aa7d0511df0f7b802f94e30430cf05b221630d7abc2941b6497a83bee53a4",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -200,14 +265,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 1787,
+			"line": 1781,
 			"column": 9,
-			"endLine": 1787,
+			"endLine": 1781,
 			"endColumn": 38,
 			"mutatorName": "EqualityOperator",
 			"replacement": "args.correction !== undefined",
 			"status": "generated",
-			"id": "5846f2e64f40f65403f920b00aff6f3db0fa0a68d9a094215eb09752ae00355d",
+			"id": "2e48baa3ca8694f3b307e58cecef7caac2c51c58a92e57baa2e847d1b057533e",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -223,14 +288,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 1787,
+			"line": 1781,
 			"column": 46,
-			"endLine": 1787,
+			"endLine": 1781,
 			"endColumn": 77,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "42f08d96bd0e34043b59d465ce7e288ea25e4ab15972af0e1cca1ff9099dd6ae",
+			"id": "86e8cdecdd236585808df5360b4ba910ba9e780ac59bbc219b898311ade2d279",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -245,14 +310,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 1791,
+			"line": 1785,
 			"column": 8,
-			"endLine": 1791,
+			"endLine": 1785,
 			"endColumn": 83,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "2973f3d02f35854b0d0719113daa6a78ece98477b3a5641afcbeffb9e8489506",
+			"id": "ab1e4dfafa6f37ca93c44f4a3eaf54902ac36e4a74f2fb9ae97b18e21b2bf85b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -267,14 +332,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 1791,
+			"line": 1785,
 			"column": 19,
-			"endLine": 1791,
+			"endLine": 1785,
 			"endColumn": 81,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "f8ae778572e999729e68373b4f3369967415ff2ddd8f49b349b52c595e577b62",
+			"id": "a2c2ca3cc9488bcb28038162ccb133bc3e012ed579aa0aaf2b01dbe7bdfa8c34",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -289,14 +354,62 @@
 		},
 		{
 			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 2194,
+			"line": 2188,
 			"column": 15,
-			"endLine": 2194,
+			"endLine": 2188,
 			"endColumn": 50,
 			"mutatorName": "OptionalChaining",
 			"replacement": "document.spend.unsaid[api.taskId]",
 			"status": "generated",
-			"id": "24cae7e3ebc0444bba6f1ff255b8549fa07d6ac53c95c1bd71d1094354f7fa55",
+			"id": "2fd5643a9f6be8143629da3fa04d8e493243032097db75a607631535f16fbd60",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"replays and accepts a correction at exactly the lens's full budget"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2189,
+			"column": 10,
+			"endLine": 2189,
+			"endColumn": 23,
+			"mutatorName": "OptionalChaining",
+			"replacement": "met.severity",
+			"status": "generated",
+			"id": "8f42b7122c6a7500fcecb73f0aacf6089dcde6902916156e77726d990c119193",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"replays and accepts a correction at exactly the lens's full budget"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2190,
+			"column": 14,
+			"endLine": 2190,
+			"endColumn": 23,
+			"mutatorName": "OptionalChaining",
+			"replacement": "met.what",
+			"status": "generated",
+			"id": "cc69a72506f13356f0fb70c58ea0c76d01713f1a8b4d6092ff91423badadd063",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -314,61 +427,13 @@
 		{
 			"file": "packages/pipeline/src/lens-tools.ts",
 			"line": 2195,
-			"column": 10,
-			"endLine": 2195,
-			"endColumn": 23,
-			"mutatorName": "OptionalChaining",
-			"replacement": "met.severity",
-			"status": "generated",
-			"id": "b5d6052bea5177889774cad19188f2ff464d55dad73e3ef25828aa282e1e5c16",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/review-crash.test.ts",
-					"path": [
-						"report_finding across a crash",
-						"replays and accepts a correction at exactly the lens's full budget"
-					]
-				}
-			},
-			"survivorClasses": [
-				"optional-chain"
-			]
-		},
-		{
-			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 2196,
-			"column": 14,
-			"endLine": 2196,
-			"endColumn": 23,
-			"mutatorName": "OptionalChaining",
-			"replacement": "met.what",
-			"status": "generated",
-			"id": "7936b9e0a7155867c12e95d59bcde4e5a9f45ee5cdbe4c40e78cfb15017f3d8c",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/review-crash.test.ts",
-					"path": [
-						"report_finding across a crash",
-						"replays and accepts a correction at exactly the lens's full budget"
-					]
-				}
-			},
-			"survivorClasses": [
-				"optional-chain"
-			]
-		},
-		{
-			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 2201,
 			"column": 27,
-			"endLine": 2201,
+			"endLine": 2195,
 			"endColumn": 106,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "1b28c11123e00bfb33608b4f091292f7e71ed31039e46efeb75a92c9d04a9295",
+			"id": "4e8eb9091deabb48553510eb2a93b8a7d06da68f60131686ac012e799b6f93e4",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -383,14 +448,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/lens-tools.ts",
-			"line": 2201,
+			"line": 2195,
 			"column": 69,
-			"endLine": 2201,
+			"endLine": 2195,
 			"endColumn": 104,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "c23573c9d60b6bf07eb371dbbfdc2881178a6454330ac18822ce71553e9dfadf",
+			"id": "897216649e61a98588fe2d2f1a99f9762f725f9218f22cdf6df4ef7497d36feb",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -398,13 +463,57 @@
 					"path": [
 						"report_finding across a crash",
 						"leaves the newer of two reports standing when a crash replays the older one, which was refused, and the newer corrected"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 90,
+			"column": 18,
+			"endLine": 90,
+			"endColumn": 61,
+			"mutatorName": "MethodExpression",
+			"replacement": "summary",
+			"status": "generated",
+			"id": "b886d500ba1d137b89f133341f4f47723ec3a6c06b8745730bc6930c76abd00f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"stores half of a character as the replacement character, whether the model wrote it or the cut made it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 90,
+			"column": 35,
+			"endLine": 90,
+			"endColumn": 60,
+			"mutatorName": "MethodExpression",
+			"replacement": "Math.max(2000, remaining)",
+			"status": "generated",
+			"id": "86cd124d58be4d2e806fa7f611502e687fbf6b7a7471c59acea09a364735fde0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"stores half of a character as the replacement character, whether the model wrote it or the cut made it"
 					]
 				}
 			},
 			"survivorClasses": []
 		}
 	],
-	"total": 18,
+	"total": 24,
 	"omitted": 0,
 	"unmutated": []
 }

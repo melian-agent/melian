@@ -30,7 +30,7 @@ This is about an honest review and a refusal a writer can act on. A head that st
 
 **Snippets and paths are measured as the store writes them.** A path counted in UTF-8 let 512 quotes through, which JSON writes in 1,024 bytes, and 64 findings on such paths took 5,192,133 bytes. The first reviews of [pull request #912](https://github.com/melian-agent/melian/pull/912) found it. JSON writes a quote or a tab in two bytes and a control character in six, so 2 KiB of UTF-8 could take 12 KiB. A finding's ID and its trigger's hash still come from the whole snippet. A snippet an older Melian cut still reads as cut.
 
-**Half of a character is stored as the replacement character.** A model can write a lone surrogate, which no record holds, so the review once failed as it exported one. Every argument a model gives a lens tool or `report_verdict` is mended once, as it arrives and before any tool reads it, so no field can be missed. It is mended and not refused, so a finding is never lost to it.
+**Half of a character is stored as the replacement character.** A model can write a lone surrogate, which no record holds, so the review once failed as it exported one. `defineTool` in `packages/pipeline/src/harness.ts` mends every argument as a tool runs, so no tool and no field can be missed, and a call replayed after a crash is mended too. It is mended and not refused, so a finding is never lost to it.
 
 ## A second report of one finding
 
@@ -44,7 +44,7 @@ A report at a lower severity than the finding the lens already holds is now refu
 
 **A report that answers an attack counts as none.** A plan can hold five attacks on one defect, and the prober answers each with the same finding. Those five answers used up its corrections, and a mistake it then saw stayed. The lens document now marks them.
 
-**A replay never undoes a later report.** Two reports of one finding can both be pending. The older commits, the newer commits and settles, and a crash loses only the older one's result. Its replay wrote over the newer one. It now finds its own task in the finding's list, and leaves the newer one standing. It answers what the first run answered: that the report was recorded, or that it was refused, with the severity and the text of the finding it met, which the document keeps under `unsaid`. A replay that judged the report again could tell a lens to correct a finding it had not lowered, and so undo the newer report.
+**A replay never undoes a later report.** Two reports of one finding can both be pending. The older commits, the newer commits and settles, and a crash loses only the older one's result. Its replay wrote over the newer one. It now finds its own task in the finding's list, and leaves the newer one standing. It answers what the first run answered: recorded, or refused. For a refused one the document keeps, under `unsaid`, the severity and the text of the finding it met. A replay that judged the report again could tell a lens to correct a finding it had not lowered, and so undo the newer report.
 
 ## Limits this leaves
 
