@@ -45,8 +45,11 @@ interface PullRequestRepositories {
 	readonly head?: { readonly owner: string; readonly name: string } | undefined;
 }
 
-/** The GitHub repository records were read from, and the pull request of it they are of, when the target names one. */
+// The GitHub repository records were read from, and the pull request of it they are of, when the target names one.
 export type RecordsRead = { readonly repository: string; readonly pullRequest?: number };
+
+// Git reads the two joined spellings as ssh. A file on this host is the caller's own.
+const authenticatedStarts = ["https://", "ssh://", "git+ssh://", "ssh+git://", "file://"];
 
 /**
  * A record store named `git:<remote>` or `dir:<path>`, opened to be read. Its `name` is how a plan names it: a `git:`
@@ -125,7 +128,7 @@ export class RecordSource {
 			};
 		}
 		const store = await RecordSource.resolve(text, repoRoot, io.cwd);
-		// Over http:// or git:// anyone could have answered, so the remote's address says nothing of whose records these are.
+		// Over a transport such as http:// anyone could have answered, so the remote's address says nothing of whose records these are.
 		if (store.kind !== "git" || store.name === undefined || store.unauthenticated() !== undefined) return { store };
 		return { store, read: { repository: store.name.slice("github:".length) } };
 	}
@@ -175,7 +178,7 @@ export class RecordSource {
 		const scheme = store.unauthenticated();
 		if (scheme !== undefined)
 			throw new CliError(
-				`${label} reads over ${scheme}://, which authenticates no server; name an https:// or ssh remote`,
+				`${label} reads over ${scheme}, which authenticates no server; name an https:// or ssh remote`,
 			);
 		return store;
 	}
@@ -190,11 +193,12 @@ export class RecordSource {
 		});
 	}
 
-	// The scheme of a `git:` store's remote when it authenticates no server, `git` or `http`, or `undefined`.
-	unauthenticated(): "git" | "http" | undefined {
+	// How the URL of a `git:` store's remote starts, such as `http://`, unless it is https or ssh, or a file on this host. Git
+	// also fetches over ftp, and through any helper that a URL such as `http::<address>` names, so only those pass.
+	unauthenticated(): string | undefined {
 		if (this.#location.kind !== "git") return undefined;
-		const scheme = /^(git|http):\/\//i.exec(this.#location.url)?.[1];
-		return scheme === undefined ? undefined : scheme.toLowerCase() === "git" ? "git" : "http";
+		const start = /^[a-z][a-z\d+.-]*:(?:\/\/|:)/i.exec(this.#location.url)?.[0].toLowerCase();
+		return start === undefined || authenticatedStarts.includes(start) ? undefined : start;
 	}
 
 	get kind(): "git" | "dir" {
@@ -229,10 +233,8 @@ export class RecordSource {
 		});
 	}
 
-	/**
-	 * The records of `changeset` as a `git:` store's `commit` held them, within the history of `tip`, a commit an earlier
-	 * read gave, or `undefined` when `commit` is not `tip` or an ancestor of it.
-	 */
+	// The records of `changeset` as a `git:` store's `commit` held them, within the history of `tip`, a commit an earlier
+	// read gave, or `undefined` when `commit` is not `tip` or an ancestor of it.
 	async readWithin(
 		changeset: Changeset,
 		env: NodeJS.ProcessEnv,

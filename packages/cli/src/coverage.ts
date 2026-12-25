@@ -56,7 +56,7 @@ export async function coverage(
 		const scheme = store.unauthenticated();
 		if (plan !== undefined && scheme !== undefined)
 			throw new CliError(
-				`--plan cannot name ${options.records}: it reads over ${scheme}://, which authenticates no server; name an https:// or ssh remote`,
+				`--plan cannot name ${options.records}: it reads over ${scheme}, which authenticates no server; name an https:// or ssh remote`,
 			);
 		if (plan !== undefined && store.name === undefined)
 			throw new CliError(
