@@ -97,6 +97,8 @@ export type VerificationFacts = {
 		source: FindingSource;
 		verification: Verification;
 		cited: readonly FileEntries[];
+		// Whether the verifier judged the claim on earlier rounds' reports alone, so no text this round holds was shown.
+		earlier?: boolean;
 	}[];
 	readonly dismissals: readonly { finding: string; record: string }[];
 	// Each candidate's outcome, with the report IDs of every claim the review sent a verifier for it.
@@ -268,22 +270,25 @@ export class ReviewRecords {
 			}));
 		};
 		const texts = [
-			...facts.shown.flatMap(textsOf),
+			...facts.shown.flatMap(textsOf).map((text) => ({ ...text, earlier: false })),
 			// Of an earlier round's record a verifier is shown the carried reports alone, and never its probe.
 			...(facts.carried?.records ?? [])
 				.flatMap(textsOf)
 				.filter(({ record, finding }) => carried.has(`${record} ${finding}`))
-				.map((text) => ({ ...text, probe: null })),
+				.map((text) => ({ ...text, probe: null, earlier: true })),
 		];
 		const payload: VerificationPayloadV6 = {
 			v: 6,
 			claims: [...facts.claims]
 				.sort((a, b) => compare(claimOrder(a), claimOrder(b)))
-				.map(({ id, source, verification, cited }) => {
+				.map(({ id, source, verification, cited, earlier = false }) => {
 					// A verifier is shown a claim's text under the claim's own source, never another level's sighting of the finding.
 					const own = texts.filter(
 						(text) =>
-							text.id === id && text.source.check === source.check && text.source.version === source.version,
+							text.id === id &&
+							text.source.check === source.check &&
+							text.source.version === source.version &&
+							(text.earlier || !earlier),
 					);
 					// A claim with no text closes nothing, so a lens finding's claim without one would be a judgement lost unseen.
 					if (own.length === 0 && source.check.startsWith("lens."))

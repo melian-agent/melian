@@ -133,11 +133,7 @@ async function claimVerification(
 	claim: { readonly id: string; readonly source: FindingSource },
 	context: Context,
 ): Promise<Verification | undefined> {
-	const at = Revision.key(revision);
-	return (
-		(await sightingVerification(reader, root, at, claim.id, claim.source, version, context)) ??
-		(await CarriedVerdicts.read(reader, root, at, context)).verdict(claim, version)
-	);
+	return sightingVerification(reader, root, Revision.key(revision), claim.id, claim.source, version, context);
 }
 
 async function replaced(
@@ -569,8 +565,8 @@ function claimLine(label: string, id: string, severity: Severity | undefined, ea
 	const line = `Claim ${label} finding ${id}${severity === undefined ? "" : `, reported at ${severity}`}`;
 	if (earlier === undefined || (!earlier.alone && earlier.texts === 0)) return line;
 	const origin = earlier.alone
-		? "An earlier round reported it at an earlier head, and the files it cites are unchanged since."
-		: "An earlier round reported it too, at an earlier head, and the files that report cites are unchanged since.";
+		? "An earlier round reported it, at an earlier head."
+		: "An earlier round reported it too, at an earlier head.";
 	const texts =
 		earlier.texts === 0
 			? ""

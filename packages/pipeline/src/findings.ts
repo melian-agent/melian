@@ -1223,9 +1223,8 @@ export async function clearVerifications(
 	revision: string,
 	clears: (claim: string) => boolean = () => true,
 ): Promise<void> {
-	(await CarriedVerdicts.in(tx, root, revision)).clear(clears);
+	let cleared = (await CarriedVerdicts.in(tx, root, revision)).clear(clears);
 	const state = await tx.doc(FindingsDocument, root);
-	let cleared = false;
 	for (const [id, record] of Object.entries(state.items)) {
 		const verdicts = record.verifications?.[revision];
 		if (verdicts === undefined) continue;
@@ -1239,7 +1238,9 @@ export async function clearVerifications(
 	if (cleared) bump(state, [revision]);
 }
 
-// Throws, writing nothing, when `verification` cannot follow the claim's stored report. Says what was kept of it: the
+// Judges this revision's own report of the claim or, where it counts none, an earlier round's. The findings version
+// counts both, so a review reads from it whether a later one judged its claims again. Throws, writing nothing, when
+// `verification` cannot follow the claim's stored report. Says what was kept of it: the
 // whole report, its choice of severity alone, nothing new but a choice the stored report already holds, or its
 // `different` sameness answers alone.
 export async function upsertVerification(
@@ -1251,6 +1252,13 @@ export async function upsertVerification(
 	verification: Verification,
 ): Promise<ReturnType<VerificationRecord["take"]>["taken"]> {
 	const state = await tx.doc(FindingsDocument, root);
+	const carried = await CarriedVerdicts.in(tx, root, revision);
+	if (carried.report({ id, source })?.alone) {
+		const held = JSON.stringify(carried.verdict({ id, source }, verification.version));
+		const taken = carried.record({ id, source }, verification);
+		if (held !== JSON.stringify(carried.verdict({ id, source }, verification.version))) bump(state, [revision]);
+		return taken;
+	}
 	const record = state.items[id];
 	const producer = producerKey(source);
 	if (record?.sightings[revision]?.[producer] === undefined) throw new Error("the claim no longer has a sighting");
@@ -1271,6 +1279,7 @@ export async function upsertVerification(
 	return taken;
 }
 
+// The verdict `upsertVerification` stored on the claim.
 export async function sightingVerification(
 	reader: DocumentReader,
 	root: ConversationId,
@@ -1280,6 +1289,8 @@ export async function sightingVerification(
 	version: string,
 	context: Context,
 ): Promise<Verification | undefined> {
+	const carried = await CarriedVerdicts.read(reader, root, revision, context);
+	if (carried.report({ id, source })?.alone) return carried.verdict({ id, source }, version);
 	return (await reader.snapshot(FindingsDocument, root, context))?.items[id]?.verifications?.[revision]?.[
 		producerKey(source)
 	]?.[version];

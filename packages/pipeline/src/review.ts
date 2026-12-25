@@ -3525,7 +3525,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		);
 	};
 	// `dismissed` is what the review read before its reopen commit; an earlier wave reads its own.
-	const earlier = CarriedFindings.from(options.owed?.carried);
+	const earlier = CarriedFindings.from(options.owed?.carried, changeset.id);
 	const candidatesFor = async (
 		producers: Producer[],
 		lensResult: LensResult | undefined,
@@ -4404,8 +4404,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				result: VerificationResult;
 				dismissals: { finding: string; record: string }[];
 				probed: ReadonlySet<string>;
-				/** The earlier rounds' reports its verifier was shown, and every claim it was asked about. */
-				carried: { sightings: SightingName[]; claims: { id: string; source: FindingSource }[] };
+				/** The earlier rounds' reports its verifier was shown. */
+				sightings: SightingName[];
+				/** The claims each candidate asked its verifier about. */
+				asked: { id: string; source: FindingSource }[][];
 		  }
 		| undefined;
 	let verificationRefused = false;
@@ -4539,12 +4541,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						result: results,
 						dismissals: [...shown].map(([finding, record]) => ({ finding, record })),
 						probed: new Set(asked.flatMap((candidate) => Object.keys(candidate.probes ?? {}))),
-						carried: {
-							sightings: asked.flatMap((candidate) =>
-								Object.values(candidate.carried ?? {}).flatMap(({ sightings }) => sightings),
-							),
-							claims: asked.flatMap(({ state }) => state.claims.map(({ id, source }) => ({ id, source }))),
-						},
+						sightings: asked.flatMap((candidate) =>
+							Object.values(candidate.carried ?? {}).flatMap(({ sightings }) => sightings),
+						),
+						asked: asked.map(({ state }) => state.claims.map(({ id, source }) => ({ id, source }))),
 					};
 				}
 				const ended = Object.values(results).find((result) => result.status === "ended");
@@ -4736,10 +4736,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const carriedVerdicts = await CarriedVerdicts.read(harness, root, reviewed, context);
 		const claims = [
 			...(findings === undefined ? [] : verificationClaims(findings, reviewed, producers, shown)),
-			// Only a claim this revision holds no report of has a verdict here.
-			...(verified?.carried.claims ?? []).flatMap((claim) => {
+			// Only a claim this revision counts no report of has a verdict here.
+			...(verified?.asked.flat() ?? []).flatMap((claim) => {
 				const verdict = carriedVerdicts.verdict(claim, verifierVersion);
-				return verdict === undefined ? [] : [{ ...claim, verification: sharedVerdict(verdict, shown) }];
+				return verdict === undefined
+					? []
+					: [{ ...claim, earlier: true, verification: sharedVerdict(verdict, shown) }];
 			}),
 		];
 		// A claim rests on every file its merged finding cites, which holds each member's evidence; the verdict holds a
@@ -4751,8 +4753,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		for (const merged of judged)
 			for (const id of [merged.id, ...(merged.properties.otherClaims ?? []).map((member) => member.id)])
 				cite(id, merged.cited());
-		// A verdict on an earlier report rests on the files that report cites too.
-		for (const { id } of claims) cite(id, earlier.cited(id));
+		// One verifier read every report of a candidate, earlier ones included, so each verdict rests on the files of all.
+		for (const asked of verified?.asked ?? []) {
+			const files = asked.flatMap(({ id }) => [...(citing.get(id) ?? []), ...earlier.cited(id)]);
+			for (const { id } of asked) cite(id, files);
+		}
 		// Without the entries no claim can state what it rests on, so a failed git writes no verification record.
 		const entries = await TreePairs.ofPaths(changeset.repoRoot, base, head, [
 			...new Set([...citing.values()].flatMap((paths) => [...paths])),
@@ -4775,7 +4780,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							check: verificationCheck,
 							shown,
 							probed: verified.probed,
-							carried: { records: earlier.records, sightings: verified.carried.sightings },
+							carried: { records: earlier.records, sightings: verified.sightings },
 						});
 		// The round waits for the walkthrough for what is left of the wait, and a walkthrough that has not settled by then,
 		// or that failed or is not the one publication posts, leaves it with none.

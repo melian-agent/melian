@@ -1741,10 +1741,7 @@ export const reportVerdict = defineTool({
 					model: lens.model!,
 					version: lens.version,
 				};
-				const taken =
-					sighting === undefined
-						? carried.record(claim, verification)
-						: await upsertVerification(tx, lens.review, at, claim.id, claim.source, verification);
+				const taken = await upsertVerification(tx, lens.review, at, claim.id, claim.source, verification);
 				if (taken === "answers")
 					return [
 						`recorded verdict for ${args.claim}`,

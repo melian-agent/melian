@@ -3,7 +3,7 @@ import {
 	canonicalJson,
 	Finding,
 	type Severity,
-	type SharedRecord,
+	SharedRecord,
 	type StoredFinding,
 	type Verification,
 } from "@melian-agent/core";
@@ -95,7 +95,7 @@ const name = (record: SharedRecord, stored: StoredFinding) => ({ record: record.
 
 describe("the reports earlier rounds left for this review's verifier", () => {
 	it("holds nothing for a review that acts on no answer", () => {
-		const carried = CarriedFindings.from(undefined);
+		const carried = CarriedFindings.from(undefined, changeset);
 		expect(carried).toBe(CarriedFindings.none);
 		expect(carried.records).toEqual([]);
 		expect(carried.speaking()).toEqual([]);
@@ -120,7 +120,7 @@ describe("the reports earlier rounds left for this review's verifier", () => {
 				sightings: [name(high, severe), name(between, middle), name(low, mild)],
 				texts: [claimOf(middle), claimOf(mild)],
 			};
-			const carried = CarriedFindings.from(input(order % 2 === 0 ? records : records.reverse()));
+			const carried = CarriedFindings.from(input(order % 2 === 0 ? records : records.reverse()), changeset);
 			expect(carried.under(claimOf(severe), undefined)).toEqual(expected);
 			expect(carried.speaking()).toEqual([severe]);
 			expect(carried.finder(severe.properties)).toBe("fake/two");
@@ -138,7 +138,7 @@ describe("the reports earlier rounds left for this review's verifier", () => {
 			[both, other],
 			[other, both],
 		]) {
-			const { sightings, texts } = CarriedFindings.from(input(order)).under(claimOf(one), undefined)!;
+			const { sightings, texts } = CarriedFindings.from(input(order), changeset).under(claimOf(one), undefined)!;
 			expect(sightings).toEqual(names);
 			// Two records hold the first text, and the verifier is shown it once, as the claim's own.
 			expect(texts).toEqual([claimOf(two)]);
@@ -147,7 +147,7 @@ describe("the reports earlier rounds left for this review's verifier", () => {
 
 	it("counts this round's own severity, and says the claim is not an earlier round's alone", () => {
 		const stored = finding("a.ts", { severity: "P2" });
-		const carried = CarriedFindings.from(input([lens([stored])]));
+		const carried = CarriedFindings.from(input([lens([stored])]), changeset);
 		expect(carried.under(claimOf(stored), "P1")).toMatchObject({ alone: false, severity: "P1", texts: [] });
 		expect(carried.under(claimOf(stored), "P3")).toMatchObject({ alone: false, severity: "P2" });
 	});
@@ -158,7 +158,10 @@ describe("the reports earlier rounds left for this review's verifier", () => {
 			finding("a.ts", { level: "deep", cites: ["y.ts"] }),
 			finding("b.ts"),
 		];
-		const carried = CarriedFindings.from(input([lens([first, second]), lens([deeper], { level: "deep" })]));
+		const carried = CarriedFindings.from(
+			input([lens([first, second]), lens([deeper], { level: "deep" })]),
+			changeset,
+		);
 		const texts = (stored: readonly StoredFinding[]) => stored.map((each) => canonicalJson(each)).sort();
 		expect(texts(carried.speaking())).toEqual(texts([first, second, deeper]));
 		expect(carried.under(claimOf(first), undefined)!.sightings).toHaveLength(1);
@@ -168,23 +171,37 @@ describe("the reports earlier rounds left for this review's verifier", () => {
 		expect(carried.cited("0".repeat(16))).toEqual([]);
 	});
 
-	it("names no finder for a report whose run ended with no model", () => {
+	it("takes the first model tried as the finder of a report whose run no model finished", () => {
 		const stored = finding("a.ts");
-		expect(CarriedFindings.from(input([lens([stored], { ended: true })])).finder(stored.properties)).toBeUndefined();
+		expect(CarriedFindings.from(input([lens([stored], { ended: true })]), changeset).finder(stored.properties)).toBe(
+			"fake/one",
+		);
+	});
+
+	it("refuses a record of another changeset", () => {
+		const record = lens([finding("a.ts")]);
+		const elsewhere = SharedRecord.parseEnvelope({ ...record.toJSON(), changeset: "d".repeat(64) });
+		expect(() => CarriedFindings.from(input([record]), "d".repeat(64))).toThrow(
+			`the answer carries record ${record.id} of another changeset`,
+		);
+		expect(CarriedFindings.from(input([elsewhere]), "d".repeat(64)).records).toHaveLength(1);
 	});
 
 	it("refuses a report whose record is not given, or does not hold it", () => {
 		const stored = finding("a.ts");
 		const record = lens([stored]);
 		const refusal = `the answer carries a report of lens record ${record.id} that no record given holds`;
-		expect(() => CarriedFindings.from(input([record], []))).toThrow(refusal);
+		expect(() => CarriedFindings.from(input([record], []), changeset)).toThrow(refusal);
 		const reworded = { ...input([record]) };
 		const other = finding("a.ts", { why: "Reworded" });
 		expect(() =>
-			CarriedFindings.from({
-				...reworded,
-				candidates: [{ id: other.properties.id, sightings: [{ record: record.id, finding: other, cited: [] }] }],
-			}),
+			CarriedFindings.from(
+				{
+					...reworded,
+					candidates: [{ id: other.properties.id, sightings: [{ record: record.id, finding: other, cited: [] }] }],
+				},
+				changeset,
+			),
 		).toThrow(refusal);
 	});
 });
@@ -251,8 +268,8 @@ describe("the verdicts on earlier reports", () => {
 		const { state, verdicts } = await opened();
 		expect(verdicts.report(claim)).toBeUndefined();
 		expect(verdicts.verdict(claim, "v1")).toBeUndefined();
-		verdicts.expect(claim, { severity: "P1", ruleId: "wrong-result" });
-		expect(verdicts.report(claim)).toEqual({ severity: "P1", ruleId: "wrong-result" });
+		verdicts.expect(claim, { alone: true, severity: "P1", ruleId: "wrong-result" });
+		expect(verdicts.report(claim)).toEqual({ alone: true, severity: "P1", ruleId: "wrong-result" });
 		expect(verdicts.verdict(claim, "v1")).toBeUndefined();
 		expect(verdicts.record(claim, verdict())).toBe("whole");
 		expect(verdicts.record(claim, verdict({ version: "v2", reason: "Again." }))).toBe("whole");
@@ -260,6 +277,7 @@ describe("the verdicts on earlier reports", () => {
 			revisions: {
 				r: {
 					[key]: {
+						alone: true,
 						severity: "P1",
 						ruleId: "wrong-result",
 						verdicts: { v1: verdict(), v2: verdict({ version: "v2", reason: "Again." }) },
@@ -282,7 +300,7 @@ describe("the verdicts on earlier reports", () => {
 
 	it("takes a later verdict by the rule for a finding's own report", async () => {
 		const { verdicts } = await opened();
-		verdicts.expect(claim, { severity: "P1", ruleId: "wrong-result" });
+		verdicts.expect(claim, { alone: true, severity: "P1", ruleId: "wrong-result" });
 		verdicts.record(claim, verdict());
 		expect(() => verdicts.record(claim, verdict({ verdict: "refuted" }))).toThrow(
 			"this claim is already judged plausible",
@@ -303,10 +321,10 @@ describe("the verdicts on earlier reports", () => {
 	it("keeps a verdict when its claim is expected again, beside every other claim", async () => {
 		const { state, verdicts } = await opened();
 		const other = { id: "e".repeat(16), source: source() };
-		verdicts.expect(claim, { severity: "P1", ruleId: "wrong-result" });
+		verdicts.expect(claim, { alone: true, severity: "P1", ruleId: "wrong-result" });
 		verdicts.record(claim, verdict());
-		verdicts.expect(other, { severity: "P3", ruleId: "wrong-result" });
-		verdicts.expect(claim, { severity: "P2", ruleId: "wrong-result" });
+		verdicts.expect(other, { alone: true, severity: "P3", ruleId: "wrong-result" });
+		verdicts.expect(claim, { alone: true, severity: "P2", ruleId: "wrong-result" });
 		expect(verdicts.verdict(claim, "v1")).toEqual(verdict());
 		expect(verdicts.report(claim)!.severity).toBe("P2");
 		expect(Object.keys(state.revisions.r as object)).toHaveLength(2);
@@ -315,15 +333,16 @@ describe("the verdicts on earlier reports", () => {
 	it("drops the claims it is told to, and the revision once it holds none", async () => {
 		const kept = { other: { x: {} } };
 		const { state, verdicts } = await opened({ ...kept });
-		verdicts.clear(() => true);
+		expect(verdicts.clear(() => true)).toBe(false);
 		expect(state.revisions).toEqual(kept);
 		const other = { id: "e".repeat(16), source: source() };
-		verdicts.expect(claim, { severity: "P1", ruleId: "wrong-result" });
-		verdicts.expect(other, { severity: "P1", ruleId: "wrong-result" });
-		verdicts.clear((each) => each === key);
+		verdicts.expect(claim, { alone: true, severity: "P1", ruleId: "wrong-result" });
+		verdicts.expect(other, { alone: true, severity: "P1", ruleId: "wrong-result" });
+		expect(verdicts.clear(() => false)).toBe(false);
+		expect(verdicts.clear((each) => each === key)).toBe(true);
 		expect(verdicts.report(claim)).toBeUndefined();
 		expect(verdicts.report(other)).toBeDefined();
-		verdicts.clear(() => true);
+		expect(verdicts.clear(() => true)).toBe(true);
 		expect(state.revisions).toEqual(kept);
 	});
 
@@ -379,6 +398,14 @@ describe("a verification record of earlier reports", () => {
 		expect(claimsOf(write(facts([fresh], now, { carried })))[0]!.from).toEqual(names);
 		expect(claimsOf(write(facts([], now, { carried })))[0]!.from).toEqual([name(earlier, then)]);
 		expect(claimsOf(write(facts([fresh], now)))[0]!.from).toEqual([name(fresh, now)]);
+	});
+
+	it("names no text of this round for a claim judged on earlier reports alone", () => {
+		const [now, then] = [finding("a.ts", { why: "Now" }), finding("a.ts", { why: "Then" })];
+		const [fresh, earlier] = [lens([now]), lens([then])];
+		const given = facts([fresh], now, { carried: { records: [earlier], sightings: [name(earlier, then)] } });
+		const claims = given.claims.map((claim) => ({ ...claim, earlier: true }));
+		expect(claimsOf(write({ ...given, claims }))[0]!.from).toEqual([name(earlier, then)]);
 	});
 
 	it("never says a verifier was shown an earlier record's probe", () => {

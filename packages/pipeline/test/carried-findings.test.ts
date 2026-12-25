@@ -15,10 +15,12 @@ import {
 	type StoredFinding,
 	type VerificationPayloadV6,
 } from "@melian-agent/core";
+import { RecordedDecider } from "@melian-agent/decisions";
 import {
 	backgroundContext as context,
 	createMemoryStorage,
 	createReviewRegistry,
+	decisionExtension,
 	type Harness,
 	openHarness,
 	recordDismissal,
@@ -74,11 +76,18 @@ afterEach(async () => {
 	rmSync(repo, { recursive: true, force: true });
 });
 
+// Triage that sends the correctness lens to a quick look, which escalates to careful on a P1.
+const quickly = new RecordedDecider({
+	triage: { version: "1", answers: { correctness: { distribution: { quick: 1 } } } },
+});
+
 async function host(): Promise<{ harness: Harness; fake: ReturnType<typeof createFakeModels> }> {
 	const fake = createFakeModels({ models: [{ id: "heavy" }, { id: "other" }, { id: "judge" }] });
+	const registry = createReviewRegistry();
+	registry.install(decisionExtension(quickly));
 	const harness = await openHarness(createMemoryStorage(), {
 		models: fake.models,
-		registry: createReviewRegistry(),
+		registry,
 		settings: { retry: { enabled: false } },
 	});
 	open.push(harness);
@@ -109,11 +118,14 @@ type Round = {
 	readonly routed?: boolean;
 	// Whether the correctness lens is one of the round's, as it is by default.
 	readonly correctness?: boolean;
+	// The correctness lens's replies when it runs at quick first and escalates: the quick run's, then the careful run's.
+	readonly escalates?: Parameters<typeof scriptConversations>[1][number]["replies"];
 };
 
 // One round of the correctness lens, and the contracts lens when it is given reports, on the branch as it stands, on a host of its own unless `on` names one.
 async function round(store: MemoryRecordStore, options: Round) {
 	const { reports = [], contracts, verifier = {}, carried, on, model = "heavy", routed = false } = options;
+	const { escalates } = options;
 	const own = options.correctness ?? true;
 	const { harness, fake } = on ?? (await host());
 	const [heavy, judge] = [fake.ref(model), fake.ref("judge")];
@@ -121,15 +133,17 @@ async function round(store: MemoryRecordStore, options: Round) {
 		...defaultConfig,
 		tiers: { full: [...(own ? ["lens.correctness"] : []), ...(contracts === undefined ? [] : ["lens.contracts"])] },
 		stages: { "pull-request": "full" },
+		...(escalates === undefined ? {} : { triage: { escalateAt: "P1" as const } }),
 		models: {
 			heavy: { model: `${heavy.provider}/${heavy.modelId}` },
+			...(escalates === undefined ? {} : { medium: { model: `${heavy.provider}/${heavy.modelId}` } }),
 			...(routed ? { verifier: { model: `${judge.provider}/${judge.modelId}` } } : {}),
 		},
 	};
 	const requests = scriptConversations(
 		fake,
 		[
-			{ match: correctness, replies: repliesOf(reports) },
+			{ match: correctness, replies: escalates ?? repliesOf(reports) },
 			...(contracts === undefined ? [] : [{ match: contractsPrompt, replies: repliesOf(contracts) }]),
 			...(verifier === false ? [{ match: verifierMarker, replies: [] }] : []),
 		],
@@ -148,6 +162,7 @@ async function round(store: MemoryRecordStore, options: Round) {
 		models: fake.review,
 		checks: [],
 		records: store,
+		...(escalates === undefined ? {} : { decider: quickly }),
 		...(carried === undefined
 			? {}
 			: {
@@ -230,7 +245,7 @@ describe("a review that carries earlier rounds' findings", { timeout: 60_000 }, 
 		expect(second.asked).toHaveLength(1);
 		const [asked] = second.asked;
 		expect(systemPromptOf(asked!)).toContain(
-			`Claim c1 finding ${id}, reported at P1. An earlier round reported it at an earlier head, and the files it cites are unchanged since. Judge it against the present head.\n`,
+			`Claim c1 finding ${id}, reported at P1. An earlier round reported it, at an earlier head. Judge it against the present head.\n`,
 		);
 		expect(asked!.map(textOf).join("\n")).toContain(report.failureScenario);
 
@@ -274,7 +289,7 @@ describe("a review that carries earlier rounds' findings", { timeout: 60_000 }, 
 		expect(second.asked).toHaveLength(1);
 		const [asked] = second.asked;
 		expect(systemPromptOf(asked!)).toContain(
-			`Claim c1 finding ${id}, reported at P1. An earlier round reported it too, at an earlier head, and the files that report cites are unchanged since. Judge it against the present head. The claim comes with 1 further text an earlier round gave it.`,
+			`Claim c1 finding ${id}, reported at P1. An earlier round reported it too, at an earlier head. Judge it against the present head. The claim comes with 1 further text an earlier round gave it.`,
 		);
 		const shown = asked!.map(textOf).join("\n");
 		expect(shown).toContain(again.failureScenario);
@@ -430,6 +445,118 @@ describe("a review that carries earlier rounds' findings", { timeout: 60_000 }, 
 		expect(await on.harness.snapshot(CarriedVerdictsDocument, root.id, context)).toEqual({ revisions: {} });
 	});
 
+	describe("a quick report the escalated run settles this time", () => {
+		const reworded = { ...report, failureScenario: "A caller that doubles a gets 4." };
+		// A quick run whose P1 the careful run neither restated nor refuted, so the quick report stands, unjudged.
+		async function left(store: MemoryRecordStore) {
+			const escalates = [...repliesOf([report]), ...repliesOf([])];
+			const first = await round(store, { escalates, verifier: false });
+			push();
+			const carried = await carry(first.stored);
+			expect(carried.candidates).toHaveLength(1);
+			const [{ id, sightings }] = carried.candidates as [CarriedInput["candidates"][number]];
+			expect(sightings.map(({ finding }) => (finding as StoredFinding).properties.source.version)).toEqual([
+				expect.stringMatching(/@quick$/),
+			]);
+			const from = sightings.map(({ record, finding }) => ({ record, finding: canonicalHash(finding) }));
+			return { carried, id, from };
+		}
+
+		it("is judged as an earlier report, though this round's quick run made it too, when the careful run restates it", async () => {
+			const store = new MemoryRecordStore({ payloads: reviewPayloads });
+			const { carried, id, from } = await left(store);
+			const second = await round(store, {
+				carried,
+				escalates: [...repliesOf([reworded]), ...repliesOf([reworded])],
+			});
+			expect(second.asked).toHaveLength(1);
+			const byLevel = new Map(second.claims.map((claim) => [claim.source.version!.split("@")[1], claim]));
+			expect([...byLevel.keys()].sort()).toEqual(["careful", "quick"]);
+			// It names the text the verifier was shown, never this round's quick text, which no verifier read.
+			expect(byLevel.get("quick")).toMatchObject({ id, from, verification: { verdict: "confirmed" } });
+			expect((await answerOf(second.stored)).candidates).toEqual([]);
+		});
+
+		it("is judged as an earlier report when the careful run refutes this round's", async () => {
+			const store = new MemoryRecordStore({ payloads: reviewPayloads });
+			const { carried, id, from } = await left(store);
+			const second = await round(store, {
+				carried,
+				escalates: [...repliesOf([reworded]), ...repliesOf([{ ...report, refuted: id } as typeof report])],
+			});
+			expect(second.asked).toHaveLength(1);
+			expect(second.claims).toMatchObject([{ id, from, verification: { verdict: "confirmed" } }]);
+			expect((await answerOf(second.stored)).candidates).toEqual([]);
+		});
+	});
+
+	it("lowers a claim from the strictest severity any of its reports has", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried, id } = await unjudged(store);
+		const second = await round(store, {
+			carried,
+			reports: [{ ...report, severity: "P2" }],
+			verifier: {
+				[id]: {
+					verdict: "confirmed",
+					evidence: [{ file: "src/a.ts", line: 1, role: "context" }],
+					lower: { severity: "P2", reason: "Nobody reads a yet." },
+				},
+			},
+		});
+		expect(second.claims).toMatchObject([
+			{ id, verification: { choice: "lowered", lowered: { from: "P1", to: "P2" } } },
+		]);
+	});
+
+	it("never lowers an earlier report of an injection attempt", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const attempt = { ...report, rule: "melian/injection-attempt" };
+		const first = await round(store, { reports: [attempt], verifier: false });
+		push();
+		const carried = await carry(first.stored);
+		const { id } = carried.candidates[0]!;
+		const second = await round(store, {
+			carried,
+			verifier: {
+				[id]: {
+					verdict: "confirmed",
+					evidence: [{ file: "src/a.ts", line: 1, role: "context" }],
+					lower: { severity: "P2", reason: "Harmless." },
+				},
+			},
+		});
+		expect(second.claims).toMatchObject([{ id, verification: { choice: "refused" } }]);
+	});
+
+	it("shows no dismissed finding an earlier report may restate, so this host's dismissal does not pass to it", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		commit(repo, { "src/a.ts": lines("export const a = 2;", "export const b = 2;") });
+		const first = await round(store, { reports: [report], verifier: false });
+		const on = await host();
+		// The same rule over both lines, so its snippet, and its ID, differ from the earlier report's.
+		const wider = { ...report, endLine: 2 };
+		const local = await round(new MemoryRecordStore({ payloads: reviewPayloads }), { reports: [wider], on });
+		const dismissed = sightingsOf(local.lens[0]!)[0]!.properties.id;
+		await recordDismissal({
+			harness: on.harness,
+			repoRoot: repo,
+			revision: local.changeset.revision,
+			id: dismissed,
+			dismissal: { by: "a@example.com", reason: "Known.", at: "2026-12-25T00:00:00.000Z", kind: "wont-fix" },
+		});
+		push();
+		const carried = await carry(first.stored);
+		expect(carried.candidates[0]!.id).not.toBe(dismissed);
+		// Without the earlier report, the verifier is shown the dismissed finding and asked whether this restates it.
+		const fresh = await round(new MemoryRecordStore({ payloads: reviewPayloads }), { reports: [report], on });
+		expect(systemPromptOf(fresh.asked[0]!)).toContain(`Dismissed d1 finding ${dismissed}`);
+		push();
+		const second = await round(store, { carried, reports: [report], on });
+		expect(second.asked).toHaveLength(1);
+		expect(systemPromptOf(second.asked[0]!)).not.toContain(`Dismissed d1 finding ${dismissed}`);
+	});
+
 	it("refuses a carried report none of the records given holds", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
 		const { carried } = await unjudged(store);
@@ -456,6 +583,31 @@ describe("one verdict on a defect two lenses reported (issue 792)", { timeout: 6
 			{ open: [], verified: [verification!.id] },
 			{ open: [], verified: [verification!.id] },
 		]);
+	});
+
+	it.each([
+		["both reports are an earlier round's", {}],
+		["the wider report is this round's", { reports: [report] }],
+	])("reopens a carried report once a file its verdict rests on changes, when %s", async (_, now) => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const first = await round(store, {
+			reports: Object.keys(now).length === 0 ? [report] : [],
+			contracts: [other],
+			verifier: false,
+		});
+		push();
+		const carried = await carry(first.stored);
+		const narrow = carried.candidates.find(
+			({ sightings }) => (sightings[0]!.finding as StoredFinding).ruleId === "changed-return",
+		)!;
+		const { claims, stored } = await round(store, { carried, contracts: [], ...now });
+		expect(claims.map(({ cited }) => cited.map(({ path }) => path))).toEqual([
+			["src/a.ts", "src/caller.ts"],
+			["src/a.ts", "src/caller.ts"],
+		]);
+		expect((await answerOf(stored)).candidates).toEqual([]);
+		commit(repo, { "src/caller.ts": lines("export const reads = 'b';") });
+		expect((await answerOf(stored)).candidates.map(({ id }) => id)).toEqual([narrow.id]);
 	});
 
 	it("reopens each once a file the verdict rests on changes, the one that never cited it included", async () => {
