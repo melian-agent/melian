@@ -196,6 +196,18 @@
 			"ancestorTitles": ["a root Melian's copy in Docker on gVisor"],
 			"title": "keeps a host process running as nobody out of the copy while a container writes it",
 			"reason": "Docker on gVisor runs on Linux with Docker Engine and runsc registered as a runtime, and neither runner has runsc; run the file on a Linux host that does, with MELIAN_WORKSPACE_DOCKER=1."
+		},
+		{
+			"file": "packages/pipeline/test/docker-workspace-real.test.ts",
+			"ancestorTitles": ["a Melian killed mid-command"],
+			"title": "leaves a container and a folder that the next open ends and removes, and a live Melian's stay",
+			"reason": "Docker on gVisor runs on Linux with Docker Engine and runsc registered as a runtime, and neither runner has runsc; run the file on a Linux host that does, with MELIAN_WORKSPACE_DOCKER=1."
+		},
+		{
+			"file": "packages/pipeline/test/docker-workspace-real.test.ts",
+			"ancestorTitles": ["a Melian killed mid-command"],
+			"title": "removes no container but one whose own label names an owner that is gone",
+			"reason": "Docker on gVisor runs on Linux with Docker Engine and runsc registered as a runtime, and neither runner has runsc; run the file on a Linux host that does, with MELIAN_WORKSPACE_DOCKER=1."
 		}
 	]
 }
