@@ -307,6 +307,12 @@ const outputLimits = { maxBytes: 64 * 1024, maxLines: maxReadLines + 50 } as con
 /** The bounds every lens tool cuts what it shows to, below Pi's output limits, which a lens run's key holds. */
 export const lensToolLimits = Object.freeze({ shownBytes: maxShownBytes, readLines: maxReadLines });
 
+// Half of a character in a model's arguments becomes the replacement character before any tool reads them, since no record
+// holds a lone surrogate and an argument kept as written would fail the review as it exports.
+function wellFormed(args: unknown): unknown {
+	return JSON.parse(JSON.stringify(args), (_, value) => (typeof value === "string" ? value.toWellFormed() : value));
+}
+
 // `argumentBytes` rides on the registration as data, beside `outputLimits`, so a lens run's key can hold it.
 function defineLensTool<T extends TSchema>(tool: ToolRegistration<T>, limit = 8192) {
 	return Object.assign(
@@ -323,7 +329,7 @@ function defineLensTool<T extends TSchema>(tool: ToolRegistration<T>, limit = 81
 						type: "toolCall",
 						id: "",
 						name: tool.name,
-						arguments: args as ToolCall["arguments"],
+						arguments: wellFormed(args) as ToolCall["arguments"],
 					});
 				} catch (error) {
 					throw new Error(
@@ -1613,25 +1619,23 @@ async function findingFromCall(args: ReportFindingInput, lens: LensPolicy, revie
 					hash: snippetHash(introducing.added),
 				};
 	const { severity } = args;
-	// A record holds no lone surrogate, so half of a character is stored as the replacement character.
-	const what = args.explanation.what.toWellFormed();
 	return Finding.create({
 		rule: args.rule === otherDefectRuleId ? otherDefectRuleOf(lens.name) : args.rule,
-		message: what,
+		message: args.explanation.what,
 		file: path,
 		startLine: args.line,
 		...(args.endLine === undefined ? {} : { endLine }),
 		snippet,
 		occurrence: snippetOccurrence(content, snippet, { startLine: args.line, endLine }),
 		cause,
-		failureScenario: args.failureScenario.toWellFormed(),
+		failureScenario: args.failureScenario,
 		evidence,
 		...(trigger === undefined ? {} : { trigger }),
 		severity,
 		explanation: {
-			what,
-			whyHere: args.explanation.why.toWellFormed(),
-			whatToDo: args.explanation.fix.toWellFormed(),
+			what: args.explanation.what,
+			whyHere: args.explanation.why,
+			whatToDo: args.explanation.fix,
 		},
 		// A probing level's planner reports under a source of its own, so the prober's report of the same finding stands
 		// beside it rather than replacing it.
@@ -1654,7 +1658,7 @@ const reportFindingTool = defineTool({
 	prepareArguments: (args) => {
 		const problem = malformed(args);
 		if (problem !== undefined) throw new Error(problem);
-		return args as ReportFindingInput;
+		return wellFormed(args) as ReportFindingInput;
 	},
 	replay: "safe",
 	execute: async (args, api, context) => {
@@ -1683,7 +1687,7 @@ const reportVerdictTool = defineTool({
 			throw new Error(
 				`report_verdict needs claim c1 (or another supplied label), answers { code, guard, base } each yes, no or unknown, verdict confirmed, plausible or refuted, reason (1–2000 characters), optional correction (1–2000 characters), and evidence locations { file, line, endLine?, role, revision? }, and matches { <dismissed finding ID>: same or different } for each dismissed finding listed. It takes an optional lower, { severity, reason } to lower one step or "none" to keep the severity: ${error.instancePath} ${error.message}`,
 			);
-		const prepared = args as ReportVerdictInput;
+		const prepared = wellFormed(args) as ReportVerdictInput;
 		if (prepared.verdict === "refuted" && (prepared.evidence?.length ?? 0) === 0)
 			throw new Error("a refuted verdict requires evidence locations naming the code that prevents the failure");
 		return prepared;
@@ -1779,13 +1783,12 @@ const reportVerdictTool = defineTool({
 								: "refused";
 				const verification: Verification = {
 					verdict: args.verdict,
-					// Half of a character is stored as the replacement character, as a finding's text is.
-					reason: args.reason.toWellFormed(),
-					...(args.correction === undefined ? {} : { correction: args.correction.toWellFormed() }),
+					reason: args.reason,
+					...(args.correction === undefined ? {} : { correction: args.correction }),
 					answers: { ...args.answers },
 					...(evidence.length === 0 ? {} : { evidence }),
 					...(choice === "lowered"
-						? { lowered: { from: severity, to: lower!.severity, reason: lower!.reason.toWellFormed() } }
+						? { lowered: { from: severity, to: lower!.severity, reason: lower!.reason } }
 						: {}),
 					...(choice === undefined ? {} : { choice }),
 					...(listed.length === 0 ? {} : { matches: { ...args.matches } }),

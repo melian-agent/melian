@@ -963,6 +963,22 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(verdict.status).toBe("passed");
 	});
 
+	it("exports the reason a prober closed a probe with, half of a character in it stored as the replacement character", async () => {
+		const { run } = await review(
+			{
+				planner: plan,
+				prober: [
+					call("run_probe", { attack: 1, script: broken }),
+					(messages) =>
+						call("skip_attack", { attack: 1, probe: probeOf(messages), reason: "a syntax error \ud800" }),
+					fauxAssistantMessage("Reported 0 findings."),
+				],
+			},
+			{ records: new MemoryRecordStore({ payloads: reviewPayloads }) },
+		);
+		expect(record((await run).verdict).reason).toMatch(/never exercised it: "a syntax error \ufffd"$/);
+	});
+
 	it("leaves an attack unanswered when it closes one failed probe and another failed probe of it stands", async () => {
 		let first = "";
 		const { run } = await review({
