@@ -4291,17 +4291,17 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			CoverageReader.of(
 				RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
 				changeset,
-			).read(present({ world: W2, sides: R2 }), policy).findings[0];
+			).read(present({ world: W2, sides: R2 }), policy);
 
 		it("asks no check of a variant that does not own its record, and needs no digest for one its version names", () => {
 			const made = standing();
 			const closed = { refuted: [made.verification.id], open: [] };
-			expect(judge(made.records, policyOf([correctness, otherVariant()]))).toMatchObject(closed);
+			expect(judge(made.records, policyOf([correctness, otherVariant()])).findings[0]).toMatchObject(closed);
 			expect(
 				judge(
 					made.records,
 					policyOf([correctness], () => undefined),
-				),
+				).findings[0],
 			).toMatchObject(closed);
 		});
 
@@ -4313,11 +4313,13 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 				report: finding("a.ts", { why: "Guarded now" }),
 			});
 			const closed = { refuted: [made.verification.id], open: [] };
-			expect(judge(made.records, policyOf([security, correctness]))).toMatchObject(closed);
+			expect(judge(made.records, policyOf([security, correctness])).findings[0]).toMatchObject(closed);
 			// Of two variants, the one the record's digest names owns it alone.
 			const ownDigest = (_: string, lens: Pick<Lens, "version">) =>
 				digestOf(correctness, lens.version === correctness.version ? {} : { floor: "deep" });
-			expect(judge(made.records, policyOf([correctness, otherVariant()], ownDigest))).toMatchObject(closed);
+			expect(judge(made.records, policyOf([correctness, otherVariant()], ownDigest)).findings[0]).toMatchObject(
+				closed,
+			);
 		});
 
 		it("needs a check from every present variant that owns its record, each for itself", () => {
@@ -4330,14 +4332,19 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			});
 			const other = otherVariant();
 			const both = policyOf([correctness, other]);
-			expect(judge(made.records, lenses())).toMatchObject({ refuted: [made.verification.id], open: [] });
-			expect(judge(made.records, both)).toMatchObject({ refuted: [], open: open(made) });
+			expect(judge(made.records, lenses()).findings[0]).toMatchObject({ refuted: [made.verification.id], open: [] });
+			expect(judge(made.records, both).findings[0]).toMatchObject({ refuted: [], open: open(made) });
+			expect(judge(made.records, both).checks).toEqual([]);
 			const report = finding("a.ts", { why: "Guarded now", version: other.version });
 			const checking = answered(run({ world: W2, sides: R2, version: other.version }), made.entry, report, W2);
 			const shown = run({ world: W2, sides: R2, version: other.version, sightings: [report] });
 			const claim = onCheck(judged([shown], report, W2, "refuted", { sides: R2 }), checking, made.entry);
 			const all = [...made.records, checking, claim, round(R2, [checking, claim])];
-			expect(judge(all, both)).toMatchObject({ refuted: [made.verification.id, claim.id].sort(), open: [] });
+			expect(judge(all, both).findings[0]).toMatchObject({
+				refuted: [made.verification.id, claim.id].sort(),
+				open: [],
+			});
+			expect(judge(all, both).checks).toHaveLength(2);
 		});
 
 		it("no longer pays a fallen sighting's debt once a check refutes it", () => {

@@ -428,7 +428,7 @@ class CountedRead {
 // field of 4. A test for 4 alone would skip a version 5 record's sightings and injection flags.
 const citesEntries = (payload: { v?: unknown }) => payload.v === 4 || payload.v === 5;
 
-/** A finding a counted record sighted, with the entries it states of each file it cites. */
+// A finding a counted record sighted, with the entries it states of each file it cites.
 class Sighting {
 	readonly record: CountedRead;
 	readonly finding: Finding;
@@ -882,11 +882,7 @@ export class CoverageReader {
 			});
 		const checks = new FixChecks(counted, present, (model) => lenses.verifierAccepts(model), judgements);
 		const confirmed = new Map<string, ReadCheck>();
-		const checked = (variant: { name: string; version: string }, sighting: Sighting) => {
-			const check = checks.confirmed(variant, sighting);
-			if (check !== undefined) confirmed.set(canonicalJson(check), check);
-			return check;
-		};
+		const list = (check: ReadCheck) => confirmed.set(canonicalJson(check), check);
 		// What closes a standing sighting: the verifier's own claims on it, and the confirmed check of every present variant
 		// that owns its record, each answering for itself. A file outside the change has no policy digest here, so no check does.
 		const closing = (sighting: Sighting): readonly Closing[] => {
@@ -896,14 +892,14 @@ export class CoverageReader {
 				.map((lens) => ({ name: lens.name, version: lens.version, digest: lenses.digest(path, lens)?.value }));
 			const found = variants
 				.filter((variant) => sighting.record.speaksFor(variant, path, variants))
-				.map((variant) => checked(variant, sighting));
+				.map((variant) => checks.confirmed(variant, sighting));
 			const all = found.filter((check) => check !== undefined);
+			// A check by some of the variants closes nothing, so the answer does not list it.
+			const closed = all.length === found.length ? all : [];
+			for (const check of closed) list(check);
 			return [
 				...judgements.closing(sighting),
-				...(all.length === found.length ? all : []).map(({ verification }) => ({
-					record: verification,
-					verdict: "refuted" as const,
-				})),
+				...closed.map(({ verification }) => ({ record: verification, verdict: "refuted" as const })),
 			];
 		};
 		// A fallen sighting's debt ends once a sighting of its finding by the variant stands again at its severity or higher,
@@ -919,8 +915,12 @@ export class CoverageReader {
 					!closing(each).some(({ verdict }) => verdict === "refuted"),
 			);
 		const owing = new Set<Sighting>();
-		const ended = (variant: { name: string; version: string }, fallen: Sighting) =>
-			resighted(variant, fallen) || checked(variant, fallen) !== undefined;
+		const ended = (variant: { name: string; version: string }, fallen: Sighting) => {
+			if (resighted(variant, fallen)) return true;
+			const check = checks.confirmed(variant, fallen);
+			if (check !== undefined) list(check);
+			return check !== undefined;
+		};
 		const { rows, stopped } = this.#rows(present, lenses, voids, ended, owing);
 		const ids = sorted(counted.sightings.map(({ finding }) => finding.id));
 		const candidates: ReadCandidate[] = [];
