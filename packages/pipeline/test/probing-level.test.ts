@@ -6462,6 +6462,58 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		]);
 	});
 
+	// Dismisses the one path-traversal finding as `melian dismiss` does.
+	const dismissAt = async (changeset: Changeset) => {
+		const reviewer = harness!.harness;
+		const root = await reviewer.root(backgroundContext);
+		const items = (await reviewer.snapshot(FindingsDocument, root.id, backgroundContext))!.items;
+		await recordDismissal({
+			harness: reviewer,
+			revision: changeset.revision,
+			id: Object.keys(items)[0]!,
+			dismissal: {
+				by: "reviewer",
+				reason: "the caller bounds the path",
+				at: "2026-12-25T00:00:00.000Z",
+				kind: "false-positive",
+			},
+			repoRoot: repo,
+		});
+	};
+	const push = () => {
+		writeFiles(repo, { "src/other.ts": "export const other = 1;\n" });
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "-m", "second push");
+	};
+
+	it.each([
+		["one revision", false],
+		["two pushes", true],
+	])("reuses a probing run on unchanged code after a dismissal: %s", async (_, pushed) => {
+		const fake = createFakeModels();
+		const scripts = { planner: plan, prober: probing(failing) };
+		const again = async () => {
+			const next = await review(scripts, { fake });
+			await next.run.catch(() => undefined);
+			return { ran: [next.requests[planner]!.length, next.requests[prober]!.length], next };
+		};
+		const first = await again();
+		expect(first.ran[0]).toBeGreaterThan(0);
+		if (pushed) {
+			push();
+			expect((await again()).ran[0]).toBeGreaterThan(0);
+		}
+		const plain = await again();
+		await dismissAt(plain.next.changeset);
+		const dismissed = await again();
+		const settled = await again();
+		expect({ plain: plain.ran, dismissed: dismissed.ran, settled: settled.ran }).toEqual({
+			plain: [0, 0],
+			dismissed: [0, 0],
+			settled: [0, 0],
+		});
+	});
+
 	it("plans from the findings of the revision before this one, never a later one", async () => {
 		const fake = createFakeModels();
 		const scripts = { planner: plan, prober: probing(failing) };
