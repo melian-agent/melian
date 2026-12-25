@@ -450,6 +450,7 @@ describe("RecordedRound.read at a round's basis", () => {
 			dismissed: [],
 			candidate: true,
 			open: names,
+			advice: [],
 		});
 		const written = await skipping(basisOf(), { resolves: [found] });
 
@@ -939,6 +940,7 @@ describe("a dismissal past a round that names a basis", () => {
 			dismissed: [],
 			candidate: false,
 			open: open ? [nameOf(run, found)] : [],
+			advice: [],
 		});
 		const written = await skipping(basisOf(), { resolves: [dismissed, other] });
 		const envelopes = [...written, await dismissal(dismissed, written)];
