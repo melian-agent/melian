@@ -772,7 +772,6 @@ class Judgements {
 	// claim `closing` gives for it, or by a dismissal that applies to it. `fallen` are its fallen sightings still owed, which
 	// nothing here closes. The finding is decided only once every open sighting is closed.
 	of(
-		id: string,
 		standing: readonly Sighting[],
 		fallen: readonly Sighting[],
 		closing: (sighting: Sighting) => readonly Closing[],
@@ -1145,7 +1144,6 @@ export class CoverageReader {
 					judgements.dismissed(sighting).length === 0,
 			);
 			const state = judgements.of(
-				id,
 				standing.filter((sighting) => !advice.includes(sighting)),
 				fallen,
 				claimed,
