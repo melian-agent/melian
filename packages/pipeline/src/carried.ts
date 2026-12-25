@@ -102,11 +102,6 @@ export class CarriedFindings {
 		return new CarriedFindings(records, claims);
 	}
 
-	/** Whether an earlier report of the finding `id` is carried. */
-	has(id: string): boolean {
-		return this.#all().some(({ finding }) => finding.id === id);
-	}
-
 	/** The strictest report of each claim, which speaks for a claim this revision holds no report of. */
 	speaking(): StoredFinding[] {
 		return [...this.#claims.values()].map(([first]) => first!.finding.toJSON());

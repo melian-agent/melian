@@ -192,6 +192,7 @@ async function carry(stored: readonly RecordEnvelope[]): Promise<CarriedInput> {
 	};
 }
 
+const carriedLens = ({ records }: CarriedInput) => records.map((each) => SharedRecord.parseEnvelope(each));
 const push = () => commit(repo, { "src/other.ts": lines("export const other = 1;") });
 const sightingsOf = (record: SharedRecord) =>
 	(record.payload as LensPayload).sightings.map(({ finding }) => finding as StoredFinding);
@@ -372,6 +373,43 @@ describe("a review that carries earlier rounds' findings", { timeout: 60_000 }, 
 		});
 		push();
 		expect((await round(store, { carried, on })).asked).toHaveLength(1);
+	});
+
+	it("asks nothing about a finding this host dismissed, once nothing is carried", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const on = await host();
+		const first = await round(store, { reports: [report], verifier: false, on });
+		await recordDismissal({
+			harness: on.harness,
+			repoRoot: repo,
+			revision: first.changeset.revision,
+			id: sightingsOf(first.lens[0]!)[0]!.properties.id,
+			dismissal: { by: "a@example.com", reason: "Known.", at: "2026-12-25T00:00:00.000Z", kind: "wont-fix" },
+		});
+		push();
+		expect((await round(store, { reports: [report], on })).asked).toHaveLength(0);
+	});
+
+	it("judges one lens's earlier report beside another lens's report of the same finding now", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried, id } = await unjudged(store);
+		const now = { ...report, rule: "changed-return", failureScenario: "A caller that doubles a gets 4." };
+		const second = await round(store, { carried, contracts: [now] });
+		expect(second.asked).toHaveLength(1);
+		expect(second.claims).toHaveLength(2);
+		const earlier = second.claims.find((claim) => claim.id === id)!;
+		expect(earlier.from).toEqual(naming(carriedLens(carried)));
+		expect((await answerOf(second.stored)).candidates).toEqual([]);
+	});
+
+	it("fails closed on a carried report no model can judge", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried } = await unjudged(store);
+		// Its lens is not one of the round's and no verifier is configured, so nothing names a route.
+		const second = await round(store, { carried, correctness: false, contracts: [], verifier: false });
+		expect(second.asked).toHaveLength(0);
+		expect(second.claims).toEqual([]);
+		expect((await answerOf(second.stored)).candidates).toHaveLength(1);
 	});
 
 	it("keeps no carried verdict, and names no record relied on, for a review that carries nothing", async () => {

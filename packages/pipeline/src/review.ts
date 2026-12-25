@@ -3519,14 +3519,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		lensResult: LensResult | undefined,
 		runs: readonly LensRun[],
 		dismissed?: DismissedFindings,
-		carrying: CarriedFindings = CarriedFindings.none,
 	) => {
 		// As the lenses reported them: a lowering stored by a verification this review attaches to must not change which
 		// finding speaks for a defect, or the candidates would read as new input and the stored judgements be cleared.
 		const storedFindings = await readFindings(harness, root, reviewed, context, {
 			producers,
 			asReported: true,
-			beside: carrying.speaking(),
+			beside: earlier.speaking(),
 		});
 		const sightings = await harness.snapshot(FindingsDocument, root, context);
 		const counts = selected(producers);
@@ -3577,7 +3576,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			const carried = Object.fromEntries(
 				candidateState.claims.flatMap((claim) => {
 					const { verification: _, severity: __, ...text } = claim;
-					const reports = carrying.under(text, reportedNow(claim));
+					const reports = earlier.under(text, reportedNow(claim));
 					return reports === undefined ? [] : [[claimKey(claim), reports] as const];
 				}),
 			);
@@ -3629,7 +3628,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					: undefined;
 			const finder =
 				run === undefined || carried[claimKey(finderClaim)]?.alone === true
-					? (carrying.finder(finderClaim) ?? "")
+					? (earlier.finder(finderClaim) ?? "")
 					: (answered ?? modelName((fromPlanner ? run.route : (run.probe?.route ?? run.route))[0]!));
 			let route: RoutedModel[] | undefined = request.plan?.verifierRoute(finder).map(({ model, thinking }) => ({
 				...parseModelReference(model, "verifier"),
@@ -3769,9 +3768,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						.filter((first) => ended[first.key] !== undefined)
 						.map((first) => settle(first, ended, rule));
 					const producers = producersOf(manifest, settledEnded, options);
-					// A finding an earlier round reported too is judged once, with every report of it, by the final step.
+					// A defect an earlier round reported too is judged once, with every report of it, by the final step.
 					const candidates = (await candidatesFor(producers, ended, runs.lenses)).candidates.filter(
-						({ state }) => !state.claims.some(({ id }) => earlier.has(id)),
+						({ carried }) => carried === undefined,
 					);
 					// startWave keeps only the candidates no wave already stands for.
 					const started =
@@ -4364,7 +4363,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		lensResult,
 		ran.lenses,
 		dismissed,
-		earlier,
 	);
 	let verificationCheck: CheckRecord | undefined;
 	// The verification task's request key and the outcomes it reached, which its record carries.
@@ -4374,8 +4372,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				result: VerificationResult;
 				dismissals: { finding: string; record: string }[];
 				probed: ReadonlySet<string>;
-				/** The earlier rounds' reports its verifier was shown, and the claims this revision has no report of its own of. */
-				carried: { sightings: SightingName[]; alone: { id: string; source: FindingSource }[] };
+				/** The earlier rounds' reports its verifier was shown, and every claim it was asked about. */
+				carried: { sightings: SightingName[]; claims: { id: string; source: FindingSource }[] };
 		  }
 		| undefined;
 	let verificationRefused = false;
@@ -4513,11 +4511,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							sightings: asked.flatMap((candidate) =>
 								Object.values(candidate.carried ?? {}).flatMap(({ sightings }) => sightings),
 							),
-							alone: asked.flatMap((candidate) =>
-								candidate.state.claims
-									.filter((claim) => candidate.carried?.[claimKey(claim)]?.alone === true)
-									.map(({ id, source }) => ({ id, source })),
-							),
+							claims: asked.flatMap(({ state }) => state.claims.map(({ id, source }) => ({ id, source }))),
 						},
 					};
 				}
@@ -4710,7 +4704,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const carriedVerdicts = await CarriedVerdicts.read(harness, root, reviewed, context);
 		const claims = [
 			...(findings === undefined ? [] : verificationClaims(findings, reviewed, producers, shown)),
-			...(verified?.carried.alone ?? []).flatMap((claim) => {
+			// Only a claim this revision holds no report of has a verdict here.
+			...(verified?.carried.claims ?? []).flatMap((claim) => {
 				const verdict = carriedVerdicts.verdict(claim, verifierVersion);
 				return verdict === undefined ? [] : [{ ...claim, verification: sharedVerdict(verdict, shown) }];
 			}),
@@ -4725,7 +4720,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			for (const id of [merged.id, ...(merged.properties.otherClaims ?? []).map((member) => member.id)])
 				cite(id, merged.cited());
 		// A verdict on an earlier report rests on the files that report cites too.
-		for (const { id } of claims) if (earlier.has(id)) cite(id, earlier.cited(id));
+		for (const { id } of claims) cite(id, earlier.cited(id));
 		// Without the entries no claim can state what it rests on, so a failed git writes no verification record.
 		const entries = await TreePairs.ofPaths(changeset.repoRoot, base, head, [
 			...new Set([...citing.values()].flatMap((paths) => [...paths])),

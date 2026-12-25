@@ -146,7 +146,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/callers.ts": "206f88d3a7e93898600a5410581110af923ed4133c8cd17c7c8a65d25bb26c21",
 
-	"packages/pipeline/src/carried.ts": "2e79ae001d17b2e73387ba08512ac733eda06709b610de5d12dc284c8816839b",
+	"packages/pipeline/src/carried.ts": "d6a8a4cc3b95e12576de6760d90463a8aafcd03c9b06bff636796e10114f15be",
 
 	"packages/pipeline/src/caveats.ts": "a3febc6a61106a2661287965bb5d01fc19219572a48f376810f248e152e1724c",
 
@@ -262,7 +262,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "2aeadadcc1d615636f09a10b0346d26e3e388537513939b09fc7c6ad7aefa451",
 
-	"packages/pipeline/src/review.ts": "155d621257269c57f6c5e3b20cc50ebefb4665cdf2e82b6c9525c0dc299f76c7",
+	"packages/pipeline/src/review.ts": "e48aafb3b8cb4886670d8bcd7de1cc25939f88b08e18ca789898331b9c374862",
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 

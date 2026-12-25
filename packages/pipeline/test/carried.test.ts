@@ -166,9 +166,7 @@ describe("the reports earlier rounds left for this review's verifier", () => {
 		expect(carried.under({ ...claimOf(first), source: source("quick") }, undefined)).toBeUndefined();
 		expect(new Set(carried.cited(first.properties.id))).toEqual(new Set(["a.ts", "x.ts", "y.ts"]));
 		expect(carried.cited(second.properties.id)).toEqual(["b.ts"]);
-		expect(carried.has(first.properties.id)).toBe(true);
-		expect(carried.has(second.properties.id)).toBe(true);
-		expect(carried.has("0".repeat(16))).toBe(false);
+		expect(carried.cited("0".repeat(16))).toEqual([]);
 	});
 
 	it("names no finder for a report whose run ended with no model", () => {

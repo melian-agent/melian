@@ -21,7 +21,7 @@ Example: round one reports that `managerName` reads a manager that may be missin
 - **The strictest severity counts.** The verifier is told the strictest severity any of the reports has. A lowering applies only to a report at that severity.
 - **A verdict on a finding this revision does not hold waits in a document of its own,** `melian.carried-verdicts`. It is working state: the review that asked reads it back into its record, and a verification that starts clears it. Writing the earlier report into the findings document instead would say this round's lens reported it.
 - **The answer's hash is in the verification request,** so no verdict is reused under another answer.
-- **An earlier report waits for the last verification step.** Verification starts as each lens ends. A finding an earlier round reported too is left for the final step, which holds every report of it, so the verifier is asked once.
+- **An earlier report waits for the last verification step.** Verification starts as each lens ends. A defect an earlier round reported too is left for the final step, which holds every report of it, so the verifier is asked once.
 - **This host's own dismissal hides no earlier report.** The answer already leaves out what a shared dismissal closes. A dismissal only this host holds closes nothing for another reader.
 
 ## What this gives up
