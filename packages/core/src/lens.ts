@@ -881,6 +881,16 @@ export class Lens {
 		return layer(await builtinDefinitions()).map((lens) => new Lens(lens));
 	}
 
+	/** The name of every lens `source` defines, in any folder, and of every built-in one. */
+	static async names(repoRoot: string, source: RepositorySource): Promise<ReadonlySet<string>> {
+		const scopes = await lensScopes(await openSource(repoRoot, source).catch(fromSource(repoRoot)));
+		const builtins = await builtinDefinitions();
+		return new Set([
+			...builtins.map(({ frontMatter }) => frontMatter.name),
+			...[...scopes.values()].flatMap((names) => [...names]),
+		]);
+	}
+
 	/**
 	 * Loads the lenses that apply to each of `paths`, files or directories inside the repository at `repoRoot`, and
 	 * returns their union by name and version, sorted by name.

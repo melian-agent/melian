@@ -53,6 +53,7 @@ import {
 	type ProbeGap,
 	type Publication,
 	PublishError,
+	policyLensNames,
 	publishReview,
 	type RecordedRead,
 	RecordedRound,
@@ -338,17 +339,17 @@ export async function review(
 					? {}
 					: { plan: { path: resolve(io.cwd, options.plan.path), sha256: options.plan.sha256 } }),
 			});
-			const unsettled = owed.unsettled();
-			// Until issue #861 carries an earlier round's findings into this one, a review that skipped a file would drop them.
-			if (unsettled > 0)
-				throw new CliError(
-					`the record store holds ${unsettled} ${unsettled === 1 ? "finding that stands or stays" : "findings that stand or stay"} open, which a review with --owed-from cannot yet carry; review without --owed-from until issue #861 lands`,
-				);
 			// Until issue #875 widens the selection, an owed row no selected lens covers would run nothing and still pass.
 			const [unselected] = owed.unselected();
 			if (unselected !== undefined)
 				throw new CliError(
 					`the owed answer owes ${unselected.lens} a read of ${unselected.key}, which no lens this review selects covers; review without --owed-from`,
+				);
+			const unsettled = owed.unsettled();
+			// Until issue #861 carries an earlier round's findings into this one, a review that skipped a file would drop them.
+			if (unsettled > 0)
+				throw new CliError(
+					`the record store holds ${unsettled} ${unsettled === 1 ? "finding that stands or stays" : "findings that stand or stay"} open, which a review with --owed-from cannot yet carry; review without --owed-from until issue #861 lands`,
 				);
 			owedAnswer = { rows: owed.answer.rows, hash: owed.hash(), basis: owed.basis() };
 			if (keeps && owed.read.commit !== null) owedCommit = owed.read.commit;
@@ -895,6 +896,7 @@ export class ReviewSource {
 			config,
 			standards: await Standards.load(changeset.repoRoot, source, paths),
 			floor,
+			named: await policyLensNames({ repoRoot: changeset.repoRoot, policy: source, config, tier }),
 			unchanged: await lensesByPath({
 				repoRoot: changeset.repoRoot,
 				policy: source,
@@ -1126,7 +1128,11 @@ async function decideRounds(
 					`To share it at this one, dismiss it again: melian dismiss ${shellQuote(argument)} ${finding} --kind "<kind>" --reason "<text>" --records ${shellQuote(store)}`;
 		for (const ended of read.ended)
 			io.stderr(
-				`melian: finding ${ended.finding} is live again in round ${id}: it was dismissed at revision ${ended.madeAt}, and round ${ended.round} reviewed ${ended.at}, as after a push. A shared dismissal holds only at the revision it was made at. ${again(ended.finding)}\n`,
+				`melian: finding ${ended.finding} is live again in round ${id}: it was dismissed at revision ${ended.madeAt}, and round ${ended.round} reviewed ${ended.at}, as after a push. ${read.basis === null ? "A shared dismissal holds only at the revision it was made at." : "A shared dismissal holds while the lines it answered stay untouched."} ${again(ended.finding)}\n`,
+			);
+		if (read.misfiled > 0)
+			io.stderr(
+				`melian: round ${id} was read without ${read.misfiled} dismissal record${read.misfiled === 1 ? "" : "s"} filed under another finding than its own\n`,
 			);
 		decided.push({ round: id, read });
 	}

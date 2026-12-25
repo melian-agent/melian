@@ -1,5 +1,12 @@
 export { type ReviewOrigin, readProvenance, readVerdict, type VerdictProvenance } from "./adjudication.ts";
-export { ChangeLenses, type CoveringLens, lensesByPath, type OwedRow, triageFloor } from "./change-lenses.ts";
+export {
+	ChangeLenses,
+	type CoveringLens,
+	lensesByPath,
+	type OwedRow,
+	policyLensNames,
+	triageFloor,
+} from "./change-lenses.ts";
 export {
 	type CheckRun,
 	type CheckRunRecord,
@@ -136,7 +143,6 @@ export {
 	RecordedRound,
 	type RecordedRoundContents,
 	type RecordedRoundContext,
-	type SharedDismissalRecord,
 	type StoredState,
 } from "./recorded-round.ts";
 export {
