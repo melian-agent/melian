@@ -1,8 +1,9 @@
 import { ComparisonAdjudication } from "@melian-agent/core";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { Io } from "../src/commands.ts";
 import * as commands from "../src/commands.ts";
 import * as comparison from "../src/compare.ts";
+import * as readiness from "../src/doctor.ts";
 import { main } from "../src/main.ts";
 
 function output() {
@@ -330,4 +331,43 @@ describe("review JSON and model arguments", () => {
 			}
 		},
 	);
+});
+
+describe("doctor's --workspace", () => {
+	function onPlatform(platform: string) {
+		const real = Object.getOwnPropertyDescriptor(process, "platform")!;
+		Object.defineProperty(process, "platform", { ...real, value: platform });
+		const doctor = vi.spyOn(readiness, "doctor").mockResolvedValue(0);
+		onTestFinished(() => {
+			Object.defineProperty(process, "platform", real);
+			doctor.mockRestore();
+		});
+		return doctor;
+	}
+
+	it.each([
+		["linux", ["--workspace", "docker"], { workspace: "docker" }],
+		["linux", ["--workspace", "sandbox"], { workspace: "sandbox" }],
+		["linux", [], {}],
+		["darwin", ["--workspace", "container"], {}],
+		["darwin", [], {}],
+	])("on %s, takes %j", async (platform, args, options) => {
+		const doctor = onPlatform(platform);
+		const io = output();
+		expect(await main(["doctor", ...args], io)).toBe(0);
+		expect(doctor.mock.calls).toEqual([[io, options]]);
+	});
+
+	it.each([
+		["linux", ["doctor", "--workspace", "container"], "--workspace takes docker or sandbox on Linux, not container"],
+		["linux", ["doctor", "--workspace", ""], "--workspace takes docker or sandbox on Linux, not "],
+		["darwin", ["doctor", "--workspace", "docker"], "--workspace takes container off Linux, not docker"],
+		["linux", ["review", "a...b", "--workspace", "docker"], "--workspace is only available for doctor"],
+	])("on %s, refuses %j", async (platform, args, message) => {
+		const doctor = onPlatform(platform);
+		const io = output();
+		expect(await main(args, io)).toBe(64);
+		expect(io.stderr).toHaveBeenCalledWith(`melian: ${message}\n`);
+		expect(doctor).not.toHaveBeenCalled();
+	});
 });
