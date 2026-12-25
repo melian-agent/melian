@@ -93,7 +93,8 @@ async function repositoryRoot(path: string): Promise<string> {
 
 // What one side of a range names: its commit, and the name that stands for it in a changeset's ID. That is its full name,
 // such as refs/heads/main, so `main` and `heads/main` give one identity, or the commit for a hash or an expression like
-// HEAD~2, which has none. One call to git gives both, with its warning, so no ref can change between them.
+// HEAD~2, which has none. One call to git gives both, with its warning, which leaves a ref
+// only the moment inside that call to change in.
 async function sideOf(repoRoot: string, ref: string): Promise<{ readonly commit: string; readonly name: string }> {
 	// A configuration can turn git's warning off, and a locale can translate what it says.
 	const args = ["-c", "core.warnAmbiguousRefs=true", "rev-parse", `${ref}^{commit}`, "--symbolic-full-name", ref];
