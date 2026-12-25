@@ -25,6 +25,9 @@ export async function relayRecords(
 	const target = parseTarget(argument);
 	if (target.kind !== "pullRequest") throw new CliError(`records relay takes a pull request such as "#12"`);
 	const provider = await gitHubFor(io.cwd, io.env);
+	const [origin, label] = ["git:origin", "the clone's origin"] as const;
+	// The pull request's refs come from origin too, so its transport is judged before anything is asked or fetched.
+	await RecordSource.authenticated(origin, label, io.cwd, io.cwd);
 	const { pullRequest, changeset } = await fetchedPullRequest(io.cwd, provider, target.number);
 	await checkApproved(pullRequest, changeset, options.expect, "nothing was relayed");
 	const { repoRoot } = changeset;
@@ -35,13 +38,7 @@ export async function relayRecords(
 	// A head whose writer Melian cannot establish hands over what a fork's may, which is less.
 	const fork = !(await writerTrust(provider, pullRequest)).trusted;
 	// Whether a covered skip may land rests on what this store holds, so it is judged before anything reads or writes it.
-	const source = await RecordSource.ofRepository(
-		"git:origin",
-		pullRequest.repository,
-		"the clone's origin",
-		repoRoot,
-		io.cwd,
-	);
+	const source = await RecordSource.ofRepository(origin, pullRequest.repository, label, repoRoot, io.cwd);
 	let store: GitRecordStore | undefined;
 	// A batch with no skip as covered reads no store until it is added, so `--check` reads none for it.
 	const open = async () => {
@@ -89,7 +86,7 @@ export async function relayRecords(
 		// A store's message can quote git's own words, which a public log must not carry.
 		if (error instanceof RecordError)
 			throw new CliError(
-				`melian/state refused or failed the relay (${error.code}); repeat the relay, which completes a batch that landed in part`,
+				`melian/state refused or failed the relay (${error.code}); repeat the relay, which completes a batch that landed in part${error.code === "unreachable" ? ". It pushes to origin's own address, whatever a pushInsteadOf rule says, so an https origin needs an https login" : ""}`,
 			);
 		throw error;
 	} finally {

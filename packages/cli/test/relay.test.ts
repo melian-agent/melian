@@ -36,6 +36,7 @@ beforeEach(() => {
 afterEach(() => {
 	vi.restoreAllMocks();
 	vi.unstubAllEnvs();
+	vi.unstubAllGlobals();
 	for (const path of cleanup.splice(0)) rmSync(path, { recursive: true, force: true });
 });
 
@@ -163,7 +164,19 @@ async function pullRequest(
 			return undefined;
 		}
 	};
-	return { changeset, check, account, round, relay, onState, remote, out: () => stdout, err: () => stderr };
+	return {
+		repo,
+		state,
+		changeset,
+		check,
+		account,
+		round,
+		relay,
+		onState,
+		remote,
+		out: () => stdout,
+		err: () => stderr,
+	};
 }
 
 async function artefact(...written: SharedRecord[]): Promise<string> {
@@ -175,23 +188,67 @@ async function artefact(...written: SharedRecord[]): Promise<string> {
 }
 
 describe("the store a relay writes to", { timeout: 60_000 }, () => {
-	it.each([
-		[
-			"another repository",
-			"git@github.com:someone/else.git",
-			"names github:someone/else, not the pull request's own",
-		],
-		["a server no one authenticates", "http://github.com/melian-agent/example.git", "reads over http://, which"],
-		["no GitHub repository", "https://gitlab.com/melian-agent/example.git", "names no GitHub repository, so"],
-	])("is refused, unread and unwritten, when the clone's origin is %s", async (_, origin, said) => {
-		const { check, account, round, relay, onState, err } = await pullRequest({ origin });
+	// GitHub is asked about the repository origin names, so its answer names another only once that one was renamed or moved.
+	it("is refused, unread and unwritten, when the clone's origin names a repository by its old name", async () => {
+		const { check, account, round, relay, onState, err } = await pullRequest({
+			origin: "git@github.com:melian-agent/old-name.git",
+		});
 		const opened = vi.spyOn(GitRecordStore, "open");
 		const from = await artefact(check, account, round);
 
 		for (const extra of [[], ["--check"]]) expect(await relay(from, undefined, ...extra)).toBe(1);
 
-		expect(err()).toContain(`the clone's origin ${said}`);
+		expect(err()).toContain(
+			"the clone's origin names github:melian-agent/old-name, not the pull request's own repository github:melian-agent/example",
+		);
 		expect(opened).not.toHaveBeenCalled();
+		expect(onState()).toBeUndefined();
+	});
+
+	it.each(["http", "git"])(
+		"is refused, before anything is fetched, when origin is read over %s://",
+		async (scheme) => {
+			const { check, account, round, relay, onState, err } = await pullRequest({
+				origin: `${scheme}://github.com/melian-agent/example.git`,
+			});
+			const from = await artefact(check, account, round);
+
+			for (const extra of [[], ["--check"]]) expect(await relay(from, undefined, ...extra)).toBe(1);
+
+			expect(err()).toContain(`the clone's origin reads over ${scheme}://, which authenticates no server`);
+			expect(targets.fetchedPullRequest).not.toHaveBeenCalled();
+			expect(onState()).toBeUndefined();
+		},
+	);
+
+	// Nothing here stands in for how Melian finds the repository: it reads origin, and GitHub answers for the one it asks.
+	it("takes no round of another repository's pull request, by the changeset its records name", async () => {
+		const { repo, check, account, round, relay, onState, err, remote, changeset, state } = await pullRequest({
+			origin: "git@github.com:someone/else.git",
+		});
+		vi.mocked(targets.gitHubFor).mockRestore();
+		vi.mocked(targets.fetchedPullRequest).mockRestore();
+		vi.stubEnv("GITHUB_TOKEN", "test-token");
+		const { base, head } = changeset.revision;
+		const push = (commit: string, ref: string) =>
+			execFileSync("git", ["push", "--quiet", remote, `${commit}:${ref}`], {
+				cwd: repo,
+				env: { ...process.env, ...isolatedGitEnv },
+			});
+		push(base, `refs/heads/${state.pull.base.ref}`);
+		push(head, "refs/pull/7/head");
+		const asked = new Set<string>();
+		vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) => {
+			const url = new URL(input instanceof Request ? input.url : input);
+			const [, owner, repo] = /^\/repos\/([^/]+)\/([^/]+)/.exec(url.pathname) ?? [];
+			asked.add(`${owner}/${repo}`);
+			return fakeGitHub({ ...state, owner: owner!, repo: repo! })(input, init);
+		});
+
+		expect(await relay(await artefact(check, account, round))).toBe(1);
+
+		expect([...asked]).toEqual(["someone/else"]);
+		expect(err()).toContain("belongs to another changeset than the run's");
 		expect(onState()).toBeUndefined();
 	});
 });
@@ -281,7 +338,7 @@ describe("melian records relay", { timeout: 60_000 }, () => {
 		const { check, account, round, relay, err } = await pullRequest({ unreachable: true });
 		expect(await relay(await artefact(check, account, round))).toBe(1);
 		expect(err()).toBe(
-			"melian: melian/state refused or failed the relay (unreachable); repeat the relay, which completes a batch that landed in part\n",
+			"melian: melian/state refused or failed the relay (unreachable); repeat the relay, which completes a batch that landed in part. It pushes to origin's own address, whatever a pushInsteadOf rule says, so an https origin needs an https login\n",
 		);
 	});
 
@@ -489,6 +546,9 @@ describe("the relay's push to an origin that needs a credential", { timeout: 60_
 		}
 		try {
 			// The credential is asked for by a server of the test's own, which is not GitHub, so its store is taken unjudged.
+			vi.spyOn(RecordSource, "authenticated").mockImplementation((text, _label, root, cwd) =>
+				RecordSource.resolve(text, root, cwd),
+			);
 			vi.spyOn(RecordSource, "ofRepository").mockImplementation((text, _repository, _label, root, cwd) =>
 				RecordSource.resolve(text, root, cwd),
 			);

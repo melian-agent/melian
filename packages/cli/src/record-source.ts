@@ -122,8 +122,9 @@ export class RecordSource {
 
 	/**
 	 * The store `text` names, refused unless it is a `dir:` store or `repository`'s own, by the URL git resolves, over a
-	 * transport that authenticates its server. `repository` comes from the provider's answer for the pull request, never
-	 * from the clone. A refusal calls the store `label`.
+	 * transport that authenticates its server. `repository` is what the provider answers for the repository the clone's
+	 * `origin` names, so a store named by `origin` differs from it only once that repository was renamed or moved. A
+	 * refusal calls the store `label`.
 	 */
 	static async ofRepository(
 		text: string,
@@ -133,18 +134,24 @@ export class RecordSource {
 		cwd: string,
 	): Promise<RecordSource> {
 		const own = `github:${repository.owner}/${repository.name}`.toLowerCase();
-		const store = await RecordSource.resolve(text, repoRoot, cwd);
-		const scheme = store.unauthenticated();
-		if (scheme !== undefined)
-			throw new CliError(
-				`${label} reads over ${scheme}://, which authenticates no server; name an https:// or ssh remote`,
-			);
+		const store = await RecordSource.authenticated(text, label, repoRoot, cwd);
 		if (store.kind === "git" && store.name === undefined)
 			throw new CliError(
 				`${label} names no GitHub repository, so it cannot be the pull request's own repository ${own}`,
 			);
 		if (store.kind === "git" && store.name !== own)
 			throw new CliError(`${label} names ${store.name}, not the pull request's own repository ${own}`);
+		return store;
+	}
+
+	/** The store `text` names, refused when it is a `git:` one whose transport authenticates no server. */
+	static async authenticated(text: string, label: string, repoRoot: string, cwd: string): Promise<RecordSource> {
+		const store = await RecordSource.resolve(text, repoRoot, cwd);
+		const scheme = store.unauthenticated();
+		if (scheme !== undefined)
+			throw new CliError(
+				`${label} reads over ${scheme}://, which authenticates no server; name an https:// or ssh remote`,
+			);
 		return store;
 	}
 
