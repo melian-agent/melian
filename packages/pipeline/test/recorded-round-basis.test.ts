@@ -845,6 +845,25 @@ describe("a dismissal past a round that names a basis", () => {
 		expect([decided.verdict.blocking, decided.dismissals]).toEqual([blocking, blocking ? [] : [made.id]]);
 	});
 
+	it("ends past a later round whose basis policy does not load, and still decides the round read", async () => {
+		const { found, written, state } = await standing();
+		const made = await dismissal(found, written);
+		const broken = "7".repeat(40);
+		const since = await skipping({ policy: broken, store: { git: basisCommit } });
+		const failing: StoredState = {
+			...state,
+			onBase: async () => true,
+			tier: async (policy) => {
+				if (policy === broken) throw new ConfigError("invalidYaml", "melian.yaml", "secret-words");
+				return state.tier(policy);
+			},
+		};
+
+		const decided = await read(written, failing, { envelopes: [...written, ...since, made] });
+
+		expect([decided.verdict.status, decided.verdict.blocking, decided.dismissals]).toEqual(["findings", true, []]);
+	});
+
 	it("reports a dismissal a push ended only while no other holds its finding", async () => {
 		const { found, written, state } = await standing();
 		const before = await dismissal(found, [], Revision.key({ base: basePolicy, head: "6".repeat(40) } as never));
@@ -1442,6 +1461,49 @@ describe("a finding one lens sighted more than once", () => {
 			);
 
 			expect([reasonOf(verdict), shownAs(verdict)]).toEqual([undefined, [["advisory", "P1", "refuted"]]]);
+		});
+
+		// The level of a careful run a policy left without a verifier, so nothing but `advice` caps what it reports.
+		it("caps no report of another run that wrote the same text", async () => {
+			const one = await earlier(sighting(), null);
+			const other = await earlier(sighting(), null, { request: "c" });
+			const names = [nameOf(one.run, sighting()), nameOf(other.run, sighting())];
+			const written = await skipping(basisOf(), { resolves: [sighting()] });
+
+			const answered = advising(names, [names[0]!]);
+			const { verdict } = await read(written, stateOf([one.run, other.run], { findings: [answered] }).state);
+
+			expect([reasonOf(verdict), shownAs(verdict)]).toEqual([undefined, [["block", "P1", undefined]]]);
+		});
+
+		it("caps no other report of the finding in the same run", async () => {
+			const cited = [(await pairs()).entries("src/a.ts")];
+			const run = records().lens(
+				{ name: "correctness", version: "0123456789ab", level: "careful", request: "a".repeat(64), probe: false },
+				{ status: "done", model: "fake/heavy" },
+				[sighting("P3"), sighting("P1")].map((finding) => ({ finding, cited })),
+				undefined,
+			);
+			const names = [nameOf(run, sighting("P3")), nameOf(run, sighting("P1"))];
+			const written = await skipping(basisOf(), { resolves: [sighting()] });
+
+			const answered = advising(names, [names[0]!]);
+			const { verdict } = await read(written, stateOf([run], { findings: [answered] }).state);
+
+			expect([reasonOf(verdict), shownAs(verdict)]).toEqual([undefined, [["block", "P1", undefined]]]);
+		});
+
+		// Every report a lens makes gives its failure scenario, and a record's shape does not require one.
+		it("caps no report that makes no claim", async () => {
+			const { failureScenario: _, ...properties } = sighting().properties;
+			const bare = { ...sighting(), properties };
+			const { run } = await earlier(bare, null);
+			const written = await skipping(basisOf(), { resolves: [bare] });
+
+			const answered = standing([nameOf(run, bare)], []);
+			const { verdict } = await read(written, stateOf([run], { findings: [answered] }).state);
+
+			expect([reasonOf(verdict), shownAs(verdict)]).toEqual([undefined, [["block", "P1", undefined]]]);
 		});
 
 		it.each([true, false])(
