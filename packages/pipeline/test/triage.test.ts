@@ -1951,6 +1951,13 @@ describe("escalation", () => {
 
 		const results = requests[correctness]![4]!.filter((message) => message.role === "toolResult").map(textOf);
 		expect(results.at(-1)).toMatch(/^recorded that finding [0-9a-f]{16} is not a defect$/);
+		const careful = [...(await lensRequests()).values()].filter(({ level }) => level === "careful");
+		const stored = await Promise.all(
+			careful.map(
+				async ({ conversation }) => (await harness.snapshot(LensDocument, conversation, context))?.spend?.refuted,
+			),
+		);
+		expect(stored).toContainEqual([reviewed.findings[0]!.properties.id]);
 		expect(lensRecord(reviewed)!.reason).not.toContain("corrected finding");
 	});
 

@@ -222,6 +222,14 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 		const root = await harness.root(context);
 		const findings = await readFindings(harness, root.id, reviewedRevision(), context);
 		expect(findings.map((finding) => finding.message.text)).toEqual(["Newer."]);
+		// Each report counts once, the older in its place, so its replay spends no correction.
+		const stored = [];
+		for (let id = 1; id < 60; id++) {
+			const lens = await harness.snapshot(LensDocument, id as ConversationId, context);
+			if (lens?.lens?.name === "correctness") stored.push(Object.values(lens.spend!.reports!)[0]);
+		}
+		expect(stored).toEqual([[expect.any(Number), expect.any(Number)]]);
+		expect(stored[0]![0]).toBeLessThan(stored[0]![1]!);
 	});
 
 	it("refuses an older Melian's call replayed after a crash, saying what evidence must be, and takes the lens's retry", async () => {
