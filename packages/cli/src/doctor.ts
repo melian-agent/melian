@@ -25,6 +25,10 @@ import {
 	ContainerAdapter,
 	containerSettings,
 	createReviewModels,
+	DockerAdapter,
+	type DockerRefusal,
+	LinuxAdapters,
+	type LinuxRoute,
 	melianInstall,
 	Probe,
 	piAuthPath,
@@ -32,6 +36,7 @@ import {
 	SandboxAdapter,
 	staticToolSource,
 	Workspace,
+	type WorkspaceRecipe,
 } from "@melian-agent/pipeline";
 import { GitRecordStore, type Sweep, sweepBound } from "@melian-agent/state-git";
 import type { Io } from "./commands.ts";
@@ -683,7 +688,7 @@ async function probeCheck(): Promise<Check> {
 
 // Opens an empty workspace under the committed policy's image and runs `true` in it, so the line says whether one opens
 // here, not only whether the tool is installed. A policy that names no image opens none, which is no fault.
-async function workspaceCheck(cwd: string, container: ContainerAdapter): Promise<Check> {
+async function workspaceCheck(cwd: string, container: ContainerAdapter, named?: LinuxRoute): Promise<Check> {
 	const name = "workspace";
 	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
 	if (root === undefined) return { name, state: "warn", detail: "not inside a git repository; its policy is unknown" };
@@ -696,32 +701,85 @@ async function workspaceCheck(cwd: string, container: ContainerAdapter): Promise
 	const source = `policy ${policy.base.ref} (${policy.base.commit.slice(0, 7)})`;
 	if (image === undefined)
 		return { name, state: settled, detail: `none opens: ${source} names no workspace.image${caveat}` };
-	let adapter: SandboxAdapter | ContainerAdapter;
+	const recipe = { image, prepare };
 	if (process.platform === "linux") {
-		const common = await git(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).catch(
-			(error: Error) => ({ refused: error.message }),
-		);
-		if (typeof common !== "string")
-			return {
-				name,
-				state: "warn",
-				detail: `none can open here: Melian could not read the checkout's git directory: ${visibleText(common.refused)}${caveat}`,
-			};
-		// On Linux no workspace may read the checkout or its git directory, wherever the policy's opened directories lie.
-		adapter = SandboxAdapter.find(read, { listed: [root, common], checkout: root });
-	} else adapter = container;
-	const availability = await Workspace.availability({ image, prepare }, adapter);
+		const { state, detail } = await linuxWorkspace(root, recipe, read, source, named);
+		return { name, state: state === "ok" ? settled : state, detail: `${detail}${caveat}` };
+	}
+	const availability = await Workspace.availability(recipe, container);
 	if (!availability.available)
 		return { name, state: "warn", detail: `none can open here: ${visibleText(availability.reason)}${caveat}` };
 	// By the maintainer's ruling of 2026-12-13, prepare may reach the host on macOS; the reviewer is told.
 	const reach =
-		prepare.length > 0 && adapter.reach === "internet-and-host"
+		prepare.length > 0 && container.reach === "internet-and-host"
 			? "; its prepare commands run with a network that can reach this Mac and its local network"
 			: "";
 	return {
 		name,
 		state: reach === "" ? settled : "warn",
-		detail: `opens under ${visibleText(adapter.kind)} with ${visibleText(image)}, by ${source}${reach}${caveat}`,
+		detail: `opens under ${visibleText(container.kind)} with ${visibleText(image)}, by ${source}${reach}${caveat}`,
+	};
+}
+
+function dockerUnavailable({ cause, reason, detail }: DockerRefusal): string {
+	const install =
+		cause === "runsc-missing"
+			? "; to add it, install gVisor's runsc, register it with `sudo runsc install`, and reload Docker"
+			: "";
+	return `${reason}${detail === undefined ? "" : ` (${detail})`}${install}`;
+}
+
+// Which adapter each kind of head would open under, by the rule a workspace's own open will follow.
+async function linuxWorkspace(
+	root: string,
+	recipe: WorkspaceRecipe,
+	read: readonly string[],
+	source: string,
+	named: LinuxRoute | undefined,
+): Promise<Pick<Check, "state" | "detail">> {
+	const none = (reason: string) => ({ state: "warn" as const, detail: `none can open here: ${reason}` });
+	let adapters: LinuxAdapters;
+	try {
+		adapters = await LinuxAdapters.ask({
+			recipe,
+			docker: () => DockerAdapter.find(),
+			sandbox: async () => {
+				const common = await git(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).catch(
+					(error: Error) => {
+						throw new Error(`Melian could not read the checkout's git directory: ${error.message}`);
+					},
+				);
+				// No workspace may read the checkout or its git directory, wherever the policy's opened directories lie.
+				return SandboxAdapter.find(read, { listed: [root, common], checkout: root });
+			},
+			...(named === undefined ? {} : { named }),
+		});
+	} catch (error) {
+		return none(visibleText(error instanceof Error ? error.message : String(error)));
+	}
+	const choice = adapters.choose({ writer: { trusted: true, by: "reviewer" }, trustWriters: true });
+	if (choice.route === "none")
+		return none(`${dockerUnavailable(choice.docker!)}; --workspace docker lets no head fall back`);
+	const availability = await Workspace.availability(recipe, choice.adapter);
+	const kind = visibleText(choice.adapter.kind);
+	const image = visibleText(recipe.image);
+	if (choice.route === "docker") {
+		if (!availability.available) return none(visibleText(availability.reason));
+		const unread =
+			read.length === 0 ? "" : "; workspace.read opens nothing there, since commands run the image's programs";
+		return {
+			state: "ok",
+			detail: `a trusted head and an untrusted one open under ${kind} with ${image}, by ${source}${unread}`,
+		};
+	}
+	const why = choice.fallback === undefined ? undefined : dockerUnavailable(choice.fallback);
+	if (!availability.available)
+		return none(
+			`${why === undefined ? "" : `${why}; and under sandbox-runtime, `}${visibleText(availability.reason)}`,
+		);
+	return {
+		state: "warn",
+		detail: `a trusted head opens under ${kind}${why === undefined ? "" : `, since ${why}`}, and its commands run this machine's programs, not ${image}, by ${source}; an untrusted head opens none`,
 	};
 }
 
@@ -776,7 +834,10 @@ async function leftoverCheck(adapter: ContainerAdapter): Promise<Check[]> {
 }
 
 // Names credentials by provider and source, never by value.
-export async function doctor(io: Io, options: { readonly fetch?: typeof globalThis.fetch } = {}): Promise<number> {
+export async function doctor(
+	io: Io,
+	options: { readonly fetch?: typeof globalThis.fetch; readonly workspace?: LinuxRoute } = {},
+): Promise<number> {
 	const nodeVersion = process.versions.node;
 	const { checks: secretChecks, secrets } = await secretsCheck(io.cwd, io.env);
 	const authPath = piAuthPath(io.env);
@@ -815,7 +876,7 @@ export async function doctor(io: Io, options: { readonly fetch?: typeof globalTh
 			packagesCheck(),
 			await mutationCheck(io.cwd, io.env),
 			await probeCheck(),
-			await workspaceCheck(io.cwd, container),
+			await workspaceCheck(io.cwd, container, options.workspace),
 			...(await leftoverCheck(container)),
 			await standardsCheck(io.cwd),
 			await decisionIndexCheck(io.cwd),
