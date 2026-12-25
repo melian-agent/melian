@@ -153,6 +153,44 @@ describe("saying it again", slow, () => {
 	});
 });
 
+describe("a false alarm someone called real", slow, () => {
+	const other = { reason: "Other.", at: "2026-12-26T00:00:00.000Z" };
+	const waits = async (records: readonly SharedRecord[]) => (await decide(records, both)).answer.planted.length;
+	it("takes back the other kind after a push, so the text no longer waits", async () => {
+		const S = await sighted([planted()], "contracts");
+		const { records: real } = await dismissAll(S, idOf(planted()), { kind: "wont-fix" }, both);
+		commit(repo, { "b.ts": thirty("b", { 5: "b five", 9: "b nine" }) });
+		expect(await waits([...S, ...real])).toBe(1);
+		const { records: alarm } = await dismissAll([...S, ...real], idOf(planted()), other, both);
+		expect(alarm.map((each) => each.supersedes)).toEqual([[real[0]!.id]]);
+		expect(await waits([...S, ...real, ...alarm])).toBe(0);
+		expect((await dismissAll([...S, ...real, ...alarm], idOf(planted()), other, both)).records).toEqual([]);
+	});
+	it("writes the same words again once another person has called it real beside them", async () => {
+		const S = await sighted([planted()], "contracts");
+		const [{ records: alarm }, { records: real }] = [
+			await dismissAll(S, idOf(planted()), {}, both),
+			await dismissAll(S, idOf(planted()), { kind: "wont-fix" }, both),
+		];
+		expect(await waits([...S, ...alarm, ...real])).toBe(1);
+		const { records: again } = await dismissAll([...S, ...alarm, ...real], idOf(planted()), {}, both);
+		expect(again.map((each) => each.supersedes)).toEqual([[alarm[0]!.id, real[0]!.id].sort()]);
+		expect(await waits([...S, ...alarm, ...real, ...again])).toBe(0);
+	});
+	it("takes back no false alarm of an earlier revision, and nothing when it says the text is real", async () => {
+		const S = await sighted([planted()], "contracts");
+		const { records: alarm } = await dismissAll(S, idOf(planted()), {}, both);
+		commit(repo, { "b.ts": thirty("b", { 5: "b five", 9: "b nine" }) });
+		const held = [...S, ...alarm];
+		expect((await dismissAll(held, idOf(planted()), other, both)).records[0]!.supersedes).toEqual([]);
+		const real = { ...other, kind: "wont-fix" };
+		expect((await dismissAll(held, idOf(planted()), real, both)).records[0]!.supersedes).toEqual([]);
+		const { records: first } = await dismissAll(S, idOf(planted()), { kind: "wont-fix" }, both);
+		commit(repo, { "b.ts": thirty("b", { 5: "b five", 9: "b nine again" }) });
+		expect((await dismissAll([...S, ...first], idOf(planted()), real, both)).records[0]!.supersedes).toEqual([]);
+	});
+});
+
 describe("what it refuses", slow, () => {
 	it("refuses a finding the store does not report", async () => {
 		const S = await sighted([finding()]);

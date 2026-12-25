@@ -159,19 +159,24 @@ export class StoreFindings {
 		said: Pick<DismissalPayloadV3, "by" | "reason" | "at" | "kind" | "mitigatedBy">,
 	): SharedRecord | undefined {
 		const revision = Revision.key(this.#changeset.revision);
+		const made = this.#standing.filter(({ record }) => record.key === finding);
 		// Of the finding at this revision, each dismissal is answered again whole, so this one can replace it.
-		const mine = this.#standing.filter(
-			({ record, payload }) => record.key === finding && payload.revision === revision,
-		);
+		const mine = made.filter(({ payload }) => payload.revision === revision);
+		// A report of planted text stays unanswered while anyone's word that it is real stands, whenever it was given.
+		const opposed = said.kind === "false-positive" ? made.filter(({ payload }) => payload.kind !== said.kind) : [];
 		const names = [
 			...this.#reports.filter(({ id }) => id === finding).map(({ name }) => name),
 			...mine.flatMap(({ payload }) => payload.sightings),
 		];
 		const sightings = [...new Map(names.map((name) => [canonicalJson(name), name])).values()].sort(byName);
 		const payload: DismissalPayloadV3 = { v: 3, ...said, revision, sightings };
-		const repeated = mine.some((each) => canonicalJson({ ...each.payload, at: said.at }) === canonicalJson(payload));
+		const repeated = mine.some(
+			(each) =>
+				canonicalJson({ ...each.payload, at: said.at }) === canonicalJson(payload) &&
+				opposed.every(({ record }) => each.record.supersedes.includes(record.id)),
+		);
 		if (repeated) return undefined;
-		const supersedes = mine.map(({ record }) => record.id).sort();
+		const supersedes = [...new Set([...mine, ...opposed].map(({ record }) => record.id))].sort();
 		return SharedRecord.parse(
 			{
 				v: 1,

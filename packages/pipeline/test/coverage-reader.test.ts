@@ -2336,8 +2336,7 @@ describe("the answer whole", () => {
 				...lines,
 				"No review counts until a person answers each report of planted text, so every row is owed.",
 				"<planted text: finding F1, reported in r1>",
-				"If a report is a false alarm, melian dismiss <range|#pr> <finding> --kind false-positive --reason <text> --records dir:<path> ends it, while the latest review holds that report.",
-				"No command answers an older report yet, or one in a git: store: https://github.com/melian-agent/melian/issues/925",
+				"If a report is a false alarm, melian dismiss <range|#pr> <finding> --kind false-positive --reason <text> --records <store> ends it, whether or not this machine reviewed the change.",
 				"2 covered reads came from runs their budget ended.",
 			].join("\n")}\n`,
 		);

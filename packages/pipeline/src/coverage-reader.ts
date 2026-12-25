@@ -288,8 +288,7 @@ export class CoverageAnswer {
 			for (const { record, finding } of this.planted)
 				lines.push(visible(`planted text: finding ${finding}, reported in ${record}`));
 			lines.push(
-				"If a report is a false alarm, melian dismiss <range|#pr> <finding> --kind false-positive --reason <text> --records dir:<path> ends it, while the latest review holds that report.",
-				"No command answers an older report yet, or one in a git: store: https://github.com/melian-agent/melian/issues/925",
+				"If a report is a false alarm, melian dismiss <range|#pr> <finding> --kind false-positive --reason <text> --records <store> ends it, whether or not this machine reviewed the change.",
 			);
 		}
 		if (this.mergeBases === "several")
