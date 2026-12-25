@@ -959,6 +959,18 @@ describe("ReviewRecords", () => {
 		expect(records().round([check], undefined, [], []).key).not.toBe(round.key);
 	});
 
+	it("names each earlier record a round relied on once, in order, less any it read, under the same key", () => {
+		const check = records().check(
+			request,
+			{ name: "static.biome", status: "skipped", reason: "No lines", cause: "noProductionLines" },
+			[],
+		);
+		const [earlier, later] = ["1".repeat(64), "9".repeat(64)];
+		const round = records().round([check], undefined, [], [], [later, check.id, earlier, later]);
+		expect(round.manifest()!.relied).toEqual([earlier, later]);
+		expect(round.key).toBe(records().round([check], undefined, [], []).key);
+	});
+
 	it("writes an account in one form, keyed by the revision and the records it counts", () => {
 		const lens = records().lens(lensRun, { status: "unanswered", reason: "no reply" }, []);
 		const check = records().check(

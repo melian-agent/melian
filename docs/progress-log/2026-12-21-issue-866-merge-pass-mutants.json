@@ -1,0 +1,843 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "0ef8239d6fe1fd5b738b686f1a7b8c384cb56ca3",
+		"head": "74f6b06737bb508848f51d4c946db59bcc2b4a39"
+	},
+	"claimsIn": [
+		"packages/state-git/src/repository.ts",
+		"packages/state-git/src/git-record-store.ts",
+		"packages/cli/src/record-source.ts",
+		"packages/cli/src/owed-answer.ts",
+		"packages/cli/src/commands.ts",
+		"packages/pipeline/src/review.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 349,
+			"column": 16,
+			"endLine": 349,
+			"endColumn": 82,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6bcfa71aebe76e0aec1d34941ec6ce5dbdff2af414b650b13e611bc4dd5d5777",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"goes on to the checks, and hands the review the answer's rows, when no finding stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 279,
+			"column": 36,
+			"endLine": 284,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e40e397e6b130aca7955212f30563558241400162c694b1697ef4569b8b8ec55",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"goes on to the checks, and hands the review the answer's rows, when no finding stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 281,
+			"column": 6,
+			"endLine": 281,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "39f66de2d4e8c1cb901e77e6b779e1b5b381bbcec1efb4ce8c6e82bea15615f9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"goes on to the checks, and hands the review the answer's rows, when no finding stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 281,
+			"column": 6,
+			"endLine": 281,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5d03a7c99075e2915d3aa05686bb72f79bf625b7b3a003e63353eeacd2304d60",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"an owed-only round's records",
+						"names the basis its answer read, and relays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 281,
+			"column": 6,
+			"endLine": 281,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "read.commit === null",
+			"status": "generated",
+			"id": "46db1e16f101a2d6c0805bb42accb36c3a62d5ce8058e71941a72f92cead6d24",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"goes on to the checks, and hands the review the answer's rows, when no finding stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 281,
+			"column": 35,
+			"endLine": 281,
+			"endColumn": 74,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "dd98cb8c65604554da54768be4e93e020c7b8e744a1a9ab0cbe9de1d20c9d63f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"an owed-only round's records",
+						"names the basis its answer read, and relays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 281,
+			"column": 52,
+			"endLine": 281,
+			"endColumn": 72,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3fd3264612e74ef2e04d0013e49ffeff3f431584c0bde143dcb6d4d2d589b64d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"an owed-only round's records",
+						"names the basis its answer read, and relays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 282,
+			"column": 6,
+			"endLine": 282,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3e449587c5bcbf40cb05f5c5bda2509cb9c164c6a2ed2df840d8c65aa61fa923",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"an owed-only round's records",
+						"names no basis when melian/state has no branch, and relays as a full round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 282,
+			"column": 6,
+			"endLine": 282,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d217b388f895915cd7bbfceb04557d9fd8ced7eebba204c39699caa09315592c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"goes on to the checks, and hands the review the answer's rows, when no finding stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 282,
+			"column": 6,
+			"endLine": 282,
+			"endColumn": 36,
+			"mutatorName": "MethodExpression",
+			"replacement": "this.store?.endsWith(\"dir:\")",
+			"status": "generated",
+			"id": "7932dcfb7e89edb58ae5b9ee41addcb1dfb476d6dae3930c0d9e37783cc57071",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"goes on to the checks, and hands the review the answer's rows, when no finding stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 282,
+			"column": 6,
+			"endLine": 282,
+			"endColumn": 28,
+			"mutatorName": "OptionalChaining",
+			"replacement": "this.store.startsWith",
+			"status": "generated",
+			"id": "23e3b04dfea0dae09fffec1cedb8d4f71808e7f1ad0fdd130509014d0d47e067",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"names no basis when melian/state has no branch, so the round is a full one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 282,
+			"column": 29,
+			"endLine": 282,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fb31a4ce27502d5202ce042d341a48b84a12b8b3685cf85cdfa0fdc75e37530b"
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 282,
+			"column": 45,
+			"endLine": 282,
+			"endColumn": 115,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "260b1161af383db4503319ac7432c505ef18cc772d8b802e8c0a4b27501a3eee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"goes on to the checks, and hands the review the answer's rows, when no finding stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 282,
+			"column": 62,
+			"endLine": 282,
+			"endColumn": 113,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e27dde266fdfc86c85a08de400f2683ab45f5848b0b77db64f8f6ffd3bb2ac31",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"goes on to the checks, and hands the review the answer's rows, when no finding stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 282,
+			"column": 96,
+			"endLine": 282,
+			"endColumn": 110,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "30a6e359988bbdf05ca6560cb8e4bbdf69fb475ee8a94ce3d548c7bcbd3d4a2c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from",
+						"goes on to the checks, and hands the review the answer's rows, when no finding stands"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 160,
+			"column": 18,
+			"endLine": 160,
+			"endColumn": 82,
+			"mutatorName": "MethodExpression",
+			"replacement": "tip.records",
+			"status": "generated",
+			"id": "8b662f807aa276c3c26da76148ea34fd82bdf77502b3ba87e655a5b539f80906",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"with a plan",
+						"reads a plan made at the tip, which holds every record the plan's commit holds"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 160,
+			"column": 37,
+			"endLine": 160,
+			"endColumn": 81,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "47a680f42b228603f39ccb451211488be15ba5287a2b09bd95c6a707f1e0969c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once a record of the changeset landed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 160,
+			"column": 49,
+			"endLine": 160,
+			"endColumn": 81,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "held.has(canonicalJson(record))",
+			"status": "generated",
+			"id": "c62ca4e113b023fd1671d41db42a55dfb9702707d2b0cdddd74f9b9dc2c7126b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --owed-from git: on a resume",
+						"reads the branch's tip on a resume once a record of the changeset landed after the commit kept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 253,
+			"column": 36,
+			"endLine": 253,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a00bf604c55b53745690a80b79430600dd0e7e564f8cfaec1c0bc9df9120518a"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3974,
+			"column": 10,
+			"endLine": 3974,
+			"endColumn": 37,
+			"mutatorName": "LogicalOperator",
+			"replacement": "options.owed?.basis && null",
+			"status": "generated",
+			"id": "1aec98713c38dd23a36f0d1933af3c93b2892ab5adee4f74a842c1b2ebae51cd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"asks a lens again under another answer's hash, and attaches under the same"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3974,
+			"column": 10,
+			"endLine": 3974,
+			"endColumn": 29,
+			"mutatorName": "OptionalChaining",
+			"replacement": "options.owed.basis",
+			"status": "generated",
+			"id": "f1696efd790c26de12fdc9942bd3a607542e456b317f3f67b6917e33ca7d9a64",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"asks a lens again under another answer's hash, and attaches under the same"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 268,
+			"column": 3,
+			"endLine": 268,
+			"endColumn": 26,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "315dde77f8ef416b86583447ca98b17a858d096c0345e5117cbb93eff0971713",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/read-at.test.ts",
+					"path": [
+						"reading a changeset at a commit of the branch",
+						"refuses a changeset whose folder holds a file no record explains at that commit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 269,
+			"column": 37,
+			"endLine": 269,
+			"endColumn": 39,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "8d45c1583cf621fff01efac345702f2f1958311ce48ae076e2990f9b5a127ed3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/read-at.test.ts",
+					"path": [
+						"reading a changeset at a commit of the branch",
+						"gives a changeset disposed at that commit no records"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 269,
+			"column": 70,
+			"endLine": 269,
+			"endColumn": 97,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "47ed41dadce2eb3607b8dcc0b1196f8f101fe5bc01ba136c89e779a63e5c0b45",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip the store's state at its basis backs, and relays it again once it has landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 272,
+			"column": 9,
+			"endLine": 272,
+			"endColumn": 103,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a5027d99858a894ca7300e2f124db78958e3bf015cdbf85118f096e0d3d48b90",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/read-at.test.ts",
+					"path": [
+						"reading a changeset at a commit of the branch",
+						"gives the records as that commit held them, not as the tip does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 272,
+			"column": 33,
+			"endLine": 272,
+			"endColumn": 101,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8d1cc2cbcdc3115e95db56f40752a1019a9bb8c90a59bfd2cf3e361cbe5336d5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/fetch.test.ts",
+					"path": [
+						"reading a commit beside the tip",
+						"reads the commit and the tip from one fetch, each with its own records"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 272,
+			"column": 57,
+			"endLine": 272,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ba37151ceee36e0655487bc49b981ee99eaba83b0e76c18833e3eed01d412447",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/fetch.test.ts",
+					"path": [
+						"reading a commit beside the tip",
+						"reads the commit and the tip from one fetch, each with its own records"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 272,
+			"column": 57,
+			"endLine": 272,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7972f74a6b6c6bb7396be963489bb07e4d528780beded8b2a5c295d96c00691e",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "With the commit at the tip, reading the tip tree again gives the same records, so only an extra read differs."
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 272,
+			"column": 57,
+			"endLine": 272,
+			"endColumn": 71,
+			"mutatorName": "EqualityOperator",
+			"replacement": "commit !== tip",
+			"status": "generated",
+			"id": "f7fd0c907aa412b19eeb93752485f25ea63696540334f288c31acd7362754b1c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/fetch.test.ts",
+					"path": [
+						"reading a commit beside the tip",
+						"reads the commit and the tip from one fetch, each with its own records"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 339,
+			"column": 34,
+			"endLine": 339,
+			"endColumn": 71,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "d9defd6de3d58b198232e818d21e41e81f6bfb410656524acf517aa0bec92aa2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/fetch.test.ts",
+					"path": [
+						"reading the branch",
+						"fails the call when the fetch dies part-way through the pack, and answers once it does not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 339,
+			"column": 35,
+			"endLine": 339,
+			"endColumn": 46,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "577af4add37b49a9dfa213f71a51d46b1b153e0ff9f836b957e6da80a7603c3a"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 339,
+			"column": 48,
+			"endLine": 339,
+			"endColumn": 59,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c61e8b8f9785203f8e9bde3d663f011ec2b5d30a672ac5dfec0ef1c124ceaace"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 339,
+			"column": 61,
+			"endLine": 339,
+			"endColumn": 65,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "629d01d056f9bb35430eb1ed01dace1be65adb714b6a84f657adcddf34979438"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 340,
+			"column": 6,
+			"endLine": 340,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8542446e37f6852e76763359b06cf9b497a2ce5c5f1406913fd0e6e8f0b286bb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/fetch.test.ts",
+					"path": [
+						"reading the branch",
+						"refuses a URL git resolves again to another URL, before any fetch, and reads it once git does not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 340,
+			"column": 6,
+			"endLine": 340,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "018f97dd9fa076bf357c71aefb238542967f6419bf57804c17a800a0b1807495",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/fetch.test.ts",
+					"path": [
+						"reading the branch",
+						"refuses a URL git resolves again to another URL, before any fetch, and reads it once git does not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 340,
+			"column": 6,
+			"endLine": 340,
+			"endColumn": 36,
+			"mutatorName": "EqualityOperator",
+			"replacement": "resolved.stdout.trim() === url",
+			"status": "generated",
+			"id": "1def433a6127934f4db2537a393650a43c28702db8f769882deb8a594cf3f1f8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/fetch.test.ts",
+					"path": [
+						"reading the branch",
+						"fails the call when the fetch dies part-way through the pack, and answers once it does not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 340,
+			"column": 6,
+			"endLine": 340,
+			"endColumn": 28,
+			"mutatorName": "MethodExpression",
+			"replacement": "resolved.stdout",
+			"status": "generated",
+			"id": "f84334b21871cf7841a982e54bd3cb676550cecedbd5db0752b0bb175fa87b29",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/fetch.test.ts",
+					"path": [
+						"reading the branch",
+						"fails the call when the fetch dies part-way through the pack, and answers once it does not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 341,
+			"column": 3,
+			"endLine": 344,
+			"endColumn": 5,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "5422013df1a9aae45072c583df92600539f1ffaa3fe770c9ce7a7ff038b9f558",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/fetch.test.ts",
+					"path": [
+						"reading the branch",
+						"refuses a URL git resolves again to another URL, before any fetch, and reads it once git does not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 342,
+			"column": 4,
+			"endLine": 342,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "956bb8770868d684bf6b2202f29a15f2ff5c1e09cc58f303f40d912318960a7e"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 343,
+			"column": 4,
+			"endLine": 343,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "80db587d9b029ba5a3790cb57f80bb944e913f52e32252b28698c0e1e2ef49f2"
+		}
+	],
+	"total": 40,
+	"omitted": 0,
+	"unmutated": []
+}

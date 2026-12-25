@@ -335,6 +335,19 @@ export class RecordRepository {
 	// Fetches `branch` from `url`, its whole history, and returns its tip's object ID, or `undefined` when the branch does
 	// not exist. Each fetch writes a ref of its own and deletes it, so concurrent fetches never share one.
 	async fetch(url: string, branch: string, deadline: Deadline): Promise<string | undefined> {
+		// A caller judged `url` as git resolved it once; a chain of `insteadOf` rules would fetch from another.
+		const resolved = await this.run(["ls-remote", "--get-url", "--end-of-options", url], deadline);
+		if (resolved.timedOut) throw unreachable("resolving the clone's origin ran past its deadline");
+		if (resolved.code !== 0)
+			throw new RecordError(
+				"unreachable",
+				`resolving the clone's origin failed, git exit ${resolved.code}; ${seeGit(branch)}`,
+			);
+		if (resolved.stdout.trim() !== url)
+			throw new RecordError(
+				"unreachable",
+				`git resolves the clone's origin again to another URL, so ${branch} is not fetched from the URL judged`,
+			);
 		const ref = `refs/melian/fetch/${this.#name()}`;
 		const result = await this.run(
 			[
