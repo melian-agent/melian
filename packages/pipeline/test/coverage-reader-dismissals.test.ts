@@ -338,6 +338,14 @@ describe("a dismissal's lift of an injection attempt, whose file changed since (
 		expect(await lifted({ 5: "a five again" })).toEqual(["injection"]);
 	});
 
+	it("does not cover an attempt whose own lines changed before the dismissal was made", async () => {
+		commit(repo, { "b.ts": "b\n" });
+		const records = await sighted(met(), ["a.ts", "b.ts"]);
+		commit(repo, { "a.ts": thirty("a", { 5: "a five again" }) });
+		records.push((await dismiss(met())).record);
+		expect((await reader(records)).rows.find(({ key }) => key === "b.ts")!.reasons).toEqual(["injection"]);
+	});
+
 	it("covers an attempt an earlier revision sighted on the same lines, and ends for it at an edit too", async () => {
 		expect(await lifted({ 20: "a twenty" }, true)).toEqual([]);
 		expect(await lifted({ 5: "a five again" }, true)).toEqual(["injection"]);

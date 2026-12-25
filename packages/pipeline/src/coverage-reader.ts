@@ -272,7 +272,7 @@ export class PresentChange {
 	readonly #moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
 	/** The change's hunks, as a lens cites one as proof, which a dismissal's trigger is met against. */
 	readonly hunks: readonly ProvingHunk[];
-	/** Where regions a dismissal or an injection attempt cited at a revision are now; any other reads as touched. */
+	/** Where regions a dismissal or an injection attempt cited at a revision are now. It is asked of no others. */
 	readonly code: CodeNow;
 
 	private constructor(fields: {
@@ -366,7 +366,7 @@ export class PresentChange {
 			cited,
 			moved,
 			hunks: hunksOf(revision.files),
-			code: (at, regions) => code.get(canonicalJson([at, regions])) ?? DismissedCode.atRevision([]),
+			code: (at, regions) => code.get(canonicalJson([at, regions]))!,
 		});
 	}
 

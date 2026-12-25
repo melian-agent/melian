@@ -116,11 +116,10 @@ export class DismissedCode {
 		return this.#regions.length > 0 && this.#regions.every(({ region, moves }) => moves.map(region) !== undefined);
 	}
 
-	// Where every region is at the present, or `undefined` when one is touched.
+	// Where every region is at the present, or `undefined` when one is touched or there is none.
 	now(): CitedRegion[] | undefined {
-		const mapped = this.#regions.map(({ region, moves }) => ({ region, span: moves.map(region) }));
-		return mapped.every(({ span }) => span !== undefined)
-			? mapped.map(({ region, span }) => ({ ...region, ...span }))
+		return this.untouched()
+			? this.#regions.map(({ region, moves }) => ({ ...region, ...moves.map(region) }))
 			: undefined;
 	}
 

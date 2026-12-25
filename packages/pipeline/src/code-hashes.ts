@@ -172,7 +172,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "8e037a9a3ab051ed6c3be94f252b94d4d283a5e8e808cac291dbeebabafa81c5",
+	"packages/pipeline/src/coverage-reader.ts": "555b94d64a82f2c96fe6a5e8b3f5ad1e6b079d44862b93e0d4123568500f8659",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -182,7 +182,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
-	"packages/pipeline/src/dismissed-code.ts": "1256a29dc49551fcad9db18dde05982e2f4d692749bdd1e0313019492426b8c4",
+	"packages/pipeline/src/dismissed-code.ts": "dbac083bb83b29908899111325258f32e7040527edf2a8756a9bbc305c34aced",
 
 	"packages/pipeline/src/docker-runsc.ts": "d409807dedcf34e0a66e3ab574b338862c31bfbcbef59e1b29b042b922efd07e",
 
