@@ -134,6 +134,18 @@ describe("the lenses of a file outside the change", () => {
 		).toEqual({ "lib/kept.ts": [], "lib/left.ts": [], "src/b.ts": ["trust-boundary"] });
 	});
 
+	it("cannot be told, and stop the reader, when a lens in the file's own folder does not parse", async () => {
+		const { revisions } = await twoPolicies("", "", {
+			"src/.melian/lenses/correctness/LENS.md": "---\nname: [\n---\n",
+		});
+		const policy = { kind: "revision", commit: revisions[0] } as const;
+		const { config } = await loadConfig(repo, policy, ".");
+		const names = (path: string) => lensNamesByPath({ repoRoot: repo, policy, config, tier: "full", paths: [path] });
+
+		await expect(names("src/b.ts")).rejects.toThrow("src/.melian/lenses/correctness/LENS.md");
+		await expect(names("lib/b.ts")).resolves.toBeInstanceOf(Map);
+	});
+
 	it("are what the policy was read with, and none for a file it was not read for", async () => {
 		const { changeset, revisions } = await twoPolicies("", "");
 		const policies = await policiesAt(
