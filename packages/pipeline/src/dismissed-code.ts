@@ -2,6 +2,7 @@ import {
 	ChangesetError,
 	type CitedRegion,
 	canonicalJson,
+	type DismissalPayload,
 	type FileEntries,
 	Finding,
 	LineMap,
@@ -135,6 +136,11 @@ export class DismissedCode {
 		);
 	}
 }
+
+// The ID of the finding a dismissal record's own sighting is of. A record filed under another could dismiss one finding
+// with another's evidence, so every reader compares the two.
+export const sightedBy = ({ sighting }: Pick<DismissalPayload, "sighting">): string =>
+	(sighting.finding as unknown as StoredFinding).properties.id;
 
 type Lifecycle = FindingsState["items"][string]["lifecycle"];
 

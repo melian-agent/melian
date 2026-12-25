@@ -19,7 +19,7 @@ import {
 	type VerificationPayload,
 	type VerificationPayloadV6,
 } from "@melian-agent/core";
-import { DismissedCode, RegionMaps } from "./dismissed-code.ts";
+import { DismissedCode, RegionMaps, sightedBy } from "./dismissed-code.ts";
 import { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts";
 import { sharedDismissalHolds } from "./findings.ts";
 import { diffRowsDigest, hunksOf, reviewFiles } from "./lens-tools.ts";
@@ -609,7 +609,8 @@ class CountedRecords {
 				for (const claim of citingClaims(payload)) claims.push({ id: record.id, claim, named });
 			else if (record.kind === "dismissal") {
 				if (payload.v !== 2) legacyDismissals++;
-				else dismissals.push({ record, payload: payload as DismissalPayload });
+				else if (sightedBy(payload as DismissalPayload) === record.key)
+					dismissals.push({ record, payload: payload as DismissalPayload });
 			}
 		}
 		return new CountedRecords({ reads, sightings, met, claims, dismissals, legacyDismissals, vouchers });

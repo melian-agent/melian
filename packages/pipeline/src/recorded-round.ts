@@ -33,7 +33,7 @@ import {
 	type VerificationPayloadV4,
 } from "@melian-agent/core";
 import { configsFor } from "./configurations.ts";
-import { DismissedCode, DismissedFindings } from "./dismissed-code.ts";
+import { DismissedCode, DismissedFindings, sightedBy } from "./dismissed-code.ts";
 import {
 	mergeSightings,
 	type Producer,
@@ -310,7 +310,7 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 	// findings could dismiss one finding with another's evidence.
 	for (const record of set.records()) {
 		if (record.kind !== "dismissal") continue;
-		const sighted = ((record.payload as DismissalPayload).sighting.finding as unknown as StoredFinding).properties.id;
+		const sighted = sightedBy(record.payload as DismissalPayload);
 		if (record.key !== sighted)
 			return { refused: `holds a dismissal record keyed ${record.key} whose sighting is of finding ${sighted}` };
 	}

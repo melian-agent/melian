@@ -1600,6 +1600,31 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		expect(state([{ ...hunk, hash: "d".repeat(64) }])).toBe("F: candidate");
 	});
 
+	describe("a dismissal filed under another finding than its sighting's (issue 794)", () => {
+		const F = () => finding("a.ts");
+		const G = () => finding("a.ts", { rule: "other" });
+		const refiled = (made: SharedRecord, fields: Partial<RecordEnvelope> = {}) =>
+			SharedRecord.parse({ ...made.toJSON(), key: G().properties.id, ...fields }, reviewPayloads);
+
+		it("judges nothing", () => {
+			const records = [...reviewed(run({ world: W1, sightings: [F(), G()] })), refiled(dismissal(F(), W1))];
+			expect(summary(read(records, { world: W1 }), { F: F(), G: G() }).slice(1)).toEqual([
+				"F: candidate",
+				"G: candidate",
+			]);
+		});
+
+		it("supersedes nothing", () => {
+			const made = dismissal(G(), W1);
+			const records = [
+				...reviewed(run({ world: W1, sightings: [G()] })),
+				made,
+				refiled(dismissal(F(), W1), { supersedes: [made.id] }),
+			];
+			expect(read(records, { world: W1 }).findings[0]!.dismissed).toEqual([made.id]);
+		});
+	});
+
 	it("applies a verification only when a round of its revision names it", () => {
 		const F = finding("a.ts");
 		const ran = run({ world: W1, sightings: [F] });
@@ -2473,6 +2498,23 @@ const cases: Record<string, () => Case> = {
 			names: ["trust-boundary"],
 			ids: () => ({ I: injection("a.ts") }),
 			expected: ["b.ts trust-boundary: covered", "I: fallen"],
+		};
+	},
+	"794: a dismissal filed under another finding, superseding that finding's own": () => {
+		const G = finding("a.ts", { rule: "other" });
+		return {
+			records: () => {
+				const made = dismissal(G, W1);
+				const key = { key: G.properties.id, supersedes: [made.id] };
+				return [
+					...reviewed(run({ world: W1, sightings: [F(), G] })),
+					made,
+					SharedRecord.parse({ ...dismissal(F(), W1).toJSON(), ...key }, reviewPayloads),
+				];
+			},
+			now: { world: W1 },
+			ids: () => ({ F: F(), G }),
+			expected: ["a.ts correctness: covered", "F: candidate", "G: dismissed"],
 		};
 	},
 	"6: a version 3 lens record and a version 1 dismissal": () => ({
