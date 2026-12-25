@@ -232,6 +232,41 @@ function run(fields: Run): SharedRecord {
 	);
 }
 
+// A quick run that escalated, the careful run it moved to, and the round that names them with what `judging` adds. The
+// quick run's outcome holds the escalation, as the exporter writes it.
+function escalated(
+	quick: readonly StoredFinding[],
+	settled: {
+		readonly carried?: readonly string[];
+		readonly kept?: readonly string[];
+		readonly refuted?: readonly string[];
+	},
+	careful: readonly StoredFinding[] = [],
+	judging: (runs: readonly SharedRecord[]) => readonly SharedRecord[] = () => [],
+): SharedRecord[] {
+	const runs = [
+		run({
+			world: W1,
+			level: "quick",
+			check: null,
+			sightings: quick,
+			outcome: {
+				status: "done",
+				model: "fake/heavy",
+				escalation: {
+					trigger: { kind: "severity", severity: "P1" },
+					to: `correctness@${correctness.version}@careful`,
+					carried: quick.map(({ properties }) => properties.id),
+					...settled,
+				},
+			},
+		}),
+		run({ world: W1, sightings: careful }),
+	];
+	const read = [...runs, ...judging(runs)];
+	return [...read, round(R1, read)];
+}
+
 // A record as an earlier payload version stored it, from this version's record with `payload` laid over its own.
 const older = (record: SharedRecord, payload: (stored: Record<string, unknown>) => object) =>
 	SharedRecord.parse(
@@ -542,20 +577,75 @@ describe("rule 2: only a finished run whose check ran covers", () => {
 
 	it("keeps the sightings of a run with no check: an escalation's quick run's kept finding stands ((b))", () => {
 		const quick = finding("a.ts", { level: "quick" });
-		const records = reviewed(
-			run({ world: W1, level: "quick", check: null, sightings: [quick] }),
-			run({
-				world: W1,
-				outcome: {
-					status: "done",
-					escalation: { trigger: { kind: "severity", severity: "P1" }, kept: [quick.properties.id] },
-				},
-			}),
-		);
-		expect(summary(read(records, { world: W1 }), { F: quick })).toEqual([
-			"a.ts correctness: covered",
-			"F: candidate",
+		const answer = read(escalated([quick], { kept: [quick.properties.id] }), { world: W1 });
+		expect(summary(answer, { F: quick })).toEqual(["a.ts correctness: covered", "F: candidate"]);
+	});
+});
+
+// A quick run's report that its escalated run settled is not the review's any more, as the host's verdict counts it.
+describe("an escalation's quick run counts only the findings its escalated run left standing (issue 790)", () => {
+	let quick: StoredFinding;
+	let careful: StoredFinding;
+	let id: string;
+	beforeAll(() => {
+		quick = finding("a.ts", { level: "quick", why: "A quick look" });
+		careful = finding("a.ts", { why: "A careful look" });
+		({ id } = quick.properties);
+	});
+
+	it("drops a finding the escalated run restated, so the restatement's claim decides it", () => {
+		const records = escalated([quick], {}, [careful], (runs) => [judged(runs, careful, W1, "confirmed")]);
+		const answer = read(records, { world: W1 });
+		expect(answer.candidates).toEqual([]);
+		expect(answer.findings).toEqual([
+			expect.objectContaining({ id, standing: true, open: [], verified: [expect.any(String)] }),
 		]);
+		expect(answer.findings[0]!.sightings).toEqual(named(records[1]!, careful));
+	});
+
+	it("drops a finding the escalated run refuted, now and once its file changes", () => {
+		const records = escalated([quick], { refuted: [id] });
+		expect(read(records, { world: W1 }).findings).toEqual([]);
+		const edited = read(records, { world: W2 });
+		expect(edited.findings).toEqual([]);
+		// The quick run's own reads leave the last two; the refuted finding leaves no `changedFinding` debt.
+		expect(edited.rows.map(({ reasons }) => reasons)).toEqual([["fileChanged", "level", "unfinished"]]);
+	});
+
+	it("drops a finding below the escalation's severity, which the escalated run was never asked about", () => {
+		const below = finding("a.ts", { level: "quick", rule: "logic-error", severity: "P3" });
+		const answer = read(escalated([quick, below], { carried: [id], kept: [id] }), { world: W1 });
+		expect(answer.findings.map((each) => each.id)).toEqual([id]);
+	});
+
+	it("counts every finding of a run that escalated to nothing", () => {
+		const capped = run({
+			world: W1,
+			level: "quick",
+			sightings: [quick],
+			outcome: {
+				status: "done",
+				model: "fake/heavy",
+				escalation: { trigger: { kind: "severity", severity: "P1" }, carried: [id] },
+			},
+		});
+		expect(read(reviewed(capped), { world: W1 }).findings.map((each) => each.id)).toEqual([id]);
+	});
+
+	it("counts every finding when no round names the escalated run's record beside the quick one's", () => {
+		const [first, next] = escalated([quick], { refuted: [id] }) as [SharedRecord, SharedRecord];
+		for (const records of [
+			[first, round(R1, [first])],
+			[first, round(R1, [first]), next, round(R1, [next])],
+		])
+			expect(read(records, { world: W1 }).findings.map((each) => each.id)).toEqual([id]);
+	});
+
+	it("still voids the runs shown an injection a quick run met and its escalated run dropped", () => {
+		const met = finding("a.ts", { rule: "melian/injection-attempt", level: "quick" });
+		const answer = read(escalated([met], { refuted: [met.properties.id] }), { world: W1 });
+		expect(answer.findings).toEqual([]);
+		expect(answer.rows.map(({ reasons }) => reasons)).toEqual([["injection", "level", "unfinished"]]);
 	});
 });
 

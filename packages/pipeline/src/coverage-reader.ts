@@ -461,7 +461,10 @@ class Sighting {
 /** The records of one changeset that count: each read a round of its own revision names, and its judgements. */
 class CountedRecords {
 	readonly reads: readonly CountedRead[];
+	/** The sightings the review counts: an escalated run's settled the ones its quick run reported. */
 	readonly sightings: readonly Sighting[];
+	/** Every sighting, the ones an escalation settled included, since a run that met an injection met it whatever followed. */
+	readonly met: readonly Sighting[];
 	readonly claims: readonly { id: string; claim: CountedClaim; named: ReadonlySet<string> }[];
 	readonly dismissals: readonly { record: SharedRecord; payload: DismissalPayload }[];
 	readonly legacyDismissals: number;
@@ -469,6 +472,7 @@ class CountedRecords {
 	private constructor(fields: Omit<CountedRecords, never>) {
 		this.reads = fields.reads;
 		this.sightings = fields.sightings;
+		this.met = fields.met;
 		this.claims = fields.claims;
 		this.dismissals = fields.dismissals;
 		this.legacyDismissals = fields.legacyDismissals;
@@ -487,8 +491,16 @@ class CountedRecords {
 				beside.set(naming, new Set([...(beside.get(naming) ?? []), ...read.map((each) => each.id)]));
 			}
 		}
+		// Each lens run a round names, by its record's ID, as an escalation names the run it moved to.
+		const runs = new Map(
+			own.flatMap((record): [string, string][] => {
+				const { name, version, level } = record.payload as LensPayload;
+				return record.kind === "lens" ? [[record.id, `${name}@${version}@${level}`]] : [];
+			}),
+		);
 		const reads: CountedRead[] = [];
 		const sightings: Sighting[] = [];
+		const met: Sighting[] = [];
 		const claims: { id: string; claim: CountedClaim; named: ReadonlySet<string> }[] = [];
 		const dismissals: { record: SharedRecord; payload: DismissalPayload }[] = [];
 		let legacyDismissals = 0;
@@ -503,7 +515,13 @@ class CountedRecords {
 				// A v4 record with no delivery has no read to cover from, and its sightings still stand.
 				const read = new CountedRead(record, lens, lens.delivery?.shown ?? []);
 				if (lens.delivery !== null) reads.push(read);
-				for (const { finding, cited } of lens.sightings) sightings.push(new Sighting(read, finding, cited));
+				const each = lens.sightings.map(({ finding, cited }) => new Sighting(read, finding, cited));
+				met.push(...each);
+				// An escalated run restated, refuted or left standing each finding its quick run carried, and only those it left
+				// count, as the host's verdict counts them. Without the escalated run's record nothing shows that, so all count.
+				const escalation = lens.outcome.status === "done" ? lens.outcome.escalation : null;
+				const settled = escalation !== null && [...named].some((id) => runs.get(id) === escalation.to);
+				sightings.push(...each.filter(({ finding }) => !settled || escalation.kept.includes(finding.id)));
 			} else if (record.kind === "verification" && named !== undefined)
 				for (const claim of citingClaims(payload)) claims.push({ id: record.id, claim, named });
 			else if (record.kind === "dismissal") {
@@ -511,7 +529,7 @@ class CountedRecords {
 				else legacyDismissals++;
 			}
 		}
-		return new CountedRecords({ reads, sightings, claims, dismissals, legacyDismissals });
+		return new CountedRecords({ reads, sightings, met, claims, dismissals, legacyDismissals });
 	}
 }
 
@@ -638,7 +656,7 @@ class InjectionVoids {
 
 	static of(records: CountedRecords, judgements: Judgements): InjectionVoids {
 		return new InjectionVoids(
-			records.sightings.filter(
+			records.met.filter(
 				(sighting) =>
 					sighting.citation.injection && judgements.dismissed(sighting.finding.id, [sighting]).length === 0,
 			),
