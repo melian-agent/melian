@@ -192,6 +192,12 @@ describe("parseGitHubRemote", () => {
 		);
 	});
 
+	it("names a refused remote on one line, by its scheme and host", () => {
+		expect(() => parseGitHubRemote("\thttps://oauth2:secret-token@ghe.example.com/o/r\n")).toThrow(
+			/^https:\/\/ghe\.example\.com\/o\/r is not a github\.com repository$/,
+		);
+	});
+
 	it("never puts the user info of a remote it refuses for its host in its error", () => {
 		const error = (() => {
 			try {
