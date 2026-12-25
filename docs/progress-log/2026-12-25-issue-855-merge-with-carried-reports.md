@@ -1,6 +1,6 @@
 # Issue 855: the fix check merged with carried reports
 
-[Pull request #907](https://github.com/melian-agent/melian/pull/907) changed the coverage reader while [pull request #902](https://github.com/melian-agent/melian/pull/902) was in review. Both edit `packages/pipeline/src/coverage-reader.ts`, so the merge of `main` needed new code. No rule of one contradicts a rule of the other.
+For [issue #855](https://github.com/melian-agent/melian/issues/855). [Pull request #907](https://github.com/melian-agent/melian/pull/907) changed the coverage reader while [pull request #902](https://github.com/melian-agent/melian/pull/902) was in review. Both edit `packages/pipeline/src/coverage-reader.ts`, so the merge of `main` needed new code. No rule of one contradicts a rule of the other.
 
 ## Where the two rules meet
 

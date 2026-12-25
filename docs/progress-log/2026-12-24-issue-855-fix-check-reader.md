@@ -15,7 +15,7 @@ A lens reports F on `a.ts`. The author fixes it, F's file changes, and F's sight
 - `FixChecks` in `packages/pipeline/src/coverage-reader.ts` ends a variant's debt for a fallen sighting only when a verification claim refutes it and names its key and the checking record. One round must name both records. The checking run must be the variant's own finished version 5 run, which answered the entry and did not restate it. The claim and the answer must state every path the fallen sighting cites, at the present entries. A probing sighting also needs a probe in the answer, `probed` naming the checking record, and a handed entry not held by the fallback. The claim must be on the fixed report's text, under the committed verifier route and version.
 - A claim on a check of that report that does not refute it is a doubt and keeps the debt, whatever verifier, route or run wrote it. It holds until a file it cites has moved from the entry it states, by the maintainer's ruling "855 doubt follows its files" of 2026-12-24.
 - No check ends anything while the changeset holds a lens record older than version 4, or an injection no dismissal lifts, in a sighting, a fixed report or a lens record no round names.
-- `melian coverage` prints each confirmed check, and its JSON lists them under `checks`. The plan does not hold them, so its version stays 2.
+- `melian coverage` prints each confirmed check, and its JSON lists them under `checks`. The plan does not hold them, so its version does not change.
 
 ## Choices of the builder's
 
