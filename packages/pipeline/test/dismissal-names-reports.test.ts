@@ -129,26 +129,29 @@ describe("fail-open", slow, () => {
 		const bad: Naming = { ...d, payload: { ...d.payload, sightings: [mine] } };
 		expect(await status([old, wrong, ...own], { naming: [bad] })).toBe("failure");
 	});
-	it("F7 with no basis, a round outside the frontier whose lens record never landed leaves the finding live", async () => {
+	it("F7 with no basis, a round whose lens record never landed is read as nothing, and changes no other round", async () => {
 		const f = finding();
 		const source = f.properties.source as { check: string; version: string };
 		const N = await fullRound([await run([f])], [source]);
 		const d = (await dismiss(N, f))!;
-		expect(await noBasis(N, N.at(-1)!.id, [d])).toBe(true);
 		const g = finding({ cites: [["lib/x.ts", 20, 21]] });
 		const half = (await fullRound([await run([g])], [source])).filter(({ kind }) => kind !== "lens");
-		expect(await noBasis([...N, ...half], N.at(-1)!.id, [d])).toBe(false);
+		expect(await noBasis([...N, ...half], N.at(-1)!.id, [d])).toBe(true);
+		expect(await noBasis([...N, ...half], half.at(-1)!.id, [d])).toBe(false);
 	});
-	// A round with no basis is read with no git, so its reader cannot tell; the command refuses to write such a record.
-	it("F8 a hand-built mitigatedBy that names no file dismisses nothing at a basis, and is taken at its word with none", async () => {
+
+	it("F8 a hand-built mitigatedBy that names no file dismisses nothing, with a basis and with none", async () => {
 		const f = finding();
 		const N = await fullRound([await run([f])], [f.properties.source as { check: string; version: string }]);
 		const d = (await dismiss(N, f, { mitigatedBy: ["src/guard.ts"] }))!;
-		expect(await status(N, { naming: [d] })).toBe("success");
+		expect([await status(N, { naming: [d] }), await noBasis(N, N.at(-1)!.id, [d])]).toEqual(["success", true]);
 		const bad: Naming = { ...d, payload: { ...d.payload, mitigatedBy: ["src/gaurd.ts"] } };
-		expect(await status(N, { naming: [bad] })).toBe("not-reviewed");
-		expect(await noBasis(N, N.at(-1)!.id, [bad])).toBe(true);
+		expect([await status(N, { naming: [bad] }), await noBasis(N, N.at(-1)!.id, [bad])]).toEqual([
+			"not-reviewed",
+			false,
+		]);
 	});
+
 	it("F9 records of another changeset, another finding's report, and a hash no record holds answer nothing", async () => {
 		const f = finding();
 		const S = await sighted(f);
@@ -342,22 +345,43 @@ describe("stuck", slow, () => {
 		const d = (await dismiss(T, met))!;
 		expect((await decide([...T, ...later], { naming: [d] })).owed).toEqual([]);
 	});
-	it("K5 with no basis, repeating a dismissal a late round of an older head ended writes a record that holds", async () => {
+	it("K5 with no basis, a late round of an older head ends no dismissal, and repeating it writes nothing", async () => {
 		const f = finding();
 		const source = f.properties.source as { check: string; version: string };
 		const first = head();
 		const second = edit({ 20: "a twenty" });
 		const N = await fullRound([await run([f])], [source]);
 		const d = (await dismiss(N, f))!;
-		expect(await noBasis(N, N.at(-1)!.id, [d])).toBe(true);
 		goto(first);
 		const late = await fullRound([await run([])], [source]);
 		goto(second);
 		const all = [...N, ...late];
-		expect(await noBasis(all, N.at(-1)!.id, [d])).toBe(false);
-		const again = await dismiss(all, f, {}, { naming: [d] });
-		expect(await noBasis(all, N.at(-1)!.id, again === undefined ? [d] : [d, again])).toBe(true);
+		expect(await noBasis(all, N.at(-1)!.id, [d])).toBe(true);
+		expect(await dismiss(all, f, {}, { naming: [d] })).toBeUndefined();
 	});
+	// One rule closes a report, whether or not its round names a basis: by the lines, wherever the push left them.
+	it.each([
+		["an edit elsewhere in the file", { 20: "a twenty" }, 5, true],
+		["an edit of the line", { 5: "a five again" }, 5, false],
+		["an edit beside the line", { 6: "a six" }, 5, false],
+		["no edit, reported at another line", {}, 12, false],
+	] as const)(
+		"a full round after a push reads a dismissal as a round at a basis does: %s",
+		async (_, more, at, closes) => {
+			const f = finding();
+			const source = f.properties.source as { check: string; version: string };
+			const S = await fullRound([await run([f])], [source]);
+			const d = (await dismiss(S, f))!;
+			edit(more);
+			commit(repo, { "z.ts": "z\n" });
+			const again = finding({ at });
+			const own = await run([again], { shown: ["a.ts", "b.ts", "z.ts"] });
+			const N = [...S, ...(await fullRound([own, await verify([own], [{ of: again }])], [source]))];
+			expect(await noBasis(N, N.at(-1)!.id, [d])).toBe(closes);
+			expect(await status(N, { naming: [d] })).toBe(closes ? "success" : "failure");
+		},
+	);
+
 	it("K6 with no basis, a finding one lens's refuted report and another's confirmed one make can be dismissed", async () => {
 		const live = finding();
 		const wrong = finding({ lens: "contracts", cites: [["lib/x.ts", 20, 21]] });
@@ -382,28 +406,7 @@ describe("stuck", slow, () => {
 		expect(await status(N, { naming: [d] })).toBe("success");
 		expect(await noBasis(N, N.at(-1)!.id, [d])).toBe(true);
 	});
-	it("K7b with no basis, a settled injection attempt on other lines still ends a dismissal", async () => {
-		const deep = finding({ rule: "melian/injection-attempt" });
-		const met = finding({ rule: "melian/injection-attempt", level: "quick", at: 12 });
-		const source = deep.properties.source as { check: string; version: string };
-		const r = await run([deep]);
-		const beside = (at: number) =>
-			run([{ ...met, ...finding({ rule: "melian/injection-attempt", level: "quick", at }) }], {
-				level: "quick",
-				escalates: { kept: [] },
-			});
-		const [inside, outside] = [await beside(5), await beside(12)];
-		for (const [quick, holds] of [
-			[inside, true],
-			[outside, false],
-		] as const) {
-			const N = await fullRound([quick, r], [source]);
-			const [name] = (await dismiss(N, deep))!.payload.sightings.filter(({ record }) => record === r.id);
-			const d = (await dismiss(N, deep))!;
-			const only: Naming = { ...d, payload: { ...d.payload, sightings: [name!] } };
-			expect(await noBasis(N, N.at(-1)!.id, [only])).toBe(holds);
-		}
-	});
+
 	it("K8 a report the coverage reader holds open can be dismissed though its round names no account it counts in", async () => {
 		const f = finding();
 		const S = await round([await run([f])]);

@@ -216,7 +216,7 @@ const order = (a: CoveringDismissal, b: CoveringDismissal) =>
 	a.at === b.at ? ((a.record ?? "") < (b.record ?? "") ? -1 : 1) : a.at < b.at ? -1 : 1;
 
 /** The dismissal of `dismissals` whose reason a finding shows. */
-export const latest = (dismissals: readonly CoveringDismissal[]) =>
+export const latest = <T extends CoveringDismissal>(dismissals: readonly T[]): T =>
 	dismissals.reduce((kept, each) => (order(kept, each) < 0 ? each : kept));
 
 /** `finding` as `dismissal` closes it. */

@@ -2,12 +2,12 @@
 
 Amends: [a dismissal record holds what `melian dismiss` stored](2026-11-16-a-dismissal-record-holds-what-melian-dismiss-stored.md), what the record holds
 Amends: [a dismissal record is written once](2026-11-18-a-dismissal-record-is-written-once.md), where the record comes from
-Amends: [a shared dismissal holds only at its own revision](2026-11-20-a-shared-dismissal-holds-only-at-its-own-revision.md), what a reader of a round with no basis tests a version 3 record against
+Amends: [a shared dismissal holds only at its own revision](2026-11-20-a-shared-dismissal-holds-only-at-its-own-revision.md), which a version 3 record does not follow
 Amends: [a dismissal holds while the code it cites is untouched](2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md), where a version 3 record's regions, trigger and mitigating entries come from
 Amends: [the coverage reader ends a dismissal by the lines it cites](2026-12-25-the-coverage-reader-ends-a-dismissal-by-the-lines-it-cites.md), the same, and which dismissal replaces another
 Amends: [a review on the store's answer decides as a later reader does](2026-12-25-a-review-on-the-stores-answer-decides-as-a-later-reader-does.md), that a finding only another machine reported cannot be dismissed here
 
-Status: draft, version 3, for [issue #889](https://github.com/melian-agent/melian/issues/889). It was written and attacked before any code. The maintainer ruled on 2026-12-21, in the coordinator's session, "889 dismiss by reference", as [the issue](https://github.com/melian-agent/melian/issues/889) records. He also ruled "805 dismiss a fallen sighting" that day, by [its decision](2026-12-21-a-dismissal-may-end-a-fallen-sighting.md). Refusing to dismiss a refuted finding is the coordinator's decision, [on issue #486](https://github.com/melian-agent/melian/issues/486#issuecomment-8051558068). The rest is the builder's. A fresh agent attacked version 1 on real git repositories before any code was written, and this version answers what it found. A second agent then attacked the built reader, and version 3 answers what that found. One rule waits for the maintainer: when a dismissal outlives an edit elsewhere in a cited file, under "It has fallen since".
+Status: draft, version 4, for [issue #889](https://github.com/melian-agent/melian/issues/889). It was written and attacked before any code. The maintainer ruled on 2026-12-21, in the coordinator's session, "889 dismiss by reference", as [the issue](https://github.com/melian-agent/melian/issues/889) records. He also ruled "805 dismiss a fallen sighting" that day, by [its decision](2026-12-21-a-dismissal-may-end-a-fallen-sighting.md). Refusing to dismiss a refuted finding is the coordinator's decision, [on issue #486](https://github.com/melian-agent/melian/issues/486#issuecomment-8051558068). The rest is the builder's. A fresh agent attacked version 1 on real git repositories before any code was written, and this version answers what it found. A second agent then attacked the built reader, and version 3 answered what that found. Version 4 has one rule for every round, as the coordinator asked on 2026-12-25. Two things wait for the maintainer: that rule, under "A round whose account names no basis", since it changes what his ruling of 2026-11-20 says of such a round; and when a dismissal outlives an edit elsewhere in a cited file, under "It has fallen since".
 
 ## Problem
 
@@ -25,11 +25,10 @@ A dismissal record's payload, version 3. Its key stays the finding's ID.
 | `mitigatedBy` | The files that handle the defect elsewhere, for that kind alone, or `null` |
 | `revision` | The base and head the dismissal was made at |
 | `sightings` | The reports it answers, each `{ round, record, finding }`, sorted, none twice, at least one |
-| `frontier` | Every round of the changeset the store held as it was made, in ID order |
 
 `round` is the round record's ID. `record` is the lens or check record that round names. `finding` is the SHA-256 of the report's canonical JSON as that record holds it, as a verifier's claim names one in `from`.
 
-Nothing is copied from the finding: no text, line, severity, trigger or file entry. `mitigatedBy` is the person's own statement, and its entries come from git. `frontier` is a fact only the writer knows.
+Nothing is copied from the finding: no text, line, severity, trigger or file entry. `mitigatedBy` is the person's own statement, and its entries come from git.
 
 ## Which reports a dismissal answers
 
@@ -95,23 +94,19 @@ A finding with one report dismissed while standing and another dismissed after i
 
 ## A round whose account names no basis
 
-A dismissal still holds there only at one revision, by [the decision of 2026-11-20](2026-11-20-a-shared-dismissal-holds-only-at-its-own-revision.md), and the reader needs no git. "The rounds since" are the round read and every round outside the dismissal's `frontier`. A version 3 dismissal holds when all of these do:
+The same rule decides it. A full round names no basis, and each report it counts stands at its own revision, so the reader asks of each one alone what the coverage answer asks: does a dismissal close it? The finding reads dismissed when the answer is yes for every report the round counts. A report the round's own verifier refuted needs no closing, unless a trust floor protects it, since a person may still have to read it.
 
-- its `revision` is the round's, and every round since reviewed that revision;
-- no round since names a record the set lacks, or follows a round neither the set nor the `frontier` holds;
-- every report of the finding those rounds count lies inside the lines of a named report made at that revision, and meets its trigger. A report the round's own verifier refuted, and confirmed nowhere, is left out, since the command does not name it. One a trust floor protects is not left out, since a person may still have to read it.
+So another round never decides whether this one's report is dismissed. A report another round makes on other lines is live in that round, and the pull request still waits for it.
 
-A named report made at another revision closes nothing in such a round.
+**This changes what holds after a push, and waits for the maintainer.** By [his ruling of 2026-11-20](2026-11-20-a-shared-dismissal-holds-only-at-its-own-revision.md) a shared dismissal ends at the next push, because the reader of that day held no clone and could not see what moved. This reader has one. His later ruling, "861 findings follow review", keeps a dismissal across a push while its lines are untouched, for a round that names a basis. This extends that to every round, for a version 3 record alone. Versions 1 and 2 keep the older rule.
 
-A round since may name a basis. It then also counts reports its own records do not hold, and each of those must meet the same test. A report that has fallen is left out, since its lines are an older head's.
+A clone that lacks a commit the rule needs closes nothing. A reader with no clone, such as `RecordedRound.contents`, applies no version 3 dismissal.
 
-Only counted reports are tested, where a version 2 record tests every one. A quick run's report that a deeper run settled decides nothing in the verdict, and no dismissal can name it, so testing it would leave a finding nobody could dismiss. The host does test it, so the reader is looser than the host here. An injection attempt is still tested, whether a deeper run settled it or not. The coordinator chose this [on the issue](https://github.com/melian-agent/melian/issues/889#issuecomment-8070585277) on 2026-12-25; it is not a ruling.
+An earlier version had a second rule here, by revision, trigger and the rounds the writer held. Both attacks found holes in it: a dismissal nobody could repeat to effect, one a later round ended for good, and one that hid a report from a person. The one rule has none of them.
 
 ## Which dismissal replaces another
 
 A version 3 dismissal replaces another only when it names it in `supersedes`, both are version 3 of one finding at one `revision`, and its `sightings` hold every one the other names. So nothing the older one closed is left open by accident. A replacement can still end sooner, when its `mitigatedBy` file changes. That is what the person said when they changed the reason.
-
-Two dismissals with the same words are still two when their `frontier` differs, so repeating one after a new round writes a new record, which replaces the old.
 
 Version 2 and version 3 never replace each other, whatever a record says. Both stand, each closes what it closes, and the later one's reason is shown.
 
@@ -124,7 +119,7 @@ Version 2 and version 3 never replace each other, whatever a record says. Both s
 3. It computes the coverage answer at `revision` and names every report of the finding that the answer shows live, open or dismissed: each that stands, each fallen one still open, each injection attempt that voids a read, and each refuted report a trust floor protects. Where several rounds name one record, it names one that counts the report. It adds the reports of this revision's static checks and guardrails.
 4. The findings merged into the one named, by one snippet, are dismissed with it, each in a record of its own, as today. The command works the merge out from the store's answer, since there may be no local review to read it from. `--only` dismisses the one alone.
 5. It refuses a finding the store does not report, one the store's answer lists as refuted, and a path in `mitigatedBy` that is no regular file at the head. A refuted report a trust floor keeps for a person to read is not refuted in that sense, and can be dismissed.
-6. It writes nothing when a dismissal that no other replaces says the same, field for field but the time, `frontier` included.
+6. It writes nothing when a dismissal that no other replaces says the same, field for field but the time.
 
 If this machine holds a review of the head whose verdict has the finding, the command also records the dismissal there and decides that verdict again, from the store's answer read again with the new record. Both happen or neither does, as today. That verdict may hold a finding only another round reported, which is now dismissed like any other. With no such review, the command says that the next round on this store reads the dismissal.
 
@@ -148,7 +143,6 @@ A build that knows only version 2 refuses a changeset that holds a version 3 rec
 - **A force push can end one early.** If git no longer holds `revision`, the dismissal closes nothing, as a version 2 one does today. Dismissing again at the present head works.
 - **A lens can miss what an edit broke.** Someone dismisses a finding, a push changes a line it does not cite and makes it real, and the lens reads the file again and says nothing. The finding stays dismissed. A full review on the host does the same, by [the dismissal decision](2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md).
 - **A report on the same lines that nobody named is owed once it falls.** Another lens's report made after the dismissal is closed while it stands. After an edit it needs its lens again, or a dismissal of its own.
-- **A hand-built record can name a mitigating file that does not exist.** A round with no basis is read without git, so its reader cannot tell. `melian dismiss` refuses to write one.
 - **A dismissal written while an owed-only round runs makes that round's relay refuse.** The round is run again. [The owed-only decision](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md) already names this.
 - **A full review with no `--owed-from` does not read the store's dismissals**, as today.
 
@@ -157,5 +151,5 @@ A build that knows only version 2 refuses a changeset that holds a version 3 rec
 The attack left 81 cases on real git repositories. Each becomes a test of the real code as it is built. Those that broke version 1, or the rule without the lens's second read, keep their names:
 
 - **It cleared too much:** a renamed file edited after its fallen report was dismissed; a round whose record never landed; a symlink whose target changed; a guard deleted in a cited file that no lens read beside the finding's own.
-- **Nobody could dismiss it:** a report whose head a force push lost; an injection attempt that fell because another file changed; a dismissal repeated after a late round; a finding one lens confirmed and another's verifier refuted.
+- **Nobody could dismiss it:** a report whose head a force push lost; an injection attempt that fell because another file changed; a finding one lens confirmed and another's verifier refuted.
 - **Order:** the same records in two arrival orders give one answer, and so does the answer derived again.

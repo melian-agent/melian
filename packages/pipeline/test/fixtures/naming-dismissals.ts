@@ -11,6 +11,7 @@ import {
 	Finding,
 	Lens,
 	LevelBand,
+	type RecordEnvelope,
 	RecordSet,
 	Revision,
 	reviewPayloads,
@@ -19,6 +20,7 @@ import {
 	StandardsReading,
 	type StoredFinding,
 	snippetHash,
+	TierAccount,
 	trustFloorProtects,
 } from "@melian-agent/core";
 import { reportsOf } from "../../src/answered-reports.ts";
@@ -26,7 +28,7 @@ import { CoverageReader, PresentChange } from "../../src/coverage-reader.ts";
 import { TreePairs } from "../../src/file-coverage.ts";
 import { diffRowsDigest, reviewFiles } from "../../src/lens-tools.ts";
 import { PolicyDigest } from "../../src/policy-digest.ts";
-import { RecordedRound } from "../../src/recorded-round.ts";
+import { type Closing, RecordedRound } from "../../src/recorded-round.ts";
 import { ReviewRecords } from "../../src/review-records.ts";
 import { countedBy, ownAccount } from "../../src/round-account.ts";
 import { countedSightings, judged, owing, settle, unsettledBy } from "../../src/settled-round.ts";
@@ -38,7 +40,7 @@ export type Named = DismissalPayloadV3["sightings"][number];
 export type Naming = { changeset: string; key: string; supersedes?: string[]; payload: DismissalPayloadV3 };
 const byName = (a: Named, b: Named) =>
 	canonicalJson([a.round, a.record, a.finding]) < canonicalJson([b.round, b.record, b.finding]) ? -1 : 1;
-// The record of `d`, its reports in order and each of their rounds in its frontier, as its payload check requires.
+// The record of `d`, its reports in order, as its payload check requires.
 export const recordOf = ({ payload, ...fields }: Naming): SharedRecord =>
 	SharedRecord.parse(
 		{
@@ -48,7 +50,6 @@ export const recordOf = ({ payload, ...fields }: Naming): SharedRecord =>
 			payload: {
 				...payload,
 				sightings: [...payload.sightings].sort(byName),
-				frontier: [...new Set([...payload.frontier, ...payload.sightings.map((each) => each.round)])].sort(),
 			},
 		},
 		reviewPayloads,
@@ -413,11 +414,10 @@ export async function dismiss(
 		sightings,
 	};
 	const mine = existing.filter((d) => d.key === id && d.payload.revision === now);
-	const frontier = rounds.map((r) => r.id).sort();
 	if ((await pairsOf(cs, said.mitigatedBy ?? [])).some((each) => each.head === null))
 		throw new Error("refused: no file");
 	const repeats = standing(mine).some(
-		({ payload: { v: _, at: __, ...rest } }) => canonicalJson(rest) === canonicalJson({ ...said, frontier }),
+		({ payload: { v: _, at: __, ...rest } }) => canonicalJson(rest) === canonicalJson(said),
 	);
 	if (repeats) return undefined;
 	const replaced = standing(mine).filter((d) =>
@@ -427,7 +427,7 @@ export async function dismiss(
 		changeset: cs.id,
 		key: id,
 		...(replaced.length === 0 ? {} : { supersedes: replaced.map(idOf).sort() }),
-		payload: { v: 3, ...said, at: how.at ?? "2026-12-25T00:00:00.000Z", frontier },
+		payload: { v: 3, ...said, at: how.at ?? "2026-12-25T00:00:00.000Z" },
 	};
 }
 
@@ -449,19 +449,25 @@ export async function fullRound(
 	});
 	return [...own, account, records.round([...own, account], undefined, [], [])];
 }
-// Whether a dismissal of `naming` holds for the round `id`, whose account names no basis.
+// The dismissals of a store that close a report by naming one like it, as `melian findings` asks for them.
+export async function namingOf(records: readonly RecordEnvelope[]): Promise<Closing> {
+	const cs = await change();
+	const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
+	return CoverageReader.of(set, cs.id).naming(await PresentChange.read(cs, set));
+}
+// Whether a dismissal closes the finding of the round `id`, whose account names no basis.
 export async function noBasis(
 	records: readonly SharedRecord[],
 	id: string,
 	naming: readonly Naming[],
 ): Promise<boolean> {
 	const cs = await change();
-	const round = RecordedRound.of(
-		[...records, ...naming.map(recordOf)].map((each) => each.toJSON()),
-		id,
-		everyRecordCounts,
-	);
-	const contents = round.contents(cs.revision);
-	if ("refused" in contents) throw new Error(contents.refused);
-	return contents.dismissals.length > 0;
+	const all = [...records, ...naming.map(recordOf)].map((each) => each.toJSON());
+	const read = await RecordedRound.of(all, id, everyRecordCounts).read({
+		revision: cs.revision,
+		config: defaultConfig,
+		tier: TierAccount.of({ ...defaultConfig, tiers: { full: [] } }, "full", { loaded: [], selected: [] }),
+		naming: namingOf,
+	});
+	return read.dismissals.length > 0;
 }

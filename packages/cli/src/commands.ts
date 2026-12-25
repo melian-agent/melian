@@ -36,6 +36,7 @@ import {
 import {
 	CallerContext,
 	ChangeLenses,
+	type Closing,
 	type CoverageAnswer,
 	CoverageReader,
 	backgroundContext as context,
@@ -905,6 +906,13 @@ export class ReviewSource {
 		return CoverageReader.of(set, this.changeset.id).read(present, policies).covered(lenses);
 	}
 
+	// The dismissals in `records` that close a report of this revision by naming one like it. It reads no policy, so it
+	// serves a range read from a working tree too.
+	async naming(records: readonly RecordEnvelope[]): Promise<Closing> {
+		const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
+		return CoverageReader.of(set, this.changeset.id).naming(await PresentChange.read(this.changeset, set));
+	}
+
 	// The coverage answer `records` alone give under the source, with the reports a dismissal names looked up in `store`.
 	async answer(records: readonly RecordEnvelope[], store: readonly RecordEnvelope[]): Promise<CoverageAnswer> {
 		const [set, held] = [records, store].map((each) =>
@@ -1094,6 +1102,12 @@ async function decideRounds(
 		notes: options.notes,
 		target: argument,
 	});
+	// Every round here is of one revision and reads one store, so one read of the clone serves them all.
+	let closing: Promise<Closing> | undefined;
+	const naming = (store: readonly RecordEnvelope[]) => {
+		closing ??= reviewed.naming(store);
+		return closing;
+	};
 	const decided: { round: string; read: RecordedRead }[] = [];
 	for (const { id } of rounds) {
 		const round = RecordedRound.of(stored, id, () => true);
@@ -1103,6 +1117,7 @@ async function decideRounds(
 			repoRoot,
 			policy: source,
 			tier,
+			naming,
 			...(state === undefined ? {} : { state }),
 		});
 		// Only `melian dismiss` shares a dismissal, and it writes to a directory store.

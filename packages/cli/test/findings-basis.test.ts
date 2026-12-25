@@ -638,7 +638,6 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 				mitigatedBy: null,
 				revision: Revision.key(changeset.revision),
 				sightings: [{ round: "0".repeat(64), record: "1".repeat(64), finding: "2".repeat(64) }],
-				frontier: ["0".repeat(64)],
 			},
 		});
 		await share([...round, lost]);

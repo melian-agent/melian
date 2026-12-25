@@ -831,7 +831,7 @@ class Judgements {
 
 	// The dismissals that name the reports they answer, and close `finding`, cited at `cited` now, by the lines one of
 	// those reports cites.
-	#covering(finding: Finding, cited: readonly CitedRegion[] | undefined): SharedDismissalRecord[] {
+	naming(finding: Finding, cited: readonly CitedRegion[] | undefined): SharedDismissalRecord[] {
 		return this.#records.naming.standing.flatMap(({ record, payload, reports }) => {
 			if (record.key !== finding.id || !this.#present.mitigated.has(record.id)) return [];
 			const { revision } = payload;
@@ -998,7 +998,7 @@ class Judgements {
 					),
 			)
 			.map(({ record, payload }) => sharedDismissal(record, payload));
-		return [...copied, ...this.#covering(finding, cited)].sort((a, b) => (a.record < b.record ? -1 : 1));
+		return [...copied, ...this.naming(finding, cited)].sort((a, b) => (a.record < b.record ? -1 : 1));
 	}
 
 	// What closes `sighting` alone: a dismissal first, whatever judged it, then a confirming claim before a refuting one.
@@ -1089,6 +1089,16 @@ export class CoverageReader {
 	 */
 	static of(records: RecordSet, changeset: string, store: RecordSet = records): CoverageReader {
 		return new CoverageReader(CountedRecords.of(records, changeset, store));
+	}
+
+	/**
+	 * The dismissals that name the reports they answer, and close a report made at the present revision: the answer's own
+	 * rule, for a caller that decides a round no coverage answer speaks for.
+	 */
+	naming(present: PresentChange): (report: Finding) => readonly SharedDismissalRecord[] {
+		// No claim closes a report here, so no verifier is asked about.
+		const judgements = new Judgements(this.#counted, present, () => false);
+		return (report) => judgements.naming(report, report.regions());
 	}
 
 	/** The files outside the change that sightings sit in now, whose lenses {@link CoverageReader.read} asks the policy for. */

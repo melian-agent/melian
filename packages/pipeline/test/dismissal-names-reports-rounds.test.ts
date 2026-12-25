@@ -34,6 +34,7 @@ import {
 	idOf,
 	lens,
 	type Naming,
+	namingOf,
 	noBasis,
 	open,
 	recordOf,
@@ -180,6 +181,7 @@ async function readRound(
 	const read = await RecordedRound.of(envs(all), id, everyRecordCounts).read({
 		revision: cs.revision,
 		config: defaultConfig,
+		naming: namingOf,
 		repoRoot: repo,
 		policy: await policyNow(),
 		tier,
@@ -278,18 +280,7 @@ describe("a dismissal in a round with no basis", slow, () => {
 		expect(await noBasis([...N, v2], last(N), [])).toBe(true);
 		expect(await noBasis([...N, v2], last(N), [lost])).toBe(true);
 	});
-	it("N9 a since-round with contradictory claims on one report does not count as refuted", async () => {
-		const f = finding();
-		const N = await fullRound([await run([f])], [src(f)]);
-		const d = (await dismiss(N, f))!;
-		const g = finding({ at: 12 });
-		const m = await run([g]);
-		const M = await fullRound(
-			[m, await verify([m], [{ of: g, verdict: "refuted" }]), await verify([m], [{ of: g }])],
-			[src(g)],
-		);
-		expect(await noBasis([...N, ...M], last(N), [d])).toBe(false);
-	});
+
 	it("N10 a dismissal that answers nothing is not also said to have been ended by a push", async () => {
 		const f = finding();
 		const N = await fullRound([await run([f])], [src(f)]);
@@ -304,19 +295,11 @@ describe("a dismissal in a round with no basis", slow, () => {
 		const read = await RecordedRound.of(envs([...N, ...M, recordOf(lost)]), last(M), everyRecordCounts).read({
 			revision: cs.revision,
 			config: defaultConfig,
+			naming: namingOf,
 			tier: tierOf([], []),
 		});
 		expect(read.unanswered.map(({ record }) => record)).toEqual([idOf(lost)]);
 		expect(read.ended).toEqual([]);
-	});
-	it("W1 `contents` keeps a copied dismissal whose writer held the round read, whatever trigger a settled report there has", async () => {
-		const deep = finding({ trigger: "a five" });
-		const quick = finding({ level: "quick", trigger: "a four\na five" });
-		const N = await fullRound(
-			[await run([quick], { level: "quick", escalates: { kept: [] } }), await run([deep])],
-			[src(deep)],
-		);
-		expect(await noBasis([...N, await dismiss2(deep, N)], last(N), [])).toBe(true);
 	});
 });
 

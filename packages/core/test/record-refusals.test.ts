@@ -389,7 +389,6 @@ const payloads: readonly [string, RecordJson][] = [
 				{ round: hash("1"), record: hash("4"), finding: hash("5") },
 				{ round: hash("2"), record: hash("3"), finding: hash("5") },
 			],
-			frontier: [hash("1"), hash("2")],
 		},
 	],
 	[
@@ -726,11 +725,8 @@ describe("a version 3 dismissal record's refusal", () => {
 			{ sightings: [{ ...first, line: 7 }] },
 			`${schemaRefused}/sightings/0/*: schema is false`,
 		],
-		[
-			"no rounds its writer held",
-			{ frontier: undefined },
-			`${schemaRefused}(top level): must have required properties frontier`,
-		],
+		["no revision", { revision: undefined }, `${schemaRefused}(top level): must have required properties revision`],
+
 		[
 			"a revision of one commit",
 			{ revision: head },
@@ -751,16 +747,6 @@ describe("a version 3 dismissal record's refusal", () => {
 		],
 		["its reports out of order", { sightings: [second, first] }, reportsUnordered],
 		["one report twice", { sightings: [first, first] }, reportsUnordered],
-		[
-			"the rounds its writer held out of order",
-			{ frontier: [hash("2"), hash("1")] },
-			`${payloadRefused}lists its frontier out of order, or one twice`,
-		],
-		[
-			"a report of a round its writer did not hold",
-			{ frontier: [hash("1")] },
-			`${payloadRefused}names a report at /sightings/3 of a round its frontier leaves out`,
-		],
 	])("refuses a record holding %s", (_, change, message) => {
 		const payload = { ...namingSample, ...change } as Record<string, unknown>;
 		for (const [field, value] of Object.entries(change)) if (value === undefined) delete payload[field];

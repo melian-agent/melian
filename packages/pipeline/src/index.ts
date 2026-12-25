@@ -131,6 +131,7 @@ export {
 	type SupersededPublication,
 } from "./publish.ts";
 export {
+	type Closing,
 	type EndedDismissal,
 	type RecordedRead,
 	RecordedRound,

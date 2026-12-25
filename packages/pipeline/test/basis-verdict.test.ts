@@ -270,7 +270,6 @@ async function naming(s: StoredFinding, made: readonly SharedRecord[], record: S
 				mitigatedBy: null,
 				revision: Revision.key(cs.revision),
 				sightings: [{ round, record: record.id, finding: canonicalHash(s) }],
-				frontier: [round],
 			},
 		},
 		reviewPayloads,

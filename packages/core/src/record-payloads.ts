@@ -580,9 +580,8 @@ const answeredReport = Type.Object({ round: recordId, record: recordId, finding:
 
 /**
  * A dismissal record's payload, version 3, by the decision that a dismissal names the reports it answers: who dismissed
- * the finding, why, when and of what kind, the files that mitigate it, the revision it was made at, each report it
- * answers, by `canonicalHash` of the finding as its record holds it, and every round of the changeset its writer's store
- * held. It copies nothing of the finding, which a reader takes from the records it names.
+ * the finding, why, when and of what kind, the files that mitigate it, the revision it was made at, and each report it
+ * answers, by `canonicalHash` of the finding as its record holds it. It copies nothing of the finding, which a reader takes from the records it names.
  */
 export const dismissalPayloadV3Schema = Type.Object(
 	{
@@ -594,7 +593,6 @@ export const dismissalPayloadV3Schema = Type.Object(
 		mitigatedBy: nullable(Type.Array(text, { minItems: 1 })),
 		revision,
 		sightings: Type.Array(answeredReport, { minItems: 1 }),
-		frontier: Type.Array(recordId),
 	},
 	strict,
 );
@@ -795,7 +793,7 @@ const mitigatingRefusal = (kind: DismissalPayload["kind"], mitigatedBy: readonly
 function namingRefusal(payload: RecordJson): string | undefined {
 	const refused = shape(dismissalPayloadV3Schema, payload);
 	if (refused !== undefined) return refused;
-	const { at, kind, mitigatedBy, sightings, frontier } = payload as DismissalPayloadV3;
+	const { at, kind, mitigatedBy, sightings } = payload as DismissalPayloadV3;
 	if (!stampedTime(at)) return "holds an `at` that is not a time as Melian stamps one";
 	const unnamed = mitigatingRefusal(kind, mitigatedBy);
 	if (unnamed !== undefined) return unnamed;
@@ -803,10 +801,7 @@ function namingRefusal(payload: RecordJson): string | undefined {
 		sightings,
 		(a, b) => byText(a.round, b.round) || byText(a.record, b.record) || byText(a.finding, b.finding),
 	);
-	if (!inOrder) return "lists the reports it answers out of order, or one twice";
-	if (!ordered(frontier, byText)) return "lists its frontier out of order, or one twice";
-	const unheld = sightings.findIndex(({ round }) => !frontier.includes(round));
-	return unheld === -1 ? undefined : `names a report at /sightings/${unheld} of a round its frontier leaves out`;
+	return inOrder ? undefined : "lists the reports it answers out of order, or one twice";
 }
 
 /**
