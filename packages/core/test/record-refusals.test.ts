@@ -2,6 +2,7 @@ import {
 	accountPayloadSchema,
 	checkPayloadSchema,
 	dismissalPayloadSchema,
+	dismissalPayloadV3Schema,
 	Finding,
 	legacyAccountPayloadSchema,
 	legacyDismissalPayloadSchema,
@@ -375,6 +376,25 @@ const payloads: readonly [string, RecordJson][] = [
 	[
 		"dismissal",
 		{
+			v: 3,
+			by: "maintainer",
+			reason: "Handled by the guard",
+			at: "2026-12-25T00:00:00.000Z",
+			kind: "mitigated-elsewhere",
+			mitigatedBy: ["lib/guard.ts", "src/check.ts"],
+			revision,
+			sightings: [
+				{ round: hash("1"), record: hash("3"), finding: hash("5") },
+				{ round: hash("1"), record: hash("3"), finding: hash("6") },
+				{ round: hash("1"), record: hash("4"), finding: hash("5") },
+				{ round: hash("2"), record: hash("3"), finding: hash("5") },
+			],
+			frontier: [hash("1"), hash("2")],
+		},
+	],
+	[
+		"dismissal",
+		{
 			v: 2,
 			by: "maintainer",
 			reason: "Not reachable",
@@ -446,6 +466,7 @@ const schemas: Record<string, TSchema> = {
 	telemetry: telemetryPayloadSchema,
 	dismissal: dismissalPayloadSchema,
 	"dismissal v1": legacyDismissalPayloadSchema,
+	"dismissal v3": dismissalPayloadV3Schema,
 	account: accountPayloadSchema,
 	"account v1": legacyAccountPayloadSchema,
 };
@@ -631,6 +652,7 @@ const onlyIfMitigated = `${payloadRefused}names the files that mitigate its find
 const otherMitigating = `${payloadRefused}states the entries of other files than those that mitigate its finding`;
 const otherCited = `${payloadRefused}states the entries of other files than those its sighting cites`;
 const noFile = `${payloadRefused}states a file that mitigates its finding that is no file at its head`;
+const reportsUnordered = `${payloadRefused}lists the reports it answers out of order, or one twice`;
 const tree = (path: string, mode = "100644", oid = "d".repeat(40)) => ({ path, base: null, head: { mode, oid } });
 
 describe("a version 2 dismissal record's refusal", () => {
@@ -687,6 +709,62 @@ describe("a version 2 dismissal record's refusal", () => {
 		],
 	])("refuses a record holding %s", (_, change, message) => {
 		expect(refusal(envelope("dismissal", { ...mitigatedSample, ...change } as RecordJson))).toBe(message);
+	});
+});
+
+const [, namingSample] = payloads.find(
+	([kind, payload]) => kind === "dismissal" && (payload as { v: number }).v === 3,
+) as [string, { sightings: Record<string, string>[] } & { [key: string]: RecordJson }];
+const schemaRefused = `${payloadRefused}does not match its schema at `;
+
+describe("a version 3 dismissal record's refusal", () => {
+	const [first, second] = namingSample.sightings as [Record<string, string>, Record<string, string>];
+	it.each([
+		["no report", { sightings: [] }, `${schemaRefused}/sightings: must not have fewer than 1 items`],
+		[
+			"a report named by more than its round, record and hash",
+			{ sightings: [{ ...first, line: 7 }] },
+			`${schemaRefused}/sightings/0/*: schema is false`,
+		],
+		[
+			"no rounds its writer held",
+			{ frontier: undefined },
+			`${schemaRefused}(top level): must have required properties frontier`,
+		],
+		[
+			"a revision of one commit",
+			{ revision: head },
+			`${schemaRefused}/revision: must match pattern "^(?:[0-9a-f]{40}|[0-9a-f]{64})\\.\\.(?:[0-9a-f]{40}|[0-9a-f]{64})$"`,
+		],
+		["a copy of the finding", { severity: "P1" }, `${schemaRefused}/*: schema is false`],
+		[
+			"a time Melian does not stamp",
+			{ at: "2026-12-25" },
+			`${payloadRefused}holds an \`at\` that is not a time as Melian stamps one`,
+		],
+		["mitigating files for a false positive", { kind: "false-positive" }, onlyIfMitigated],
+		["no mitigating files for a finding mitigated elsewhere", { mitigatedBy: null }, onlyIfMitigated],
+		[
+			"mitigating files out of order",
+			{ mitigatedBy: ["src/check.ts", "lib/guard.ts"] },
+			`${payloadRefused}lists the files that mitigate its finding out of order, or one twice`,
+		],
+		["its reports out of order", { sightings: [second, first] }, reportsUnordered],
+		["one report twice", { sightings: [first, first] }, reportsUnordered],
+		[
+			"the rounds its writer held out of order",
+			{ frontier: [hash("2"), hash("1")] },
+			`${payloadRefused}lists its frontier out of order, or one twice`,
+		],
+		[
+			"a report of a round its writer did not hold",
+			{ frontier: [hash("1")] },
+			`${payloadRefused}names a report at /sightings/3 of a round its frontier leaves out`,
+		],
+	])("refuses a record holding %s", (_, change, message) => {
+		const payload = { ...namingSample, ...change } as Record<string, unknown>;
+		for (const [field, value] of Object.entries(change)) if (value === undefined) delete payload[field];
+		expect(refusal(envelope("dismissal", payload as RecordJson))).toBe(message);
 	});
 });
 

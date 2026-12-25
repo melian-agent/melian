@@ -575,6 +575,30 @@ export const dismissalPayloadSchema = Type.Object(
 	strict,
 );
 
+// One report a dismissal answers: the round that made it, the lens or check record of the round, and the report's hash.
+const answeredReport = Type.Object({ round: recordId, record: recordId, finding: hash }, strict);
+
+/**
+ * A dismissal record's payload, version 3, by the decision that a dismissal names the reports it answers: who dismissed
+ * the finding, why, when and of what kind, the files that mitigate it, the revision it was made at, each report it
+ * answers, by `canonicalHash` of the finding as its record holds it, and every round of the changeset its writer's store
+ * held. It copies nothing of the finding, which a reader takes from the records it names.
+ */
+export const dismissalPayloadV3Schema = Type.Object(
+	{
+		v: Type.Literal(3),
+		by: text,
+		reason: text,
+		at: text,
+		kind: dismissalKindSchema,
+		mitigatedBy: nullable(Type.Array(text, { minItems: 1 })),
+		revision,
+		sightings: Type.Array(answeredReport, { minItems: 1 }),
+		frontier: Type.Array(recordId),
+	},
+	strict,
+);
+
 const accountFields = {
 	checks: Type.Array(text),
 	records: Type.Array(recordId),
@@ -664,6 +688,7 @@ export type WalkthroughPayload = Static<typeof walkthroughPayloadSchema>;
 export type TriagePayload = Static<typeof triagePayloadSchema>;
 export type TelemetryPayload = Static<typeof telemetryPayloadSchema>;
 export type DismissalPayload = Static<typeof dismissalPayloadSchema>;
+export type DismissalPayloadV3 = Static<typeof dismissalPayloadV3Schema>;
 export type LegacyDismissalPayload = Static<typeof legacyDismissalPayloadSchema>;
 export type FileEntries = Static<typeof fileEntriesSchema>;
 export type AccountPayload = Static<typeof accountPayloadSchema>;
@@ -759,6 +784,31 @@ const namedSource = (source: { check: string; version: string | null }, where: s
 		? undefined
 		: `names a version at ${where} that is not one Melian writes`;
 
+const mitigatingRefusal = (kind: DismissalPayload["kind"], mitigatedBy: readonly string[] | null) =>
+	(kind === "mitigated-elsewhere") !== (mitigatedBy !== null)
+		? "names the files that mitigate its finding if and only if it was dismissed as mitigated elsewhere"
+		: mitigatedBy !== null && !ordered(mitigatedBy, byText)
+			? "lists the files that mitigate its finding out of order, or one twice"
+			: undefined;
+
+// What a version 3 dismissal's payload breaks. Whether the reports it names exist is the set's to say, never the payload's.
+function namingRefusal(payload: RecordJson): string | undefined {
+	const refused = shape(dismissalPayloadV3Schema, payload);
+	if (refused !== undefined) return refused;
+	const { at, kind, mitigatedBy, sightings, frontier } = payload as DismissalPayloadV3;
+	if (!stampedTime(at)) return "holds an `at` that is not a time as Melian stamps one";
+	const unnamed = mitigatingRefusal(kind, mitigatedBy);
+	if (unnamed !== undefined) return unnamed;
+	const inOrder = ordered(
+		sightings,
+		(a, b) => byText(a.round, b.round) || byText(a.record, b.record) || byText(a.finding, b.finding),
+	);
+	if (!inOrder) return "lists the reports it answers out of order, or one twice";
+	if (!ordered(frontier, byText)) return "lists its frontier out of order, or one twice";
+	const unheld = sightings.findIndex(({ round }) => !frontier.includes(round));
+	return unheld === -1 ? undefined : `names a report at /sightings/${unheld} of a round its frontier leaves out`;
+}
+
 /**
  * The payload check of each kind a review writes, and of a dismissal, for {@link SharedRecord.parse}
  * and {@link RecordSet.of}. Each refuses a payload missing any field, holding one more, or of a version it does not
@@ -766,7 +816,7 @@ const namedSource = (source: { check: string; version: string | null }, where: s
  * 2 and 1 name no `answeredAt` in a lineage, and whose version 1 names no unreached attacks; a version 4 sighting must state
  * the entries of exactly the files it cites; a verification payload takes version 5, and version 4, whose outcomes name
  * no members, and versions 3, 2 and 1, whose claims state no entries, whose versions 2 and 1 state no choice of severity, and whose version 1 lineage names no `answeredAt`; an account takes version 2 and version 1, which names no resolution policy; a dismissal takes version
- * 2, and version 1, which states no kind and no entries; every other is version 1. A version 2 dismissal must state the
+ * 3, version 2, which holds a copy of the sighting it answers, and version 1, which states no kind and no entries; every other is version 1. A version 2 dismissal must state the
  * entries of exactly the files its sighting cites.
  */
 export const reviewPayloads: PayloadChecks = {
@@ -919,6 +969,7 @@ export const reviewPayloads: PayloadChecks = {
 		return undefined;
 	},
 	dismissal: (payload) => {
+		if (versioned(payload) === 3) return namingRefusal(payload);
 		const legacy = versioned(payload) === 1;
 		const refused = shape(legacy ? legacyDismissalPayloadSchema : dismissalPayloadSchema, payload);
 		if (refused !== undefined) return refused;
@@ -932,10 +983,8 @@ export const reviewPayloads: PayloadChecks = {
 		const unwritten = namedSource({ check, version: version ?? null }, "/sighting/finding/properties/source/version");
 		if (unwritten !== undefined || legacy) return unwritten;
 		const { kind, mitigatedBy, cited, mitigating } = payload as DismissalPayload;
-		if ((kind === "mitigated-elsewhere") !== (mitigatedBy !== null))
-			return "names the files that mitigate its finding if and only if it was dismissed as mitigated elsewhere";
-		if (mitigatedBy !== null && !ordered(mitigatedBy, byText))
-			return "lists the files that mitigate its finding out of order, or one twice";
+		const unnamed = mitigatingRefusal(kind, mitigatedBy);
+		if (unnamed !== undefined) return unnamed;
 		if (!names(mitigating, mitigatedBy ?? []))
 			return "states the entries of other files than those that mitigate its finding";
 		if (mitigating.some(({ head }) => head === null || head.mode === "040000"))
