@@ -3430,6 +3430,20 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		expect(state(read(records, at2))).toMatchObject({ candidate: true, open: [again.id] });
 	});
 
+	it("keeps a lens in the policy for a fallen sighting while it covers its file's old path, though not its new one", () => {
+		const F = finding("a.ts", { evidence: ["x.ts"] });
+		const older: World = { ...W1, "x.ts": ["5", "5"] };
+		const world: World = { ...W1, "x.ts": ["5", "6"] };
+		const again = run({ world, sides: R2, sightings: [F] });
+		const records = RecordSet.of([...reviewed(run({ world: older, sightings: [F] })), ...reviewed(again)], {
+			counts: everyRecordCounts,
+			payloads: reviewPayloads,
+		});
+		const now = present({ world, sides: R2, moved: { [R1.head]: { "a.ts": "v.ts" }, [R2.head]: {} } });
+		const answer = CoverageReader.of(records, changeset).read(now, { ...lenses(), unchanged: () => [] });
+		expect(state(answer)).toMatchObject({ candidate: true, open: [again.id] });
+	});
+
 	it("closes a standing sighting whose lens has left the policy by a dismissal", () => {
 		const first = run({ world: W1, sightings: [P0()] });
 		const answer = read([...reviewed(first), dismissal(P0(), W1)], { world: W1 }, ["trust-boundary"]);
