@@ -45,7 +45,7 @@ interface PullRequestRepositories {
 	readonly head?: { readonly owner: string; readonly name: string } | undefined;
 }
 
-/** The GitHub repository records were read from, and the pull request of it they are of, when the target names one. */
+// The GitHub repository records were read from, and the pull request of it they are of, when the target names one.
 export type RecordsRead = { readonly repository: string; readonly pullRequest?: number };
 
 /**
@@ -229,10 +229,8 @@ export class RecordSource {
 		});
 	}
 
-	/**
-	 * The records of `changeset` as a `git:` store's `commit` held them, within the history of `tip`, a commit an earlier
-	 * read gave, or `undefined` when `commit` is not `tip` or an ancestor of it.
-	 */
+	// The records of `changeset` as a `git:` store's `commit` held them, within the history of `tip`, a commit an earlier
+	// read gave, or `undefined` when `commit` is not `tip` or an ancestor of it.
 	async readWithin(
 		changeset: Changeset,
 		env: NodeJS.ProcessEnv,

@@ -6,7 +6,7 @@ For [issue #877](https://github.com/melian-agent/melian/issues/877), [pull reque
 
 [Pull request #892](https://github.com/melian-agent/melian/pull/892) names each standing and open sighting by its lens record and the finding's hash. `carriedFrom` now takes the sighting with that hash. Before, it took every report of the finding the record held, so a probing record's closed planner report could be carried beside its open one. `answerGap` still asks only whose record an open sighting sits in, and its test holds a record with both reports and one of them open.
 
-Two command-line tests used a dismissal with no kind as a rival. Since pull request #858 such a dismissal applies nowhere, so both tests passed without testing anything. The rival is now a dismissal of the same finding reported with evidence in another file, which has a slot of its own.
+Two command-line tests used a dismissal with no kind as a rival. Since [pull request #858](https://github.com/melian-agent/melian/pull/858) such a dismissal applies nowhere, so both tests passed without testing anything. The rival is now a dismissal of the same finding reported with evidence in another file, which has a slot of its own.
 
 A round can also leave an earlier sighting open that no verifier can judge. A dismissal made after the round now closes it there too, when it holds and the sighting stands, by the coordinator's reading that [the decision](../decisions/2026-12-24-a-basis-policy-is-on-the-base-history.md#what-a-later-dismissal-closes) records. Its test failed first with `leaves finding ... undecided while ... stays open` where it wants the round passed. Two neighbours passed before and after: a dismissal that answered other lines, and a fallen sighting, close nothing.
 
