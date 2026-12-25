@@ -15,6 +15,7 @@ import {
 	defaultProviderAuthContext,
 	isRetryableAssistantError,
 	type MutableModels,
+	type TSchema,
 } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import {
@@ -71,7 +72,6 @@ export {
 	defineDocFamily,
 	defineExtension,
 	defineTask,
-	defineTool,
 	type EntryId,
 	type EntryRecord,
 	type Harness,
@@ -171,6 +171,23 @@ export async function holdsWork(
 
 /** A context that is never cancelled, for work with no caller to cancel it. */
 export const backgroundContext: Context = BACKGROUND_CONTEXT;
+
+/**
+ * Pi's `defineTool`, for a tool whose code never sees half of a character: each one in the model's arguments becomes the
+ * replacement character. No record holds a lone surrogate, so one kept as written would fail the review as it exports.
+ * It is done as the tool runs, since a replay after a crash skips `prepareArguments`.
+ */
+export function defineTool<T extends TSchema>(tool: ToolRegistration<T>): ToolRegistration<T> {
+	return {
+		...tool,
+		execute: (args, api, context) =>
+			tool.execute(
+				JSON.parse(JSON.stringify(args), (_, value) => (typeof value === "string" ? value.toWellFormed() : value)),
+				api,
+				context,
+			),
+	};
+}
 
 /** Open a harness over `storage`. Pending work stays pending until `resume()`, a submission, or a wait. */
 export function openHarness<Tool extends ToolRegistration>(

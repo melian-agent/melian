@@ -173,6 +173,11 @@ describe("the store a review reads its owed files from", () => {
 		expect(store.name).toBe(`dir:${join(repo, "store")}`);
 	});
 
+	it("opens no git store for a dir one", async () => {
+		const store = await RecordSource.resolve("dir:store", repo, repo);
+		await expect(store.open(repo, {})).rejects.toThrow(new RangeError("dir:store is no git store"));
+	});
+
 	it("takes a dir store for a range", async () => {
 		const store = await RecordSource.owedBy("dir:store", { kind: "range" }, repo, repo);
 		expect(store.kind).toBe("dir");
