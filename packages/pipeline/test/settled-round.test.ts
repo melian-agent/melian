@@ -120,7 +120,8 @@ it("reads a finding dismissed only when a dismissal covers each of its reports, 
 	expect(closedAt(covering({ 5: [late] }), finding, [first, second])).toBe(finding);
 	expect(closedAt(covering({}), finding, [])).toBe(finding);
 	const reopened = closedAt(covering({}), locally, [first]);
-	expect([reopened.properties.status, reopened.properties.dismissal]).toEqual(["new", undefined]);
+	expect(locally.properties.status).toBe("dismissed");
+	expect(reopened.toJSON()).toEqual(finding.toJSON());
 });
 
 it("fingerprints one report of each path, rule and producer, whatever closes it", () => {
@@ -202,6 +203,17 @@ it("lets no dismissed or refuted report speak over a live one, nor advice over a
 	expect(said([closed(p0), closed(p3)])).toEqual([[["dismissed", "P0"]], [], [record]]);
 	const refuted = settle([closed(p0), judging(p1, "refuted")], configFor);
 	expect([refuted.findings.map((finding) => finding.refuted()), refuted.dismissals]).toEqual([[true], []]);
+});
+
+it("gives the findings in ID order, each spoken for by its live reports alone, whichever producer closed one", () => {
+	const quick = reported({ version: "0123456789ab@quick", severity: "P0" });
+	const [live, other] = [judging(reported(), "confirmed"), judging(reported({ rule: "other-result" }), "confirmed")];
+	const alone = settle([live, other], configFor).findings.map((finding) => finding.toJSON());
+	const all = [live, judging(quick, "refuted"), other];
+
+	expect(alone.map(({ properties }) => properties.id)).toEqual([idOf(live.sighting), idOf(other.sighting)].sort());
+	for (const each of [all, all.toReversed()])
+		expect(settle(each, configFor).findings.map((finding) => finding.toJSON())).toEqual(alone);
 });
 
 it("gives a dismissed finding its latest dismissal, and of two made at one time the greater record", () => {
