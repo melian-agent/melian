@@ -41,6 +41,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.restoreAllMocks();
+	vi.unstubAllEnvs();
 	removeRepository(repo);
 });
 
@@ -184,8 +185,28 @@ describe("ReviewSource.ofRange", { timeout: 60_000 }, () => {
 
 		expect(await main(["review", "main...feature"], io)).toBe(2);
 		expect(errors()).toContain("main names more than one ref; name one in full, such as refs/heads/main");
-		await expect(Changeset.resolve(repo, "main~0...feature")).rejects.toMatchObject({ code: "ambiguousRef" });
+		await expect(Changeset.resolve(repo, "main~0...feature")).rejects.toMatchObject({
+			code: "ambiguousRef",
+			ref: "main~0",
+		});
 		await expect(Changeset.resolve(repo, "heads/main...feature")).resolves.toBeDefined();
+	});
+
+	it("refuses a shared name where git speaks another language", async () => {
+		gitIn(repo, "update-ref", "refs/tags/main", "feature");
+		const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+		const translated = `if [ "$LC_ALL" = C ]; then exec '${real}' "$@"; fi
+case "$*" in
+*--symbolic-full-name*) { '${real}' "$@" 2>&1 1>&3 | sed 's/is ambiguous/ist mehrdeutig/' >&2; } 3>&1 ;;
+*) exec '${real}' "$@" ;;
+esac
+`;
+		mkdirSync(join(repo, "bin"));
+		writeFileSync(join(repo, "bin", "git"), `#!/bin/sh\n${translated}`, { mode: 0o755 });
+		vi.stubEnv("LC_ALL", "de_DE.UTF-8");
+		vi.stubEnv("PATH", `${join(repo, "bin")}:${process.env.PATH}`);
+
+		await expect(Changeset.resolve(repo, "main...feature")).rejects.toMatchObject({ code: "ambiguousRef" });
 	});
 
 	it("reads another note of git's, such as its one on a grafts file, as no ambiguity", async () => {
