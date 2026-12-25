@@ -2,7 +2,7 @@
 	"melianMutants": 2,
 	"range": {
 		"base": "8da86e68817a7f141de825df9063184751c3ff60",
-		"head": "cc2df2a115c875da108c493bc6f08d27cb04a18e"
+		"head": "65d0ac194bdccf5a1875c0ef70aef28d835298e5"
 	},
 	"claimsIn": [
 		"packages/pipeline/src/recorded-round.ts",
@@ -46,14 +46,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 285,
+			"line": 286,
 			"column": 23,
-			"endLine": 288,
+			"endLine": 294,
 			"endColumn": 6,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "abe77141d8dbad0757a4c397655526db492e6688335ce0c7bb74b90d6e26f734",
+			"id": "9da0318e07da3f7beebf73d880d3c6430f5af8c4c0352c04dc834ac40e67f601",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -68,14 +68,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 286,
+			"line": 287,
 			"column": 1,
-			"endLine": 286,
+			"endLine": 287,
 			"endColumn": 24,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "6a7ba9c9ba48b3e4dbc183d17173b802d640ca5ce7cadaa5b3cbc1848c9c38d1",
+			"id": "822df41838186e0a67729b7e880194613a8add5062370411ed5fa5fed944d94a",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -90,14 +90,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 286,
+			"line": 287,
 			"column": 1,
-			"endLine": 286,
+			"endLine": 287,
 			"endColumn": 24,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "7104997245e06be8c610a788b53dcabe162c2abd24d90c6d12b1ec9ff2fbe151",
+			"id": "a8dde4a85c032bcb77fed5a416017c853196dbcbbbe5e7f6e8b1230c102b6f45",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -106,21 +106,21 @@
 					"path": [
 						"a confirmed fix check ends a fallen sighting's debt",
 						"a record a round names that the store does not hold",
-						"keeps the debt while a doubt a confirmation names is missing with the round that named it"
+						"keeps the debt while the copy of the report a doubt names is missing with its round"
 					]
 				}
 			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 286,
+			"line": 287,
 			"column": 1,
-			"endLine": 286,
+			"endLine": 287,
 			"endColumn": 24,
 			"mutatorName": "EqualityOperator",
 			"replacement": "kind !== \"verification\"",
 			"status": "generated",
-			"id": "05b084e11e2953c0ee47e363caddc7c59fa8a799d6a01c3634541f0dbcc91138",
+			"id": "cef784a43e634e670752a3fa7ec77bfcb0799ad5f18fc14a9c9a813299f0467e",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -135,71 +135,27 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 286,
+			"line": 287,
 			"column": 10,
-			"endLine": 286,
+			"endLine": 287,
 			"endColumn": 24,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "b9c8ccb02ee42bb70f698a4cd6b73dbe39a63707bc53434a6a00f03dc2a175a1"
+			"id": "045e00ca6d4f73e660f3a19259e355d3296b6f506b3aa9f3daba31a65fc885bc"
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 287,
+			"line": 288,
 			"column": 82,
-			"endLine": 287,
-			"endColumn": 110,
+			"endLine": 293,
+			"endColumn": 4,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "7de8297ef7c9e7d4a8c91a29455a34b6ccd5482ae2c0b0a584144ca76882cc20",
-			"survivorClasses": [],
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/coverage-reader.test.ts",
-					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"ends the debt when the verifier refutes the earlier finding at the code the check rests on"
-					]
-				}
-			}
-		},
-		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 287,
-			"column": 98,
-			"endLine": 287,
-			"endColumn": 110,
-			"mutatorName": "LogicalOperator",
-			"replacement": "doubts && []",
-			"status": "generated",
-			"id": "d43ea37b92be1266eaf401478d3565b8770bcc5597c3c5d475840b8acb92b3bd",
-			"survivorClasses": [],
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/coverage-reader.test.ts",
-					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"ends the debt when the verifier refutes the earlier finding at the code the check rests on"
-					]
-				}
-			}
-		},
-		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 287,
-			"column": 108,
-			"endLine": 287,
-			"endColumn": 110,
-			"mutatorName": "ArrayDeclaration",
-			"replacement": "[\"Stryker was here\"]",
-			"status": "generated",
-			"id": "a5c8e5e1a3dc59c6814221ffdd4dd5d6d6be589dc5a0dc0e21f0ca67c28bc4b1",
+			"id": "9f2873bebdf1089ba667c6a619a4c806062ac00802857fae9317e84a1d299970",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -215,13 +171,81 @@
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
 			"line": 288,
-			"column": 4,
-			"endLine": 288,
-			"endColumn": 6,
+			"column": 93,
+			"endLine": 293,
+			"endColumn": 4,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "1ba390b393d324aa502ee0f0aba7ba5bfdcaea9c28c2e4a04fc95f4d23c7defb",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"a record a round names that the store does not hold",
+						"keeps the debt while the copy of the report a doubt names is missing with its round"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 289,
+			"column": 8,
+			"endLine": 289,
+			"endColumn": 24,
+			"mutatorName": "LogicalOperator",
+			"replacement": "claim.from && []",
+			"status": "generated",
+			"id": "bbf1dd85a72326f39af1be058a6efb543fece55f5d8b57abc02ac4cad4c2549d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"reads a version 4 verification's refutation, and a confirmation over it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 289,
+			"column": 22,
+			"endLine": 289,
+			"endColumn": 24,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "f2856610d39f77e1d84567a31647cbfb897e194ee09307fc6e442e14120d9cde",
+			"id": "6fa13beabc516b5398d078a8c44ef4211e55b489fad06b4ab8d5dd7a78f356df",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"other claims of the changeset",
+						"read a claim that is no check as no doubt"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 289,
+			"column": 30,
+			"endLine": 289,
+			"endColumn": 52,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0b75936fc2bb65502496ce3db3f4cc213b17609270b3bc19ebc2b8b6633f96b0",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -236,14 +260,240 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 584,
+			"line": 290,
+			"column": 8,
+			"endLine": 290,
+			"endColumn": 26,
+			"mutatorName": "LogicalOperator",
+			"replacement": "claim.probed && []",
+			"status": "generated",
+			"id": "267764f9a0e27208fb8cc8021f9ac12941f351fe806f036c6da63eeb0fed0eb9",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"reads a version 4 verification's refutation, and a confirmation over it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 290,
+			"column": 24,
+			"endLine": 290,
+			"endColumn": 26,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "1194ac887dd2e1acd10b4a2db641cce37001e71667264f86274f4a62c56fc4ff",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"other claims of the changeset",
+						"read a claim that is no check as no doubt"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 291,
+			"column": 8,
+			"endLine": 291,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "123416576310f0a5058b250a4e6788bb3ff68c61ca7725533a1ba7aff9cdab5a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"a record a round names that the store does not hold",
+						"keeps the debt while a verification no round names names the run that did the checking that is missing"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 291,
+			"column": 8,
+			"endLine": 291,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a7c66d16205d740ea2ba9171931d1b7fe75c7ec4cc0ac32834a16fc58ba15b63",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"other claims of the changeset",
+						"read a claim that is no check as no doubt"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 291,
+			"column": 8,
+			"endLine": 291,
+			"endColumn": 34,
+			"mutatorName": "EqualityOperator",
+			"replacement": "claim.checks !== undefined",
+			"status": "generated",
+			"id": "c2c28f041f3738fe0cae1d6de7e647687a59012cd587d7408525ee84951700de",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"other claims of the changeset",
+						"read a claim that is no check as no doubt"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 291,
+			"column": 37,
+			"endLine": 291,
+			"endColumn": 39,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "267baa514774e358cbd448aef9da78e8c321b0c1a4bee7c8b8d5e3371e2f1de6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"other claims of the changeset",
+						"read a claim that is no check as no doubt"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 291,
+			"column": 42,
+			"endLine": 291,
+			"endColumn": 56,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "64d46ff5e7cc117aa911fe5294f11422ad5e4eab46da5ecae269c00df255064e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"a record a round names that the store does not hold",
+						"keeps the debt while a verification no round names names the run that did the checking that is missing"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 292,
+			"column": 8,
+			"endLine": 292,
+			"endColumn": 26,
+			"mutatorName": "LogicalOperator",
+			"replacement": "claim.doubts && []",
+			"status": "generated",
+			"id": "6c2e68f1366715386ab533002a86e731b6360fc0d95b690b78ccbc97bdb74bc6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"an escalation's quick run counts only the findings its escalated run left standing (issue 790)",
+						"drops a finding the escalated run restated, so the restatement's claim decides it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 292,
+			"column": 24,
+			"endLine": 292,
+			"endColumn": 26,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "46eb494e8b3a4fe0965b0d461fd8918fed1a5b90be5d63274e3ac656113b01f3",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"ends the debt when the verifier refutes the earlier finding at the code the check rests on"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 294,
+			"column": 4,
+			"endLine": 294,
+			"endColumn": 6,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "fbc1466915442c42e36e32bac02760fd450742a78f4606fdec6e31b0cb8bdbfe",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"ends the debt when the verifier refutes the earlier finding at the code the check rests on"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 590,
 			"column": 46,
-			"endLine": 584,
+			"endLine": 590,
 			"endColumn": 60,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "ab3c27ea28fd50ab8821acf7f71c823ada1a062b96a7da1206cdc52f0f463b7a",
+			"id": "70b43a572433d58961b97b9897fac45622293e904d7f66c552d97976b922203c",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -259,14 +509,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 586,
+			"line": 592,
 			"column": 4,
-			"endLine": 586,
+			"endLine": 592,
 			"endColumn": 26,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "8331064b178420c265c000fa394847b3fdf762fb1a393069160ff4ee3cba946c",
+			"id": "2170aa94c76cf8314fa134df0a57a9c3bbbad2aacbb9d8ae9713bbf670112c45",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -281,14 +531,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 586,
+			"line": 592,
 			"column": 4,
-			"endLine": 586,
+			"endLine": 592,
 			"endColumn": 26,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "f8b341d3b2b913b91a60d97278ce185dd9a5e2536e3244b4956e34a84e9c5930",
+			"id": "b1f76b642518aaf39a1a936851fdd8ff5ddaf7635eb2d31445df1232c41507b9",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -303,14 +553,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 586,
+			"line": 592,
 			"column": 4,
-			"endLine": 586,
+			"endLine": 592,
 			"endColumn": 26,
 			"mutatorName": "EqualityOperator",
 			"replacement": "manifest !== undefined",
 			"status": "generated",
-			"id": "6a0a27248bcda8f2856ae6fbf50a5519c136642bc0f6cec959800e31aa265d54",
+			"id": "32ee212c8ce6cf15fee7e90eecaf9947d584e4c976e0a5998dd92546a552ef88",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -325,14 +575,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 588,
+			"line": 594,
 			"column": 7,
-			"endLine": 588,
+			"endLine": 594,
 			"endColumn": 69,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "b8578edce75994515a1306d54d9a335679bcb3e5e92ac7851b87e210718f0f91",
+			"id": "ad154237c16b7ec1fc43176ffa6dc484cdacae69d94a6adec23c93bb81627ad8",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -347,14 +597,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 589,
+			"line": 595,
 			"column": 27,
-			"endLine": 589,
+			"endLine": 595,
 			"endColumn": 79,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "05e33789abfe7bfc0c752d73d72997cb960ea9b6bfaae3f31e2d3342b10d74d6",
+			"id": "2eb78b97decb893a2677f86e19bebdbd66c92cae9eb1bff2a8a5c4b8bab9ee9d",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -369,14 +619,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 589,
+			"line": 595,
 			"column": 42,
-			"endLine": 589,
+			"endLine": 595,
 			"endColumn": 78,
 			"mutatorName": "MethodExpression",
 			"replacement": "others",
 			"status": "generated",
-			"id": "e2685ec044c871fc88aea6efee6ba19cdbd143a2717bf3c3751fb6ba8cd15250",
+			"id": "b010d9892e4496695be3f2e042f4818c212e162a15a3500ee3497164d82c760f",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -384,23 +634,21 @@
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
 						"a confirmed fix check ends a fallen sighting's debt",
-						"a doubt",
-						"follows its own files",
-						"ends once a file only the doubt cites changes, and a fresh check that answers it ends the debt"
+						"ends the debt when the verifier refutes the earlier finding at the code the check rests on"
 					]
 				}
 			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 589,
+			"line": 595,
 			"column": 56,
-			"endLine": 589,
+			"endLine": 595,
 			"endColumn": 77,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "02bc4267faf6035ccc43c66c30bbfdb0cfc7b5c7d45c5bbea13353af37b0eee2",
+			"id": "247f20063c03122466167f0298ee20e27cea5e98f4b366cb2060e6cb5ce76d61",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -415,14 +663,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 589,
+			"line": 595,
 			"column": 64,
-			"endLine": 589,
+			"endLine": 595,
 			"endColumn": 77,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "held.has(id)",
 			"status": "generated",
-			"id": "2914ff3bb5307405a0880296512aadfe046e753f6a641fef55349b9ee1ada344",
+			"id": "69a269b0e6e374d39de496f14a85a0ae85955ab3c02d05ca3e31f398ca8408f0",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -437,14 +685,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 590,
+			"line": 596,
 			"column": 17,
-			"endLine": 590,
+			"endLine": 596,
 			"endColumn": 51,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "bb73aa41c3420e2026526ba31c5e7ac006dde5e4aa432d4927aa87d137b63fdf",
+			"id": "019a3d36939bf0942e62d06e00c28e2eb6c88bffb1ac1f92a85951ece4da3c26",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -459,14 +707,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 595,
+			"line": 601,
 			"column": 33,
-			"endLine": 595,
+			"endLine": 601,
 			"endColumn": 67,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "2ed369c2dd7fbbeabe70c0b3c504a2ab86df007196a9422879d8d2e69e4cb31f",
+			"id": "b490ea401d42bfa56d7453909833e5456d69b0c56291b14966878c5c52642216",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -481,14 +729,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 595,
+			"line": 601,
 			"column": 34,
-			"endLine": 595,
+			"endLine": 601,
 			"endColumn": 57,
 			"mutatorName": "LogicalOperator",
 			"replacement": "record.revision && null",
 			"status": "generated",
-			"id": "a90a09d41575a41bc5fc08e4448f533fa71a0c594232a11a79f848fb0bf27f66",
+			"id": "ab5b7a15d5ba916dc6ae561d6e4f0eb56639d297b87b79bdf2529583274119bb",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -503,14 +751,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 597,
+			"line": 603,
 			"column": 31,
-			"endLine": 597,
+			"endLine": 603,
 			"endColumn": 86,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "db7ba60b6b51bfbc69baf2c5ba8a60b2689b4282f7b0563a16d78ad8ab789c83",
+			"id": "6e105fb9137b0b24d95ffb02d3406eca87bcf662a3bebce669c3db4e8bbcb017",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -525,14 +773,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 597,
+			"line": 603,
 			"column": 36,
-			"endLine": 597,
+			"endLine": 603,
 			"endColumn": 60,
 			"mutatorName": "LogicalOperator",
 			"replacement": "rounds.get(naming) && []",
 			"status": "generated",
-			"id": "ad4ab7182f16ec5db8b9d6782c5dd0552c022629592ed660be7ca78d29ed9903",
+			"id": "a2d61aab3682ad0a52fa93f6aaac6c82815d221db8b6528c90db7d8f083190f3",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -547,14 +795,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 597,
+			"line": 603,
 			"column": 58,
-			"endLine": 597,
+			"endLine": 603,
 			"endColumn": 60,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "5249d50080aaa0997f58d7bf8b6d7024716a10a2169d63fa6b0a5ed47d1d9c4f",
+			"id": "335f951c876b976a36abdf738f5d484339562c45a393fe0b74b77adff95b2935",
 			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
@@ -716,7 +964,7 @@
 			}
 		}
 	],
-	"total": 33,
+	"total": 44,
 	"omitted": 0,
 	"unmutated": []
 }
