@@ -111,19 +111,45 @@ export class RecordSource {
 			throw new CliError(
 				`--owed-from reads a pull request whose head is in its own repository, and this head is in ${head.owner}/${head.name}`,
 			);
+		return RecordSource.ofRepository(text, review.repository, `--owed-from ${text}`, repoRoot, cwd);
+	}
+
+	/**
+	 * The store `text` names, refused unless it is a `dir:` store or `repository`'s own, by the URL git resolves, over a
+	 * transport that authenticates its server. `repository` comes from the provider's answer for the pull request, never
+	 * from the clone. A refusal calls the store `label`.
+	 */
+	static async ofRepository(
+		text: string,
+		repository: { readonly owner: string; readonly name: string },
+		label: string,
+		repoRoot: string,
+		cwd: string,
+	): Promise<RecordSource> {
+		const own = `github:${repository.owner}/${repository.name}`.toLowerCase();
 		const store = await RecordSource.resolve(text, repoRoot, cwd);
 		const scheme = store.unauthenticated();
 		if (scheme !== undefined)
 			throw new CliError(
-				`--owed-from ${text} reads over ${scheme}://, which authenticates no server; name an https:// or ssh remote`,
+				`${label} reads over ${scheme}://, which authenticates no server; name an https:// or ssh remote`,
 			);
 		if (store.kind === "git" && store.name === undefined)
 			throw new CliError(
-				`--owed-from ${text} names no GitHub repository, so it cannot be the pull request's own repository ${own}`,
+				`${label} names no GitHub repository, so it cannot be the pull request's own repository ${own}`,
 			);
 		if (store.kind === "git" && store.name !== own)
-			throw new CliError(`--owed-from ${text} names ${store.name}, not the pull request's own repository ${own}`);
+			throw new CliError(`${label} names ${store.name}, not the pull request's own repository ${own}`);
 		return store;
+	}
+
+	/** The `git:` store itself, for a caller that writes to it or reads it more than once, and closes it. */
+	async open(repoRoot: string, env: NodeJS.ProcessEnv): Promise<GitRecordStore> {
+		if (this.#location.kind !== "git") throw new RangeError(`${this.#text} is no git store`);
+		return GitRecordStore.open({
+			directory: await stateDirectory(repoRoot, env),
+			remote: this.#location.url,
+			payloads: reviewPayloads,
+		});
 	}
 
 	/** The scheme of a `git:` store's remote when it authenticates no server, `git` or `http`, or `undefined`. */
@@ -155,11 +181,7 @@ export class RecordSource {
 		}
 		let store: GitRecordStore | undefined;
 		try {
-			store = await GitRecordStore.open({
-				directory: await stateDirectory(changeset.repoRoot, env),
-				remote: location.url,
-				payloads: reviewPayloads,
-			});
+			store = await this.open(changeset.repoRoot, env);
 			if (at === undefined) return await store.read(changeset.id);
 			const { tip, ...pinned } = await store.readAtAndTip(changeset.id, at);
 			// Step 5 of the rebuild decision: a commit is read only while the tip holds no record of the changeset it lacks,

@@ -12,14 +12,17 @@ import {
 	type SharedRecord,
 } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
+import { GitRecordStore } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, writeFiles } from "../../pipeline/test/fixtures/repo.ts";
 import { main } from "../src/main.ts";
+import { RecordSource } from "../src/record-source.ts";
 import { relayRecords } from "../src/relay.ts";
 import * as targets from "../src/target.ts";
+import { ownRemote, sshServing } from "./fixtures/github-remote.ts";
 
 // A base that trusts writers, with a tier of one check, so a round accounts for little.
 const trusting = "trust:\n  writers: true\ntiers:\n  full: [static.biome]\n";
@@ -42,14 +45,16 @@ function scratch(): string {
 	return path;
 }
 
-// A pull request #7 whose base is `policy`, pushed by octocat with `permission`, in a clone whose origin is a bare
-// repository standing for GitHub's.
+// A pull request #7 whose base is `policy`, pushed by octocat with `permission`, in a clone whose origin is its own
+// repository on GitHub, served from a bare repository.
 async function pullRequest(
 	options: {
 		policy?: string;
 		permission?: string;
 		fork?: boolean;
 		origin?: string;
+		// Whether the origin's server answers nothing.
+		unreachable?: boolean;
 		env?: NodeJS.ProcessEnv;
 		// Files of a commit main takes after the gate approved the pull request, with the head unchanged.
 		mainMoved?: Record<string, string>;
@@ -64,7 +69,8 @@ async function pullRequest(
 	cleanup.push(repo);
 	const remote = join(scratch(), "origin.git");
 	execFileSync("git", ["init", "--bare", "--quiet", remote], { env: { ...process.env, ...isolatedGitEnv } });
-	gitIn(repo, "remote", "add", "origin", options.origin ?? remote);
+	gitIn(repo, "remote", "add", "origin", options.origin ?? ownRemote);
+	vi.stubEnv("GIT_SSH_COMMAND", options.unreachable === true ? "false" : sshServing(scratch(), remote));
 	const range = await Changeset.resolve(repo, "main...feature");
 	const changeset = range.withId(pullRequestChangesetId("github", { owner: "melian-agent", name: "example" }, 7));
 	const state = pullRequestState();
@@ -168,6 +174,28 @@ async function artefact(...written: SharedRecord[]): Promise<string> {
 	return directory;
 }
 
+describe("the store a relay writes to", { timeout: 60_000 }, () => {
+	it.each([
+		[
+			"another repository",
+			"git@github.com:someone/else.git",
+			"names github:someone/else, not the pull request's own",
+		],
+		["a server no one authenticates", "http://github.com/melian-agent/example.git", "reads over http://, which"],
+		["no GitHub repository", "https://gitlab.com/melian-agent/example.git", "names no GitHub repository, so"],
+	])("is refused, unread and unwritten, when the clone's origin is %s", async (_, origin, said) => {
+		const { check, account, round, relay, onState, err } = await pullRequest({ origin });
+		const opened = vi.spyOn(GitRecordStore, "open");
+		const from = await artefact(check, account, round);
+
+		for (const extra of [[], ["--check"]]) expect(await relay(from, undefined, ...extra)).toBe(1);
+
+		expect(err()).toContain(`the clone's origin ${said}`);
+		expect(opened).not.toHaveBeenCalled();
+		expect(onState()).toBeUndefined();
+	});
+});
+
 describe("melian records relay", { timeout: 60_000 }, () => {
 	it("adds a writer's round and the records it reads to melian/state", async () => {
 		const { check, account, round, relay, onState, out } = await pullRequest();
@@ -250,8 +278,7 @@ describe("melian records relay", { timeout: 60_000 }, () => {
 	});
 
 	it("names only the store's code when the push fails, never git's words", async () => {
-		const missing = join(scratch(), "missing.git");
-		const { check, account, round, relay, err } = await pullRequest({ origin: missing });
+		const { check, account, round, relay, err } = await pullRequest({ unreachable: true });
 		expect(await relay(await artefact(check, account, round))).toBe(1);
 		expect(err()).toBe(
 			"melian: melian/state refused or failed the relay (unreachable); repeat the relay, which completes a batch that landed in part\n",
@@ -461,6 +488,10 @@ describe("the relay's push to an origin that needs a credential", { timeout: 60_
 			]);
 		}
 		try {
+			// The credential is asked for by a server of the test's own, which is not GitHub, so its store is taken unjudged.
+			vi.spyOn(RecordSource, "ofRepository").mockImplementation((text, _repository, _label, root, cwd) =>
+				RecordSource.resolve(text, root, cwd),
+			);
 			const pr = await pullRequest({ origin: `${remote.url}/origin.git` });
 			root = dirname(pr.remote);
 			const code = await pr.relay(await artefact(pr.check, pr.account, pr.round));

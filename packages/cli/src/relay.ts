@@ -1,16 +1,10 @@
 import { resolve } from "node:path";
-import {
-	type Changeset,
-	type RecordEnvelope,
-	RecordError,
-	Revision,
-	reviewPayloads,
-	SharedRecord,
-} from "@melian-agent/core";
+import { type Changeset, type RecordEnvelope, RecordError, Revision, SharedRecord } from "@melian-agent/core";
 import { type CoveredBasis, headCodeChecks, RelayBatch } from "@melian-agent/pipeline";
-import { GitRecordStore } from "@melian-agent/state-git";
+import type { GitRecordStore } from "@melian-agent/state-git";
 import { type Io, ReviewSource, writerTrust } from "./commands.ts";
-import { CliError, fromCheckout, git, stateDirectory } from "./repository.ts";
+import { RecordSource } from "./record-source.ts";
+import { CliError } from "./repository.ts";
 import { checkApproved, fetchedPullRequest, gitHubFor, parseTarget } from "./target.ts";
 
 /**
@@ -35,20 +29,23 @@ export async function relayRecords(
 	await checkApproved(pullRequest, changeset, options.expect, "nothing was relayed");
 	const { repoRoot } = changeset;
 	// The records are judged under the policy that produced them: the approved base, which the round's review read.
-	const source = { kind: "revision", commit: options.expect.base } as const;
-	const reviewed = ReviewSource.of(changeset, source);
+	const reviewed = ReviewSource.of(changeset, { kind: "revision", commit: options.expect.base });
 	if (!(await reviewed.trustsWriters()))
 		throw new CliError("the base's melian.yaml does not set trust.writers: true, so nothing was relayed");
 	// A head whose writer Melian cannot establish hands over what a fork's may, which is less.
 	const fork = !(await writerTrust(provider, pullRequest)).trusted;
+	// Whether a covered skip may land rests on what this store holds, so it is judged before anything reads or writes it.
+	const source = await RecordSource.ofRepository(
+		"git:origin",
+		pullRequest.repository,
+		"the clone's origin",
+		repoRoot,
+		io.cwd,
+	);
 	let store: GitRecordStore | undefined;
 	// A batch with no skip as covered reads no store until it is added, so `--check` reads none for it.
 	const open = async () => {
-		store ??= await GitRecordStore.open({
-			directory: await stateDirectory(repoRoot, io.env),
-			remote: fromCheckout(repoRoot, await git(repoRoot, ["remote", "get-url", "origin"])),
-			payloads: reviewPayloads,
-		});
+		store ??= await source.open(repoRoot, io.env);
 		return store;
 	};
 	let relayed: number;
