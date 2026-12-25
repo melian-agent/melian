@@ -86,14 +86,7 @@ import {
 } from "./models.ts";
 import { OwedAnswer } from "./owed-answer.ts";
 import { RecordSource } from "./record-source.ts";
-import {
-	CliError,
-	git,
-	openStorage,
-	roundChangeset,
-	stateDirectory,
-	storagePath,
-} from "./repository.ts";
+import { CliError, git, openStorage, roundChangeset, stateDirectory, storagePath } from "./repository.ts";
 import {
 	checkExpected,
 	currentBase,

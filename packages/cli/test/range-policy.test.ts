@@ -273,6 +273,12 @@ esac
 		expect((await ReviewSource.ofStored(stored, io.env)).source).toEqual({ kind: "revision", commit: before });
 	});
 
+	it("refuses a base that names a file and no commit", async () => {
+		await expect(Changeset.resolve(repo, `${tip("main:a.ts")}...feature`)).rejects.toMatchObject({
+			code: "gitFailed",
+		});
+	});
+
 	it.each(["nosuch", "refs/heads/nosuch"])("refuses %s, which names no ref", async (name) => {
 		await expect(Changeset.resolve(repo, `${name}...feature`)).rejects.toMatchObject({
 			code: "unknownRef",
