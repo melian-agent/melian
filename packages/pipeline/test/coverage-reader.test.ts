@@ -5173,10 +5173,20 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			const answering = rechecked(made, [[again!, doubt!]], ["a.ts"]);
 			const lost = [...made.records, again!, third!];
 			expect(summary(answer(lost, W2), { F: made.F })).toEqual(keeps);
-			expect(missing(made, lost)).toEqual([{ round: third!.id, record: doubt!.id }]);
+			expect(missing(made, lost)).toEqual([{ namedBy: third!.id, record: doubt!.id }]);
 			const whole = [...lost, doubt!, ...answering];
 			expect(summary(answer(whole, W2), { F: made.F })).toEqual(ends);
 			expect(missing(made, whole)).toEqual([]);
+		});
+
+		it("keeps the debt while a doubt a confirmation names is missing with the round that named it", () => {
+			const made = scenario();
+			const doubt = doubted(made, ["a.ts"]);
+			const answering = rechecked(made, [doubt], ["a.ts"]);
+			const lost = [...made.records, ...answering];
+			expect(summary(answer([...lost, ...doubt], W2), { F: made.F })).toEqual(keeps);
+			expect(summary(answer(lost, W2), { F: made.F })).toEqual(keeps);
+			expect(missing(made, lost)).toEqual([{ namedBy: answering[0]!.id, record: doubt[1]!.id }]);
 		});
 
 		it("keeps the debt while the round that holds the doubted copy of the report has lost another record", () => {
@@ -5188,7 +5198,7 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			const doubt = doubted({ ...made, first: copy, entry: keyOf(copy) }, ["a.ts"]);
 			const lost = [...made.records, copy, second, ...doubt];
 			expect(summary(answer(lost, W2), { F: made.F })).toEqual(keeps);
-			expect(missing(made, lost)).toEqual([{ round: second.id, record: beside.id }]);
+			expect(missing(made, lost)).toEqual([{ namedBy: second.id, record: beside.id }]);
 			// With the record back, the second copy counts again and its doubt keeps the debt.
 			expect(summary(answer([...lost, beside], W2), { F: made.F })).toEqual(keeps);
 			expect(missing(made, [...lost, beside])).toEqual([]);
@@ -5202,7 +5212,7 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			const made = scenario();
 			const naming = listing(lists);
 			expect(outcome(made, [naming])).toEqual(keeps);
-			expect(missing(made, [...made.records, naming])).toEqual([{ round: naming.id, record: gone }]);
+			expect(missing(made, [...made.records, naming])).toEqual([{ namedBy: naming.id, record: gone }]);
 		});
 
 		it("ends the debt beside a round whose every list names records the store holds", () => {
@@ -5225,7 +5235,7 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			const made = scenario();
 			const naming = listing({ relied: [other.id] });
 			expect(outcome(made, [other, naming])).toEqual(keeps);
-			expect(missing(made, [...made.records, other, naming])).toEqual([{ round: naming.id, record: other.id }]);
+			expect(missing(made, [...made.records, other, naming])).toEqual([{ namedBy: naming.id, record: other.id }]);
 		});
 
 		it("gives one answer in every order the records arrive in, with each record named by its rounds in order", () => {
@@ -5235,10 +5245,10 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			const forward = answer(all, W2);
 			expect(forward.missing).toEqual(
 				[
-					{ round: rounds[0]!.id, record: gone },
-					{ round: rounds[1]!.id, record: "8".repeat(64) },
-					{ round: rounds[1]!.id, record: gone },
-				].sort((left, right) => (left.round + left.record < right.round + right.record ? -1 : 1)),
+					{ namedBy: rounds[0]!.id, record: gone },
+					{ namedBy: rounds[1]!.id, record: "8".repeat(64) },
+					{ namedBy: rounds[1]!.id, record: gone },
+				].sort((left, right) => (left.namedBy + left.record < right.namedBy + right.record ? -1 : 1)),
 			);
 			for (let turn = 1; turn < all.length; turn++)
 				expect(answer([...all.slice(turn), ...all.slice(0, turn)], W2)).toEqual(forward);
@@ -5247,14 +5257,14 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 
 		it("names a record once for a round that lists it twice", () => {
 			const naming = listing({ before: [gone], relied: [gone] });
-			expect(answer([naming], W2).missing).toEqual([{ round: naming.id, record: gone }]);
+			expect(answer([naming], W2).missing).toEqual([{ namedBy: naming.id, record: gone }]);
 		});
 
 		it("is named in the text, and in no plan", () => {
 			const naming = listing({ before: [gone] });
 			const result = answer([naming], W2);
 			expect(result.render((text) => `<${text}>`)).toContain(
-				`<round ${naming.id} names record ${gone}, which the store does not hold: no fix check counts while it is missing>\nTo let fix checks count again, restore each missing record from a store that holds it. Undoing the change to a file still ends what it owes.\n`,
+				`<record ${naming.id} names record ${gone}, which the store does not hold: no fix check counts while it is missing>\nTo let fix checks count again, restore each missing record from a store that holds it. Undoing the change to a file still ends what it owes.\n`,
 			);
 			expect(answer([listing({})], W2).render((text) => text)).not.toContain("missing");
 			const plan = result.plan({

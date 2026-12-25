@@ -95,9 +95,9 @@ export interface ReadCheck {
 	readonly verification: string;
 }
 
-/** A record a round names, by both IDs, that the store does not hold under the round's changeset. */
+/** A record the changeset does not hold, and the record that names it: a round, or a verification that answers its doubt. */
 export interface MissingRecord {
-	readonly round: string;
+	readonly namedBy: string;
 	readonly record: string;
 }
 
@@ -146,7 +146,7 @@ export class CoverageAnswer {
 	readonly legacyDismissals: number;
 	/** Each confirmed fix check that closes a standing sighting or ends a variant's debt. The text shows it, no plan does. */
 	readonly checks: readonly ReadCheck[];
-	/** Each record a round of the changeset names and the store does not hold. While there is one, no fix check counts. */
+	/** Each record another record of the changeset names and the store does not hold. While there is one, no fix check counts. */
 	readonly missing: readonly MissingRecord[];
 	/**
 	 * The IDs, sorted, of the records the answer rested on, as a round that acts on it lists them in `relied`: the reads
@@ -240,10 +240,10 @@ export class CoverageAnswer {
 					`finding ${check.finding}: report ${check.sighting.finding} of ${check.sighting.record} checked fixed by ${check.checking}, confirmed by ${check.verification}`,
 				),
 			);
-		for (const { round, record } of this.missing)
+		for (const { namedBy, record } of this.missing)
 			lines.push(
 				visible(
-					`round ${round} names record ${record}, which the store does not hold: no fix check counts while it is missing`,
+					`record ${namedBy} names record ${record}, which the store does not hold: no fix check counts while it is missing`,
 				),
 			);
 		if (this.missing.length > 0)
@@ -280,6 +280,12 @@ const namesOf = (sightings: readonly Sighting[]): FindingPair[] => {
 // refuses a version past the newest, so each later version, version 5 with its members included, reads here as 4 did.
 const citingClaims = (payload: { v?: unknown }): VerificationPayload["claims"] =>
 	(payload.v as number) >= 4 ? (payload as VerificationPayload).claims : [];
+
+// The IDs of the doubts a verification's claims answer; none for a record of any other kind.
+const doubtsAnswered = ({ kind, payload }: SharedRecord): readonly string[] =>
+	kind === "verification"
+		? (citingClaims(payload as { v?: unknown }) as readonly CountedClaim[]).flatMap(({ doubts }) => doubts ?? [])
+		: [];
 
 /**
  * A change as it stands now: its revision, its merge bases, each changed file's entries and diff-rows hash, and the
@@ -538,7 +544,8 @@ class CountedRecords {
 	// Whether the changeset holds a lens record, named or not, that stops every fix check on its own: one of a payload
 	// version before 4, whose sightings cite nothing, or one with no revision that flags an injection.
 	readonly barsChecks: boolean;
-	// Each record a round names, in any of its lists, that the changeset does not hold, by round and then by record.
+	// Each record a round names in any of its lists, or a claim names as a doubt it answers, that the changeset does not
+	// hold, by the record that names it and then by its own ID.
 	readonly missing: readonly MissingRecord[];
 	readonly claims: readonly { id: string; claim: CountedClaim; named: ReadonlySet<string> }[];
 	// Each claim on a fix check that does not refute it, in any verification record of the changeset, named or not.
@@ -572,18 +579,22 @@ class CountedRecords {
 		const missing: MissingRecord[] = [];
 		const beside = new Map<string, Set<string>>();
 		const rounds = new Map<string, Set<string>>();
-		for (const round of own) {
-			const manifest = round.manifest();
+		for (const record of own) {
+			const manifest = record.manifest();
+			const unread = records.missing(record).map(({ id }) => id);
+			const others =
+				manifest === undefined
+					? doubtsAnswered(record)
+					: [...manifest.replaces, ...manifest.before, ...manifest.relied];
+			for (const id of sorted([...unread, ...others.filter((id) => !held.has(id))]))
+				missing.push({ namedBy: record.id, record: id });
 			if (manifest === undefined) continue;
-			const unread = records.missing(round).map(({ id }) => id);
-			const unheld = [...manifest.replaces, ...manifest.before, ...manifest.relied].filter((id) => !held.has(id));
-			for (const record of sorted([...unread, ...unheld])) missing.push({ round: round.id, record });
 			const read = unread.length > 0 ? [] : manifest.read;
 			const accounts = read.filter(({ kind }) => kind === "account").map(({ id }) => id);
 			for (const { key, id } of read) {
-				const naming = canonicalJson([round.revision ?? null, key, id]);
+				const naming = canonicalJson([record.revision ?? null, key, id]);
 				beside.set(naming, new Set([...(beside.get(naming) ?? []), ...read.map((each) => each.id)]));
-				rounds.set(naming, new Set([...(rounds.get(naming) ?? []), round.id, ...accounts]));
+				rounds.set(naming, new Set([...(rounds.get(naming) ?? []), record.id, ...accounts]));
 			}
 		}
 		const vouchers = new Map<string, ReadonlySet<string>>();
@@ -864,7 +875,7 @@ class FixChecks {
 		this.#verifier = verifier;
 		// "847 injection changeset": no check ends anything while any lens record of the changeset, named or not, is older
 		// than version 4, or flags an injection no dismissal lifts, standing or fallen, in a sighting or a fixed report. Nor
-		// does one while a record a round names is missing, since that record may hold a doubt.
+		// does one while a record another names is missing, since that record may hold a doubt.
 		const lifts = [...counted.met, ...counted.flags, ...counted.unnamed]
 			.filter((sighting) => sighting.citation.injection)
 			.map((sighting) => judgements.dismissed(sighting.finding.id, [sighting]));
