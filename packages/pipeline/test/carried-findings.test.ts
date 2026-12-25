@@ -11,6 +11,7 @@ import {
 	MemoryRecordStore,
 	type RecordEnvelope,
 	RecordSet,
+	Revision,
 	reviewPayloads,
 	SharedRecord,
 	type StoredFinding,
@@ -39,6 +40,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type CarriedInput, CarriedVerdictsDocument } from "../src/carried.ts";
 import { type CoverageAnswer, CoverageReader, PresentChange } from "../src/coverage-reader.ts";
+import { FindingsDocument } from "../src/findings.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import type { VerificationInput } from "../src/verification.ts";
 import { verifierMarker } from "../src/verification-instructions.ts";
@@ -114,6 +116,8 @@ type Round = {
 	readonly carried?: CarriedInput;
 	readonly answer?: string;
 	readonly on?: Awaited<ReturnType<typeof host>>;
+	// What happens on the host after the round's records are made and before its verdict is decided.
+	readonly meanwhile?: (harness: Harness, revision: string) => Promise<void>;
 	// The model the lenses run on, `heavy` by default; `judge` is the verifier's when `routed` names a verifier route.
 	readonly model?: string;
 	readonly routed?: boolean;
@@ -175,10 +179,12 @@ async function round(store: MemoryRecordStore, options: Round) {
 						carried,
 						reader: {
 							answer: await answerOf(held),
-							with: async (own) =>
-								await answerOf([
+							with: async (own) => {
+								await options.meanwhile?.(harness, Revision.key(changeset.revision));
+								return await answerOf([
 									...new Map([...held, ...own].map((each) => [canonicalJson(each), each])).values(),
-								]),
+								]);
+							},
 						},
 					},
 				}),
@@ -294,6 +300,21 @@ describe("a review that carries earlier rounds' findings", { timeout: 60_000 }, 
 		expect(answer.findings).toEqual([
 			expect.objectContaining({ id, open: [], verified: [second.verification!.id], refuted: [] }),
 		]);
+	});
+
+	it("exports no round when its findings changed after its records were made", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried } = await unjudged(store);
+		const changes = (by: number) => async (harness: Harness, revision: string) => {
+			const root = await harness.root(context);
+			await root.commit(async (tx) => {
+				const document = await tx.doc(FindingsDocument, root.id);
+				document.versions = { ...document.versions, [revision]: (document.versions[revision] ?? 0) + by };
+			}, context);
+		};
+
+		expect((await round(store, { carried, meanwhile: changes(1) })).round).toBeUndefined();
+		expect((await round(store, { carried, meanwhile: changes(0) })).round).toBeDefined();
 	});
 
 	it("records a refutation of a carried report, which closes the finding", async () => {
