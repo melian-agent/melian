@@ -6,9 +6,10 @@ import { LineMap } from "../src/line-map.ts";
 const failure = vi.hoisted(() => ({ next: undefined as unknown }));
 vi.mock("../src/git.ts", () => ({
 	git: () => Promise.reject(failure.next),
+	withoutAttributes: () => "",
 }));
 
-const sides = { from: "a".repeat(40), to: "b".repeat(40), path: "a.ts", attributesFrom: "a".repeat(40) };
+const sides = { from: "a".repeat(40), to: "b".repeat(40), path: "a.ts" };
 
 afterEach(() => {
 	failure.next = undefined;

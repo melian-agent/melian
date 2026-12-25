@@ -6,6 +6,7 @@ import {
 	GraphCoverage,
 	GraphSnapshot,
 	ToolManifest,
+	withoutAttributes,
 } from "@melian-agent/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CallerContext } from "../src/callers.ts";
@@ -422,7 +423,9 @@ it("uses head as the baseline when no base is supplied", async () => {
 	const result = await enola.check();
 	if (result.status !== "ran") throw new Error("No check");
 	expect(result.snapshots?.map((snapshot) => snapshot.commit)).toEqual([f.run.input.commit, f.run.input.commit]);
-	expect(f.shell.mock.calls.find(([command]) => command.includes("worktree add"))?.[0]).toContain(f.run.input.commit);
+	const checkout = f.shell.mock.calls.find(([command]) => command.includes("worktree add"))?.[0];
+	expect(checkout).toContain(f.run.input.commit);
+	expect(checkout).toContain(`${withoutAttributes(f.run.input.commit)} worktree add`);
 });
 
 it("queries a deletion's remaining declaration and bounds symbols by the next declaration", async () => {

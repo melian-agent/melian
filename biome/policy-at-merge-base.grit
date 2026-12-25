@@ -1,0 +1,15 @@
+// What judges a change is never read at the merge base, which can be a commit the change itself made. Known limit: it sees
+// only a source written out as { kind: "revision", commit: <a revision or review>.base }.
+language js
+
+JsObjectExpression() as $source where {
+	$source <: contains `kind: "revision"`,
+	$source <: contains JsPropertyObjectMember(name = $name, value = $commit) where {
+		$name <: `commit`,
+		$commit <: r"(?:[\s\S]*\.)?(?:revision|review)\.base"
+	},
+	register_diagnostic(
+		span = $source,
+		message = "This reads a source at the merge base, which can be a commit the change itself made. Read what judges a change at the policy commit: the revision source the host names, or changeset.namedBase() for a range. A file that reads the base only to compare it with the head goes on this rule's list in biome.json."
+	)
+}

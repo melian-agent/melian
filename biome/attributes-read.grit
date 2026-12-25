@@ -1,0 +1,18 @@
+// A git command that shows a change, or checks one out for a tool, reads no .gitattributes, through withoutAttributes.
+// Known limit: it matches within one function only, and reads the subcommand where it is written out.
+language js
+
+or {
+	JsStringLiteralExpression() as $name where {
+		$name <: or { `"diff"`, `"grep"`, `"blame"`, `"archive"` },
+		$name <: within JsArrayExpression() as $command
+	},
+	JsTemplateExpression() as $name where { $name <: r"`worktree add\s[^`]*`" }
+} where {
+	$name <: within or { JsFunctionBody(), JsArrowFunctionExpression() } as $scope,
+	! $scope <: contains `withoutAttributes`,
+	register_diagnostic(
+		span = $name,
+		message = "This git command reads the .gitattributes of the repository under review, which the change's author can write: one line there can call a source file binary, re-encode it or run a filter on it. Pass withoutAttributes(commit) from core, as docs/guidelines/core.md says."
+	)
+}

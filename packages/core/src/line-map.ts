@@ -1,7 +1,7 @@
 import { diffFlags } from "./changeset.ts";
 import { parseNumstatBinary, parsePatchHunks } from "./diff.ts";
 import { ChangesetError } from "./errors.ts";
-import { git } from "./git.ts";
+import { git, withoutAttributes } from "./git.ts";
 
 /** A run of lines in one file, both ends inclusive and 1-based. */
 export interface LineSpan {
@@ -24,8 +24,6 @@ export interface LineMapSides {
 	readonly to: string;
 	/** The repository-relative path at both commits; a rename is never followed. */
 	readonly path: string;
-	/** The commit whose `.gitattributes` decide the diff, as every Melian diff reads its base's. */
-	readonly attributesFrom: string;
 }
 
 // A side of a zero-context hunk, as its lines, or the gap after `at` when it holds none.
@@ -63,8 +61,8 @@ export class LineMap {
 		return new LineMap(hunks);
 	}
 
-	static async #read(repoRoot: string, { from, to, path, attributesFrom }: LineMapSides): Promise<Hunk[] | undefined> {
-		if ([from, to, attributesFrom].some((ref) => ref.startsWith("-"))) return undefined;
+	static async #read(repoRoot: string, { from, to, path }: LineMapSides): Promise<Hunk[] | undefined> {
+		if ([from, to].some((ref) => ref.startsWith("-"))) return undefined;
 		const regular = async (commit: string) => {
 			const listed = await git(repoRoot, [
 				"--literal-pathspecs",
@@ -80,12 +78,9 @@ export class LineMap {
 			return listed.code === 0 && entries.length === 1 && /^100(?:644|755) /.test(entries[0]!);
 		};
 		if (!(await regular(from)) || !(await regular(to))) return undefined;
-		// git reads no attributes, silently, from a well-formed object ID it does not hold, so the source must exist.
-		const source = await git(repoRoot, ["cat-file", "-e", `${attributesFrom}^{commit}`]);
-		if (source.code !== 0) return undefined;
 		const args = (format: readonly string[], older = from, newer = to) => [
 			"--literal-pathspecs",
-			`--attr-source=${attributesFrom}`,
+			withoutAttributes(from),
 			"diff",
 			...diffFlags,
 			// After the pinned --find-renames, so a rename is never followed.

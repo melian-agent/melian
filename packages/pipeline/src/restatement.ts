@@ -161,7 +161,6 @@ export class Predecessors {
 				from,
 				to: this.#review.head,
 				path: root.path,
-				attributesFrom: this.#review.base,
 			});
 			this.#maps.set(key, map);
 		}

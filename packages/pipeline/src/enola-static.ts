@@ -14,6 +14,7 @@ import {
 	TestCoverage,
 	type ToolLog,
 	visibleText,
+	withoutAttributes,
 } from "@melian-agent/core";
 import type { CallerData, CallerGroup } from "./callers.ts";
 import { CoverageCache } from "./coverage-cache.ts";
@@ -357,7 +358,7 @@ export class EnolaRun {
 		const baseRoot = posix.join(this.#scratch, "base", "tree");
 		const added = await this.#run.worktreeCommand(
 			this.#run.git(
-				`worktree add --detach --quiet --lock --reason ${quote(`melian-static pid ${process.pid}`)} ${quote(baseRoot)} ${base}`,
+				`${withoutAttributes(base)} worktree add --detach --quiet --lock --reason ${quote(`melian-static pid ${process.pid}`)} ${quote(baseRoot)} ${base}`,
 			),
 		);
 		if (added.code !== 0) throw this.#run.fail("worktreeFailed", `Enola base worktree failed: ${added.output}`);

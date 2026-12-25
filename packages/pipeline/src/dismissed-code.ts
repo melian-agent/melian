@@ -76,7 +76,7 @@ export class RegionMaps {
 		const regular = (each: typeof older) => each === null || each.mode === "100644" || each.mode === "100755";
 		if (!regular(older) || !regular(newer)) return touched;
 		if (canonicalJson(older) === canonicalJson(newer)) return still;
-		return LineMap.between(this.#repoRoot, { from, to, path, attributesFrom: this.#present.base });
+		return LineMap.between(this.#repoRoot, { from, to, path });
 	}
 }
 

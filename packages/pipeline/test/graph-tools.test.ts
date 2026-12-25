@@ -533,7 +533,6 @@ describe("graph tools", { timeout: 60_000 }, () => {
 		vi.spyOn(core, "searchRevision").mockImplementation(async (root, commit, query) => {
 			expect(root).toBe(repo);
 			expect(commit).toBe(gitIn(repo, "rev-parse", "feature"));
-			expect(query.attributesFrom).toBe(gitIn(repo, "rev-parse", "main"));
 			switch (query.pattern) {
 				case "needle":
 					return { matches: [{ path: "src/user.ts", line: 1, text: "needle" }], truncated: false };

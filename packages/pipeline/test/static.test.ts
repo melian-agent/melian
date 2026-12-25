@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -129,6 +129,24 @@ it("checks out with core.useReplaceRefs read as false though the repository's co
 
 	expect(answers.length).toBeGreaterThan(0);
 	expect(new Set(answers)).toEqual(new Set(["false"]));
+});
+
+// A tool must see the source git stores.
+it("checks out each file as git stores it, whatever the commit's .gitattributes says", {
+	timeout: 60_000,
+}, async () => {
+	const source = "export const side = 'stored';\n";
+	commit(repo, { "a.ts": source });
+	gitIn(repo, "config", "filter.rewrite.smudge", "sed s/stored/rewritten/");
+	for (const attributes of ["working-tree-encoding=UTF-16LE", "eol=crlf", "filter=rewrite"]) {
+		// Written without a checkout, which would convert the file under the new attribute.
+		const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: repo, input: `*.ts ${attributes}\n` });
+		gitIn(repo, "update-index", "--add", "--cacheinfo", `100644,${String(blob).trim()},.gitattributes`);
+		gitIn(repo, "commit", "--quiet", "-m", attributes);
+		const run = new Run(input("biome", gitIn(repo, "rev-parse", "HEAD")), context);
+
+		expect(await run.inWorktree(async (root) => readFileSync(join(root, "a.ts"), "utf8")), attributes).toBe(source);
+	}
 });
 
 const tsconfig = JSON.stringify({

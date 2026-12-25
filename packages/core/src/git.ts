@@ -97,6 +97,22 @@ export function withoutReplacements(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 	};
 }
 
+// The ID of git's empty tree in each object format, by the length of an ID in it.
+const emptyTrees: Readonly<Record<number, string>> = {
+	40: "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+	64: "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321",
+};
+
+/**
+ * The option that has git read no `.gitattributes` a repository holds, for a command that names `commit`, a full ID.
+ * Every command that shows a change, or checks one out for a tool, takes it: an attribute can call a text file binary,
+ * re-encode it or run a filter on it, and the change's author may have written the file. An unknown length gives no tree,
+ * and git then fails.
+ */
+export function withoutAttributes(commit: string): string {
+	return `--attr-source=${emptyTrees[commit.length]}`;
+}
+
 /** Runs Git in cwd with repository-local environment variables removed, and resolves with its exit code and output. */
 export function git(cwd: string, args: readonly string[], options: GitOptions = {}): Promise<GitResult> {
 	return new Promise((resolve, reject) => {

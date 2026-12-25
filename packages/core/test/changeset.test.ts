@@ -317,7 +317,7 @@ describe("Changeset.resolve", () => {
 			gitIn(repo, "checkout", "--quiet", "feature");
 		});
 
-		it("reads diff attributes from the base, so the head cannot hide its hunks", async () => {
+		it("reads no attributes, so the head cannot hide its hunks", async () => {
 			const before = await Changeset.resolve(repo, "main...feature");
 			writeFiles(repo, { ".gitattributes": lines("*.txt -diff") });
 			gitIn(repo, "add", ".gitattributes");

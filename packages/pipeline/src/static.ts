@@ -17,6 +17,7 @@ import {
 	type StaticToolSettings,
 	type ToolLog,
 	type TscSettings,
+	withoutAttributes,
 } from "@melian-agent/core";
 import { EnolaRun } from "./enola-static.ts";
 import { backgroundContext, type Context, type ExecutionEnv } from "./harness.ts";
@@ -234,7 +235,9 @@ export class Run {
 		try {
 			await removeStaleWorktrees(this, scratch);
 			const added = await this.worktreeCommand(
-				this.git(`worktree add --detach --quiet --lock --reason ${quote(lockReason)} ${quote(root)} ${commit}`),
+				this.git(
+					`${withoutAttributes(commit)} worktree add --detach --quiet --lock --reason ${quote(lockReason)} ${quote(root)} ${commit}`,
+				),
 			);
 			if (added.code !== 0) throw this.fail("worktreeFailed", `git worktree add failed: ${added.output}`);
 			return await use(root, scratch);

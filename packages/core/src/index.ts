@@ -500,6 +500,7 @@ export {
 	gitOutput,
 	gitOutputBytes,
 	stderrLimit,
+	withoutAttributes,
 	withoutGitVariables,
 	withoutReplacements,
 } from "./git.ts";
