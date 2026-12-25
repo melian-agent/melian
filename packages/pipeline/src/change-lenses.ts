@@ -53,16 +53,16 @@ function lensNames(config: MelianConfig, tier: string): ReadonlySet<string> {
 }
 
 /**
- * The names of the lenses of `tier` that cover each of `paths`, files outside a change, as `policy` defines them. A
+ * The lenses of `tier` that cover each of `paths`, files outside a change, as `policy` defines them. A
  * review selects lenses for changed files alone, so this loads the lenses of these files' own folders.
  */
-export async function lensNamesByPath(options: {
+export async function lensesByPath(options: {
 	readonly repoRoot: string;
 	readonly policy: RepositorySource;
 	readonly config: MelianConfig;
 	readonly tier: string;
 	readonly paths: readonly string[];
-}): Promise<ReadonlyMap<string, readonly string[]>> {
+}): Promise<ReadonlyMap<string, readonly Lens[]>> {
 	const { repoRoot, policy, config, tier, paths } = options;
 	const named = lensNames(config, tier);
 	const loaded = await Lens.load(repoRoot, policy, paths);
@@ -72,7 +72,7 @@ export async function lensNamesByPath(options: {
 		paths,
 	);
 	return new Map(
-		paths.map((path) => [path, selected.filter(({ files }) => files.includes(path)).map(({ lens }) => lens.name)]),
+		paths.map((path) => [path, selected.filter(({ files }) => files.includes(path)).map(({ lens }) => lens)]),
 	);
 }
 

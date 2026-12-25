@@ -439,6 +439,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			stoppedShort: 0,
 			legacyDismissals: 0,
 			repository: null,
+			relied: [],
 		});
 	});
 
@@ -462,7 +463,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			coveredBy: [],
 		});
 		expect(JSON.parse(bytes)).toEqual({
-			v: 2,
+			v: 3,
 			changeset: changeset.id,
 			revision: Revision.key(changeset.revision),
 			base,
