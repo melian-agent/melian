@@ -44,6 +44,7 @@ import {
 } from "@melian-agent/core";
 import { blindCallers, lightTriage } from "./caveats.ts";
 import type { CheckRunRecord } from "./checks.ts";
+import type { SightingName } from "./coverage-reader.ts";
 import { DismissError } from "./errors.ts";
 import type { FindingsState } from "./findings.ts";
 import type { StoredBudgetEnd } from "./lens-tools.ts";
@@ -96,6 +97,8 @@ export type VerificationFacts = {
 		source: FindingSource;
 		verification: Verification;
 		cited: readonly FileEntries[];
+		// Whether the verifier judged the claim on earlier rounds' reports alone, so no text this round holds was shown.
+		earlier?: boolean;
 	}[];
 	readonly dismissals: readonly { finding: string; record: string }[];
 	// Each candidate's outcome, with the report IDs of every claim the review sent a verifier for it.
@@ -106,6 +109,8 @@ export type VerificationFacts = {
 	readonly shown: readonly SharedRecord[];
 	// The `probeClaimKey` of each claim whose verifier was shown its probe; none when absent.
 	readonly probed?: ReadonlySet<string>;
+	// The earlier rounds' lens records a carried report is in, and the reports of theirs the verifier was shown.
+	readonly carried?: { readonly records: readonly SharedRecord[]; readonly sightings: readonly SightingName[] };
 };
 
 /** A dismissal as the findings document's lifecycle keeps it, with what a dismissal record needs present. */
@@ -253,7 +258,8 @@ export class ReviewRecords {
 
 	/** A verification's record, keyed by its request's key. */
 	verification(key: string, facts: VerificationFacts): SharedRecord {
-		const texts = facts.shown.flatMap(({ id: record, kind, payload }) => {
+		const carried = new Set((facts.carried?.sightings ?? []).map(({ record, finding }) => `${record} ${finding}`));
+		const textsOf = ({ id: record, kind, payload }: SharedRecord) => {
 			if (kind !== "lens") throw new TypeError(`a verifier is shown lens records, not a ${kind} record`);
 			return (payload as LensPayload).sightings.map(({ finding }) => ({
 				record,
@@ -262,16 +268,27 @@ export class ReviewRecords {
 				source: (finding as StoredFinding).properties.source,
 				finding: canonicalHash(finding),
 			}));
-		});
+		};
+		const texts = [
+			...facts.shown.flatMap(textsOf).map((text) => ({ ...text, earlier: false })),
+			// Of an earlier round's record a verifier is shown the carried reports alone, and never its probe.
+			...(facts.carried?.records ?? [])
+				.flatMap(textsOf)
+				.filter(({ record, finding }) => carried.has(`${record} ${finding}`))
+				.map((text) => ({ ...text, probe: null, earlier: true })),
+		];
 		const payload: VerificationPayloadV6 = {
 			v: 6,
 			claims: [...facts.claims]
 				.sort((a, b) => compare(claimOrder(a), claimOrder(b)))
-				.map(({ id, source, verification, cited }) => {
+				.map(({ id, source, verification, cited, earlier = false }) => {
 					// A verifier is shown a claim's text under the claim's own source, never another level's sighting of the finding.
 					const own = texts.filter(
 						(text) =>
-							text.id === id && text.source.check === source.check && text.source.version === source.version,
+							text.id === id &&
+							text.source.check === source.check &&
+							text.source.version === source.version &&
+							(text.earlier || !earlier),
 					);
 					// A claim with no text closes nothing, so a lens finding's claim without one would be a judgement lost unseen.
 					if (own.length === 0 && source.check.startsWith("lens."))
@@ -433,14 +450,16 @@ export class ReviewRecords {
 
 	/**
 	 * A round's record, at version 2: every record it read, its walkthrough, the rounds of this revision it replaces,
-	 * the rounds it follows, and no earlier record it relied on, each read once in ID order, as core requires. Its key is
-	 * a request of the revision and the IDs it read, so a round that read the same records is the same record.
+	 * the rounds it follows, and the earlier records it `relied` on beside what it read, each once in ID order, as core
+	 * requires. Its key is a request of the revision and the IDs it read. One of those is its account, which names the
+	 * basis of the answer it acted on, and the records that answer relied on follow from that.
 	 */
 	round(
 		read: readonly SharedRecord[],
 		walkthrough: SharedRecord | undefined,
 		replaces: readonly string[],
 		before: readonly string[],
+		relied: readonly string[] = [],
 	): SharedRecord {
 		const byId = new Map(read.map(({ kind, key, id }) => [id, { kind, key, id }]));
 		const named: NamedRecord[] = [...byId.values()].sort((a, b) => compare(a.id, b.id));
@@ -450,7 +469,7 @@ export class ReviewRecords {
 			walkthrough: walkthrough === undefined ? null : { key: walkthrough.key, id: walkthrough.id },
 			replaces: [...new Set(replaces)].sort(),
 			before: [...new Set(before)].sort(),
-			relied: [],
+			relied: [...new Set(relied)].filter((id) => !byId.has(id)).sort(),
 		};
 		const key = KeyedRequest.of("round", { revision: this.revision, read: named.map((each) => each.id) }).key;
 		return this.#record("round", key, manifest);

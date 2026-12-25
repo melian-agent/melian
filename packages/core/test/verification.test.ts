@@ -401,6 +401,7 @@ describe("reports of one claim", () => {
 		["a refutation of a plausible claim", plausible, refuted],
 	] as const)("refuses %s, so the first report stands", (_, stored, report) => {
 		expect(refusal(stored, report)).toContain(`this claim is already judged ${stored.verdict}`);
+		expect(() => new VerificationRecord(stored).take(report)).toThrow(RangeError);
 	});
 
 	// Issue #688: a report that states no choice of severity leaves one later report at its verdict to state it.
