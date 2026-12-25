@@ -1646,6 +1646,26 @@ describe("walkthrough summaries", () => {
 		]);
 	});
 
+	// The schema counts characters and the cut counts units, so a summary the schema takes can still be cut.
+	it("cuts a summary and a diagram inside a character as the replacement character", async () => {
+		const long = `x${"\u{1F600}".repeat(3999)}`;
+		scriptConversations(models, [
+			{
+				match: "You write Melian's walkthrough",
+				replies: [
+					fauxAssistantMessage([fauxToolCall("record_walkthrough", { summary: long, files: [], diagram: long })], {
+						stopReason: "toolUse",
+					}),
+				],
+			},
+		]);
+		const cut = `${long.slice(0, 3999)}\ufffd`;
+		expect(written(await summarize(), Revision.key(changeset.revision))).toMatchObject({
+			summary: cut,
+			diagram: cut,
+		});
+	});
+
 	describe("started alongside the review, before its verdict records a provenance", () => {
 		const pullRequest = {
 			kind: "pull-request",
