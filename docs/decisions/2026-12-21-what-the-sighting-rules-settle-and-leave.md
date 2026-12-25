@@ -1,6 +1,6 @@
 # What the reader's sighting rules settle, and what they leave
 
-Amends: [the decision that a round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), which models the committed verifier route accepts, which parts are not built yet
+Amends: [the decision that a round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), which models the committed verifier route accepts, how a reader learns that a lens has left a file, and which parts are not built yet
 
 Status: built for [issue #873](https://github.com/melian-agent/melian/issues/873), in [pull request #892](https://github.com/melian-agent/melian/pull/892). These are choices of approach, not rulings. The coordinator accepted them, and said which parts wait, on 2026-12-21 and 2026-12-24, in its messages to the builder's session.
 
