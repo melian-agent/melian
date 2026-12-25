@@ -113,7 +113,7 @@ const proven: Store = { stamps: { biome: asked.key, tsc: asked.key }, requests: 
 // One review of the fixture, after the host's store already holds Biome's sighting of the revision, holding `text`.
 async function review(
 	store: MemoryRecordStore,
-	run: { readonly checkRun?: CheckRun; readonly asMade?: true } = {},
+	run: { readonly checkRun?: CheckRun; readonly asMade?: true; readonly bare?: CheckRun["records"] } = {},
 	text: string | undefined = token,
 	held: Store = {},
 ) {
@@ -154,9 +154,15 @@ async function review(
 				checkRun.records.map((record) => [record.name, record]),
 			);
 		// The run's own task, 7, records the check task it started for each check, which stamps what that task wrote.
-		(await tx.doc(CheckSources, root.id, "7", null)).tasks = { "static.biome": 11, "static.tsc": 12 };
+		(await tx.doc(CheckSources, root.id, "7", null)).tasks = {
+			guardrails: 10,
+			"static.biome": 11,
+			"static.tsc": 12,
+		};
 		const stamp = (request: string | undefined, task: number) =>
 			request === undefined ? undefined : { request, task };
+		// The guardrails are always this run's own, so only the static checks' proof is in question.
+		await replaceCheckFindings(tx, root.id, "guardrails", at, [], stamp(checkRun?.request, 10));
 		await replaceCheckFindings(tx, root.id, "static.biome", at, [sighting(text)], stamp(held.stamps?.biome, 11));
 		await replaceCheckFindings(tx, root.id, "static.tsc", at, [], stamp(held.stamps?.tsc, 12));
 	}, context);
@@ -168,7 +174,7 @@ async function review(
 		lenses,
 		standards: [],
 		models: fake.review,
-		...(checkRun === undefined ? { checks } : { checkRun }),
+		...(checkRun === undefined ? { checks: run.bare ?? checks } : { checkRun }),
 		policy: { kind: "worktree" },
 		records: store,
 	});
@@ -261,9 +267,13 @@ describe("a static check's sightings, exported from a run that does not prove th
 	])("leave no tool text in the record, from %s", async (_, run, held, tsc) => {
 		const reviewed = await review(new MemoryRecordStore({ payloads: reviewPayloads }), run, token, held);
 
-		expect(reviewed.verdict.blocking).toBe(true);
+		// Records handed in with no run are the caller's word on this host. A run's Biome sightings it did not stamp read
+		// as not run here too, by the ruling of 2026-11-18 on issue #562.
+		expect(reviewed.verdict.status).toBe(run.checkRun === undefined ? "findings" : "not-reviewed");
 		expect(bytes(reviewed.stored)).not.toContain(token);
 		expect(biomeRecord(reviewed.stored)).toEqual(withheldRecord("static.biome"));
+		// Guardrails hold no tool's text, so bare records are the caller's word for them in the export too.
+		if (run.checkRun === undefined) expect(checkRecord(reviewed.stored, "guardrails").result.status).toBe("ran");
 		expect(checkRecord(reviewed.stored, "static.tsc")).toEqual(
 			tsc === "ran"
 				? expect.objectContaining({ result: expect.objectContaining({ status: "ran" }), sightings: [] })
@@ -282,6 +292,52 @@ describe("a static check's sightings, exported from a run that does not prove th
 
 		expect(biomeRecord(reviewed.stored)).toMatchObject({ result: { name: "static.biome", status: "ran" } });
 		expect(checkRecord(reviewed.stored, "static.tsc")).toEqual(withheldRecord("static.tsc"));
+	});
+
+	// A skip and a failure share no sighting, so only a skip another run replaced, which the verdict fails, is withheld.
+	describe("beside a check that was skipped or failed", () => {
+		const settled = checks.map((check) =>
+			check.name === "static.biome"
+				? { name: check.name, status: "skipped" as const, reason: "static.biome.enabled is false" }
+				: check.name === "static.tsc"
+					? { name: check.name, status: "failed" as const, reason: "toolFailed", error: "tsc exited 2" }
+					: check,
+		);
+		const statuses = ({ stored }: Awaited<ReturnType<typeof review>>) =>
+			["static.biome", "static.tsc"].map((name) => {
+				const { status, reason } = checkRecord(stored, name).result;
+				return status === "skipped" ? status : `${status} ${reason}`;
+			});
+		const fresh = () => new MemoryRecordStore({ payloads: reviewPayloads });
+
+		it("share both as they were when the run's request was not keyed fully", async () => {
+			const unkeyed = KeyedRequest.of("check", {
+				checks: current,
+				install: { digests: { "package-lock.json": "unavailable" }, identified: false },
+				packages,
+			});
+			const reviewed = await review(
+				fresh(),
+				{ checkRun: { ...runUnder(current, unkeyed.key), records: settled } },
+				undefined,
+				{ stamps: { biome: unkeyed.key, tsc: unkeyed.key }, requests: { [unkeyed.key]: unkeyed.request } },
+			);
+
+			expect(statuses(reviewed)).toEqual(["skipped", "failed toolFailed"]);
+		});
+
+		it("withhold the skip alone when another run replaced both, and keep the failure's own reason", async () => {
+			const reviewed = await review(fresh(), { checkRun: { ...runUnder(current), records: settled } }, undefined, {
+				...proven,
+				stamps: { biome: "d".repeat(64), tsc: "d".repeat(64) },
+			});
+
+			expect(statuses(reviewed)).toEqual(["failed withheld", "failed toolFailed"]);
+		});
+
+		it("share a skip handed in with no run as the caller gave it", async () => {
+			expect(statuses(await review(fresh(), { bare: settled }))).toEqual(["skipped", "failed toolFailed"]);
+		});
 	});
 
 	// A request that could not key the install starts a new run each time it is asked, so run B under run A's key can
@@ -306,6 +362,7 @@ describe("a static check's sightings, exported from a run that does not prove th
 			sightings: [],
 		});
 		expect(biomeRecord(reviewed.stored)).toMatchObject({ result: { status: "failed", reason: "unkeyed" } });
+		expect(checkRecord(reviewed.stored, "guardrails").result).toMatchObject({ status: "failed", reason: "unkeyed" });
 	});
 
 	it("never read back as passed on another host, where the host's own verdict blocks on them", async () => {

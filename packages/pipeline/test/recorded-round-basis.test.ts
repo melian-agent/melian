@@ -230,6 +230,7 @@ const answerOf = (fields: Answered) =>
 		candidates: [],
 		stoppedShort: 0,
 		legacyDismissals: 0,
+		relied: [],
 	});
 
 // A melian/state whose basis commit holds `held`, which answers only for the basis policy, the one commit it places on
@@ -449,6 +450,7 @@ describe("RecordedRound.read at a round's basis", () => {
 			dismissed: [],
 			candidate: true,
 			open: names,
+			advice: [],
 		});
 		const written = await skipping(basisOf(), { resolves: [found] });
 
@@ -487,6 +489,7 @@ describe("RecordedRound.read at a round's basis", () => {
 			dismissed: [],
 			candidate: false,
 			open: [],
+			advice: [],
 		};
 
 		const decided = await read(written, stateOf([run], { findings: [standing] }).state);
@@ -509,6 +512,7 @@ describe("RecordedRound.read at a round's basis", () => {
 			dismissed: [],
 			candidate: false,
 			open: [],
+			advice: [],
 		};
 
 		const decided = await read(written, stateOf([run, judged!], { findings: [standing] }).state);
@@ -535,6 +539,7 @@ describe("RecordedRound.read at a round's basis", () => {
 			dismissed: [],
 			candidate: false,
 			open: [],
+			advice: [],
 		};
 
 		const decided = await read(written, stateOf([run, judged!], { findings: [fallen] }).state);
@@ -555,6 +560,7 @@ describe("RecordedRound.read at a round's basis", () => {
 			dismissed: ["c".repeat(64)],
 			candidate: false,
 			open: [],
+			advice: [],
 		};
 
 		const decided = await read(written, stateOf([run, judged!], { findings: [dismissedByAnswer] }).state);
@@ -595,6 +601,7 @@ describe("RecordedRound.read at a round's basis", () => {
 			dismissed: [],
 			candidate: false,
 			open: [],
+			advice: [],
 		};
 		const answers = [];
 		for (const order of [
@@ -621,6 +628,7 @@ describe("RecordedRound.read at a round's basis", () => {
 			dismissed: [],
 			candidate: false,
 			open: [],
+			advice: [],
 		};
 
 		const decided = await read(written, stateOf([run, judged!], { findings: [refuted] }).state);
@@ -651,6 +659,7 @@ describe("RecordedRound.read at a round's basis", () => {
 			dismissed: [],
 			candidate: false,
 			open: [],
+			advice: [],
 		});
 
 		const decided = await read(written, stateOf([run], { findings: [standing(first), standing(second)] }).state);
@@ -719,6 +728,7 @@ describe("RecordedRound.read at a round's basis", () => {
 			dismissed: [],
 			candidate: false,
 			open: [],
+			advice: [],
 		});
 		return { findings, run, judged, standing };
 	}
@@ -766,6 +776,7 @@ describe("a dismissal past a round that names a basis", () => {
 			dismissed: [],
 			candidate: false,
 			open: [],
+			advice: [],
 		};
 		const written = await skipping(basisOf(), { resolves: [found] });
 		return { found, written, ...stateOf([run, judged!], { findings: [finding] }) };
@@ -861,6 +872,7 @@ describe("a dismissal past a round that names a basis", () => {
 			dismissed: [],
 			candidate: false,
 			open: [nameOf(run, found), ...(fallen ? [old] : [])],
+			advice: [],
 		};
 		const written = await skipping(basisOf(), { resolves: [found] });
 		const made = await dismissal(sighting("P1", "wrong-result", { startLine }), written);
@@ -892,6 +904,7 @@ describe("a dismissal past a round that names a basis", () => {
 			dismissed: [],
 			candidate: false,
 			open: [{ record: "f".repeat(64), finding: canonicalHash(other) }],
+			advice: [],
 		};
 		const since = await skipping(basisOf(), { fingerprint: "3:0123456789abcdef" });
 		const later: StoredState = {
@@ -927,6 +940,7 @@ describe("a dismissal past a round that names a basis", () => {
 			dismissed: [],
 			candidate: false,
 			open: open ? [nameOf(run, found)] : [],
+			advice: [],
 		});
 		const written = await skipping(basisOf(), { resolves: [dismissed, other] });
 		const envelopes = [...written, await dismissal(dismissed, written)];
@@ -961,6 +975,7 @@ describe("a dismissal past a round that names a basis", () => {
 			dismissed: [],
 			candidate: true,
 			open: [nameOf(run, found)],
+			advice: [],
 		};
 
 		const { verdict } = await read(written, stateOf([], { findings: [standing] }).state);
@@ -993,6 +1008,7 @@ describe("a finding one lens sighted more than once", () => {
 		dismissed: [],
 		candidate: false,
 		open: [],
+		advice: [],
 	});
 
 	type Severity = "P0" | "P1" | "P3";
@@ -1302,6 +1318,124 @@ describe("a finding one lens sighted more than once", () => {
 		expect(shownAs(own)).toEqual([["block", "P1", undefined]]);
 	});
 
+	// By the maintainer's ruling "901 quick stays advice", a report from a level no verifier follows needs no judgement and
+	// stays capped at advisory. The answer lists it in `advice`, and leaves the finding decided.
+	describe("beside a report that is advice", () => {
+		const quick = sighting("P1", "wrong-result", { level: "quick" });
+		const advising = (names: SightingName[], advice: SightingName[], verified: SharedRecord[] = []): ReadFinding => ({
+			...standing(
+				names,
+				verified.map(({ id }) => id),
+			),
+			advice,
+		});
+		const readWith = async (
+			held: SharedRecord[],
+			finding: ReadFinding,
+			own: SharedRecord[] = [],
+			producers: { check: string; version: string }[] = [],
+		) => {
+			const reports = [serious, quick];
+			const written =
+				own.length === 0
+					? await skipping(basisOf(), { resolves: merged([quick]) })
+					: await ranRound(own, producers, merged(reports));
+			return (await read(written, stateOf(held, { findings: [finding] }).state)).verdict;
+		};
+
+		it("caps it at advisory, and a refutation the answer does not count changes nothing", async () => {
+			const { run, judged } = await earlier(quick, "refuted", { level: "quick" });
+
+			const verdict = await readWith([run, judged!], advising([nameOf(run, quick)], [nameOf(run, quick)]));
+
+			expect([reasonOf(verdict), shownAs(verdict)]).toEqual([undefined, [["advisory", "P1", undefined]]]);
+		});
+
+		// The round's own verifier was asked about the finding, which holds a deeper report beside the advice.
+		it.each([
+			["refuted", "findings", [["advisory", "P1", "refuted"]]],
+			["confirmed", "findings", [["block", "P1", "confirmed"]]],
+			[null, "not-reviewed", [["block", "P1", undefined]]],
+		] as const)("owes a judgement of the round's own deeper report alone, %s", async (outcome, status, shown) => {
+			const { run } = await earlier(quick, null, { level: "quick" });
+			const deeper = await seen([serious], "c");
+			const cited = (await pairs()).entries("src/a.ts");
+			const { id } = serious.properties;
+			const judged = records().verification("e".repeat(64), {
+				shown: [deeper],
+				claims:
+					outcome === null
+						? []
+						: [
+								{
+									id,
+									source: serious.properties.source,
+									verification: {
+										verdict: outcome,
+										reason: outcome,
+										executor: "llm",
+										model: "fake/heavy",
+										version: verifierVersion,
+									},
+									cited: [cited],
+								},
+							],
+				dismissals: [],
+				outcomes: [{ candidate: id, members: [id], outcome: { status: "done", model: "fake/heavy" } }],
+				check: { name: "verifier", status: "ran", version: verifierVersion },
+			});
+			const names = [nameOf(run, quick), nameOf(deeper, serious)];
+
+			const verdict = await readWith(
+				[run],
+				advising(names, [nameOf(run, quick)]),
+				[deeper, judged],
+				[source("careful")],
+			);
+
+			expect([verdict.status, reasonOf(verdict), shownAs(verdict)]).toEqual([status, undefined, shown]);
+		});
+
+		it("counts a refutation of a deeper report that the answer leaves out because of the advice", async () => {
+			const { run } = await earlier(quick, null, { level: "quick" });
+			const deeper = await earlier(serious, "refuted", { request: "c" });
+			const names = [nameOf(run, quick), nameOf(deeper.run, serious)];
+			const written = await skipping(basisOf(), { resolves: merged([quick, serious]) });
+			const held = [run, deeper.run, deeper.judged!];
+
+			const { verdict } = await read(
+				written,
+				stateOf(held, { findings: [advising(names, [nameOf(run, quick)])] }).state,
+			);
+
+			expect([reasonOf(verdict), shownAs(verdict)]).toEqual([undefined, [["advisory", "P1", "refuted"]]]);
+		});
+
+		it.each([true, false])(
+			"never stands before a judged report of its own producer, its record first: %s",
+			async (first) => {
+				const judged = await earlier(quick, "confirmed", { level: "quick" });
+				let advice: SharedRecord;
+				for (let request = 0; ; request++) {
+					const other = await earlier(quick, null, {
+						level: "quick",
+						request: request.toString(16).padStart(8, "b"),
+					});
+					advice = other.run;
+					if (advice.id < judged.run.id === first) break;
+				}
+				const names = [nameOf(judged.run, quick), nameOf(advice, quick)];
+
+				const verdict = await readWith(
+					[judged.run, judged.judged!, advice],
+					advising(names, [nameOf(advice, quick)], [judged.judged!]),
+				);
+
+				expect(shownAs(verdict)).toEqual([["block", "P1", "confirmed"]]);
+			},
+		);
+	});
+
 	it("reads a round with two sightings of one finding not reviewed when it has no checkout to decide under", async () => {
 		const { one, other } = await pair(true, ["P1", "confirmed"], ["P3", "confirmed"]);
 		const names = [nameOf(one.run, sighting("P1")), nameOf(other.run, sighting("P3"))];
@@ -1334,6 +1468,7 @@ describe("what a read at a basis shares and refuses", () => {
 			dismissed: [],
 			candidate: false,
 			open: [],
+			advice: [],
 		};
 		const { state } = stateOf([one.run, one.judged!, other.run, other.judged!], { findings: [answered] });
 
@@ -1369,6 +1504,7 @@ describe("what a read at a basis shares and refuses", () => {
 			dismissed: [],
 			candidate: false,
 			open: [],
+			advice: [],
 		});
 		const written = await skipping(basisOf(), { resolves: [found] });
 		const round = await skipping({ policy: basePolicy, store: { git: second } }, { resolves: [found] });

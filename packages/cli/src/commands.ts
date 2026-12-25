@@ -43,7 +43,7 @@ import {
 	DismissError,
 	DismissHarness,
 	FilePolicies,
-	lensNamesByPath,
+	lensesByPath,
 	NpmSource,
 	OwedRead,
 	openPublishHarness,
@@ -891,7 +891,7 @@ export class ReviewSource {
 			config,
 			standards: await Standards.load(changeset.repoRoot, source, paths),
 			floor,
-			unchanged: await lensNamesByPath({
+			unchanged: await lensesByPath({
 				repoRoot: changeset.repoRoot,
 				policy: source,
 				config,
@@ -1028,12 +1028,23 @@ async function recordedFindings(
 	const { config } = await loadConfig(repoRoot, source, ".");
 	if (!(await reviewed.trustsWriters()))
 		throw new CliError("the base's melian.yaml does not set trust.writers: true, so no record in the store counts");
-	const from = await RecordSource.resolve(store, repoRoot, io.cwd);
+	// Asking whose records a `git:` store holds needs the provider for a pull request, and a directory store's are the
+	// caller's own.
+	const { store: from, read } = store.startsWith("git:")
+		? await RecordSource.ofTarget(store, argument, io, repoRoot)
+		: { store: await RecordSource.resolve(store, repoRoot, io.cwd) };
 	const { commit, records } = await from.read(changeset, io.env);
 	if (from.kind === "git" && commit === null)
 		throw new CliError(`${store.slice("git:".length)} has no melian/state, so it holds no round`);
 	const state = commit === null ? undefined : storedState(from, reviewed, commit, io.env);
-	return await decideRounds(io, argument, store, options, { review, reviewed, config, stored: records, state, from });
+	return await decideRounds(io, argument, store, options, {
+		review,
+		reviewed,
+		config,
+		stored: records,
+		state,
+		repository: read?.repository ?? null,
+	});
 }
 
 // What a round read from `from` at `tip` reads at its basis: the changeset's records at a commit of the history `tip`
@@ -1062,10 +1073,11 @@ async function decideRounds(
 		readonly config: MelianConfig;
 		readonly stored: readonly RecordEnvelope[];
 		readonly state: StoredState | undefined;
-		readonly from: RecordSource;
+		// The GitHub repository a `git:` store is, or `null` where nothing names one.
+		readonly repository: string | null;
 	},
 ): Promise<number> {
-	const { review, reviewed, config, stored, state, from } = read;
+	const { review, reviewed, config, stored, state, repository } = read;
 	const { changeset } = review;
 	const { repoRoot } = changeset;
 	const { source } = reviewed;
@@ -1086,9 +1098,6 @@ async function decideRounds(
 		notes: options.notes,
 		target: argument,
 	});
-	// A remote may be a fork, whose writers are not the repository's, so each round says whose records it was read from.
-	// Its URL may hold a credential, so only the name parsed from it is printed.
-	const repository = from.name ?? null;
 	const decided: { round: string; read: RecordedRead }[] = [];
 	for (const { id } of rounds) {
 		const round = RecordedRound.of(stored, id, () => true);
@@ -1136,9 +1145,7 @@ async function decideRounds(
 function readLine({ at, basis, dismissals }: RecordedRead, repository: string | null): string {
 	if (at === null && basis === null) return "";
 	const parts = [
-		...(at === null
-			? []
-			: [`read ${repository ?? "a remote that names no GitHub repository"} at melian/state ${at}`]),
+		...(at === null ? [] : [`read ${repository === null ? "" : `${repository} `}at melian/state ${at}`]),
 		...(basis === null ? [] : [`basis ${basis}`]),
 		`dismissals applied: ${dismissals.length === 0 ? "none" : dismissals.join(", ")}`,
 	];

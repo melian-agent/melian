@@ -38,10 +38,17 @@ void everyReason;
 const recordIds = Type.Array(Type.String({ pattern: hashPattern }));
 const reason = Type.Union(reasons.map((each) => Type.Literal(each)));
 
-/** Version 2 of a plan, as `CoverageAnswer.plan` writes it, with no field it does not write. */
+const sightingNames = Type.Array(
+	Type.Object(
+		{ record: Type.String({ pattern: hashPattern }), finding: Type.String({ pattern: hashPattern }) },
+		strict,
+	),
+);
+
+/** Version 3 of a plan, as `CoverageAnswer.plan` writes it, with no field it does not write. */
 const planSchema = Type.Object(
 	{
-		v: Type.Literal(2),
+		v: Type.Literal(3),
 		changeset: text,
 		revision: text,
 		base: objectId,
@@ -74,15 +81,8 @@ const planSchema = Type.Object(
 					verified: recordIds,
 					refuted: recordIds,
 					dismissed: recordIds,
-					open: Type.Array(
-						Type.Object(
-							{
-								record: Type.String({ pattern: hashPattern }),
-								finding: Type.String({ pattern: hashPattern }),
-							},
-							strict,
-						),
-					),
+					open: sightingNames,
+					advice: sightingNames,
 					candidate: Type.Boolean(),
 				},
 				strict,
@@ -125,7 +125,7 @@ export class PlanError extends Error {
 
 /**
  * A plan's exact bytes, read once, and the plan they hold, by [the rebuild decision](../../../docs/decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md).
- * Only bytes that are canonical JSON, that fit version 2's strict schema, and whose every candidate finding core's
+ * Only bytes that are canonical JSON, that fit version 3's strict schema, and whose every candidate finding core's
  * `Finding.parse` accepts, parse. The plan is a cache: a caller acts only on an answer it rebuilt to these bytes.
  */
 export class PlanBytes {
@@ -159,7 +159,7 @@ export class PlanBytes {
 		if (error !== undefined)
 			throw new PlanError(
 				"invalidPlan",
-				`the plan does not fit version 2 of its schema at ${error.instancePath || "/"}`,
+				`the plan does not fit version 3 of its schema at ${error.instancePath || "/"}`,
 			);
 		const plan = value as CoveragePlan;
 		for (const candidate of plan.candidates)

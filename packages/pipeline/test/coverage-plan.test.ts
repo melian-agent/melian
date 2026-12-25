@@ -46,6 +46,7 @@ const plan = (): CoveragePlan =>
 				refuted: [],
 				dismissed: [],
 				open: [{ record: record("2"), finding: record("3") }],
+				advice: [{ record: record("4"), finding: record("5") }],
 				candidate: true,
 			},
 		],
@@ -54,6 +55,7 @@ const plan = (): CoveragePlan =>
 		],
 		stoppedShort: 0,
 		legacyDismissals: 0,
+		relied: [],
 	}).plan({
 		changeset: "range-0123456789abcdef",
 		base: sha("a"),
@@ -121,12 +123,12 @@ describe("PlanBytes", () => {
 		).toBe("invalidPlan");
 	});
 
-	it.each([1, 3])("refuses version %i, whatever its fields", (v) => {
+	it.each([1, 2, 4])("refuses version %i, whatever its fields", (v) => {
 		expect(refusal(edited((value) => Object.assign(value, { v })))).toBe("invalidPlan");
 	});
 
-	it("refuses a finding that does not say which sightings are open, as version 1 left out", () => {
-		expect(refusal(edited((value) => delete (value as unknown as Plan).findings[0]!.open))).toBe("invalidPlan");
+	it.each(["open", "advice"])("refuses a finding that does not say which of its sightings are %s", (field) => {
+		expect(refusal(edited((value) => delete (value as unknown as Plan).findings[0]![field]))).toBe("invalidPlan");
 	});
 
 	it.each([
@@ -135,10 +137,11 @@ describe("PlanBytes", () => {
 		["names a record that is no hash", { record: "2", finding: record("3") }],
 		["names a finding that is no hash", { record: record("2"), finding: "3" }],
 		["holds an unknown field", { record: record("2"), finding: record("3"), extra: 1 }],
-	])("refuses an open sighting that %s", (_, sighting) => {
-		expect(
-			refusal(edited((value) => Object.assign((value as unknown as Plan).findings[0]!, { open: [sighting] }))),
-		).toBe("invalidPlan");
+	])("refuses a sighting that %s, whether open or advice", (_, sighting) => {
+		for (const field of ["open", "advice"])
+			expect(
+				refusal(edited((value) => Object.assign((value as unknown as Plan).findings[0]!, { [field]: [sighting] }))),
+			).toBe("invalidPlan");
 	});
 
 	it("refuses a row reason the reader never gives", () => {
@@ -181,9 +184,9 @@ describe("PlanBytes", () => {
 			}
 			return "accepted";
 		};
-		expect(message("[]")).toBe("the plan does not fit version 2 of its schema at /");
+		expect(message("[]")).toBe("the plan does not fit version 3 of its schema at /");
 		expect(message(edited((value) => Object.assign(value, { v: 1 })))).toBe(
-			"the plan does not fit version 2 of its schema at /v",
+			"the plan does not fit version 3 of its schema at /v",
 		);
 	});
 

@@ -1083,37 +1083,41 @@ describe("runChecks feeding reviewChangeset", () => {
 	});
 });
 
-it.each([false, true])("copies only recorded check sources on rerun (missing=%s)", async (missing) => {
-	const base = commit(repo, {
-		"melian.yaml": "tiers:\n  fast: [guardrails, static.biome]\n",
-		"a.ts": "export const a = 1;\n",
-	});
-	const head = commit(repo, { "a.ts": "export const a = 2;\n" });
-	let fail = true;
-	vi.spyOn(staticRunner, "runStaticTool").mockImplementation(async (request) => {
-		expect(request.tool).toBe("biome");
-		expect(request.repoRoot).toBe(repo);
-		expect(request.commit).toBe(head);
-		if (fail) throw new Error("tool failed");
-		const log = {
-			version: "2.1.0" as const,
-			runs: [{ tool: { driver: { name: "biome", version: "test" } }, results: [] }],
-		};
-		return { status: "ran", log, baseLog: log, notes: [] };
-	});
-	const { harness, root, input, run } = await checks(base, head);
-	expect(run.records.map(({ status }) => status)).toEqual(["ran", "failed"]);
-	expect(await harness.snapshot(CheckSources, root.id, "undefined", context)).toBeUndefined();
-	const before = (await harness.snapshot(CheckSources, root.id, String(run.identity.task), context))!;
-	expect(before.tasks.guardrails).toEqual(expect.any(Number));
-	if (missing)
-		await root.commit(async (tx) => {
-			delete (await tx.doc(CheckSources, root.id, String(run.identity.task), null)).tasks.guardrails;
-		}, context);
-	fail = false;
-	const rerun = await runChecks(harness, { ...input, rerunFailed: true }, context);
-	expect(rerun.records.map(({ status }) => status)).toEqual(["ran", "ran"]);
-	const after = (await harness.snapshot(CheckSources, root.id, String(rerun.identity.task), context))!;
-	expect(after.tasks.guardrails).toBe(missing ? undefined : before.tasks.guardrails);
-	expect(Object.keys(after.tasks)).toEqual(missing ? ["static.biome"] : ["guardrails", "static.biome"]);
-});
+it.each([false, true])(
+	"copies only recorded check sources on rerun, and repeats a run missing one (missing=%s)",
+	async (missing) => {
+		const base = commit(repo, {
+			"melian.yaml": "tiers:\n  fast: [guardrails, static.biome, lens.correctness]\n",
+			"a.ts": "export const a = 1;\n",
+		});
+		const head = commit(repo, { "a.ts": "export const a = 2;\n" });
+		let fail = true;
+		vi.spyOn(staticRunner, "runStaticTool").mockImplementation(async (request) => {
+			expect(request.tool).toBe("biome");
+			expect(request.repoRoot).toBe(repo);
+			expect(request.commit).toBe(head);
+			if (fail) throw new Error("tool failed");
+			const log = {
+				version: "2.1.0" as const,
+				runs: [{ tool: { driver: { name: "biome", version: "test" } }, results: [] }],
+			};
+			return { status: "ran", log, baseLog: log, notes: [] };
+		});
+		const { harness, root, input, run } = await checks(base, head);
+		expect(run.records.map(({ status }) => status)).toEqual(["ran", "failed", "skipped"]);
+		expect(await harness.snapshot(CheckSources, root.id, "undefined", context)).toBeUndefined();
+		const before = (await harness.snapshot(CheckSources, root.id, String(run.identity.task), context))!;
+		expect(before.tasks.guardrails).toEqual(expect.any(Number));
+		if (missing)
+			await root.commit(async (tx) => {
+				delete (await tx.doc(CheckSources, root.id, String(run.identity.task), null)).tasks.guardrails;
+			}, context);
+		fail = false;
+		const rerun = await runChecks(harness, { ...input, rerunFailed: true }, context);
+		expect(rerun.records.map(({ status }) => status)).toEqual(["ran", "ran", "skipped"]);
+		const after = (await harness.snapshot(CheckSources, root.id, String(rerun.identity.task), context))!;
+		expect(after.tasks.guardrails).toEqual(expect.any(Number));
+		expect(after.tasks.guardrails === before.tasks.guardrails).toBe(!missing);
+		expect(Object.keys(after.tasks)).toEqual(["guardrails", "static.biome"]);
+	},
+);

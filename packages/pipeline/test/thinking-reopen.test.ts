@@ -28,10 +28,10 @@ const recorded = JSON.parse(readFileSync(new URL("recorded.json", fixture), "utf
 
 it.each([
 	["melian.lenses", 11],
-	["melian.verification", 7],
+	["melian.verification", 8],
 	["melian.summarize", 3],
-	["melian.adjudication", 8],
-	["melian.adjudication", 8, "thinking-policy-v11"],
+	["melian.adjudication", 9],
+	["melian.adjudication", 9, "thinking-policy-v11"],
 ] as const)(
 	"reopens main's versioned %s input with no invented thinking",
 	async (kind, version, priorFixture?: "thinking-policy-v11") => {

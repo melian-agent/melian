@@ -18,7 +18,7 @@ import {
 	type CoveragePlan,
 	CoverageReader,
 	FilePolicies,
-	lensNamesByPath,
+	lensesByPath,
 	type OwedRow,
 	PlanBytes,
 	PlanError,
@@ -111,7 +111,7 @@ export class OwedAnswer {
 			config,
 			standards: await Standards.load(changeset.repoRoot, policy, paths),
 			floor,
-			unchanged: await lensNamesByPath({
+			unchanged: await lensesByPath({
 				repoRoot: changeset.repoRoot,
 				policy,
 				config,

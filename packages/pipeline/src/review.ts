@@ -76,11 +76,13 @@ import {
 } from "./adjudication.ts";
 import { type BuiltBy, builtBy, builtHere } from "./built-by.ts";
 import { CallerContext, type CoverageSource } from "./callers.ts";
+import { CarriedFindings, type CarriedInput, CarriedVerdicts } from "./carried.ts";
 import { blindCallers, callersWithLegacyCaveat, lightTriage, noTriage } from "./caveats.ts";
 import { ChangeLenses, type OwedRow, triageFloor } from "./change-lenses.ts";
 import { type CheckRun, type CheckRunRecord, checksExtensionFor, runChecks, type WriterTrust } from "./checks.ts";
 import { melianInstall } from "./code-version.ts";
 import { configsFor } from "./configurations.ts";
+import type { SightingName } from "./coverage-reader.ts";
 import {
 	DecisionDocument,
 	type DecisionResult,
@@ -112,6 +114,8 @@ import {
 	recordRevision,
 	reopenDismissals,
 	type SightedFinding,
+	selected,
+	sharedVerdict,
 	sightedBy,
 	sightingIn,
 	verificationClaims,
@@ -1807,12 +1811,15 @@ interface ReviewSettings {
 	/**
 	 * The answer of what the review owes, from the host's store: each lens variant runs on only the files a row owes it,
 	 * and a lens owed nothing is skipped as `covered`, which the tier lets pass. Static checks run whatever it says. Its
-	 * canonical `hash` keys every lens run and verification, so none is reused across answers.
+	 * canonical `hash` keys every lens run and verification, so none is reused across answers. With `carried`, the verifier
+	 * judges each earlier report the answer leaves for it beside this round's own, and the round's record names the records
+	 * the answer relied on.
 	 */
 	readonly owed?: {
 		readonly rows: readonly OwedRow[];
 		readonly hash: string;
 		readonly basis: AccountPayloadV4["basis"];
+		readonly carried?: CarriedInput;
 	};
 	/** The host's spans, which the review's own steps between tasks join; the host stores them. */
 	readonly spans?: PrepareSpans;
@@ -3518,6 +3525,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		);
 	};
 	// `dismissed` is what the review read before its reopen commit; an earlier wave reads its own.
+	const earlier = CarriedFindings.from(options.owed?.carried, changeset.id);
 	const candidatesFor = async (
 		producers: Producer[],
 		lensResult: LensResult | undefined,
@@ -3526,8 +3534,20 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	) => {
 		// As the lenses reported them: a lowering stored by a verification this review attaches to must not change which
 		// finding speaks for a defect, or the candidates would read as new input and the stored judgements be cleared.
-		const storedFindings = await readFindings(harness, root, reviewed, context, { producers, asReported: true });
+		const storedFindings = await readFindings(harness, root, reviewed, context, {
+			producers,
+			asReported: true,
+			beside: earlier.speaking(),
+		});
 		const sightings = await harness.snapshot(FindingsDocument, root, context);
+		const counts = selected(producers);
+		// The severity this round's own report of a claim has, among the reports the review counts.
+		const reportedNow = ({ id, source }: { id: string; source: FindingSource }) => {
+			const own = sightings === undefined ? undefined : sightingIn(sightings, reviewed, id, source);
+			return own !== undefined && counts(claimKey({ id, source }).slice(id.length + 1), own)
+				? own.properties.severity
+				: undefined;
+		};
 		const policies =
 			options.policy === undefined
 				? undefined
@@ -3564,9 +3584,19 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		);
 		const restating = new Map<string, Restating>();
 		for (const defect of new Merge(storedFindings, configFor, changeset.revision).defects()) {
-			if (defect.speaker.properties.status === "dismissed") continue;
 			const candidateState = VerificationState.from(defect.speaker).toJSON();
+			const carried = Object.fromEntries(
+				candidateState.claims.flatMap((claim) => {
+					const { verification: _, severity: __, ...text } = claim;
+					const reports = earlier.under(text, reportedNow(claim));
+					return reports === undefined ? [] : [[claimKey(claim), reports] as const];
+				}),
+			);
+			const carries = Object.keys(carried).length > 0;
+			// The answer already left out what a shared dismissal closes, so this host's own dismissal hides no carried report.
+			if (defect.speaker.properties.status === "dismissed" && !carries) continue;
 			if (
+				!carries &&
 				!candidateState.claims.some((claim) => {
 					const run = runOfClaim(claim.source);
 					return (
@@ -3592,12 +3622,15 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						claim.source.check === defect.speaker.properties.source.check &&
 						claim.source.version === defect.speaker.properties.source.version,
 				) ?? candidateState.claims[0]!;
-			const run = runOfClaim(finderClaim.source)!;
-			const outcome = lensResult?.[run.key];
+			// An earlier round's lens may not have run in this one, whose record then names the model that wrote the claim.
+			const run = runOfClaim(finderClaim.source);
+			const outcome = run === undefined ? undefined : lensResult?.[run.key];
 			// The verifier is chosen against the model that wrote the speaker's claim: a probing planner's, whose source
 			// differs from the run's by its version alone, or else the prober's, and against that role's route's first model
 			// when the record names none it finished on.
-			const fromPlanner = lensSources(run.name, run.version, run.level)[1]?.version === finderClaim.source.version;
+			const fromPlanner =
+				run !== undefined &&
+				lensSources(run.name, run.version, run.level)[1]?.version === finderClaim.source.version;
 			const answered = fromPlanner
 				? outcome?.status === "done"
 					? outcome.model
@@ -3605,7 +3638,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				: outcome?.status === "done"
 					? (outcome.probing?.model ?? outcome.model)
 					: undefined;
-			const finder = answered ?? modelName((fromPlanner ? run.route : (run.probe?.route ?? run.route))[0]!);
+			const finder =
+				run === undefined || carried[claimKey(finderClaim)]?.alone === true
+					? (earlier.finder(finderClaim) ?? "")
+					: (answered ?? modelName((fromPlanner ? run.route : (run.probe?.route ?? run.route))[0]!));
 			let route: RoutedModel[] | undefined = request.plan?.verifierRoute(finder).map(({ model, thinking }) => ({
 				...parseModelReference(model, "verifier"),
 				...(thinking === undefined ? {} : { thinking }),
@@ -3620,7 +3656,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					route = [resolved.model, ...resolved.fallbacks];
 				} else {
 					// A borrowed lens route runs at the verifier's level, not at a lens fallback's own.
-					route = (run.probe?.route ?? run.route).map(({ provider, modelId }) => ({ provider, modelId }));
+					route = (run?.probe?.route ?? run?.route ?? []).map(({ provider, modelId }) => ({ provider, modelId }));
 				}
 			}
 			const available: RoutedModel[] = [];
@@ -3643,11 +3679,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				}
 			}
 			const probed = await claimProbes(harness, candidateState.claims, allRuns, lensResult, context);
-			const restatement = await predecessors.of(defect);
+			// A restatement inherits a dismissal this host's store holds, which decides no carried finding.
+			const restatement = carries ? undefined : await predecessors.of(defect);
 			if (restatement !== undefined) restating.set(defect.speaker.id, restatement.restating);
 			candidates.push({
 				...(designClaim ? { decisionsAtBase, designAtBase } : {}),
 				...probed,
+				...(carries ? { carried } : {}),
 				key: defect.speaker.id,
 				state: candidateState,
 				finder,
@@ -3742,7 +3780,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						.filter((first) => ended[first.key] !== undefined)
 						.map((first) => settle(first, ended, rule));
 					const producers = producersOf(manifest, settledEnded, options);
-					const { candidates } = await candidatesFor(producers, ended, runs.lenses);
+					// A defect an earlier round reported too is judged once, with every report of it, by the final step.
+					const candidates = (await candidatesFor(producers, ended, runs.lenses)).candidates.filter(
+						({ carried }) => carried === undefined,
+					);
 					// startWave keeps only the candidates no wave already stands for.
 					const started =
 						candidates.length > 0 && candidates.every((candidate) => candidate.route.length > 0)
@@ -3908,7 +3949,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const sighted = (source: FindingSource) =>
 			state === undefined ? [] : producerSightings(state, reviewed, source);
 		const request = run?.request ?? null;
-		// A static check's result is shared only when the store shows the run's own terminal commit wrote its sightings,
+		// A static check's result, or the guardrails', is shared only when the store shows the run's own terminal commit wrote its sightings,
 		// under a stored request that asks for check code that stores no tool text. A run handed in proves nothing alone.
 		// The stamp names the check task that wrote them, which must be the one the run's own task recorded. A request that did
 		// not key everything its run read vouches for no result to another host, whatever its task.
@@ -3921,8 +3962,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					: "unkeyed";
 		const exported = checks.flatMap((handed) => {
 			if (handed.name.startsWith("lens.") || handed.name.startsWith("decisions.")) return [];
-			// A static check is exported as the run stored it: a caller's record beside a genuine run is not its word.
-			const stored = handed.name.startsWith("static.") ? proof.recorded(handed.name) : undefined;
+			// Handed in with no run, guardrails are the caller's word, as the verdict reads them; a static check, which can hold
+			// its tool's text, still needs the proof.
+			const covered = StaticProof.covers(handed.name) && (run !== undefined || handed.name.startsWith("static."));
+			// A check the proof covers is exported as the run stored it: a caller's record beside a genuine run is not its word.
+			const stored = covered ? proof.recorded(handed.name) : undefined;
 			const check = stored ?? handed;
 			if (!["ran", "provisional", "skipped", "failed"].includes(check.status)) return [];
 			const counted = check.status === "ran" || check.status === "provisional";
@@ -3930,12 +3974,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				? sighted({ check: check.name, ...(check.version === undefined ? {} : { version: check.version }) })
 				: [];
 			// An empty result needs the proof too: a stale run that found nothing replaces the sightings and stamps its own key.
-			const reason =
-				check.name.startsWith("static.") && counted
-					? stored === undefined
-						? "withheld"
-						: unshared(check.name)
-					: undefined;
+			// So does a skip, which can raise findings: the verdict reads one another run replaced as failed. A skip shares no
+			// sighting, so a request that keyed too little withholds nothing of it.
+			const proven = stored === undefined ? "withheld" : unshared(check.name);
+			const skipReplaced = check.status === "skipped" && run !== undefined && proven === "withheld";
+			const reason = covered && (counted || skipReplaced) ? proven : undefined;
 			if (reason !== undefined) {
 				const withheld: CheckRunRecord = { name: check.name, status: "failed", reason, error: "" };
 				return [{ name: check.name, record: records.check(request, withheld, []) }];
@@ -4015,7 +4058,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const previous = state?.revisions.filter((each) => each !== reviewed).at(-1);
 		// A round replaces none: records are immutable, and a list naming rounds this writer never read would hand
 		// issue #395 data it had to distrust. `before` names only rounds of the one listing `held`, which this writer read.
-		const round = records.round(read, walkthrough, [], predecessors(held, reviewed, previous));
+		const round = records.round(
+			read,
+			walkthrough,
+			[],
+			predecessors(held, reviewed, previous),
+			options.owed?.carried?.relied,
+		);
 		await store.add(
 			[...read, ...(walkthrough === undefined ? [] : [walkthrough]), round, ...dismissals].map((record) =>
 				record.toJSON(),
@@ -4357,6 +4406,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				result: VerificationResult;
 				dismissals: { finding: string; record: string }[];
 				probed: ReadonlySet<string>;
+				// The earlier rounds' reports its verifier was shown.
+				sightings: SightingName[];
+				// The claims each candidate asked its verifier about.
+				asked: { id: string; source: FindingSource }[][];
 		  }
 		| undefined;
 	let verificationRefused = false;
@@ -4422,6 +4475,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				revision: ran.revision,
 				version: verifierVersion,
 				candidates,
+				...(options.owed === undefined ? {} : { answer: options.owed.hash }),
 				...(Object.keys(reused).length === 0 ? {} : { reused }),
 			};
 			const own = new Set<string>();
@@ -4489,6 +4543,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						result: results,
 						dismissals: [...shown].map(([finding, record]) => ({ finding, record })),
 						probed: new Set(asked.flatMap((candidate) => Object.keys(candidate.probes ?? {}))),
+						sightings: asked.flatMap((candidate) =>
+							Object.values(candidate.carried ?? {}).flatMap(({ sightings }) => sightings),
+						),
+						asked: asked.map(({ state }) => state.claims.map(({ id, source }) => ({ id, source }))),
 					};
 				}
 				const ended = Object.values(results).find((result) => result.status === "ended");
@@ -4593,6 +4651,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		plan: request.plan,
 		// Only the files the findings name: the review index stores this input for every revision.
 		files: changeset.revision.outline(storedFindings),
+		run: run === undefined ? null : { identity: run.identity, request: run.request },
 		walkthrough: walkthroughKey,
 	});
 	// Recorded with the verdict by the adjudication task, so a run that a later review replaced leaves none behind.
@@ -4677,7 +4736,17 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	if (request.records !== undefined && owned) {
 		const findings = findingsDecided;
 		const shown = new Set(verified?.dismissals.map(({ finding }) => finding));
-		const claims = findings === undefined ? [] : verificationClaims(findings, reviewed, producers, shown);
+		const carriedVerdicts = await CarriedVerdicts.read(harness, root, reviewed, context);
+		const claims = [
+			...(findings === undefined ? [] : verificationClaims(findings, reviewed, producers, shown)),
+			// Only a claim this revision counts no report of has a verdict here.
+			...(verified?.asked.flat() ?? []).flatMap((claim) => {
+				const verdict = carriedVerdicts.verdict(claim, verifierVersion);
+				return verdict === undefined
+					? []
+					: [{ ...claim, earlier: true, verification: sharedVerdict(verdict, shown) }];
+			}),
+		];
 		// A claim rests on every file its merged finding cites, which holds each member's evidence; the verdict holds a
 		// merged finding for every report its adjudication decided from.
 		const judged = [...Object.values(verdict.findings).flat(), ...verdict.dismissed, ...(verdict.refuted ?? [])];
@@ -4687,6 +4756,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		for (const merged of judged)
 			for (const id of [merged.id, ...(merged.properties.otherClaims ?? []).map((member) => member.id)])
 				cite(id, merged.cited());
+		// One verifier read every report of a candidate, earlier ones included, so each verdict rests on the files of all.
+		for (const asked of verified?.asked ?? []) {
+			const files = asked.flatMap(({ id }) => [...(citing.get(id) ?? []), ...earlier.cited(id)]);
+			for (const { id } of asked) cite(id, files);
+		}
 		// Without the entries no claim can state what it rests on, so a failed git writes no verification record.
 		const entries = await TreePairs.ofPaths(changeset.repoRoot, base, head, [
 			...new Set([...citing.values()].flatMap((paths) => [...paths])),
@@ -4709,6 +4783,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							check: verificationCheck,
 							shown,
 							probed: verified.probed,
+							carried: { records: earlier.records, sightings: verified.sightings },
 						});
 		// The round waits for the walkthrough for what is left of the wait, and a walkthrough that has not settled by then,
 		// or that failed or is not the one publication posts, leaves it with none.

@@ -36,6 +36,7 @@ import {
 	type Verdict,
 	type VerificationPayload,
 	type VerificationPayloadV4,
+	VerificationState,
 } from "@melian-agent/core";
 import { configsFor } from "./configurations.ts";
 import type { CoverageAnswer, ReadFinding, SightingName } from "./coverage-reader.ts";
@@ -328,6 +329,7 @@ export class RecordedRound {
 				const { id, source } = sighting.properties;
 				return {
 					sighting,
+					advice: false,
 					claim: pieces.claims.find((claim) => claim.id === id && producerOf(claim.source) === producerOf(source)),
 				};
 			});
@@ -353,6 +355,11 @@ export class RecordedRound {
 			findings,
 			{ ...context, tier, ...(policy === undefined ? {} : { policy }) },
 			covered,
+			new Set(
+				judged
+					.filter(({ advice }) => advice)
+					.map(({ sighting: { properties } }) => `${properties.id} ${producerOf(properties.source)}`),
+			),
 		);
 		const applied = dismissals
 			.filter(({ finding, by, at: made }) =>
@@ -373,6 +380,7 @@ export class RecordedRound {
 		findings: Finding[],
 		context: RecordedRoundContext,
 		covered: readonly string[],
+		advice: ReadonlySet<string>,
 	): Promise<Verdict> {
 		const { repoRoot, policy } = context;
 		// A null fingerprint stands for no policy, never for any policy, so it matches nothing on either side.
@@ -399,6 +407,16 @@ export class RecordedRound {
 			);
 		}
 		const verifies = await verifyingAt(repoRoot, policy);
+		// One finding can hold advice beside a report that owes a judgement, so all it holds unjudged must be advice.
+		const advises = (report: Finding) => {
+			const { id, source, reportedBy = [source] } = report.properties;
+			const { claims } = VerificationState.from(report);
+			const unjudged =
+				claims.length === 0
+					? reportedBy.map((each) => ({ id, source: each }))
+					: claims.filter(({ verification }) => verification === undefined);
+			return unjudged.length > 0 && unjudged.every((each) => advice.has(`${each.id} ${producerOf(each.source)}`));
+		};
 		return new Adjudication({
 			findings,
 			manifest: pieces.account.checks,
@@ -408,9 +426,11 @@ export class RecordedRound {
 			// A finding the host asked its verifier about owes a judgement whatever its level, and the round is not reviewed
 			// without one. Any other report is capped at advisory only when its lens ran only at levels that do not verify,
 			// so a live finding the host's dismissal kept from the verifier blocks here as it would on the host.
+			// What an earlier round's advice says stays advice, whatever this round's verifier was asked beside it.
 			verificationRan: (_, defect) => defect.reportIds().some((id) => pieces.asked.has(id)),
 			unverifiedLevel: (report, defect) =>
-				!defect.reportIds().some((id) => pieces.asked.has(id)) && unverifiedAt(verifies, report),
+				advises(report) ||
+				(!defect.reportIds().some((id) => pieces.asked.has(id)) && unverifiedAt(verifies, report)),
 			...(context.seenBefore === undefined ? {} : { seenBefore: context.seenBefore }),
 			revision: context.revision,
 		}).adjudicate();
@@ -553,8 +573,13 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 	};
 }
 
-// A sighting a round's verdict counts, with the claim that judges it, `undefined` for none.
-type Judged = { readonly sighting: StoredFinding; readonly claim: VerificationClaim | undefined };
+// A sighting a round's verdict counts, with the claim that judges it, `undefined` for none, and whether the answer at its
+// basis calls it advice, which needs no judgement and stays capped at advisory.
+type Judged = {
+	readonly sighting: StoredFinding;
+	readonly claim: VerificationClaim | undefined;
+	readonly advice: boolean;
+};
 
 const producerOf = (source: FindingSource) => `${source.check}@${source.version ?? ""}`;
 
@@ -579,7 +604,9 @@ async function strictest(
 	const policies = await configsFor(repoRoot, policy, judged.map(as));
 	const rank = (each: Judged) => {
 		const finding = as(each);
-		const { resolution, decidedBy } = finding.decision(policies(finding.properties.path, finding.ruleId));
+		const { resolution, decidedBy } = finding.decision(policies(finding.properties.path, finding.ruleId), {
+			unverified: each.advice,
+		});
 		// Adjudication leaves a refuted finding out, unless a trust floor asks for a person's read of it, which the
 		// resolution then already says.
 		const asks = finding.refuted() && decidedBy.trustFloor === undefined ? "silent" : resolution;
@@ -736,11 +763,12 @@ function carriedFrom(answer: CoverageAnswer, records: readonly RecordEnvelope[],
 	const set = records.map((record) => SharedRecord.parseEnvelope(record));
 	const byId = new Map(set.map((record) => [record.id, record]));
 	return answer.findings.flatMap((finding) => {
-		// While a claim confirms the finding, the answer leaves out the refutations of its other sightings. Each sighting of
-		// a decided finding is closed, so one that no listed claim judges was closed by a refutation or a dismissal. It
-		// reads as refuted only where no dismissal of the finding could have closed it.
+		// The answer leaves out a finding's refutations while a claim confirms it, or while it holds advice. Each of its
+		// other sightings is closed, since the finding is decided, so one that no listed claim judges was closed by a
+		// refutation or a dismissal. It reads as refuted only where no dismissal of the finding could have closed it.
 		const hidden =
-			finding.verified.length > 0 && !set.some((record) => record.kind === "dismissal" && record.key === finding.id);
+			finding.verified.length + finding.advice.length > 0 &&
+			!set.some((record) => record.kind === "dismissal" && record.key === finding.id);
 		const listed = new Set([...finding.verified, ...finding.refuted]);
 		// A claim names each text it judged by its lens record and hash, so its finding needs no check beside them.
 		const claims = set
@@ -764,12 +792,13 @@ function carriedFrom(answer: CoverageAnswer, records: readonly RecordEnvelope[],
 				const judging = claims.filter(({ claim }) =>
 					(claim.from ?? []).some((each) => each.record === name.record && each.finding === name.finding),
 				);
+				const advice = finding.advice.some((each) => each.record === name.record && each.finding === name.finding);
 				const judged =
 					judging.find((each) => each.listed && !each.refutes) ??
-					judging.find((each) => each.refutes && (each.listed || hidden));
+					judging.find((each) => each.refutes && (each.listed || (hidden && !advice)));
 				return found
 					.filter((each) => canonicalHash(each) === name.finding)
-					.map((sighting): Judged => ({ sighting, claim: judged?.claim }));
+					.map((sighting): Judged => ({ sighting, claim: judged?.claim, advice }));
 			});
 	});
 }
