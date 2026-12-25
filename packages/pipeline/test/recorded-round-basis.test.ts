@@ -8,6 +8,7 @@ import {
 	defaultConfig,
 	everyRecordCounts,
 	Finding,
+	type FindingPair,
 	Lens,
 	LensError,
 	LevelBand,
@@ -23,7 +24,7 @@ import {
 } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { configsFor } from "../src/configurations.ts";
-import { CoverageAnswer, type ReadFinding, type ReadRow, type SightingName } from "../src/coverage-reader.ts";
+import { CoverageAnswer, type ReadFinding, type ReadRow } from "../src/coverage-reader.ts";
 import { TreePairs } from "../src/file-coverage.ts";
 import { mergeSightings } from "../src/findings.ts";
 import { type RecordedRead, RecordedRound, type StoredState } from "../src/recorded-round.ts";
@@ -88,7 +89,7 @@ const sighting = (
 	}).toJSON();
 
 // How an answer names the sighting `found` in `record`.
-const nameOf = (record: SharedRecord, found: StoredFinding): SightingName => ({
+const nameOf = (record: SharedRecord, found: StoredFinding): FindingPair => ({
 	record: record.id,
 	finding: canonicalHash(found),
 });
@@ -232,6 +233,7 @@ const answerOf = (fields: Answered) =>
 		rows: fields.rows ?? [],
 		findings: fields.findings ?? [],
 		candidates: [],
+		checks: [],
 		stoppedShort: 0,
 		legacyDismissals: 0,
 		relied: [],
@@ -445,7 +447,7 @@ describe("RecordedRound.read at a round's basis", () => {
 			);
 		const run = probing("a");
 		const other = probing("b");
-		const open = (...names: SightingName[]): ReadFinding => ({
+		const open = (...names: FindingPair[]): ReadFinding => ({
 			id: found.properties.id,
 			standing: true,
 			sightings: names,
@@ -914,7 +916,7 @@ describe("a dismissal past a round that names a basis", () => {
 	])("%s", async (_, startLine, fallen, undecided) => {
 		const found = sighting();
 		const { run } = await earlier(found, null);
-		const old: SightingName = { record: "f".repeat(64), finding: "e".repeat(64) };
+		const old: FindingPair = { record: "f".repeat(64), finding: "e".repeat(64) };
 		const open: ReadFinding = {
 			id: found.properties.id,
 			standing: true,
@@ -1051,7 +1053,7 @@ describe("a dismissal past a round that names a basis", () => {
 // lens can sight a finding more than once, and no order of the records decides which counts.
 describe("a finding one lens sighted more than once", () => {
 	type Outcome = "confirmed" | "refuted";
-	const standing = (names: SightingName[], verified: string[], refuted: string[] = []): ReadFinding => ({
+	const standing = (names: FindingPair[], verified: string[], refuted: string[] = []): ReadFinding => ({
 		id: sighting().properties.id,
 		standing: true,
 		sightings: [...names].sort((a, b) => (a.record < b.record ? -1 : 1)),
@@ -1258,7 +1260,7 @@ describe("a finding one lens sighted more than once", () => {
 	// Reads a round whose basis holds `held`, with the finding standing in each of `names`.
 	async function carrying(
 		held: SharedRecord[],
-		names: SightingName[],
+		names: FindingPair[],
 		verified: SharedRecord[],
 		extra: SharedRecord[] = [],
 		reports = [serious],
@@ -1374,7 +1376,7 @@ describe("a finding one lens sighted more than once", () => {
 	// stays capped at advisory. The answer lists it in `advice`, and leaves the finding decided.
 	describe("beside a report that is advice", () => {
 		const quick = sighting("P1", "wrong-result", { level: "quick" });
-		const advising = (names: SightingName[], advice: SightingName[], verified: SharedRecord[] = []): ReadFinding => ({
+		const advising = (names: FindingPair[], advice: FindingPair[], verified: SharedRecord[] = []): ReadFinding => ({
 			...standing(
 				names,
 				verified.map(({ id }) => id),
@@ -1590,7 +1592,7 @@ describe("what a read at a basis shares and refuses", () => {
 		} as StoredFinding).toJSON();
 		const again = await earlier(since, "confirmed", { request: "d" });
 		const second = "7".repeat(40);
-		const finding = (names: SightingName[], verified: string[]): ReadFinding => ({
+		const finding = (names: FindingPair[], verified: string[]): ReadFinding => ({
 			id: found.properties.id,
 			standing: true,
 			sightings: names,

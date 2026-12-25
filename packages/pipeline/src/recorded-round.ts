@@ -11,6 +11,7 @@ import {
 	canonicalHash,
 	type DismissalPayload,
 	Finding,
+	type FindingPair,
 	type FindingSource,
 	Lens,
 	LensError,
@@ -39,7 +40,7 @@ import {
 	VerificationState,
 } from "@melian-agent/core";
 import { configsFor } from "./configurations.ts";
-import type { CoverageAnswer, ReadFinding, SightingName } from "./coverage-reader.ts";
+import type { CoverageAnswer, ReadFinding } from "./coverage-reader.ts";
 import { DismissedCode, DismissedFindings } from "./dismissed-code.ts";
 import {
 	mergeSightings,
@@ -799,7 +800,7 @@ function carriedFrom(answer: CoverageAnswer, records: readonly RecordEnvelope[],
 		const claims = set
 			.filter((record) => record.kind === "verification")
 			.flatMap((record) =>
-				(record.payload as unknown as { claims: (VerificationClaim & { from?: SightingName[] })[] }).claims.map(
+				(record.payload as unknown as { claims: (VerificationClaim & { from?: FindingPair[] })[] }).claims.map(
 					(claim) => ({
 						claim,
 						listed: listed.has(record.id),
