@@ -143,6 +143,16 @@ describe("ReviewSource.ofRange", { timeout: 60_000 }, () => {
 		expect(await reviewed.trustsWriters()).toBe(true);
 	});
 
+	it("asks the policy commit a host names whether it trusts writers, not the base the range names", async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		commit(repo, { "melian.yaml": weak });
+		const trusting = ReviewSource.of(changeset, { kind: "revision", commit: tip("main") });
+		commit(repo, { "melian.yaml": strict });
+
+		expect(await trusting.trustsWriters()).toBe(true);
+		expect(await (await ofRange("main...feature")).trustsWriters()).toBe(false);
+	});
+
 	it("reads the commit a range names by its hash", async () => {
 		const named = tip("main");
 		commit(repo, { "melian.yaml": weak });
