@@ -3,11 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Changeset, defaultConfig, Lens, MemoryRecordStore, reviewPayloads } from "@melian-agent/core";
 import { afterEach, expect, it } from "vitest";
-import { FindingsDocument } from "../src/findings.ts";
 import { backgroundContext as context, openHarness, openSqliteStorage, type TaskId } from "../src/harness.ts";
 import { createReviewRegistry, reviewChangeset } from "../src/review.ts";
 import { ReviewIndex } from "../src/review-index.ts";
-import { ReviewRecords } from "../src/review-records.ts";
 import {
 	createFakeModels,
 	fauxAssistantMessage,
@@ -41,8 +39,9 @@ const restatement = {
 	evidence: [{ file: "src/user.ts", line: 8, role: "cause" }],
 };
 
-// Main's verification request named no dismissal record, and this build's names one, so main's never matches.
-it("reopens a verification main showed a dismissed root, attaches nothing to it, and verifies again once", async () => {
+// Main's verification request named no dismissal record, and this build's names one, so main's never matches. Main's
+// dismissal names no kind, so it passes nothing on: the restatement stays live, and the new request shows no root.
+it("reopens a verification main showed a dismissed root with no kind, passes it to no restatement, and verifies again once", async () => {
 	const recorded = JSON.parse(readFileSync(new URL("recorded.json", fixture), "utf8")) as {
 		root: number;
 		revision: string;
@@ -126,25 +125,14 @@ it("reopens a verification main showed a dismissed root, attaches nothing to it,
 		});
 
 		expect(verifiers).toBe(1);
-		expect(again.verdict.dismissed.map((each) => each.id)).toEqual(recorded.restatement);
+		expect(again.verdict.dismissed).toEqual([]);
 		const after = (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[recorded.revision]!;
 		expect(after.verification!.task).not.toBe(recorded.verification.task);
 		expect(after.verification!.input).not.toBe(recorded.verification.input);
 		const fresh = (await harness.getTask(after.verification!.task as unknown as TaskId<unknown>, context))!
 			.input as unknown as VerificationInput;
-		// main dismissed with no record store, so the dismissal is not shared, and the request names what it would hold.
 		expect((await store.list(changeset.id)).filter(({ kind }) => kind === "dismissal")).toEqual([]);
-		expect(again.unshared).toEqual([{ finding: recorded.dismissed, code: "madeWithoutStore" }]);
-		const state = (await harness.snapshot(FindingsDocument, root.id, context))!;
-		const identity = ReviewRecords.of(changeset.id, changeset.revision).dismissalIdentity(
-			state,
-			recorded.dismissed,
-			[],
-		);
-		expect(identity).toMatch(/^[0-9a-f]{64}$/);
-		expect(fresh.candidates.map((each) => each.dismissed?.map(({ id, record }) => [id, record]))).toEqual([
-			[[recorded.dismissed, identity]],
-		]);
+		expect(fresh.candidates.map((each) => each.dismissed)).toEqual([undefined]);
 	} finally {
 		await harness.close(context);
 	}

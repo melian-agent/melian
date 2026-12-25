@@ -21,6 +21,7 @@ import {
 	type Verification,
 	VerificationRecord,
 } from "@melian-agent/core";
+import { DismissedFindings } from "./dismissed-code.ts";
 import { type Context, type ConversationId, type DocumentReader, defineDoc, type Harness, type Tx } from "./harness.ts";
 
 // Type aliases, not interfaces: a document's value must satisfy Pi's JsonObject, which an interface never does.
@@ -290,7 +291,7 @@ function adjudicate(sightings: Readonly<Record<string, ProducerFinding>>, judged
 }
 
 // Whether a review that selected `producers` counts a sighting, stored under `key`; every sighting when absent.
-function selected(producers: readonly Producer[] | undefined) {
+export function selected(producers: readonly Producer[] | undefined) {
 	const wanted =
 		producers === undefined
 			? undefined
@@ -327,7 +328,8 @@ export function siteAt(
 
 /**
  * Marks `revision` as the newest the changeset has been reviewed at, moving it last if it was reviewed before. Call it
- * in the commit that starts a review, so a review of an older revision that resumes afterwards counts as older.
+ * in a commit at the start of a review, before its lenses run, and never when it ends, so a review that started earlier
+ * counts as older however late it finishes.
  * `revision` is a {@link Revision.key}, as every revision this module takes is.
  */
 export async function recordRevision(tx: Tx, rootConversationId: ConversationId, revision: string): Promise<void> {
@@ -408,18 +410,38 @@ export function reopens(
 		: hash !== trigger;
 }
 
-// Attached tasks need no new reports, but their sightings must still meet the content the dismissal accepted.
+// Reopens each dismissal a sighting at `revision`, of the producers `producers` selects, no
+// longer meets: by the trigger the dismissal accepted, or, as `dismissed` read it before this commit, by the code it
+// cites, by the decision that a dismissal holds only while the code it cites is untouched. Returns the IDs of the
+// dismissed findings `dismissed` did not read, which this commit leaves as they are. When a review of another revision
+// started after this one, it reopens nothing and returns that revision as `newer`, since this review's code is older
+// than the dismissals that review may have let through.
 export async function reopenDismissals(
 	tx: Tx,
 	root: ConversationId,
 	revision: string,
 	hunks: readonly ProvingHunk[],
-): Promise<void> {
+	dismissed: DismissedFindings,
+	producers?: readonly Producer[],
+): Promise<{ unread: string[]; newer?: string }> {
 	const state = await tx.doc(FindingsDocument, root);
+	const newest = state.revisions.at(-1);
+	if (newest !== undefined && newest !== revision) return { unread: [], newer: newest };
+	const wanted = selected(producers);
+	const unread: string[] = [];
 	for (const [id, record] of Object.entries(state.items)) {
-		if (record.lifecycle.status !== "dismissed" || record.lifecycle.dismissedTrigger === undefined) continue;
-		for (const sighting of Object.values(record.sightings[revision] ?? {})) {
-			if (dismissalChanged(record.lifecycle, sighting.properties, hunks)) {
+		if (record.lifecycle.status !== "dismissed") continue;
+		for (const [key, sighting] of Object.entries(record.sightings[revision] ?? {})) {
+			// Any producer's trigger reopens, as upsertFinding does; only the counted producers' cited regions are tested.
+			const holds = wanted(key, sighting)
+				? dismissed.holds(id, record.lifecycle, DismissedFindings.regionsOf(sighting))
+				: dismissed.saw(id, record.lifecycle) || undefined;
+			if (holds === undefined) {
+				unread.push(id);
+				break;
+			}
+			const accepted = record.lifecycle.dismissedTrigger !== undefined;
+			if (!holds || (accepted && dismissalChanged(record.lifecycle, sighting.properties, hunks))) {
 				record.lifecycle = {
 					...reopenedAt(record.lifecycle, revision),
 					proof: unionOf(proofOf(sighting.properties.cause, sighting.properties.trigger)),
@@ -429,6 +451,7 @@ export async function reopenDismissals(
 			}
 		}
 	}
+	return { unread };
 }
 
 /**

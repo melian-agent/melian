@@ -1,0 +1,215 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "9bebc73a1e2dc0e3c9bb77342435da8305547893",
+		"head": "8cfed6e3c21b274ddbe530943f29360106689494"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/compare.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 159,
+			"column": 37,
+			"endLine": 159,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "868f2f7b59c50e9b1559f1a1add2d061c5362eaee83bc69cb5d8cc69a862ed25"
+		},
+		{
+			"file": "packages/pipeline/src/compare.ts",
+			"line": 347,
+			"column": 19,
+			"endLine": 347,
+			"endColumn": 38,
+			"mutatorName": "OptionalChaining",
+			"replacement": "entry.adjudication",
+			"status": "generated",
+			"id": "d2e579a10047fc32e8680686dfb3674a10906bd3e709046cf92ab0654f51c5e8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/comparison-rounds.test.ts",
+					"path": [
+						"compares against a verdict stored before reviews were indexed or decisions recorded"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/compare.ts",
+			"line": 353,
+			"column": 7,
+			"endLine": 353,
+			"endColumn": 52,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "abbcbb80618eb6c045a332efc401975f302c1c0af5137d5ad03d7ce5020f3973",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/comparison-rounds.test.ts",
+					"path": [
+						"compares against a verdict stored before reviews were indexed or decisions recorded"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/compare.ts",
+			"line": 353,
+			"column": 7,
+			"endLine": 353,
+			"endColumn": 52,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a9330fb8da459c7df26449018cb1fda405b1a9413a30ab026ef98fc30c40592b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/comparison-rounds.test.ts",
+					"path": [
+						"refuses a verdict whose decision no indexed adjudication backs, at findings version 2"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/compare.ts",
+			"line": 353,
+			"column": 7,
+			"endLine": 353,
+			"endColumn": 52,
+			"mutatorName": "LogicalOperator",
+			"replacement": "decision !== undefined && entry !== undefined",
+			"status": "generated",
+			"id": "03de5ba90c58dc9fdc18f7648bc8789515c27a42940bdcbada6586799b1b5650",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/comparison-rounds.test.ts",
+					"path": [
+						"refuses a verdict whose decision no indexed adjudication backs, at findings version 2"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/compare.ts",
+			"line": 353,
+			"column": 7,
+			"endLine": 353,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b9335e9100fa56e9ab9bf973f0905bc2eb9fb4cefc9d3469a1f510a25ddf364e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/comparison-rounds.test.ts",
+					"path": [
+						"refuses a verdict whose decision no indexed adjudication backs, at findings version 2"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/compare.ts",
+			"line": 353,
+			"column": 7,
+			"endLine": 353,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "decision === undefined",
+			"status": "generated",
+			"id": "cd2ff53f6a6c31f424736316e4e8bf8a4fb07851c05749ad5e2be594ec322f89",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/comparison-rounds.test.ts",
+					"path": [
+						"compares against a verdict stored before reviews were indexed or decisions recorded"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/compare.ts",
+			"line": 353,
+			"column": 33,
+			"endLine": 353,
+			"endColumn": 52,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "21f6a2d0efc8b97425bf060e844665444222cf9e5381c5b6a51ca3009fda5914",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/comparison-rounds.test.ts",
+					"path": [
+						"refuses a verdict stored before decisions were recorded while a review replaces its verifier"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/compare.ts",
+			"line": 353,
+			"column": 33,
+			"endLine": 353,
+			"endColumn": 52,
+			"mutatorName": "EqualityOperator",
+			"replacement": "entry === undefined",
+			"status": "generated",
+			"id": "adf088a565cf2b5805be2cb736b24d31fd655ef6c35a3508fde68af61ef4f9ec",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/comparison-rounds.test.ts",
+					"path": [
+						"compares against a verdict stored before reviews were indexed or decisions recorded"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		}
+	],
+	"total": 9,
+	"omitted": 0,
+	"unmutated": []
+}

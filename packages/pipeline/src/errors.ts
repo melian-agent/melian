@@ -134,7 +134,8 @@ export type DismissErrorCode =
 	| "unprovenRun"
 	| "madeWithoutStore"
 	| "storeFailed"
-	| "reviewChanged";
+	| "reviewChanged"
+	| "notNewest";
 
 /** Why a dismissal has no shared record: one of the {@link DismissErrorCode} values an export reports and goes on. */
 export type UnsharedCode = "unprovenRun" | "madeWithoutStore";
@@ -148,7 +149,8 @@ export type UnsharedCode = "unprovenRun" | "madeWithoutStore";
  * made with no record store, so no record names the rounds its host held then, and none is shared; `melian dismiss
  * --records` shares it. `storeFailed` means the record store given failed, so nothing was recorded, on the host or in
  * the store. `reviewChanged` means a review of the revision changed the finding's sightings while the dismissal read the
- * files they cite, so nothing was recorded. `revision` is the revision's key and `finding` the ID.
+ * files they cite, so nothing was recorded. `notNewest` means a dismissal is taken only at the newest revision, and Melian has
+ * reviewed a newer one, or its store records no order for this one beside others. `revision` is the revision's key and `finding` the ID.
  */
 export class DismissError extends Error {
 	readonly code: DismissErrorCode;

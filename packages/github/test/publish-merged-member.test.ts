@@ -152,7 +152,12 @@ describe("a report that returns while its resolution is owed", { timeout: 60_000
 			harness,
 			revision: first.changeset.revision,
 			id: finding!.properties.id,
-			dismissal: { by: "Melian Test", reason: "Safe for current callers.", at: "2026-10-17T00:00:00.000Z" },
+			dismissal: {
+				by: "Melian Test",
+				reason: "Safe for current callers.",
+				at: "2026-10-17T00:00:00.000Z",
+				kind: "false-positive",
+			},
 			repoRoot: repo,
 		});
 		state.failReplies = true;
@@ -301,7 +306,7 @@ describe("thread recovery after the attacking review", { timeout: 60_000 }, () =
 			harness: harness!,
 			revision: first.changeset.revision,
 			id: first.verdict.findings.acknowledge[0]!.id,
-			dismissal: { by: "Melian Test", reason: "Safe.", at: "2026-10-17T00:00:00.000Z" },
+			dismissal: { by: "Melian Test", reason: "Safe.", at: "2026-10-17T00:00:00.000Z", kind: "false-positive" },
 			repoRoot: repo,
 		});
 		push();
@@ -498,7 +503,7 @@ describe("thread recovery after the attacking review", { timeout: 60_000 }, () =
 			harness: harness!,
 			revision: first.changeset.revision,
 			id: first.verdict.findings.acknowledge[0]!.id,
-			dismissal: { by: "Melian Test", reason: "Safe.", at: "2026-10-17T00:00:00.000Z" },
+			dismissal: { by: "Melian Test", reason: "Safe.", at: "2026-10-17T00:00:00.000Z", kind: "false-positive" },
 			repoRoot: repo,
 		});
 		await publish(first.changeset);

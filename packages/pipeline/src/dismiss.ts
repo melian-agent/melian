@@ -166,8 +166,8 @@ async function restingOn(
 
 /**
  * Dismisses a finding of a stored review and decides the review's verdict again. The dismissal is lifecycle status on
- * the changeset's findings document, so it holds across reruns and new heads until the finding's trigger changes
- * materially. Adjudication, which alone writes resolution, then reads it: the commit that records the dismissal also
+ * the changeset's findings document, so it holds across reruns and new heads while it has a kind, its trigger is
+ * unchanged, the code it cites is untouched and every later sighting cites lines inside it. Adjudication, which alone writes resolution, then reads it: the commit that records the dismissal also
  * creates an adjudication task over the review's own input, with the findings version the dismissal moved to, and
  * names it in the review index, so a later review of the revision attaches to it rather than deciding a third time.
  *
@@ -176,7 +176,8 @@ async function restingOn(
  *
  * Throws core's `FindingError` `invalidDismissal` for a dismissal it refuses, a file in `mitigatedBy` the head holds
  * none at included, and {@link DismissError}: `notReviewed` when no verdict is stored for the revision,
- * `unknownFinding` when the verdict holds no finding with the ID, `reviewChanged` when a review changed the finding's
+ * `unknownFinding` when the verdict holds no finding with the ID, `notNewest` when the revision is not the newest the
+ * changeset was reviewed at, or the store records no order for it, `reviewChanged` when a review changed the finding's
  * sightings while the dismissal read their files, `notInstalled` when the harness does not define the adjudication
  * task, and `adjudicationFailed` when the dismissal was recorded but the verdict could not be decided again.
  */
@@ -238,6 +239,24 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		}
 		const previous = JSON.parse(known.input) as AdjudicationTaskInput;
 		const findings = await tx.doc(FindingsDocument, root.id);
+		// A dismissal at an older revision could land after a newer review's reopen commit and escape its rule. A Melian
+		// before this one listed a revision only once a review created a lens task, so a store it wrote can list none,
+		// which leaves no other review to be newer, or list others but not this one, which leaves no order to read.
+		const newest = findings.revisions.at(-1);
+		if (newest !== undefined && !findings.revisions.includes(revision)) {
+			throw new DismissError(
+				"notNewest",
+				`Melian recorded no order for the review of ${revision} beside the review of ${newest}, so it cannot tell which is newer; run melian review again, then dismiss the finding in the verdict of the newest revision`,
+				where,
+			);
+		}
+		if (newest !== undefined && newest !== revision) {
+			throw new DismissError(
+				"notNewest",
+				`Melian has reviewed ${newest} since ${revision}; dismiss the finding in the verdict of ${newest}`,
+				where,
+			);
+		}
 		const recorded = findings.items;
 		// A report's site at this revision, as the snippet pass groups by, among the producers the review selected. A
 		// member at another site joined the speaker only through a hunk, so its text was never the speaker's, and

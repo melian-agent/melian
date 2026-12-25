@@ -31,6 +31,22 @@ afterEach(() => {
 });
 
 describe("LineMap", () => {
+	it("says a span at the newer commit is untouched only when no hunk's newer side touches it, an edge included", async () => {
+		const before = commit({ "a.ts": lines(...ten) }, "base");
+		const after = commit(
+			{ "a.ts": lines("new 0", ...ten.slice(0, 5), "changed 6", ...ten.slice(6)) },
+			"insert and change",
+		);
+		const map = await mapOf(before, after);
+		expect(map.untouchedAt({ startLine: 3, endLine: 5 })).toBe(true);
+		expect(map.untouchedAt({ startLine: 3, endLine: 6 })).toBe(false);
+		expect(map.untouchedAt({ startLine: 8, endLine: 9 })).toBe(false);
+		expect(map.untouchedAt({ startLine: 9, endLine: 11 })).toBe(true);
+		expect(map.untouchedAt({ startLine: 2, endLine: 2 })).toBe(false);
+		const unmapped = await mapOf(before, "0".repeat(40));
+		expect(unmapped.untouchedAt({ startLine: 3, endLine: 3 })).toBe(false);
+	});
+
 	it("maps an untouched span past an insertion above it", async () => {
 		const before = commit({ "a.ts": lines(...ten) }, "base");
 		const after = commit({ "a.ts": lines("new 0", "new 0b", ...ten) }, "insert above");
@@ -106,6 +122,10 @@ describe("LineMap", () => {
 		expect(map.untouched({ startLine: 9, endLine: 9 }, { startLine: 3, endLine: 4 })).toBe(false);
 		expect(map.untouched({ startLine: 9, endLine: 9 }, { startLine: 6, endLine: 7 })).toBe(true);
 		expect(map.untouched({ startLine: 9, endLine: 9 }, { startLine: 2, endLine: 3 })).toBe(true);
+		expect(map.untouchedAt({ startLine: 5, endLine: 6 })).toBe(false);
+		expect(map.untouchedAt({ startLine: 3, endLine: 4 })).toBe(false);
+		expect(map.untouchedAt({ startLine: 6, endLine: 7 })).toBe(true);
+		expect(map.untouchedAt({ startLine: 2, endLine: 3 })).toBe(true);
 	});
 
 	it("reads an added line inside or beside the new span as touching it", async () => {
@@ -200,6 +220,15 @@ describe("LineMap", () => {
 		const map = await mapOf(before, after, "a.ts", "0123456789abcdef0123456789abcdef01234567");
 		expect(map.mapped).toBe(false);
 		expect(map.map({ startLine: 5, endLine: 5 })).toBeUndefined();
+	});
+
+	it("fails, rather than leave the map unmapped, when git cannot be started", async () => {
+		const before = commit({ "a.ts": lines(...ten) }, "base");
+		const after = commit({ "a.ts": lines("new 0", ...ten) }, "insert above");
+		// Git starts in the repository's folder, so one that is gone fails to start, as a process limit can make it.
+		await expect(
+			LineMap.between(join(repo, "gone"), { from: before, to: after, path: "a.ts", attributesFrom: before }),
+		).rejects.toMatchObject({ name: "ChangesetError", code: "gitUnavailable" });
 	});
 
 	it("refuses a ref that would read as an option", async () => {
